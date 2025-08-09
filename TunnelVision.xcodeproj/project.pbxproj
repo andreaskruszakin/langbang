@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		2FF6B4512E478CA7001FE196 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 2FF6B4502E478CA7001FE196 /* Supabase */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		2F7632902DC63C43006A5124 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -24,14 +28,27 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		2F7632822DC63C42006A5124 /* TunnelVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TunnelVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		2F76328F2DC63C43006A5124 /* TunnelVisionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TunnelVisionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		2F7632992DC63C43006A5124 /* TunnelVisionUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TunnelVisionUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2F7633242DCA1B97006A5124 /* TunnelVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TunnelVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2F7633AD2DCD1B87006A5124 /* TunnelVisionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TunnelVisionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2F7633AE2DCD1B87006A5124 /* TunnelVisionUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TunnelVisionUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		2F7633262DCA1B97006A5124 /* Exceptions for "TunnelVision" folder in "TunnelVision" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 2F7632812DC63C42006A5124 /* TunnelVision */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		2F7632842DC63C42006A5124 /* TunnelVision */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				2F7633262DCA1B97006A5124 /* Exceptions for "TunnelVision" folder in "TunnelVision" target */,
+			);
 			path = TunnelVision;
 			sourceTree = "<group>";
 		};
@@ -52,6 +69,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2FF6B4512E478CA7001FE196 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,18 +96,18 @@
 				2F7632842DC63C42006A5124 /* TunnelVision */,
 				2F7632922DC63C43006A5124 /* TunnelVisionTests */,
 				2F76329C2DC63C43006A5124 /* TunnelVisionUITests */,
-				2F7632832DC63C42006A5124 /* Products */,
+				2F7633242DCA1B97006A5124 /* TunnelVision.app */,
+				2F7633AD2DCD1B87006A5124 /* TunnelVisionTests.xctest */,
+				2F7633AE2DCD1B87006A5124 /* TunnelVisionUITests.xctest */,
+				2F76341D2DCFCDA4006A5124 /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
-		2F7632832DC63C42006A5124 /* Products */ = {
+		2F76341D2DCFCDA4006A5124 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				2F7632822DC63C42006A5124 /* TunnelVision.app */,
-				2F76328F2DC63C43006A5124 /* TunnelVisionTests.xctest */,
-				2F7632992DC63C43006A5124 /* TunnelVisionUITests.xctest */,
 			);
-			name = Products;
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -112,9 +130,10 @@
 			);
 			name = TunnelVision;
 			packageProductDependencies = (
+				2FF6B4502E478CA7001FE196 /* Supabase */,
 			);
 			productName = TunnelVision;
-			productReference = 2F7632822DC63C42006A5124 /* TunnelVision.app */;
+			productReference = 2F7633242DCA1B97006A5124 /* TunnelVision.app */;
 			productType = "com.apple.product-type.application";
 		};
 		2F76328E2DC63C43006A5124 /* TunnelVisionTests */ = {
@@ -137,7 +156,7 @@
 			packageProductDependencies = (
 			);
 			productName = TunnelVisionTests;
-			productReference = 2F76328F2DC63C43006A5124 /* TunnelVisionTests.xctest */;
+			productReference = 2F7633AD2DCD1B87006A5124 /* TunnelVisionTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		2F7632982DC63C43006A5124 /* TunnelVisionUITests */ = {
@@ -160,7 +179,7 @@
 			packageProductDependencies = (
 			);
 			productName = TunnelVisionUITests;
-			productReference = 2F7632992DC63C43006A5124 /* TunnelVisionUITests.xctest */;
+			productReference = 2F7633AE2DCD1B87006A5124 /* TunnelVisionUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -195,8 +214,11 @@
 			);
 			mainGroup = 2F7632792DC63C42006A5124;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				2FF6B44F2E478CA7001FE196 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
-			productRefGroup = 2F7632832DC63C42006A5124 /* Products */;
+			productRefGroup = 2F7632792DC63C42006A5124;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -400,11 +422,13 @@
 				DEVELOPMENT_TEAM = 65FW8ZLXPG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TunnelVision/Info.plist;
+				INFOPLIST_KEY_NSCameraUsageDescription = "TunnelVision needs access to your camera to capture photos for your vision tunnel.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -428,11 +452,13 @@
 				DEVELOPMENT_TEAM = 65FW8ZLXPG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TunnelVision/Info.plist;
+				INFOPLIST_KEY_NSCameraUsageDescription = "TunnelVision needs access to your camera to capture photos for your vision tunnel.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -558,6 +584,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		2FF6B44F2E478CA7001FE196 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase-community/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.5.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		2FF6B4502E478CA7001FE196 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2FF6B44F2E478CA7001FE196 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 2F76327A2DC63C42006A5124 /* Project object */;
 }
