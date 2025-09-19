@@ -6,7 +6,6 @@ class CameraViewModel: NSObject, ObservableObject {
     @Published var backCameraImage: UIImage?
     @Published var frontCameraImage: UIImage?
     @Published var isCapturing = false
-    @Published var isPhotoMode = true
     @Published var isFrontCamera = false
     @Published var isFlashOn = false
     @Published var captureStep: CaptureStep = .ready
@@ -141,11 +140,6 @@ class CameraViewModel: NSObject, ObservableObject {
             self.currentZoomFactor = 1.0
         }
         setZoomFactor(1.0)
-    }
-    
-    func toggleMode() {
-        isPhotoMode.toggle()
-        // Would implement video mode here in a full app
     }
     
     func toggleFlash() {
@@ -370,24 +364,6 @@ struct CameraCaptureView: View {
                 
                 // Camera controls
                 VStack(spacing: 0) {
-                    // Photo/Video toggle
-                    HStack(spacing: 40) {
-                        Text("VIDEO")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(viewModel.isPhotoMode ? .white.opacity(0.6) : .yellow)
-                            .onTapGesture {
-                                viewModel.toggleMode()
-                            }
-                        
-                        Text("PHOTO")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(viewModel.isPhotoMode ? .yellow : .white.opacity(0.6))
-                            .onTapGesture {
-                                viewModel.toggleMode()
-                            }
-                    }
-                    .padding(.bottom, 20)
-                    
                     // Capture buttons row
                     HStack {
                         // Flash toggle button

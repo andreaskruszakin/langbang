@@ -98,7 +98,9 @@ class ImageCache {
         
         print("⬇️ Downloading image: \(url)")
         
-        URLSession.shared.dataTask(with: imageUrl) { [weak self] data, response, error in
+        var request = URLRequest(url: imageUrl)
+        request.cachePolicy = .returnCacheDataElseLoad
+        URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
             if let error = error {
                 print("❌ Download failed: \(error.localizedDescription)")
                 DispatchQueue.main.async { completion(nil) }

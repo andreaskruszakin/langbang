@@ -1,53 +1,45 @@
 import SwiftUI
 
 struct GreetingCardView: View {
-    // Mock user name - this would come from a user model in a real app
-    var userName: String = "DAVID"
+    // Removed userName; static copy for now
     
     // Action callback for the button
     var onCreateTunnelvision: () -> Void = {}
     
     var body: some View {
         ZStack {
-            // Greeting Background
-            Image("GreetingBackground")
-                .resizable()
-                .aspectRatio(contentMode: .fill)
-                .frame(height: 529)
-                .clipShape(RoundedRectangle(cornerRadius: 24))
-            
-            VStack(spacing: 8) {
+            VStack(spacing: 12) {
                 // Greeting Text
-                Text("HEYYYYY \(userName)")
-                    .font(.system(size: 40, weight: .bold))
+                Text("Ooo, it’s quiet… too quiet. Let’s build.")
+                    .font(.system(.title3, weight: .semibold))
                     .foregroundColor(.white)
                     .multilineTextAlignment(.center)
                 
                 // Subtitle
                 VStack(spacing: 0) {
                     Text("It's time to build your vision.")
-                        .font(.system(size: 18))
-                        .foregroundColor(.white)
+                        .font(.system(.callout))
+                        .foregroundStyle(.gray)
                         .multilineTextAlignment(.center)
                     
                     Text("Pick your first goal make it real.")
-                        .font(.system(size: 18))
-                        .foregroundColor(.white)
+                        .font(.system(.callout))
+                        .foregroundStyle(.gray)
                         .multilineTextAlignment(.center)
                 }
                 
                 // Create Button
                 Button(action: onCreateTunnelvision) {
-                    Text("Create your first Tunnelvision")
-                        .font(.headline)
+                    Text("Create your first vision")
+                        .font(.system(.subheadline, weight: .semibold))
                         .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
+                        .padding(.horizontal, 24.0)
+                        .padding(.vertical, 12.0)
                         .background(Color.white)
-                        .cornerRadius(16)
+                        .cornerRadius(12)
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 8)
+                .padding(.top, 12)
             }
             .padding(.horizontal)
         }

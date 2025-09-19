@@ -7,13 +7,37 @@ struct TunnelVisionApp: App {
     @StateObject private var authManager = AuthFlowManager.shared
     @StateObject private var dataCache = DataCache.shared
     @State private var hasCompletedOnboarding = false
+    @State private var showInitialWelcome = true
+
+    init() {
+        // One-time cache clear on next launch to avoid cached 403 bodies from prior render URLs
+        let key = "didClearImageDiskCacheOnce"
+        let defaults = UserDefaults.standard
+        if !defaults.bool(forKey: key) {
+            URLCache.shared.removeAllCachedResponses()
+            // Also clear our custom ImageCache disk folder if needed
+            if let cacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
+                let diskDir = cacheDir.appendingPathComponent("ImageCache")
+                try? FileManager.default.removeItem(at: diskDir)
+                try? FileManager.default.createDirectory(at: diskDir, withIntermediateDirectories: true)
+            }
+            defaults.set(true, forKey: key)
+        }
+    }
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if !supabaseManager.isInitialized {
-                    // Show loading while checking authentication
-                    LoadingView()
+                if showInitialWelcome {
+                    // Show Welcome splash for 3 seconds
+                    WelcomeView(onboardingCompleted: {
+                        hasCompletedOnboarding = true
+                    })
+                    .onAppear {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            showInitialWelcome = false
+                        }
+                    }
                 } else if supabaseManager.isAuthenticated {
                     // User is logged in, go directly to MainTabView
                     MainTabView()
@@ -21,16 +45,16 @@ struct TunnelVisionApp: App {
                             print("🚀 App showing HomeView for authenticated user")
                         }
                 } else if hasCompletedOnboarding {
-                    // User completed onboarding but not authenticated, show MainTabView
-                    MainTabView()
+                    // Onboarding complete but not authenticated: go to auth flow
+                    AuthFlowContainerView()
                         .onAppear {
-                            print("🚀 App showing HomeView after onboarding completion")
+                            print("🔐 Showing AuthFlowContainerView after onboarding completion (not authenticated)")
                         }
                 } else {
-                    // User not authenticated and hasn't completed onboarding, show WelcomeView
+                    // Default entry: Welcome screen
                     WelcomeView(onboardingCompleted: {
                         hasCompletedOnboarding = true
-                        print("✅ Onboarding completed, navigating to HomeView")
+                        print("✅ Onboarding completed, proceeding to auth flow")
                     })
                     .onAppear {
                         print("🚀 App launching WelcomeView for non-authenticated user")

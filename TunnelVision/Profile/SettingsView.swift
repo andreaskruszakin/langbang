@@ -1,4 +1,6 @@
 import SwiftUI
+import PhotosUI
+import UserNotifications
 
 // MARK: - Reusable Components
 
@@ -31,7 +33,7 @@ struct SettingsRowView: View {
             .padding(.vertical, 16)
             .padding(.horizontal, 20)
         }
-        .background(Color.secondary.opacity(0.2))
+        .background(Color(red: 0.1549, green: 0.14864, blue: 0.16295))
     }
 }
 
@@ -163,8 +165,17 @@ struct SettingsView: View {
     @State private var showSignOutAlert = false
     @State private var isSigningOut = false
     @State private var showEditProfile = false
-    @State private var showNotificationSettings = false
     @State private var imageRefreshId = UUID()
+    @State private var notificationsEnabled = false
+    @State private var showingNotifDeniedAlert = false
+    // Inline edit states
+    @State private var showEditName = false
+    @State private var showEditUsername = false
+    @State private var nameDraft: String = ""
+    @State private var usernameDraft: String = ""
+    // Photo picker
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var isUploadingPhoto = false
     
     // Reference to SupabaseManager
     @ObservedObject private var supabaseManager = SupabaseManager.shared
@@ -172,61 +183,141 @@ struct SettingsView: View {
     var body: some View {
         ZStack {
             // Background
-            Color.black.ignoresSafeArea()
+            Color(red: 0.10588, green: 0.10588, blue: 0.1106).ignoresSafeArea()
             
-            // Content
+            // Content (no in-view header)
             VStack(spacing: 0) {
-                // Header
-                HStack {
-                    Button(action: {
-                        presentationMode.wrappedValue.dismiss()
-                    }) {
-                        Image(systemName: "chevron.left")
-                            .font(.title2)
-                            .foregroundColor(.white)
-                            .padding()
-                    }
-                    
-                    Spacer()
-                    
-                    Text("Settings")
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .foregroundColor(.white)
-                    
-                    Spacer()
-                    
-                    // Empty space to balance the header
-                    Image(systemName: "chevron.left")
-                        .font(.title2)
-                        .foregroundColor(.clear)
-                        .padding()
-                }
-                
                 ScrollView {
                     VStack(spacing: 0) {
-                        // User info section
-                        if let profile = supabaseManager.userProfile {
-                            UserInfoView(
-                                username: profile.username,
-                                displayName: profile.displayName,
-                                profileImageUrl: profile.profileImageUrl,
-                                imageRefreshId: imageRefreshId,
-                                onTap: {
-                                    showEditProfile = true
+                        // Account section (inline editing)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("ACCOUNT")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(.gray)
+                                .padding(.horizontal, 20)
+                                .padding(.vertical, 12)
+
+                            VStack(spacing: 0) {
+                                // Profile Photo row
+                                PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                                    HStack {
+                                        // avatar
+                                        ZStack {
+                                            if let urlStr = supabaseManager.userProfile?.profileImageUrl,
+                                               let url = URL(string: urlStr) {
+                                                AsyncImage(url: url) { phase in
+                                                    switch phase {
+                                                    case .success(let image):
+                                                        image.resizable().scaledToFill()
+                                                    case .empty:
+                                                        Color.gray.opacity(0.3)
+                                                            .overlay(Image(systemName: "person.fill").foregroundColor(.white))
+                                                    case .failure(_):
+                                                        Color.gray.opacity(0.3)
+                                                            .overlay(Image(systemName: "person.fill").foregroundColor(.white))
+                                                    @unknown default:
+                                                        Color.gray.opacity(0.3)
+                                                            .overlay(Image(systemName: "person.fill").foregroundColor(.white))
+                                                    }
+                                                }
+                                                .frame(width: 32, height: 32)
+                                                .clipShape(Circle())
+                                            } else {
+                                                Color.gray.opacity(0.3)
+                                                    .overlay(Image(systemName: "person.fill").foregroundColor(.white))
+                                                    .frame(width: 32, height: 32)
+                                                    .clipShape(Circle())
+                                            }
+                                        }
+                                        .frame(width: 36)
+
+                                        Text("Profile Photo")
+                                            .font(.system(size: 18))
+                                            .foregroundColor(.white)
+
+                                        Spacer()
+
+                                        Image(systemName: "chevron.right")
+                                            .foregroundColor(.gray)
+                                    }
+                                    .padding(.vertical, 16)
+                                    .padding(.horizontal, 20)
                                 }
-                            )
-                        } else {
-                            // Fallback if profile isn't loaded
-                            UserInfoView(
-                                username: "user",
-                                displayName: "User",
-                                profileImageUrl: nil,
-                                imageRefreshId: imageRefreshId,
-                                onTap: {
-                                    showEditProfile = true
+
+                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
+
+                                // Name row
+                                Button(action: {
+                                    nameDraft = supabaseManager.userProfile?.displayName ?? ""
+                                    showEditName = true
+                                }) {
+                                    HStack {
+                                        Image(systemName: "person.fill.viewfinder")
+                                            .font(.system(size: 22))
+                                            .foregroundColor(.white)
+                                            .frame(width: 36)
+                                        Text("Name")
+                                            .font(.system(size: 18))
+                                            .foregroundColor(.white)
+                                        Spacer()
+                                        Text(supabaseManager.userProfile?.displayName ?? "")
+                                            .foregroundColor(.gray)
+                                        Image(systemName: "chevron.right")
+                                            .foregroundColor(.gray)
+                                    }
+                                    .padding(.vertical, 16)
+                                    .padding(.horizontal, 20)
                                 }
-                            )
+
+                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
+
+                                // Username row
+                                Button(action: {
+                                    usernameDraft = supabaseManager.userProfile?.username ?? ""
+                                    showEditUsername = true
+                                }) {
+                                    HStack {
+                                        Image(systemName: "app.badge.fill")
+                                            .font(.system(size: 22))
+                                            .foregroundColor(.white)
+                                            .frame(width: 36)
+                                        Text("Username")
+                                            .font(.system(size: 18))
+                                            .foregroundColor(.white)
+                                        Spacer()
+                                        Text(supabaseManager.userProfile?.username ?? "")
+                                            .foregroundColor(.gray)
+                                        Image(systemName: "chevron.right")
+                                            .foregroundColor(.gray)
+                                    }
+                                    .padding(.vertical, 16)
+                                    .padding(.horizontal, 20)
+                                }
+
+                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
+
+                                // Email row (read-only)
+                                HStack {
+                                    Image(systemName: "envelope.fill")
+                                        .font(.system(size: 22))
+                                        .foregroundColor(.white)
+                                        .frame(width: 36)
+                                    Text("Email")
+                                        .font(.system(size: 18))
+                                        .foregroundColor(.white)
+                                    Spacer()
+                                    Text(supabaseManager.currentUser?.email ?? "")
+                                        .foregroundColor(.gray)
+                                    Image(systemName: "chevron.right")
+                                        .foregroundColor(.gray)
+                                        .opacity(0.5)
+                                }
+                                .padding(.vertical, 16)
+                                .padding(.horizontal, 20)
+                            }
+                            .background(Color(red: 0.1549, green: 0.14864, blue: 0.16295))
+                            .cornerRadius(16)
+                            .padding(.horizontal, 16)
                         }
                         
                         // Features section
@@ -236,14 +327,24 @@ struct SettingsView: View {
                                 .foregroundColor(.gray)
                                 .padding(.horizontal, 20)
                                 .padding(.vertical, 12)
-                            
-                            SettingsRowView(
-                                iconName: "bell",
-                                title: "Notifications",
-                                action: {
-                                    showNotificationSettings = true
+
+                            VStack(spacing: 0) {
+                                HStack {
+                                    Image(systemName: "bell.fill")
+                                        .font(.system(size: 22))
+                                        .foregroundColor(.white)
+                                        .frame(width: 36)
+                                    Text("Notifications")
+                                        .font(.system(size: 18))
+                                        .foregroundColor(.white)
+                                    Spacer()
+                                    Toggle("", isOn: $notificationsEnabled)
+                                        .labelsHidden()
                                 }
-                            )
+                                .padding(.vertical, 16)
+                                .padding(.horizontal, 20)
+                            }
+                            .background(Color(red: 0.1549, green: 0.14864, blue: 0.16295))
                             .cornerRadius(16)
                             .padding(.horizontal, 16)
                         }
@@ -302,7 +403,7 @@ struct SettingsView: View {
                                     }
                                 )
                             }
-                            .background(Color.secondary.opacity(0.2))
+        .background(Color(red: 0.1549, green: 0.14864, blue: 0.16295))
                             .cornerRadius(16)
                             .padding(.horizontal, 16)
                         }
@@ -325,7 +426,8 @@ struct SettingsView: View {
                                     .padding(.vertical, 16)
                             }
                         }
-                        .background(Color.secondary.opacity(0.2))
+                            .background(Color(red: 0.1549, green: 0.14864, blue: 0.16295))
+                        .background(Color(red: 0.1549, green: 0.14864, blue: 0.16295))
                         .cornerRadius(16)
                         .padding(.horizontal, 16)
                         .padding(.top, 40)
@@ -333,6 +435,7 @@ struct SettingsView: View {
                         
                         Spacer(minLength: 60)
                     }
+                    .padding(.top, 40)
                 }
             }
         }
@@ -345,23 +448,58 @@ struct SettingsView: View {
         } message: {
             Text("Are you sure you want to log out?")
         }
-        .sheet(isPresented: $showEditProfile) {
-            if let profile = supabaseManager.userProfile {
-                EditProfileView(
-                    username: profile.username,
-                    displayName: profile.displayName,
-                    profileImageUrl: profile.profileImageUrl
-                )
-            } else {
-                EditProfileView(
-                    username: "user",
-                    displayName: "User",
-                    profileImageUrl: nil
-                )
+        // removed NotificationSettingsView; notifications handled inline
+        // Edit name
+        .sheet(isPresented: $showEditName) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Text("Edit Name").font(.title2).bold()
+                    Spacer()
+                    Button("Done") {
+                        let newDisplay = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let currentUsername = supabaseManager.userProfile?.username ?? ""
+                        if !newDisplay.isEmpty {
+                            supabaseManager.updateProfile(username: currentUsername, displayName: newDisplay) { success, _ in
+                                showEditName = false
+                            }
+                        } else {
+                            showEditName = false
+                        }
+                    }
+                }
+                TextField("Name", text: $nameDraft)
+                    .textFieldStyle(.roundedBorder)
+                Spacer()
             }
+            .padding()
+            .presentationDetents([.medium])
         }
-        .sheet(isPresented: $showNotificationSettings) {
-            NotificationSettingsView()
+        // Edit username
+        .sheet(isPresented: $showEditUsername) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Text("Edit Username").font(.title2).bold()
+                    Spacer()
+                    Button("Done") {
+                        let newUsername = usernameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let currentName = supabaseManager.userProfile?.displayName ?? ""
+                        if !newUsername.isEmpty {
+                            supabaseManager.updateProfile(username: newUsername, displayName: currentName) { success, _ in
+                                showEditUsername = false
+                            }
+                        } else {
+                            showEditUsername = false
+                        }
+                    }
+                }
+                TextField("Username", text: $usernameDraft)
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled(true)
+                    .textInputAutocapitalization(.never)
+                Spacer()
+            }
+            .padding()
+            .presentationDetents([.medium])
         }
         .onChange(of: supabaseManager.userProfile?.profileImageUrl) { _, newImageUrl in
             // Force AsyncImage to refresh when profile image URL changes
@@ -372,6 +510,56 @@ struct SettingsView: View {
             // Also force a slight delay to ensure the change propagates
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 self.imageRefreshId = UUID()
+            }
+        }
+        // Keep app switch in sync with system authorization
+        .onAppear {
+            UNUserNotificationCenter.current().getNotificationSettings { settings in
+                DispatchQueue.main.async {
+                    self.notificationsEnabled = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+                }
+            }
+        }
+        // React to toggle changes
+        .onChange(of: notificationsEnabled) { _, isOn in
+            if isOn {
+                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
+                    DispatchQueue.main.async {
+                        self.notificationsEnabled = granted
+                        if !granted { self.showingNotifDeniedAlert = true }
+                    }
+                }
+            } else {
+                // Can't revoke programmatically; inform user
+                self.showingNotifDeniedAlert = true
+            }
+        }
+        .alert("Notifications", isPresented: $showingNotifDeniedAlert) {
+            Button("OK", role: .cancel) {}
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+        } message: {
+            Text("To change notification permissions, use iOS Settings > Notifications.")
+        }
+        // Handle photo picking and upload
+        .onChange(of: selectedPhotoItem) { _, newItem in
+            guard let item = newItem else { return }
+            isUploadingPhoto = true
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let image = UIImage(data: data) {
+                    supabaseManager.uploadProfileImage(image) { success, _ in
+                        DispatchQueue.main.async {
+                            self.imageRefreshId = UUID()
+                            self.isUploadingPhoto = false
+                        }
+                    }
+                } else {
+                    DispatchQueue.main.async { self.isUploadingPhoto = false }
+                }
             }
         }
         .onChange(of: supabaseManager.userProfile) { oldProfile, newProfile in
@@ -431,3 +619,4 @@ struct SettingsView_Previews: PreviewProvider {
         SettingsView()
     }
 } 
+

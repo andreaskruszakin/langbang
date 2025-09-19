@@ -20,6 +20,49 @@ class ImageCompression {
         }
     }
     
+    /// Prepares an image for upload: resize longest side to <= maxDimension and compress to <= maxBytes
+    /// Defaults: 1080px longest side, <= 500 KB, target quality around 0.6
+    static func prepareImageForUpload(_ image: UIImage, maxDimension: CGFloat = 1080, maxBytes: Int = 500 * 1024) -> Data? {
+        let resized = resizeImage(image, maxDimension: maxDimension)
+        // Binary search JPEG quality between 0.3 and 0.8 to fit under maxBytes
+        var low: CGFloat = 0.3
+        var high: CGFloat = 0.8
+        var bestData: Data?
+        for _ in 0..<6 { // 6 iterations are enough for convergence
+            let mid = (low + high) / 2
+            guard let data = resized.jpegData(compressionQuality: mid) else { break }
+            if data.count > maxBytes {
+                high = mid
+            } else {
+                bestData = data
+                low = mid
+            }
+        }
+        // Fallback if still too large or nil
+        if let bestData = bestData { return bestData }
+        return resized.jpegData(compressionQuality: 0.6)
+    }
+
+    /// Creates a small thumbnail (~200px longest side, <= 40KB)
+    static func prepareThumbnail(_ image: UIImage, maxDimension: CGFloat = 200, maxBytes: Int = 40 * 1024) -> Data? {
+        let resized = resizeImage(image, maxDimension: maxDimension)
+        var low: CGFloat = 0.2
+        var high: CGFloat = 0.5
+        var bestData: Data?
+        for _ in 0..<6 {
+            let mid = (low + high) / 2
+            guard let data = resized.jpegData(compressionQuality: mid) else { break }
+            if data.count > maxBytes {
+                high = mid
+            } else {
+                bestData = data
+                low = mid
+            }
+        }
+        if let bestData = bestData { return bestData }
+        return resized.jpegData(compressionQuality: 0.3)
+    }
+
     /// Maximum image dimensions for different use cases
     enum ImageSize {
         case thumbnail    // 240x320 for carousel cards

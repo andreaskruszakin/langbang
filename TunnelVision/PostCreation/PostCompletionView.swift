@@ -151,7 +151,7 @@ struct PostCompletionView: View {
                 visions: userVisions,
                 selectedVision: selectedVision,
                 onVisionSelected: { vision in
-                    print("🔍 Vision selected: \(vision.identity) to \(vision.action)")
+                    print("🔍 Vision selected: \(vision.action)")
                     selectedVision = vision
                     showVisionSelectionSheet = false
                 }
@@ -173,7 +173,7 @@ struct PostCompletionView: View {
         
         isSubmitting = true
         
-        // Create post using SupabaseManager
+        // Prepare images for upload (resize + compress) and create post
         supabaseManager.createPost(
             backImage: backImage,
             frontImage: frontImage,
@@ -188,7 +188,7 @@ struct PostCompletionView: View {
                     if let username = self.supabaseManager.userProfile?.username {
                         self.postManager.addPost(
                             username: username,
-                            visionTitle: "\(selectedVision.identity) to \(selectedVision.action)",
+                            visionTitle: selectedVision.action,
                             mainPhoto: self.backImage,
                             selfiePhoto: self.frontImage,
                             profileImage: nil // Can be added later if needed
@@ -221,7 +221,7 @@ struct PostCompletionView: View {
                     for visionModel in visionModels {
                         group.addTask {
                             let vision = Vision(from: visionModel)
-                            print("🔍 PostCompletionView: Converting vision: \(vision.identity) to \(vision.action)")
+                            print("🔍 PostCompletionView: Converting vision: \(vision.action)")
                             
                             // Try to get recent photo
                             if let visionId = visionModel.id {
@@ -335,7 +335,7 @@ struct VisionSelectionSheet: View {
                                         isSelected: selectedVision?.id == vision.id,
                                         previewImage: visionImages[vision.id]
                                     ) {
-                                        print("🔍 Vision selected: \(vision.identity) to \(vision.action)")
+                                        print("🔍 Vision selected: \(vision.action)")
                                         onVisionSelected(vision)
                                     }
                                 }
@@ -389,39 +389,21 @@ struct VisionGridCard: View {
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: 12) {
-                // Vision preview image
+                // Vision preview replaced with emoji
                 ZStack {
                     RoundedRectangle(cornerRadius: 12)
                         .fill(Color.gray.opacity(0.3))
                         .frame(height: 140)
                     
-                    if let previewImage = previewImage {
-                        Image(uiImage: previewImage)
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
+                    // Emoji centered
+                    if let emoji = vision.emoji, !emoji.isEmpty {
+                        Text(emoji)
+                            .font(.system(size: 54))
                             .frame(height: 140)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                    } else if let photoUrl = vision.recentPhotoUrl, !photoUrl.isEmpty {
-                        AsyncImage(url: URL(string: photoUrl)) { image in
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                        } placeholder: {
-                            ProgressView()
-                                .tint(.white)
-                        }
-                        .frame(height: 140)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
                     } else {
-                        VStack(spacing: 8) {
-                            Image(systemName: "target")
-                                .font(.system(size: 24))
-                                .foregroundColor(.white.opacity(0.6))
-                            
-                            Text("No photo yet")
-                                .font(.caption)
-                                .foregroundColor(.white.opacity(0.6))
-                        }
+                        Text("🙂")
+                            .font(.system(size: 54))
+                            .frame(height: 140)
                     }
                     
                     // Selection indicator
@@ -445,7 +427,7 @@ struct VisionGridCard: View {
                 
                 // Vision label
                 VStack(spacing: 4) {
-                    Text(vision.identity.uppercased())
+                    Text(vision.action.uppercased())
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.white)
                         .multilineTextAlignment(.center)

@@ -112,8 +112,7 @@ public class DiscoveryManager: ObservableObject {
                         id,
                         username,
                         displayName,
-                        profile_image_url,
-                        created_at
+                        profile_image_url
                     """)
                     .or("username.ilike.%\(query)%,displayName.ilike.%\(query)%")
                     .limit(50)

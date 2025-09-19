@@ -13,5 +13,13 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>We use the camera to capture photos for your posts.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Microphone is used only if you enable audio capture with the camera.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>peech recognition lets you dictate text hands-free when you choose to use it.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Location is used to personalize your experience and enable app features relevant to your area.</string>
 </dict>
 </plist>

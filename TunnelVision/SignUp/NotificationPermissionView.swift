@@ -64,16 +64,14 @@ struct NotificationPermissionView: View {
             .padding(.bottom, 20)
         }
         .fullScreenCover(isPresented: $showHomeScreen) {
-            // Navigate to Home Screen
-            HomeView()
+            // After permission step, continue into auth flow rather than Home
+            AuthFlowContainerView()
         }
     }
     
     private func requestNotificationPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
             DispatchQueue.main.async {
-                // Regardless of whether permission was granted, move to the next screen
-                // In a real app, you might want to handle this differently
                 self.showHomeScreen = true
             }
         }

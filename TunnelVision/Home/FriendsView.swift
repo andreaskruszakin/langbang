@@ -1,5 +1,9 @@
 import SwiftUI
 
+private enum FriendsRoute: Hashable {
+    case publicProfile(UUID)
+}
+
 struct FriendsView: View {
     @Environment(\.presentationMode) var presentationMode
     @StateObject private var supabaseManager = SupabaseManager.shared
@@ -25,8 +29,13 @@ struct FriendsView: View {
     @State private var isLoadingRequests = false
     @State private var isLoadingFriends = false
     @State private var selectedTab = 0 // 0: Search, 1: Requests, 2: Friends
+    // Navigation
+    @State private var navPath = NavigationPath()
+    private struct IdentUUID: Identifiable { let id: UUID }
+    @State private var sheetUser: IdentUUID? = nil
     
     var body: some View {
+        NavigationStack(path: $navPath) {
         ZStack {
             // Background
             Color.black.ignoresSafeArea()
@@ -95,6 +104,20 @@ struct FriendsView: View {
         } message: {
             Text(alertMessage)
         }
+        .navigationDestination(for: FriendsRoute.self) { route in
+            switch route {
+            case .publicProfile(let uid):
+                PublicProfileView(userId: uid)
+                    .environmentObject(supabaseManager)
+            }
+        }
+        .sheet(item: $sheetUser) { uid in
+            PublicProfileView(userId: uid.id)
+                .environmentObject(supabaseManager)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
+        }
     }
     
     // MARK: - Tab Contents
@@ -155,6 +178,8 @@ struct FriendsView: View {
                                 sendFriendRequest(to: user)
                             }
                         )
+                        .contentShape(Rectangle())
+                        .onTapGesture { presentUserSheet(user.id) }
                     }
                 }
             } else if searchText.isEmpty {
@@ -232,6 +257,8 @@ struct FriendsView: View {
                                             sendFriendRequestToSuggestion(suggestion)
                                         }
                                     )
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { presentUserSheet(suggestion.id) }
                                 }
                             }
                         }
@@ -299,7 +326,7 @@ struct FriendsView: View {
                 }
                 .padding(.top, 60)
             } else {
-                Text("FRIEND REQUESTS")
+                Text("FRIEND REQUESTS (\(pendingRequests.count))")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(.white)
                     .padding(.horizontal, 24)
@@ -316,6 +343,8 @@ struct FriendsView: View {
                             declineFriendRequest(request: request, at: index)
                         }
                     )
+                    .contentShape(Rectangle())
+                    .onTapGesture { presentUserSheet(user.id) }
                 }
             }
         }
@@ -363,12 +392,25 @@ struct FriendsView: View {
                             removeFriend(friend: friend, at: index)
                         }
                     )
+                    .contentShape(Rectangle())
+                    .onTapGesture { presentUserSheet(friend.id) }
                 }
             }
         }
     }
     
     // MARK: - Functions
+    private func navigateToUser(_ userIdString: String) {
+        if let uid = UUID(uuidString: userIdString) {
+            navPath.append(FriendsRoute.publicProfile(uid))
+        }
+    }
+
+    private func presentUserSheet(_ userIdString: String) {
+        if let uid = UUID(uuidString: userIdString) {
+            sheetUser = IdentUUID(id: uid)
+        }
+    }
     
     private func searchUsers() {
         guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -398,7 +440,22 @@ struct FriendsView: View {
                     self.alertMessage = "Friend request sent to \(user.username)!"
                     self.showingAlert = true
                 } else {
-                    self.alertMessage = error ?? "Failed to send friend request"
+                    self.alertMessage = "Failed to send request: \(error ?? "unknown")"
+                    self.showingAlert = true
+                }
+            }
+        }
+    }
+    
+    private func sendFriendRequestToSuggestion(_ suggestion: DiscoveryManager.EnhancedUserSearchResult) {
+        supabaseManager.sendFriendRequest(to: suggestion.id) { success, error in
+            DispatchQueue.main.async {
+                if success {
+                    self.sentRequests.insert(suggestion.id)
+                    self.alertMessage = "Friend request sent to \(suggestion.username)!"
+                    self.showingAlert = true
+                } else {
+                    self.alertMessage = "Failed to send request: \(error ?? "unknown")"
                     self.showingAlert = true
                 }
             }
@@ -407,13 +464,14 @@ struct FriendsView: View {
     
     private func loadPendingRequests() {
         isLoadingRequests = true
-        supabaseManager.fetchPendingFriendRequestsWithDetails { requests, error in
+        supabaseManager.fetchPendingFriendRequestsWithDetails { pairs, error in
             DispatchQueue.main.async {
                 self.isLoadingRequests = false
-                if let requests = requests {
-                    self.pendingRequests = requests
+                if let pairs = pairs {
+                    self.pendingRequests = pairs
                 } else if let error = error {
-                    print("Failed to load pending requests: \(error)")
+                    self.alertMessage = "Failed to load requests: \(error)"
+                    self.showingAlert = true
                 }
             }
         }
@@ -427,7 +485,25 @@ struct FriendsView: View {
                 if let friends = friends {
                     self.friends = friends
                 } else if let error = error {
-                    print("Failed to load friends: \(error)")
+                    self.alertMessage = "Failed to load friends: \(error)"
+                    self.showingAlert = true
+                }
+            }
+        }
+    }
+    
+    private func loadFriendSuggestions() {
+        isLoadingSuggestions = true
+        // Fallback: use enhanced search with a common character to surface users
+        discoveryManager.searchUsersEnhanced(query: "a") { results, error in
+            DispatchQueue.main.async {
+                self.isLoadingSuggestions = false
+                if let results = results {
+                    // Map EnhancedUserSearchResult to our suggestions model
+                    self.friendSuggestions = results
+                } else if let error = error {
+                    self.alertMessage = "Failed to load suggestions: \(error)"
+                    self.showingAlert = true
                 }
             }
         }
@@ -435,18 +511,12 @@ struct FriendsView: View {
     
     private func acceptFriendRequest(request: SupabaseManager.FriendRequest, at index: Int) {
         guard let requestId = request.id else { return }
-        
         supabaseManager.acceptFriendRequest(requestId: requestId) { success, error in
             DispatchQueue.main.async {
                 if success {
-                    // Remove from pending requests
                     self.pendingRequests.remove(at: index)
-                    // Reload friends list
-                    self.loadFriends()
-                    self.alertMessage = "Friend request accepted!"
-                    self.showingAlert = true
-                } else {
-                    self.alertMessage = error ?? "Failed to accept friend request"
+                } else if let error = error {
+                    self.alertMessage = "Failed to accept: \(error)"
                     self.showingAlert = true
                 }
             }
@@ -455,16 +525,12 @@ struct FriendsView: View {
     
     private func declineFriendRequest(request: SupabaseManager.FriendRequest, at index: Int) {
         guard let requestId = request.id else { return }
-        
         supabaseManager.declineFriendRequest(requestId: requestId) { success, error in
             DispatchQueue.main.async {
                 if success {
-                    // Remove from pending requests
                     self.pendingRequests.remove(at: index)
-                    self.alertMessage = "Friend request declined"
-                    self.showingAlert = true
-                } else {
-                    self.alertMessage = error ?? "Failed to decline friend request"
+                } else if let error = error {
+                    self.alertMessage = "Failed to decline: \(error)"
                     self.showingAlert = true
                 }
             }
@@ -486,41 +552,6 @@ struct FriendsView: View {
             }
         }
     }
-    
-    private func loadFriendSuggestions() {
-        print("🔄 Starting to load friend suggestions...")
-        isLoadingSuggestions = true
-        discoveryManager.getFriendSuggestions { [self] suggestions, error in
-            DispatchQueue.main.async {
-                print("📱 Friend suggestions response received")
-                self.isLoadingSuggestions = false
-                if let suggestions = suggestions {
-                    print("✅ Loaded \(suggestions.count) friend suggestions")
-                    self.friendSuggestions = suggestions
-                } else if let error = error {
-                    print("❌ Failed to load friend suggestions: \(error)")
-                } else {
-                    print("⚠️ No suggestions and no error - empty result")
-                }
-            }
-        }
-    }
-    
-    private func sendFriendRequestToSuggestion(_ suggestion: DiscoveryManager.EnhancedUserSearchResult) {
-        supabaseManager.sendFriendRequest(to: suggestion.id) { success, error in
-            DispatchQueue.main.async {
-                if success {
-                    // Remove from suggestions
-                    self.friendSuggestions.removeAll { $0.id == suggestion.id }
-                    self.alertMessage = "Friend request sent to \(suggestion.username)!"
-                    self.showingAlert = true
-                } else {
-                    self.alertMessage = error ?? "Failed to send friend request"
-                    self.showingAlert = true
-                }
-            }
-        }
-    }
 }
 
 // MARK: - User Search Result Row
@@ -532,30 +563,23 @@ struct UserSearchResultRow: View {
     var body: some View {
         HStack(spacing: 16) {
             // Profile image
-            AsyncImage(url: URL(string: user.profile_image_url ?? "")) { image in
-                image
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } placeholder: {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                gradient: Gradient(colors: [.orange.opacity(0.6), .blue.opacity(0.6)]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    
-                    Image(systemName: "person.fill")
+            if let urlStr = user.profile_image_url, let url = URL(string: urlStr) {
+                AsyncImage(url: url) { image in
+                    image
                         .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 20)
-                        .foregroundColor(.white)
+                        .aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Color.gray.opacity(0.3)
+                        .overlay(Image(systemName: "person.fill").foregroundColor(.white))
                 }
+                .frame(width: 50, height: 50)
+                .clipShape(Circle())
+            } else {
+                Color.gray.opacity(0.3)
+                    .overlay(Image(systemName: "person.fill").foregroundColor(.white))
+                    .frame(width: 50, height: 50)
+                    .clipShape(Circle())
             }
-            .frame(width: 50, height: 50)
-            .clipShape(Circle())
             
             // Text
             VStack(alignment: .leading, spacing: 4) {
@@ -699,30 +723,23 @@ struct FriendRequestRow: View {
     var body: some View {
         HStack(spacing: 16) {
             // Profile image
-            AsyncImage(url: URL(string: user.profile_image_url ?? "")) { image in
-                image
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } placeholder: {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                gradient: Gradient(colors: [.orange.opacity(0.6), .blue.opacity(0.6)]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    
-                    Image(systemName: "person.fill")
+            if let urlStr = user.profile_image_url, let url = URL(string: urlStr) {
+                AsyncImage(url: url) { image in
+                    image
                         .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 20)
-                        .foregroundColor(.white)
+                        .aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Color.gray.opacity(0.3)
+                        .overlay(Image(systemName: "person.fill").foregroundColor(.white))
                 }
+                .frame(width: 50, height: 50)
+                .clipShape(Circle())
+            } else {
+                Color.gray.opacity(0.3)
+                    .overlay(Image(systemName: "person.fill").foregroundColor(.white))
+                    .frame(width: 50, height: 50)
+                    .clipShape(Circle())
             }
-            .frame(width: 50, height: 50)
-            .clipShape(Circle())
             
             // Text
             VStack(alignment: .leading, spacing: 4) {
@@ -771,30 +788,23 @@ struct FriendsListRow: View {
     var body: some View {
         HStack(spacing: 16) {
             // Profile image
-            AsyncImage(url: URL(string: friend.profile_image_url ?? "")) { image in
-                image
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } placeholder: {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                gradient: Gradient(colors: [.orange.opacity(0.6), .blue.opacity(0.6)]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    
-                    Image(systemName: "person.fill")
+            if let urlStr = friend.profile_image_url, let url = URL(string: urlStr) {
+                AsyncImage(url: url) { image in
+                    image
                         .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 20)
-                        .foregroundColor(.white)
+                        .aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Color.gray.opacity(0.3)
+                        .overlay(Image(systemName: "person.fill").foregroundColor(.white))
                 }
+                .frame(width: 50, height: 50)
+                .clipShape(Circle())
+            } else {
+                Color.gray.opacity(0.3)
+                    .overlay(Image(systemName: "person.fill").foregroundColor(.white))
+                    .frame(width: 50, height: 50)
+                    .clipShape(Circle())
             }
-            .frame(width: 50, height: 50)
-            .clipShape(Circle())
             
             // Text
             VStack(alignment: .leading, spacing: 4) {
@@ -833,30 +843,23 @@ struct FriendSuggestionRow: View {
     var body: some View {
         HStack(spacing: 16) {
             // Profile image
-            AsyncImage(url: URL(string: user.profile_image_url ?? "")) { image in
-                image
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } placeholder: {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                gradient: Gradient(colors: [.orange.opacity(0.6), .blue.opacity(0.6)]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    
-                    Image(systemName: "person.fill")
+            if let urlStr = user.profile_image_url, let url = URL(string: urlStr) {
+                AsyncImage(url: url) { image in
+                    image
                         .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 20)
-                        .foregroundColor(.white)
+                        .aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Color.gray.opacity(0.3)
+                        .overlay(Image(systemName: "person.fill").foregroundColor(.white))
                 }
+                .frame(width: 50, height: 50)
+                .clipShape(Circle())
+            } else {
+                Color.gray.opacity(0.3)
+                    .overlay(Image(systemName: "person.fill").foregroundColor(.white))
+                    .frame(width: 50, height: 50)
+                    .clipShape(Circle())
             }
-            .frame(width: 50, height: 50)
-            .clipShape(Circle())
             
             // User Info
             VStack(alignment: .leading, spacing: 4) {

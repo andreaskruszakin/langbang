@@ -1,9 +1,11 @@
 import SwiftUI
+import UIKit
 
 struct MainTabView: View {
     @State private var selectedTab = 0 // Default to Home tab
     @State private var showingCamera = false // For fullscreen camera presentation
     @EnvironmentObject private var supabaseManager: SupabaseManager
+    @State private var isTabBarHidden = false
     
     var body: some View {
         ZStack {
@@ -20,6 +22,7 @@ struct MainTabView: View {
             }
             
             // Custom Tab Bar at bottom
+            if !isTabBarHidden {
             VStack {
                 Spacer()
                 
@@ -44,7 +47,7 @@ struct MainTabView: View {
                     Button {
                         showingCamera = true
                     } label: {
-                        HStack(alignment: .top, spacing: DesignSystem.Spacing.small) {
+                        HStack(alignment: .center, spacing: DesignSystem.Spacing.small) {
                             Image("logoBlack")
                                 .resizable()
                                 .scaledToFit()
@@ -53,10 +56,10 @@ struct MainTabView: View {
                                     height: DesignSystem.Dimensions.cameraButtonHeight
                                 )
                         }
-                        .padding(.horizontal, DesignSystem.Dimensions.cameraButtonPadding)
-                        .padding(.vertical, DesignSystem.Spacing.medium)
-                        .background(DesignSystem.Colors.primary)
-                        .cornerRadius(DesignSystem.Dimensions.cameraButtonCornerRadius)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 14)
+                        .background(Color.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     }
                     
                     Spacer()
@@ -110,10 +113,15 @@ struct MainTabView: View {
                     }
                 }
                 .padding(.horizontal, DesignSystem.Spacing.xxl)
-                .padding(.vertical, DesignSystem.Spacing.tabBarPadding)
-                .background(DesignSystem.Colors.background)
+                .padding(.bottom, 32.0)
+                .padding(.top, 4.0)
+                .background(.regularMaterial)
+                .background(Color.white.opacity(0.11076))
+                .clipShape(RoundedCorner(radius: 24, corners: [.topLeft, .topRight]))
             }
+            .ignoresSafeArea(.container, edges: .bottom)
             .ignoresSafeArea(.keyboard) // Keep tab bar visible when keyboard appears
+            }
         }
             .onAppear {
                 // Listen for navigation notifications
@@ -135,11 +143,29 @@ struct MainTabView: View {
                     showingCamera = true // Show fullscreen camera
                     // The vision object could be passed in notification.object if needed
                 }
+
+                NotificationCenter.default.addObserver(
+                    forName: NSNotification.Name("HideTabBar"),
+                    object: nil,
+                    queue: .main
+                ) { _ in
+                    withAnimation(.easeInOut(duration: 0.2)) { isTabBarHidden = true }
+                }
+
+                NotificationCenter.default.addObserver(
+                    forName: NSNotification.Name("ShowTabBar"),
+                    object: nil,
+                    queue: .main
+                ) { _ in
+                    withAnimation(.easeInOut(duration: 0.2)) { isTabBarHidden = false }
+                }
             }
             .onDisappear {
                 // Clean up notification observers
                 NotificationCenter.default.removeObserver(self, name: NSNotification.Name("NavigateToProfile"), object: nil)
                 NotificationCenter.default.removeObserver(self, name: NSNotification.Name("OpenCamera"), object: nil)
+                NotificationCenter.default.removeObserver(self, name: NSNotification.Name("HideTabBar"), object: nil)
+                NotificationCenter.default.removeObserver(self, name: NSNotification.Name("ShowTabBar"), object: nil)
             }
             .fullScreenCover(isPresented: $showingCamera) {
                 CameraCaptureView()
@@ -156,6 +182,20 @@ struct MainTabView: View {
     }
 }
 
+// Custom shape that allows rounding specific corners only
+private struct RoundedCorner: Shape {
+    var radius: CGFloat = .infinity
+    var corners: UIRectCorner = .allCorners
+
+    func path(in rect: CGRect) -> Path {
+        let path = UIBezierPath(
+            roundedRect: rect,
+            byRoundingCorners: corners,
+            cornerRadii: CGSize(width: radius, height: radius)
+        )
+        return Path(path.cgPath)
+    }
+}
 #Preview {
     MainTabView()
         .environmentObject(SupabaseManager.shared)
