@@ -1,5 +1,5 @@
 {
-  "originHash" : "2224edf1257cfb82a1b42b5ecc3ec1f171a9acf15413de687470ad66085a2ebe",
+  "originHash" : "3681a4170f08fc897b83ce293012a7b7ab344b7a4ea06ebbcee0efa1d78cbbb7",
   "pins" : [
     {
       "identity" : "playsdk",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "b19f25f4612defb98d1b279e46641ab1d29d0e50",
         "version" : "0.8.0-beta"
+      }
+    },
+    {
+      "identity" : "rive-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/rive-app/rive-ios",
+      "state" : {
+        "revision" : "ba66219b5c242d1d953bc293e13c141279c19e49",
+        "version" : "6.12.0"
       }
     },
     {

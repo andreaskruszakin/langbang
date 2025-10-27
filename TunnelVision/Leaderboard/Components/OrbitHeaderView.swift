@@ -1,0 +1,267 @@
+import SwiftUI
+
+// Header with orbiting avatars + meta text
+struct OrbitHeaderView: View {
+    struct Avatar: Identifiable { let id = UUID(); let url: URL? }
+
+    let centerAvatar: URL?
+    let orbiting: [Avatar]
+    let friendsCount: Int
+    let title: String
+    let subtitle: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 16) {
+            ZStack {
+                orbitLayer
+                centerAvatarView
+            }
+            .frame(width: 250, height: 250)
+            .overlay(
+                edgeBlurOverlay
+                    .frame(width: 250, height: 250)
+            )
+
+            VStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Image(systemName: "person.fill")
+                        .foregroundStyle(.gray)
+                    Text("\(friendsCount) Friends").foregroundStyle(.gray)
+                }
+                .font(.footnote)
+                .fontWeight(.medium)
+
+                Text(title)
+                    .font(.title.bold())
+                    .foregroundStyle(.primary)
+
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(.gray)
+            }
+        }
+    }
+
+    // Progressive edge blur overlay: soft blur from all sides fading to clear center
+    private var edgeBlurOverlay: some View {
+        ZStack {
+            // Base blur layer using material for performance and iOS compatibility
+            Rectangle().fill(.regularMaterial)
+                .mask(edgeBlurMask)
+
+            // Black vignette tint on top to ensure edges look black
+            edgeVignetteOverlay
+        }
+        .allowsHitTesting(false)
+    }
+
+    // Combined mask: radial clear center + linear fades from each edge
+    private var edgeBlurMask: some View {
+        ZStack {
+            // Radial: clear center -> opaque edges (mask uses alpha; white = visible, clear = hidden)
+            RadialGradient(
+                colors: [Color.black.opacity(0.0), Color.black],
+                center: .center,
+                startRadius: 55,
+                endRadius: 125
+            )
+            // Horizontal vignette emphasis (edges visible, center clear)
+            LinearGradient(
+                gradient: Gradient(stops: [
+                    .init(color: .black, location: 0.0),
+                    .init(color: .black.opacity(0.0), location: 0.5),
+                    .init(color: .black, location: 1.0)
+                ]),
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .opacity(0.35)
+            // Vertical vignette emphasis (edges visible, center clear)
+            LinearGradient(
+                gradient: Gradient(stops: [
+                    .init(color: .black, location: 0.0),
+                    .init(color: .black.opacity(0.0), location: 0.5),
+                    .init(color: .black, location: 1.0)
+                ]),
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .opacity(0.35)
+        }
+        .compositingGroup()
+        // mask uses alpha already; no need for luminance conversion
+    }
+
+    // Black edge tint overlay (no blur) to ensure edges read as black
+    private var edgeVignetteOverlay: some View {
+        // Pure black overlay masked by edgeBlackMask so edges are 100% black, center 0%
+        Color.black
+            .mask(edgeBlackMask)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    // High-contrast mask for the black vignette: white at edges, clear at center
+    private var edgeBlackMask: some View {
+        ZStack {
+            // Radial falloff (center clear -> edges opaque)
+            RadialGradient(
+                colors: [Color.clear, Color.white],
+                center: .center,
+                startRadius: 70,
+                endRadius: 125
+            )
+            // Horizontal emphasis
+            LinearGradient(
+                gradient: Gradient(stops: [
+                    .init(color: .white, location: 0.0),
+                    .init(color: .clear, location: 0.5),
+                    .init(color: .white, location: 1.0)
+                ]),
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            // Vertical emphasis
+            LinearGradient(
+                gradient: Gradient(stops: [
+                    .init(color: .white, location: 0.0),
+                    .init(color: .clear, location: 0.5),
+                    .init(color: .white, location: 1.0)
+                ]),
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .compositingGroup()
+    }
+
+    private var centerAvatarView: some View {
+        AsyncAvatar(url: centerAvatar)
+            .frame(width: 75, height: 75)
+            .clipShape(Circle())
+            .overlay(Circle().stroke(.white, lineWidth: 2).stroke(.black, lineWidth: 1.0))
+    }
+
+    @ViewBuilder
+    private var orbitLayer: some View {
+        // If no friends, show fallback avatars from asset catalog on the sides
+        if orbiting.isEmpty {
+            fallbackOrbitLayer
+        } else if reduceMotion {
+            staticOrbitLayer
+        } else {
+            animatedOrbitLayer
+        }
+    }
+
+    private var staticOrbitLayer: some View {
+        ZStack {
+            ForEach(orbiting.indices, id: \.self) { idx in
+                let angle = Angle.degrees(Double(idx) / Double(max(orbiting.count,1)) * 360)
+                orbitAvatar(orbiting[idx].url)
+                    .offset(x: cos(angle.radians) * 90, y: sin(angle.radians) * 90)
+            }
+        }
+    }
+
+    private var animatedOrbitLayer: some View {
+        TimelineView(.animation) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let speed = 0.06 // slow
+            ZStack {
+                ForEach(orbiting.indices, id: \.self) { idx in
+                    let base = Double(idx) / Double(max(orbiting.count,1)) * 2 * Double.pi
+                    let angle = base + t * speed
+                    orbitAvatar(orbiting[idx].url)
+                        .offset(x: CGFloat(cos(angle)) * 90, y: CGFloat(sin(angle)) * 90)
+                }
+            }
+        }
+    }
+
+    private func orbitAvatar(_ url: URL?) -> some View {
+        AsyncAvatar(url: url)
+            .frame(width: 40, height: 40)
+            .clipShape(Circle())
+            .overlay(Circle().stroke(.white, lineWidth: 2).stroke(.black, lineWidth: 1.0))
+            .shadow(radius: 2, y: 1)
+    }
+
+    // MARK: - Fallback orbit when there are no friends
+    private var fallbackAssetNames: [String] {
+        [
+            "photo-1543610892-0b1f7e6d8ac1",
+            "photo-1543610892-1b1f7e6d8ac3",
+            "photo-1543610892-2b1f7e6d8ac4"
+        ]
+    }
+
+    private var fallbackAngles: [Double] { [60, 180, 300] } // sides only, not centered
+
+    private var fallbackOrbitLayer: some View {
+        ZStack {
+            ForEach(Array(fallbackAssetNames.enumerated()), id: \.offset) { index, name in
+                let angle = Angle.degrees(fallbackAngles[index % fallbackAngles.count])
+                assetAvatar(name)
+                    .offset(x: cos(angle.radians) * 90, y: sin(angle.radians) * 90)
+            }
+        }
+    }
+
+    private func assetAvatar(_ name: String) -> some View {
+        Image(name)
+            .resizable()
+            .scaledToFill()
+            .frame(width: 40, height: 40)
+            .clipShape(Circle())
+            .overlay(Circle().stroke(.white, lineWidth: 2).stroke(.black, lineWidth: 1.0))
+            .shadow(radius: 2, y: 1)
+    }
+}
+
+private struct AsyncAvatar: View {
+    let url: URL?
+    var body: some View {
+        Group {
+            if let url {
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image): image.resizable().scaledToFill()
+                    case .empty: Color.gray.opacity(0.3)
+                    case .failure(_): Color.gray.opacity(0.3)
+                    @unknown default: Color.gray.opacity(0.3)
+                    }
+                }
+            } else {
+                Color.gray.opacity(0.3)
+            }
+        }
+    }
+}
+
+#Preview {
+    OrbitHeaderView(
+        centerAvatar: URL(string: "https://picsum.photos/seed/me/200"),
+        orbiting: (0..<5).map { _ in .init(url: URL(string: "https://picsum.photos/seed/\(Int.random(in: 1...1000))/200")) },
+        friendsCount: 4,
+        title: "The Tight Crew",
+        subtitle: "See your friends' results"
+    )
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Fallback - No Friends") {
+    OrbitHeaderView(
+        centerAvatar: nil,
+        orbiting: [], // triggers local asset fallback for side avatars
+        friendsCount: 0,
+        title: "The Tight Crew",
+        subtitle: "See your friends' results"
+    )
+    .preferredColorScheme(.dark)
+}
+
+
+

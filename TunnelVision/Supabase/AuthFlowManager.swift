@@ -92,10 +92,10 @@ public class AuthFlowManager: ObservableObject {
                 .store(in: &cancellables)
     }
     
-    // Start the email sign-in flow
+    // Start the email sign-in flow (no verification step)
     func startEmailFlow(email: String) {
         self.email = email
-        currentState = .verification
+        currentState = .profileName
     }
     
     // Complete verification and determine next step

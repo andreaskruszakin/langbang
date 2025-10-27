@@ -16,124 +16,87 @@ struct UsernameInputView: View {
     let displayName: String
     
     var body: some View {
-        ZStack {
-            // Background
-            Color.black.ignoresSafeArea()
-            
-            VStack(spacing: 0) {
-                // App title
+        ScrollView {
+            VStack(spacing: 40.0) {
                 Text("TUNNELVISION")
-                    .font(.title3)
-                    .fontWeight(.bold)
-                    .foregroundColor(.white)
-                    .padding(.top, 50)
+                    .font(.system(.title2, weight: .semibold))
+                    .fixedSize()
+                    .foregroundStyle(.primary)
                 
-                Spacer().frame(height: 70)
+                VStack(spacing: 16.0) {
+                    Text("What should we call you?")
+                        .font(.system(.title, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(.primary)
+                    Text("Choose a unique username for the community.")
+                        .font(.system(.body))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(.white)
+                }
                 
-                // Username heading
-                Text("Next, create your username")
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundColor(.white)
-                    .multilineTextAlignment(.center)
-                    .padding(.bottom, 60)
-                
-                // Username input field
-                ZStack(alignment: .center) {
-                    if username.isEmpty {
-                        Text("Your username")
-                            .font(.largeTitle.weight(.bold))
-                            .multilineTextAlignment(.center)
-                            .foregroundColor(Color(red: 0.34, green: 0.34, blue: 0.34))
-                    }
-                    
-                    HStack(spacing: 0) {
-                        Text(username)
-                            .font(.largeTitle.weight(.bold))
-                            .foregroundColor(.white)
+                VStack(spacing: 16.0) {
+                    VStack(spacing: 24.0) {
+                        VStack(alignment: .leading, spacing: 12.0) {
+                            TextField(
+                                "Username",
+                                text: $username,
+                                prompt: Text("Your Username")
+                                    .foregroundStyle(Color(red: 0.46382, green: 0.46429, blue: 0.47678))
+                            )
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled(true)
+                            .foregroundStyle(.white)
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 53.0)
+                            .clipShape(RoundedRectangle(cornerRadius: 16.0, style: .circular))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16.0, style: .circular)
+                                    .stroke(Color(red: 0.46382, green: 0.46429, blue: 0.47678))
+                            }
+                            .focused($isUsernameFieldFocused)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         
-                        if isUsernameFieldFocused {
-                            Rectangle()
-                                .fill(Color.white)
-                                .frame(width: 2, height: 42)
-                                .opacity(showCursor ? 1 : 0)
-                                .animation(Animation.easeInOut(duration: 0.6).repeatForever(), value: showCursor)
+                        if showError {
+                            Text(errorMessage)
+                                .font(.system(.footnote))
+                                .foregroundStyle(.red)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    
-                    TextField("", text: $username)
-                        .font(.largeTitle)
-                        .foregroundColor(.clear)
-                        .autocapitalization(.none)
-                        .disableAutocorrection(true)
-                        .focused($isUsernameFieldFocused)
-                        .opacity(0)
-                        .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
                 }
-                
-                // Error message
-                if showError {
-                    Text(errorMessage)
-                        .font(.subheadline)
-                        .foregroundColor(.red)
-                        .padding(.top, 16)
-                }
-                
-                // Helper text
-                Text("Your username is unique.\nYou can always change it later.")
-                    .font(.subheadline)
-                    .foregroundColor(Color.gray)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 20)
-                
-                Spacer()
-                
-                // Continue button
-                Button(action: {
-                    createUserProfile()
-                }) {
-                    if isCreatingProfile {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .black))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(Color.white)
-                            .cornerRadius(16)
-                    } else {
-                    Text("Continue")
-                        .font(.headline)
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(username.isEmpty ? Color.gray.opacity(0.3) : Color.white)
-                        )
-                    }
-                }
-                .padding(.horizontal, 28)
-                .padding(.bottom, 20)
-                .disabled(username.isEmpty || isCreatingProfile)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.bottom, 20)
+            .padding(.horizontal, 16.0)
+            .frame(maxWidth: .infinity, minHeight: 231.0, maxHeight: .infinity, alignment: .top)
+        }
+        .scrollDisabled(true)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.black)
+        .preferredColorScheme(.dark)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                Button(action: { createUserProfile() }) {
+                    Text("Continue")
+                        .font(.system(.body, weight: .medium))
+                        .foregroundStyle(.black)
+                        .padding(2.0)
+                        .frame(maxWidth: .infinity)
+                }
+                .padding(12.0)
+                .frame(maxWidth: .infinity)
+                .background(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 64.0, style: .circular))
+                .disabled(isCreatingProfile || username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+            .background(.black)
         }
         .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                isUsernameFieldFocused = true
-                startCursorBlink()
-            }
-        }
-        .onTapGesture {
             isUsernameFieldFocused = true
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") {
-                    hideKeyboard()
-                }
-                .foregroundColor(.white)
-            }
+            startCursorBlink()
         }
     }
     

@@ -148,7 +148,8 @@ struct FriendRequestsView: View {
                         let user = pair.1
                         NavigationLink(destination: PublicProfileView(userId: UUID(uuidString: user.id) ?? UUID())) {
                             HStack(spacing: 12) {
-                                AsyncImage(url: URL(string: user.profile_image_url ?? "")) { phase in
+                                let t = SupabaseImageURL.transformed(user.profile_image_url ?? "", width: 56, quality: 75, resize: "cover", format: "webp")
+                                AsyncImage(url: URL(string: t)) { phase in
                                     switch phase {
                                     case .success(let image): image.resizable().scaledToFill()
                                     default: Image(systemName: "person.crop.circle.fill").resizable().scaledToFill().foregroundColor(.white)

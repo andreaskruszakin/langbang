@@ -68,7 +68,8 @@ struct EnhancedUserSearchRow: View {
         Button(action: onTap) {
             HStack(spacing: 12) {
                 // Profile Image
-                AsyncImage(url: URL(string: user.profile_image_url ?? "")) { image in
+                let t = SupabaseImageURL.transformed(user.profile_image_url ?? "", width: 50, quality: 75, resize: "cover", format: "webp")
+                AsyncImage(url: URL(string: t)) { image in
                     image
                         .resizable()
                         .aspectRatio(contentMode: .fill)
@@ -185,7 +186,8 @@ struct FriendSuggestionCard: View {
     var body: some View {
         VStack(spacing: 12) {
             // Profile Image
-            AsyncImage(url: URL(string: user.profile_image_url ?? "")) { image in
+            let t = SupabaseImageURL.transformed(user.profile_image_url ?? "", width: 70, quality: 75, resize: "cover", format: "webp")
+            AsyncImage(url: URL(string: t)) { image in
                 image
                     .resizable()
                     .aspectRatio(contentMode: .fill)
@@ -379,7 +381,8 @@ struct TrendingPostCard: View {
         VStack(alignment: .leading, spacing: 12) {
             // Author info
             HStack(spacing: 8) {
-                AsyncImage(url: URL(string: post.author_profile_image ?? "")) { image in
+                let t = SupabaseImageURL.transformed(post.author_profile_image ?? "", width: 30, quality: 75, resize: "cover", format: "webp")
+                AsyncImage(url: URL(string: t)) { image in
                     image
                         .resizable()
                         .aspectRatio(contentMode: .fill)
@@ -423,7 +426,8 @@ struct TrendingPostCard: View {
             // BeReal-style image display
             HStack(spacing: 8) {
                 // Back camera image (larger)
-                AsyncImage(url: URL(string: post.image_url_back)) { image in
+                let tBack = SupabaseImageURL.transformed(post.image_url_back, width: 600, quality: 70, resize: "cover", format: "webp")
+                AsyncImage(url: URL(string: tBack)) { image in
                     image
                         .resizable()
                         .aspectRatio(3/4, contentMode: .fill)
@@ -436,7 +440,8 @@ struct TrendingPostCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 
                 // Front camera image (smaller, overlaid)
-                AsyncImage(url: URL(string: post.image_url_front)) { image in
+                let tFront = SupabaseImageURL.transformed(post.image_url_front, width: 120, quality: 70, resize: "cover", format: "webp")
+                AsyncImage(url: URL(string: tFront)) { image in
                     image
                         .resizable()
                         .aspectRatio(3/4, contentMode: .fill)
@@ -474,7 +479,8 @@ struct TrendingPostPreview: View {
     var body: some View {
         HStack(spacing: 12) {
             // Thumbnail image
-            AsyncImage(url: URL(string: post.image_url_back)) { image in
+            let t1 = SupabaseImageURL.transformed(post.image_url_back, width: 120, quality: 65, resize: "cover", format: "webp")
+            AsyncImage(url: URL(string: t1)) { image in
                 image
                     .resizable()
                     .aspectRatio(contentMode: .fill)
@@ -540,7 +546,8 @@ struct UserProfileSheet: View {
                 
                 VStack(spacing: 20) {
                     // Profile Image
-                    AsyncImage(url: URL(string: user.profile_image_url ?? "")) { image in
+            let t2 = SupabaseImageURL.transformed(user.profile_image_url ?? "", width: 120, quality: 75, resize: "cover", format: "webp")
+            AsyncImage(url: URL(string: t2)) { image in
                         image
                             .resizable()
                             .aspectRatio(contentMode: .fill)

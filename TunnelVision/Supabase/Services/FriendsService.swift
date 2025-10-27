@@ -16,8 +16,7 @@ final class FriendsService {
             .ilike("username", pattern: "%\(query)%")
             .limit(20)
             .execute()
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
+        let decoder = JSONDecoder.tv()
         var users = try decoder.decode([SupabaseManager.UserSearchResult].self, from: response.data)
         if let currentId = getCurrentUserId()?.uuidString {
             users = users.filter { $0.id != currentId }
@@ -74,8 +73,7 @@ final class FriendsService {
             .select("id,requester_id,addressee_id,status,created_at")
             .or("and(requester_id.eq.\(currentUserIdString),status.eq.accepted),and(addressee_id.eq.\(currentUserIdString),status.eq.accepted)")
             .execute()
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
+        let decoder = JSONDecoder.tv()
         let list = try decoder.decode([SupabaseManager.FriendRequest].self, from: friendships.data)
         let friendIds: [String] = list.compactMap { fr in
             if fr.requester_id == currentUserId { return fr.addressee_id.uuidString }
@@ -101,8 +99,7 @@ final class FriendsService {
             .eq("status", value: "pending")
             .order("created_at", ascending: false)
             .execute()
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
+        let decoder = JSONDecoder.tv()
         let requests = try decoder.decode([SupabaseManager.FriendRequest].self, from: response.data)
         if requests.isEmpty { return [] }
         let requesterIds = requests.map { $0.requester_id.uuidString }

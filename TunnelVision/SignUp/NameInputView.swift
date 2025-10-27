@@ -2,158 +2,107 @@ import SwiftUI
 
 struct NameInputView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
-    @State private var name = ""
-    @FocusState private var isNameFieldFocused: Bool
-    @State private var showCursor = false
-    @State private var isCreatingProfile = false
-    @State private var showError = false
-    @State private var errorMessage = ""
-    
-    // Reference to SupabaseManager
-    @ObservedObject private var supabaseManager = SupabaseManager.shared
+    @State private var name: String = ""
+    @State private var isCreatingProfile: Bool = false
+    @State private var showError: Bool = false
+    @State private var errorMessage: String = ""
+    @FocusState private var isFocused: Bool
     
     var body: some View {
-        ZStack {
-            // Background
-            Color.black.ignoresSafeArea()
-            
-            VStack(spacing: 0) {
-                // App title
+        ScrollView {
+            VStack(spacing: 40.0) {
                 Text("TUNNELVISION")
-                    .font(.title3)
-                    .fontWeight(.bold)
-                    .foregroundColor(.white)
-                    .padding(.top, 50)
+                    .font(.system(.title2, weight: .semibold))
+                    .fixedSize()
+                    .foregroundStyle(.primary)
                 
-                Spacer().frame(height: 70)
-                
-                // Name question heading
-                Text("What's your name?")
-                    .font(.system(size: 32, weight: .bold))
-                    .foregroundColor(.white)
-                    .multilineTextAlignment(.center)
-                    .padding(.bottom, 60)
-                
-                // Name input field
-                ZStack(alignment: .center) {
-                    if name.isEmpty {
-                        Text("Your name")
-                            .font(.largeTitle.weight(.bold))
-                            .multilineTextAlignment(.center)
-                            .foregroundColor(Color(red: 0.34, green: 0.34, blue: 0.34))
-                    }
-                    
-                    HStack(spacing: 0) {
-                        Text(name)
-                            .font(.largeTitle.weight(.bold))
-                            .foregroundColor(.white)
-                        
-                        if isNameFieldFocused {
-                            Rectangle()
-                                .fill(Color.white)
-                                .frame(width: 2, height: 42)
-                                .opacity(showCursor ? 1 : 0)
-                                .animation(Animation.easeInOut(duration: 0.6).repeatForever(), value: showCursor)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    
-                    TextField("", text: $name)
-                        .font(.largeTitle)
-                        .foregroundColor(.clear)
-                        .textInputAutocapitalization(.words)
-                        .disableAutocorrection(false)
-                        .focused($isNameFieldFocused)
-                        .opacity(0)
-                        .multilineTextAlignment(.center)
+                VStack(spacing: 16.0) {
+                    Text("What’s your name?")
+                        .font(.system(.title, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(.primary)
+                    Text("We’ll use this for your profile.")
+                        .font(.system(.body))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(.white)
                 }
                 
-                // Error message if any
-                if showError {
-                    Text(errorMessage)
-                        .foregroundColor(.red)
-                        .font(.system(size: 14))
-                        .padding(.top, 16)
-                }
-                
-                Spacer()
-                
-                // Continue button
-                Button(action: {
-                    hideKeyboard()
-                    validateAndContinue()
-                }) {
-                    if isCreatingProfile {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .black))
+                VStack(spacing: 16.0) {
+                    VStack(spacing: 24.0) {
+                        VStack(alignment: .leading, spacing: 12.0) {
+                            TextField(
+                                "Name",
+                                text: $name,
+                                prompt: Text("Your Name")
+                                    .foregroundStyle(Color(red: 0.46382, green: 0.46429, blue: 0.47678))
+                            )
+                            .textInputAutocapitalization(.words)
+                            .autocorrectionDisabled(false)
+                            .foregroundStyle(.white)
+                            .padding()
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(Color.white)
-                            .cornerRadius(16)
-                    } else {
-                    Text("Continue")
-                        .font(.headline)
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(name.isEmpty ? Color.gray.opacity(0.3) : Color.white)
-                        )
+                            .frame(height: 53.0)
+                            .clipShape(RoundedRectangle(cornerRadius: 16.0, style: .circular))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16.0, style: .circular)
+                                    .stroke(Color(red: 0.46382, green: 0.46429, blue: 0.47678))
+                            }
+                            .focused($isFocused)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxWidth: .infinity)
+                    
+                    if showError {
+                        Text(errorMessage)
+                            .font(.system(.footnote))
+                            .foregroundStyle(.red)
                     }
                 }
-                .padding(.horizontal, 28)
-                .padding(.bottom, 20)
-                .disabled(name.isEmpty || isCreatingProfile)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.bottom, 20)
+            .padding(.horizontal, 16.0)
+            .frame(maxWidth: .infinity, minHeight: 231.0, maxHeight: .infinity, alignment: .top)
         }
-        .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                isNameFieldFocused = true
-                startCursorBlink()
-            }
-        }
-        .onTapGesture {
-            isNameFieldFocused = true
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") {
-                    hideKeyboard()
+        .scrollDisabled(true)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.black)
+        .preferredColorScheme(.dark)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                Button(action: { submitName() }) {
+                    Text("Continue")
+                        .font(.system(.body, weight: .medium))
+                        .foregroundStyle(.black)
+                        .padding(2.0)
+                        .frame(maxWidth: .infinity)
                 }
-                .foregroundColor(.white)
+                .padding(12.0)
+                .frame(maxWidth: .infinity)
+                .background(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 64.0, style: .circular))
+                .disabled(isCreatingProfile || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+            .background(.black)
         }
+        .onAppear { isFocused = true }
     }
     
-    private func validateAndContinue() {
+    private func submitName() {
         showError = false
-        
-        // Validate name if needed
-        if name.isEmpty {
-            showError = true
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
             errorMessage = "Please enter your name"
+            showError = true
             return
         }
-        
-        // Proceed to username input using the AuthFlowManager
-        authManager.progressToUsername(displayName: name)
-    }
-    
-    private func startCursorBlink() {
-        showCursor = true
-    }
-    
-    private func hideKeyboard() {
-        #if canImport(UIKit)
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        #endif
+        authManager.progressToUsername(displayName: trimmed)
     }
 }
 
 #Preview {
     NameInputView()
-    .environmentObject(AuthFlowManager.shared)
-} 
+        .environmentObject(AuthFlowManager.shared)
+}

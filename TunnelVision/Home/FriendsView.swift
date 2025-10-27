@@ -563,8 +563,9 @@ struct UserSearchResultRow: View {
     var body: some View {
         HStack(spacing: 16) {
             // Profile image
-            if let urlStr = user.profile_image_url, let url = URL(string: urlStr) {
-                AsyncImage(url: url) { image in
+            if let urlStr = user.profile_image_url {
+                let t = SupabaseImageURL.transformed(urlStr, width: 50, quality: 75, resize: "cover", format: "webp")
+                AsyncImage(url: URL(string: t)) { image in
                     image
                         .resizable()
                         .aspectRatio(contentMode: .fill)
@@ -788,8 +789,9 @@ struct FriendsListRow: View {
     var body: some View {
         HStack(spacing: 16) {
             // Profile image
-            if let urlStr = friend.profile_image_url, let url = URL(string: urlStr) {
-                AsyncImage(url: url) { image in
+            if let urlStr = friend.profile_image_url {
+                let t = SupabaseImageURL.transformed(urlStr, width: 50, quality: 75, resize: "cover", format: "webp")
+                AsyncImage(url: URL(string: t)) { image in
                     image
                         .resizable()
                         .aspectRatio(contentMode: .fill)
@@ -843,8 +845,9 @@ struct FriendSuggestionRow: View {
     var body: some View {
         HStack(spacing: 16) {
             // Profile image
-            if let urlStr = user.profile_image_url, let url = URL(string: urlStr) {
-                AsyncImage(url: url) { image in
+            if let urlStr = user.profile_image_url {
+                let t = SupabaseImageURL.transformed(urlStr, width: 120, quality: 75, resize: "cover", format: "webp")
+                AsyncImage(url: URL(string: t)) { image in
                     image
                         .resizable()
                         .aspectRatio(contentMode: .fill)

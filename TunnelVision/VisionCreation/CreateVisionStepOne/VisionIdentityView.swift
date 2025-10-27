@@ -14,6 +14,9 @@ struct VisionIdentityView: View {
     @State private var showTopBlur: Bool = false
     @State private var initialGlobalY: CGFloat? = nil
     @State private var navigateAddOwn: Bool = false
+    // Navigation to HabitCreationView
+    @State private var navigateToHabit: Bool = false
+    @State private var draftForNav: HabitDraft? = nil
 
     var body: some View {
         NavigationStack {
@@ -29,19 +32,8 @@ struct VisionIdentityView: View {
                                             value: geo.frame(in: .global).minY)
                         }
                         .frame(height: 1)
-                        // Title + subtitle
-                        VStack(spacing: 16.0) {
-                            Text("What are you focused on? 🌱")
-                                .font(.system(.title, weight: .semibold))
-                                .multilineTextAlignment(.center)
-                                .foregroundColor(.white)
-                            Text("Goals, habits, or vibes you’re chasing… Pick from the list or add your own.")
-                                .font(.system(.body))
-                                .multilineTextAlignment(.center)
-                                .foregroundColor(.gray)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .frame(maxWidth: .infinity)
+                        // Title removed per latest design
+                        Spacer(minLength: 0)
 
                         // Sections
                         VStack(alignment: .leading, spacing: 16.0) {
@@ -90,58 +82,49 @@ struct VisionIdentityView: View {
                 .coordinateSpace(name: "vision_scroll")
                 .onPreferenceChange(ScrollOffsetPreferenceKey.self) { _ in }
 
-                // Top gradient overlay for nav bar area
-                GeometryReader { gp in
-                    LinearGradient(colors: [Color.black.opacity(1), Color.black.opacity(0)],
-                                    startPoint: .top, endPoint: .bottom)
-                        .frame(height: gp.safeAreaInsets.top + 44)
-                        .ignoresSafeArea(edges: .top)
-                        .allowsHitTesting(false)
-                }
-                .zIndex(100)
-
                 // Bottom gradient + pinned button
                 VStack {
                     Spacer()
                     LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
                         .frame(height: 160)
                         .overlay(
-                            Button(action: { navigateAddOwn = true }) {
-                                Text("Add my own")
+                            Button(action: {
+                                draftForNav = HabitDraft()
+                                navigateToHabit = true
+                            }) {
+                                Text("Add Custom Habit")
                                     .font(.headline)
                                     .foregroundStyle(.black)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 16)
                                     .background(Color.white)
-                                    .cornerRadius(16)
+                                    .clipShape(Capsule())
                                     .padding(.horizontal, 16)
                             }
-                            .background(
-                                NavigationLink(isActive: $navigateAddOwn) {
-                                    NewVisionView(initialTitle: "Untitled", initialEmoji: nil, autoFocusEmoji: false)
-                                } label: { EmptyView() }
-                                .hidden()
-                            )
                             .padding(.bottom, 44)
                         )
                 }
                 .ignoresSafeArea()
+                .background(
+                    NavigationLink(isActive: $navigateToHabit) {
+                        if let draft = draftForNav {
+                            HabitCreationView(viewModel: HabitCreationViewModel(
+                                habitService: SupabaseManager.shared.habitsService,
+                                initial: draft
+                            ))
+                        } else {
+                            EmptyView()
+                        }
+                    } label: { EmptyView() }
+                    .hidden()
+                )
             }
-            .navigationTitle("New Vision")
+            .navigationTitle("New Habit")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(action: { dismiss() }) {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 22, weight: .semibold))
-                            .foregroundColor(.white)
-                    }
-                }
-            }
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
         }
         .preferredColorScheme(.dark)
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
     }
 
     // MARK: - UI Builders
@@ -164,7 +147,11 @@ struct VisionIdentityView: View {
     private func chip(text: String) -> some View {
         let (emoji, label) = splitEmojiAndText(from: text)
         let isSelected = selectedPreset == text
-        return Button(action: { if isSelected { selectedPreset = nil } else { selectedPreset = text } }) {
+        return Button(action: {
+            selectedPreset = text
+            draftForNav = makeDraft(for: text)
+            navigateToHabit = true
+        }) {
             HStack(spacing: 6) {
                 if let emoji { Text(emoji) }
                 Text(label)
@@ -181,16 +168,6 @@ struct VisionIdentityView: View {
             .clipShape(RoundedRectangle(cornerRadius: 8.0, style: .circular))
         }
         .buttonStyle(.plain)
-        .background(
-            NavigationLink(isActive: Binding(
-                get: { selectedPreset == text },
-                set: { active in if !active { selectedPreset = nil } }
-            )) {
-                NewVisionView(initialTitle: splitEmojiAndText(from: text).label,
-                              initialEmoji: splitEmojiAndText(from: text).emoji)
-            } label: { EmptyView() }
-            .hidden()
-        )
     }
 
     private func splitEmojiAndText(from input: String) -> (emoji: String?, label: String) {
@@ -202,6 +179,36 @@ struct VisionIdentityView: View {
             return (String(first), label)
         }
         return (nil, input)
+    }
+
+    // Create a HabitDraft from a preset chip
+    private func makeDraft(for preset: String) -> HabitDraft {
+        let parsed = splitEmojiAndText(from: preset)
+        let title = parsed.label
+        let emoji = parsed.emoji
+        let normalized = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+        // Defaults
+        var draft = HabitDraft(name: title, emoji: emoji, type: .track, selectedDays: Set(1...7), reminderOn: false, reminderAt: nil, visionTag: nil, fromTime: nil, toTime: nil, goalEnabled: true, goalValue: 1, goalUnit: "times", durationSeconds: nil)
+
+        func setTimer(_ minutes: Int) { draft.type = .timer; draft.durationSeconds = minutes * 60 }
+        func setSchedule() { draft.type = .schedule; draft.fromTime = nil; draft.toTime = nil }
+
+        switch normalized {
+        // Timer presets
+        case "read": setTimer(20)
+        case "meditate": setTimer(10)
+        case "study": setTimer(45)
+        case "code": setTimer(60)
+        case "write": setTimer(30)
+
+        // Schedule presets
+        case "sleep early", "walk", "stretch", "cold shower": setSchedule()
+
+        // Track by default – already set above
+        default: break
+        }
+        return draft
     }
 }
 

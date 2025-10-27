@@ -1,203 +1,260 @@
 import SwiftUI
-import UIKit
+import AVFoundation
+
+private enum RootTab: Int { case home = 0, habits = 1, leaderboard = 2, profile = 3 }
 
 struct MainTabView: View {
-    @State private var selectedTab = 0 // Default to Home tab
-    @State private var showingCamera = false // For fullscreen camera presentation
+    @AppStorage("selectedTab") private var selectedTab: Int = RootTab.home.rawValue
     @EnvironmentObject private var supabaseManager: SupabaseManager
-    @State private var isTabBarHidden = false
+    
+    // Camera + gesture state at TabView owner level so bars move with Home
+    @StateObject private var cameraVM = CameraViewModel()
+    @State private var dragX: CGFloat = 0
+    @State private var isCameraOpen: Bool = false
+    @State private var isCapturingHorizontalSwipe: Bool = false
     
     var body: some View {
         ZStack {
-            // Main content based on selected tab
+            // Real camera always behind; becomes visible as TabView slides right
+            CameraCaptureView(
+                viewModel: cameraVM,
+                onDismiss: {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                        isCameraOpen = false
+                        dragX = 0
+                    }
+                },
+                requestPermissionOnAppear: false,
+                onCloseDragChanged: { deltaX in
+                    // As user swipes left to close camera, bring TabView back interactively
+                    if isCameraOpen {
+                        let clamped = min(0, max(-UIScreen.main.bounds.width, deltaX))
+                        // deltaX is negative; convert to positive offset for TabView
+                        let offset = -clamped
+                        // animate lightly for smoothness
+                        withAnimation(.interactiveSpring(response: 0.3, dampingFraction: 0.9)) {
+                            dragX = offset
+                        }
+                    }
+                },
+                onCloseDragEnded: { predicted, actual in
+                    let width = UIScreen.main.bounds.width
+                    let threshold = max(80, width * 0.2)
+                    if predicted < -threshold || actual < -threshold {
+                        // Completed close: reveal Home
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.9)) {
+                            isCameraOpen = false
+                            dragX = 0
+                        }
+                        if cameraVM.captureSession?.isRunning == true { cameraVM.captureSession?.stopRunning() }
+                    } else {
+                        // Cancel close, keep camera open
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.9)) { dragX = 0 }
+                    }
+                }
+            )
+            .allowsHitTesting(true)
+
+            // Entire TabView moves so nav/tab bars slide with Home
             Group {
-                switch selectedTab {
-                case 0:
-                    HomeView()
-                case 2:
-                    ProfileView()
-                default:
-                HomeView()
+                if #available(iOS 26.0, *) {
+                    TabView(selection: $selectedTab) {
+                        NavigationStack { HomeView(onRequestOpenCamera: openCamera) }
+                            .tabItem { Label("Home", systemImage: "house.fill") }
+                            .tag(RootTab.home.rawValue)
+
+                        NavigationStack {
+                            // TODO: Replace with real Habits screen when available
+                            NewVisionView()
+                        }
+                        .tabItem { Label("Habits", systemImage: "rectangle.stack.fill.badge.plus") }
+                        .tag(RootTab.habits.rawValue)
+
+                        NavigationStack {
+                            LeaderboardView()
+                        }
+                        .tabItem { Label("Leaderboard", systemImage: "trophy.fill") }
+                        .tag(RootTab.leaderboard.rawValue)
+
+                        NavigationStack { ProfileView() }
+                            .tabItem { profileTabItem }
+                            .tag(RootTab.profile.rawValue)
+                    }
+                    .tint(.white)
+                    .preferredColorScheme(.dark)
+                    .scrollEdgeEffectStyle(.soft, for: .all)
+                    .offset(x: selectedTab == RootTab.home.rawValue ? (isCameraOpen ? UIScreen.main.bounds.width : dragX) : 0)
+                    .disabled(isCameraOpen)
+                    // Let Home scroll normally unless a left-edge swipe is active
+                    .allowsHitTesting(!isCapturingHorizontalSwipe)
+                } else {
+                    TabView(selection: $selectedTab) {
+                        NavigationStack { HomeView(onRequestOpenCamera: openCamera) }
+                            .tabItem { Label("Home", systemImage: "house.fill") }
+                            .tag(RootTab.home.rawValue)
+
+                        NavigationStack {
+                            // TODO: Replace with real Habits screen when available
+                            NewVisionView()
+                        }
+                        .tabItem { Label("Habits", systemImage: "rectangle.stack.fill.badge.plus") }
+                        .tag(RootTab.habits.rawValue)
+
+                        NavigationStack {
+                            LeaderboardView()
+                        }
+                        .tabItem { Label("Leaderboard", systemImage: "trophy.fill") }
+                        .tag(RootTab.leaderboard.rawValue)
+
+                        NavigationStack { ProfileView() }
+                            .tabItem { profileTabItem }
+                            .tag(RootTab.profile.rawValue)
+                    }
+                    .tint(.white)
+                    .preferredColorScheme(.dark)
+                    .offset(x: selectedTab == RootTab.home.rawValue ? (isCameraOpen ? UIScreen.main.bounds.width : dragX) : 0)
+                    .disabled(isCameraOpen)
+                    // Let Home scroll normally unless a left-edge swipe is active
+                    .allowsHitTesting(!isCapturingHorizontalSwipe)
                 }
             }
-            
-            // Custom Tab Bar at bottom
-            if !isTabBarHidden {
-            VStack {
-                Spacer()
-                
-                HStack {
-                    // Home Tab
-                    Button {
-                        selectedTab = 0
-                    } label: {
-                        VStack(spacing: DesignSystem.Spacing.xs) {
-                        Image(systemName: "house.fill")
-                                .font(DesignSystem.Typography.tabBarIcon)
-                                .foregroundColor(selectedTab == 0 ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
-                        Text("Home")
-                                .font(DesignSystem.Typography.tabBarText)
-                                .foregroundColor(selectedTab == 0 ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
-                        }
-                    }
-                    
-                    Spacer()
-                    
-                    // Camera Tab (Center)
-                    Button {
-                        showingCamera = true
-                    } label: {
-                        HStack(alignment: .center, spacing: DesignSystem.Spacing.small) {
-                            Image("logoBlack")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(
-                                    width: DesignSystem.Dimensions.cameraButtonWidth,
-                                    height: DesignSystem.Dimensions.cameraButtonHeight
-                                )
-                        }
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 14)
-                        .background(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    }
-                    
-                    Spacer()
-                    
-                    // Profile Tab
-                    Button {
-                        selectedTab = 2
-                    } label: {
-                        VStack(spacing: DesignSystem.Spacing.xs) {
-                            if hasProfilePicture,
-                               let profileImageUrl = supabaseManager.userProfile?.profileImageUrl,
-                               let url = URL(string: profileImageUrl) {
-                                AsyncImage(url: url) { image in
-                                    image
-                                        .resizable()
-                                        .aspectRatio(contentMode: .fill)
-                                        .frame(
-                                            width: DesignSystem.Dimensions.profileImageSmall,
-                                            height: DesignSystem.Dimensions.profileImageSmall
-                                        )
-                                        .clipShape(Circle())
-                                        .overlay(
-                                            Circle()
-                                                .stroke(
-                                                    selectedTab == 2 ? DesignSystem.Colors.primary : Color.clear,
-                                                    lineWidth: DesignSystem.Dimensions.borderWidthMedium
-                                                )
-                                        )
-                                } placeholder: {
-                                    Circle()
-                                        .fill(DesignSystem.Colors.placeholderBackground)
-                                        .frame(
-                                            width: DesignSystem.Dimensions.profileImageSmall,
-                                            height: DesignSystem.Dimensions.profileImageSmall
-                                        )
-                                        .overlay(
-                                            ProgressView()
-                                                .scaleEffect(0.5)
-                                        )
-                                }
-                            } else {
-                        Image(systemName: "person.circle")
-                                    .font(DesignSystem.Typography.tabBarIcon)
-                                    .foregroundColor(selectedTab == 2 ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
+        }
+        .animation(.spring(response: 0.32, dampingFraction: 0.9), value: isCameraOpen)
+        // Left-edge gesture region only (so normal horizontal scroll works elsewhere)
+        .overlay(alignment: .leading) {
+            Color.clear
+                .frame(width: 28)
+                .contentShape(Rectangle())
+                .allowsHitTesting(selectedTab == RootTab.home.rawValue && !isCameraOpen)
+                .gesture(
+                    DragGesture(minimumDistance: 15, coordinateSpace: .local)
+                        .onChanged { value in
+                            guard selectedTab == RootTab.home.rawValue, !isCameraOpen else { return }
+                            if !isCapturingHorizontalSwipe {
+                                if abs(value.translation.width) > abs(value.translation.height), value.translation.width > 0 {
+                                    isCapturingHorizontalSwipe = true
+                                    stopCameraIfRunning()
+                                } else { return }
                             }
-                            
-                        Text("Profile")
-                                .font(DesignSystem.Typography.tabBarText)
-                                .foregroundColor(selectedTab == 2 ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
+                            dragX = max(0, value.translation.width)
                         }
-                    }
-                }
-                .padding(.horizontal, DesignSystem.Spacing.xxl)
-                .padding(.bottom, 32.0)
-                .padding(.top, 4.0)
-                .background(.regularMaterial)
-                .background(Color.white.opacity(0.11076))
-                .clipShape(RoundedCorner(radius: 24, corners: [.topLeft, .topRight]))
+                        .onEnded { value in
+                            guard isCapturingHorizontalSwipe else { return }
+                            let width = UIScreen.main.bounds.width
+                            let threshold = max(120, width * 0.25)
+                            if value.predictedEndTranslation.width > threshold || dragX > threshold {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
+                                    isCameraOpen = true
+                                    dragX = 0
+                                }
+                                startCameraIfAuthorized()
+                            } else {
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { dragX = 0 }
+                                stopCameraIfRunning()
+                            }
+                            isCapturingHorizontalSwipe = false
+                        }
+                )
+        }
+        // Block Home's gestures while we're dragging to open the camera
+        .overlay(alignment: .center) {
+            if isCapturingHorizontalSwipe && selectedTab == RootTab.home.rawValue {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .allowsHitTesting(true)
             }
-            .ignoresSafeArea(.container, edges: .bottom)
-            .ignoresSafeArea(.keyboard) // Keep tab bar visible when keyboard appears
+        }
+        // Tab bar moves with TabView; no separate overlay or bar toggles
+        .onChange(of: selectedTab) { newVal in
+            if newVal != RootTab.home.rawValue {
+                // Leaving Home: close and stop camera
+                if isCameraOpen { isCameraOpen = false }
+                dragX = 0
+                stopCameraIfRunning()
             }
         }
             .onAppear {
-                // Listen for navigation notifications
-                NotificationCenter.default.addObserver(
-                    forName: NSNotification.Name("NavigateToProfile"),
-                    object: nil,
-                    queue: .main
-                ) { _ in
-                    print("🔄 Received navigation notification - switching to ProfileView")
-                    selectedTab = 2 // Switch to Profile tab
-                }
-                
-                NotificationCenter.default.addObserver(
-                    forName: NSNotification.Name("OpenCamera"),
-                    object: nil,
-                    queue: .main
-                ) { notification in
-                    print("🔄 Received camera notification - switching to CameraCaptureView")
-                    showingCamera = true // Show fullscreen camera
-                    // The vision object could be passed in notification.object if needed
-                }
-
-                NotificationCenter.default.addObserver(
-                    forName: NSNotification.Name("HideTabBar"),
-                    object: nil,
-                    queue: .main
-                ) { _ in
-                    withAnimation(.easeInOut(duration: 0.2)) { isTabBarHidden = true }
-                }
-
-                NotificationCenter.default.addObserver(
-                    forName: NSNotification.Name("ShowTabBar"),
-                    object: nil,
-                    queue: .main
-                ) { _ in
-                    withAnimation(.easeInOut(duration: 0.2)) { isTabBarHidden = false }
-                }
-            }
-            .onDisappear {
-                // Clean up notification observers
-                NotificationCenter.default.removeObserver(self, name: NSNotification.Name("NavigateToProfile"), object: nil)
-                NotificationCenter.default.removeObserver(self, name: NSNotification.Name("OpenCamera"), object: nil)
-                NotificationCenter.default.removeObserver(self, name: NSNotification.Name("HideTabBar"), object: nil)
-                NotificationCenter.default.removeObserver(self, name: NSNotification.Name("ShowTabBar"), object: nil)
-            }
-            .fullScreenCover(isPresented: $showingCamera) {
-                CameraCaptureView()
-            }
-    }
-    
-    // Helper computed property to check if user has profile picture
-    private var hasProfilePicture: Bool {
-        guard let profileImageUrl = supabaseManager.userProfile?.profileImageUrl,
-              !profileImageUrl.isEmpty else {
-            return false
+            // Ensure camera is not running on launch
+            stopCameraIfRunning()
+            // Pre-create session graph so first-open shows preview immediately
+            cameraVM.prepareSessionIfNeeded()
         }
-        return true
+    }
+
+    private func openCamera() {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
+            isCameraOpen = true
+            dragX = 0
+        }
+        startCameraIfAuthorized()
+    }
+
+    private func startCameraIfAuthorized() {
+        if cameraVM.captureSession?.isRunning == true { return }
+        let status = AVCaptureDevice.authorizationStatus(for: .video)
+        switch status {
+        case .authorized:
+            DispatchQueue.global(qos: .userInitiated).async {
+                cameraVM.startSessionIfNeeded()
+            }
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                if granted {
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        cameraVM.startSessionIfNeeded()
+                    }
+                }
+            }
+        default:
+            break
+        }
+    }
+
+    private func stopCameraIfRunning() {
+        cameraVM.stopSessionIfRunning()
+    }
+
+    private var profileTabItem: some View {
+        VStack {
+            if let urlStr = supabaseManager.userProfile?.profileImageUrl,
+               let url = URL(string: urlStr), !urlStr.isEmpty {
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image): image.resizable().scaledToFill()
+                    default: Image(systemName: "person.crop.circle.fill").resizable().scaledToFill()
+                    }
+                }
+                .frame(width: 24, height: 24)
+                .clipShape(Circle())
+            } else {
+                Image(systemName: "person.crop.circle.fill")
+            }
+            Text("Profile")
+        }
     }
 }
 
-// Custom shape that allows rounding specific corners only
-private struct RoundedCorner: Shape {
-    var radius: CGFloat = .infinity
-    var corners: UIRectCorner = .allCorners
-
-    func path(in rect: CGRect) -> Path {
-        let path = UIBezierPath(
-            roundedRect: rect,
-            byRoundingCorners: corners,
-            cornerRadii: CGSize(width: radius, height: radius)
-        )
-        return Path(path.cgPath)
+// MARK: - iOS 26 scroll edge effect (soft) with safe fallback
+private extension View {
+    @ViewBuilder
+    func applySoftScrollEdgeEffectIfAvailable() -> some View {
+        if #available(iOS 26.0, *) {
+            self.scrollEdgeEffectStyle(.soft, for: .all)
+        } else {
+            self
+        }
     }
 }
+
+private struct LeaderboardPlaceholder: View {
+    var body: some View {
+        Text("Leaderboard")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.black)
+    }
+}
+
 #Preview {
     MainTabView()
         .environmentObject(SupabaseManager.shared)
-        .environmentObject(DataCache.shared)
 } 

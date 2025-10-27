@@ -1,0 +1,39 @@
+import SwiftUI
+
+struct TimerDurationPickerSheet: View {
+    @Binding var seconds: Int?
+    @State private var hours: Int = 0
+    @State private var minutes: Int = 0
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Duration").font(.title3).fontWeight(.medium)
+            Text("Select how long this habit should last.")
+                .font(.body).foregroundStyle(.gray)
+            HStack(spacing: 24) {
+                Picker("Hours", selection: $hours) {
+                    ForEach(0..<24) { Text("\($0) h") }
+                }
+                .pickerStyle(.wheel)
+                Picker("Minutes", selection: $minutes) {
+                    ForEach(0..<60) { Text("\($0) m") }
+                }
+                .pickerStyle(.wheel)
+            }
+            Button("Confirm") {
+                seconds = hours * 3600 + minutes * 60
+                dismiss()
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .padding(16)
+        .onAppear {
+            let s = seconds ?? 0
+            hours = s / 3600
+            minutes = (s % 3600) / 60
+        }
+    }
+}
+
+

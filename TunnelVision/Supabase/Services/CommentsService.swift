@@ -17,7 +17,7 @@ final class CommentsService {
     func addComment(postId: UUID, text: String) async throws {
         guard let userId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { throw ServiceError.emptyComment }
+        guard !trimmed.isEmpty else { throw ServiceError.invalidPayload }
 
         let _ = try await client
             .from("comments")
@@ -29,8 +29,18 @@ final class CommentsService {
             .execute()
     }
 
-    // Fetch comments for a post
+    // Fetch comments for a post (typed decode + embedded profile)
     func fetchComments(postId: UUID, limit: Int = 20) async throws -> [SupabaseManager.CommentModel] {
+        struct CommentWithProfile: Decodable {
+            let id: String
+            let post_id: String
+            let user_id: String
+            let comment_text: String
+            let created_at: String?
+            let user_profiles: Profile?
+            struct Profile: Decodable { let displayName: String?; let username: String?; let profile_image_url: String? }
+        }
+
         let response = try await client
             .from("comments")
             .select("""
@@ -42,37 +52,23 @@ final class CommentsService {
             .limit(limit)
             .execute()
 
-        guard let jsonArray = try JSONSerialization.jsonObject(with: response.data) as? [[String: Any]] else {
-            return []
-        }
-
-        var result: [SupabaseManager.CommentModel] = []
+        let decoder = JSONDecoder.tv()
+        let arr = try decoder.decode([CommentWithProfile].self, from: response.data)
         let iso = ISO8601DateFormatter()
-        for obj in jsonArray {
-            if let id = obj["id"] as? String,
-               let postIdStr = obj["post_id"] as? String,
-               let userIdStr = obj["user_id"] as? String,
-               let text = obj["comment_text"] as? String,
-               let createdAtStr = obj["created_at"] as? String,
-               let cid = UUID(uuidString: id),
-               let pid = UUID(uuidString: postIdStr),
-               let uid = UUID(uuidString: userIdStr) {
-                var model = SupabaseManager.CommentModel(
-                    id: cid,
-                    post_id: pid,
-                    user_id: uid,
-                    comment_text: text,
-                    created_at: iso.date(from: createdAtStr)
-                )
-                if let profile = obj["user_profiles"] as? [String: Any] {
-                    model.displayName = profile["displayName"] as? String
-                    model.username = profile["username"] as? String
-                    model.profileImageUrl = profile["profile_image_url"] as? String
-                }
-                result.append(model)
-            }
+        return arr.compactMap { c in
+            guard let cid = UUID(uuidString: c.id), let pid = UUID(uuidString: c.post_id), let uid = UUID(uuidString: c.user_id) else { return nil }
+            var model = SupabaseManager.CommentModel(
+                id: cid,
+                post_id: pid,
+                user_id: uid,
+                comment_text: c.comment_text,
+                created_at: c.created_at.flatMap { iso.date(from: $0) }
+            )
+            model.displayName = c.user_profiles?.displayName
+            model.username = c.user_profiles?.username
+            model.profileImageUrl = c.user_profiles?.profile_image_url
+            return model
         }
-        return result
     }
 
     // Count
@@ -127,9 +123,4 @@ final class CommentsService {
     func stopCommentsStream() {
         if let channel = commentsChannel { Task { await channel.unsubscribe() }; commentsChannel = nil }
     }
-}
-
-enum ServiceError: Error {
-    case notAuthenticated
-    case emptyComment
 }

@@ -20,30 +20,12 @@ struct AuthFlowContainerView: View {
                     }
                 
             case .emailEntry:
-                EmailEntryView()
-                    .environmentObject(authManager)
-                    .transition(.opacity)
-                    .onAppear {
-                        print("📱 AuthFlowContainerView: Showing EmailEntryView")
-                    }
+                // Legacy state no longer used → jump to name step
+                Color.clear.onAppear { authManager.currentState = .profileName }
                 
             case .verification:
-                if let email = authManager.email {
-                    VerificationView(emailAddress: email)
-                        .environmentObject(authManager)
-                        .transition(.opacity)
-                        .onAppear {
-                            print("📱 AuthFlowContainerView: Showing VerificationView for email")
-                        }
-                } else {
-                    // Fallback if we somehow got to verification without contact info
-                    Text("Verification Error")
-                        .foregroundColor(.white)
-                        .onAppear {
-                            print("⚠️ AuthFlowContainerView: Verification error - no contact info")
-                            authManager.reset()
-                        }
-                }
+                // Legacy state no longer used → jump to name step
+                Color.clear.onAppear { authManager.currentState = .profileName }
                 
             case .profileName:
                 NameInputView()

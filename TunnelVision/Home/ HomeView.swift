@@ -1,206 +1,152 @@
 import SwiftUI
+import UIKit
 
-private enum HomeRoute: Hashable {
-    case publicProfile(UUID)
-}
-
-private struct IdentUUID: Identifiable, Hashable {
-    let id: UUID
-}
+private enum HomeRoute: Hashable { case publicProfile(UUID) }
+private struct IdentUUID: Identifiable, Hashable { let id: UUID }
 
 struct HomeView: View {
-    // Use environment objects
     @EnvironmentObject private var supabaseManager: SupabaseManager
-    @EnvironmentObject private var dataCache: DataCache
-    
-    @State private var posts: [SupabaseManager.PostModel] = []
-    @State private var isLoadingPosts = false
-    @State private var userVisions: [VisionModel] = []
-    @State private var isLoadingVisions = false
-    @State private var navigateToVisionIdentity: Bool = false
+
+    @StateObject private var vm = HomeViewModel(
+        feedService: VisionFeedService(client: SupabaseManager.shared.client) { SupabaseManager.shared.currentUser?.id },
+        postsService: SupabaseManager.shared.postsService,
+        boostsService: BoostsService(client: SupabaseManager.shared.client) { SupabaseManager.shared.currentUser?.id }
+    )
+
     @State private var navPath = NavigationPath()
     @State private var sheetUser: IdentUUID? = nil
-    
+    @State private var shareEntry: VisionFeedEntry? = nil
+    @State private var showNotifications: Bool = false
+    var onRequestOpenCamera: (() -> Void)? = nil
     
     var body: some View {
         NavigationStack(path: $navPath) {
             ZStack {
-                // Background
                 DesignSystem.Colors.background.ignoresSafeArea()
-                
-                // Main content container
+
                 ScrollView {
-                    VStack(spacing: 0) {
-                        // Custom Navigation Bar
-                        HStack {
-                            Text("TUNNELVISION")
-                                .font(DesignSystem.Typography.headline)
-                                .foregroundColor(DesignSystem.Colors.textPrimary)
-                            
-                            Spacer()
-                            
-                            NavigationLink(destination: NotificationsView()) {
-                                Image(systemName: "bell")
-                                    .font(.title3)
-                                    .foregroundColor(DesignSystem.Colors.textPrimary)
+                    VStack(spacing: 16) {
+                        // Custom segment control (white selected, gray unselected)
+                        HomeSegmentControl(
+                            segment: $vm.segment,
+                            onTakeProof: {
+                                onRequestOpenCamera?()
+                            },
+                            onMyFriends: {
+                                vm.segment = .feed
                             }
-                        }
-                        .screenPadding()
-                        .padding(.top, DesignSystem.Spacing.medium)
-                        .padding(.bottom, DesignSystem.Spacing.medium)
-                        
-                        // Greeting card moved to center overlay below
-                        
-                        // Removed Today's Visions carousel section
-                        
-                        VStack(alignment: .leading, spacing: 0) {
-                            if isLoadingPosts {
-                                HStack {
-                                    ProgressView()
-                                        .scaleEffect(0.8)
-                                    Text("Loading posts...")
-                                        .foregroundColor(DesignSystem.Colors.textSecondary)
+                        )
+                            .padding(.horizontal, 16)
+
+                        if vm.segment == .feed {
+                            // Camera Proof CTA at top of My Friends
+                            VStack(alignment: .leading, spacing: 0) {
+                                HStack(spacing: 16.0) {
+                                    Image(systemName: "camera.badge.clock.fill")
+                                        .font(.system(size: 22.0))
+                                        .frame(width: 36.0, height: 30.0)
+                                    Text("Capture your progress before the day ends.")
+                                        .font(.system(.footnote))
+                                        .foregroundStyle(.primary)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    Group {
+                                        if #available(iOS 26.0, *) {
+                                            Button("Capture") { onRequestOpenCamera?() }
+                                                .font(.system(.footnote, weight: .semibold))
+                                                .buttonStyle(.glassProminent)
+                                                .controlSize(.large)
+                                                .buttonBorderShape(.roundedRectangle(radius: 12))
+                                                .tint(.white)
+                                                .foregroundStyle(.black)
+                                        } else {
+                                            Button(action: { onRequestOpenCamera?() }) {
+                                                Text("Capture").font(.system(.footnote, weight: .semibold))
+                                            }
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 8)
+                                            .background(Capsule().fill(Color.white))
+                                            .foregroundStyle(.black)
+                                        }
+                                    }
                                 }
-                                .frame(height: 100)
-                                .screenPadding()
-                            } else if posts.isEmpty {
-                                // Hide placeholder when no posts
-                                EmptyView()
-                            } else {
-                                // Display Play-styled post cards backed by Supabase
-                                ForEach(posts) { post in
-                                    NativeFeedPostCard(post: post, onUserTap: { uid in
-                                        sheetUser = IdentUUID(id: uid)
-                                    })
-                                    .environmentObject(supabaseManager)
+                                .padding(12.0)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color(red: 0.1098, green: 0.1098, blue: 0.11839))
+                                .contentShape(RoundedRectangle(cornerRadius: 16.0, style: .circular))
+                                .clipShape(RoundedRectangle(cornerRadius: 16.0, style: .circular))
+                                .onTapGesture { onRequestOpenCamera?() }
+                            }
+                            .padding(.horizontal, 16)
+
+                            LazyVStack(spacing: 24) {
+                                if vm.entries.isEmpty && vm.isRefreshing {
+                                    ProgressView().padding()
+                                }
+                                ForEach(vm.entries, id: \.id) { entry in
+                                    VisionPostRow(
+                                        entry: entry,
+                                        onOpenComments: { if let pid = entry.latestPostId { navPath.append(IdentUUID(id: pid)) } },
+                                        onShare: { shareEntry = entry },
+                                        onProfileTap: { _ in },
+                                        onBoost: { Task { await vm.boost(entry: entry) } },
+                                        onToggleLike: { postId in Task { await vm.toggleLike(postId: postId, for: entry.id) } }
+                                    )
+                                    .onAppear { if let pid = entry.latestPostId { vm.startLikesStream(entryId: entry.id, postId: pid) } }
+                                    .onDisappear { vm.stopLikesStream(entryId: entry.id) }
+                                    .task { await vm.loadMoreIfNeeded(currentId: entry.id) }
                                 }
                             }
+                            .padding(.top, 8)
+                        } else {
+                            // Take Proof: immediately present camera, no CTA card
+                            Color.clear
+                                .frame(height: 1)
+                                .onAppear {
+                                    onRequestOpenCamera?()
+                                }
                         }
-                        .padding(.top, DesignSystem.Spacing.xxl)
-                        
-                        // Extra space at bottom to account for tab bar
+
                         Spacer(minLength: DesignSystem.Spacing.xl)
                     }
-                    .padding(.bottom, DesignSystem.Spacing.medium)
-                }
-                
-                // Centered greeting card overlay when no visions
-                if !isLoadingVisions && userVisions.isEmpty {
-                    VStack {
-                        GreetingCardView(
-                            onCreateTunnelvision: {
-                                navigateToVisionIdentity = true
-                            }
-                        )
-                        .background(
-                            NavigationLink(isActive: $navigateToVisionIdentity) {
-                                VisionIdentityView()
-                            } label: { EmptyView() }
-                            .hidden()
-                        )
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden)
-            .navigationDestination(for: HomeRoute.self) { route in
-                switch route {
-                case .publicProfile(let uid):
-                    PublicProfileView(userId: uid)
-                        .environmentObject(supabaseManager)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("TUNNELVISION")
+                        .font(.system(.headline, weight: .bold))
+                        .foregroundColor(.white)
                 }
-            }
-            .sheet(item: $sheetUser) { uid in
-                PublicProfileView(userId: uid.id)
-                    .environmentObject(supabaseManager)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: { showNotifications = true }) {
+                        Image(systemName: "bell.fill")
+                            .font(.system(size: 16, weight: .regular))
+                            .foregroundColor(.white)
+                    }
+                    .accessibilityLabel("Notifications")
+                }
             }
         }
         .onAppear {
-            loadPosts()
-            loadUserVisions()
+            vm.onAppear()
+            // Make segmented control track black for this screen
+            let appearance = UISegmentedControl.appearance()
+            appearance.backgroundColor = UIColor.black
+            appearance.selectedSegmentTintColor = UIColor(white: 1.0, alpha: 0.18)
         }
-        .refreshable {
-            // Force refresh by using DataCache's force refresh
-            await withTaskGroup(of: Void.self) { group in
-                group.addTask {
-                    await MainActor.run {
-                        self.dataCache.loadFriendsPosts(
-                            supabaseManager: self.supabaseManager,
-                            forceRefresh: true
-                        ) { posts, _ in
-                            DispatchQueue.main.async {
-                                if let posts = posts {
-                                    self.posts = posts
-                                }
-                            }
-                        }
-                    }
-                }
-                
-                group.addTask {
-                    await MainActor.run {
-                        self.dataCache.loadUserVisions(forceRefresh: true) { visions, _ in
-                            DispatchQueue.main.async {
-                                if let visions = visions {
-                                    self.userVisions = visions
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        .refreshable { await vm.refresh() }
+        .navigationDestination(for: IdentUUID.self) { ident in
+            CommentView(postId: ident.id)
+                .environmentObject(SupabaseManager.shared)
+        }
+        .sheet(item: $shareEntry, content: { entry in
+            let deepLink = URL(string: "tunnelvision://feed/\(entry.id)") ?? URL(string: "https://tunnel.vision/feed/\(entry.id)")!
+            ShareSheet(items: [deepLink])
+        })
+        .sheet(isPresented: $showNotifications) {
+            NotificationsView().environmentObject(SupabaseManager.shared)
         }
     }
-    
-    private func loadPosts() {
-        // Prevent duplicate requests
-        if isLoadingPosts { return }
-        
-        print("🏠 HomeView: Loading friends' posts...")
-        isLoadingPosts = true
-        
-        dataCache.loadFriendsPosts(supabaseManager: supabaseManager) { [self] fetchedPosts, error in
-            DispatchQueue.main.async {
-                self.isLoadingPosts = false
-                
-                if let fetchedPosts = fetchedPosts {
-                    print("🏠 HomeView: Successfully loaded \(fetchedPosts.count) friends' posts")
-                    self.posts = fetchedPosts
-                } else if let error = error {
-                    print("❌ HomeView: Error loading friends' posts: \(error)")
-                }
-            }
-        }
-    }
-    
-    private func loadUserVisions() {
-        // Prevent duplicate requests
-        if isLoadingVisions { return }
-        
-        print("🏠 HomeView: Loading user visions...")
-        isLoadingVisions = true
-        
-        dataCache.loadUserVisions { [self] visions, error in
-            DispatchQueue.main.async {
-                self.isLoadingVisions = false
-                
-                if let visions = visions {
-                    print("🏠 HomeView: Successfully loaded \(visions.count) visions")
-                    self.userVisions = visions
-                } else if let error = error {
-                    print("❌ HomeView: Error loading visions: \(error.localizedDescription)")
-                }
-            }
-        }
-    }
-    
 }
 
-#Preview {
-    HomeView()
-        .environmentObject(SupabaseManager.shared)
-        .environmentObject(DataCache.shared)
-}
+#Preview { HomeView().environmentObject(SupabaseManager.shared) }

@@ -191,26 +191,12 @@ struct PublicProfileView: View {
     private func fetchVisions() async {
         do {
             let response = try await supabaseManager.client
-                .from("visions")
+                .from("habits")
                 .select()
                 .eq("user_id", value: userId.uuidString)
                 .order("created_at", ascending: false)
                 .execute()
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .custom { decoder in
-                let container = try decoder.singleValueContainer()
-                let dateString = try container.decode(String.self)
-                let formatters: [Any] = [
-                    { () -> DateFormatter in let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXXXX"; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(secondsFromGMT: 0); return f }(),
-                    ISO8601DateFormatter(),
-                    { () -> DateFormatter in let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd'T'HH:mm:ssXXXXX"; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(secondsFromGMT: 0); return f }()
-                ]
-                for fm in formatters {
-                    if let iso = fm as? ISO8601DateFormatter, let d = iso.date(from: dateString) { return d }
-                    if let df = fm as? DateFormatter, let d = df.date(from: dateString) { return d }
-                }
-                return Date()
-            }
+            let decoder = JSONDecoder.tv()
             let models = try decoder.decode([VisionModel].self, from: response.data)
             let mapped: [Vision] = models.map { Vision(from: $0) }
             await MainActor.run { self.visions = mapped.sorted { $0.action < $1.action } }

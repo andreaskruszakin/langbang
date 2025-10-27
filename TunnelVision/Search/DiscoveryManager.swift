@@ -438,8 +438,8 @@ public class DiscoveryManager: ObservableObject {
         Task {
             do {
                 // This would require a more complex query in production
-                // For now, fetch recent visions and simulate popularity
-                let response = try await self.supabaseManager.client.from("visions")
+                // For now, fetch recent habits and simulate popularity
+                let response = try await self.supabaseManager.client.from("habits")
                     .select("*")
                     .order("created_at", ascending: false)
                     .limit(20)
@@ -447,35 +447,7 @@ public class DiscoveryManager: ObservableObject {
                 
                 if response.status == 200 {
                     // Parse vision data and simulate trending metrics
-                    let decoder = JSONDecoder()
-                    decoder.dateDecodingStrategy = .custom { decoder in
-                        let container = try decoder.singleValueContainer()
-                        let dateString = try container.decode(String.self)
-                        
-                        let formatters = [
-                            {
-                                let formatter = DateFormatter()
-                                formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS"
-                                formatter.timeZone = TimeZone(secondsFromGMT: 0)
-                                return formatter
-                            }(),
-                            ISO8601DateFormatter()
-                        ]
-                        
-                        for formatter in formatters {
-                            if let iso8601Formatter = formatter as? ISO8601DateFormatter {
-                                if let date = iso8601Formatter.date(from: dateString) {
-                                    return date
-                                }
-                            } else if let dateFormatter = formatter as? DateFormatter {
-                                if let date = dateFormatter.date(from: dateString) {
-                                    return date
-                                }
-                            }
-                        }
-                        
-                        return Date()
-                    }
+                    let decoder = JSONDecoder.tv()
                     
                     do {
                         let visions = try decoder.decode([VisionModel].self, from: response.data)

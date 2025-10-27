@@ -15,7 +15,6 @@ final class PostsService {
 
     func likePost(postId: UUID) async throws {
         guard let user = getCurrentUser() else { throw ServiceError.notAuthenticated }
-        // Unconditional insert; rely on unique index to prevent duplicates
         struct LikePayload: Encodable { let post_id: String; let user_id: String }
         let payload = LikePayload(post_id: postId.uuidString, user_id: user.id.uuidString)
         let _ = try await client.from("likes").insert(payload).execute()
@@ -55,7 +54,6 @@ final class PostsService {
         let backFileName = "\(userIdString)/posts/\(postId)_back.jpg"
         let frontFileName = "\(userIdString)/posts/\(postId)_front.jpg"
 
-        // Upload originals with long-lived cache headers
         let cacheControl = "public, max-age=604800, s-maxage=604800, immutable"
         try await client.storage.from("posts").upload(
             backFileName,
@@ -71,7 +69,6 @@ final class PostsService {
         let backURL = try client.storage.from("posts").getPublicURL(path: backFileName)
         let frontURL = try client.storage.from("posts").getPublicURL(path: frontFileName)
 
-        // Compute expiry for unpinned posts: now + 30 days
         let expiry = Date(timeIntervalSinceNow: 30 * 24 * 60 * 60)
         let iso = ISO8601DateFormatter().string(from: expiry)
 
@@ -97,14 +94,13 @@ final class PostsService {
     }
 
     // MARK: - Lists
-    func fetchFriendsPosts(limit: Int = 50) async throws -> [SupabaseManager.PostModel] {
+    func fetchFriendsPosts(limit: Int = 50, offset: Int = 0) async throws -> [SupabaseManager.PostModel] {
         let res = try await client.from("posts")
             .select("id,user_id,vision_id,image_url_back,image_url_front,caption,created_at,is_pinned")
             .order("created_at", ascending: false)
-            .limit(limit)
+            .range(from: offset, to: offset + max(0, limit - 1))
             .execute()
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601Compatible()
+        let decoder = JSONDecoder.tv()
         return try decoder.decode([SupabaseManager.PostModel].self, from: res.data)
     }
 
@@ -114,12 +110,11 @@ final class PostsService {
             .order("created_at", ascending: false)
             .limit(limit)
             .execute()
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601Compatible()
+        let decoder = JSONDecoder.tv()
         return try decoder.decode([SupabaseManager.PostModel].self, from: res.data)
     }
 
-    func fetchTodaysPosts(for visionId: UUID, userId: UUID, limit: Int = 50) async throws -> [SupabaseManager.PostModel] {
+    func fetchTodaysPosts(for visionId: UUID, userId: UUID, limit: Int = 50, offset: Int = 0) async throws -> [SupabaseManager.PostModel] {
         let calendar = Calendar.current
         let startOfDay = calendar.startOfDay(for: Date())
         let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
@@ -130,10 +125,9 @@ final class PostsService {
             .gte("created_at", value: ISO8601DateFormatter().string(from: startOfDay))
             .lt("created_at", value: ISO8601DateFormatter().string(from: endOfDay))
             .order("created_at", ascending: false)
-            .limit(limit)
+            .range(from: offset, to: offset + max(0, limit - 1))
             .execute()
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601Compatible()
+        let decoder = JSONDecoder.tv()
         return try decoder.decode([SupabaseManager.PostModel].self, from: res.data)
     }
 
@@ -145,8 +139,7 @@ final class PostsService {
             .order("created_at", ascending: false)
             .limit(limit)
             .execute()
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601Compatible()
+        let decoder = JSONDecoder.tv()
         return try decoder.decode([SupabaseManager.PostModel].self, from: res.data)
     }
 
@@ -158,8 +151,7 @@ final class PostsService {
             .order("created_at", ascending: false)
             .limit(1)
             .execute()
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601Compatible()
+        let decoder = JSONDecoder.tv()
         let posts = try decoder.decode([SupabaseManager.PostModel].self, from: res.data)
         return posts.first
     }
@@ -172,8 +164,7 @@ final class PostsService {
             .order("created_at", ascending: false)
             .limit(limit)
             .execute()
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601Compatible()
+        let decoder = JSONDecoder.tv()
         return try decoder.decode([SupabaseManager.PostModel].self, from: res.data)
     }
 
@@ -194,7 +185,6 @@ final class PostsService {
 
     // MARK: - Likers list
     func fetchPostLikers(postId: UUID, limit: Int = 30) async throws -> [SupabaseManager.UserSearchResult] {
-        // 1) Fetch user_ids who liked the post (most recent first)
         let likesRes = try await client.from("likes")
             .select("user_id,created_at")
             .eq("post_id", value: postId.uuidString)
@@ -208,13 +198,12 @@ final class PostsService {
         let userIds: [String] = Array(Set(likesArr.compactMap { ($0["user_id"] as? String)?.lowercased() }))
         if userIds.isEmpty { return [] }
 
-        // 2) Fetch profiles for those users
         let profilesRes = try await client.from("user_profiles")
             .select("id,username,displayName,profile_image_url")
             .in("id", values: userIds)
             .execute()
 
-        let decoder = JSONDecoder()
+        let decoder = JSONDecoder.tv()
         return try decoder.decode([SupabaseManager.UserSearchResult].self, from: profilesRes.data)
     }
 
@@ -223,13 +212,11 @@ final class PostsService {
         guard let _ = getCurrentUser() else { throw ServiceError.notAuthenticated }
         guard let postId = post.id else { throw NSError(domain: "PostsService", code: -1, userInfo: [NSLocalizedDescriptionKey: "Missing post id"]) }
 
-        // Delete the database row first (RLS should ensure only owner can delete)
         let _ = try await client.from("posts")
             .delete()
             .eq("id", value: postId.uuidString)
             .execute()
 
-        // Best-effort: remove images from storage if paths can be derived from public URLs
         var pathsToRemove: [String] = []
         if let path = extractStoragePath(from: post.image_url_back, bucket: "posts") { pathsToRemove.append(path) }
         if let path = extractStoragePath(from: post.image_url_front, bucket: "posts") { pathsToRemove.append(path) }
@@ -239,7 +226,6 @@ final class PostsService {
     }
 
     private func extractStoragePath(from publicURL: String, bucket: String) -> String? {
-        // Example: https://<project>.supabase.co/storage/v1/object/public/posts/user/abc.jpg
         guard let range = publicURL.range(of: "/storage/v1/object/public/\(bucket)/") else { return nil }
         let path = String(publicURL[range.upperBound...])
         return path.isEmpty ? nil : path
@@ -249,59 +235,15 @@ final class PostsService {
     func pinPost(postId: UUID, isPinned: Bool = true) async throws {
         guard let _ = getCurrentUser() else { throw ServiceError.notAuthenticated }
         if isPinned {
-            // Use far-future expiry to represent "no expiry" without needing NULL
-            let farFuture = "9999-12-31T00:00:00Z"
             let _ = try await client.from("posts")
                 .update(["is_pinned": true])
                 .eq("id", value: postId.uuidString)
                 .execute()
-            let _ = try await client.from("posts")
-                .update(["expires_at": farFuture])
-                .eq("id", value: postId.uuidString)
-                .execute()
         } else {
-            // Set expiry to 30 days from now when unpinning
-            let expiry = Date(timeIntervalSinceNow: 30 * 24 * 60 * 60)
-            let iso = ISO8601DateFormatter().string(from: expiry)
             let _ = try await client.from("posts")
                 .update(["is_pinned": false])
                 .eq("id", value: postId.uuidString)
                 .execute()
-            let _ = try await client.from("posts")
-                .update(["expires_at": iso])
-                .eq("id", value: postId.uuidString)
-                .execute()
         }
     }
-}
-
-private extension JSONDecoder.DateDecodingStrategy {
-    static func iso8601Compatible() -> JSONDecoder.DateDecodingStrategy { .custom { decoder in
-        let container = try decoder.singleValueContainer()
-        let dateString = try container.decode(String.self)
-        let formatters: [Any] = [
-            ISO8601DateFormatter(),
-            {
-                let f = DateFormatter()
-                f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS"; f.timeZone = .init(secondsFromGMT: 0); return f
-            }(),
-            {
-                let f = DateFormatter()
-                f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'"; f.timeZone = .init(secondsFromGMT: 0); return f
-            }(),
-            {
-                let f = DateFormatter()
-                f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"; f.timeZone = .init(secondsFromGMT: 0); return f
-            }(),
-            {
-                let f = DateFormatter()
-                f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'+00:00'"; f.timeZone = .init(secondsFromGMT: 0); return f
-            }()
-        ]
-        for formatter in formatters {
-            if let iso = formatter as? ISO8601DateFormatter, let d = iso.date(from: dateString) { return d }
-            if let df = formatter as? DateFormatter, let d = df.date(from: dateString) { return d }
-        }
-        return Date()
-    }}
 }

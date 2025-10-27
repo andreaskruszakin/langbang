@@ -1,0 +1,98 @@
+import Foundation
+import AVFoundation
+import CoreGraphics
+
+// MARK: - CameraSessionProtocol
+protocol CameraSessionProtocol: AnyObject {
+    var captureSession: AVCaptureSession? { get }
+    var photoOutput: AVCapturePhotoOutput? { get }
+    var isFrontCamera: Bool { get }
+    func prepare()
+    func start()
+    func stop()
+    func switchCamera()
+    func currentDevice() -> AVCaptureDevice?
+    func setZoomFactor(_ factor: CGFloat)
+}
+
+// MARK: - CameraSession
+final class CameraSession: CameraSessionProtocol {
+    private(set) var captureSession: AVCaptureSession?
+    private(set) var photoOutput: AVCapturePhotoOutput?
+    private var backInput: AVCaptureDeviceInput?
+    private var frontInput: AVCaptureDeviceInput?
+    private(set) var isFrontCamera: Bool = false
+    private let sessionQueue = DispatchQueue(label: "com.tunnelvision.camera.session", qos: .userInitiated)
+
+    func prepare() {
+        sessionQueue.async { [weak self] in
+            guard let self = self, self.captureSession == nil else { return }
+            let session = AVCaptureSession()
+            session.sessionPreset = .photo
+            self.captureSession = session
+
+            let output = AVCapturePhotoOutput()
+            self.photoOutput = output
+            if session.canAddOutput(output) { session.addOutput(output) }
+
+            if let back = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
+               let backInput = try? AVCaptureDeviceInput(device: back),
+               session.canAddInput(backInput) {
+                self.backInput = backInput
+                session.addInput(backInput)
+                self.isFrontCamera = false
+            }
+
+            if let front = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front),
+               let frontInput = try? AVCaptureDeviceInput(device: front) {
+                self.frontInput = frontInput
+            }
+        }
+    }
+
+    func start() {
+        sessionQueue.async { [weak self] in self?.captureSession?.startRunning() }
+    }
+
+    func stop() {
+        sessionQueue.async { [weak self] in if self?.captureSession?.isRunning == true { self?.captureSession?.stopRunning() } }
+    }
+
+    func switchCamera() {
+        guard let session = captureSession, let back = backInput, let front = frontInput else { return }
+        session.beginConfiguration()
+        if isFrontCamera {
+            session.removeInput(front)
+            session.addInput(back)
+            isFrontCamera = false
+        } else {
+            session.removeInput(back)
+            session.addInput(front)
+            isFrontCamera = true
+        }
+        session.commitConfiguration()
+    }
+
+    func currentDevice() -> AVCaptureDevice? {
+        if isFrontCamera {
+            return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
+        } else {
+            return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+        }
+    }
+
+    func setZoomFactor(_ factor: CGFloat) {
+        guard let device = currentDevice(),
+              factor >= device.minAvailableVideoZoomFactor,
+              factor <= device.maxAvailableVideoZoomFactor else { return }
+        do {
+            try device.lockForConfiguration()
+            device.ramp(toVideoZoomFactor: factor, withRate: 2.0)
+            device.unlockForConfiguration()
+        } catch {
+            // ignore for now
+        }
+    }
+}
+
+

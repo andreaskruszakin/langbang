@@ -8,6 +8,9 @@ import Realtime
 import Storage
 import Functions
 
+// MARK: - Apple SignIn helpers
+import CryptoKit
+
 public class SupabaseManager: ObservableObject {
     public static let shared = SupabaseManager()
 
@@ -22,14 +25,16 @@ public class SupabaseManager: ObservableObject {
     @Published public var isInitialized = false // Track if initial auth check is complete
     
     private init() {
+        #if DEBUG
         print("🔍 SupabaseManager: Initializing")
+        #endif
         
         // Set loading state during initialization
         isLoading = true
         
         self.client = SupabaseClient(
-            supabaseURL: URL(string: "https://yblncmeaawxbltadiaio.supabase.co")!,
-            supabaseKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlibG5jbWVhYXd4Ymx0YWRpYWlvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDY4MDYyNDUsImV4cCI6MjA2MjM4MjI0NX0.Ne4qPhf0JWfRW6M_U3hT1nK7XRBXSoCYIjTQ6JcdCOg"
+            supabaseURL: SupabaseConfig.url,
+            supabaseKey: SupabaseConfig.anonKey
         )
         
         // Configure a shared URLCache to avoid re-downloading images
@@ -41,18 +46,26 @@ public class SupabaseManager: ObservableObject {
         // Check for existing session on init
         Task { [weak self] in
             do {
+                #if DEBUG
                 print("🔍 SupabaseManager: Checking for existing session")
+                #endif
                 let session = try await self?.client.auth.session
                 if let user = session?.user {
+                    #if DEBUG
                     print("✅ SupabaseManager: Found existing session for user \(user.id)")
+                    #endif
                     await self?.updateAuthState(user: user)
                 } else {
+                    #if DEBUG
                     print("❌ SupabaseManager: No user in existing session")
+                    #endif
                     await self?.updateAuthState(user: nil)
                 }
             } catch {
                 // No active session
+                #if DEBUG
                 print("❌ SupabaseManager: No active session found - \(error.localizedDescription)")
+                #endif
                 await self?.updateAuthState(user: nil)
             }
             
@@ -60,12 +73,38 @@ public class SupabaseManager: ObservableObject {
             await MainActor.run {
                 self?.isLoading = false
                 self?.isInitialized = true
+                #if DEBUG
                 print("✅ SupabaseManager: Initialization complete")
+                #endif
             }
         }
         
         // Start listening for auth changes
         setupAuthStateListener()
+    }
+
+    // MARK: - Nonce utilities
+    static func randomNonceString(length: Int = 32) -> String {
+        precondition(length > 0)
+        let charset: [Character] = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._")
+        var result = ""
+        var remainingLength = length
+        while remainingLength > 0 {
+            var randoms = [UInt8](repeating: 0, count: 16)
+            let errorCode = SecRandomCopyBytes(kSecRandomDefault, randoms.count, &randoms)
+            if errorCode != errSecSuccess { fatalError("Unable to generate nonce. SecRandomCopyBytes failed with OSStatus \(errorCode)") }
+            randoms.forEach { random in
+                if remainingLength == 0 { return }
+                if random < charset.count { result.append(charset[Int(random)]) ; remainingLength -= 1 }
+            }
+        }
+        return result
+    }
+
+    static func sha256(_ input: String) -> String {
+        let data = Data(input.utf8)
+        let hashed = SHA256.hash(data: data)
+        return hashed.compactMap { String(format: "%02x", $0) }.joined()
     }
     
     private func setupAuthStateListener() {
@@ -97,73 +136,110 @@ public class SupabaseManager: ObservableObject {
             userProfile = nil
         }
     }
+
+    // MARK: - Password reset
+    func sendPasswordReset(email: String, completion: @escaping (Bool, String?) -> Void) {
+        Task { [weak self] in
+            do {
+                try await self?.authService.resetPassword(email: email)
+                await MainActor.run { completion(true, nil) }
+            } catch {
+                await MainActor.run { completion(false, error.localizedDescription) }
+            }
+        }
+    }
     
     // MARK: - User Profile
     
-    /// Checks if user profile exists, if not marks completion for profile creation
+    /// Checks if a user's profile exists AND is complete. If incomplete or missing, returns "profile_needed".
     func checkIfUserProfileExists(userId: String, completion: @escaping (Bool, String?) -> Void) {
         Task { [weak self] in
             do {
+                #if DEBUG
                 print("🔍 Checking if user profile exists for: \(userId)")
+                #endif
                 
                 guard let self = self else { return }
                 
-                // Get the response with a try that can throw errors - using the specific query format requested
+                // Fetch minimal fields to determine completeness
                 let response = try await self.client.from("user_profiles")
-                    .select("id")  // We only need the ID to check existence
+                    .select("id, username, displayName")
                     .eq("id", value: userId)
                     .limit(1)
                     .execute()
                 
                 // Debug the response
+                #if DEBUG
                 print("Response status: \(response.status)")
                 print("Response data length: \(response.data.count) bytes")
+                #endif
                 
                 await MainActor.run { [weak self] in
                     if response.status == 200 || response.status == 201 {
-                        // Simply check if data is empty to determine if profile exists
                         let data = response.data
-                        let profileExists = !data.isEmpty
-                        
-                        if profileExists {
-                            do {
-                                // Confirm if there's actually a result by parsing JSON
-                                if let jsonObject = try JSONSerialization.jsonObject(with: data) as? [[String: Any]],
-                                   !jsonObject.isEmpty {
-                                    
-                                    print("✅ Profile exists for user ID: \(userId)")
-                                    
-                                    // Fetch the full profile details for display, but consider profile complete
+                        guard !data.isEmpty else {
+                            #if DEBUG
+                            print("ℹ️ No profile data found for user ID: \(userId)")
+                            #endif
+                            self?.isLoading = false
+                            completion(true, "profile_needed")
+                            return
+                        }
+                        do {
+                            struct ProfileRow: Decodable { let username: String?; let displayName: String? }
+                            let rows = try JSONDecoder.tv().decode([ProfileRow].self, from: data)
+                            if let row = rows.first {
+                                let username = row.username?.trimmingCharacters(in: .whitespacesAndNewlines)
+                                let displayName = row.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+                                // Treat auto-generated placeholders as INCOMPLETE so new Apple users go to onboarding
+                                let isDefaultUsername = (username?.lowercased().hasPrefix("user_") ?? true)
+                                let isDefaultDisplay: Bool = {
+                                    guard let dn = displayName else { return true }
+                                    let lowered = dn.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                                    return lowered.isEmpty || lowered == "new user"
+                                }()
+                                let isComplete = (username?.isEmpty == false) && (displayName?.isEmpty == false) && !isDefaultUsername && !isDefaultDisplay
+                                if isComplete {
+                                    #if DEBUG
+                                    print("✅ Profile complete for user ID: \(userId)")
+                                    #endif
                                     self?.fetchUserProfile()
-                                    completion(true, nil)  // Profile exists - success=true, no error
+                                    completion(true, nil)
                                 } else {
-                                    // Parse succeeded but no profile found
-                                    print("ℹ️ No profile found in parsed JSON")
+                                    #if DEBUG
+                                    print("🧩 Profile incomplete → username='\(username ?? "nil")', displayName='\(displayName ?? "nil")'")
+                                    #endif
                                     self?.isLoading = false
                                     completion(true, "profile_needed")
                                 }
-                            } catch {
-                                // Error parsing JSON but data exists - err on the side of caution
-                                print("⚠️ JSON parse error, but data exists, assuming no profile: \(error.localizedDescription)")
+                            } else {
+                                #if DEBUG
+                                print("⚠️ Unexpected JSON format; treating as incomplete")
+                                #endif
                                 self?.isLoading = false
                                 completion(true, "profile_needed")
                             }
-                        } else {
-                            // Empty data means no profile exists
-                            print("ℹ️ No profile data found for user ID: \(userId)")
+                        } catch {
+                            #if DEBUG
+                            print("⚠️ JSON parse error: \(error.localizedDescription); treating as incomplete")
+                            #endif
                             self?.isLoading = false
                             completion(true, "profile_needed")
                         }
                     } else {
                         // Non-200 status code
+                        #if DEBUG
                         print("ℹ️ Error checking profile (status: \(response.status))")
+                        #endif
                         self?.isLoading = false
                         completion(true, "profile_needed")
                     }
                 }
             } catch {
                 // Network error or other exception
+                #if DEBUG
                 print("❌ Error checking profile: \(error.localizedDescription)")
+                #endif
                 await MainActor.run { [weak self] in
                     self?.isLoading = false
                     self?.error = error.localizedDescription
@@ -173,65 +249,22 @@ public class SupabaseManager: ObservableObject {
         }
     }
     
-    /// Creates a user profile after registration
+    /// Creates a user profile after registration (delegates to ProfileService)
     func createUserProfile(username: String, displayName: String, completion: @escaping (Bool, String?) -> Void) {
-        guard let userId = currentUser?.id.description else {
-            error = "User not authenticated"
-            completion(false, "User not authenticated")
-            return
-        }
-        
-        print("👤 Creating profile for user: \(userId)")
-        isLoading = true
-        
-        // Check if username is available
+        // Check availability first to preserve existing UX
         checkUsernameAvailability(username) { [weak self] isAvailable, error in
-            if let error = error {
-                print("❌ Username check error: \(error)")
-                self?.isLoading = false
-                self?.error = error
-                completion(false, error)
-                return
-            }
-            
-            if !isAvailable {
-                print("❌ Username taken: \(username)")
-                self?.isLoading = false
-                self?.error = "Username already taken"
-                completion(false, "Username already taken")
-                return
-            }
-            
-            print("✅ Username available: \(username)")
-            
-            // Create the user profile
-            let createdAt = Date()
-            let profile = UserProfile(
-                id: userId,
-                username: username,
-                displayName: displayName,
-                profileImageUrl: nil,
-                createdAt: createdAt,
-                stats: UserStats(activeVisions: 0, identities: 0)
-            )
-            
-            // Save to Supabase
+            if let error = error { completion(false, error); return }
+            if !isAvailable { completion(false, "Username already taken"); return }
+            self?.isLoading = true
             Task { [weak self] in
                 do {
-                    print("💾 Saving profile to database")
-                    // Direct insert of the profile object without manual JSON conversion
-                    try await self?.client.from("user_profiles")
-                        .upsert(profile)
-                        .execute()
-                    
-                    print("✅ Profile created successfully")
+                    let profile = try await self?.profileService.createProfile(username: username, displayName: displayName)
                     await MainActor.run { [weak self] in
+                        if let p = profile { self?.userProfile = p }
                         self?.isLoading = false
-                        self?.userProfile = profile
                         completion(true, nil)
                     }
                 } catch {
-                    print("❌ Failed to save profile: \(error.localizedDescription)")
                     await MainActor.run { [weak self] in
                         self?.isLoading = false
                         self?.error = error.localizedDescription
@@ -242,185 +275,26 @@ public class SupabaseManager: ObservableObject {
         }
     }
     
-    /// Check if username is available
+    /// Check if username is available (delegates to ProfileService)
     private func checkUsernameAvailability(_ username: String, completion: @escaping (Bool, String?) -> Void) {
         Task {
-            do {
-                print("🔍 Checking username availability: \(username)")
-                
-                // First, let's print the username we're checking to make sure it's correct
-                print("📝 Checking username: '\(username)'")
-                
-                let response = try await client.from("user_profiles")
-                    .select("username")
-                    .eq("username", value: username)
-                    .execute()
-                
-                // Print full response for debugging
-                print("📊 Username check response: \(response)")
-                print("📊 Response status: \(response.status)")
-                print("📊 Response data length: \(response.data.count) bytes")
-                
-                // Try to parse the data for better diagnostics
-                if !response.data.isEmpty {
-                    do {
-                        if let json = try JSONSerialization.jsonObject(with: response.data) as? [[String: Any]] {
-                            print("📊 Parsed JSON: \(json)")
-                            print("📊 JSON count: \(json.count) items")
-                            
-                            // If the array has items, the username exists
-                            let isTaken = !json.isEmpty
-                            
-                            await MainActor.run {
-                                if isTaken {
-                                    print("❌ Username is taken - found \(json.count) matches")
-                                    completion(false, nil)
-                                } else {
-                                    print("✅ Username is available - no matches in parsed JSON")
-                                    completion(true, nil)
-                                }
-                            }
-                        } else {
-                            // Could not parse as expected array format
-                            print("⚠️ Response data couldn't be parsed as [[String: Any]]")
-                            
-                            // Assume available if we can't parse properly
-                            await MainActor.run {
-                                print("✅ Username availability indeterminate, assuming available")
-                                completion(true, nil)
-                            }
-                        }
-                    } catch {
-                        print("⚠️ Error parsing username check response: \(error.localizedDescription)")
-                        
-                        // Assume available if we can't parse
-                        await MainActor.run {
-                            print("✅ Username availability couldn't be determined, assuming available")
-                            completion(true, nil)
-                        }
-                    }
-                } else {
-                    // Empty data means no matches, so username is available
-                    await MainActor.run {
-                        print("✅ Username is available - empty response data")
-                        completion(true, nil)
-                    }
-                }
-            } catch {
-                print("❌ Network error checking username: \(error.localizedDescription)")
-                await MainActor.run {
-                    completion(false, "Network error: \(error.localizedDescription)")
-                }
-            }
+            do { let ok = try await profileService.isUsernameAvailable(username); await MainActor.run { completion(ok, nil) } }
+            catch { await MainActor.run { completion(false, error.localizedDescription) } }
         }
     }
     
-    /// Fetches the user profile from Supabase
+    /// Fetches the user profile using ProfileService
     func fetchUserProfile() {
-        guard let userId = currentUser?.id.description else { return }
-        
-        print("🔍 Fetching profile for user: \(userId)")
+        guard let uid = currentUser?.id else { return }
         isLoading = true
-        
         Task { [weak self] in
             do {
-                guard let self = self else { return }
-                
-                let response = try await self.client.from("user_profiles")
-                    .select()
-                    .eq("id", value: userId)
-                    .limit(1)
-                    .execute()
-                
-                // For debugging - print the entire response
-                print("Profile response: \(response)")
-                print("Response type: \(type(of: response))")
-                
-                if response.status == 200 {
-                    // Try to parse the response data
-                    let data = response.data
-                    if !data.isEmpty {
-                        do {
-                            // Try to decode the JSON data
-                            if let jsonObject = try JSONSerialization.jsonObject(with: data) as? [[String: Any]],
-                               let profileData = jsonObject.first {
-                                
-                                print("Parsed profile data: \(profileData)")
-                                
-                                // Extract profile fields with proper typing and fallbacks
-                                let id = profileData["id"] as? String ?? userId
-                                let username = profileData["username"] as? String ?? "user_\(userId.prefix(8))"
-                                let displayName = profileData["displayName"] as? String ?? "User \(userId.prefix(5))"
-                                let profileImageUrl = profileData["profile_image_url"] as? String
-                                
-                                // Parse date (or use current date as fallback)
-                                var createdAt = Date()
-                                if let createdAtString = profileData["created_at"] as? String {
-                                    let dateFormatter = ISO8601DateFormatter()
-                                    createdAt = dateFormatter.date(from: createdAtString) ?? Date()
-                                }
-                                
-                                // Create stats (with defaults if missing)
-                                let activeVisions = (profileData["active_visions"] as? Int) ?? 0
-                                let identities = (profileData["identities"] as? Int) ?? 0
-                                let stats = UserStats(activeVisions: activeVisions, identities: identities)
-                                // First, capture all the values from the background thread
-                                let safeId = id
-                                let safeUsername = username
-                                let safeDisplayName = displayName
-                                let safeProfileImageUrl = profileImageUrl
-                                let safeCreatedAt = createdAt
-                                let safeStats = stats
-
-                                // Then, switch to the main thread
-                                await MainActor.run {
-                                    // Create the UserProfile object on the main thread
-                                    self.userProfile = UserProfile(
-                                        id: safeId,
-                                        username: safeUsername,
-                                        displayName: safeDisplayName,
-                                        profileImageUrl: safeProfileImageUrl,
-                                        createdAt: safeCreatedAt,
-                                        stats: safeStats
-                                    )
-                                    self.isLoading = false
-                                }
-
-                                print("✅ Profile successfully parsed")
-                                await MainActor.run { [weak self] in
-                                    self?.isLoading = false
-                                    // The profile is already stored, no need to set it again
-                                }
-                            } else {
-                                print("❌ Unable to parse profile JSON structure")
-                                await MainActor.run { [weak self] in
-                                    self?.isLoading = false
-                                    self?.error = "Failed to parse profile data structure"
-                                }
-                            }
-                        } catch {
-                            print("❌ Error parsing profile JSON: \(error.localizedDescription)")
-                            await MainActor.run { [weak self] in
-                                self?.isLoading = false
-                                self?.error = "Failed to parse profile data: \(error.localizedDescription)"
-                            }
-                        }
-                    } else {
-                        print("❌ No data in profile response")
-                        await MainActor.run { [weak self] in
-                            self?.isLoading = false
-                            self?.error = "No profile data returned"
-                        }
-                    }
-                } else {
-                    print("❌ Profile not found (Status: \(response.status))")
-                    await MainActor.run { [weak self] in
-                        self?.isLoading = false
-                        self?.error = "User profile not found"
-                    }
+                let profile = try await self?.profileService.fetchProfile(id: uid)
+                await MainActor.run { [weak self] in
+                    if let p = profile { self?.userProfile = p }
+                    self?.isLoading = false
                 }
             } catch {
-                print("❌ Error fetching profile: \(error.localizedDescription)")
                 await MainActor.run { [weak self] in
                     self?.isLoading = false
                     self?.error = error.localizedDescription
@@ -433,53 +307,21 @@ public class SupabaseManager: ObservableObject {
     
     /// Updates the user's display name
     func updateDisplayName(_ newDisplayName: String, completion: @escaping (Bool, String?) -> Void) {
-        guard let userId = currentUser?.id.description else {
-            completion(false, "User not authenticated")
-            return
-        }
-        
         guard !newDisplayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            completion(false, "Display name cannot be empty")
-            return
+            completion(false, "Display name cannot be empty"); return
         }
-        
-        print("🔄 Updating display name to: \(newDisplayName)")
         isLoading = true
-        
         Task { [weak self] in
             do {
-                guard let self = self else { return }
-                
-                let response = try await self.client.from("user_profiles")
-                    .update(["displayName": newDisplayName])
-                    .eq("id", value: userId)
-                    .execute()
-                
+                try await self?.profileService.updateDisplayName(newDisplayName)
                 await MainActor.run { [weak self] in
-                    if response.status == 200 || response.status == 204 {
-                        // Update local profile
-                        if let currentProfile = self?.userProfile {
-                            self?.userProfile = UserProfile(
-                                id: currentProfile.id,
-                                username: currentProfile.username,
-                                displayName: newDisplayName,
-                                profileImageUrl: currentProfile.profileImageUrl,
-                                createdAt: currentProfile.createdAt,
-                                stats: currentProfile.stats
-                            )
-                        }
-                        self?.isLoading = false
-                        print("✅ Display name updated successfully")
-                        completion(true, nil)
-                    } else {
-                        self?.isLoading = false
-                        let errorMsg = "Failed to update display name (Status: \(response.status))"
-                        print("❌ \(errorMsg)")
-                        completion(false, errorMsg)
+                    if let p = self?.userProfile {
+                        self?.userProfile = UserProfile(id: p.id, username: p.username, displayName: newDisplayName, profileImageUrl: p.profileImageUrl, createdAt: p.createdAt, stats: p.stats)
                     }
+                    self?.isLoading = false
+                    completion(true, nil)
                 }
             } catch {
-                print("❌ Error updating display name: \(error.localizedDescription)")
                 await MainActor.run { [weak self] in
                     self?.isLoading = false
                     completion(false, error.localizedDescription)
@@ -490,73 +332,28 @@ public class SupabaseManager: ObservableObject {
     
     /// Updates the user's username after checking availability
     func updateUsername(_ newUsername: String, completion: @escaping (Bool, String?) -> Void) {
-        guard let userId = currentUser?.id.description else {
-            completion(false, "User not authenticated")
-            return
-        }
-        
         guard !newUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             completion(false, "Username cannot be empty")
             return
         }
         
-        // First check if the new username is different from current
-        if let currentProfile = userProfile, currentProfile.username == newUsername {
-            completion(true, nil) // No change needed
-            return
-        }
-        
-        print("🔄 Updating username to: \(newUsername)")
-        
-        // Check username availability first
+        if let currentProfile = userProfile, currentProfile.username == newUsername { completion(true, nil); return }
+        isLoading = true
         checkUsernameAvailability(newUsername) { [weak self] isAvailable, error in
-            if let error = error {
-                completion(false, error)
-                return
-            }
-            
-            if !isAvailable {
-                completion(false, "Username already taken")
-                return
-            }
-            
-            // Username is available, proceed with update
-            self?.isLoading = true
-            
+            guard let self else { return }
+            if let e = error { completion(false, e); return }
+            if !isAvailable { completion(false, "Username already taken"); return }
             Task { [weak self] in
                 do {
-                    guard let self = self else { return }
-                    
-                    let response = try await self.client.from("user_profiles")
-                        .update(["username": newUsername])
-                        .eq("id", value: userId)
-                        .execute()
-                    
+                    try await self?.profileService.updateUsername(newUsername)
                     await MainActor.run { [weak self] in
-                        if response.status == 200 || response.status == 204 {
-                            // Update local profile
-                            if let currentProfile = self?.userProfile {
-                                self?.userProfile = UserProfile(
-                                    id: currentProfile.id,
-                                    username: newUsername,
-                                    displayName: currentProfile.displayName,
-                                    profileImageUrl: currentProfile.profileImageUrl,
-                                    createdAt: currentProfile.createdAt,
-                                    stats: currentProfile.stats
-                                )
-                            }
-                            self?.isLoading = false
-                            print("✅ Username updated successfully")
-                            completion(true, nil)
-                        } else {
-                            self?.isLoading = false
-                            let errorMsg = "Failed to update username (Status: \(response.status))"
-                            print("❌ \(errorMsg)")
-                            completion(false, errorMsg)
+                        if let p = self?.userProfile {
+                            self?.userProfile = UserProfile(id: p.id, username: newUsername, displayName: p.displayName, profileImageUrl: p.profileImageUrl, createdAt: p.createdAt, stats: p.stats)
                         }
+                        self?.isLoading = false
+                        completion(true, nil)
                     }
                 } catch {
-                    print("❌ Error updating username: \(error.localizedDescription)")
                     await MainActor.run { [weak self] in
                         self?.isLoading = false
                         completion(false, error.localizedDescription)
@@ -568,84 +365,35 @@ public class SupabaseManager: ObservableObject {
     
     /// Updates both display name and username in a single operation
     func updateProfile(username: String, displayName: String, completion: @escaping (Bool, String?) -> Void) {
-        guard let userId = currentUser?.id.description else {
-            completion(false, "User not authenticated")
-            return
-        }
-        
         guard !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            completion(false, "Username and display name cannot be empty")
-            return
+            completion(false, "Username and display name cannot be empty"); return
         }
-        
-        // Check if username changed and needs validation
         let needsUsernameCheck = userProfile?.username != username
-        
         if needsUsernameCheck {
-            // Check username availability first
             checkUsernameAvailability(username) { [weak self] isAvailable, error in
-                if let error = error {
-                    completion(false, error)
-                    return
-                }
-                
-                if !isAvailable {
-                    completion(false, "Username already taken")
-                    return
-                }
-                
-                // Username is available, proceed with update
-                self?.performProfileUpdate(userId: userId, username: username, displayName: displayName, completion: completion)
+                if let error = error { completion(false, error); return }
+                if !isAvailable { completion(false, "Username already taken"); return }
+                self?.performProfileUpdateDelegating(username: username, displayName: displayName, completion: completion)
             }
         } else {
-            // Username unchanged, just update display name
-            performProfileUpdate(userId: userId, username: username, displayName: displayName, completion: completion)
+            performProfileUpdateDelegating(username: username, displayName: displayName, completion: completion)
         }
     }
-    
-    /// Private helper method to perform the actual profile update
-    private func performProfileUpdate(userId: String, username: String, displayName: String, completion: @escaping (Bool, String?) -> Void) {
-        print("🔄 Updating profile - Username: \(username), Display Name: \(displayName)")
+
+    private func performProfileUpdateDelegating(username: String, displayName: String, completion: @escaping (Bool, String?) -> Void) {
         isLoading = true
-        
         Task { [weak self] in
             do {
-                guard let self = self else { return }
-                
-                let response = try await self.client.from("user_profiles")
-                    .update([
-                        "username": username,
-                        "displayName": displayName
-                    ])
-                    .eq("id", value: userId)
-                    .execute()
-                
+                try await self?.profileService.updateProfile(username: username, displayName: displayName)
                 await MainActor.run { [weak self] in
-                    if response.status == 200 || response.status == 204 {
-                        // Update local profile
-                        if let currentProfile = self?.userProfile {
-                            self?.userProfile = UserProfile(
-                                id: currentProfile.id,
-                                username: username,
-                                displayName: displayName,
-                                profileImageUrl: currentProfile.profileImageUrl,
-                                createdAt: currentProfile.createdAt,
-                                stats: currentProfile.stats
-                            )
-                        }
-                        self?.isLoading = false
-                        print("✅ Profile updated successfully")
-                        completion(true, nil)
-                    } else {
-                        self?.isLoading = false
-                        let errorMsg = "Failed to update profile (Status: \(response.status))"
-                        print("❌ \(errorMsg)")
-                        completion(false, errorMsg)
+                    if let p = self?.userProfile {
+                        self?.userProfile = UserProfile(id: p.id, username: username, displayName: displayName, profileImageUrl: p.profileImageUrl, createdAt: p.createdAt, stats: p.stats)
                     }
+                    self?.isLoading = false
+                    completion(true, nil)
                 }
             } catch {
-                print("❌ Error updating profile: \(error.localizedDescription)")
                 await MainActor.run { [weak self] in
                     self?.isLoading = false
                     completion(false, error.localizedDescription)
@@ -656,175 +404,55 @@ public class SupabaseManager: ObservableObject {
     
     // MARK: - Profile Image Upload
     
-    /// Uploads a profile image to Supabase Storage and updates the user's profile
+    /// Uploads a profile image using ProfileService and updates local state
     func uploadProfileImage(_ image: UIImage, completion: @escaping (Bool, String?) -> Void) {
-        guard let userId = currentUser?.id.description else {
-            completion(false, "User not authenticated")
-            return
-        }
-        
-        // Convert UIImage to compressed Data using our compression utility
-        guard let imageData = image.compressedForProfile() else {
-            completion(false, "Failed to process image")
-            return
-        }
-        
-        print("📸 Starting profile image upload for user: \(userId)")
-        print("📸 Current user object: \(String(describing: currentUser))")
-        print("📸 Compressed image data size: \(imageData.count) bytes")
+        guard let uid = currentUser?.id else { completion(false, "User not authenticated"); return }
+        guard let imageData = image.compressedForProfile() else { completion(false, "Failed to process image"); return }
         isLoading = true
-        
-        // Create a unique filename
-        let uid = userId.lowercased()
-        let fileName = "profile_\(uid)_\(Int(Date().timeIntervalSince1970)).jpg"
-        let filePath = "\(uid)/\(fileName)"  
-        print("🧠 DEBUG - Original userId: \(userId)")
-        print("🧠 DEBUG - Lowercased uid: \(uid)")
-        print("🧠 DEBUG - fileName: \(fileName)")
-        print("🧠 DEBUG - filePath: \(filePath)")
-        
+        let userFolder = uid.uuidString.lowercased()
+        let fileName = "profile_\(userFolder)_\(Int(Date().timeIntervalSince1970)).jpg"
+        let filePath = "\(userFolder)/\(fileName)"
         Task { [weak self] in
             do {
-                guard let self = self else { return }
-                
-                print("🔄 Attempting to upload to bucket: 'profiles'")
-                print("🔄 Upload path: \(filePath)")
-                print("🔄 Content type: image/jpeg")
-                print("🔄 Upsert: true")
-                
-                // Upload image to Supabase Storage
-                print("🔄 Starting storage upload...")
-                try await self.client.storage
-                    .from("profiles")
-                    .upload(
-                        filePath,
-                        data: imageData,
-                        options: .init(
-                            cacheControl: "public, max-age=604800, s-maxage=604800, immutable",
-                            contentType: "image/jpeg",
-                            upsert: true
-                        )
-                    )
-                
-                print("✅ Storage upload completed successfully!")
-                
-                // Get the public URL
-                print("🔄 Getting public URL...")
-                let imageUrl = try self.client.storage
-                    .from("profiles")
-                    .getPublicURL(path: filePath)
-                
-                print("✅ Public URL obtained: \(imageUrl)")
-                
-                // Update the user's profile with the new image URL
-                print("🔄 Updating user profile in database...")
-                print("🔄 Updating profile_image_url to: \(imageUrl.absoluteString)")
-                let updateResponse = try await self.client.from("user_profiles")
-                    .update(["profile_image_url": imageUrl.absoluteString])
-                    .eq("id", value: userId)
-                    .execute()
-                
-                print("✅ Database update response: \(updateResponse.status)")
-                print("✅ Database update response data: \(String(data: updateResponse.data, encoding: .utf8) ?? "nil")")
-                
-                await MainActor.run { [weak self] in
-                    // Update local profile
-                    print("🔍 DEBUG: About to update local profile")
-                    print("🔍 DEBUG: Current profile before update: \(String(describing: self?.userProfile))")
-                    
-                    if let currentProfile = self?.userProfile {
-                        print("🔍 DEBUG: Current profile image URL: \(currentProfile.profileImageUrl ?? "nil")")
-                        print("🔍 DEBUG: New image URL: \(imageUrl.absoluteString)")
-                        
-                        let updatedProfile = UserProfile(
-                            id: currentProfile.id,
-                            username: currentProfile.username,
-                            displayName: currentProfile.displayName,
-                            profileImageUrl: imageUrl.absoluteString,
-                            createdAt: currentProfile.createdAt,
-                            stats: currentProfile.stats
-                        )
-                        
-                        print("🔍 DEBUG: About to set userProfile to new object")
-                        self?.userProfile = updatedProfile
-                        print("🔍 DEBUG: userProfile set complete")
-                        print("🔍 DEBUG: New profile after update: \(String(describing: self?.userProfile))")
-                        print("✅ Local profile updated with new image URL: \(imageUrl.absoluteString)")
-                        
-                        // Force objectWillChange to fire
-                        print("🔍 DEBUG: Manually triggering objectWillChange")
-                        self?.objectWillChange.send()
-                    } else {
-                        print("❌ Warning: currentProfile is nil, couldn't update local profile")
+                let url = try await self?.profileService.uploadAvatar(imageData, filePath: filePath)
+                if let s = url?.absoluteString {
+                    try await self?.profileService.updateProfileImageURL(s)
+                    await MainActor.run { [weak self] in
+                        if let p = self?.userProfile {
+                            self?.userProfile = UserProfile(id: p.id, username: p.username, displayName: p.displayName, profileImageUrl: s, createdAt: p.createdAt, stats: p.stats)
+                        }
+                        self?.isLoading = false
+                        completion(true, s)
                     }
-                    self?.isLoading = false
-                    print("✅ Profile image upload process completed successfully")
-                    completion(true, imageUrl.absoluteString)
+                } else {
+                    await MainActor.run { [weak self] in
+                        self?.isLoading = false
+                        completion(false, "Upload failed")
+                    }
                 }
             } catch {
-                print("❌ UPLOAD ERROR: \(error)")
-                print("❌ Error type: \(type(of: error))")
-                print("❌ Error localized description: \(error.localizedDescription)")
-                
-                // Try to get more specific error information
-                if let supabaseError = error as? NSError {
-                    print("❌ Error domain: \(supabaseError.domain)")
-                    print("❌ Error code: \(supabaseError.code)")
-                    print("❌ Error user info: \(supabaseError.userInfo)")
-                }
-                
                 await MainActor.run { [weak self] in
                     self?.isLoading = false
-                    completion(false, "Upload failed: \(error.localizedDescription)")
+                    completion(false, error.localizedDescription)
                 }
             }
         }
     }
     
-    /// Updates the user's profile image URL
+    /// Updates the user's profile image URL (delegates to ProfileService)
     func updateProfileImageUrl(_ imageUrl: String, completion: @escaping (Bool, String?) -> Void) {
-        guard let userId = currentUser?.id.description else {
-            completion(false, "User not authenticated")
-            return
-        }
-        
-        print("🔄 Updating profile image URL: \(imageUrl)")
         isLoading = true
-        
         Task { [weak self] in
             do {
-                guard let self = self else { return }
-                
-                let response = try await self.client.from("user_profiles")
-                    .update(["profile_image_url": imageUrl])
-                    .eq("id", value: userId)
-                    .execute()
-                
+                try await self?.profileService.updateProfileImageURL(imageUrl)
                 await MainActor.run { [weak self] in
-                    if response.status == 200 || response.status == 204 {
-                        // Update local profile
-                        if let currentProfile = self?.userProfile {
-                            self?.userProfile = UserProfile(
-                                id: currentProfile.id,
-                                username: currentProfile.username,
-                                displayName: currentProfile.displayName,
-                                profileImageUrl: imageUrl,
-                                createdAt: currentProfile.createdAt,
-                                stats: currentProfile.stats
-                            )
-                        }
-                        self?.isLoading = false
-                        print("✅ Profile image URL updated successfully")
-                        completion(true, nil)
-                    } else {
-                        self?.isLoading = false
-                        let errorMsg = "Failed to update profile image (Status: \(response.status))"
-                        print("❌ \(errorMsg)")
-                        completion(false, errorMsg)
+                    if let p = self?.userProfile {
+                        self?.userProfile = UserProfile(id: p.id, username: p.username, displayName: p.displayName, profileImageUrl: imageUrl, createdAt: p.createdAt, stats: p.stats)
                     }
+                    self?.isLoading = false
+                    completion(true, nil)
                 }
             } catch {
-                print("❌ Error updating profile image URL: \(error.localizedDescription)")
                 await MainActor.run { [weak self] in
                     self?.isLoading = false
                     completion(false, error.localizedDescription)
@@ -837,10 +465,7 @@ public class SupabaseManager: ObservableObject {
     func signOut(completion: @escaping (Bool, String?) -> Void) {
         Task { [weak self] in
             do {
-                print("🚪 Signing out user")
-                try await self?.client.auth.signOut()
-                
-                print("✅ Sign out successful")
+                try await self?.authService.signOut()
                 await MainActor.run { [weak self] in
                     self?.currentUser = nil
                     self?.isAuthenticated = false
@@ -848,7 +473,6 @@ public class SupabaseManager: ObservableObject {
                     completion(true, nil)
                 }
             } catch {
-                print("❌ Sign out failed: \(error.localizedDescription)")
                 await MainActor.run { [weak self] in
                     self?.error = error.localizedDescription
                     completion(false, error.localizedDescription)
@@ -861,116 +485,143 @@ public class SupabaseManager: ObservableObject {
     
     /* Removing Google Sign-In per user request */
     
-    /// Sign in with Apple (Note: In a real implementation, this would use Apple's OAuth flow)
+    /// Real Sign in with Apple → Supabase using ID token + nonce
     func signInWithApple(completion: @escaping (Bool, String?) -> Void) {
+        let nonce = Self.randomNonceString()
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = Self.sha256(nonce)
+
+        let coordinator = AppleSignInCoordinator(owner: self, nonce: nonce, completion: completion)
+        self.appleSignInCoordinator = coordinator
+
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = coordinator
+        controller.presentationContextProvider = coordinator
+        DispatchQueue.main.async {
+            controller.performRequests()
+        }
+    }
+
+    // MARK: - Email/Password Auth
+    func signUp(email: String, password: String, completion: @escaping (Bool, String?) -> Void) {
         Task { [weak self] in
+            guard let self else { return }
             do {
-                await MainActor.run { [weak self] in self?.isLoading = true }
-                
-                // In a real app, this would use Apple's Sign In flow
-                // For now, just simulate the flow
-                try await Task.sleep(nanoseconds: 1_000_000_000)
-                
-                // Mock successful sign-in
-                let mockUserId = UUID()
-                let mockUser = User(
-                    id: mockUserId,
-                    appMetadata: [:],
-                    userMetadata: [:],
-                    aud: "",
-                    confirmationSentAt: nil,
-                    email: "apple@example.com",
-                    phone: nil,
-                    createdAt: Date(),
-                    emailConfirmedAt: nil,
-                    phoneConfirmedAt: nil,
-                    lastSignInAt: Date(),
-                    role: nil,
-                    updatedAt: Date()
-                )
-                
-                await MainActor.run { [weak self] in
-                    self?.currentUser = mockUser
-                    self?.checkIfUserProfileExists(userId: mockUserId.description) { success, reason in
-                        if success, reason == nil {
-                            self?.isAuthenticated = true
-                        }
-                        completion(success, reason)
+                let res = try await client.auth.signUp(email: email, password: password)
+                if let session = res.session {
+                    let user = session.user
+                    await MainActor.run {
+                        self.currentUser = user
+                        self.isAuthenticated = true
+                        // New email/password signups should continue to onboarding
+                        AuthFlowManager.shared.currentState = .profileName
                     }
+                    completion(true, nil)
+                } else if res.user != nil {
+                    // If the project doesn't require email confirmations, no session means
+                    // supabase-swift didn't return it yet. Try to sign in immediately.
+                    do {
+                        let session = try await client.auth.signIn(email: email, password: password)
+                        await MainActor.run {
+                            self.currentUser = session.user
+                            self.isAuthenticated = true
+                            AuthFlowManager.shared.currentState = .profileName
+                        }
+                        completion(true, nil)
+                    } catch {
+                        completion(false, error.localizedDescription)
+                    }
+                } else {
+                    completion(false, "Sign up failed. Try again.")
                 }
             } catch {
-                await MainActor.run { [weak self] in
-                    self?.isLoading = false
-                    self?.error = error.localizedDescription
+                completion(false, error.localizedDescription)
+            }
+        }
+    }
+
+    func signIn(email: String, password: String, completion: @escaping (Bool, String?) -> Void) {
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let result = try await authService.signIn(email: email, password: password)
+                await MainActor.run {
+                    self.currentUser = result.user
+                    self.isAuthenticated = true
+                }
+                completion(true, nil)
+            } catch {
+                completion(false, error.localizedDescription)
+            }
+        }
+    }
+
+    // Retain coordinator until callback completes
+    private var appleSignInCoordinator: AppleSignInCoordinator?
+
+    // Coordinator to bridge ASAuthorization callbacks
+    private final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+        weak var owner: SupabaseManager?
+        let nonce: String
+        let completion: (Bool, String?) -> Void
+
+        init(owner: SupabaseManager, nonce: String, completion: @escaping (Bool, String?) -> Void) {
+            self.owner = owner
+            self.nonce = nonce
+            self.completion = completion
+        }
+
+        func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+            UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first?.windows.first ?? UIWindow()
+        }
+
+        func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let identityTokenData = credential.identityToken,
+                  let idToken = String(data: identityTokenData, encoding: .utf8) else {
+                completion(false, "Missing Apple ID token")
+                owner?.appleSignInCoordinator = nil
+                return
+            }
+
+            Task { [weak self] in
+                guard let self, let owner = self.owner else { return }
+                do {
+                    let user = try await owner.authService.signInWithApple(idToken: idToken, nonce: self.nonce)
+                    await MainActor.run {
+                        owner.currentUser = user
+                        owner.isAuthenticated = true
+                    }
+                    owner.checkIfUserProfileExists(userId: user.id.description) { ok, message in
+                        DispatchQueue.main.async {
+                            if ok, message == "profile_needed" {
+                                AuthFlowManager.shared.currentState = .profileName
+                            } else {
+                                AuthFlowManager.shared.currentState = .complete
+                            }
+                        }
+                    }
+                    completion(true, nil)
+            } catch {
+                    await MainActor.run { owner.error = error.localizedDescription }
                     completion(false, error.localizedDescription)
                 }
+                owner.appleSignInCoordinator = nil
             }
+        }
+
+        func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+            completion(false, error.localizedDescription)
+            owner?.appleSignInCoordinator = nil
         }
     }
     
     // MARK: - Storage Test Method
     
-    /// Test method to check storage permissions and path structure
-    func testStorageUpload(completion: @escaping (Bool, String?) -> Void) {
-        guard let userId = currentUser?.id.description else {
-            completion(false, "User not authenticated")
-            return
-        }
-        
-        print("🧪 Testing storage upload for user: \(userId)")
-        
-        // Create simple test data
-        let testData = "Hello from TunnelVision!".data(using: .utf8)!
-        let uid = userId.lowercased()
-        let testFileName = "test_\(uid).txt"
-        let testFilePath = "\(uid)/\(testFileName)"  // Same structure as image upload
-        
-        print("🧪 Test file path: \(testFilePath)")
-        print("🧪 Test data size: \(testData.count) bytes")
-        
-        Task {
-            do {
-                // Try to upload a simple text file
-                print("🧪 Attempting test file upload...")
-                try await self.client.storage
-                    .from("profiles")
-                    .upload(
-                        testFilePath,
-                        data: testData,
-                        options: .init(
-                            contentType: "text/plain",
-                            upsert: true
-                        )
-                    )
-                
-                print("✅ Test upload successful!")
-                
-                // Try to get the public URL
-                let publicUrl = try self.client.storage
-                    .from("profiles")
-                    .getPublicURL(path: testFilePath)
-                
-                print("✅ Test public URL: \(publicUrl)")
-                
-                await MainActor.run {
-                    completion(true, "Test upload successful! URL: \(publicUrl)")
-                }
-            } catch {
-                print("❌ Test upload failed: \(error)")
-                print("❌ Error details: \(error.localizedDescription)")
-                
-                if let nsError = error as NSError? {
-                    print("❌ Error domain: \(nsError.domain)")
-                    print("❌ Error code: \(nsError.code)")
-                    print("❌ Error userInfo: \(nsError.userInfo)")
-                }
-                
-                await MainActor.run {
-                    completion(false, "Test upload failed: \(error.localizedDescription)")
-                }
-            }
-        }
-    }
+    // DEBUG-only storage tests were removed. Consider adding a StorageService helper if needed.
     
     // MARK: - Posts Management
     
@@ -1137,29 +788,39 @@ public class SupabaseManager: ObservableObject {
             return
         }
         
+        #if DEBUG
         print("🔍 Searching for users with query: '\(query)'")
         print("🔍 Current user ID: \(currentUser?.id.description ?? "nil")")
+        #endif
         
         Task { [weak self] in
             do {
                 let users = try await friendsService.searchUsers(query: query)
-                        print("🔍 Total users found before filtering: \(users.count)")
-                        for (index, user) in users.enumerated() {
-                            print("🔍 User \(index + 1): ID=\(user.id), username=\(user.username), displayName=\(user.displayName)")
-                        }
-                        
-                        // Filter out current user
-                        if let currentUserId = self?.currentUser?.id.description {
-                            let originalCount = users.count
+                #if DEBUG
+                print("🔍 Total users found before filtering: \(users.count)")
+                for (index, user) in users.enumerated() {
+                    print("🔍 User \(index + 1): ID=\(user.id), username=\(user.username), displayName=\(user.displayName)")
+                }
+                #endif
+
+                // Filter out current user
+                if let currentUserId = self?.currentUser?.id.description {
+                    let originalCount = users.count
                     let filteredUsers = users.filter { $0.id != currentUserId }
+                    #if DEBUG
                     print("🔍 Filtered out current user (\(currentUserId)). Users after filtering: \(filteredUsers.count) (was \(originalCount))")
+                    #endif
                     completion(filteredUsers, nil)
-                                } else {
+                } else {
+                    #if DEBUG
                     print("❌ Failed to filter out current user")
+                    #endif
                     completion([], "Failed to filter out current user")
                 }
             } catch {
+                #if DEBUG
                 print("❌ Error searching users: \(error.localizedDescription)")
+                #endif
                 completion(nil, error.localizedDescription)
             }
         }
@@ -1220,7 +881,9 @@ public class SupabaseManager: ObservableObject {
         let startOfDay = calendar.startOfDay(for: today)
         let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
         
+        #if DEBUG
         print("🔍 Fetching today's friends' posts for vision: \(visionId)")
+        #endif
         
         Task { [weak self] in
             do {
@@ -1244,73 +907,28 @@ public class SupabaseManager: ObservableObject {
                     .execute()
                 
                 if let response = response, response.status == 200 {
-                    let decoder = JSONDecoder()
-                    
-                    // Use the same flexible date decoding strategy
-                    decoder.dateDecodingStrategy = .custom { decoder in
-                        let container = try decoder.singleValueContainer()
-                        let dateString = try container.decode(String.self)
-                        
-                        // Try multiple date formats - Supabase specific format first
-                        let formatters = [
-                            {
-                                let formatter = DateFormatter()
-                                formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS"
-                                formatter.timeZone = TimeZone(secondsFromGMT: 0)
-                                return formatter
-                            }(),
-                            ISO8601DateFormatter(),
-                            {
-                                let formatter = DateFormatter()
-                                formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'"
-                                formatter.timeZone = TimeZone(secondsFromGMT: 0)
-                                return formatter
-                            }(),
-                            {
-                                let formatter = DateFormatter()
-                                formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
-                                formatter.timeZone = TimeZone(secondsFromGMT: 0)
-                                return formatter
-                            }(),
-                            {
-                                let formatter = DateFormatter()
-                                formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'+00:00'"
-                                formatter.timeZone = TimeZone(secondsFromGMT: 0)
-                                return formatter
-                            }()
-                        ]
-                        
-                        for formatter in formatters {
-                            if let iso8601Formatter = formatter as? ISO8601DateFormatter {
-                                if let date = iso8601Formatter.date(from: dateString) {
-                                    return date
-                                }
-                            } else if let dateFormatter = formatter as? DateFormatter {
-                                if let date = dateFormatter.date(from: dateString) {
-                                    return date
-                                }
-                            }
-                        }
-                        
-                        // If all formatters fail, return current date as fallback
-                        print("⚠️ Failed to parse date: \(dateString), using current date")
-                        return Date()
-                    }
-                    
                     do {
-                        let posts = try decoder.decode([PostModel].self, from: response.data)
+                        let posts = try JSONDecoder.tv().decode([PostModel].self, from: response.data)
+                        #if DEBUG
                         print("✅ Successfully fetched \(posts.count) today's friends' posts for vision")
+                        #endif
                         completion(posts, nil)
                     } catch {
+                        #if DEBUG
                         print("❌ Error decoding today's friends' posts: \(error)")
+                        #endif
                         completion([], nil)
                     }
                 } else {
+                    #if DEBUG
                     print("❌ Failed to fetch today's friends' posts - Status: \(response?.status ?? -1)")
+                    #endif
                     completion(nil, "Failed to fetch today's posts")
                 }
             } catch {
+                #if DEBUG
                 print("❌ Error fetching today's friends' posts: \(error.localizedDescription)")
+                #endif
                 completion(nil, error.localizedDescription)
             }
         }
@@ -1343,6 +961,25 @@ public class SupabaseManager: ObservableObject {
     lazy var friendsService: FriendsService = {
         FriendsService(client: client) { [weak self] in self?.currentUser?.id }
     }()
+
+    // New services
+    lazy var authService: AuthService = {
+        AuthService(client: client)
+    }()
+
+    lazy var profileService: ProfileService = {
+        ProfileService(client: client) { [weak self] in self?.currentUser?.id }
+    }()
+
+    // Habit service wires through current user id
+    lazy var habitsService: HabitService = {
+        HabitService(client: client) { [weak self] in self?.currentUser?.id }
+    }()
+
+    // Boosts
+    lazy var boostsService: BoostsService = {
+        BoostsService(client: client) { [weak self] in self?.currentUser?.id }
+    }()
     
     // MARK: - Comment System
     
@@ -1374,7 +1011,11 @@ public class SupabaseManager: ObservableObject {
     func startCommentsStream(postId: UUID, onInsert: @escaping (CommentModel) -> Void) {
         Task {
             do { try await commentsService.startCommentsStream(postId: postId, onInsert: onInsert) }
-            catch { print("❌ Failed to start comments realtime: \(error)") }
+            catch {
+                #if DEBUG
+                print("❌ Failed to start comments realtime: \(error)")
+                #endif
+            }
         }
     }
 

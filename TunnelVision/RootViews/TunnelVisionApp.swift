@@ -39,11 +39,14 @@ struct TunnelVisionApp: App {
                         }
                     }
                 } else if supabaseManager.isAuthenticated {
-                    // User is logged in, go directly to MainTabView
-                    MainTabView()
-                        .onAppear {
-                            print("🚀 App showing HomeView for authenticated user")
-                        }
+                    // Authenticated: route based on profile completion
+                    if authManager.currentState == .complete {
+                        MainTabView()
+                            .onAppear { print("🚀 Authenticated existing user → Home") }
+                    } else {
+                        AuthFlowContainerView()
+                            .onAppear { print("🧩 Authenticated new user → Onboarding") }
+                    }
                 } else if hasCompletedOnboarding {
                     // Onboarding complete but not authenticated: go to auth flow
                     AuthFlowContainerView()

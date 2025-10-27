@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(*, deprecated, message: "Replaced by VisionPostRow in Home feed")
 struct NativeFeedPostCard: View {
     let post: SupabaseManager.PostModel
     var onUserTap: ((UUID) -> Void)? = nil
@@ -325,7 +326,7 @@ struct NativeFeedPostCard: View {
     private func loadVisionTitle(visionId: UUID) async {
         do {
             let response = try await SupabaseManager.shared.client
-                .from("visions")
+                .from("habits")
                 .select("action,title")
                 .eq("id", value: visionId.uuidString)
                 .limit(1)

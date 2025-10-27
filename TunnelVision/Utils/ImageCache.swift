@@ -78,11 +78,12 @@ class ImageCache {
         print("💾 Cached image: \(url)")
     }
     
-    /// Downloads and caches an image
+    /// Downloads and caches an image with resilient fallbacks
     /// - Parameters:
-    ///   - url: Image URL string
+    ///   - url: Image URL string (can be Supabase render URL)
+    ///   - offlineFallback: If true, uses returnCacheDataElseLoad; else useProtocolCachePolicy
     ///   - completion: Completion handler with downloaded image
-    func downloadAndCache(url: String, completion: @escaping (UIImage?) -> Void) {
+    func downloadAndCache(url: String, offlineFallback: Bool = false, completion: @escaping (UIImage?) -> Void) {
         // Check cache first
         if let cachedImage = getImage(for: url) {
             completion(cachedImage)
@@ -96,29 +97,70 @@ class ImageCache {
             return
         }
         
-        print("⬇️ Downloading image: \(url)")
-        
-        var request = URLRequest(url: imageUrl)
-        request.cachePolicy = .returnCacheDataElseLoad
-        URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
-            if let error = error {
-                print("❌ Download failed: \(error.localizedDescription)")
-                DispatchQueue.main.async { completion(nil) }
+        func attemptDownload(_ urlString: String, attempt: Int, triedJPEG: Bool, completion: @escaping (UIImage?) -> Void) {
+            guard let url = URL(string: urlString) else {
+                print("❌ Invalid URL: \(urlString)")
+                completion(nil)
                 return
             }
-            
-            guard let data = data, let image = UIImage(data: data) else {
-                print("❌ Invalid image data")
-                DispatchQueue.main.async { completion(nil) }
-                return
-            }
-            
-            // Cache the downloaded image
-            self?.setImage(image, for: url)
-            
-            print("✅ Downloaded and cached: \(url)")
+            print("⬇️ Downloading image [attempt #\(attempt)]: \(urlString)")
+            var request = URLRequest(url: url)
+            request.cachePolicy = offlineFallback ? .returnCacheDataElseLoad : .useProtocolCachePolicy
+            URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
+                if let error = error {
+                    print("❌ Download failed: \(error.localizedDescription)")
+                    completion(nil)
+                    return
+                }
+                if let http = response as? HTTPURLResponse {
+                    let ct = http.value(forHTTPHeaderField: "Content-Type") ?? "(unknown)"
+                    print("ℹ️ HTTP status=\(http.statusCode) content-type=\(ct)")
+                }
+                guard let data = data, let image = UIImage(data: data) else {
+                    print("❌ Invalid image data")
+                    // Fallback 1: If using webp, retry with jpeg
+                    if urlString.contains("/storage/v1/render/") && urlString.contains("format=webp") && !triedJPEG {
+                        if var comps = URLComponents(string: urlString) {
+                            var items = comps.queryItems ?? []
+                            for i in 0..<(items.count) {
+                                if items[i].name == "format" {
+                                    items[i] = URLQueryItem(name: "format", value: "jpeg")
+                                }
+                            }
+                            comps.queryItems = items
+                            if let next = comps.string {
+                                attemptDownload(next, attempt: attempt + 1, triedJPEG: true, completion: completion)
+                                return
+                            }
+                        }
+                    }
+                    // Fallback 2: Strip render → object and remove query
+                    if urlString.contains("/storage/v1/render/image/") {
+                        if var comps = URLComponents(string: urlString) {
+                            comps.queryItems = nil
+                            let path = comps.path
+                            if let range = path.range(of: "/storage/v1/render/image/") {
+                                let rest = path[range.upperBound...]
+                                comps.path = "/storage/v1/object/" + String(rest)
+                            }
+                            if let next = comps.string {
+                                attemptDownload(next, attempt: attempt + 1, triedJPEG: triedJPEG, completion: completion)
+                                return
+                            }
+                        }
+                    }
+                    completion(nil)
+                    return
+                }
+                // Cache and return
+                self?.setImage(image, for: urlString)
+                print("✅ Downloaded and cached: \(urlString)")
+                completion(image)
+            }.resume()
+        }
+        attemptDownload(url, attempt: 1, triedJPEG: false) { image in
             DispatchQueue.main.async { completion(image) }
-        }.resume()
+        }
     }
     
     /// Clears all cached images

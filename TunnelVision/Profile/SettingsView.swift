@@ -49,16 +49,9 @@ struct UserInfoView: View {
         Group {
             if let profileImageUrl = profileImageUrl,
                let url = URL(string: profileImageUrl) {
-                let cacheBustingUrlString = "\(profileImageUrl)?v=\(imageRefreshId.uuidString)"
-                let cacheBustingUrl = URL(string: cacheBustingUrlString)
-                
-                let _ = print("🖼️ AsyncImage DEBUG:")
-                let _ = print("🖼️ Original URL: \(profileImageUrl)")
-                let _ = print("🖼️ Cache-busting URL string: \(cacheBustingUrlString)")
-                let _ = print("🖼️ Cache-busting URL: \(String(describing: cacheBustingUrl))")
-                let _ = print("🖼️ imageRefreshId: \(imageRefreshId)")
-                
-                AsyncImage(url: cacheBustingUrl ?? url) { phase in
+                // Use CDN transform for avatar rendering; filenames are versioned by content hash now
+                let transformed = SupabaseImageURL.transformed(profileImageUrl, width: 160, quality: 75, resize: "cover", format: "webp")
+                AsyncImage(url: URL(string: transformed) ?? url) { phase in
                     switch phase {
                     case .success(let image):
                         let _ = print("✅ AsyncImage SUCCESS: Image loaded successfully")
@@ -70,7 +63,7 @@ struct UserInfoView: View {
                     case .failure(let error):
                         let _ = print("❌ AsyncImage FAILURE: \(error.localizedDescription)")
                         let _ = print("❌ AsyncImage ERROR DETAILS: \(error)")
-                        let _ = print("❌ Failed URL: \(cacheBustingUrl?.absoluteString ?? url.absoluteString)")
+                        let _ = print("❌ Failed URL: \(transformed)")
                         // Show error state with default icon
                         Image(systemName: "person.fill")
                             .resizable()
@@ -95,7 +88,7 @@ struct UserInfoView: View {
                 }
                 .id(imageRefreshId) // Force view refresh when ID changes
                 .onAppear {
-                    print("🖼️ AsyncImage appeared with URL: \(cacheBustingUrl?.absoluteString ?? url.absoluteString)")
+                    print("🖼️ AsyncImage appeared with URL: \(transformed)")
                 }
             } else {
                 let _ = print("🖼️ No profile image URL - showing default icon")

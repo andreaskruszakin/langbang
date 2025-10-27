@@ -41,7 +41,8 @@ struct CommentView: View {
 				.background(alignment: .top) {
 					ZStack(alignment: .top) {
 						VStack(alignment: .leading, spacing: 0.0) {
-							AsyncImage(url: URL(string: postBackURL ?? "")) { image in
+                            let t1 = SupabaseImageURL.transformed(postBackURL ?? "", width: 600, quality: 70, resize: "cover", format: "webp")
+                            AsyncImage(url: URL(string: t1)) { image in
 								image.resizable()
 									.aspectRatio(contentMode: .fill)
 							} placeholder: {
@@ -81,7 +82,8 @@ struct CommentView: View {
 					VStack(spacing: 0.0) {
 						ZStack(alignment: .topLeading) {
 							// Main photo
-							AsyncImage(url: URL(string: postBackURL ?? "")) { img in
+                            let t2 = SupabaseImageURL.transformed(postBackURL ?? "", width: 117, quality: 65, resize: "cover", format: "webp")
+                            AsyncImage(url: URL(string: t2)) { img in
 								img.resizable().aspectRatio(contentMode: .fill)
 							} placeholder: { Color.black.opacity(0.2) }
                                 .frame(maxHeight: .infinity, alignment: .top)
@@ -90,7 +92,8 @@ struct CommentView: View {
 							.clipShape(RoundedRectangle(cornerRadius: 8.0, style: .continuous))
 
 							// PiP photo
-							AsyncImage(url: URL(string: postFrontURL ?? "")) { img in
+                            let t3 = SupabaseImageURL.transformed(postFrontURL ?? "", width: 120, quality: 65, resize: "cover", format: "webp")
+                            AsyncImage(url: URL(string: t3)) { img in
 								img.resizable().aspectRatio(contentMode: .fill)
 							} placeholder: { Color.black.opacity(0.2) }
                                 .frame(width: 35.0, height: 47.0)
@@ -212,8 +215,9 @@ struct CommentView: View {
 									.frame(width: 44.0, height: 44.0)
 								}
 								HStack(spacing: 8.0) {
-                                    if let urlStr = navProfileImageUrl, let url = URL(string: urlStr) {
-                                        AsyncImage(url: url) { image in
+                                    if let urlStr = navProfileImageUrl {
+                                        let t4 = SupabaseImageURL.transformed(urlStr, width: 70, quality: 75, resize: "cover", format: "webp")
+                                        AsyncImage(url: URL(string: t4)) { image in
                                             image.resizable().aspectRatio(contentMode: .fill)
                                         } placeholder: {
                                             Color.gray.opacity(0.3)
@@ -396,7 +400,7 @@ struct CommentView: View {
                 }
 
                 if let vid = visionIdStr {
-                    let vres = try await supabaseManager.client.from("visions")
+                    let vres = try await supabaseManager.client.from("habits")
                         .select("action")
                         .eq("id", value: vid)
                         .limit(1)
@@ -461,8 +465,9 @@ private struct RespectItemView: View {
     var body: some View {
         VStack(spacing: 4.0) {
             VStack(spacing: 8.0) {
-                if let urlStr = avatarURL, let url = URL(string: urlStr) {
-                    AsyncImage(url: url) { image in
+                if let urlStr = avatarURL {
+                    let t5 = SupabaseImageURL.transformed(urlStr, width: 71, quality: 75, resize: "cover", format: "webp")
+                    AsyncImage(url: URL(string: t5)) { image in
                         image.resizable().aspectRatio(contentMode: .fill)
                     } placeholder: {
                         Color.gray.opacity(0.3)
