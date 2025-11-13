@@ -2,10 +2,20 @@ import SwiftUI
 
 // Header with orbiting avatars + meta text
 struct OrbitHeaderView: View {
-    struct Avatar: Identifiable { let id = UUID(); let url: URL? }
+    struct OrbitAvatar: Identifiable, Equatable {
+        let id: String
+        let userId: String
+        let fallbackURL: String?
 
-    let centerAvatar: URL?
-    let orbiting: [Avatar]
+        init(userId: String, fallbackURL: String?) {
+            self.id = userId
+            self.userId = userId
+            self.fallbackURL = fallbackURL
+        }
+    }
+
+    let centerAvatar: OrbitAvatar?
+    let orbiting: [OrbitAvatar]
     let friendsCount: Int
     let title: String
     let subtitle: String
@@ -138,10 +148,20 @@ struct OrbitHeaderView: View {
     }
 
     private var centerAvatarView: some View {
-        AsyncAvatar(url: centerAvatar)
-            .frame(width: 75, height: 75)
-            .clipShape(Circle())
-            .overlay(Circle().stroke(.white, lineWidth: 2).stroke(.black, lineWidth: 1.0))
+        Group {
+            if let avatar = centerAvatar {
+                AvatarView(
+                    userId: avatar.userId,
+                    fallbackURL: avatar.fallbackURL,
+                    size: .l,
+                    border: .double()
+                )
+            } else {
+                Circle()
+                    .fill(Color.white.opacity(0.1))
+            }
+        }
+        .frame(width: 75, height: 75)
     }
 
     @ViewBuilder
@@ -158,9 +178,9 @@ struct OrbitHeaderView: View {
 
     private var staticOrbitLayer: some View {
         ZStack {
-            ForEach(orbiting.indices, id: \.self) { idx in
-                let angle = Angle.degrees(Double(idx) / Double(max(orbiting.count,1)) * 360)
-                orbitAvatar(orbiting[idx].url)
+            ForEach(Array(orbiting.enumerated()), id: \.element.id) { idx, avatar in
+                let angle = Angle.degrees(Double(idx) / Double(max(orbiting.count, 1)) * 360)
+                orbitAvatar(avatar)
                     .offset(x: cos(angle.radians) * 90, y: sin(angle.radians) * 90)
             }
         }
@@ -171,21 +191,24 @@ struct OrbitHeaderView: View {
             let t = context.date.timeIntervalSinceReferenceDate
             let speed = 0.06 // slow
             ZStack {
-                ForEach(orbiting.indices, id: \.self) { idx in
-                    let base = Double(idx) / Double(max(orbiting.count,1)) * 2 * Double.pi
+                ForEach(Array(orbiting.enumerated()), id: \.element.id) { idx, avatar in
+                    let base = Double(idx) / Double(max(orbiting.count, 1)) * 2 * Double.pi
                     let angle = base + t * speed
-                    orbitAvatar(orbiting[idx].url)
+                    orbitAvatar(avatar)
                         .offset(x: CGFloat(cos(angle)) * 90, y: CGFloat(sin(angle)) * 90)
                 }
             }
         }
     }
 
-    private func orbitAvatar(_ url: URL?) -> some View {
-        AsyncAvatar(url: url)
+    private func orbitAvatar(_ avatar: OrbitAvatar) -> some View {
+        AvatarView(
+            userId: avatar.userId,
+            fallbackURL: avatar.fallbackURL,
+            size: .m,
+            border: .double()
+        )
             .frame(width: 40, height: 40)
-            .clipShape(Circle())
-            .overlay(Circle().stroke(.white, lineWidth: 2).stroke(.black, lineWidth: 1.0))
             .shadow(radius: 2, y: 1)
     }
 
@@ -243,8 +266,8 @@ private struct AsyncAvatar: View {
 
 #Preview {
     OrbitHeaderView(
-        centerAvatar: URL(string: "https://picsum.photos/seed/me/200"),
-        orbiting: (0..<5).map { _ in .init(url: URL(string: "https://picsum.photos/seed/\(Int.random(in: 1...1000))/200")) },
+        centerAvatar: .init(userId: UUID().uuidString, fallbackURL: "https://picsum.photos/seed/me/200"),
+        orbiting: (0..<5).map { _ in .init(userId: UUID().uuidString, fallbackURL: "https://picsum.photos/seed/\(Int.random(in: 1...1000))/200") },
         friendsCount: 4,
         title: "The Tight Crew",
         subtitle: "See your friends' results"

@@ -1,0 +1,149 @@
+import SwiftUI
+
+/// Rounded menu for selecting an existing vision or starting a new one.
+struct VisionPickerMenu: View {
+    @Binding var selectedVision: VisionGroup?
+    var placeholderText: String = "Switch"
+    var onSelectVision: ((VisionGroup) -> Void)?
+    var onCreateNewVision: () -> Void
+
+    @State private var visions: [VisionGroup] = []
+    @State private var isLoading = false
+    @State private var errorMessage: String?
+
+    private var supabase: SupabaseManager { SupabaseManager.shared }
+
+    var body: some View {
+        Menu {
+            menuContent
+        } label: {
+            labelContent
+        }
+        .menuStyle(.borderlessButton)
+        .task {
+            await loadVisionsIfNeeded()
+        }
+    }
+}
+
+// MARK: - Private Helpers
+private extension VisionPickerMenu {
+    @ViewBuilder
+    var menuContent: some View {
+        if isLoading {
+            Label("Loading…", systemImage: "hourglass")
+                .font(.system(.footnote, weight: .semibold))
+        } else if let errorMessage {
+            Button {
+                Task { await reloadVisions() }
+            } label: {
+                Label(errorMessage, systemImage: "exclamationmark.triangle")
+            }
+        } else if visions.isEmpty {
+            Button(action: onCreateNewVision) {
+                Label("New Vision", systemImage: "plus")
+            }
+        } else {
+            ForEach(visions) { vision in
+                Button {
+                    selectedVision = vision
+                    onSelectVision?(vision)
+                } label: {
+                    HStack(spacing: 10) {
+                        Text("\(vision.emoji ?? "🌄") \(vision.name)")
+                            .lineLimit(1)
+                            .foregroundStyle(.white) // ensure visible in dark popover
+                        Spacer()
+                        if selectedVision?.id == vision.id {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                    .font(.body)
+                }
+            }
+
+            Divider()
+
+            Button(action: onCreateNewVision) {
+                Label("New Vision", systemImage: "plus")
+            }
+        }
+    }
+
+    @ViewBuilder
+    var labelContent: some View {
+        HStack(spacing: 8) {
+            Text(placeholderText)
+                .font(.system(.body, weight: .semibold))
+            Image(systemName: "chevron.down")
+                .font(.system(size: 12, weight: .semibold))
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, 14)
+        .foregroundStyle(.white)
+        .background(
+            Capsule()
+                .fill(Color.white.opacity(0.08))
+        )
+        .contentShape(Capsule())
+    }
+
+    func loadVisionsIfNeeded() async {
+        guard visions.isEmpty else { return }
+        await reloadVisions()
+    }
+
+    func reloadVisions() async {
+        if isLoading { return }
+        await MainActor.run {
+            isLoading = true
+            errorMessage = nil
+        }
+
+        do {
+            let groups = try await supabase.visionGroupsService.listMine()
+            let trimmed = groups.map { VisionGroup(dbModel: $0) }
+            await MainActor.run {
+                visions = trimmed
+                #if DEBUG
+                print("[VisionPickerMenu] Loaded \(trimmed.count) visions:")
+                trimmed.forEach { v in
+                    print("  • \(v.id) name='\(v.name)' emoji='\(v.emoji ?? "nil")'")
+                }
+                #endif
+                if let selectedVision, !trimmed.contains(selectedVision) {
+                    self.selectedVision = nil
+                }
+            }
+        } catch {
+            await MainActor.run {
+                errorMessage = "Retry"
+            }
+        }
+
+        await MainActor.run {
+            isLoading = false
+        }
+    }
+}
+
+// MARK: - Preview
+#Preview {
+    struct Demo: View {
+        @State private var selected: VisionGroup?
+
+        var body: some View {
+            VisionPickerMenu(
+                selectedVision: $selected,
+                placeholderText: "Switch",
+                onSelectVision: { _ in },
+                onCreateNewVision: {}
+            )
+            .padding()
+            .background(Color.black)
+            .preferredColorScheme(.dark)
+        }
+    }
+
+    return Demo()
+}

@@ -22,9 +22,9 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         let allUserIds: [UUID] = [currentUserId] + friendIds
         if allUserIds.isEmpty { return [] }
 
-        // 2) Fetch minimal posts for all these users (user_id, vision_id, created_at)
+        // 2) Fetch posts and profiles in parallel
         let userIdStrings = allUserIds.map { $0.uuidString.lowercased() }
-        let postsResponse = try await client.from("posts")
+        async let postsResponseTask = client.from("posts")
             .select("user_id, vision_id, created_at")
             .in("user_id", values: userIdStrings)
             .execute()
@@ -34,6 +34,12 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
             let vision_id: UUID
             let created_at: Date
         }
+        async let profilesResponseTask = client.from("user_profiles")
+            .select("id, username, profile_image_url")
+            .in("id", values: userIdStrings)
+            .execute()
+
+        let (postsResponse, profilesResponse) = try await (postsResponseTask, profilesResponseTask)
         let decoder = JSONDecoder.tv()
         let postRows = try decoder.decode([PostRow].self, from: postsResponse.data)
 
@@ -81,10 +87,6 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         for (userId, pairs) in visionDayPairsByUser { habitsDoneByUser[userId] = pairs.count }
 
         // 4) Fetch profile info (username, avatar)
-        let profilesResponse = try await client.from("user_profiles")
-            .select("id, username, profile_image_url")
-            .in("id", values: userIdStrings)
-            .execute()
         struct ProfileRow: Decodable { let id: String; let username: String; let profile_image_url: String? }
         let profiles = try decoder.decode([ProfileRow].self, from: profilesResponse.data)
         var userIdToProfile: [UUID: ProfileRow] = [:]
@@ -109,6 +111,16 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         case .streaks: sorted = entries.sorted { $0.streaks > $1.streaks }
         case .habitsDone: sorted = entries.sorted { $0.habitsDone > $1.habitsDone }
         case .proofsTaken: sorted = entries.sorted { $0.proofsTaken > $1.proofsTaken }
+        }
+        await MainActor.run {
+            sorted.forEach { entry in
+                AvatarStore.shared.upsert(
+                    userId: entry.id.uuidString,
+                    url: entry.avatarURL?.absoluteString,
+                    username: entry.username,
+                    displayName: entry.username
+                )
+            }
         }
         return assignRanks(sorted)
     }

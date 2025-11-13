@@ -5,14 +5,20 @@ Ownership and boundaries for TunnelVision's Supabase integration.
 ## Structure
 
 - `SupabaseConfig.swift`: URL/key resolution from Info.plist/env.
-- `SupabaseManager.swift`: Initializes `SupabaseClient`, exposes services, and holds auth/profile state used by UI.
+- `SupabaseManager.swift`: Initializes `SupabaseClient`, vends managers/services, and remains the single source of published auth/profile state.
+- `Managers/`:
+  - `AuthSessionManager.swift`: Auth bootstrap, listener wiring, Apple/email sign in/out flows.
+  - `ProfileManager.swift`: Profile fetch/update + avatar caching.
+  - `RealtimeHub.swift`: Shared realtime client + diagnostics/registry façade.
 - `Protocols/`:
   - `SupabaseService.swift`: Base initializer pattern for services.
 - `Services/`:
   - `AuthService.swift`: Apple/email auth, reset password, sign out.
   - `ProfileService.swift`: Fetch/update profile, username/display name, avatar upload + URL update.
   - `HabitService.swift`: List/read/create/update habits (public.habits).
-  - `PostsService.swift`: Create/list/pin/delete posts and realtime likes.
+  - `PostsService.swift`: Create/list/pin/delete posts (delegates storage + likes to helpers).
+  - `PostStorageService.swift`: Upload post media to Supabase Storage.
+  - `LikesRealtimeService.swift`: Shared realtime wrapper for likes subscriptions.
   - `CommentsService.swift`: Add/list/count/delete comments + realtime.
   - `FriendsService.swift`: Search/users, requests, lists (typed decode).
 - `Decoding/CommonDecoder.swift`: `JSONDecoder.tv()` with ISO‑8601 compatible parsing.
@@ -37,6 +43,13 @@ Task {
 ```
 
 UI should observe `SupabaseManager` for high‑level auth/profile state. All network calls reside in services with `async/await`.
+
+## Realtime
+
+- Request channels via `RealtimeHub.registry.makeSubscription(...)` (or use the wrappers in `HabitsViewModel`, `CommentsService`, or `LikesRealtimeService`). Do **not** call `client.realtimeV2.channel` directly.
+- Always hold the returned `RealtimeSubscription` for the lifetime of the screen and call `cancel(reason:)` when tearing down.
+- Use the debug logs (`📡 Realtime …`) from `RealtimeDiagnostics` to confirm every subscribe has a matching unsubscribe.
+- Document each schema/table/filter combo in `Docs/RealtimeChecklist.md` when introducing new flows so we can track egress impact.
 
 ## Conventions
 

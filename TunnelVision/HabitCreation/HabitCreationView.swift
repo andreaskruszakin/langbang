@@ -1,57 +1,26 @@
 import SwiftUI
+import FamilyControls
 
 /// Container for creating a habit with segmented editors (Schedule/Track/Timer).
 struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
+    @State private var previousSelectedSegmentAttributes: [NSAttributedString.Key: Any]?
+    @State private var previousNormalSegmentAttributes: [NSAttributedString.Key: Any]?
+    @State private var isEmojiFirstResponder = false
+    private let visionScreenTimeManager = VisionScreenTimeManager()
 
     init(viewModel: HabitCreationViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
     }
 
     var body: some View {
-        ZStack {
-            VStack(spacing: 16) {
-                Picker("Type", selection: $viewModel.draft.type) {
-                    Text("Schedule").tag(HabitType.schedule)
-                    Text("Track").tag(HabitType.track)
-                    Text("Timer").tag(HabitType.timer)
-                }
-                .pickerStyle(.segmented)
-
-                nameRow
-
-                Group {
-                    switch viewModel.draft.type {
-                    case .schedule: ScheduleEditorView(draft: $viewModel.draft)
-                    case .track: TrackEditorView(draft: $viewModel.draft)
-                    case .timer: TimerEditorView(draft: $viewModel.draft)
-                    }
-                }
-
-                DayPickerView(selectedDays: $viewModel.draft.selectedDays)
-
-                VisionPickerRow(onTap: { showVisionPicker = true }, value: viewModel.draft.visionTag)
-                HealthSyncRow()
-
-                Spacer(minLength: 20)
-                Button(action: { Task { if await viewModel.save() { dismiss() } } }) {
-                    Text(viewModel.isSaving ? "Saving…" : "Save")
-                        .font(.headline)
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(Color.white)
-                        .clipShape(Capsule())
-                }
-                .disabled(!viewModel.isValid || viewModel.isSaving)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 40)
+        ScrollView {
+            bodyContent
         }
+        .scrollDisabled(true)
+        .scrollDismissesKeyboard(.interactively)
         .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
         .preferredColorScheme(.dark)
         .navigationTitle("")
@@ -62,15 +31,109 @@ struct HabitCreationView: View {
             Text(viewModel.errorMessage ?? "")
         }
         .sheet(isPresented: $showVisionPicker) {
-            VisionPickerSheet(selection: Binding(get: { viewModel.draft.visionTag }, set: { viewModel.draft.visionTag = $0 }), blockedApps: Binding(get: { viewModel.draft.blockedApps }, set: { viewModel.draft.blockedApps = $0 }))
+            VisionPickerSheet(
+                mode: viewModel.visionId.map { .edit(id: $0) } ?? .create,
+                initialName: viewModel.draft.visionTag ?? "",
+                initialEmoji: viewModel.visionEmoji ?? "⛰️",
+                initialSelection: viewModel.visionSelection,
+                userId: SupabaseManager.shared.currentUser?.id,
+                service: VisionService.shared,
+                screenTimeManager: visionScreenTimeManager,
+                onSave: { visionId, name, emoji, selection in
+                    viewModel.draft.visionTag = name.isEmpty ? nil : name
+                    viewModel.visionEmoji = emoji.isEmpty ? nil : emoji
+                    viewModel.visionId = visionId
+                    viewModel.visionSelection = selection
+                    viewModel.draft.blockedApps = []
+                    showVisionPicker = false
+                },
+                onDelete: {
+                    viewModel.draft.visionTag = nil
+                    viewModel.visionEmoji = nil
+                    viewModel.visionId = nil
+                    viewModel.visionSelection = FamilyActivitySelection()
+                    viewModel.draft.blockedApps = []
+                    showVisionPicker = false
+                }
+            )
+        }
+        .onAppear(perform: configureSegmentedControlAppearance)
+        .onDisappear(perform: restoreSegmentedControlAppearance)
+    }
+
+    @ViewBuilder
+    private var bodyContent: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            typePicker
+            nameRow
+            editorSection
+            DayPickerView(selectedDays: $viewModel.draft.selectedDays)
+            VisionPickerRow(onTap: { showVisionPicker = true }, value: viewModel.draft.visionTag)
+            // HealthSyncRow() // Temporarily hidden
+            Spacer()
+            saveButtonBar
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .padding(.horizontal, 16)
+        .padding(.top, 40)
+        .padding(.bottom, 24)
+    }
+
+    @ViewBuilder
+    private var typePicker: some View {
+        Picker("Type", selection: $viewModel.draft.type) {
+            Text("Schedule").tag(HabitType.schedule)
+            Text("Track").tag(HabitType.track)
+            Text("Timer").tag(HabitType.timer)
+        }
+        .pickerStyle(.segmented)
+        .tint(.white)
+        .colorMultiply(.white)
+        .padding(.bottom, 1)
+        .background(
+            RoundedRectangle(cornerRadius: 64)
+                .fill(Color.white.opacity(0.08))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 64)
+                .stroke(Color.white.opacity(0.12), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 64))
+    }
+
+    @ViewBuilder
+    private var editorSection: some View {
+        switch viewModel.draft.type {
+        case .schedule:
+            ScheduleEditorView(draft: $viewModel.draft)
+        case .track:
+            TrackEditorView(draft: $viewModel.draft)
+        case .timer:
+            TimerEditorView(draft: $viewModel.draft)
         }
     }
 
     private var nameRow: some View {
         HStack(spacing: 0) {
-            Text(viewModel.draft.emoji ?? "🔥")
-                .font(.system(.title))
-                .foregroundStyle(.primary)
+            Button {
+                isEmojiFirstResponder = true
+            } label: {
+                Text(viewModel.draft.emoji ?? "🔥")
+                    .font(.system(.title))
+                    .foregroundStyle(.primary)
+            }
+            .buttonStyle(.plain)
+            .background(
+                EmojiKeyboardTextField(
+                    capturedEmoji: Binding(
+                        get: { viewModel.draft.emoji },
+                        set: { viewModel.draft.emoji = $0 }
+                    ),
+                    isFirstResponder: $isEmojiFirstResponder
+                )
+                .frame(width: 0, height: 0)
+                .opacity(0.001)
+            )
             TextField("Habit name", text: Binding(
                 get: { viewModel.draft.name },
                 set: { viewModel.draft.name = $0 }
@@ -88,264 +151,58 @@ struct HabitCreationView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         )
     }
-}
 
-// MARK: - Subviews
-
-private extension Color {
-    static var tvGlassTint: Color { Color(red: 0.47059, green: 0.47059, blue: 0.50813, opacity: 0.1) }
-}
-
-private extension View {
-    @ViewBuilder func glassTint() -> some View {
-        if #available(iOS 26.0, *) {
-            if #available(iOS 18.0, *) {
-                self
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 26, style: .continuous)
-                            .fill(.ultraThinMaterial)
-                    )
-            } else {
-                self
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 26, style: .continuous)
-                            .fill(.ultraThinMaterial)
-                    )
+    private var saveButtonBar: some View {
+        VStack(spacing: 0) {
+            Group {
+                if #available(iOS 26.0, *) {
+                    Button(action: { Task { if await viewModel.save() { dismiss() } } }) {
+                        Text(viewModel.isSaving ? "Saving…" : "Save")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .foregroundStyle(.black)
+                            .padding(.vertical, 12)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.white)
+                    .disabled(!viewModel.isValid || viewModel.isSaving)
+                } else {
+                    Button(action: { Task { if await viewModel.save() { dismiss() } } }) {
+                        Text(viewModel.isSaving ? "Saving…" : "Save")
+                            .font(.headline)
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(Color.white)
+                            .clipShape(Capsule())
+                    }
+                    .disabled(!viewModel.isValid || viewModel.isSaving)
+                }
             }
+        }
+    }
+
+    private func configureSegmentedControlAppearance() {
+        let appearance = UISegmentedControl.appearance()
+        previousSelectedSegmentAttributes = appearance.titleTextAttributes(for: .selected)
+        previousNormalSegmentAttributes = appearance.titleTextAttributes(for: .normal)
+        appearance.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
+        appearance.setTitleTextAttributes([.foregroundColor: UIColor.lightGray], for: .normal)
+    }
+
+    private func restoreSegmentedControlAppearance() {
+        let appearance = UISegmentedControl.appearance()
+        if let previousSelectedSegmentAttributes {
+            appearance.setTitleTextAttributes(previousSelectedSegmentAttributes, for: .selected)
         } else {
-            self.background(.ultraThinMaterial)
+            appearance.setTitleTextAttributes(nil, for: .selected)
+        }
+        if let previousNormalSegmentAttributes {
+            appearance.setTitleTextAttributes(previousNormalSegmentAttributes, for: .normal)
+        } else {
+            appearance.setTitleTextAttributes(nil, for: .normal)
         }
     }
-}
-
-struct ScheduleEditorView: View {
-    @Binding var draft: HabitDraft
-    @State private var showFromSheet: Bool = false
-    @State private var showToSheet: Bool = false
-
-    var body: some View {
-        HStack(spacing: 16) {
-            TimelineDots()
-            VStack(spacing: 0) {
-                HStack { Text("From"); Spacer(); Text(timeText(draft.fromTime) ?? "20:00") }
-                    .font(.system(.title3))
-                    .foregroundStyle(.primary)
-                    .padding(.vertical, 16)
-                    .contentShape(Rectangle())
-                    .onTapGesture { showFromSheet = true }
-                Divider().background(Color.white.opacity(0.2))
-                HStack { Text("To"); Spacer(); Text(timeText(draft.toTime) ?? "00:00") }
-                    .font(.system(.title3))
-                    .foregroundStyle(.primary)
-                    .padding(.vertical, 16)
-                    .contentShape(Rectangle())
-                    .onTapGesture { showToSheet = true }
-            }
-        }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity)
-        .background(
-            Color.clear.glassTint()
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .sheet(isPresented: $showFromSheet) {
-            ReminderTimePickerSheet(kind: .from, components: Binding(get: { draft.fromTime }, set: { draft.fromTime = $0; draft.reminderOn = true; draft.reminderAt = $0 }))
-                .presentationDetents([.height(320)])
-        }
-        .sheet(isPresented: $showToSheet) {
-            ReminderTimePickerSheet(kind: .to, components: Binding(get: { draft.toTime }, set: { draft.toTime = $0 }))
-                .presentationDetents([.height(320)])
-        }
-    }
-
-    private func timeText(_ components: DateComponents?) -> String? {
-        guard let h = components?.hour, let m = components?.minute else { return nil }
-        let date = Calendar.current.date(from: DateComponents(hour: h, minute: m)) ?? Date()
-        let f = DateFormatter(); f.dateFormat = "HH:mm"; return f.string(from: date)
-    }
-}
-
-private struct TimelineDots: View {
-    var body: some View {
-        VStack(spacing: 0) {
-            Image(systemName: "circle.fill")
-                .font(.system(size: 10))
-                .foregroundStyle(.gray)
-                .frame(width: 10, height: 10)
-            VStack(spacing: 4) {
-                ForEach(0..<6) { _ in
-                    Capsule()
-                        .fill(Color.gray.opacity(0.6))
-                        .frame(width: 1, height: 4)
-                }
-            }
-            Image(systemName: "circle")
-                .font(.system(size: 10))
-                .foregroundStyle(.gray)
-                .frame(width: 10, height: 10)
-        }
-    }
-}
-
-struct TrackEditorView: View {
-    @Binding var draft: HabitDraft
-    @State private var showUnitMenu: Bool = false
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack { Text("Goal"); Spacer(); Toggle("", isOn: $draft.goalEnabled).labelsHidden() }
-                .font(.system(.title3))
-                .foregroundStyle(.primary)
-                .padding(.vertical, 16)
-            Divider().background(Color.white.opacity(0.2))
-            HStack(alignment: .center) {
-                Text("Amount").font(.system(.title3))
-                Spacer()
-                TextField("0", text: Binding(
-                    get: { String(draft.goalValue ?? 0) },
-                    set: { draft.goalValue = Int($0.filter { $0.isNumber }) }
-                ))
-                .keyboardType(.numberPad)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 60)
-                .foregroundStyle(.white)
-            }
-            .padding(.vertical, 16)
-            Divider().background(Color.white.opacity(0.2))
-            HStack {
-                Text("Unit").font(.system(.title3))
-                Spacer()
-                Menu {
-                    ForEach(HabitUnit.allCases) { unit in
-                        Button(unit.rawValue.capitalized) { draft.goalUnit = unit.rawValue }
-                    }
-                    Divider()
-                    Button("Custom…") { /* future: present custom input */ }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(draft.goalUnit ?? HabitUnit.cups.rawValue).foregroundStyle(.gray)
-                        Image(systemName: "chevron.up.chevron.down").foregroundStyle(.gray)
-                    }
-                }
-            }
-            .padding(.vertical, 16)
-        }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity)
-        .background(
-            Color.clear.glassTint()
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-    }
-}
-
-struct TimerEditorView: View {
-    @Binding var draft: HabitDraft
-    @State private var showTimerPicker: Bool = false
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Duration").font(.system(.title3))
-                Spacer()
-                Button(action: { showTimerPicker = true }) {
-                    HStack(spacing: 4) {
-                        Text(durationText(draft.durationSeconds ?? 0)).foregroundStyle(.gray)
-                        Image(systemName: "chevron.right").foregroundStyle(.gray)
-                    }
-                }
-            }
-            .padding(.vertical, 16)
-        }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity)
-        .background(
-            Color.clear.glassTint()
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .sheet(isPresented: $showTimerPicker) {
-            TimerDurationPickerSheet(seconds: Binding(get: { draft.durationSeconds }, set: { draft.durationSeconds = $0 }))
-                .presentationDetents([.height(320)])
-        }
-    }
-
-    private func durationText(_ seconds: Int) -> String {
-        guard seconds > 0 else { return "Set" }
-        let h = seconds / 3600
-        let m = (seconds % 3600) / 60
-        if h > 0 { return "\(h)h \(m)m" }
-        return "\(m)m"
-    }
-}
-
-struct DayPickerView: View {
-    @Binding var selectedDays: Set<Int>
-    private let labels = ["M","T","W","T","F","S","S"]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack { Text("On these days:").font(.system(.title3)); Spacer(); Text("Every day").font(.system(.callout)).foregroundStyle(.gray) }
-            HStack(spacing: 8) {
-                ForEach(0..<7) { idx in
-                    let day = idx + 1
-                    Button(action: { toggle(day) }) {
-                        Text(labels[idx]).font(.headline).foregroundStyle(selectedDays.contains(day) ? .black : .white)
-                            .frame(width: 40, height: 40)
-                            .background(selectedDays.contains(day) ? Color.white : Color.white.opacity(0.15))
-                            .clipShape(Circle())
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 16)
-        .frame(maxWidth: .infinity)
-        .background(
-            Color.clear.glassTint()
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-    }
-
-    private func toggle(_ day: Int) { if selectedDays.contains(day) { selectedDays.remove(day) } else { selectedDays.insert(day) } }
-}
-
-struct VisionPickerRow: View {
-    var onTap: () -> Void
-    var value: String?
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Vision").font(.system(.title3))
-                Spacer()
-                HStack(spacing: 4) {
-                    Text(value ?? "None").font(.system(.callout)).foregroundStyle(.gray)
-                    Image(systemName: "chevron.right").foregroundStyle(.gray)
-                }
-            }
-            .padding(.vertical, 16)
-        }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity)
-        .background(
-            Color.clear.glassTint()
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .onTapGesture { onTap() }
-    }
-}
-
-struct HealthSyncRow: View { var body: some View { row("Health Sync", value: "No") } }
-
-private func row(_ title: String, value: String) -> some View {
-    VStack(spacing: 0) {
-        HStack { Text(title).font(.system(.title3)); Spacer(); HStack(spacing: 4) { Text(value).font(.system(.callout)).foregroundStyle(.gray); Image(systemName: "chevron.right").foregroundStyle(.gray) } }
-            .padding(.vertical, 16)
-    }
-    .padding(.horizontal, 16)
-    .frame(maxWidth: .infinity)
-    .background(
-        Color.clear.glassTint()
-    )
-    .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
 }
 
 #Preview {

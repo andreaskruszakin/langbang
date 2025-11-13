@@ -13,19 +13,40 @@ final class ProfileService {
     }
 
     func fetchProfile(id: UUID) async throws -> UserProfile? {
+        try await fetchProfiles(ids: [id]).first
+    }
+
+    func fetchProfiles(ids: [UUID]) async throws -> [UserProfile] {
+        try await fetchProfiles(idStrings: ids.map { $0.uuidString })
+    }
+
+    func fetchProfiles(idStrings: [String]) async throws -> [UserProfile] {
+        let trimmed = idStrings.map { $0.lowercased() }.filter { !$0.isEmpty }
+        guard !trimmed.isEmpty else { return [] }
         let res = try await client.from("user_profiles")
-            .select()
-            .eq("id", value: id.uuidString)
-            .limit(1)
+            .select("id,username,displayName,profile_image_url,createdAt")
+            .in("id", values: trimmed)
             .execute()
-        // For backward compatibility reuse existing decoding in SupabaseManager
-        // In future, create typed UserProfileRow and map.
-        return try? JSONDecoder.tv().decode([UserProfile].self, from: res.data).first
+#if DEBUG
+        if let json = String(data: res.data, encoding: .utf8) {
+            print("[ProfileService] fetchProfiles raw=\(json)")
+        }
+#endif
+        let rows = try JSONDecoder.tv().decode([ProfileRow].self, from: res.data)
+#if DEBUG
+        rows.forEach { row in
+            print("[ProfileService] row id=\(row.id) username=\(row.username) displayName=\(row.displayName)")
+        }
+#endif
+        return rows.map { $0.toUserProfile() }
     }
 
     func updateDisplayName(_ newDisplayName: String) async throws {
         guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        _ = try await client.from("user_profiles").update(["displayName": newDisplayName]).eq("id", value: id.uuidString).execute()
+        _ = try await client.from("user_profiles")
+            .update(["displayName": newDisplayName])
+            .eq("id", value: id.uuidString)
+            .execute()
     }
 
     func updateUsername(_ newUsername: String) async throws {
@@ -120,6 +141,27 @@ final class ProfileService {
         }()
         let isComplete = (username?.isEmpty == false) && (displayName?.isEmpty == false) && !isDefaultUsername && !isDefaultDisplay
         return isComplete ? .complete : .needsInfo
+    }
+}
+
+private extension ProfileService {
+    struct ProfileRow: Decodable {
+        let id: String
+        let username: String
+        let displayName: String
+        let profile_image_url: String?
+        let createdAt: Date?
+
+        func toUserProfile() -> UserProfile {
+            return UserProfile(
+                id: id,
+                username: username.trimmingCharacters(in: .whitespacesAndNewlines),
+                displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
+                profileImageUrl: profile_image_url,
+                createdAt: createdAt ?? Date(),
+                stats: UserStats(activeVisions: 0, identities: 0)
+            )
+        }
     }
 }
 

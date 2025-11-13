@@ -1,0 +1,87 @@
+import SwiftUI
+import AVFoundation
+
+@MainActor
+final class CameraController: ObservableObject {
+    fileprivate var startHandler: (() -> Void)?
+    fileprivate var stopHandler: (() -> Void)?
+    fileprivate var prepareHandler: (() -> Void)?
+
+    func startSession() { startHandler?() }
+    func stopSession() { stopHandler?() }
+    func prepareSession() { prepareHandler?() }
+
+    fileprivate func bind(to camera: CameraViewModel) {
+        startHandler = { [weak camera] in
+            guard let camera else { return }
+            if camera.captureSession?.isRunning == true { return }
+            let status = AVCaptureDevice.authorizationStatus(for: .video)
+            switch status {
+            case .authorized:
+                DispatchQueue.global(qos: .userInitiated).async {
+                    camera.startSessionIfNeeded()
+                }
+            case .notDetermined:
+                AVCaptureDevice.requestAccess(for: .video) { granted in
+                    if granted {
+                        DispatchQueue.global(qos: .userInitiated).async {
+                            camera.startSessionIfNeeded()
+                        }
+                    }
+                }
+            default:
+                break
+            }
+        }
+
+        stopHandler = { [weak camera] in
+            camera?.stopSessionIfRunning()
+        }
+
+        prepareHandler = { [weak camera] in
+            camera?.stopSessionIfRunning()
+            camera?.prepareSessionIfNeeded()
+        }
+    }
+}
+
+struct CameraHost: View {
+    @ObservedObject var viewModel: MainTabViewModel
+    @ObservedObject var controller: CameraController
+
+    @StateObject private var cameraVM = CameraViewModel()
+
+    var body: some View {
+        CameraCaptureView(
+            viewModel: cameraVM,
+            onDismiss: {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                    viewModel.closeCamera(onStopCamera: controller.stopSession)
+                }
+            },
+            requestPermissionOnAppear: false,
+            onCloseDragChanged: { deltaX in
+                withAnimation(.interactiveSpring(response: 0.3, dampingFraction: 0.9)) {
+                    viewModel.handleCameraCloseDragChanged(deltaX: deltaX)
+                }
+            },
+            onCloseDragEnded: { predicted, actual in
+                let width = UIScreen.main.bounds.width
+                let threshold = max(80, width * 0.2)
+                let shouldClose = predicted < -threshold || actual < -threshold
+                let animation = shouldClose
+                    ? Animation.spring(response: 0.32, dampingFraction: 0.9)
+                    : Animation.spring(response: 0.32, dampingFraction: 0.9)
+                withAnimation(animation) {
+                    viewModel.completeCameraClose(shouldClose: shouldClose, onStopCamera: controller.stopSession)
+                }
+            }
+        )
+        .allowsHitTesting(true)
+        .onAppear {
+            controller.bind(to: cameraVM)
+            viewModel.prepareCamera(onPrepare: controller.prepareSession)
+        }
+    }
+}
+

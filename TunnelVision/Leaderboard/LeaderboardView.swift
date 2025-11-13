@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LeaderboardView: View {
     @StateObject private var vm: LeaderboardViewModel
+    @State private var showFriends: Bool = false
 
     // Default initializer uses Supabase-backed service
     init() {
@@ -21,8 +22,18 @@ struct LeaderboardView: View {
                 ScrollView {
                     VStack(spacing: 16) {
                         OrbitHeaderView(
-                            centerAvatar: vm.entries.first?.avatarURL,
-                            orbiting: Array(vm.entries.dropFirst().prefix(5)).map { .init(url: $0.avatarURL) },
+                            centerAvatar: vm.entries.first.map { entry in
+                                OrbitHeaderView.OrbitAvatar(
+                                    userId: entry.id.uuidString,
+                                    fallbackURL: entry.avatarURL?.absoluteString
+                                )
+                            },
+                            orbiting: Array(vm.entries.dropFirst().prefix(5)).map { entry in
+                                OrbitHeaderView.OrbitAvatar(
+                                    userId: entry.id.uuidString,
+                                    fallbackURL: entry.avatarURL?.absoluteString
+                                )
+                            },
                             friendsCount: vm.entries.count,
                             title: "The Tight Crew",
                             subtitle: "See your friends' results"
@@ -64,7 +75,9 @@ struct LeaderboardView: View {
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(destination: AddFriendsView()) {
+                    Button {
+                        showFriends = true
+                    } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "plus")
                             Text("Add Friends   ")
@@ -75,12 +88,19 @@ struct LeaderboardView: View {
                 }
             }
         }
+        .sheet(isPresented: $showFriends) {
+            FriendsView()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
         .task { await vm.load() }
     }
 
     @ViewBuilder
     private var navigationCTA: some View {
-        LeaderboardCTAButton(title: "See New Friends") {}
+        LeaderboardCTAButton(title: "See New Friends") {
+            showFriends = true
+        }
     }
 
     // MARK: - Helpers
@@ -93,5 +113,3 @@ struct LeaderboardView: View {
 }
 
 #Preview { LeaderboardView().preferredColorScheme(.dark) }
-
-

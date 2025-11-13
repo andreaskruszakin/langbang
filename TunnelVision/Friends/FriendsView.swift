@@ -12,10 +12,10 @@ struct FriendsView: View {
     var body: some View {
         NavigationStack(path: $navPath) {
             ZStack {
-                Color.black.ignoresSafeArea()
+                Color(red: 0.1098, green: 0.1098, blue: 0.1192).ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        header
+                        // Removed custom header; using native navigation title instead
                         addByButton
                         if !vm.pendingRequests.isEmpty { requestsSection }
                         friendsSection
@@ -40,34 +40,50 @@ struct FriendsView: View {
                     AddByVisionnameView()
                 }
             }
+            .navigationTitle("Your Friends")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
-    }
-
-    private var header: some View {
-        Text("Your Friends")
-            .font(.system(size: 22, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 4)
     }
 
     private var addByButton: some View {
         Button {
             navPath.append(FriendsRoute.addBy)
         } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.gray)
-                Text("Enter Visionname or Referral code")
-                    .foregroundStyle(.gray)
+            HStack(alignment: .center, spacing: 0) {
+                HStack(alignment: .center, spacing: 8) {
+                    Image(systemName: "magnifyingglass", variableValue: 1.0)
+                        .font(.system(size: 22, weight: .regular))
+                        .imageScale(.small)
+                        .symbolRenderingMode(.monochrome)
+                        .foregroundStyle(.primary)
+                        .frame(width: 22, height: 22)
+
+                    Text("Enter Visionname or Referral code")
+                        .font(.callout)
+                        .foregroundStyle(.primary)
+                }
+
                 Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(.gray)
+
+                Image(systemName: "chevron.right", variableValue: 1.0)
+                    .font(.system(size: 14, weight: .semibold))
+                    .imageScale(.small)
+                    .symbolRenderingMode(.monochrome)
+                    .foregroundStyle(.gray)
+                    .frame(width: 10, height: 14)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                Color.white.opacity(0.08),
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
+        .padding(.top, 32)     // 16 (VStack spacing) + 32 = 48 above
+        .padding(.bottom, 28)  // 16 (VStack spacing) + 28 + 4 (requestsSection top) = 48 below
     }
 
     private var requestsSection: some View {
@@ -130,5 +146,3 @@ private struct AlertItem: Identifiable { let id = UUID(); let message: String }
     FriendsView()
         .preferredColorScheme(.dark)
 }
-
-

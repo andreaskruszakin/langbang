@@ -6,51 +6,77 @@ struct RequestCell: View {
     let onDecline: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            avatar
+        HStack(alignment: .center, spacing: 8) {
+            AvatarView(
+                userId: user.id,
+                fallbackURL: user.profile_image_url,
+                size: .s,
+                border: .double(),
+                accessibilityLabel: user.displayName
+            )
             VStack(alignment: .leading, spacing: 2) {
                 Text(user.displayName)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.body.weight(.regular))
                     .foregroundStyle(.white)
-                Text("@\(user.username)")
-                    .font(.system(size: 13))
+                Text(user.username)
+                    .font(.footnote)
                     .foregroundStyle(.gray)
             }
             Spacer()
             HStack(spacing: 12) {
                 Button(action: onDecline) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 14, weight: .black))
+                        .foregroundStyle(.gray)
                 }
-                .buttonStyle(SmallGlassButtonStyle(tint: .white))
+                .frame(width: 36, height: 36)
+                .contentShape(Circle())
+                .smallGlassCircle(tint: .white.opacity(0.3))
 
                 Button(action: onAccept) {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 14, weight: .black))
                         .foregroundStyle(.white)
                 }
-                .buttonStyle(SmallGlassButtonStyle(tint: .white))
+                .frame(width: 36, height: 36)
+                .contentShape(Circle())
+                .smallGlassCircle(tint: .blue)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            Color.white.opacity(0.08),
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    private var avatar: some View {
+    // avatar removed in favor of AvatarView
+
+}
+
+// MARK: - Helpers
+private struct SmallGlassCircleModifier: ViewModifier {
+    let tint: Color
+    func body(content: Content) -> some View {
         Group {
-            if let urlStr = user.profile_image_url, let url = URL(string: SupabaseImageURL.transformed(urlStr, width: 50, quality: 75, resize: "cover", format: "webp")) {
-                AsyncImage(url: url) { image in
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } placeholder: { Color.gray.opacity(0.3) }
+            if #available(iOS 26.0, *) {
+                content
+                    .tint(tint)
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.circle)
             } else {
-                Color.gray.opacity(0.3).overlay(Image(systemName: "person.fill").foregroundStyle(.white))
+                content
+                    .background(.ultraThinMaterial, in: Circle())
+                    .overlay(Circle().stroke(Color.white.opacity(0.08)))
             }
         }
-        .frame(width: 40, height: 40)
-        .clipShape(Circle())
     }
+}
+
+private extension View {
+    func smallGlassCircle(tint: Color) -> some View { self.modifier(SmallGlassCircleModifier(tint: tint)) }
 }
 
 #Preview {
@@ -63,5 +89,3 @@ struct RequestCell: View {
     }
     .preferredColorScheme(.dark)
 }
-
-

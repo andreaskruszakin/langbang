@@ -26,6 +26,7 @@ struct TimerDurationPickerSheet: View {
                 dismiss()
             }
             .buttonStyle(.borderedProminent)
+            .tint(.blue)
         }
         .padding(16)
         .onAppear {
@@ -35,5 +36,3 @@ struct TimerDurationPickerSheet: View {
         }
     }
 }
-
-

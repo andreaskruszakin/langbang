@@ -14,6 +14,7 @@ enum HabitUnit: String, Codable, CaseIterable, Identifiable {
     case ml
     case times
     case steps
+    case reps
     var id: String { rawValue }
 }
 
@@ -27,7 +28,9 @@ struct HabitDraft: Encodable {
     var reminderOn: Bool
     var reminderAt: DateComponents? // hour/min only
     var timezone: String? // Olson ID
+    var visionId: UUID? // Persisted vision group identifier
     var visionTag: String? // Optional label/category selected in UI
+    var visionEmoji: String? // Emoji associated with the selected vision (never synced with habit emoji)
     var blockedApps: [String] // names or bundle identifiers
 
     // Schedule
@@ -50,7 +53,9 @@ struct HabitDraft: Encodable {
         reminderOn: Bool = false,
         reminderAt: DateComponents? = nil,
         timezone: String? = TimeZone.current.identifier,
+        visionId: UUID? = nil,
         visionTag: String? = nil,
+        visionEmoji: String? = nil,
         fromTime: DateComponents? = nil,
         toTime: DateComponents? = nil,
         goalEnabled: Bool = true,
@@ -66,7 +71,9 @@ struct HabitDraft: Encodable {
         self.reminderOn = reminderOn
         self.reminderAt = reminderAt
         self.timezone = timezone
+        self.visionId = visionId
         self.visionTag = visionTag
+        self.visionEmoji = visionEmoji
         self.fromTime = fromTime
         self.toTime = toTime
         self.goalEnabled = goalEnabled

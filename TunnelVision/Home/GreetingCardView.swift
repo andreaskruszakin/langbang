@@ -17,7 +17,7 @@ struct GreetingCardView: View {
                 
                 // Subtitle
                 VStack(spacing: 0) {
-                    Text("It's time to build your vision.")
+                    Text("It's time to build your habits.")
                         .font(.system(.callout))
                         .foregroundStyle(.gray)
                         .multilineTextAlignment(.center)
@@ -29,17 +29,29 @@ struct GreetingCardView: View {
                 }
                 
                 // Create Button
-                Button(action: onCreateTunnelvision) {
-                    Text("Create your first vision")
-                        .font(.system(.subheadline, weight: .semibold))
-                        .foregroundColor(.black)
-                        .padding(.horizontal, 24.0)
-                        .padding(.vertical, 12.0)
-                        .background(Color.white)
-                        .cornerRadius(12)
+                if #available(iOS 26.0, *) {
+                    Button(action: onCreateTunnelvision) {
+                        Text("Create your first habit")
+                            .font(.system(.subheadline, weight: .semibold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 16.0)
+                            .padding(.vertical, 8.0)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.white)
+                    .padding(.top, 8)
+                } else {
+                    Button(action: onCreateTunnelvision) {
+                        Text("Create your first habit")
+                            .font(.system(.subheadline, weight: .semibold))
+                            .foregroundColor(.black)
+                            .padding(.horizontal, 24.0)
+                            .padding(.vertical, 12.0)
+                            .background(Color.white)
+                            .cornerRadius(12)
+                    }
+                    .padding(.top, 12)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
             }
             .padding(.horizontal)
         }

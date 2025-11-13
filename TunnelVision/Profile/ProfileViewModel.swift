@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Combine
 
 @MainActor
 final class ProfileViewModel: ObservableObject {
@@ -22,14 +23,17 @@ final class ProfileViewModel: ObservableObject {
     @Published var displayName: String = ""
     @Published var username: String = ""
     @Published var avatarURL: String?
+    @Published var userId: String = ""
     @Published var streakDays: Int = 0
     @Published var habitsDone: Int = 0
     @Published var visions: [VisionSummary] = []
     @Published var posts: [PostItem] = []
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
+    @Published var isNameLoaded: Bool = false
 
     private let manager = SupabaseManager.shared
+    private var cancellables: Set<AnyCancellable> = []
     private let analytics: AnalyticsServiceProtocol
     private let visionsService: VisionServiceProtocol
 
@@ -37,6 +41,7 @@ final class ProfileViewModel: ObservableObject {
          visionsService: VisionServiceProtocol = VisionService.shared) {
         self.analytics = analytics
         self.visionsService = visionsService
+        bindProfileUpdates()
     }
 
     func onAppear() {
@@ -58,17 +63,14 @@ final class ProfileViewModel: ObservableObject {
 
     private func loadProfile() async {
         if let p = manager.userProfile {
-            self.username = p.username
-            self.displayName = p.displayName
-            self.avatarURL = p.profileImageUrl
-            return
+            await MainActor.run { apply(profile: p) }
         }
         guard let uid = manager.currentUser?.id else { return }
         do {
             let p = try await manager.profileService.fetchProfile(id: uid)
-            self.username = p?.username ?? ""
-            self.displayName = p?.displayName ?? ""
-            self.avatarURL = p?.profileImageUrl
+            await MainActor.run {
+                if let p { apply(profile: p) }
+            }
         } catch {
             self.errorMessage = error.localizedDescription
         }
@@ -121,6 +123,33 @@ final class ProfileViewModel: ObservableObject {
                 }
             }
         }
+    }
+
+    private func bindProfileUpdates() {
+        manager.$userProfile
+            .compactMap { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] profile in
+                self?.apply(profile: profile)
+            }
+            .store(in: &cancellables)
+    }
+
+    @MainActor
+    private func apply(profile: UserProfile) {
+        self.userId = profile.id
+        let trimmedUsername = profile.username.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedDisplayName = profile.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.username = trimmedUsername
+        self.displayName = trimmedDisplayName
+        self.avatarURL = profile.profileImageUrl
+        let hasName = !(trimmedUsername.isEmpty && trimmedDisplayName.isEmpty)
+        withAnimation(.easeInOut(duration: 0.2)) {
+            self.isNameLoaded = hasName
+        }
+        #if DEBUG
+        print("[ProfileViewModel] applied displayName='\(self.displayName)' username='\(self.username)' profileImageUrl=\(profile.profileImageUrl ?? "nil")")
+        #endif
     }
 }
 

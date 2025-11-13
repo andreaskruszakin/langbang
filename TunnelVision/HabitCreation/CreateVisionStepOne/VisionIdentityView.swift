@@ -189,7 +189,22 @@ struct VisionIdentityView: View {
         let normalized = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 
         // Defaults
-        var draft = HabitDraft(name: title, emoji: emoji, type: .track, selectedDays: Set(1...7), reminderOn: false, reminderAt: nil, visionTag: nil, fromTime: nil, toTime: nil, goalEnabled: true, goalValue: 1, goalUnit: "times", durationSeconds: nil)
+        var draft = HabitDraft(
+            name: title,
+            emoji: emoji,
+            type: .track,
+            selectedDays: Set(1...7),
+            reminderOn: false,
+            reminderAt: nil,
+            visionId: nil,
+            visionTag: nil,
+            fromTime: nil,
+            toTime: nil,
+            goalEnabled: true,
+            goalValue: 1,
+            goalUnit: "times",
+            durationSeconds: nil
+        )
 
         func setTimer(_ minutes: Int) { draft.type = .timer; draft.durationSeconds = minutes * 60 }
         func setSchedule() { draft.type = .schedule; draft.fromTime = nil; draft.toTime = nil }

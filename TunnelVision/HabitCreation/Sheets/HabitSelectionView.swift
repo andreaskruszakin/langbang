@@ -1,16 +1,28 @@
 import SwiftUI
 
 struct HabitSelectionView: View {
-    var onSelect: (HabitType) -> Void
-    @Environment(\.dismiss) private var dismiss
+    var onSelect: ((HabitType) -> Void)?
+
+    @State private var presentedType: HabitType?
 
     var body: some View {
-        ZStack {
+        NavigationStack {
             ScrollView { content }
                 .scrollDisabled(true)
+                .navigationTitle("Create Habit")
+                .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
+        .sheet(isPresented: Binding(
+            get: { presentedType != nil },
+            set: { newValue in if !newValue { presentedType = nil } }
+        )) {
+            if let type = presentedType {
+                creationDestination(for: type)
+                    .presentationDetents([.fraction(1.0)])
+                    .ignoresSafeArea(.container, edges: .top)
+                    .presentationDragIndicator(.visible)
+            }
+        }
     }
 
     private var content: some View {
@@ -36,7 +48,6 @@ struct HabitSelectionView: View {
                     Image(systemName: system)
                         .font(.system(size: 20))
                         .frame(width: 42, height: 42)
-                        .background(Color(red: 0.22745, green: 0.22745, blue: 0.23605))
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .circular))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title)
@@ -49,9 +60,9 @@ struct HabitSelectionView: View {
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 18))
+                    .font(.system(size: 14).weight(.semibold))
                     .foregroundStyle(.gray)
-                    .frame(width: 18, height: 18)
+                    .frame(width: 14, height: 14)
             }
             .padding(16)
             .frame(maxWidth: .infinity)
@@ -60,13 +71,40 @@ struct HabitSelectionView: View {
                     .stroke(.quaternary)
             }
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .circular))
+            .modifier(CardGlassIfAvailable(cornerRadius: 16))
         }
         .buttonStyle(.plain)
     }
 
     private func select(_ type: HabitType) {
-        onSelect(type)
-        dismiss()
+        onSelect?(type)
+        presentedType = type
+    }
+
+    @ViewBuilder
+    private func creationDestination(for type: HabitType) -> some View {
+        let viewModel = HabitCreationViewModel(
+            habitService: SupabaseManager.shared.habitsService,
+            initial: HabitDraft(name: "", emoji: nil, type: type)
+        )
+        HabitCreationView(viewModel: viewModel)
+    }
+}
+
+private struct CardGlassIfAvailable: ViewModifier {
+    let cornerRadius: CGFloat
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .glassEffect(
+                    .regular
+                        .tint(Color.black.opacity(0.35)) // Apply subtle black tint
+                        .interactive(),
+                    in: RoundedRectangle(cornerRadius: cornerRadius, style: .circular)
+                )
+        } else {
+            content
+        }
     }
 }
 
@@ -74,5 +112,3 @@ struct HabitSelectionView: View {
     HabitSelectionView { _ in }
         .preferredColorScheme(.dark)
 }
-
-

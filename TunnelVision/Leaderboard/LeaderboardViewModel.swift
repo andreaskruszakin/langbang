@@ -10,6 +10,8 @@ final class LeaderboardViewModel: ObservableObject {
     @Published var errorMessage: String?
 
     private let service: LeaderboardServiceProtocol
+    private var cache: [LeaderboardMetric: (date: Date, data: [LeaderboardEntry])] = [:]
+    private let cacheTTL: TimeInterval = 120 // seconds
 
     init(service: LeaderboardServiceProtocol = MockLeaderboardService()) {
         self.service = service
@@ -17,11 +19,21 @@ final class LeaderboardViewModel: ObservableObject {
 
     @MainActor
     func load() async {
+        // 1) Serve instantly from disk cache if present (even if old)
+        if let disk = LeaderboardCache.shared.load(metric: metric) {
+            entries = disk.entries
+        } else if let cached = cache[metric], Date().timeIntervalSince(cached.date) < cacheTTL {
+            // 2) Else serve from memory cache when fresh
+            entries = cached.data
+            return
+        }
         isLoading = true
         errorMessage = nil
         do {
             let result = try await service.fetchLeaderboard(metric: metric)
             entries = result
+            cache[metric] = (date: Date(), data: result)
+            LeaderboardCache.shared.save(result, metric: metric)
             isLoading = false
         } catch {
             errorMessage = "Failed to load leaderboard"

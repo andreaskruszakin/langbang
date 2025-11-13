@@ -1,0 +1,79 @@
+import SwiftUI
+import PhotosUI
+
+// MARK: - Settings Container View
+struct SettingsView: View {
+    @StateObject private var vm = SettingsViewModel()
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showSignOutAlert = false
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.10588, green: 0.10588, blue: 0.1106).ignoresSafeArea()
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ProfileHeaderCard(
+                            userId: vm.userId,
+                            displayName: vm.displayName,
+                            username: vm.username,
+                            email: vm.email,
+                            avatarURL: vm.profileImageURL,
+                            onPickPhoto: { vm.isPhotosPickerPresented = true },
+                            onEditName: { vm.beginEdit(.name) },
+                            onEditUsername: { vm.beginEdit(.username) }
+                        )
+                        .padding(.top, 40)
+
+                        NotificationsToggleRow(
+                            isOn: Binding(get: { vm.notificationsEnabled }, set: { _ in }),
+                            onRequestAuth: { vm.toggleNotifications(true) { vm.openSystemSettings() } },
+                            onOpenSettings: { vm.openSystemSettings() }
+                        )
+                        .padding(.top, 16)
+
+                        // ABOUT
+                        SettingsSection(title: "ABOUT") {
+                            VStack(spacing: 1) {
+                                SettingsRow(icon: "square.and.arrow.up", title: "Share TUNNELVISION") {}
+                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
+                                SettingsRow(icon: "star", title: "Rate TUNNELVISION") {}
+                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
+                                SettingsRow(icon: "lifepreserver", title: "Help") {}
+                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
+                                SettingsRow(icon: "info.circle", title: "About") {}
+                            }
+                        }
+                        .padding(.top, 24)
+
+                        DangerButton(title: "Log Out", isBusy: false) { showSignOutAlert = true }
+                            .padding(.top, 40)
+
+                        Spacer(minLength: 60)
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: Binding(get: { vm.activeEdit != nil }, set: { if !$0 { vm.activeEdit = nil } })) {
+            if let kind = vm.activeEdit {
+                EditTextSheet(title: kind.title, placeholder: kind.placeholder, text: $vm.editDraft) {
+                    vm.commitEdit()
+                }
+            }
+        }
+        .photosPicker(isPresented: $vm.isPhotosPickerPresented, selection: $selectedPhotoItem, matching: .images)
+        .onChange(of: selectedPhotoItem) { _, newItem in vm.handlePhotoPicked(newItem) }
+        .alert("Log Out", isPresented: $showSignOutAlert) {
+            Button("Cancel", role: .cancel) {}
+            Button("Log Out", role: .destructive) { vm.signOut {} }
+        } message: { Text("Are you sure you want to log out?") }
+        .onAppear { vm.onAppear() }
+        .navigationBarHidden(true)
+    }
+}
+
+#Preview {
+    SettingsView().preferredColorScheme(.dark)
+}
+
+

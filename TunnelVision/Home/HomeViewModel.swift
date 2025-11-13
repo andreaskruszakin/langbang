@@ -16,6 +16,7 @@ enum HomeSegment: Int, CaseIterable {
 
 private struct MockService: VisionFeedServiceProtocol {
     func fetchFriendsVisionFeed(limit: Int, offset: Int) async throws -> [VisionFeedEntry] { return [] }
+    func viewerHasActiveVisions() async -> Bool { false }
 }
 
 @MainActor
@@ -26,6 +27,14 @@ final class HomeViewModel: ObservableObject {
     @Published var isRefreshing: Bool = false
     @Published var hasMore: Bool = true
     @Published var showCamera: Bool = false
+    @Published var hasActiveVisions: Bool = true {
+        didSet {
+            guard oldValue != hasActiveVisions else { return }
+#if DEBUG
+            print("[HomeViewModel] hasActiveVisions=\(hasActiveVisions)")
+#endif
+        }
+    }
 
     private let pageSize: Int = 20
     private var offset: Int = 0
@@ -54,8 +63,12 @@ final class HomeViewModel: ObservableObject {
             let newEntries = try await feedService.fetchFriendsVisionFeed(limit: pageSize, offset: 0)
             entries = newEntries
             hasMore = newEntries.count == pageSize
+            let active = await feedService.viewerHasActiveVisions()
+            hasActiveVisions = active
         } catch {
             // Keep old entries on failure
+            let active = await feedService.viewerHasActiveVisions()
+            hasActiveVisions = active
         }
         isRefreshing = false
     }

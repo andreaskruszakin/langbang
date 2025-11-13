@@ -1,0 +1,242 @@
+import Foundation
+import AuthenticationServices
+import Supabase
+import UIKit
+
+/// Owns auth/session flows while syncing state back to SupabaseManager.
+final class AuthSessionManager {
+    private unowned let owner: SupabaseManager
+    private var appleSignInCoordinator: AppleSignInCoordinator?
+
+    func clearAppleCoordinator() {
+        appleSignInCoordinator = nil
+    }
+
+    init(owner: SupabaseManager) {
+        self.owner = owner
+    }
+
+    func bootstrapSession() {
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let session: Session? = try await self.owner.client.auth.session
+                if let user = session?.user {
+                    #if DEBUG
+                    print("✅ SupabaseManager: Found existing session for user \(user.id)")
+                    #endif
+                    await self.updateAuthState(user: user)
+                } else {
+                    #if DEBUG
+                    print("❌ SupabaseManager: No user in existing session")
+                    #endif
+                    await self.updateAuthState(user: nil)
+                }
+            } catch {
+                #if DEBUG
+                print("❌ SupabaseManager: No active session found - \(error.localizedDescription)")
+                #endif
+                await self.updateAuthState(user: nil)
+            }
+
+            await MainActor.run { [weak owner] in
+                owner?.isLoading = false
+                owner?.isInitialized = true
+                #if DEBUG
+                print("✅ SupabaseManager: Initialization complete")
+                #endif
+            }
+        }
+    }
+
+    func setupAuthStateListener() {
+        Task { [weak self] in
+            guard let self else { return }
+            for await (event, session) in self.owner.client.auth.authStateChanges {
+                switch event {
+                case .initialSession, .signedIn, .tokenRefreshed:
+                    if let user = session?.user {
+                        await self.updateAuthState(user: user)
+                    }
+                case .signedOut, .userDeleted:
+                    await self.updateAuthState(user: nil)
+                default:
+                    break
+                }
+            }
+        }
+    }
+
+    func sendPasswordReset(email: String, completion: @escaping (Bool, String?) -> Void) {
+        Task { [weak owner] in
+            guard let owner else { return }
+            do {
+                try await owner.authService.resetPassword(email: email)
+                await MainActor.run { completion(true, nil) }
+            } catch {
+                await MainActor.run { completion(false, error.localizedDescription) }
+            }
+        }
+    }
+
+    func signInWithApple(completion: @escaping (Bool, String?) -> Void) {
+        let nonce = SupabaseManager.randomNonceString()
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = SupabaseManager.sha256(nonce)
+
+        let coordinator = AppleSignInCoordinator(owner: owner, manager: self, nonce: nonce, completion: completion)
+        appleSignInCoordinator = coordinator
+
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = coordinator
+        controller.presentationContextProvider = coordinator
+        DispatchQueue.main.async {
+            controller.performRequests()
+        }
+    }
+
+    func signUp(email: String, password: String, completion: @escaping (Bool, String?) -> Void) {
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                if let result = try await self.owner.authService.signUp(email: email, password: password) {
+                    await self.updateAuthState(user: result.user)
+                    await MainActor.run { AuthFlowManager.shared.currentState = .profileName }
+                    completion(true, nil)
+                } else {
+                    completion(false, "Sign up failed. Try again.")
+                }
+            } catch {
+                completion(false, error.localizedDescription)
+            }
+        }
+    }
+
+    func signIn(email: String, password: String, completion: @escaping (Bool, String?) -> Void) {
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let result = try await self.owner.authService.signIn(email: email, password: password)
+                await self.updateAuthState(user: result.user)
+                await MainActor.run { AuthFlowManager.shared.currentState = .complete }
+                completion(true, nil)
+            } catch {
+                completion(false, error.localizedDescription)
+            }
+        }
+    }
+
+    func signOut(completion: @escaping (Bool, String?) -> Void) {
+        Task { [weak self, weak owner] in
+            guard let self, let owner else { return }
+            do {
+                try await owner.authService.signOut()
+                await self.updateAuthState(user: nil)
+                await MainActor.run { completion(true, nil) }
+                self.clearAppleCoordinator()
+            } catch {
+                await MainActor.run {
+                    owner.error = error.localizedDescription
+                    completion(false, error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    // MARK: - Private helpers
+
+    @MainActor
+    func updateAuthState(user: User?) async {
+        owner.currentUser = user
+        owner.isAuthenticated = user != nil
+
+        if let user {
+            if owner.userProfile == nil,
+               let cachedURL = UserDefaults.standard.string(forKey: SupabaseManager.profileImageCacheKey),
+               !cachedURL.isEmpty {
+                let stub = UserProfile(
+                    id: user.id.uuidString,
+                    username: "",
+                    displayName: "",
+                    profileImageUrl: cachedURL,
+                    createdAt: Date(),
+                    stats: UserStats(activeVisions: 0, identities: 0)
+                )
+                owner.userProfile = stub
+                AvatarStore.shared.upsert(
+                    userId: stub.id,
+                    url: stub.profileImageUrl,
+                    username: stub.username,
+                    displayName: stub.displayName
+                )
+            }
+            owner.profileManager.fetchUserProfile()
+        } else {
+            owner.userProfile = nil
+            AvatarStore.shared.reset()
+        }
+    }
+}
+
+// MARK: - Apple Sign-in Coordinator
+
+final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    private weak var owner: SupabaseManager?
+    private weak var manager: AuthSessionManager?
+    private let nonce: String
+    private let completion: (Bool, String?) -> Void
+
+    init(owner: SupabaseManager, manager: AuthSessionManager, nonce: String, completion: @escaping (Bool, String?) -> Void) {
+        self.owner = owner
+        self.manager = manager
+        self.nonce = nonce
+        self.completion = completion
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        UIApplication.shared.windows.first { $0.isKeyWindow } ?? ASPresentationAnchor()
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        guard let owner,
+              let appleIDCredential = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let appleIDToken = appleIDCredential.identityToken,
+              let idTokenString = String(data: appleIDToken, encoding: .utf8) else {
+            completion(false, "Unable to fetch identity token")
+            return
+        }
+        Task { [weak self, weak owner, weak manager] in
+            guard let owner = owner, let manager = manager else {
+                manager?.clearAppleCoordinator()
+                return
+            }
+            guard let self else {
+                manager.clearAppleCoordinator()
+                return
+            }
+            do {
+                let user = try await owner.authService.signInWithApple(idToken: idTokenString, nonce: nonce)
+                await manager.updateAuthState(user: user)
+                owner.checkIfUserProfileExists(userId: user.id.uuidString) { success, message in
+                    if success, message == "profile_needed" {
+                        AuthFlowManager.shared.currentState = .profileName
+                    } else {
+                        AuthFlowManager.shared.currentState = .complete
+                    }
+                    self.completion(true, nil)
+                    manager.clearAppleCoordinator()
+                }
+            } catch {
+                self.completion(false, error.localizedDescription)
+                manager.clearAppleCoordinator()
+            }
+        }
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        completion(false, error.localizedDescription)
+        manager?.clearAppleCoordinator()
+    }
+}
+

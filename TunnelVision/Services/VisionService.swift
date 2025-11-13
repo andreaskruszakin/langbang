@@ -16,8 +16,8 @@ final class VisionService: VisionServiceProtocol {
     private init() {}
 
     func fetchUserVisions(_ userId: UUID) async throws -> [VisionProgress] {
-        // 1) Load all visions for the user
-        let models = try await VisionManager.fetchUserVisions()
+        // 1) Load all habits (visions) for the user via HabitService
+        let rows = try await SupabaseManager.shared.habitsService.listHabits()
 
         // 2) Fetch today's posts by vision_id to compute completion (>=1 post → 1.0)
         let cal = Calendar.current
@@ -40,13 +40,13 @@ final class VisionService: VisionServiceProtocol {
         }
 
         // 3) Map to VisionProgress
-        let items: [VisionProgress] = models.map { v in
-            let id = v.id ?? UUID()
+        let items: [VisionProgress] = rows.map { r in
+            let id = r.id ?? UUID()
             let has = todaysVisionIds.contains(id.uuidString.lowercased())
             return VisionProgress(
                 id: id,
-                title: v.action,
-                emoji: v.emoji ?? "",
+                title: r.action,
+                emoji: r.emoji ?? "",
                 progress: has ? 1.0 : 0.0
             )
         }
@@ -54,4 +54,99 @@ final class VisionService: VisionServiceProtocol {
     }
 }
 
+extension VisionService: VisionManaging {
+    private struct VisionGroupBlockInsert: Encodable {
+        let vision_group_id: String
+        let item_type: String
+        let identifiers: [String]
+        let active: Bool
+    }
 
+    private struct VisionGroupBlockRow: Decodable {
+        let vision_group_id: String
+        let item_type: String
+        let identifiers: [String]
+        let active: Bool?
+    }
+
+    func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String) async throws -> UUID {
+        let client = SupabaseManager.shared.client
+        if let visionId {
+            _ = try await client
+                .from("vision_groups")
+                .update([
+                    "name": name,
+                    "emoji": emoji
+                ])
+                .eq("id", value: visionId.uuidString)
+                .execute()
+            return visionId
+        } else {
+            let newId = UUID()
+            _ = try await client
+                .from("vision_groups")
+                .insert([
+                    "id": newId.uuidString,
+                    "user_id": userId.uuidString,
+                    "name": name,
+                    "emoji": emoji
+                ])
+                .execute()
+            return newId
+        }
+    }
+
+    func replaceBlocks(for visionId: UUID, payloads: [VisionBlockPayload]) async throws {
+        let client = SupabaseManager.shared.client
+        _ = try await client
+            .from("vision_group_blocks")
+            .delete()
+            .eq("vision_group_id", value: visionId.uuidString)
+            .execute()
+
+        guard !payloads.isEmpty else { return }
+
+        let inserts = payloads.map { payload in
+            VisionGroupBlockInsert(
+                vision_group_id: visionId.uuidString,
+                item_type: payload.itemType.rawValue,
+                identifiers: payload.identifiers,
+                active: true
+            )
+        }
+
+        _ = try await client
+            .from("vision_group_blocks")
+            .insert(inserts)
+            .execute()
+    }
+
+    func fetchBlocks(for visionId: UUID) async throws -> [VisionBlockPayload] {
+        let client = SupabaseManager.shared.client
+        let res = try await client
+            .from("vision_group_blocks")
+            .select("vision_group_id,item_type,identifiers,active")
+            .eq("vision_group_id", value: visionId.uuidString)
+            .execute()
+        let rows = try JSONDecoder.tv().decode([VisionGroupBlockRow].self, from: res.data)
+        #if DEBUG
+        print("[VisionService] fetchBlocks visionId=\(visionId) rows=\(rows.count)")
+        #endif
+        return rows.map { row in
+            VisionBlockPayload(
+                visionGroupId: UUID(uuidString: row.vision_group_id) ?? visionId,
+                itemType: VisionBlockItemType(rawValue: row.item_type) ?? .app,
+                identifiers: row.identifiers
+            )
+        }
+    }
+
+    func deleteVision(id: UUID) async throws {
+        let client = SupabaseManager.shared.client
+        _ = try await client
+            .from("vision_groups")
+            .delete()
+            .eq("id", value: id.uuidString)
+            .execute()
+    }
+}

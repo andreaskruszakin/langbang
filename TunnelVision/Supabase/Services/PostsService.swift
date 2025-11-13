@@ -6,11 +6,16 @@ import Realtime
 final class PostsService {
     private let client: SupabaseClient
     private let getCurrentUser: () -> (id: UUID, profileId: UUID)?
-    private var likesChannel: RealtimeChannelV2?
+    private let storageService: PostStorageService
+    private let likesRealtimeService: LikesRealtimeService
+    private var likesSubscription: RealtimeSubscription?
+    private var likesChannelPostId: UUID?
 
-    init(client: SupabaseClient, getCurrentUser: @escaping () -> (id: UUID, profileId: UUID)?) {
+    init(client: SupabaseClient, realtimeRegistry: RealtimeRegistry, getCurrentUser: @escaping () -> (id: UUID, profileId: UUID)?) {
         self.client = client
         self.getCurrentUser = getCurrentUser
+        self.storageService = PostStorageService(client: client)
+        self.likesRealtimeService = LikesRealtimeService(registry: realtimeRegistry)
     }
 
     func likePost(postId: UUID) async throws {
@@ -50,24 +55,12 @@ final class PostsService {
     func createPost(backImageData: Data, frontImageData: Data, visionId: UUID, caption: String?) async throws {
         guard let user = getCurrentUser() else { throw ServiceError.notAuthenticated }
         let postId = UUID().uuidString.lowercased()
-        let userIdString = user.id.uuidString.lowercased()
-        let backFileName = "\(userIdString)/posts/\(postId)_back.jpg"
-        let frontFileName = "\(userIdString)/posts/\(postId)_front.jpg"
-
-        let cacheControl = "public, max-age=604800, s-maxage=604800, immutable"
-        try await client.storage.from("posts").upload(
-            backFileName,
-            data: backImageData,
-            options: .init(cacheControl: cacheControl, contentType: "image/jpeg", upsert: true)
+        let uploaded = try await storageService.uploadImages(
+            backImageData: backImageData,
+            frontImageData: frontImageData,
+            userId: user.id,
+            postId: postId
         )
-        try await client.storage.from("posts").upload(
-            frontFileName,
-            data: frontImageData,
-            options: .init(cacheControl: cacheControl, contentType: "image/jpeg", upsert: true)
-        )
-
-        let backURL = try client.storage.from("posts").getPublicURL(path: backFileName)
-        let frontURL = try client.storage.from("posts").getPublicURL(path: frontFileName)
 
         let expiry = Date(timeIntervalSinceNow: 30 * 24 * 60 * 60)
         let iso = ISO8601DateFormatter().string(from: expiry)
@@ -84,8 +77,8 @@ final class PostsService {
         let payload = PostInsertPayload(
             user_id: user.id.uuidString,
             vision_id: visionId.uuidString,
-            image_url_back: backURL.absoluteString,
-            image_url_front: frontURL.absoluteString,
+            image_url_back: uploaded.backURL.absoluteString,
+            image_url_front: uploaded.frontURL.absoluteString,
             caption: caption,
             is_pinned: false,
             expires_at: iso
@@ -122,6 +115,26 @@ final class PostsService {
             .select("id,user_id,vision_id,image_url_back,image_url_front,caption,created_at")
             .eq("user_id", value: userId.uuidString)
             .eq("vision_id", value: visionId.uuidString)
+            .gte("created_at", value: ISO8601DateFormatter().string(from: startOfDay))
+            .lt("created_at", value: ISO8601DateFormatter().string(from: endOfDay))
+            .order("created_at", ascending: false)
+            .range(from: offset, to: offset + max(0, limit - 1))
+            .execute()
+        let decoder = JSONDecoder.tv()
+        return try decoder.decode([SupabaseManager.PostModel].self, from: res.data)
+    }
+
+    // Fetch today's posts for a habit limited to a set of users (e.g., current user + friends)
+    func fetchTodaysPostsForUsers(visionId: UUID, userIds: [UUID], limit: Int = 50, offset: Int = 0) async throws -> [SupabaseManager.PostModel] {
+        guard !userIds.isEmpty else { return [] }
+        let calendar = Calendar.current
+        let startOfDay = calendar.startOfDay(for: Date())
+        let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
+        let idStrings = userIds.map { $0.uuidString }
+        let res = try await client.from("posts")
+            .select("id,user_id,vision_id,image_url_back,image_url_front,caption,created_at")
+            .eq("vision_id", value: visionId.uuidString)
+            .in("user_id", values: idStrings)
             .gte("created_at", value: ISO8601DateFormatter().string(from: startOfDay))
             .lt("created_at", value: ISO8601DateFormatter().string(from: endOfDay))
             .order("created_at", ascending: false)
@@ -170,17 +183,37 @@ final class PostsService {
 
     // MARK: - Realtime Likes
     func startLikesStream(postId: UUID, onChange: @escaping () -> Void) {
-        if let channel = likesChannel { Task { await channel.unsubscribe() }; likesChannel = nil }
-        let pid = postId.uuidString.lowercased()
-        let channel = client.realtimeV2.channel("likes-\(pid)")
-        channel.onPostgresChange(InsertAction.self, schema: "public", table: "likes", filter: "post_id=eq.\(pid)") { _ in onChange() }
-        channel.onPostgresChange(DeleteAction.self, schema: "public", table: "likes", filter: "post_id=eq.\(pid)") { _ in onChange() }
-        likesChannel = channel
-        Task { try? await channel.subscribeWithError() }
+        if likesChannelPostId == postId, likesSubscription != nil {
+            return
+        }
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                await self.releaseLikesSubscription(reason: "restart")
+                let subscription = try await self.likesRealtimeService.makeSubscription(postId: postId, source: "PostsService", onChange: onChange)
+                self.likesSubscription = subscription
+                self.likesChannelPostId = postId
+            } catch {
+                #if DEBUG
+                print("❌ PostsService startLikesStream failed: \(error.localizedDescription)")
+                #endif
+            }
+        }
     }
 
     func stopLikesStream() {
-        if let channel = likesChannel { Task { await channel.unsubscribe() }; likesChannel = nil }
+        Task { [weak self] in
+            await self?.releaseLikesSubscription(reason: "stop")
+        }
+        likesChannelPostId = nil
+    }
+
+    private func releaseLikesSubscription(reason: String) async {
+        if let subscription = likesSubscription {
+            likesSubscription = nil
+            likesChannelPostId = nil
+            await subscription.cancel(reason: reason)
+        }
     }
 
     // MARK: - Likers list
@@ -204,7 +237,18 @@ final class PostsService {
             .execute()
 
         let decoder = JSONDecoder.tv()
-        return try decoder.decode([SupabaseManager.UserSearchResult].self, from: profilesRes.data)
+        let users = try decoder.decode([SupabaseManager.UserSearchResult].self, from: profilesRes.data)
+        await MainActor.run {
+            users.forEach { user in
+                AvatarStore.shared.upsert(
+                    userId: user.id,
+                    url: user.profile_image_url,
+                    username: user.username,
+                    displayName: user.displayName
+                )
+            }
+        }
+        return users
     }
 
     // MARK: - Delete Post (row + storage images)

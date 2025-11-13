@@ -1,0 +1,209 @@
+import SwiftUI
+import Combine
+import UIKit
+
+// MARK: - Tokens
+enum AvatarSize: CGFloat { case xs = 24, s = 30, sm = 34, m = 48, l = 64, xl = 80 }
+
+enum AvatarBorder {
+    case none
+    case single(color: Color = .white, width: CGFloat = 1)
+    case double(outer: Color = .white, inner: Color = Color.black.opacity(0.6), outerWidth: CGFloat = 2, innerWidth: CGFloat = 0.5)
+}
+
+// MARK: - AvatarView
+struct AvatarView: View {
+    private let userId: String?
+    private let initialURL: String?
+    let size: AvatarSize
+    let border: AvatarBorder
+    let accessibilityLabel: String?
+    let useCachedLoader: Bool
+    let dprAware: Bool
+
+    @State private var isLoaded: Bool = false
+    @State private var renderedImage: UIImage?
+    @State private var loadToken = UUID()
+    @StateObject private var observerBridge: AvatarObserverBridge
+
+    init(
+        url: String?,
+        size: AvatarSize = .m,
+        border: AvatarBorder = .none,
+        accessibilityLabel: String? = nil,
+        useCachedLoader: Bool = false,
+        dprAware: Bool = true
+    ) {
+        self.init(
+            userId: nil,
+            initialURL: url,
+            size: size,
+            border: border,
+            accessibilityLabel: accessibilityLabel,
+            useCachedLoader: useCachedLoader,
+            dprAware: dprAware
+        )
+    }
+
+    init(
+        userId: String,
+        fallbackURL: String? = nil,
+        size: AvatarSize = .m,
+        border: AvatarBorder = .none,
+        accessibilityLabel: String? = nil,
+        useCachedLoader: Bool = false,
+        dprAware: Bool = true
+    ) {
+        self.init(
+            userId: userId,
+            initialURL: fallbackURL,
+            size: size,
+            border: border,
+            accessibilityLabel: accessibilityLabel,
+            useCachedLoader: useCachedLoader,
+            dprAware: dprAware
+        )
+    }
+
+    private init(
+        userId: String?,
+        initialURL: String?,
+        size: AvatarSize,
+        border: AvatarBorder,
+        accessibilityLabel: String?,
+        useCachedLoader: Bool,
+        dprAware: Bool
+    ) {
+        self.userId = userId
+        self.initialURL = initialURL
+        self.size = size
+        self.border = border
+        self.accessibilityLabel = accessibilityLabel
+        self.useCachedLoader = useCachedLoader
+        self.dprAware = dprAware
+        self._isLoaded = State(initialValue: false)
+        self._observerBridge = StateObject(wrappedValue: AvatarObserverBridge(userId: userId, fallbackURL: initialURL))
+    }
+
+    var body: some View {
+        let dimension = CGFloat(size.rawValue)
+        ZStack {
+            Circle().fill(.white)
+            content
+                .frame(width: dimension, height: dimension)
+                .clipShape(Circle())
+                .clipped()
+                .opacity(isLoaded ? 1 : 0)
+        }
+        .frame(width: dimension, height: dimension)
+        .overlay { borderOverlay }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel ?? "Avatar")
+        .animation(.easeOut(duration: 0.2), value: isLoaded)
+        .task(id: effectiveURL ?? "__nil__") {
+            loadAvatar(force: true)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let image = renderedImage {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: CGFloat(size.rawValue), height: CGFloat(size.rawValue))
+                .clipShape(Circle())
+                .clipped()
+        } else {
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var borderOverlay: some View {
+        switch border {
+        case .none:
+            EmptyView()
+        case .single(let color, let width):
+            Circle().stroke(color, lineWidth: width)
+        case .double(let outer, let inner, let outerWidth, let innerWidth):
+            ZStack {
+                Circle().stroke(outer, lineWidth: outerWidth)
+                Circle().stroke(inner, lineWidth: innerWidth)
+            }
+        }
+    }
+
+    private func loadAvatar(force: Bool) {
+        let label = accessibilityLabel ?? "avatar"
+        guard let resolved = effectiveURL, !resolved.isEmpty else {
+            #if DEBUG
+            print("[AvatarView] source=\(label) size=\(size) url=nil")
+            #endif
+            isLoaded = true
+            renderedImage = nil
+            return
+        }
+        let scale = dprAware ? UIScreen.main.scale : 1
+        let transformed = SupabaseImageURL.avatar(resolved, size: size, scale: scale)
+        let token = UUID()
+        loadToken = token
+        isLoaded = false
+        #if DEBUG
+        print("[AvatarView] source=\(label) size=\(size) loading transformed=\(transformed) fallback=\(resolved) force=\(force)")
+        #endif
+        AvatarImageLoader.shared.loadImage(transformedURL: transformed, originalURL: resolved, forceRefresh: force) { image in
+            guard loadToken == token else { return }
+            #if DEBUG
+            let status = image == nil ? "nil" : "success"
+            print("[AvatarView] source=\(label) size=\(size) completion=\(status)")
+            #endif
+            renderedImage = image
+            withAnimation(.easeOut(duration: 0.2)) { isLoaded = true }
+        }
+    }
+
+    private var effectiveURL: String? {
+        observerBridge.url ?? initialURL
+    }
+}
+
+#Preview {
+    VStack(spacing: 16) {
+        AvatarView(url: nil, size: .s)
+        AvatarView(url: "https://example.com/storage/v1/object/public/profiles/demo/avatar.jpg", size: .m, border: .single())
+        AvatarView(url: "https://example.com/storage/v1/object/public/profiles/demo/avatar.jpg", size: .l, border: .double(), useCachedLoader: true)
+    }
+    .padding()
+    .background(Color.black)
+    .preferredColorScheme(.dark)
+}
+
+@MainActor
+private final class AvatarObserverBridge: ObservableObject {
+    @Published var url: String?
+
+    private var observer: AvatarObserver?
+    private var cancellable: AnyCancellable?
+
+    init(userId: String?, fallbackURL: String?) {
+        if let userId {
+            let observer = AvatarObserver(userId: userId, fallbackURL: fallbackURL)
+            self.observer = observer
+            url = observer.url
+            cancellable = observer.$url
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] newURL in
+                    self?.url = newURL ?? fallbackURL
+                }
+        } else {
+            url = fallbackURL
+        }
+    }
+
+    deinit {
+        cancellable?.cancel()
+    }
+}
+
+

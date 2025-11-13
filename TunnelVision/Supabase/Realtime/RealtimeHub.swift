@@ -1,0 +1,16 @@
+import Foundation
+import Realtime
+
+/// Aggregates shared realtime infrastructure (diagnostics + registry).
+final class RealtimeHub {
+    let diagnostics: RealtimeDiagnostics
+    let client: RealtimeClientV2
+    let registry: RealtimeRegistry
+
+    init(client: RealtimeClientV2, diagnostics: RealtimeDiagnostics = .shared) {
+        self.diagnostics = diagnostics
+        self.client = client
+        self.registry = RealtimeRegistry(client: client, diagnostics: diagnostics)
+    }
+}
+

@@ -78,7 +78,7 @@ struct AddFriendsView: View {
                 ScrollView {
                     LazyVStack(spacing: 15) {
                         ForEach(filteredFriends) { friend in
-                            FriendRow(friend: friend)
+                            SignupFriendRow(friend: friend)
                         }
                     }
                     .padding(.horizontal)
@@ -135,8 +135,8 @@ struct Friend: Identifiable {
     var isFollowing: Bool
 }
 
-// Friend row component
-struct FriendRow: View {
+// Friend row (signup flow only) — renamed to avoid conflicts with Home components
+struct SignupFriendRow: View {
     @State var friend: Friend
     
     var body: some View {

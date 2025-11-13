@@ -12,16 +12,14 @@ struct VisionPostRow: View {
         VStack(alignment: .leading, spacing: 16) {
             // Header
             HStack(alignment: .top, spacing: 8) {
-                if let url = entry.user.avatarURL {
-                    let t = SupabaseImageURL.transformed(url, width: 96)
-                    CachedAsyncImage(url: t) { img in
-                        img.resizable().aspectRatio(contentMode: .fill)
-                    } placeholder: { Color(.secondarySystemBackground) }
-                    .frame(width: 48, height: 48)
-                    .clipShape(Circle())
-                } else {
-                    Circle().fill(Color(.secondarySystemBackground)).frame(width: 48, height: 48)
-                }
+                AvatarView(
+                    userId: entry.user.id.uuidString,
+                    fallbackURL: entry.user.avatarURL,
+                    size: .m,
+                    border: .none,
+                    accessibilityLabel: entry.user.username,
+                    useCachedLoader: true
+                )
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
                         Text(entry.user.username)

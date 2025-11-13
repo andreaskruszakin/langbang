@@ -6,41 +6,47 @@ struct FriendsListRow: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 12) {
-                avatar
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(friend.displayName)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
-                    Text("@\(friend.username)")
-                        .font(.system(size: 13))
-                        .foregroundStyle(.gray)
+            HStack(alignment: .center, spacing: 8) {
+                HStack(alignment: .center, spacing: 12) {
+                    AvatarView(
+                        userId: friend.id,
+                        fallbackURL: friend.profile_image_url,
+                        size: .s,
+                        border: .double(),
+                        accessibilityLabel: friend.displayName
+                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(friend.displayName)
+                            .font(.body.weight(.regular))
+                            .foregroundStyle(.primary)
+                        Text(friend.username) // show username without "@"
+                            .font(.footnote)
+                            .foregroundStyle(.gray)
+                    }
                 }
-                Spacer()
-                Image(systemName: "chevron.right")
+                .padding(.vertical, 1)
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.right", variableValue: 1.0)
                     .font(.system(size: 14, weight: .semibold))
+                    .imageScale(.small)
+                    .symbolRenderingMode(.monochrome)
                     .foregroundStyle(.gray)
+                    .frame(width: 10, height: 14)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                Color.white.opacity(0.08),
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
     }
 
-    private var avatar: some View {
-        Group {
-            if let urlStr = friend.profile_image_url, let url = URL(string: SupabaseImageURL.transformed(urlStr, width: 50, quality: 75, resize: "cover", format: "webp")) {
-                AsyncImage(url: url) { image in
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } placeholder: { Color.gray.opacity(0.3) }
-            } else {
-                Color.gray.opacity(0.3).overlay(Image(systemName: "person.fill").foregroundStyle(.white))
-            }
-        }
-        .frame(width: 40, height: 40)
-        .clipShape(Circle())
-    }
+    // avatar removed in favor of AvatarView
 }
 
 #Preview {
@@ -50,5 +56,3 @@ struct FriendsListRow: View {
     }
     .preferredColorScheme(.dark)
 }
-
-

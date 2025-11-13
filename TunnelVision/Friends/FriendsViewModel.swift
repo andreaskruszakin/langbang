@@ -2,6 +2,7 @@ import SwiftUI
 import Contacts
 
 /// FriendsViewModel: drives Friends screen data and actions (requests, friends, contacts)
+@MainActor
 final class FriendsViewModel: ObservableObject {
     // Dependencies
     private let supabase: SupabaseManager
@@ -79,6 +80,14 @@ final class FriendsViewModel: ObservableObject {
                 self?.isLoadingRequests = false
                 if let pairs = pairs {
                     self?.pendingRequests = pairs
+                    pairs.forEach { _, user in
+                        AvatarStore.shared.upsert(
+                            userId: user.id,
+                            url: user.profile_image_url,
+                            username: user.username,
+                            displayName: user.displayName
+                        )
+                    }
                 } else if let error = error {
                     self?.alertMessage = error
                 }
@@ -99,6 +108,14 @@ final class FriendsViewModel: ObservableObject {
                         return lhs.localizedCaseInsensitiveCompare(rhs) == .orderedAscending
                     }
                     self?.friends = list
+                    list.forEach { friend in
+                        AvatarStore.shared.upsert(
+                            userId: friend.id,
+                            url: friend.profile_image_url,
+                            username: friend.username,
+                            displayName: friend.displayName
+                        )
+                    }
                 } else if let error = error {
                     self?.alertMessage = error
                 }
@@ -122,22 +139,25 @@ final class FriendsViewModel: ObservableObject {
                 DispatchQueue.main.async { self?.isLoadingContacts = false }
                 return
             }
-            let keys: [CNKeyDescriptor] = [CNContactGivenNameKey as CNKeyDescriptor, CNContactFamilyNameKey as CNKeyDescriptor]
-            let request = CNContactFetchRequest(keysToFetch: keys)
-            var items: [ContactItem] = []
-            do {
-                try store.enumerateContacts(with: request) { c, _ in
-                    let name = [c.givenName, c.familyName].filter { !$0.isEmpty }.joined(separator: " ")
-                    guard !name.isEmpty else { return }
-                    let initials = String(c.givenName.prefix(1) + c.familyName.prefix(1))
-                    items.append(ContactItem(id: UUID().uuidString, name: name, initials: initials))
+            // Perform heavy enumeration work off the main thread to avoid UI stalls
+            DispatchQueue.global(qos: .userInitiated).async {
+                let keys: [CNKeyDescriptor] = [CNContactGivenNameKey as CNKeyDescriptor, CNContactFamilyNameKey as CNKeyDescriptor]
+                let request = CNContactFetchRequest(keysToFetch: keys)
+                var items: [ContactItem] = []
+                do {
+                    try store.enumerateContacts(with: request) { c, _ in
+                        let name = [c.givenName, c.familyName].filter { !$0.isEmpty }.joined(separator: " ")
+                        guard !name.isEmpty else { return }
+                        let initials = String(c.givenName.prefix(1) + c.familyName.prefix(1))
+                        items.append(ContactItem(id: UUID().uuidString, name: name, initials: initials))
+                    }
+                } catch {
+                    // Ignore failures silently; invite section can be hidden
                 }
-            } catch {
-                // Ignore failures silently; invite section can be hidden
-            }
-            DispatchQueue.main.async {
-                self?.isLoadingContacts = false
-                self?.contacts = Array(items.prefix(8))
+                DispatchQueue.main.async {
+                    self?.isLoadingContacts = false
+                    self?.contacts = Array(items.prefix(8))
+                }
             }
         }
     }

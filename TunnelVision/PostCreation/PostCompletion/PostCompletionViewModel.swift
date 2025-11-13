@@ -19,17 +19,16 @@ final class PostCompletionViewModel: ObservableObject {
     func loadHabits() {
         Task {
             do {
-                let models = try await VisionManager.fetchUserVisions()
-                let items: [HabitItem] = models.compactMap { model in
-                    guard let vid = model.id else { return nil }
-                    let emoji = (model.emoji ?? "").trimmingCharacters(in: .whitespaces)
-                    let action = model.action.uppercased()
+                let rows = try await SupabaseManager.shared.habitsService.listHabits()
+                let items: [HabitItem] = rows.compactMap { row in
+                    guard let vid = row.id else { return nil }
+                    let emoji = (row.emoji ?? "").trimmingCharacters(in: .whitespaces)
+                    let action = row.action.uppercased()
                     let label = (emoji.isEmpty ? action : "\(emoji) \(action)")
                     return HabitItem(id: vid, visionId: vid, title: label)
                 }
                 await MainActor.run {
                     self.habitItems = items
-                    // Default selection: most recent used or first
                     if let saved = UUID(uuidString: self.lastVisionIdString), items.contains(where: { $0.visionId == saved }) {
                         self.selectedVisionId = saved
                     } else {

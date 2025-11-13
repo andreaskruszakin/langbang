@@ -5,9 +5,9 @@ struct TransformOptions {
     let width: Int
     let quality: Int
     let resize: String
-    let format: String
+    let format: String?
     let dpr: Int?
-    init(width: Int, quality: Int = 60, resize: String = "contain", format: String = "webp", dpr: Int? = Int(UIScreen.main.scale)) {
+    init(width: Int, quality: Int = 60, resize: String = "contain", format: String? = nil, dpr: Int? = Int(UIScreen.main.scale)) {
         self.width = width
         self.quality = quality
         self.resize = resize
@@ -37,6 +37,11 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
         self.offlineFallback = offlineFallback
         self.content = content
         self.placeholder = placeholder
+        // Pre-seed from cache synchronously to avoid placeholder flash/spinner
+        let effectiveURL = transform.map {
+            SupabaseImageURL.transformed(url, width: $0.width, quality: $0.quality, resize: $0.resize, format: $0.format, dpr: $0.dpr)
+        } ?? url
+        self._uiImage = State(initialValue: ImageCache.shared.getImage(for: effectiveURL))
     }
 
     var body: some View {

@@ -36,6 +36,7 @@ struct ReminderTimePickerSheet: View {
                 dismiss()
             }
             .buttonStyle(.borderedProminent)
+            .tint(.blue)
             Spacer(minLength: 24)
         }
         .padding(16)
@@ -44,5 +45,3 @@ struct ReminderTimePickerSheet: View {
         }
     }
 }
-
-

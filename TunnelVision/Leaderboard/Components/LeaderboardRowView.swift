@@ -52,18 +52,13 @@ struct LeaderboardRowView: View {
     }
 
     private var avatar: some View {
-        Group {
-            if let url = entry.avatarURL?.absoluteString {
-                CachedAsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                }
-                .frame(width: 30, height: 30)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(.white, lineWidth: 2).stroke(.black, lineWidth: 1.0))
-            } else {
-                Circle().fill(Color.gray.opacity(0.3)).frame(width: 30, height: 30)
-            }
-        }
+        AvatarView(
+            userId: entry.id.uuidString,
+            fallbackURL: entry.avatarURL?.absoluteString,
+            size: .s,
+            border: .double()
+        )
+            .frame(width: 30, height: 30)
     }
 }
 

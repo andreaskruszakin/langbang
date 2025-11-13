@@ -1,11 +1,13 @@
 import Foundation
 import Combine
+import FamilyControls
 
 /// Observable state + validation for HabitCreation.
 final class HabitCreationViewModel: ObservableObject {
     @Published var draft: HabitDraft
     @Published var isSaving: Bool = false
     @Published var errorMessage: String? = nil
+    @Published var visionSelection = FamilyActivitySelection()
 
     private let habitService: HabitService
     private var cancellables: Set<AnyCancellable> = []
@@ -13,6 +15,16 @@ final class HabitCreationViewModel: ObservableObject {
     init(habitService: HabitService, initial: HabitDraft = HabitDraft()) {
         self.habitService = habitService
         self.draft = initial
+    }
+
+    var visionEmoji: String? {
+        get { draft.visionEmoji }
+        set { draft.visionEmoji = newValue }
+    }
+
+    var visionId: UUID? {
+        get { draft.visionId }
+        set { draft.visionId = newValue }
     }
 
     // MARK: Validation
@@ -43,10 +55,11 @@ final class HabitCreationViewModel: ObservableObject {
         defer { isSaving = false }
         do {
             let created = try await habitService.createHabit(from: draft)
+            NotificationCenter.default.post(name: .habitCreated, object: created.id)
             if draft.reminderOn {
                 // If reminderAt not provided fall back to fromTime (schedule default)
                 let time = draft.reminderAt ?? draft.fromTime
-                if let id = created.id?.uuidString, let t = time { await NotificationsManager.scheduleWeekdayReminder(identifier: id, days: draft.selectedDays, time: t) }
+                if let t = time { await NotificationsManager.scheduleWeekdayReminder(identifier: created.id.uuidString, days: draft.selectedDays, time: t) }
             }
             return true
         } catch {

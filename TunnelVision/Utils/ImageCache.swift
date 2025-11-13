@@ -1,4 +1,5 @@
 import UIKit
+import CryptoKit
 
 /// High-performance image cache manager to reduce bandwidth usage by avoiding re-downloads
 class ImageCache {
@@ -185,8 +186,10 @@ class ImageCache {
     // MARK: - Private Methods
     
     private func cacheKey(for url: String) -> NSString {
-        // Use hash of URL as cache key to handle long URLs
-        return url.hash.description as NSString
+        // Stable SHA-256 hash key (consistent across launches)
+        let digest = SHA256.hash(data: Data(url.utf8))
+        let hex = digest.map { String(format: "%02x", $0) }.joined()
+        return hex as NSString
     }
     
     private func storeImageInMemory(_ image: UIImage, key: NSString) {

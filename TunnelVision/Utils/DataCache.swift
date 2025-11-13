@@ -198,16 +198,31 @@ extension DataCache {
         print("🌐 DataCache: Fetching user visions from API")
         Task {
             do {
-                let visions = try await VisionManager.fetchUserVisions()
+                let rows = try await SupabaseManager.shared.habitsService.listHabits()
+                let visions: [VisionModel] = rows.map { r in
+                    VisionModel(
+                        id: r.id,
+                        user_id: r.user_id,
+                        created_at: r.created_at,
+                        identity: r.identity,
+                        action: r.action,
+                        days: r.days,
+                        reminder_on: r.reminder_on,
+                        reminder_at: r.reminder_at,
+                        title: r.title,
+                        emoji: r.emoji,
+                        goal_value: r.goal_value,
+                        goal_unit: r.goal_unit,
+                        frequency_type: r.frequency_type
+                    )
+                }
                 await MainActor.run {
                     self.cacheUserVisions(visions)
                     print("💾 DataCache: Cached \(visions.count) user visions")
                     completion(visions, nil)
                 }
             } catch {
-                await MainActor.run {
-                    completion(nil, error)
-                }
+                await MainActor.run { completion(nil, error) }
             }
         }
     }

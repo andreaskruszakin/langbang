@@ -3,6 +3,7 @@ import Supabase
 
 protocol VisionFeedServiceProtocol {
     func fetchFriendsVisionFeed(limit: Int, offset: Int) async throws -> [VisionFeedEntry]
+    func viewerHasActiveVisions() async -> Bool
 }
 
 /// Aggregates feed by (user, vision, day).
@@ -21,6 +22,29 @@ final class VisionFeedService: VisionFeedServiceProtocol {
         // Try RPC first
         if let entries = try? await fetchViaRPC(limit: limit, offset: offset) { return entries }
         return try await fetchViaClientAggregation(limit: limit, offset: offset)
+    }
+
+    func viewerHasActiveVisions() async -> Bool {
+        guard let viewerId = getCurrentUser() else {
+#if DEBUG
+            print("❌ [VisionFeedService] viewerHasActiveVisions requires auth")
+#endif
+            return false
+        }
+        do {
+            let response = try await client
+                .from("habits")
+                .select("id", head: true, count: .exact)
+                .eq("user_id", value: viewerId.uuidString.lowercased())
+                .limit(1)
+                .execute()
+            return (response.count ?? 0) > 0
+        } catch {
+#if DEBUG
+            print("❌ [VisionFeedService] viewerHasActiveVisions failed: \(error.localizedDescription)")
+#endif
+            return false
+        }
     }
 
     // MARK: RPC path
@@ -52,7 +76,7 @@ final class VisionFeedService: VisionFeedServiceProtocol {
         let decoder = JSONDecoder.tv()
         decoder.dateDecodingStrategy = .iso8601
         let rows = try decoder.decode([RPCRow].self, from: res.data)
-        return rows.map { r in
+        let entries = rows.map { r in
             // derive latest post id from panel rows if provided; fallback to parsing id as UUID
             let latestPanel = r.panels.max(by: { $0.created_at < $1.created_at })
             let latestUUID: UUID? = {
@@ -82,6 +106,8 @@ final class VisionFeedService: VisionFeedServiceProtocol {
                 latestPostId: latestUUID
             )
         }
+        await cacheAvatars(entries)
+        return entries
     }
 
     // MARK: Client aggregation fallback
@@ -101,10 +127,13 @@ final class VisionFeedService: VisionFeedServiceProtocol {
         // 2) Active visions today for those users
         let todayStart = Calendar.current.startOfDay(for: Date())
         let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: todayStart)!
+        let userIdList = Array(userIds)
+        guard !userIdList.isEmpty else { return [] }
+
         let visionsRes = try await client
             .from("habits")
             .select("id,user_id,title,emoji")
-            .in("user_id", values: Array(userIds))
+            .in("user_id", values: userIdList)
             .execute()
         let visions = try JSONDecoder.tv().decode([VisionRow].self, from: visionsRes.data)
 
@@ -114,13 +143,13 @@ final class VisionFeedService: VisionFeedServiceProtocol {
             .select("id,user_id,vision_id,image_url_back,image_url_front,caption,created_at")
             .gte("created_at", value: ISO8601DateFormatter().string(from: todayStart))
             .lt("created_at", value: ISO8601DateFormatter().string(from: tomorrow))
-            .in("user_id", values: Array(userIds))
+            .in("user_id", values: userIdList)
             .order("created_at", ascending: false)
             .execute()
         let posts = try JSONDecoder.tv().decode([SupabaseManager.PostModel].self, from: postsRes.data)
 
         // 4) Profiles for header
-        let profileIds = Array(userIds)
+        let profileIds = userIdList
         let profilesRes = try await client
             .from("user_profiles")
             .select("id,username,displayName,profile_image_url")
@@ -191,7 +220,9 @@ final class VisionFeedService: VisionFeedServiceProtocol {
         entries.sort { $0.lastEventAt > $1.lastEventAt }
         let start = min(offset, entries.count)
         let end = min(start + limit, entries.count)
-        return Array(entries[start..<end])
+        let page = Array(entries[start..<end])
+        await cacheAvatars(page)
+        return page
     }
 
     // MARK: Local DTOs
@@ -202,6 +233,21 @@ final class VisionFeedService: VisionFeedServiceProtocol {
         let title: String?
         let action: String?
         let emoji: String?
+    }
+}
+
+private extension VisionFeedService {
+    func cacheAvatars(_ entries: [VisionFeedEntry]) async {
+        await MainActor.run {
+            entries.forEach { entry in
+                AvatarStore.shared.upsert(
+                    userId: entry.user.id.uuidString,
+                    url: entry.user.avatarURL,
+                    username: entry.user.username,
+                    displayName: entry.user.displayName
+                )
+            }
+        }
     }
 }
 

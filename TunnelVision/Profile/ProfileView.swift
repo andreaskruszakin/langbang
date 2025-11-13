@@ -12,7 +12,6 @@ struct ProfileView: View {
                 .navigationTitle("") // Remove title text
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(.visible, for: .navigationBar)
-                .toolbarBackground(Color.black.opacity(0.6), for: .navigationBar)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button { showFriends = true } label: {
@@ -34,10 +33,14 @@ struct ProfileView: View {
                     }
         }
         .navigationDestination(for: UUID.self) { pid in
-            CommentView(postId: pid)
+            PostCommentsView(source: .postId(pid))
         }
         }
-        .sheet(isPresented: $showFriends) { FriendsView() }
+        .sheet(isPresented: $showFriends) {
+            FriendsView()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
         .sheet(isPresented: $showSettings) {
             SettingsView()
                 .presentationDetents([.large])
@@ -54,16 +57,24 @@ struct ProfileView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     ProfileHeaderView(
+                        userId: vm.userId,
                         displayName: vm.displayName,
                         username: vm.username,
-                        avatarURL: vm.avatarURL
+                        avatarURL: vm.avatarURL,
+                        isNameLoaded: vm.isNameLoaded
                     )
 
                     GlassButton(title: "Share Profile", systemImage: "square.and.arrow.up.fill", action: shareProfile)
 
                     ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone)
 
-                    VisionSummaryRow(left: vm.visions.first, right: vm.visions.dropFirst().first)
+                    if !vm.visions.isEmpty {
+                        VisionSummaryRow(
+                            left: vm.visions.first,
+                            right: vm.visions.dropFirst().first
+                        )
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    }
 
                     PostsGrid(posts: vm.posts) { postId in
                         navPath.append(postId)
@@ -71,6 +82,7 @@ struct ProfileView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 24)
+                .animation(.easeInOut(duration: 0.2), value: vm.visions.count)
             }
         }
     }

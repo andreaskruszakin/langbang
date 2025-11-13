@@ -1,0 +1,30 @@
+import XCTest
+@testable import TunnelVision
+
+final class CommentsViewModelTests: XCTestCase {
+    func makeEntry(latestPostId: UUID? = UUID()) -> VisionFeedEntry {
+        let user = VisionFeedEntry.User(id: UUID(), username: "tester", displayName: "Tester", avatarURL: nil)
+        let vision = VisionFeedEntry.Vision(id: UUID(), name: "Content Creation", emoji: "🧑‍💻")
+        let panel = HabitPanel(id: UUID().uuidString, habitId: vision.id, habitName: vision.name, backURL: "https://picsum.photos/400/600", frontURL: nil, createdAt: Date())
+        return VisionFeedEntry(id: "entry", user: user, vision: vision, dateKey: "2025-01-01", panels: [panel], hasIncomplete: false, lastEventAt: Date(), isLiked: false, likeCount: 0, latestPostId: latestPostId)
+    }
+
+    func testInitWithFeedEntrySetsHeader() throws {
+        let vm = CommentsViewModel(source: .feedEntry(makeEntry()))
+        XCTAssertNotNil(vm.postHeader)
+    }
+
+    func testProfanityFilter() throws {
+        let vm = CommentsViewModel(source: .feedEntry(makeEntry()))
+        XCTAssertEqual(vm._test_profanityFiltered("shit happens"), "••• happens")
+        XCTAssertEqual(vm._test_profanityFiltered("This is Fuck"), "This is •••")
+    }
+
+    func testLoadMoreWithoutPostIdDoesNotCrash() throws {
+        let vm = CommentsViewModel(source: .feedEntry(makeEntry(latestPostId: nil)))
+        vm.loadMore() // should be a no-op without crashing
+        XCTAssertTrue(true)
+    }
+}
+
+

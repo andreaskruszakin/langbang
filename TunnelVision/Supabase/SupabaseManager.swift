@@ -15,6 +15,12 @@ public class SupabaseManager: ObservableObject {
     public static let shared = SupabaseManager()
 
     public let client: SupabaseClient
+    let realtimeHub: RealtimeHub
+    var realtimeDiagnostics: RealtimeDiagnostics { realtimeHub.diagnostics }
+    var realtimeClient: RealtimeClientV2 { realtimeHub.client }
+    var realtimeRegistry: RealtimeRegistry { realtimeHub.registry }
+    lazy var profileManager: ProfileManager = ProfileManager(owner: self)
+    lazy var authManager: AuthSessionManager = AuthSessionManager(owner: self)
     
     // Published properties for UI updates
     @Published public var isAuthenticated = false
@@ -36,6 +42,7 @@ public class SupabaseManager: ObservableObject {
             supabaseURL: SupabaseConfig.url,
             supabaseKey: SupabaseConfig.anonKey
         )
+        self.realtimeHub = RealtimeHub(client: client.realtimeV2)
         
         // Configure a shared URLCache to avoid re-downloading images
         let memoryCapacity = 100 * 1024 * 1024 // 100 MB
@@ -43,44 +50,13 @@ public class SupabaseManager: ObservableObject {
         let cache = URLCache(memoryCapacity: memoryCapacity, diskCapacity: diskCapacity, diskPath: "tunnelvision_urlcache")
         URLCache.shared = cache
         
-        // Check for existing session on init
+        // Auth bootstrap + listener
         Task { [weak self] in
-            do {
-                #if DEBUG
-                print("🔍 SupabaseManager: Checking for existing session")
-                #endif
-                let session = try await self?.client.auth.session
-                if let user = session?.user {
-                    #if DEBUG
-                    print("✅ SupabaseManager: Found existing session for user \(user.id)")
-                    #endif
-                    await self?.updateAuthState(user: user)
-                } else {
-                    #if DEBUG
-                    print("❌ SupabaseManager: No user in existing session")
-                    #endif
-                    await self?.updateAuthState(user: nil)
-                }
-            } catch {
-                // No active session
-                #if DEBUG
-                print("❌ SupabaseManager: No active session found - \(error.localizedDescription)")
-                #endif
-                await self?.updateAuthState(user: nil)
-            }
-            
-            // Mark initialization as complete
-            await MainActor.run {
-                self?.isLoading = false
-                self?.isInitialized = true
-                #if DEBUG
-                print("✅ SupabaseManager: Initialization complete")
-                #endif
-            }
+            guard let self else { return }
+            let auth = self.authManager
+            auth.bootstrapSession()
+            auth.setupAuthStateListener()
         }
-        
-        // Start listening for auth changes
-        setupAuthStateListener()
     }
 
     // MARK: - Nonce utilities
@@ -107,46 +83,11 @@ public class SupabaseManager: ObservableObject {
         return hashed.compactMap { String(format: "%02x", $0) }.joined()
     }
     
-    private func setupAuthStateListener() {
-        Task { [weak self] in
-            guard let self = self else { return }
-            for await (event, session) in self.client.auth.authStateChanges {
-                switch event {
-                case .initialSession, .signedIn, .tokenRefreshed:
-                    if let user = session?.user {
-                        await self.updateAuthState(user: user)
-                    }
-                case .signedOut, .userDeleted:
-                    await self.updateAuthState(user: nil)
-                default:
-                    break
-                }
-            }
-        }
-    }
-    
-    @MainActor
-    private func updateAuthState(user: User?) {
-        self.currentUser = user
-        self.isAuthenticated = user != nil
-        
-        if user != nil {
-            fetchUserProfile()
-        } else {
-            userProfile = nil
-        }
-    }
+    static let profileImageCacheKey = "SupabaseManager.profileImageURL"
 
     // MARK: - Password reset
     func sendPasswordReset(email: String, completion: @escaping (Bool, String?) -> Void) {
-        Task { [weak self] in
-            do {
-                try await self?.authService.resetPassword(email: email)
-                await MainActor.run { completion(true, nil) }
-            } catch {
-                await MainActor.run { completion(false, error.localizedDescription) }
-            }
-        }
+        authManager.sendPasswordReset(email: email, completion: completion)
     }
     
     // MARK: - User Profile
@@ -252,7 +193,7 @@ public class SupabaseManager: ObservableObject {
     /// Creates a user profile after registration (delegates to ProfileService)
     func createUserProfile(username: String, displayName: String, completion: @escaping (Bool, String?) -> Void) {
         // Check availability first to preserve existing UX
-        checkUsernameAvailability(username) { [weak self] isAvailable, error in
+        profileManager.checkUsernameAvailability(username) { [weak self] isAvailable, error in
             if let error = error { completion(false, error); return }
             if !isAvailable { completion(false, "Username already taken"); return }
             self?.isLoading = true
@@ -260,7 +201,15 @@ public class SupabaseManager: ObservableObject {
                 do {
                     let profile = try await self?.profileService.createProfile(username: username, displayName: displayName)
                     await MainActor.run { [weak self] in
-                        if let p = profile { self?.userProfile = p }
+                        if let profile {
+                            self?.userProfile = profile
+                            AvatarStore.shared.upsert(
+                                userId: profile.id,
+                                url: profile.profileImageUrl,
+                                username: profile.username,
+                                displayName: profile.displayName
+                            )
+                        }
                         self?.isLoading = false
                         completion(true, nil)
                     }
@@ -275,348 +224,58 @@ public class SupabaseManager: ObservableObject {
         }
     }
     
-    /// Check if username is available (delegates to ProfileService)
-    private func checkUsernameAvailability(_ username: String, completion: @escaping (Bool, String?) -> Void) {
-        Task {
-            do { let ok = try await profileService.isUsernameAvailable(username); await MainActor.run { completion(ok, nil) } }
-            catch { await MainActor.run { completion(false, error.localizedDescription) } }
-        }
-    }
-    
     /// Fetches the user profile using ProfileService
     func fetchUserProfile() {
-        guard let uid = currentUser?.id else { return }
-        isLoading = true
-        Task { [weak self] in
-            do {
-                let profile = try await self?.profileService.fetchProfile(id: uid)
-                await MainActor.run { [weak self] in
-                    if let p = profile { self?.userProfile = p }
-                    self?.isLoading = false
-                }
-            } catch {
-                await MainActor.run { [weak self] in
-                    self?.isLoading = false
-                    self?.error = error.localizedDescription
-                }
-            }
-        }
+        profileManager.fetchUserProfile()
     }
     
     // MARK: - Profile Updates
     
     /// Updates the user's display name
     func updateDisplayName(_ newDisplayName: String, completion: @escaping (Bool, String?) -> Void) {
-        guard !newDisplayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            completion(false, "Display name cannot be empty"); return
-        }
-        isLoading = true
-        Task { [weak self] in
-            do {
-                try await self?.profileService.updateDisplayName(newDisplayName)
-                await MainActor.run { [weak self] in
-                    if let p = self?.userProfile {
-                        self?.userProfile = UserProfile(id: p.id, username: p.username, displayName: newDisplayName, profileImageUrl: p.profileImageUrl, createdAt: p.createdAt, stats: p.stats)
-                    }
-                    self?.isLoading = false
-                    completion(true, nil)
-                }
-            } catch {
-                await MainActor.run { [weak self] in
-                    self?.isLoading = false
-                    completion(false, error.localizedDescription)
-                }
-            }
-        }
+        profileManager.updateDisplayName(newDisplayName, completion: completion)
     }
     
     /// Updates the user's username after checking availability
     func updateUsername(_ newUsername: String, completion: @escaping (Bool, String?) -> Void) {
-        guard !newUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            completion(false, "Username cannot be empty")
-            return
-        }
-        
-        if let currentProfile = userProfile, currentProfile.username == newUsername { completion(true, nil); return }
-        isLoading = true
-        checkUsernameAvailability(newUsername) { [weak self] isAvailable, error in
-            guard let self else { return }
-            if let e = error { completion(false, e); return }
-            if !isAvailable { completion(false, "Username already taken"); return }
-            Task { [weak self] in
-                do {
-                    try await self?.profileService.updateUsername(newUsername)
-                    await MainActor.run { [weak self] in
-                        if let p = self?.userProfile {
-                            self?.userProfile = UserProfile(id: p.id, username: newUsername, displayName: p.displayName, profileImageUrl: p.profileImageUrl, createdAt: p.createdAt, stats: p.stats)
-                        }
-                        self?.isLoading = false
-                        completion(true, nil)
-                    }
-                } catch {
-                    await MainActor.run { [weak self] in
-                        self?.isLoading = false
-                        completion(false, error.localizedDescription)
-                    }
-                }
-            }
-        }
+        profileManager.updateUsername(newUsername, completion: completion)
     }
     
     /// Updates both display name and username in a single operation
     func updateProfile(username: String, displayName: String, completion: @escaping (Bool, String?) -> Void) {
-        guard !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            completion(false, "Username and display name cannot be empty"); return
-        }
-        let needsUsernameCheck = userProfile?.username != username
-        if needsUsernameCheck {
-            checkUsernameAvailability(username) { [weak self] isAvailable, error in
-                if let error = error { completion(false, error); return }
-                if !isAvailable { completion(false, "Username already taken"); return }
-                self?.performProfileUpdateDelegating(username: username, displayName: displayName, completion: completion)
-            }
-        } else {
-            performProfileUpdateDelegating(username: username, displayName: displayName, completion: completion)
-        }
-    }
-
-    private func performProfileUpdateDelegating(username: String, displayName: String, completion: @escaping (Bool, String?) -> Void) {
-        isLoading = true
-        Task { [weak self] in
-            do {
-                try await self?.profileService.updateProfile(username: username, displayName: displayName)
-                await MainActor.run { [weak self] in
-                    if let p = self?.userProfile {
-                        self?.userProfile = UserProfile(id: p.id, username: username, displayName: displayName, profileImageUrl: p.profileImageUrl, createdAt: p.createdAt, stats: p.stats)
-                    }
-                    self?.isLoading = false
-                    completion(true, nil)
-                }
-            } catch {
-                await MainActor.run { [weak self] in
-                    self?.isLoading = false
-                    completion(false, error.localizedDescription)
-                }
-            }
-        }
+        profileManager.updateProfile(username: username, displayName: displayName, completion: completion)
     }
     
     // MARK: - Profile Image Upload
     
     /// Uploads a profile image using ProfileService and updates local state
     func uploadProfileImage(_ image: UIImage, completion: @escaping (Bool, String?) -> Void) {
-        guard let uid = currentUser?.id else { completion(false, "User not authenticated"); return }
-        guard let imageData = image.compressedForProfile() else { completion(false, "Failed to process image"); return }
-        isLoading = true
-        let userFolder = uid.uuidString.lowercased()
-        let fileName = "profile_\(userFolder)_\(Int(Date().timeIntervalSince1970)).jpg"
-        let filePath = "\(userFolder)/\(fileName)"
-        Task { [weak self] in
-            do {
-                let url = try await self?.profileService.uploadAvatar(imageData, filePath: filePath)
-                if let s = url?.absoluteString {
-                    try await self?.profileService.updateProfileImageURL(s)
-                    await MainActor.run { [weak self] in
-                        if let p = self?.userProfile {
-                            self?.userProfile = UserProfile(id: p.id, username: p.username, displayName: p.displayName, profileImageUrl: s, createdAt: p.createdAt, stats: p.stats)
-                        }
-                        self?.isLoading = false
-                        completion(true, s)
-                    }
-                } else {
-                    await MainActor.run { [weak self] in
-                        self?.isLoading = false
-                        completion(false, "Upload failed")
-                    }
-                }
-            } catch {
-                await MainActor.run { [weak self] in
-                    self?.isLoading = false
-                    completion(false, error.localizedDescription)
-                }
-            }
-        }
+        profileManager.uploadProfileImage(image, completion: completion)
     }
     
     /// Updates the user's profile image URL (delegates to ProfileService)
     func updateProfileImageUrl(_ imageUrl: String, completion: @escaping (Bool, String?) -> Void) {
-        isLoading = true
-        Task { [weak self] in
-            do {
-                try await self?.profileService.updateProfileImageURL(imageUrl)
-                await MainActor.run { [weak self] in
-                    if let p = self?.userProfile {
-                        self?.userProfile = UserProfile(id: p.id, username: p.username, displayName: p.displayName, profileImageUrl: imageUrl, createdAt: p.createdAt, stats: p.stats)
-                    }
-                    self?.isLoading = false
-                    completion(true, nil)
-                }
-            } catch {
-                await MainActor.run { [weak self] in
-                    self?.isLoading = false
-                    completion(false, error.localizedDescription)
-                }
-            }
-        }
+        profileManager.updateProfileImageUrl(imageUrl, completion: completion)
     }
     
     /// Signs out the current user
     func signOut(completion: @escaping (Bool, String?) -> Void) {
-        Task { [weak self] in
-            do {
-                try await self?.authService.signOut()
-                await MainActor.run { [weak self] in
-                    self?.currentUser = nil
-                    self?.isAuthenticated = false
-                    self?.userProfile = nil
-                    completion(true, nil)
-                }
-            } catch {
-                await MainActor.run { [weak self] in
-                    self?.error = error.localizedDescription
-                    completion(false, error.localizedDescription)
-                }
-            }
-        }
+        authManager.signOut(completion: completion)
     }
     
     // MARK: - Social Authentication
     
-    /* Removing Google Sign-In per user request */
-    
-    /// Real Sign in with Apple → Supabase using ID token + nonce
     func signInWithApple(completion: @escaping (Bool, String?) -> Void) {
-        let nonce = Self.randomNonceString()
-        let request = ASAuthorizationAppleIDProvider().createRequest()
-        request.requestedScopes = [.fullName, .email]
-        request.nonce = Self.sha256(nonce)
-
-        let coordinator = AppleSignInCoordinator(owner: self, nonce: nonce, completion: completion)
-        self.appleSignInCoordinator = coordinator
-
-        let controller = ASAuthorizationController(authorizationRequests: [request])
-        controller.delegate = coordinator
-        controller.presentationContextProvider = coordinator
-        DispatchQueue.main.async {
-            controller.performRequests()
-        }
+        authManager.signInWithApple(completion: completion)
     }
 
     // MARK: - Email/Password Auth
     func signUp(email: String, password: String, completion: @escaping (Bool, String?) -> Void) {
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                let res = try await client.auth.signUp(email: email, password: password)
-                if let session = res.session {
-                    let user = session.user
-                    await MainActor.run {
-                        self.currentUser = user
-                        self.isAuthenticated = true
-                        // New email/password signups should continue to onboarding
-                        AuthFlowManager.shared.currentState = .profileName
-                    }
-                    completion(true, nil)
-                } else if res.user != nil {
-                    // If the project doesn't require email confirmations, no session means
-                    // supabase-swift didn't return it yet. Try to sign in immediately.
-                    do {
-                        let session = try await client.auth.signIn(email: email, password: password)
-                        await MainActor.run {
-                            self.currentUser = session.user
-                            self.isAuthenticated = true
-                            AuthFlowManager.shared.currentState = .profileName
-                        }
-                        completion(true, nil)
-                    } catch {
-                        completion(false, error.localizedDescription)
-                    }
-                } else {
-                    completion(false, "Sign up failed. Try again.")
-                }
-            } catch {
-                completion(false, error.localizedDescription)
-            }
-        }
+        authManager.signUp(email: email, password: password, completion: completion)
     }
 
     func signIn(email: String, password: String, completion: @escaping (Bool, String?) -> Void) {
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                let result = try await authService.signIn(email: email, password: password)
-                await MainActor.run {
-                    self.currentUser = result.user
-                    self.isAuthenticated = true
-                }
-                completion(true, nil)
-            } catch {
-                completion(false, error.localizedDescription)
-            }
-        }
-    }
-
-    // Retain coordinator until callback completes
-    private var appleSignInCoordinator: AppleSignInCoordinator?
-
-    // Coordinator to bridge ASAuthorization callbacks
-    private final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
-        weak var owner: SupabaseManager?
-        let nonce: String
-        let completion: (Bool, String?) -> Void
-
-        init(owner: SupabaseManager, nonce: String, completion: @escaping (Bool, String?) -> Void) {
-            self.owner = owner
-            self.nonce = nonce
-            self.completion = completion
-        }
-
-        func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-            UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .first?.windows.first ?? UIWindow()
-        }
-
-        func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
-            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-                  let identityTokenData = credential.identityToken,
-                  let idToken = String(data: identityTokenData, encoding: .utf8) else {
-                completion(false, "Missing Apple ID token")
-                owner?.appleSignInCoordinator = nil
-                return
-            }
-
-            Task { [weak self] in
-                guard let self, let owner = self.owner else { return }
-                do {
-                    let user = try await owner.authService.signInWithApple(idToken: idToken, nonce: self.nonce)
-                    await MainActor.run {
-                        owner.currentUser = user
-                        owner.isAuthenticated = true
-                    }
-                    owner.checkIfUserProfileExists(userId: user.id.description) { ok, message in
-                        DispatchQueue.main.async {
-                            if ok, message == "profile_needed" {
-                                AuthFlowManager.shared.currentState = .profileName
-                            } else {
-                                AuthFlowManager.shared.currentState = .complete
-                            }
-                        }
-                    }
-                    completion(true, nil)
-            } catch {
-                    await MainActor.run { owner.error = error.localizedDescription }
-                    completion(false, error.localizedDescription)
-                }
-                owner.appleSignInCoordinator = nil
-            }
-        }
-
-        func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
-            completion(false, error.localizedDescription)
-            owner?.appleSignInCoordinator = nil
-        }
+        authManager.signIn(email: email, password: password, completion: completion)
     }
     
     // MARK: - Storage Test Method
@@ -952,7 +611,7 @@ public class SupabaseManager: ObservableObject {
     }()
     
     lazy var postsService: PostsService = {
-        PostsService(client: client) { [weak self] in
+        PostsService(client: client, realtimeRegistry: realtimeRegistry) { [weak self] in
             guard let id = self?.currentUser?.id else { return nil }
             return (id: id, profileId: id)
         }
@@ -979,6 +638,10 @@ public class SupabaseManager: ObservableObject {
     // Boosts
     lazy var boostsService: BoostsService = {
         BoostsService(client: client) { [weak self] in self?.currentUser?.id }
+    }()
+    
+    lazy var visionGroupsService: VisionGroupsService = {
+        VisionGroupsService(client: client) { [weak self] in self?.currentUser?.id }
     }()
     
     // MARK: - Comment System

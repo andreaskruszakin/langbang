@@ -35,21 +35,28 @@ struct EmojiKeyboardTextField: UIViewRepresentable {
 		@objc func editingChanged(_ sender: UITextField) {
 			guard let text = sender.text, !text.isEmpty else { return }
 			if let emoji = firstEmoji(in: text) {
-				parent.capturedEmoji = emoji
-				parent.isFirstResponder = false
-				sender.text = ""
+		 let newEmoji = emoji
+			 Task { @MainActor [weak sender] in
+				 parent.capturedEmoji = newEmoji
+				 parent.isFirstResponder = false
+				 sender?.text = ""
+			 }
 			}
 		}
 
 		@objc func editingEnded(_ sender: UITextField) {
 			// User dismissed keyboard without picking an emoji
-			parent.isFirstResponder = false
+		 Task { @MainActor in
+			 parent.isFirstResponder = false
+		 }
 		}
 		
 		func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool { true }
 		
-		func textFieldDidEndEditing(_ textField: UITextField) {
-			parent.isFirstResponder = false
+	func textFieldDidEndEditing(_ textField: UITextField) {
+		 Task { @MainActor in
+			 parent.isFirstResponder = false
+		 }
 		}
 		
 		private func firstEmoji(in s: String) -> String? {
