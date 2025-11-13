@@ -64,6 +64,7 @@ struct TunnelVisionApp: App {
                     }
                 }
             }
+            .appSpinnerStyle() // global ProgressView style
             .environmentObject(supabaseManager)
             .environmentObject(authManager)
             .environmentObject(dataCache)

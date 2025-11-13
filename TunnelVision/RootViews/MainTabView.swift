@@ -64,8 +64,7 @@ struct MainTabView: View {
                             .tag(RootTab.home.rawValue)
 
                         NavigationStack {
-                            // TODO: Replace with real Habits screen when available
-                            NewVisionView()
+                    HabitsView()
                         }
                         .tabItem { Label("Habits", systemImage: "rectangle.stack.fill.badge.plus") }
                         .tag(RootTab.habits.rawValue)
