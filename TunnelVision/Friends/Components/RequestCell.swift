@@ -4,24 +4,29 @@ struct RequestCell: View {
     let user: SupabaseManager.UserSearchResult
     let onAccept: () -> Void
     let onDecline: () -> Void
+    var onProfileTap: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
-            AvatarView(
-                userId: user.id,
-                fallbackURL: user.profile_image_url,
-                size: .s,
-                border: .double(),
-                accessibilityLabel: user.displayName
-            )
-            VStack(alignment: .leading, spacing: 2) {
-                Text(user.displayName)
-                    .font(.body.weight(.regular))
-                    .foregroundStyle(.white)
-                Text(user.username)
-                    .font(.footnote)
-                    .foregroundStyle(.gray)
+            HStack(alignment: .center, spacing: 12) {
+                AvatarView(
+                    userId: user.id,
+                    fallbackURL: user.profile_image_url,
+                    size: .s,
+                    border: .double(),
+                    accessibilityLabel: user.displayName
+                )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(user.displayName)
+                        .font(.body.weight(.regular))
+                        .foregroundStyle(.white)
+                    Text(user.username)
+                        .font(.footnote)
+                        .foregroundStyle(.gray)
+                }
             }
+            .contentShape(Rectangle())
+            .onTapGesture { onProfileTap?() }
             Spacer()
             HStack(spacing: 12) {
                 Button(action: onDecline) {
@@ -83,7 +88,7 @@ private extension View {
     ZStack { Color.black.ignoresSafeArea()
         RequestCell(
             user: .init(previewId: UUID().uuidString, username: "lisa", displayName: "Lisa Simpson", avatar: nil),
-            onAccept: {}, onDecline: {}
+            onAccept: {}, onDecline: {}, onProfileTap: {}
         )
         .padding()
     }

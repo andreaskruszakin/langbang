@@ -4,11 +4,19 @@ import SwiftUI
 struct PostHeaderHost: View {
     let entry: VisionFeedEntry?
     var onShare: (() -> Void)?
+    var onProfileTap: ((UUID) -> Void)?
 
     var body: some View {
         Group {
             if let entry {
-                VisionPostRow(entry: entry, onOpenComments: nil, onShare: onShare, onProfileTap: nil, onBoost: nil, onToggleLike: nil)
+                VisionPostRow(
+                    entry: entry,
+                    onOpenComments: nil,
+                    onShare: onShare,
+                    onProfileTap: onProfileTap,
+                    onBoost: nil,
+                    onToggleLike: nil
+                )
             } else {
                 // Minimal shimmer placeholder
                 RoundedRectangle(cornerRadius: 12, style: .continuous)

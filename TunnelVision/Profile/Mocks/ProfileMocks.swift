@@ -18,8 +18,8 @@ enum ProfileMocks {
         self.streakDays = 7
         self.habitsDone = 50
         self.visions = [
-            .init(id: UUID(), title: "Founder mode", emoji: "👨🏼‍🚀", progressText: "4/5 habits"),
-            .init(id: UUID(), title: "Peak physique", emoji: "🥷🏻", progressText: "5/5 habits")
+            .init(id: UUID(), title: "Founder mode", emoji: "👨🏼‍🚀", completed: 4, total: 5),
+            .init(id: UUID(), title: "Peak physique", emoji: "🥷🏻", completed: 5, total: 5)
         ]
         self.posts = (0..<9).map { _ in
             .init(

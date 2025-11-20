@@ -7,6 +7,7 @@ struct LeaderboardRowView: View {
     let entry: LeaderboardEntry
     let metric: LeaderboardMetric
     var isCurrentUser: Bool = false
+    @EnvironmentObject private var profileRouter: ProfileRoutingManager
 
     private var valueText: String {
         switch metric {
@@ -36,6 +37,10 @@ struct LeaderboardRowView: View {
             }
         }
         .padding(.vertical, 16)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            profileRouter.presentProfile(userId: entry.id)
+        }
         .background {
             if isCurrentUser {
                 LinearGradient(
@@ -87,5 +92,7 @@ private struct FlameIconView: View {
     LeaderboardRowView(
         entry: .init(username: "Me", avatarURL: URL(string: "https://picsum.photos/seed/me/200"), streaks: 33, habitsDone: 120, proofsTaken: 58, rank: 1),
         metric: .streaks
-    ).preferredColorScheme(.dark)
+    )
+    .environmentObject(ProfileRoutingManager())
+    .preferredColorScheme(.dark)
 }

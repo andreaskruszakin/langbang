@@ -73,6 +73,10 @@ struct NotificationsView: View {
 }
 
 #Preview {
-    NavigationStack { NotificationsView().environmentObject(SupabaseManager.shared) }
-        .preferredColorScheme(.dark)
+    NavigationStack {
+        NotificationsView()
+            .environmentObject(SupabaseManager.shared)
+            .environmentObject(ProfileRoutingManager())
+    }
+    .preferredColorScheme(.dark)
 }

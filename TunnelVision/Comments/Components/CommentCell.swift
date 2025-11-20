@@ -5,6 +5,7 @@ struct CommentCell: View {
     let isMine: Bool
     var onDelete: (UUID) -> Void = { _ in }
     var onReply: (() -> Void)? = nil
+    var onProfileTap: ((UUID) -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -15,6 +16,7 @@ struct CommentCell: View {
                 border: .none,
                 accessibilityLabel: model.username ?? model.displayName
             )
+            .onTapGesture { onProfileTap?(model.user_id) }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .top, spacing: 4) {
                     Text(model.username ?? model.displayName ?? "")
@@ -36,6 +38,8 @@ struct CommentCell: View {
                 }
                 .buttonStyle(.plain)
             }
+            .contentShape(Rectangle())
+            .onTapGesture { onProfileTap?(model.user_id) }
             Spacer()
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -62,7 +66,11 @@ struct CommentCell: View {
 #Preview {
     var m = SupabaseManager.CommentModel(id: UUID(), post_id: UUID(), user_id: UUID(), comment_text: "Nice shot!", created_at: Date().addingTimeInterval(-50*60))
     m.username = "marcomargittati"
-    return ZStack { Color.black.ignoresSafeArea(); CommentCell(model: m, isMine: true) }.preferredColorScheme(.dark)
+    return ZStack {
+        Color.black.ignoresSafeArea()
+        CommentCell(model: m, isMine: true, onProfileTap: { _ in })
+    }
+    .preferredColorScheme(.dark)
 }
 
 

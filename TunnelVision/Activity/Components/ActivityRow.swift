@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ActivityRow: View {
     let item: ActivityViewModel.ActivityItem
+    @EnvironmentObject private var profileRouter: ProfileRoutingManager
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -17,6 +18,12 @@ struct ActivityRow: View {
             primaryText
                 .font(.subheadline.weight(.regular))
                 .foregroundStyle(.white)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if let id = primaryActorId {
+                        profileRouter.presentProfile(userIdString: id)
+                    }
+                }
         }
     }
 
@@ -64,6 +71,10 @@ struct ActivityRow: View {
                     border: .single(color: .black, width: 2),
                     accessibilityLabel: actor.displayName
                 )
+                .contentShape(Circle())
+                .onTapGesture {
+                    profileRouter.presentProfile(userIdString: actor.id)
+                }
             }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -89,6 +100,10 @@ struct ActivityRow: View {
         }
     }
 
+    private var primaryActorId: String? {
+        actors.first?.id
+    }
+
     // avatarView replaced by AvatarView
 }
 
@@ -99,6 +114,7 @@ struct ActivityRow: View {
         ActivityRow(item: .init(id: "b", createdAt: Date().addingTimeInterval(-86400*2), kind: .comment(actor: actor, text: "oh damnnn!"), postId: nil, visionId: nil))
         ActivityRow(item: .init(id: "c", createdAt: Date().addingTimeInterval(-86400*3), kind: .boost(count: 3, actors: [actor, actor]), postId: nil, visionId: nil))
     }
+    .environmentObject(ProfileRoutingManager())
     .padding()
     .background(Color.black)
     .preferredColorScheme(.dark)

@@ -3,6 +3,7 @@ import SwiftUI
 struct LikeRow: View {
     let users: [SupabaseManager.UserSearchResult]
     let count: Int
+    var onProfileTap: ((UUID) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -36,6 +37,12 @@ struct LikeRow: View {
                                 .lineLimit(1)
                         }
                         .frame(width: 71)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            if let uuid = UUID(uuidString: user.id) {
+                                onProfileTap?(uuid)
+                            }
+                        }
                     }
                 }
                 .padding(.horizontal, 16)
