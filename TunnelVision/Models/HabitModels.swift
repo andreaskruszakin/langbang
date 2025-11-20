@@ -20,6 +20,7 @@ enum HabitUnit: String, Codable, CaseIterable, Identifiable {
 
 /// Transient draft used by the ViewModel and encoded by the service
 struct HabitDraft: Encodable {
+    static let defaultEmoji = "🔥"
     // Common
     var name: String
     var emoji: String?
@@ -81,6 +82,26 @@ struct HabitDraft: Encodable {
         self.goalUnit = goalUnit
         self.durationSeconds = durationSeconds
         self.blockedApps = blockedApps
+    }
+}
+
+extension HabitDraft {
+    /// Returns the emoji string, falling back to the app-wide default when blank.
+    var normalizedEmoji: String {
+        let trimmed = (emoji ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? Self.defaultEmoji : trimmed
+    }
+
+    /// Ensures the draft stores the default emoji when none was provided.
+    mutating func ensureDefaultEmoji() {
+        emoji = normalizedEmoji
+    }
+
+    /// Returns a copy of the draft with the default emoji applied when missing.
+    func ensuringDefaultEmoji() -> HabitDraft {
+        var copy = self
+        copy.ensureDefaultEmoji()
+        return copy
     }
 }
 

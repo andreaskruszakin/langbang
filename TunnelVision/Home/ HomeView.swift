@@ -1,31 +1,43 @@
 import SwiftUI
 import UIKit
 
-private enum HomeRoute: Hashable { case publicProfile(UUID) }
-private struct IdentUUID: Identifiable, Hashable { let id: UUID }
+private struct CommentsRoute: Identifiable, Hashable {
+    let id = UUID()
+    let entryId: String?
+    let captureId: UUID?
+    let postId: UUID?
+}
+
+private struct ShareRoute: Identifiable, Hashable {
+    let id: String
+}
 
 struct HomeView: View {
-    @EnvironmentObject private var supabaseManager: SupabaseManager
+    @ObservedObject private var vm: HomeViewModel
 
-    @StateObject private var vm = HomeViewModel(
-        feedService: VisionFeedService(client: SupabaseManager.shared.client) { SupabaseManager.shared.currentUser?.id },
-        postsService: SupabaseManager.shared.postsService,
-        boostsService: BoostsService(client: SupabaseManager.shared.client) { SupabaseManager.shared.currentUser?.id }
-    )
-
-    @State private var navPath = NavigationPath()
-    @State private var sheetUser: IdentUUID? = nil
-    @State private var shareEntry: VisionFeedEntry? = nil
+    @State private var shareRoute: ShareRoute?
     @State private var isHabitSelectionPresented = false
+    @State private var activeCommentsRoute: CommentsRoute?
     
-    var onRequestOpenCamera: (() -> Void)? = nil
+    private let onRequestOpenCamera: (() -> Void)?
+    private let registerPostCreatedHandler: ((@escaping () async -> Void) -> Void)?
+
+    init(
+        viewModel: HomeViewModel,
+        onRequestOpenCamera: (() -> Void)? = nil,
+        registerPostCreatedHandler: ((@escaping () async -> Void) -> Void)? = nil
+    ) {
+        self._vm = ObservedObject(wrappedValue: viewModel)
+        self.onRequestOpenCamera = onRequestOpenCamera
+        self.registerPostCreatedHandler = registerPostCreatedHandler
+    }
 
     private var shouldShowEmptyState: Bool {
         vm.entries.isEmpty && !vm.hasActiveVisions
     }
     
     var body: some View {
-        NavigationStack(path: $navPath) {
+        NavigationStack {
             ZStack {
                 DesignSystem.Colors.background.ignoresSafeArea()
 
@@ -95,11 +107,25 @@ struct HomeView: View {
                                     ForEach(vm.entries, id: \.id) { entry in
                                         VisionPostRow(
                                             entry: entry,
-                                            onOpenComments: { if let pid = entry.latestPostId { navPath.append(IdentUUID(id: pid)) } },
-                                            onShare: { shareEntry = entry },
+                                            onOpenComments: {
+                                                if let captureId = entry.captureId {
+                                                    activeCommentsRoute = CommentsRoute(
+                                                        entryId: entry.id,
+                                                        captureId: captureId,
+                                                        postId: entry.latestPostId
+                                                    )
+                                                } else if let pid = entry.latestPostId {
+                                                    activeCommentsRoute = CommentsRoute(
+                                                        entryId: nil,
+                                                        captureId: nil,
+                                                        postId: pid
+                                                    )
+                                                }
+                                            },
+                                            onShare: { shareRoute = ShareRoute(id: entry.id) },
                                             onProfileTap: { _ in },
                                             onBoost: { Task { await vm.boost(entry: entry) } },
-                                            onToggleLike: { postId in Task { await vm.toggleLike(postId: postId, for: entry.id) } }
+                                            onToggleLike: { tappedEntry in Task { await vm.toggleLike(entry: tappedEntry) } }
                                         )
                                         .onAppear { if let pid = entry.latestPostId { vm.startLikesStream(entryId: entry.id, postId: pid) } }
                                         .onDisappear { vm.stopLikesStream(entryId: entry.id) }
@@ -107,6 +133,12 @@ struct HomeView: View {
                                     }
                                 }
                                 .padding(.top, 8)
+
+                                if vm.entries.isEmpty && vm.hasActiveVisions {
+                                    QuietMomentCard()
+                                        .padding(.horizontal, 16)
+                                        .padding(.top, 16)
+                                }
                             } else {
                                 Color.clear
                                     .frame(height: 1)
@@ -142,6 +174,10 @@ struct HomeView: View {
         }
         .onAppear {
             vm.onAppear()
+            registerPostCreatedHandler? { [weak vm] in
+                guard let vm else { return }
+                await vm.reloadFeed(force: true)
+            }
             let appearance = UISegmentedControl.appearance()
             appearance.backgroundColor = UIColor.black
             appearance.selectedSegmentTintColor = UIColor(white: 1.0, alpha: 0.18)
@@ -149,22 +185,15 @@ struct HomeView: View {
         .conditionalRefresh(!shouldShowEmptyState) {
             await vm.refresh()
         }
-        .navigationDestination(for: IdentUUID.self) { ident in
-            PostCommentsView(source: .postId(ident.id))
-                .environmentObject(SupabaseManager.shared)
-        }
-        .navigationDestination(for: HomeRoute.self) { route in
-            switch route {
-            case .publicProfile(let uid):
-                PublicProfileView(userId: uid)
+        .fullScreenCover(item: $activeCommentsRoute) { route in
+            NavigationStack {
+                commentsDestination(for: route)
+                    .navigationBarBackButtonHidden(true)
             }
+            .environmentObject(SupabaseManager.shared)
         }
-        .navigationDestination(for: UUID.self) { id in
-            PostCommentsView(source: .postId(id))
-                .environmentObject(SupabaseManager.shared)
-        }
-        .sheet(item: $shareEntry, content: { entry in
-            let deepLink = URL(string: "tunnelvision://feed/\(entry.id)") ?? URL(string: "https://tunnel.vision/feed/\(entry.id)")!
+        .sheet(item: $shareRoute, content: { share in
+            let deepLink = URL(string: "tunnelvision://feed/\(share.id)") ?? URL(string: "https://tunnel.vision/feed/\(share.id)")!
             ShareSheet(items: [deepLink])
         })
         .sheet(isPresented: $isHabitSelectionPresented) {
@@ -180,7 +209,27 @@ struct HomeView: View {
     }
 }
 
-#Preview { HomeView().environmentObject(SupabaseManager.shared) }
+#Preview {
+    HomeView(viewModel: HomeViewModel.preview())
+        .environmentObject(SupabaseManager.shared)
+}
+
+private extension HomeView {
+    func entry(for id: String) -> VisionFeedEntry? {
+        vm.entries.first { $0.id == id }
+    }
+
+    @ViewBuilder
+    func commentsDestination(for route: CommentsRoute) -> some View {
+        if let entryId = route.entryId, let entry = entry(for: entryId) {
+            PostCommentsView(source: .feedEntry(entry))
+        } else if let postId = route.postId {
+            PostCommentsView(source: .postId(postId))
+        } else {
+            EmptyView()
+        }
+    }
+}
 
 private extension View {
     @ViewBuilder

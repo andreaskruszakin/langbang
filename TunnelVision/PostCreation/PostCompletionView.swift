@@ -5,12 +5,14 @@ struct PostCompletionView: View {
     let primaryImage: UIImage
     let selfieImage: UIImage?
     var useFakePhotos: Bool = false
-    @Environment(\.presentationMode) var presentationMode
+    var onPostSubmitted: (() async -> Void)? = nil
+    @Environment(\.dismiss) private var dismiss
     @StateObject private var postManager = PostDataManager.shared
     @EnvironmentObject private var supabaseManager: SupabaseManager
     @StateObject private var vm = PostCompletionViewModel()
     
     @State private var isSubmitting = false
+    @State private var submitError: String?
     
     var body: some View {
         NavigationStack {
@@ -18,7 +20,7 @@ struct PostCompletionView: View {
                 PostCompletionImagePreview(primaryImage: primaryImage, selfieImage: selfieImage, useFakePhotos: useFakePhotos)
 
                 HabitModeSelector(
-                    items: vm.habitItems.map { .init(id: $0.visionId, title: $0.title) },
+                    items: vm.habitItems.map { .init(id: $0.id, title: $0.title) },
                     selectedId: vm.selectedVisionId,
                     onSelect: { vm.selectVision($0) },
                     onBeginDrag: { vm.beginDrag() },
@@ -39,7 +41,7 @@ struct PostCompletionView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button(action: { presentationMode.wrappedValue.dismiss() }) {
+                    Button(action: { dismiss() }) {
                         Image(systemName: "xmark")
                             .font(.system(size: 16, weight: .bold))
                             .frame(width: 34, height: 34)
@@ -54,54 +56,78 @@ struct PostCompletionView: View {
                 }
             }
         }
-        .onAppear { vm.loadHabits() }
+        .onAppear { vm.onAppear() }
+        .onDisappear { vm.onDisappear() }
         .safeAreaInset(edge: .bottom) {
-            PostCompletionButton(title: "Send") { submitPost() }
+            PostCompletionButton(title: isSubmitting ? "Sending…" : "Send") { submitPost() }
                 .allowsHitTesting(canSubmit)
+                .opacity(canSubmit ? 1 : 0.6)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
+        }
+        .alert("Upload failed", isPresented: errorAlertBinding) {
+            Button("OK", role: .cancel) { submitError = nil }
+        } message: {
+            Text(submitError ?? "Unknown error")
         }
     }
     
     private var canSubmit: Bool { !isSubmitting && vm.selectedVisionId != nil }
     
     private func submitPost() {
-        guard let visionId = vm.selectedVisionId else { print("❌ No vision selected"); return }
+        guard let habitId = vm.selectedVisionId else {
+            print("❌ No habit selected")
+            return
+        }
+        guard let item = vm.habitItems.first(where: { $0.id == habitId }) else {
+            print("❌ Selected habit not found in items")
+            return
+        }
         
-        isSubmitting = true
-        
-        // Prepare images for upload (resize + compress) and create post
-        supabaseManager.createPost(
-            backImage: primaryImage,
-            frontImage: selfieImage ?? primaryImage,
-            visionId: visionId,
-            caption: nil // No caption for now since we removed the caption input
-        ) { success, error in
-            Task { @MainActor in
-                if success {
-                    print("✅ Post created successfully!")
-                    
-                    // Also add to local PostDataManager for immediate UI updates
-                    if let username = self.supabaseManager.userProfile?.username {
-                        let title = self.vm.habitItems.first(where: { $0.visionId == visionId })?.title ?? "POST"
-                        self.postManager.addPost(
+        Task {
+            await MainActor.run { isSubmitting = true }
+            defer { Task { @MainActor in isSubmitting = false } }
+            
+            do {
+                try await supabaseManager.createPost(
+                    backImage: primaryImage,
+                    frontImage: selfieImage,
+                    habitId: habitId,
+                    visionGroupId: item.visionGroupId
+                )
+                
+                await MainActor.run {
+                    if let username = supabaseManager.userProfile?.username {
+                        let title = vm.habitItems.first(where: { $0.id == habitId })?.title ?? "POST"
+                        postManager.addPost(
                             username: username,
                             visionTitle: title,
-                            mainPhoto: self.primaryImage,
-                            selfiePhoto: self.selfieImage ?? self.primaryImage,
-                            profileImage: nil // Can be added later if needed
+                            mainPhoto: primaryImage,
+                            selfiePhoto: selfieImage,
+                            profileImage: nil
                         )
                     }
-                    
-                    self.isSubmitting = false
-                    self.presentationMode.wrappedValue.dismiss()
-                } else {
-                    print("❌ Failed to create post: \(error ?? "Unknown error")")
-                    self.isSubmitting = false
-                    // Could show an error alert here
+                    dismiss()
+                }
+                
+                if let onPostSubmitted {
+                    await onPostSubmitted()
+                }
+            } catch {
+                await MainActor.run {
+                    submitError = error.localizedDescription
                 }
             }
         }
+    }
+    
+    private var errorAlertBinding: Binding<Bool> {
+        Binding(
+            get: { submitError != nil },
+            set: { newValue in
+                if !newValue { submitError = nil }
+            }
+        )
     }
 }
 

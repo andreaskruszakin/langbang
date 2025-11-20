@@ -6,7 +6,22 @@ final class CommentsViewModelTests: XCTestCase {
         let user = VisionFeedEntry.User(id: UUID(), username: "tester", displayName: "Tester", avatarURL: nil)
         let vision = VisionFeedEntry.Vision(id: UUID(), name: "Content Creation", emoji: "🧑‍💻")
         let panel = HabitPanel(id: UUID().uuidString, habitId: vision.id, habitName: vision.name, backURL: "https://picsum.photos/400/600", frontURL: nil, createdAt: Date())
-        return VisionFeedEntry(id: "entry", user: user, vision: vision, dateKey: "2025-01-01", panels: [panel], hasIncomplete: false, lastEventAt: Date(), isLiked: false, likeCount: 0, latestPostId: latestPostId)
+        return VisionFeedEntry(
+            id: "entry",
+            user: user,
+            vision: vision,
+            visionGroupId: UUID(),
+            dateKey: "2025-01-01",
+            captureId: UUID(),
+            panels: [panel],
+            hasIncomplete: false,
+            boostCount: 0,
+            hasBoosted: false,
+            lastEventAt: Date(),
+            isLiked: false,
+            likeCount: 0,
+            latestPostId: latestPostId
+        )
     }
 
     func testInitWithFeedEntrySetsHeader() throws {

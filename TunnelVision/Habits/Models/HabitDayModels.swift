@@ -29,6 +29,7 @@ enum HabitProgress: Codable, Equatable {
 // Represents a concrete habit instance for a specific day
 struct HabitInstance: Identifiable, Codable, Equatable {
     let id: UUID
+    let visionGroupId: UUID?
     let name: String
     let emoji: String
     let type: HabitType
@@ -58,19 +59,30 @@ struct HabitDayBundle: Codable {
 // MARK: - Helpers
 
 extension Date {
-    static let tv_calendar = Calendar(identifier: .gregorian)
-    func tv_dayKey() -> String {
-        let comps = Date.tv_calendar.dateComponents([.year,.month,.day], from: self)
-        let date = Date.tv_calendar.date(from: comps) ?? self
-        let f = DateFormatter()
-        f.calendar = Date.tv_calendar
-        f.timeZone = .init(secondsFromGMT: 0)
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: date)
+    static var tv_calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        calendar.timeZone = .autoupdatingCurrent
+        return calendar
     }
+
+    func tv_dayKey() -> String {
+        let calendar = Date.tv_calendar
+        let components = calendar.dateComponents([.year, .month, .day], from: self)
+        let localMidnight = calendar.date(from: components) ?? self
+
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: localMidnight)
+    }
+
     func tv_midnightUTC() -> Date {
-        let comps = Date.tv_calendar.dateComponents([.year,.month,.day], from: self)
-        return Date.tv_calendar.date(from: comps) ?? self
+        let calendar = Date.tv_calendar
+        let components = calendar.dateComponents([.year, .month, .day], from: self)
+        return calendar.date(from: components) ?? self
     }
 }
 

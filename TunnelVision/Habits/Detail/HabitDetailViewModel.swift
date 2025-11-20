@@ -24,6 +24,7 @@ final class HabitDetailViewModel: ObservableObject {
     @Published var isActive: Bool = false
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
+    @Published var recurrenceDays: Set<Int> = Set(1...7)
 
     private var tickTask: Task<Void, Never>? = nil
     private let supabase = SupabaseManager.shared
@@ -104,9 +105,10 @@ final class HabitDetailViewModel: ObservableObject {
                         self.updateCountdown(now: Date(), fromTime: from, toTime: to)
                     }
                 }
-        } else if case .track = kind {
-            await loadTrackGoal()
+            } else if case .track = kind {
+                await loadTrackGoal()
             }
+            await loadRecurrenceDays()
         } catch { await MainActor.run { self.errorMessage = error.localizedDescription } }
     }
 
@@ -288,6 +290,57 @@ final class HabitDetailViewModel: ObservableObject {
 #if DEBUG
             print("⚠️ HabitDetailViewModel loadTrackGoal failed: \(error.localizedDescription)")
 #endif
+        }
+    }
+
+    private func loadRecurrenceDays() async {
+        do {
+            let recurrenceRes = try await supabase.client
+                .from("habit_recurrences")
+                .select("frequency")
+                .eq("habit_id", value: habitId.uuidString)
+                .single()
+                .execute()
+            let freqDict = try JSONSerialization.jsonObject(with: recurrenceRes.data) as? [String: Any]
+            let frequency = freqDict?["frequency"] as? String
+
+            let daysRes = try await supabase.client
+                .from("habit_recurrence_days")
+                .select("dow")
+                .eq("habit_id", value: habitId.uuidString)
+                .order("dow", ascending: true)
+                .execute()
+            var rows: [[String: Any]] = []
+            if let arr = try? JSONSerialization.jsonObject(with: daysRes.data) as? [[String: Any]] {
+                rows = arr
+            }
+            let values: [Int] = rows.compactMap { row in
+                if let dow = row["dow"] as? Int { return dow }
+                if let dow16 = row["dow"] as? Int16 { return Int(dow16) }
+                return nil
+            }
+            let resolved: Set<Int>
+            if values.isEmpty {
+                resolved = Self.defaultDays(for: frequency)
+            } else {
+                resolved = Set(values)
+            }
+            await MainActor.run { self.recurrenceDays = resolved }
+        } catch {
+#if DEBUG
+            print("⚠️ HabitDetailViewModel loadRecurrenceDays failed: \(error.localizedDescription)")
+#endif
+        }
+    }
+
+    private static func defaultDays(for frequency: String?) -> Set<Int> {
+        switch frequency {
+        case "weekdays":
+            return [1,2,3,4,5]
+        case "weekends":
+            return [6,7]
+        default:
+            return Set(1...7)
         }
     }
 

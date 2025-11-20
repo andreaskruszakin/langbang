@@ -5,7 +5,9 @@ struct MainTabView: View {
     @EnvironmentObject private var supabaseManager: SupabaseManager
 
     @StateObject private var viewModel: MainTabViewModel
+    @StateObject private var homeViewModel = MainTabView.makeHomeViewModel()
     @StateObject private var cameraController = CameraController()
+    @State private var homePostCreatedHandler: (() async -> Void)?
 
     init() {
         let initial = UserDefaults.standard.object(forKey: "selectedTab") as? Int ?? MainTab.home.rawValue
@@ -14,7 +16,13 @@ struct MainTabView: View {
 
     var body: some View {
         ZStack {
-            CameraHost(viewModel: viewModel, controller: cameraController)
+            CameraHost(
+                viewModel: viewModel,
+                controller: cameraController,
+                onPostCreated: {
+                    await homePostCreatedHandler?()
+                }
+            )
 
             MainTabScaffold(
                 selectedTab: selectedTabBinding,
@@ -28,7 +36,11 @@ struct MainTabView: View {
                         size: .xs
                     )
                 },
-                onRequestOpenCamera: openCamera
+                onRequestOpenCamera: openCamera,
+                registerPostCreatedHandler: { handler in
+                    homePostCreatedHandler = handler
+                },
+                homeViewModel: homeViewModel
             )
         }
         .animation(.spring(response: 0.32, dampingFraction: 0.9), value: viewModel.isCameraOpen)
@@ -96,6 +108,17 @@ struct MainTabView: View {
         withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
             viewModel.openCamera(onStartCamera: cameraController.startSession)
         }
+    }
+}
+
+extension MainTabView {
+    private static func makeHomeViewModel() -> HomeViewModel {
+        let supabase = SupabaseManager.shared
+        return HomeViewModel(
+            feedService: VisionFeedService(client: supabase.client) { SupabaseManager.shared.currentUser?.id },
+            postsService: supabase.postsService,
+            boostsService: BoostsService(client: supabase.client) { SupabaseManager.shared.currentUser?.id }
+        )
     }
 }
 

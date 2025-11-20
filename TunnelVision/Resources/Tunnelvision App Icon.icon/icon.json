@@ -1,7 +1,43 @@
 {
-  "fill" : {
-    "automatic-gradient" : "extended-gray:1.00000,1.00000"
-  },
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "display-p3:0.15232,0.15232,0.15232,1.00000",
+          "extended-gray:0.00000,1.00000"
+        ],
+        "orientation" : {
+          "start" : {
+            "x" : 0.5,
+            "y" : 1
+          },
+          "stop" : {
+            "x" : 0.5,
+            "y" : 0.3
+          }
+        }
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "extended-gray:0.25000,1.00000",
+          "extended-gray:0.00000,1.00000"
+        ],
+        "orientation" : {
+          "start" : {
+            "x" : 0.5,
+            "y" : 1
+          },
+          "stop" : {
+            "x" : 0.5,
+            "y" : 0.3
+          }
+        }
+      }
+    }
+  ],
   "groups" : [
     {
       "blend-mode-specializations" : [
@@ -25,19 +61,46 @@
       "hidden" : false,
       "layers" : [
         {
+          "blend-mode" : "lighten",
+          "glass" : false,
+          "image-name" : "fianllogoapp.png",
+          "name" : "fianllogoapp",
+          "position" : {
+            "scale" : 1.63,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "blend-mode" : "lighten",
+          "glass" : false,
+          "hidden" : true,
+          "image-name" : "fcjdkcjdkic.png",
+          "name" : "fcjdkcjdkic",
+          "position" : {
+            "scale" : 1.63,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
           "blend-mode-specializations" : [
             {
+              "value" : "plus-lighter"
+            },
+            {
               "appearance" : "dark",
-              "value" : "normal"
+              "value" : "plus-lighter"
             }
           ],
           "fill-specializations" : [
             {
               "value" : {
-                "linear-gradient" : [
-                  "display-p3:0.00000,0.00000,0.00000,1.00000",
-                  "display-p3:0.00000,0.00000,0.00000,1.00000"
-                ]
+                "solid" : "display-p3:1.00000,1.00000,1.00000,1.00000"
               }
             },
             {
@@ -53,22 +116,17 @@
               }
             }
           ],
-          "glass-specializations" : [
-            {
-              "value" : true
-            },
-            {
-              "appearance" : "tinted",
-              "value" : true
-            }
-          ],
+          "glass" : true,
           "hidden" : false,
           "image-name" : "vfjfjdk.png",
           "name" : "vfjfjdk",
           "opacity-specializations" : [
             {
+              "value" : 0.1
+            },
+            {
               "appearance" : "dark",
-              "value" : 1
+              "value" : 0.1
             }
           ],
           "position" : {
@@ -82,7 +140,7 @@
       ],
       "lighting-specializations" : [
         {
-          "value" : "individual"
+          "value" : "combined"
         },
         {
           "appearance" : "tinted",
@@ -101,8 +159,8 @@
       "shadow-specializations" : [
         {
           "value" : {
-            "kind" : "layer-color",
-            "opacity" : 0.5
+            "kind" : "neutral",
+            "opacity" : 1
           }
         },
         {
@@ -115,7 +173,7 @@
       ],
       "specular-specializations" : [
         {
-          "value" : false
+          "value" : true
         },
         {
           "appearance" : "dark",
@@ -130,14 +188,14 @@
         {
           "value" : {
             "enabled" : true,
-            "value" : 0.65
+            "value" : 0.1
           }
         },
         {
           "appearance" : "dark",
           "value" : {
             "enabled" : true,
-            "value" : 0.65
+            "value" : 0.5
           }
         },
         {

@@ -4,10 +4,10 @@ struct ProfileView: View {
     @StateObject private var vm = ProfileViewModel()
     @State private var showFriends = false
     @State private var showSettings = false
-    @State private var navPath = NavigationPath()
+    @State private var activeCommentsRoute: CommentsSheetRoute?
     
     var body: some View {
-        NavigationStack(path: $navPath) {
+        NavigationStack {
             content
                 .navigationTitle("") // Remove title text
                 .navigationBarTitleDisplayMode(.inline)
@@ -31,10 +31,7 @@ struct ProfileView: View {
                         .controlSize(.large)
                         .accessibilityLabel("Settings")
                     }
-        }
-        .navigationDestination(for: UUID.self) { pid in
-            PostCommentsView(source: .postId(pid))
-        }
+                }
         }
         .sheet(isPresented: $showFriends) {
             FriendsView()
@@ -45,6 +42,15 @@ struct ProfileView: View {
             SettingsView()
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(item: $activeCommentsRoute) { route in
+            NavigationStack {
+                PostCommentsView(
+                    source: .feedEntry(route.entry)
+                )
+                .environmentObject(SupabaseManager.shared)
+                .navigationBarBackButtonHidden(true)
+            }
         }
         .onAppear { vm.onAppear() }
         .refreshable { vm.refresh() }
@@ -76,9 +82,12 @@ struct ProfileView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     }
 
-                    PostsGrid(posts: vm.posts) { postId in
-                        navPath.append(postId)
+                    PostsGrid(posts: vm.posts) { post in
+                        if let entry = vm.makeEntry(for: post) {
+                            activeCommentsRoute = CommentsSheetRoute(entry: entry)
+                        }
                     }
+                    .padding(.horizontal, -16) // cancel parent horizontal padding only for the grid
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 24)

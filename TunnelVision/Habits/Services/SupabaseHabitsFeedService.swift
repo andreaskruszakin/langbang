@@ -8,6 +8,7 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
     private let getCurrentUserId: () -> UUID?
     private let calendar = Date.tv_calendar
     private let occurrenceCache = OccurrenceCache()
+    private let scheduleAutoStartBuffer = ScheduleAutoActionBuffer()
 
     init(client: SupabaseClient? = nil, getCurrentUserId: (() -> UUID?)? = nil) {
         let mgr = SupabaseManager.shared
@@ -53,7 +54,7 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         // Build bundle for selected date
         let selectedKey = Self.dayKey(date)
         let dayRows = rows.filter { $0.day_key == selectedKey }
-        let instances = try await mapRowsToInstances(dayRows)
+        let instances = try await mapRowsToInstances(dayRows, selectedDate: date)
 
         // Classify for legacy view model; UI merges into "In Progress"
         // Only today's items can be "now". Past/future days stay in "upcoming" for backfill.
@@ -172,16 +173,29 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         let completed_at: Date?
     }
 
-    private func mapRowsToInstances(_ rows: [InProgressRow]) async throws -> [HabitInstance] {
+    private func mapRowsToInstances(_ rows: [InProgressRow], selectedDate: Date) async throws -> [HabitInstance] {
         if rows.isEmpty { return [] }
         let habitIds = Array(Set(rows.map { $0.habit_id }))
-        let goals = try await fetchTrackGoalsMap(habitIds: habitIds)
-        let timers = try await fetchTimersMap(habitIds: habitIds)
+        async let goalsAsync = fetchTrackGoalsMap(habitIds: habitIds)
+        async let timersAsync = fetchTimersMap(habitIds: habitIds)
+        async let schedulesAsync = fetchScheduleWindowsMap(habitIds: habitIds)
+        async let visionGroupsAsync = fetchHabitVisionGroupMap(habitIds: habitIds)
+        let (goals, timers, schedules, visionGroups) = try await (goalsAsync, timersAsync, schedulesAsync, visionGroupsAsync)
 
-        return rows.map { r in
+        let isViewingToday = Date.tv_calendar.isDateInToday(selectedDate)
+        var autoStartRequests: [AutoStartRequest] = []
+
+        let mapped = rows.map { r -> HabitInstance in
             let type = HabitType(rawValue: r.habit_type ?? "") ?? .schedule
             let name = (r.title?.isEmpty == false ? r.title! : "")
             let emoji = r.emoji ?? ""
+            let timezone = TimeZone(identifier: r.timezone ?? "") ?? TimeZone.current
+            var startAt = r.start_at
+            var endAt = r.end_at
+            let isCompleted = r.completed ?? false
+            let dayStart = Self.localDayStart(for: selectedDate, timezone: timezone)
+            let visionGroupId = visionGroups[r.habit_id] ?? nil
+
             let progress: HabitProgress = {
                 switch type {
                 case .track:
@@ -194,20 +208,49 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
                     let remaining = max(0, total - progressed)
                     return .time(total: TimeInterval(total), remaining: TimeInterval(remaining))
                 case .schedule:
-                    // Use 0/1 as a simple completion meter
-                    let done = (r.completed ?? false) ? 1 : 0
-                    return .reps(done: done, total: 1)
+                    guard let window = schedules[r.habit_id],
+                          let dayMidnight = dayStart else {
+                        let done = isCompleted ? 1 : 0
+                        return .reps(done: done, total: 1)
+                    }
+                    let startDate = dayMidnight.addingTimeInterval(TimeInterval(window.fromSeconds))
+                    var endDate = dayMidnight.addingTimeInterval(TimeInterval(window.toSeconds))
+                    if endDate <= startDate {
+                        endDate = startDate.addingTimeInterval(60) // enforce minimum duration
+                    }
+                    if startAt == nil && isViewingToday && !isCompleted {
+                        let now = Date()
+                        if now >= startDate && now < endDate {
+                            startAt = startDate
+                            autoStartRequests.append(.init(habitId: r.habit_id, dayKey: r.day_key, startAt: startDate))
+                        }
+                    }
+                    let total = endDate.timeIntervalSince(startDate)
+                    let now = Date()
+                    let remaining: TimeInterval
+                    if now < startDate {
+                        remaining = total
+                    } else if now >= endDate {
+                        remaining = 0
+                    } else {
+                        remaining = endDate.timeIntervalSince(now)
+                    }
+                    if endAt == nil {
+                        endAt = endDate
+                    }
+                    return .time(total: total, remaining: remaining)
                 }
             }()
             return HabitInstance(
                 id: r.habit_id,
+                visionGroupId: visionGroupId,
                 name: name,
                 emoji: emoji,
                 type: type,
-                startAt: r.start_at,
-                endAt: r.end_at,
+                startAt: startAt,
+                endAt: endAt,
                 progress: progress,
-                completed: r.completed ?? false,
+                completed: isCompleted,
                 friends: []
             )
         }.sorted { (a, b) in
@@ -218,6 +261,12 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
             default: return a.name < b.name
             }
         }
+
+        if !autoStartRequests.isEmpty {
+            scheduleAutoStart(autoStartRequests)
+        }
+
+        return mapped
     }
 
     private func queryInProgressRows(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [InProgressRow] {
@@ -262,6 +311,103 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         struct Row: Decodable { let habit_id: UUID; let duration_seconds: Int }
         let arr = try JSONDecoder.tv().decode([Row].self, from: res.data)
         return Dictionary(uniqueKeysWithValues: arr.map { ($0.habit_id, $0.duration_seconds) })
+    }
+
+    private func fetchHabitVisionGroupMap(habitIds: [UUID]) async throws -> [UUID: UUID?] {
+        if habitIds.isEmpty { return [:] }
+        let res = try await client
+            .from("habits")
+            .select("id,vision_group_id")
+            .in("id", values: habitIds.map { $0.uuidString })
+            .execute()
+        struct Row: Decodable { let id: UUID; let vision_group_id: UUID? }
+        let arr = try JSONDecoder.tv().decode([Row].self, from: res.data)
+        return Dictionary(uniqueKeysWithValues: arr.map { ($0.id, $0.vision_group_id) })
+    }
+
+    private struct ScheduleWindow {
+        let fromSeconds: Int
+        let toSeconds: Int
+    }
+
+    private func fetchScheduleWindowsMap(habitIds: [UUID]) async throws -> [UUID: ScheduleWindow] {
+        if habitIds.isEmpty { return [:] }
+        let res = try await client
+            .from("habit_schedule")
+            .select("habit_id,from_time,to_time")
+            .in("habit_id", values: habitIds.map { $0.uuidString })
+            .execute()
+        struct Row: Decodable {
+            let habit_id: UUID
+            let from_time: String
+            let to_time: String
+        }
+        let arr = try JSONDecoder.tv().decode([Row].self, from: res.data)
+        var map: [UUID: ScheduleWindow] = [:]
+        for row in arr {
+            guard let from = Self.secondsSinceMidnight(row.from_time),
+                  let to = Self.secondsSinceMidnight(row.to_time) else { continue }
+            map[row.habit_id] = ScheduleWindow(fromSeconds: from, toSeconds: to)
+        }
+        return map
+    }
+
+    private func scheduleAutoStart(_ requests: [AutoStartRequest]) {
+        guard !requests.isEmpty else { return }
+        Task.detached { [weak self] in
+            guard let self else { return }
+            for req in requests {
+                let key = "\(req.habitId.uuidString)|\(req.dayKey)"
+                let allowed = await self.scheduleAutoStartBuffer.begin(key: key)
+                guard allowed else { continue }
+                do {
+                    try await self.persistScheduleStart(for: req)
+                } catch {
+#if DEBUG
+                    print("❌ [SupabaseHabitsFeedService] auto-start failed habitId=\(req.habitId) error=\(error)")
+#endif
+                }
+                await self.scheduleAutoStartBuffer.finish(key: key)
+            }
+        }
+    }
+
+    private func persistScheduleStart(for request: AutoStartRequest) async throws {
+        struct StartOccParams: Encodable { let habit_id: String; let day_key: String; let start_at: String }
+        let formatter = ISO8601DateFormatter()
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        let normalizedKey = Self.sanitizeDayKey(request.dayKey)
+        let params = StartOccParams(
+            habit_id: request.habitId.uuidString,
+            day_key: normalizedKey,
+            start_at: formatter.string(from: request.startAt)
+        )
+        do {
+            _ = try await client.rpc("start_habit_occurrence", params: params).execute()
+        } catch {
+            // fallback to direct update/insertion
+            let occId = try await fetchOccurrenceId(habitId: request.habitId, dayKey: normalizedKey)
+            if let existingId = occId {
+                _ = try await client.from("habit_occurrences")
+                    .update(["start_at": params.start_at])
+                    .eq("id", value: existingId.uuidString)
+                    .execute()
+            } else {
+                struct InsertOcc: Encodable { let habit_id: String; let day_key: String; let start_at: String }
+                _ = try await client.from("habit_occurrences")
+                    .insert(InsertOcc(habit_id: request.habitId.uuidString, day_key: normalizedKey, start_at: params.start_at))
+                    .execute()
+            }
+        }
+    }
+
+    private static func secondsSinceMidnight(_ time: String) -> Int? {
+        let parts = time.split(separator: ":").compactMap { Int($0) }
+        guard parts.count >= 2 else { return nil }
+        let hour = parts[0]
+        let minute = parts[1]
+        let second = parts.count > 2 ? parts[2] : 0
+        return hour * 3600 + minute * 60 + second
     }
 
     private func fetchOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID? {
@@ -415,5 +561,34 @@ private actor OccurrenceCache {
 
     func clear() {
         storage.removeAll()
+    }
+}
+
+private struct AutoStartRequest {
+    let habitId: UUID
+    let dayKey: String
+    let startAt: Date
+}
+
+private actor ScheduleAutoActionBuffer {
+    private var inFlight: Set<String> = []
+
+    func begin(key: String) -> Bool {
+        if inFlight.contains(key) { return false }
+        inFlight.insert(key)
+        return true
+    }
+
+    func finish(key: String) {
+        inFlight.remove(key)
+    }
+}
+
+extension SupabaseHabitsFeedService {
+    private static func localDayStart(for date: Date, timezone: TimeZone) -> Date? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timezone
+        let comps = calendar.dateComponents([.year, .month, .day], from: date)
+        return calendar.date(from: comps)
     }
 }

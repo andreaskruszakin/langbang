@@ -8,8 +8,7 @@ public enum DBHabitType: String, Codable { case schedule, track, timer }
 /// Mirrors public.habits.frequency_type
 public enum DBFrequencyType: String, Codable { case none, daily, weekdays, weekends, weekly, custom }
 
-/// Mirrors public.habit_track_goal.goal_unit
-public enum DBGoalUnit: String, Codable { case reps, pages, ml, km, min, h }
+// goal_unit in habit_track_goal is plain TEXT in DB; use String everywhere
 
 /// Mirrors public.habit_progress.unit
 public enum DBProgressUnit: String, Codable { case reps, seconds, percent }
@@ -81,7 +80,7 @@ public struct DBHabitTrackGoal: Codable, Identifiable {
     public var id: UUID { habit_id }
     public let habit_id: UUID
     public let goal_value: Int
-    public let goal_unit: DBGoalUnit
+    public let goal_unit: String
 }
 
 public struct DBHabitOccurrence: Codable, Identifiable {
@@ -105,12 +104,11 @@ public struct DBPost: Codable, Identifiable {
     public let id: UUID?
     public let user_id: UUID
     public let vision_id: UUID
-    public let caption: String?
     public let created_at: Date?
     public let image_url_back: String
-    public let image_url_front: String
-    public let is_pinned: Bool?
+    public let image_url_front: String?
     public let expires_at: Date?
+    public let vision_capture_id: UUID?
 }
 
 public struct DBComment: Codable, Identifiable {
@@ -119,6 +117,7 @@ public struct DBComment: Codable, Identifiable {
     public let user_id: UUID
     public let comment_text: String
     public let created_at: Date?
+    public let vision_capture_id: UUID?
 }
 
 public struct DBLike: Codable, Identifiable {
@@ -126,6 +125,7 @@ public struct DBLike: Codable, Identifiable {
     public let post_id: UUID
     public let user_id: UUID
     public let created_at: Date?
+    public let vision_capture_id: UUID?
 }
 
 public struct DBFriend: Codable, Identifiable {
@@ -144,6 +144,16 @@ public struct DBBoost: Codable, Identifiable {
     public let created_at: Date?
     public let day_key: String
 }
+
+public struct DBVisionCapture: Codable, Identifiable {
+    public let id: UUID
+    public let user_id: UUID
+    public let vision_group_id: UUID
+    public let day_key: String
+    public let created_at: Date?
+}
+
+public typealias VisionCaptureModel = DBVisionCapture
 
 // MARK: - Vision Groups
 public struct DBVisionGroup: Codable, Identifiable {

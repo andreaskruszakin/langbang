@@ -7,6 +7,8 @@ struct MainTabScaffold<ProfileIcon: View>: View {
     let isSwipeLocked: Bool
     let profileIcon: () -> ProfileIcon
     let onRequestOpenCamera: () -> Void
+    let registerPostCreatedHandler: ((@escaping () async -> Void) -> Void)?
+    let homeViewModel: HomeViewModel
 
     private var homeOffset: CGFloat {
         guard selectedTab == MainTab.home.rawValue else { return 0 }
@@ -31,7 +33,13 @@ struct MainTabScaffold<ProfileIcon: View>: View {
 
     private func tabView(crewLabel: String) -> some View {
         TabView(selection: $selectedTab) {
-            NavigationStack { HomeView(onRequestOpenCamera: onRequestOpenCamera) }
+            NavigationStack {
+                HomeView(
+                    viewModel: homeViewModel,
+                    onRequestOpenCamera: onRequestOpenCamera,
+                    registerPostCreatedHandler: registerPostCreatedHandler
+                )
+            }
                 .tabItem { Label("Home", systemImage: "house.fill") }
                 .tag(MainTab.home.rawValue)
 

@@ -44,6 +44,7 @@ final class HomeViewModel: ObservableObject {
     private let boostsService: BoostsService
 
     private var likesStreams: [String: UUID] = [:]
+    private var feedReloadTask: Task<Void, Never>?
 
     init(feedService: VisionFeedServiceProtocol, postsService: PostsService, boostsService: BoostsService) {
         self.feedService = feedService
@@ -56,21 +57,7 @@ final class HomeViewModel: ObservableObject {
     }
 
     func refresh() async {
-        guard !isRefreshing else { return }
-        isRefreshing = true
-        offset = 0
-        do {
-            let newEntries = try await feedService.fetchFriendsVisionFeed(limit: pageSize, offset: 0)
-            entries = newEntries
-            hasMore = newEntries.count == pageSize
-            let active = await feedService.viewerHasActiveVisions()
-            hasActiveVisions = active
-        } catch {
-            // Keep old entries on failure
-            let active = await feedService.viewerHasActiveVisions()
-            hasActiveVisions = active
-        }
-        isRefreshing = false
+        await reloadFeed(force: true)
     }
 
     func loadMoreIfNeeded(currentId: String?) async {
@@ -86,20 +73,60 @@ final class HomeViewModel: ObservableObject {
     }
 
     func openCamera() { showCamera = true }
+    
+    func reloadFeed(force: Bool = false) async {
+        feedReloadTask?.cancel()
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.performReload(force: force)
+        }
+        feedReloadTask = task
+        await task.value
+        feedReloadTask = nil
+    }
 
     // MARK: - Interactions
     func boost(entry: VisionFeedEntry) async {
-        do { try await boostsService.tapBoost(visionId: entry.vision.id, targetUserId: entry.user.id) } catch { }
+        guard !entry.hasBoosted else { return }
+        let supabase = SupabaseManager.shared
+        let boosterName = supabase.userProfile.map { $0.displayName.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let fallbackName = supabase.userProfile.map { $0.username.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let displayName = (boosterName?.isEmpty == false ? boosterName : fallbackName) ?? "A friend"
+        do {
+            let total = try await boostsService.tapBoost(
+                visionGroupId: entry.visionGroupId,
+                targetUserId: entry.user.id,
+                visionName: entry.vision.name,
+                boosterDisplayName: displayName,
+                fallbackHabitId: entry.vision.id,
+                visionCaptureId: entry.captureId
+            )
+            await MainActor.run {
+                if let idx = entries.firstIndex(where: { $0.id == entry.id }) {
+                    entries[idx].hasBoosted = true
+                    entries[idx].boostCount = total
+                }
+            }
+        } catch {
+#if DEBUG
+            print("❌ [HomeViewModel] boost failed: \(error.localizedDescription)")
+#endif
+        }
     }
 
-    func toggleLike(postId: UUID, for entryId: String) async {
-        guard let idx = entries.firstIndex(where: { $0.id == entryId }) else { return }
+    func toggleLike(entry: VisionFeedEntry) async {
+        guard let idx = entries.firstIndex(where: { $0.id == entry.id }) else { return }
+        guard let postId = entries[idx].latestPostId else { return }
         let was = entries[idx].isLiked
         entries[idx].isLiked.toggle()
         entries[idx].likeCount += was ? -1 : 1
         do {
-            if was { try await postsService.unlikePost(postId: postId) }
-            else { try await postsService.likePost(postId: postId) }
+            let captureId = entries[idx].captureId
+            if was {
+                try await postsService.unlikePost(postId: postId, visionCaptureId: captureId)
+            } else {
+                try await postsService.likePost(postId: postId, visionCaptureId: captureId)
+            }
         } catch {
             entries[idx].isLiked = was
             entries[idx].likeCount += was ? 1 : -1
@@ -122,12 +149,51 @@ final class HomeViewModel: ObservableObject {
     private func refreshLikeInfo(entryId: String, postId: UUID) async {
         guard let currentUser = SupabaseManager.shared.currentUser?.id else { return }
         do {
-            let info = try await postsService.fetchLikeInfo(postId: postId, userId: currentUser)
+            let captureId = entries.first(where: { $0.id == entryId })?.captureId
+            let info = try await postsService.fetchLikeInfo(postId: postId, userId: currentUser, visionCaptureId: captureId)
             if let idx = entries.firstIndex(where: { $0.id == entryId }) {
                 entries[idx].likeCount = info.likeCount
                 entries[idx].isLiked = info.isLikedByCurrentUser
             }
         } catch { }
+    }
+    
+    private func performReload(force: Bool) async {
+        let shouldProceed = await MainActor.run { () -> Bool in
+            if !force && isRefreshing { return false }
+            isRefreshing = true
+            offset = 0
+            return true
+        }
+        guard shouldProceed else { return }
+        
+        do {
+            let newEntries = try await feedService.fetchFriendsVisionFeed(limit: pageSize, offset: 0)
+            let active = await feedService.viewerHasActiveVisions()
+            await MainActor.run {
+                entries = newEntries
+                hasMore = newEntries.count == pageSize
+                hasActiveVisions = active
+                isRefreshing = false
+            }
+        } catch {
+            let active = await feedService.viewerHasActiveVisions()
+            await MainActor.run {
+                hasActiveVisions = active
+                isRefreshing = false
+            }
+        }
+    }
+}
+
+extension HomeViewModel {
+    static func preview() -> HomeViewModel {
+        let supabase = SupabaseManager.shared
+        return HomeViewModel(
+            feedService: MockService(),
+            postsService: supabase.postsService,
+            boostsService: BoostsService(client: supabase.client) { supabase.currentUser?.id }
+        )
     }
 }
 

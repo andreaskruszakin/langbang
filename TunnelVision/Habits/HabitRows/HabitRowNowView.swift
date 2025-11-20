@@ -30,20 +30,10 @@ struct HabitRowNowView: View {
                 GlassEffectContainer(spacing: 4) {
                     if !isCompleting {
                         HStack(spacing: 8) {
-                            HabitRowNowMainCard(
-                                item: item,
-                                showNowHeader: showNowHeader,
-                                isDragging: isDragging,
-                                effectiveProgress: effectiveProgress,
-                                mainCardHeight: $mainCardHeight,
-                                mainCardWidth: $mainCardWidth,
-                                headerNow: { headerNow },
-                                avatars: { avatars() },
-                                remainingPill: { remainingPill }
-                            )
-                            .modifier(ApplyGlassID(id: "now-main-\(item.id)", namespace: glassNS))
-                            .highPriorityGesture(dragGesture)
-                            .contentShape(Rectangle())
+                            trackAwareMainCard
+                                .modifier(ApplyGlassID(id: "now-main-\(item.id)", namespace: glassNS))
+                                .contentShape(.rect(cornerRadius: 24))
+                                .onTapGesture { onOpenDetail?() }
 
                             HabitRowNowTrailingCard(
                                 isTrackType: isTrackType,
@@ -69,19 +59,9 @@ struct HabitRowNowView: View {
                 .glassEffectTransition(.matchedGeometry)
             } else {
                 HStack(spacing: 8) {
-                    HabitRowNowMainCard(
-                        item: item,
-                        showNowHeader: showNowHeader,
-                        isDragging: isDragging,
-                        effectiveProgress: effectiveProgress,
-                        mainCardHeight: $mainCardHeight,
-                        mainCardWidth: $mainCardWidth,
-                        headerNow: { headerNow },
-                        avatars: { avatars() },
-                        remainingPill: { remainingPill }
-                    )
-                    .highPriorityGesture(dragGesture)
-                    .contentShape(Rectangle())
+                    trackAwareMainCard
+                        .contentShape(.rect(cornerRadius: 24))
+                        .onTapGesture { onOpenDetail?() }
 
                     HabitRowNowTrailingCard(
                         isTrackType: isTrackType,
@@ -114,19 +94,11 @@ struct HabitRowNowView: View {
         }
         // Ticking for timer habits; keeps countdown and background progress in sync
         .onReceive(timer) { now in
-            guard item.type == .timer, !isCompleting else { return }
+            guard hasTimeCountdown, item.startAt != nil, !isCompleting else { return }
             nowTick = now
             if timerRemaining(at: now) <= 0 {
                 startCompletionIfPossible()
             }
-        }
-        // Tap target strictly matches the measured main card rect, so trailing card taps don't navigate
-        .overlay(alignment: .leading) {
-            Color.clear
-                .frame(width: max(0, mainCardWidth), height: max(0, mainCardHeight))
-                .contentShape(Rectangle())
-                .allowsHitTesting(!isCompleting)
-                .onTapGesture { onOpenDetail?() }
         }
         .onAppear {
             // Show cached value instantly, then refresh from network
@@ -144,13 +116,39 @@ struct HabitRowNowView: View {
     }
 
     private var effectiveProgress: CGFloat {
-        if item.type == .timer {
+        switch item.progress {
+        case .time:
             return CGFloat(timerProgress(at: nowTick))
+        case .reps:
+            return dragProgress ?? CGFloat(item.progress.ratio)
         }
-        return dragProgress ?? CGFloat(item.progress.ratio)
     }
 
     private var isTrackType: Bool { item.type == .track }
+
+    @ViewBuilder
+    private var trackAwareMainCard: some View {
+        let card = HabitRowNowMainCard(
+            item: item,
+            showNowHeader: showNowHeader,
+            isDragging: isDragging,
+            effectiveProgress: effectiveProgress,
+            mainCardHeight: $mainCardHeight,
+            mainCardWidth: $mainCardWidth,
+            headerNow: { headerNow },
+            avatars: { avatars() },
+            remainingPill: { remainingPill }
+        )
+        if isTrackType {
+            card.highPriorityGesture(dragGesture)
+        } else {
+            card
+        }
+    }
+    private var hasTimeCountdown: Bool {
+        if case .time = item.progress { return true }
+        return false
+    }
 
     private var liveTrackCountText: String {
         guard case .reps(let done, let total) = item.progress else { return "" }
@@ -200,6 +198,16 @@ struct HabitRowNowView: View {
             }
             .onEnded { value in
                 guard item.type == .track else { return }
+                let tapThreshold: CGFloat = 6
+                let isTap = abs(value.translation.width) < tapThreshold && abs(value.translation.height) < tapThreshold
+                if isTap {
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) {
+                        dragProgress = dragStartRatio
+                        isDragging = false
+                    }
+                    onOpenDetail?()
+                    return
+                }
                 let delta = value.translation.width / max(1, mainCardWidth)
                 var t = max(0, min(1, dragStartRatio + delta))
                 t = snapRatio(t)
@@ -290,7 +298,7 @@ struct HabitRowNowView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             HabitRowNowView(
-                item: .init(id: UUID(), name: "Drink Water", emoji: "💧", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 3, total: 8), completed: false, friends: [])
+                item: .init(id: UUID(), visionGroupId: nil, name: "Drink Water", emoji: "💧", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 3, total: 8), completed: false, friends: [])
             )
             .preferredColorScheme(.dark)
             .padding()
@@ -299,7 +307,7 @@ struct HabitRowNowView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             HabitRowNowView(
-                item: .init(id: UUID(), name: "Work Time", emoji: "💻", type: .timer, startAt: Date(), endAt: Date().addingTimeInterval(3600), progress: .time(total: 3600, remaining: 1800), completed: false, friends: [])
+                item: .init(id: UUID(), visionGroupId: nil, name: "Work Time", emoji: "💻", type: .timer, startAt: Date(), endAt: Date().addingTimeInterval(3600), progress: .time(total: 3600, remaining: 1800), completed: false, friends: [])
             )
             .preferredColorScheme(.dark)
             .padding()

@@ -1,14 +1,20 @@
 import SwiftUI
 
 struct BoostPanel: View {
+    let isBoosted: Bool
     let onTap: () -> Void
 
     var body: some View {
-        Button(action: onTap) {
+        Button(action: {
+            guard !isBoosted else { return }
+            onTap()
+        }) {
             VStack(spacing: 8) {
-                Image(systemName: "bolt")
+                Image(systemName: isBoosted ? "bolt.fill" : "bolt")
                     .font(.system(size: 64, weight: .light))
                     .frame(width: 64, height: 64)
+                    .foregroundStyle(isBoosted ? Color.yellow : Color.white)
+                    .contentTransition(.symbolEffect(.replace.magic(fallback: .upUp.byLayer), options: .nonRepeating))
                 VStack(spacing: 4) {
                     Text("Tap to Boost")
                         .font(.system(.headline, weight: .medium))
@@ -79,7 +85,10 @@ private struct GlassCard: ViewModifier {
 
 
 #Preview("BoostPanel") {
-    BoostPanel { }
+    VStack(spacing: 24) {
+        BoostPanel(isBoosted: false) { }
+        BoostPanel(isBoosted: true) { }
+    }
         .padding()
         .background(Color.black)
         .environment(\.colorScheme, .dark)

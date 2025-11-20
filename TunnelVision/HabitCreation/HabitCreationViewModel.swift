@@ -8,6 +8,8 @@ final class HabitCreationViewModel: ObservableObject {
     @Published var isSaving: Bool = false
     @Published var errorMessage: String? = nil
     @Published var visionSelection = FamilyActivitySelection()
+    @Published private var visionEmojiLocal: String?
+    @Published private var visionIdLocal: UUID?
 
     private let habitService: HabitService
     private var cancellables: Set<AnyCancellable> = []
@@ -15,16 +17,18 @@ final class HabitCreationViewModel: ObservableObject {
     init(habitService: HabitService, initial: HabitDraft = HabitDraft()) {
         self.habitService = habitService
         self.draft = initial
+        self.visionEmojiLocal = initial.visionEmoji
+        self.visionIdLocal = initial.visionId
     }
 
     var visionEmoji: String? {
-        get { draft.visionEmoji }
-        set { draft.visionEmoji = newValue }
+        get { visionEmojiLocal }
+        set { visionEmojiLocal = newValue }
     }
 
     var visionId: UUID? {
-        get { draft.visionId }
-        set { draft.visionId = newValue }
+        get { visionIdLocal }
+        set { visionIdLocal = newValue }
     }
 
     // MARK: Validation
@@ -51,9 +55,13 @@ final class HabitCreationViewModel: ObservableObject {
             self.errorMessage = "Please complete all required fields."
             return false
         }
+        draft.ensureDefaultEmoji()
         isSaving = true
         defer { isSaving = false }
         do {
+            // Sync local fields into draft before saving
+            draft.visionEmoji = visionEmojiLocal
+            draft.visionId = visionIdLocal
             let created = try await habitService.createHabit(from: draft)
             NotificationCenter.default.post(name: .habitCreated, object: created.id)
             if draft.reminderOn {

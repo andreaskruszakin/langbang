@@ -43,9 +43,13 @@ final class HabitService {
             throw ServiceError.notAuthenticated
         }
 
+        let sanitizedDraft = draft.ensuringDefaultEmoji()
+
         // For 'timer', insert the base habit first without the type, then upsert timer row, then set type.
-        var payload = HabitInsertPayload(userId: userId, draft: draft)
-        if draft.type == .timer || draft.type == .track { payload.habit_type = nil }
+        var payload = HabitInsertPayload(userId: userId, draft: sanitizedDraft)
+        if requiresAuxiliaryRow(for: sanitizedDraft.type) {
+            payload.habit_type = nil
+        }
 
         let response = try await client
             .from("habits")
@@ -57,26 +61,14 @@ final class HabitService {
         let created = try JSONDecoder.tv().decode(DBHabit.self, from: response.data)
 
         // Insert auxiliary rows depending on type
-        try await upsertAuxiliaryRows(for: created.id, with: draft, createdType: draft.type)
+        try await upsertAuxiliaryRows(for: created.id, with: sanitizedDraft, createdType: sanitizedDraft.type)
 
-        // Recurrence + days
-        if let freq = HabitInsertPayload.frequencyType(from: draft.selectedDays) {
-            struct Recurrence: Encodable { let habit_id: String; let frequency: String }
-            _ = try? await client.from("habit_recurrences")
-                .insert(Recurrence(habit_id: created.id.uuidString, frequency: freq))
-                .execute()
-            if freq == "weekly" || freq == "custom" {
-                struct Day: Encodable { let habit_id: String; let dow: Int16 }
-                let rows = draft.selectedDays.sorted().map { Day(habit_id: created.id.uuidString, dow: Int16($0)) }
-                if !rows.isEmpty {
-                    _ = try? await client.from("habit_recurrence_days").insert(rows).execute()
-                }
-            }
-        }
+        // Recurrence (frequency + days)
+        try await upsertRecurrence(for: created.id, selectedDays: sanitizedDraft.selectedDays)
 
         // Reminder
-        if draft.reminderOn {
-            if let time = draft.reminderAt ?? draft.fromTime,
+        if sanitizedDraft.reminderOn {
+            if let time = sanitizedDraft.reminderAt ?? sanitizedDraft.fromTime,
                let at = HabitInsertPayload.timeString(from: time) {
                 struct Reminder: Encodable { let habit_id: String; let at_time: String; let enabled: Bool }
                 _ = try? await client.from("habit_reminders")
@@ -93,11 +85,10 @@ final class HabitService {
     func updateHabit(id: UUID, from draft: HabitDraft) async throws -> DBHabit {
         guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
 
-        if draft.type == .track {
-            try await upsertTrackGoal(habitId: id, draft: draft)
-        }
+        let sanitizedDraft = draft.ensuringDefaultEmoji()
 
-        let payload = HabitUpdatePayload(draft: draft)
+        let shouldClearHabitType = requiresAuxiliaryRow(for: sanitizedDraft.type)
+        let payload = HabitUpdatePayload(draft: sanitizedDraft, clearHabitType: shouldClearHabitType)
 
         let response = try await client
             .from("habits")
@@ -108,7 +99,8 @@ final class HabitService {
             .execute()
 
         let updated = try JSONDecoder.tv().decode(DBHabit.self, from: response.data)
-        try await upsertAuxiliaryRows(for: id, with: draft, createdType: draft.type)
+        try await upsertAuxiliaryRows(for: id, with: sanitizedDraft, createdType: sanitizedDraft.type)
+        try await upsertRecurrence(for: id, selectedDays: sanitizedDraft.selectedDays)
         return updated
     }
 
@@ -160,11 +152,11 @@ final class HabitService {
         let timezone: String?
         let vision_group_id: String?
 
-        init(draft: HabitDraft) {
+        init(draft: HabitDraft, clearHabitType: Bool = false) {
             self.title = draft.name
             self.emoji = draft.emoji
             self.frequency_type = HabitInsertPayload.frequencyType(from: draft.selectedDays)
-            self.habit_type = draft.type.rawValue
+            self.habit_type = clearHabitType ? nil : draft.type.rawValue
             self.timezone = draft.timezone
             self.vision_group_id = draft.visionId?.uuidString
         }
@@ -174,13 +166,8 @@ final class HabitService {
     private func upsertAuxiliaryRows(for habitId: UUID, with draft: HabitDraft, createdType: HabitType) async throws {
         switch createdType {
         case .schedule:
-            if let from = HabitInsertPayload.timeString(from: draft.fromTime),
-               let to = HabitInsertPayload.timeString(from: draft.toTime) {
-                struct Insert: Encodable { let habit_id: String; let from_time: String; let to_time: String }
-                _ = try await client.from("habit_schedule")
-                    .upsert(Insert(habit_id: habitId.uuidString, from_time: from, to_time: to), onConflict: "habit_id")
-                    .execute()
-            }
+            try await upsertSchedule(habitId: habitId, draft: draft)
+            try await persistHabitType(.schedule, habitId: habitId)
         case .timer:
             let seconds = draft.durationSeconds ?? 0
             try await upsertTimer(habitId: habitId, seconds: seconds)
@@ -189,9 +176,18 @@ final class HabitService {
             try await upsertTrackGoal(habitId: habitId, draft: draft)
             try await ensureTrackGoalExists(habitId: habitId)
             try await persistHabitType(.track, habitId: habitId)
-        default:
-            break
         }
+    }
+
+    private func upsertSchedule(habitId: UUID, draft: HabitDraft) async throws {
+        guard let from = HabitInsertPayload.timeString(from: draft.fromTime),
+              let to = HabitInsertPayload.timeString(from: draft.toTime) else {
+            throw ServiceError.invalidPayload
+        }
+        struct Payload: Encodable { let habit_id: String; let from_time: String; let to_time: String }
+        try await client.from("habit_schedule")
+            .upsert(Payload(habit_id: habitId.uuidString, from_time: from, to_time: to), onConflict: "habit_id")
+            .execute()
     }
 
     private func upsertTimer(habitId: UUID, seconds: Int) async throws {
@@ -242,6 +238,35 @@ final class HabitService {
             assertionFailure("Missing habit_track_goal row for habit \(habitId)")
         }
 #endif
+    }
+
+    private func requiresAuxiliaryRow(for type: HabitType) -> Bool {
+        switch type {
+        case .schedule, .timer, .track:
+            return true
+        }
+    }
+
+    private func upsertRecurrence(for habitId: UUID, selectedDays: Set<Int>) async throws {
+        let frequency = HabitInsertPayload.frequencyType(from: selectedDays) ?? "daily"
+        struct Recurrence: Encodable { let habit_id: String; let frequency: String }
+        try await client.from("habit_recurrences")
+            .upsert(Recurrence(habit_id: habitId.uuidString, frequency: frequency), onConflict: "habit_id")
+            .execute()
+        try await replaceRecurrenceDays(for: habitId, with: selectedDays)
+    }
+
+    private func replaceRecurrenceDays(for habitId: UUID, with days: Set<Int>) async throws {
+        _ = try await client.from("habit_recurrence_days")
+            .delete()
+            .eq("habit_id", value: habitId.uuidString)
+            .execute()
+
+        let normalized = days.sorted()
+        guard normalized.count > 0 && normalized.count < 7 else { return }
+        struct Day: Encodable { let habit_id: String; let dow: Int16 }
+        let rows = normalized.map { Day(habit_id: habitId.uuidString, dow: Int16($0)) }
+        try await client.from("habit_recurrence_days").insert(rows).execute()
     }
 }
 

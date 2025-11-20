@@ -45,7 +45,7 @@ struct HabitRowNowMainCard<Header: View, Avatars: View, Pill: View>: View {
         .init(id: UUID(), name: "Ava", avatarURL: URL(string: "https://picsum.photos/seed/ava/64")),
         .init(id: UUID(), name: "Ben", avatarURL: URL(string: "https://picsum.photos/seed/ben/64"))
     ]
-    let item = HabitInstance(id: UUID(), name: "Drink Water", emoji: "💧", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 3, total: 8), completed: false, friends: friends)
+    let item = HabitInstance(id: UUID(), visionGroupId: nil, name: "Drink Water", emoji: "💧", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 3, total: 8), completed: false, friends: friends)
 
     return ZStack {
         Color.black.ignoresSafeArea()

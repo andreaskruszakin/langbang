@@ -112,10 +112,16 @@ struct HabitModeSelector: View {
                     .scrollTargetBehavior(.viewAligned)
                     .scrollPosition(id: $snapSelection, anchor: .center)
                     .onChange(of: selectedId) { id in
-                        if let id { withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { snapSelection = id } }
+                        guard let id else { return }
+                        DispatchQueue.main.async {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { snapSelection = id }
+                        }
                     }
                     .onChange(of: snapSelection) { id in
-                        if let id, id != selectedId { onSelect(id) }
+                        guard let id, id != selectedId else { return }
+                        DispatchQueue.main.async {
+                            onSelect(id)
+                        }
                     }
                     .onPreferenceChange(ItemsFramesKey.self) { frames in
                         guard !isDragging else { return }
@@ -146,7 +152,11 @@ struct HabitModeSelector: View {
                         }
                         centerChipId = best.key
                         // Keep the logical selection in sync so the centered chip turns yellow
-                        if !isDragging, best.key != selectedId { onSelect(best.key) }
+                        if !isDragging, best.key != selectedId {
+                            DispatchQueue.main.async {
+                                onSelect(best.key)
+                            }
+                        }
                     }
                 }
             }

@@ -3,6 +3,8 @@ import SwiftUI
 struct HabitDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var vm: HabitDetailViewModel
+    @State private var isEditing: Bool = false
+    @State private var showDeleteConfirm: Bool = false
 
     init(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date = Date()) {
         _vm = StateObject(wrappedValue: HabitDetailViewModel(habitId: habitId, kind: kind, date: date))
@@ -38,6 +40,55 @@ struct HabitDetailView: View {
             .onAppear { vm.onAppear() }
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $isEditing) {
+            // Simple edit flow: reuse HabitCreationView with a prefilled draft
+            let draft = HabitDraft(
+                name: vm.title,
+                emoji: vm.emoji,
+                type: {
+                    switch vm.kind {
+                    case .schedule: return .schedule
+                    case .timer: return .timer
+                    case .track: return .track
+                    }
+                }(),
+                selectedDays: vm.recurrenceDays,
+                reminderOn: false
+            )
+            let vmEdit = HabitCreationViewModel(
+                habitService: HabitService(client: SupabaseManager.shared.client, getCurrentUserId: { SupabaseManager.shared.currentUser?.id }),
+                initial: draft
+            )
+            NavigationStack {
+                VStack(spacing: 12) {
+                    HabitCreationView(viewModel: vmEdit)
+                    Button(action: { showDeleteConfirm = true }) {
+                        Text("Delete Habit")
+                            .font(.headline)
+                            .foregroundStyle(.red)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 12)
+                }
+                .navigationTitle("Edit Habit")
+                .navigationBarTitleDisplayMode(.inline)
+            }
+            .confirmationDialog("Delete this habit?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+                Button("Delete Habit", role: .destructive) {
+                    Task {
+                        do {
+                            let crud = HabitsCrudService(client: SupabaseManager.shared.client, getCurrentUserId: { SupabaseManager.shared.currentUser?.id })
+                            try await crud.delete(id: vm.habitId)
+                            isEditing = false
+                            dismiss()
+                        } catch {
+                            // Best-effort: swallow in release
+                        }
+                    }
+                }
+                Button("Cancel", role: .cancel) { }
+            }
+        }
     }
 
     private var header: some View {
@@ -66,7 +117,7 @@ struct HabitDetailView: View {
         ToolbarItem(placement: .principal) { Text(vm.title).font(.headline) }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button(action: {}) { Image(systemName: "camera.fill") }
-            Button(action: {}) { Text("Edit") }
+            Button(action: { isEditing = true }) { Text("Edit") }
         }
     }
 }

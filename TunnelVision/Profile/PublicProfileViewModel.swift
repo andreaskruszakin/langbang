@@ -23,6 +23,16 @@ final class PublicProfileViewModel: ObservableObject {
     private let manager = SupabaseManager.shared
     private let analytics: AnalyticsServiceProtocol
     private let visionsService: VisionServiceProtocol
+    private var habitMetaById: [UUID: HabitMeta] = [:]
+
+    private struct HabitMeta {
+        let habitId: UUID
+        let habitTitle: String
+        let habitEmoji: String?
+        let visionGroupId: UUID
+        let visionGroupName: String?
+        let visionGroupEmoji: String?
+    }
 
     init(userId: UUID,
          analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
@@ -86,32 +96,137 @@ final class PublicProfileViewModel: ObservableObject {
     }
 
     private func loadPosts() async {
-        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+        let models = await fetchUserPostsAsync(userId: userId)
+        let meta = await fetchHabitMeta(for: userId)
+
+        let mapped: [ProfileViewModel.PostItem] = models.compactMap { m in
+            guard let id = m.id else { return nil }
+            return ProfileViewModel.PostItem(
+                id: id,
+                backURL: m.image_url_back,
+                frontURL: m.image_url_front,
+                likeCount: 0,
+                createdAt: m.created_at ?? Date(),
+                captureId: m.vision_capture_id,
+                visionId: m.vision_id
+            )
+        }
+
+        self.habitMetaById = meta
+        self.posts = mapped
+    }
+
+    // MARK: - Setup (Vision groups + habits)
+    private func fetchUserPostsAsync(userId: UUID) async -> [SupabaseManager.PostModel] {
+        await withCheckedContinuation { continuation in
             manager.fetchUserPosts(userId: userId) { models, _ in
-                Task { @MainActor in
-                    if let models = models {
-                        let mapped: [ProfileViewModel.PostItem] = models.compactMap { m in
-                            guard let id = m.id else { return nil }
-                            return ProfileViewModel.PostItem(
-                                id: id,
-                                backURL: m.image_url_back,
-                                frontURL: m.image_url_front,
-                                isPinned: m.is_pinned ?? false,
-                                likeCount: 0,
-                                createdAt: m.created_at ?? Date()
-                            )
-                        }
-                        self.posts = mapped
-                    } else {
-                        self.posts = []
-                    }
-                    cont.resume()
-                }
+                continuation.resume(returning: models ?? [])
             }
         }
     }
 
-    // MARK: - Setup (Vision groups + habits)
+    private func fetchHabitMeta(for ownerId: UUID) async -> [UUID: HabitMeta] {
+        do {
+            let response = try await manager.client
+                .from("habits")
+                .select("id,title,emoji,vision_group_id")
+                .eq("user_id", value: ownerId.uuidString)
+                .execute()
+            let decoder = JSONDecoder.tv()
+            struct Row: Decodable {
+                let id: UUID
+                let title: String?
+                let emoji: String?
+                let vision_group_id: UUID?
+            }
+            struct VisionGroupRow: Decodable {
+                let id: UUID
+                let name: String?
+                let emoji: String?
+            }
+            let rows = try decoder.decode([Row].self, from: response.data)
+            let groupIds = Array(Set(rows.compactMap { $0.vision_group_id }))
+            var groupsById: [UUID: VisionGroupRow] = [:]
+            if !groupIds.isEmpty {
+                let groupResponse = try await manager.client
+                    .from("vision_groups")
+                    .select("id,name,emoji")
+                    .in("id", values: groupIds.map { $0.uuidString.lowercased() })
+                    .execute()
+                let groupDecoder = JSONDecoder.tv()
+                let groupRows = try groupDecoder.decode([VisionGroupRow].self, from: groupResponse.data)
+                groupsById = Dictionary(uniqueKeysWithValues: groupRows.map { ($0.id, $0) })
+            }
+
+            var meta: [UUID: HabitMeta] = [:]
+            for row in rows {
+                let groupId = row.vision_group_id ?? row.id
+                let trimmed = row.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let habitTitle = trimmed.flatMap { $0.isEmpty ? nil : $0 } ?? "Habit"
+                let group = groupsById[groupId]
+                meta[row.id] = HabitMeta(
+                    habitId: row.id,
+                    habitTitle: habitTitle,
+                    habitEmoji: row.emoji,
+                    visionGroupId: groupId,
+                    visionGroupName: group?.name,
+                    visionGroupEmoji: group?.emoji
+                )
+            }
+            return meta
+        } catch {
+#if DEBUG
+            print("⚠️ [PublicProfileViewModel] fetchHabitMeta failed: \(error.localizedDescription)")
+#endif
+            return [:]
+        }
+    }
+
+    func makeEntry(for post: ProfileViewModel.PostItem) -> VisionFeedEntry {
+        let user = VisionFeedEntry.User(
+            id: userId,
+            username: username,
+            displayName: displayName.isEmpty ? username : displayName,
+            avatarURL: avatarURL
+        )
+
+        let meta = habitMetaById[post.visionId]
+        let visionName = meta?.visionGroupName ?? meta?.habitTitle ?? "Habit"
+        let visionEmoji = meta?.visionGroupEmoji ?? meta?.habitEmoji
+        let vision = VisionFeedEntry.Vision(
+            id: post.visionId,
+            name: visionName,
+            emoji: visionEmoji
+        )
+        let visionGroupId = meta?.visionGroupId ?? post.visionId
+
+        let panel = HabitPanel(
+            id: post.id.uuidString,
+            habitId: post.visionId,
+            habitName: meta?.habitTitle ?? vision.name,
+            backURL: post.backURL,
+            frontURL: post.frontURL,
+            createdAt: post.createdAt
+        )
+
+        return VisionFeedEntry(
+            id: "\(post.id.uuidString)-public-profile",
+            user: user,
+            vision: vision,
+            visionGroupId: visionGroupId,
+            dateKey: VisionFeedMapping.dateKey(from: post.createdAt),
+            captureId: post.captureId,
+            panels: [panel],
+            hasIncomplete: false,
+            boostCount: 0,
+            hasBoosted: false,
+            lastEventAt: post.createdAt,
+            isLiked: false,
+            likeCount: post.likeCount,
+            latestPostId: post.id
+        )
+    }
+
     private func loadSetupGroups() async {
         do {
             let client = manager.client
@@ -250,15 +365,9 @@ final class PublicProfileViewModel: ObservableObject {
         return timeString
     }
 
-    private func unitLabel(_ unit: DBGoalUnit) -> String {
-        switch unit {
-        case .pages: return "pages"
-        case .reps: return "reps"
-        case .ml: return "ml"
-        case .km: return "km"
-        case .min: return "min"
-        case .h: return "h"
-        }
+    private func unitLabel(_ unit: String) -> String {
+        let trimmed = unit.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "units" : trimmed
     }
 
     private func prettyHM(_ seconds: Int) -> String {

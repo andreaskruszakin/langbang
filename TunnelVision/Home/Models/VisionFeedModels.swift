@@ -20,9 +20,13 @@ struct VisionFeedEntry: Identifiable, Hashable {
     let id: String // composite: userId + visionId + dateKey
     let user: User
     let vision: Vision
+    let visionGroupId: UUID
     let dateKey: String // yyyy-MM-dd
+    let captureId: UUID?
     var panels: [HabitPanel]
     var hasIncomplete: Bool
+    var boostCount: Int
+    var hasBoosted: Bool
     var lastEventAt: Date
     var isLiked: Bool
     var likeCount: Int

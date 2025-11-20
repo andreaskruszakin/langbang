@@ -27,7 +27,11 @@ struct PostCommentsView: View {
                             Text("Comments").font(.system(.title2, weight: .semibold))
                             Text("\(vm.comments.count)").font(.system(.subheadline, weight: .semibold)).foregroundStyle(.secondary)
                         }
-                        CommentsList(comments: vm.comments, currentUserId: SupabaseManager.shared.currentUser?.id, onLoadMore: vm.loadMore) { id in
+                        CommentsList(
+                            comments: vm.comments,
+                            currentUserId: SupabaseManager.shared.currentUser?.id,
+                            onLoadMore: vm.loadMore
+                        ) { id in
                             vm.delete(commentId: id)
                         }
                     }
@@ -50,6 +54,7 @@ struct PostCommentsView: View {
         .onAppear { vm.onAppear() }
         .onDisappear { vm.onDisappear() }
         .navigationBarTitle("Comments")
+        .navigationBarBackButtonHidden(true)
         .preferredColorScheme(.dark)
     }
 

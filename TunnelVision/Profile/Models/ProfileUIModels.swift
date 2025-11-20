@@ -10,13 +10,12 @@ enum PostType {
 struct UserPost: Identifiable {
     let id: UUID
     let backCameraImageUrl: String
-    let frontCameraImageUrl: String
+    let frontCameraImageUrl: String?
     let type: PostType
     let timestamp: Date
     let visionId: UUID
     let userId: UUID
     var likeCount: Int = 0
-    var isPinned: Bool = false
 
     init(from supabasePost: SupabaseManager.PostModel) {
         self.id = supabasePost.id ?? UUID()
@@ -27,7 +26,6 @@ struct UserPost: Identifiable {
         self.visionId = supabasePost.vision_id
         self.userId = supabasePost.user_id
         self.likeCount = 0
-        self.isPinned = supabasePost.is_pinned ?? false
     }
 }
 
