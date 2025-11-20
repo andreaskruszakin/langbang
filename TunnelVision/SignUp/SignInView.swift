@@ -124,6 +124,7 @@ struct SignInView: View {
                             HStack(spacing: 4.0) {
                                 Image(systemName: "apple.logo")
                                     .font(.system(size: 17.0))
+                                    .foregroundStyle(.white) // make logo white
                                     .frame(width: 20.0, height: 20.0)
                                 Text("Continue With Apple")
                                     .font(.system(.body, weight: .medium))
@@ -179,5 +180,3 @@ struct SignInView: View {
     SignInView()
         .environmentObject(AuthFlowManager.shared)
 }
-
-
