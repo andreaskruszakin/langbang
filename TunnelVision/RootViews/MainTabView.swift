@@ -6,6 +6,7 @@ struct MainTabView: View {
 
     @StateObject private var viewModel: MainTabViewModel
     @StateObject private var homeViewModel = MainTabView.makeHomeViewModel()
+    @StateObject private var profileRouter = ProfileRoutingManager()
     @StateObject private var cameraController = CameraController()
     @State private var homePostCreatedHandler: (() async -> Void)?
 
@@ -47,6 +48,15 @@ struct MainTabView: View {
         .overlay(alignment: .leading) { leadingEdgeOverlay }
         .overlay(alignment: .center) { gestureBlocker }
         .onChange(of: viewModel.selectedTab) { storedSelectedTab = $0 }
+        .environmentObject(profileRouter)
+        .sheet(item: $profileRouter.activeRoute) { route in
+            NavigationStack {
+                PublicProfileView(userId: route.userId)
+                    .environmentObject(SupabaseManager.shared)
+            }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+        }
     }
 
     // MARK: - Subviews

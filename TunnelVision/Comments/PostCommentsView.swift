@@ -5,6 +5,7 @@ struct PostCommentsView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var vm: CommentsViewModel
     @State private var composerText: String = ""
+    @EnvironmentObject private var profileRouter: ProfileRoutingManager
 
     init(source: CommentsViewModel.Source) {
         _vm = StateObject(wrappedValue: CommentsViewModel(source: source))
@@ -14,11 +15,19 @@ struct PostCommentsView: View {
         ZStack(alignment: .bottom) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    PostHeaderHost(entry: vm.postHeader, onShare: share)
+                    PostHeaderHost(
+                        entry: vm.postHeader,
+                        onShare: share,
+                        onProfileTap: { profileRouter.presentProfile(userId: $0) }
+                    )
 
                     divider
 
-                    LikeRow(users: vm.likes, count: vm.likeCount)
+                    LikeRow(
+                        users: vm.likes,
+                        count: vm.likeCount,
+                        onProfileTap: { profileRouter.presentProfile(userId: $0) }
+                    )
 
                     divider
 
@@ -30,10 +39,10 @@ struct PostCommentsView: View {
                         CommentsList(
                             comments: vm.comments,
                             currentUserId: SupabaseManager.shared.currentUser?.id,
-                            onLoadMore: vm.loadMore
-                        ) { id in
-                            vm.delete(commentId: id)
-                        }
+                            onLoadMore: vm.loadMore,
+                            onDelete: { id in vm.delete(commentId: id) },
+                            onProfileTap: { profileRouter.presentProfile(userId: $0) }
+                        )
                     }
                     .padding(.horizontal, 16)
                 }
@@ -94,6 +103,9 @@ struct PostCommentsView: View {
 }
 
 #Preview {
-    NavigationStack { PostCommentsView(source: .postId(UUID())) }
-        .preferredColorScheme(.dark)
+    NavigationStack {
+        PostCommentsView(source: .postId(UUID()))
+            .environmentObject(ProfileRoutingManager())
+    }
+    .preferredColorScheme(.dark)
 }

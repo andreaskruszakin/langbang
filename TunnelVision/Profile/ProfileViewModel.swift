@@ -8,7 +8,17 @@ final class ProfileViewModel: ObservableObject {
         let id: UUID
         let title: String
         let emoji: String
-        let progressText: String
+        let completed: Int
+        let total: Int
+
+        var progressRatio: Double {
+            guard total > 0 else { return 0 }
+            return min(max(Double(completed) / Double(total), 0), 1)
+        }
+
+        var progressText: String {
+            "\(completed)/\(total) habits"
+        }
     }
 
     struct PostItem: Identifiable, Equatable {
@@ -44,14 +54,9 @@ final class ProfileViewModel: ObservableObject {
 
     private let manager = SupabaseManager.shared
     private var cancellables: Set<AnyCancellable> = []
-    private let analytics: AnalyticsServiceProtocol
-    private let visionsService: VisionServiceProtocol
     private var habitMetaById: [UUID: HabitMeta] = [:]
 
-    init(analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
-         visionsService: VisionServiceProtocol = VisionService.shared) {
-        self.analytics = analytics
-        self.visionsService = visionsService
+    init() {
         bindProfileUpdates()
     }
 
@@ -88,25 +93,120 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func loadVisionsProgress() async {
-        guard let uid = manager.currentUser?.id else { return }
+        guard let uid = manager.currentUser?.id else {
+            self.visions = []
+            return
+        }
         do {
-            let items = try await visionsService.fetchUserVisions(uid)
-            let summaries: [VisionSummary] = items.prefix(2).map { v in
-                VisionSummary(id: v.id, title: v.title, emoji: v.emoji, progressText: "\(Int(round(v.progress*5)))/5 habits")
+            async let groupsTask = manager.client
+                .from("vision_groups")
+                .select("id,name,emoji,created_at")
+                .eq("user_id", value: uid.uuidString.lowercased())
+                .order("created_at", ascending: false)
+                .execute()
+
+            async let habitsTask = manager.client
+                .from("habits")
+                .select("id,vision_group_id")
+                .eq("user_id", value: uid.uuidString.lowercased())
+                .execute()
+
+            async let statusesTask = manager.client
+                .from("v_habits_in_progress")
+                .select("habit_id,completed,day_key")
+                .eq("user_id", value: uid.uuidString.lowercased())
+                .eq("day_key", value: Date().tv_dayKey())
+                .execute()
+
+            let (groupsResponse, habitsResponse, statusesResponse) = try await (groupsTask, habitsTask, statusesTask)
+            let decoder = JSONDecoder.tv()
+            struct GroupRow: Decodable {
+                let id: UUID
+                let name: String?
+                let emoji: String?
+            }
+            struct HabitRow: Decodable {
+                let id: UUID
+                let vision_group_id: UUID?
+            }
+            struct StatusRow: Decodable {
+                let habit_id: UUID
+                let completed: Bool?
+            }
+            let groups = try decoder.decode([GroupRow].self, from: groupsResponse.data)
+            let habits = try decoder.decode([HabitRow].self, from: habitsResponse.data)
+            let statuses = try decoder.decode([StatusRow].self, from: statusesResponse.data)
+
+            var habitCounts: [UUID: Int] = [:]
+            var habitGroupMap: [UUID: UUID] = [:]
+            for habit in habits {
+                let key = habit.vision_group_id ?? habit.id
+                habitCounts[key, default: 0] += 1
+                habitGroupMap[habit.id] = key
+            }
+
+            var completedCounts: [UUID: Int] = [:]
+            for status in statuses where status.completed == true {
+                if let group = habitGroupMap[status.habit_id] {
+                    completedCounts[group, default: 0] += 1
+                }
+            }
+
+            let summaries: [VisionSummary] = groups.compactMap { group in
+                let title = normalizedTitle(group.name, fallback: "Vision")
+                let emoji = (group.emoji?.isEmpty == false) ? group.emoji! : "✨"
+                let total = habitCounts[group.id] ?? 0
+                guard total > 0 else { return nil }
+                let completed = min(total, completedCounts[group.id] ?? 0)
+                return VisionSummary(
+                    id: group.id,
+                    title: title,
+                    emoji: emoji,
+                    completed: completed,
+                    total: total
+                )
             }
             self.visions = summaries
-        } catch { }
+        } catch {
+#if DEBUG
+            print("⚠️ [ProfileViewModel] loadVisionsProgress failed: \(error.localizedDescription)")
+#endif
+            self.visions = []
+        }
+    }
+
+    private func normalizedTitle(_ raw: String?, fallback: String) -> String {
+        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? fallback : trimmed
     }
 
     private func loadMetrics() async {
-        guard let uid = manager.currentUser?.id else { return }
+        guard let uid = manager.currentUser?.id else {
+            self.streakDays = 0
+            self.habitsDone = 0
+            return
+        }
+
         do {
-            async let s = analytics.dayStreak(for: uid)
-            async let h = analytics.habitsDoneToday(for: uid)
-            let (streak, done) = try await (s, h)
-            self.streakDays = streak
-            self.habitsDone = done
-        } catch { }
+            let response = try await manager.client
+                .from("v_habits_in_progress")
+                .select("day_key")
+                .eq("user_id", value: uid.uuidString.lowercased())
+                .eq("completed", value: true)
+                .execute()
+
+            struct CompletionRow: Decodable { let day_key: String }
+            let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
+            let uniqueDays = Set(rows.map { $0.day_key })
+            self.streakDays = uniqueDays.count
+            self.habitsDone = rows.count
+        } catch {
+#if DEBUG
+            print("⚠️ [ProfileViewModel] loadMetrics failed: \(error.localizedDescription)")
+#endif
+            self.streakDays = 0
+            self.habitsDone = 0
+        }
     }
 
     private func loadPosts() async {

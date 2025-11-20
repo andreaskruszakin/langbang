@@ -14,6 +14,7 @@ private struct ShareRoute: Identifiable, Hashable {
 
 struct HomeView: View {
     @ObservedObject private var vm: HomeViewModel
+    @EnvironmentObject private var profileRouter: ProfileRoutingManager
 
     @State private var shareRoute: ShareRoute?
     @State private var isHabitSelectionPresented = false
@@ -123,7 +124,7 @@ struct HomeView: View {
                                                 }
                                             },
                                             onShare: { shareRoute = ShareRoute(id: entry.id) },
-                                            onProfileTap: { _ in },
+                                            onProfileTap: { profileRouter.presentProfile(userId: $0) },
                                             onBoost: { Task { await vm.boost(entry: entry) } },
                                             onToggleLike: { tappedEntry in Task { await vm.toggleLike(entry: tappedEntry) } }
                                         )
@@ -212,6 +213,7 @@ struct HomeView: View {
 #Preview {
     HomeView(viewModel: HomeViewModel.preview())
         .environmentObject(SupabaseManager.shared)
+        .environmentObject(ProfileRoutingManager())
 }
 
 private extension HomeView {

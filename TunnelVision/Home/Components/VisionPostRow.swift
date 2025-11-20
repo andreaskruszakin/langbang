@@ -37,6 +37,10 @@ struct VisionPostRow: View {
             }
             .padding(.horizontal, 16)
             .background(Color.black.opacity(0.001))
+            .contentShape(Rectangle())
+            .onTapGesture {
+                onProfileTap?(entry.user.id)
+            }
 
             // Horizontal panels
             ScrollView(.horizontal, showsIndicators: false) {

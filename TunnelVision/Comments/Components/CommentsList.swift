@@ -5,11 +5,17 @@ struct CommentsList: View {
     let currentUserId: UUID?
     var onLoadMore: () -> Void = {}
     var onDelete: (UUID) -> Void = { _ in }
+    var onProfileTap: (UUID) -> Void = { _ in }
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 16) {
             ForEach(Array(comments.enumerated()), id: \.element.id) { idx, cm in
-                CommentCell(model: cm, isMine: { if let uid = currentUserId { return cm.user_id == uid } else { return false } }()) { onDelete($0) }
+                CommentCell(
+                    model: cm,
+                    isMine: { if let uid = currentUserId { return cm.user_id == uid } else { return false } }(),
+                    onDelete: { onDelete($0) },
+                    onProfileTap: onProfileTap
+                )
                     .onAppear {
                         if idx == comments.count - 1 { onLoadMore() }
                     }
@@ -30,8 +36,12 @@ struct CommentsList: View {
     c3.profileImageUrl = "https://picsum.photos/seed/cara/200"
     let arr = [c1,c2,c3]
     return ZStack { Color.black.ignoresSafeArea()
-        ScrollView { CommentsList(comments: arr, currentUserId: nil) }.padding()
-    }.preferredColorScheme(.dark)
+        ScrollView {
+            CommentsList(comments: arr, currentUserId: nil, onProfileTap: { _ in })
+        }
+        .padding()
+    }
+    .preferredColorScheme(.dark)
 }
 
 

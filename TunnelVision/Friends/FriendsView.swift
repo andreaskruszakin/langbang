@@ -1,13 +1,13 @@
 import SwiftUI
 
 private enum FriendsRoute: Hashable {
-    case publicProfile(UUID)
     case addBy
 }
 
 struct FriendsView: View {
     @StateObject private var vm = FriendsViewModel()
     @State private var navPath = NavigationPath()
+    @EnvironmentObject private var profileRouter: ProfileRoutingManager
 
     var body: some View {
         NavigationStack(path: $navPath) {
@@ -34,8 +34,6 @@ struct FriendsView: View {
             }
             .navigationDestination(for: FriendsRoute.self) { route in
                 switch route {
-                case .publicProfile(let uid):
-                    PublicProfileView(userId: uid)
                 case .addBy:
                     AddByVisionnameView()
                 }
@@ -93,7 +91,12 @@ struct FriendsView: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 4)
             ForEach(vm.pendingRequests, id: \.0.id) { pair in
-                RequestCell(user: pair.1, onAccept: { vm.accept(request: pair.0) }, onDecline: { vm.decline(request: pair.0) })
+                RequestCell(
+                    user: pair.1,
+                    onAccept: { vm.accept(request: pair.0) },
+                    onDecline: { vm.decline(request: pair.0) },
+                    onProfileTap: { profileRouter.presentProfile(userIdString: pair.1.id) }
+                )
             }
         }
         .padding(.top, 4)
@@ -118,7 +121,7 @@ struct FriendsView: View {
             }
             ForEach(vm.friends, id: \.id) { f in
                 FriendsListRow(friend: f) {
-                    if let uid = UUID(uuidString: f.id) { navPath.append(FriendsRoute.publicProfile(uid)) }
+                    profileRouter.presentProfile(userIdString: f.id)
                 }
             }
         }
@@ -144,5 +147,6 @@ private struct AlertItem: Identifiable { let id = UUID(); let message: String }
 
 #Preview {
     FriendsView()
+        .environmentObject(ProfileRoutingManager())
         .preferredColorScheme(.dark)
 }

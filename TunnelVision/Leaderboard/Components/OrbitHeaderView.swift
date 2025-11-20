@@ -19,6 +19,7 @@ struct OrbitHeaderView: View {
     let friendsCount: Int
     let title: String
     let subtitle: String
+    var onAvatarTap: ((String) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -156,6 +157,10 @@ struct OrbitHeaderView: View {
                     size: .l,
                     border: .double()
                 )
+                .contentShape(Circle())
+                .onTapGesture {
+                    onAvatarTap?(avatar.userId)
+                }
             } else {
                 Circle()
                     .fill(Color.white.opacity(0.1))
@@ -210,6 +215,10 @@ struct OrbitHeaderView: View {
         )
             .frame(width: 40, height: 40)
             .shadow(radius: 2, y: 1)
+            .contentShape(Circle())
+            .onTapGesture {
+                onAvatarTap?(avatar.userId)
+            }
     }
 
     // MARK: - Fallback orbit when there are no friends
@@ -270,7 +279,8 @@ private struct AsyncAvatar: View {
         orbiting: (0..<5).map { _ in .init(userId: UUID().uuidString, fallbackURL: "https://picsum.photos/seed/\(Int.random(in: 1...1000))/200") },
         friendsCount: 4,
         title: "The Tight Crew",
-        subtitle: "See your friends' results"
+        subtitle: "See your friends' results",
+        onAvatarTap: { _ in }
     )
     .preferredColorScheme(.dark)
 }
@@ -281,7 +291,8 @@ private struct AsyncAvatar: View {
         orbiting: [], // triggers local asset fallback for side avatars
         friendsCount: 0,
         title: "The Tight Crew",
-        subtitle: "See your friends' results"
+        subtitle: "See your friends' results",
+        onAvatarTap: { _ in }
     )
     .preferredColorScheme(.dark)
 }

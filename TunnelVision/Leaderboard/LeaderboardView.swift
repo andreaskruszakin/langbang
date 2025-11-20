@@ -3,6 +3,7 @@ import SwiftUI
 struct LeaderboardView: View {
     @StateObject private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
+    @EnvironmentObject private var profileRouter: ProfileRoutingManager
 
     // Default initializer uses Supabase-backed service
     init() {
@@ -36,7 +37,8 @@ struct LeaderboardView: View {
                             },
                             friendsCount: vm.entries.count,
                             title: "The Tight Crew",
-                            subtitle: "See your friends' results"
+                            subtitle: "See your friends' results",
+                            onAvatarTap: { profileRouter.presentProfile(userIdString: $0) }
                         )
 
                         LeaderboardSegmentControl(metric: vm.metric) { vm.metric = $0 }
@@ -112,4 +114,8 @@ struct LeaderboardView: View {
     }
 }
 
-#Preview { LeaderboardView().preferredColorScheme(.dark) }
+#Preview {
+    LeaderboardView()
+        .environmentObject(ProfileRoutingManager())
+        .preferredColorScheme(.dark)
+}

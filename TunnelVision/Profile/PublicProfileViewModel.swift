@@ -79,7 +79,9 @@ final class PublicProfileViewModel: ObservableObject {
         do {
             let items = try await visionsService.fetchUserVisions(userId)
             let summaries: [ProfileViewModel.VisionSummary] = items.prefix(2).map { v in
-                ProfileViewModel.VisionSummary(id: v.id, title: v.title, emoji: v.emoji, progressText: "\(Int(round(v.progress*5)))/5 habits")
+                let total = 5
+                let completed = min(total, max(0, Int(round(v.progress * Double(total)))))
+                return ProfileViewModel.VisionSummary(id: v.id, title: v.title, emoji: v.emoji, completed: completed, total: total)
             }
             self.visions = summaries
         } catch { }
