@@ -41,7 +41,7 @@ final class HabitsCrudService {
         let payload = Insert(
             user_id: uid.uuidString,
             title: title,
-            emoji: emoji,
+            emoji: normalizedEmoji(emoji),
             frequency_type: frequency.rawValue,
             habit_type: type?.rawValue,
             timezone: timezone,
@@ -58,7 +58,7 @@ final class HabitsCrudService {
         struct UpdateExt: Encodable { let title: String?; let emoji: String?; let frequency_type: String?; let habit_type: String?; let timezone: String?; let visibility: String?; let vision_group_id: String? }
         let payload = UpdateExt(
             title: title,
-            emoji: emoji,
+            emoji: normalizedEmoji(emoji),
             frequency_type: frequency?.rawValue,
             habit_type: type?.rawValue,
             timezone: timezone,
@@ -78,6 +78,11 @@ final class HabitsCrudService {
     /// Deletes a habit the caller owns. Child rows may cascade depending on FK setup.
     func delete(id: UUID) async throws {
         _ = try await client.from("habits").delete().eq("id", value: id.uuidString).execute()
+    }
+
+    private func normalizedEmoji(_ emoji: String?) -> String {
+        let trimmed = (emoji ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? HabitDraft.defaultEmoji : trimmed
     }
 }
 

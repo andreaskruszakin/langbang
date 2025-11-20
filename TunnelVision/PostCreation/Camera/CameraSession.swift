@@ -10,6 +10,7 @@ protocol CameraSessionProtocol: AnyObject {
     func prepare()
     func start()
     func stop()
+    func teardown()
     func switchCamera()
     func currentDevice() -> AVCaptureDevice?
     func setZoomFactor(_ factor: CGFloat)
@@ -55,7 +56,30 @@ final class CameraSession: CameraSessionProtocol {
     }
 
     func stop() {
-        sessionQueue.async { [weak self] in if self?.captureSession?.isRunning == true { self?.captureSession?.stopRunning() } }
+        sessionQueue.async { [weak self] in
+            guard let self else { return }
+            if self.captureSession?.isRunning == true {
+                self.captureSession?.stopRunning()
+            }
+        }
+    }
+    
+    func teardown() {
+        sessionQueue.async { [weak self] in
+            guard let self else { return }
+            if let session = self.captureSession {
+                session.beginConfiguration()
+                session.inputs.forEach { session.removeInput($0) }
+                session.outputs.forEach { session.removeOutput($0) }
+                session.commitConfiguration()
+                if session.isRunning { session.stopRunning() }
+            }
+            self.photoOutput = nil
+            self.backInput = nil
+            self.frontInput = nil
+            self.captureSession = nil
+            self.isFrontCamera = false
+        }
     }
 
     func switchCamera() {

@@ -17,6 +17,7 @@ struct HabitRowUpcomingView: View {
                 GlassEffectContainer(spacing: 4) {
                     HStack(spacing: 8) {
                         mainCard
+                            .onTapGesture { onOpenDetail?() }
                         trailingPlayCard
                     }
                 }
@@ -24,6 +25,7 @@ struct HabitRowUpcomingView: View {
             } else {
                 HStack(spacing: 8) {
                     mainCard
+                        .onTapGesture { onOpenDetail?() }
                     trailingPlayCard
                 }
             }
@@ -31,13 +33,6 @@ struct HabitRowUpcomingView: View {
         .onPreferenceChange(MainCardSizePreferenceKey.self) { size in
             if size.height > 0 { mainCardHeight = size.height }
             if size.width > 0 { mainCardWidth = size.width }
-        }
-        // Only the main card area should navigate to detail
-        .overlay(alignment: .leading) {
-            Color.clear
-                .frame(width: max(0, mainCardWidth), height: max(0, mainCardHeight))
-                .contentShape(Rectangle())
-                .onTapGesture { onOpenDetail?() }
         }
     }
 
@@ -166,9 +161,9 @@ struct HabitRowUpcomingView: View {
         .init(id: UUID(), name: "Eli", avatarURL: URL(string: "https://picsum.photos/seed/eli/64"))
     ]
     let now = Date();
-    let sched = HabitInstance(id: UUID(), name: "Meditation", emoji: "🧘", type: .schedule, startAt: now.addingTimeInterval(60*60*7), endAt: now.addingTimeInterval(60*60*8+30*60), progress: .reps(done: 0, total: 1), completed: false, friends: friends5)
-    let track = HabitInstance(id: UUID(), name: "Reading Pages", emoji: "📕", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 30), completed: false, friends: friends5)
-    let sleep = HabitInstance(id: UUID(), name: "Sleep", emoji: "😴", type: .schedule, startAt: now.addingTimeInterval(60*60*7), endAt: now.addingTimeInterval(60*60*15), progress: .reps(done: 0, total: 1), completed: false, friends: Array(friends5.prefix(2)))
+        let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditation", emoji: "🧘", type: .schedule, startAt: now.addingTimeInterval(60*60*7), endAt: now.addingTimeInterval(60*60*8+30*60), progress: .reps(done: 0, total: 1), completed: false, friends: friends5)
+        let track = HabitInstance(id: UUID(), visionGroupId: nil, name: "Reading Pages", emoji: "📕", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 30), completed: false, friends: friends5)
+        let sleep = HabitInstance(id: UUID(), visionGroupId: nil, name: "Sleep", emoji: "😴", type: .schedule, startAt: now.addingTimeInterval(60*60*7), endAt: now.addingTimeInterval(60*60*15), progress: .reps(done: 0, total: 1), completed: false, friends: Array(friends5.prefix(2)))
 
     return ZStack {
         Color.black.ignoresSafeArea()

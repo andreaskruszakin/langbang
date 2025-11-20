@@ -4,8 +4,8 @@ import SwiftUI
 struct PublicProfileView: View {
     let userId: UUID
     @StateObject private var vm: PublicProfileViewModel
-    @State private var navPath = NavigationPath()
     @State private var selectedTab: Segment = .posts
+    @State private var activeCommentsRoute: CommentsSheetRoute?
 
     init(userId: UUID) {
         self.userId = userId
@@ -13,7 +13,7 @@ struct PublicProfileView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $navPath) {
+        NavigationStack {
         ZStack {
             Color.black.ignoresSafeArea()
                 ScrollView {
@@ -37,8 +37,9 @@ struct PublicProfileView: View {
                         Group {
                             switch selectedTab {
                             case .posts:
-                                PostsGrid(posts: vm.posts) { postId in
-                                    navPath.append(postId)
+                                PostsGrid(posts: vm.posts) { post in
+                                    let entry = vm.makeEntry(for: post)
+                                    activeCommentsRoute = CommentsSheetRoute(entry: entry)
                                 }
                                 .padding(.top, 4)
                             case .setup:
@@ -68,12 +69,20 @@ struct PublicProfileView: View {
                     .padding(.top, 24)
                 }
             }
-            .navigationDestination(for: UUID.self) { pid in PostCommentsView(source: .postId(pid)) }
             .onAppear { vm.onAppear() }
             .refreshable { vm.refresh() }
             .preferredColorScheme(.dark)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
+            .fullScreenCover(item: $activeCommentsRoute) { route in
+                NavigationStack {
+                    PostCommentsView(
+                        source: .feedEntry(route.entry)
+                    )
+                    .environmentObject(SupabaseManager.shared)
+                    .navigationBarBackButtonHidden(true)
+                }
+            }
         }
     }
 

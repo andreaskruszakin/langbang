@@ -96,6 +96,7 @@ final class MockHabitsFeedService: HabitsFeedService {
 
         let work = HabitInstance(
             id: UUID(),
+            visionGroupId: nil,
             name: "Work Time",
             emoji: "💻",
             type: .timer,
@@ -108,6 +109,7 @@ final class MockHabitsFeedService: HabitsFeedService {
 
         let water = HabitInstance(
             id: UUID(),
+            visionGroupId: nil,
             name: "Drink Water",
             emoji: "💧",
             type: .track,
@@ -119,6 +121,7 @@ final class MockHabitsFeedService: HabitsFeedService {
 
         let meditation = HabitInstance(
             id: UUID(),
+            visionGroupId: nil,
             name: "Meditation",
             emoji: "🧘",
             type: .schedule,
@@ -131,6 +134,7 @@ final class MockHabitsFeedService: HabitsFeedService {
 
         let completed = HabitInstance(
             id: UUID(),
+            visionGroupId: nil,
             name: "Gym",
             emoji: "🏋🏻",
             type: .schedule,

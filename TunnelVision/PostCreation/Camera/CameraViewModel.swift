@@ -56,6 +56,12 @@ final class CameraViewModel: NSObject, ObservableObject {
         awaitingSecondShot = false
         isCapturing = false
     }
+    
+    func shutdown() {
+        resetCapture()
+        session.stop()
+        session.teardown()
+    }
 
     func capture(photoOutput: AVCapturePhotoOutput) {
         guard captureSession?.isRunning == true else { return }

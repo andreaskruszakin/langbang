@@ -290,10 +290,9 @@ public class SupabaseManager: ObservableObject {
         var user_id: UUID
         var vision_id: UUID
         var image_url_back: String
-        var image_url_front: String
-        var caption: String?
+        var image_url_front: String?
         var created_at: Date?
-        var is_pinned: Bool? // optional to avoid breaking older rows
+        var vision_capture_id: UUID?
     }
     
     /// Model for likes/reactions on posts
@@ -348,27 +347,80 @@ public class SupabaseManager: ObservableObject {
         Task { do { let info = try await postsService.fetchLikeInfo(postId: postId, userId: uid); completion(info, nil) } catch { completion(nil, error.localizedDescription) } }
     }
     
-    /// Uploads both post images (back and front camera) to Supabase Storage and creates a post record
-    func createPost(backImage: UIImage, frontImage: UIImage, visionId: UUID, caption: String?, completion: @escaping (Bool, String?) -> Void) {
-        guard let _ = currentUser?.id else {
-            completion(false, "User not authenticated")
-            return
+    /// Uploads post images to Supabase Storage and creates a post record.
+    /// - Parameters:
+    ///   - backImage: Main/back camera image.
+    ///   - frontImage: Optional front/selfie image.
+    ///   - habitId: The underlying habit id (stored as `posts.vision_id`).
+    ///   - visionGroupId: The vision group id used to derive `vision_captures`.
+    func createPost(
+        backImage: UIImage,
+        frontImage: UIImage?,
+        habitId: UUID,
+        visionGroupId: UUID,
+        completion: @escaping (Bool, String?) -> Void
+    ) {
+        Task {
+            do {
+                try await createPost(backImage: backImage, frontImage: frontImage, habitId: habitId, visionGroupId: visionGroupId)
+                await MainActor.run { completion(true, nil) }
+            } catch {
+                await MainActor.run { completion(false, error.localizedDescription) }
+            }
+        }
+    }
+    
+    /// Async variant used by Swift concurrency callers.
+    func createPost(
+        backImage: UIImage,
+        frontImage: UIImage?,
+        habitId: UUID,
+        visionGroupId: UUID
+    ) async throws {
+        enum PostCreationError: LocalizedError {
+            case imageProcessingFailed
+            
+            var errorDescription: String? {
+                switch self {
+                case .imageProcessingFailed: return "Unable to process images for upload."
+                }
+            }
         }
         
-        isLoading = true
-        Task { [weak self] in
-            defer { Task { @MainActor in self?.isLoading = false } }
-            do {
-                guard let backData = ImageCompression.prepareImageForUpload(backImage),
-                      let frontData = ImageCompression.prepareImageForUpload(frontImage) else {
-                    completion(false, "Failed to process images"); return
-                }
-                try await postsService.createPost(backImageData: backData, frontImageData: frontData, visionId: visionId, caption: caption)
-                        completion(true, nil)
-            } catch {
-                    self?.error = error.localizedDescription
-                    completion(false, error.localizedDescription)
-            }
+        guard currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        
+        await MainActor.run { self.isLoading = true }
+        defer {
+            Task { @MainActor in self.isLoading = false }
+        }
+        
+        guard let backData = ImageCompression.prepareImageForUpload(backImage) else {
+            throw PostCreationError.imageProcessingFailed
+        }
+        let frontData = frontImage.flatMap { ImageCompression.prepareImageForUpload($0) }
+        if frontImage != nil && frontData == nil {
+            throw PostCreationError.imageProcessingFailed
+        }
+        
+        do {
+            let dayKey = Date().tv_dayKey()
+#if DEBUG
+            print("[SupabaseManager] createPost dayKey=\(dayKey) tz=\(TimeZone.autoupdatingCurrent.identifier)")
+#endif
+            let capture = try await visionCaptureService.ensureCaptureForCurrentUser(
+                visionGroupId: visionGroupId,
+                dayKey: dayKey
+            )
+            
+            try await postsService.createPost(
+                backImageData: backData,
+                frontImageData: frontData,
+                visionId: habitId,
+                visionCaptureId: capture.id
+            )
+        } catch {
+            await MainActor.run { self.error = error.localizedDescription }
+            throw error
         }
     }
     
@@ -556,7 +608,6 @@ public class SupabaseManager: ObservableObject {
                         vision_id,
                         image_url_back,
                         image_url_front,
-                        caption,
                         created_at
                     """)
                     .eq("vision_id", value: visionId.uuidString)
@@ -593,28 +644,25 @@ public class SupabaseManager: ObservableObject {
         }
     }
     
-    /// Fetches the most recent post for a specific vision (user's own posts only)
-    func fetchMostRecentPost(for visionId: UUID, completion: @escaping (PostModel?, String?) -> Void) {
-        guard let uid = currentUser?.id else { completion(nil, "User not authenticated"); return }
-        Task { do { let post = try await postsService.fetchMostRecentPost(visionId: visionId, userId: uid); completion(post, nil) } catch { completion(nil, error.localizedDescription) } }
-    }
-    
-    /// Fetches all posts for a specific vision (user's own posts only) ordered by date (newest first)
-    func fetchVisionPosts(for visionId: UUID, completion: @escaping ([PostModel]?, String?) -> Void) {
-        guard let uid = currentUser?.id else { completion(nil, "User not authenticated"); return }
-        Task { do { let posts = try await postsService.fetchVisionPosts(visionId: visionId, userId: uid); completion(posts, nil) } catch { completion(nil, error.localizedDescription) } }
-    }
-    
     // MARK: - Services
     lazy var commentsService: CommentsService = {
         CommentsService(client: client) { [weak self] in self?.currentUser?.id }
     }()
     
+    lazy var visionCaptureService: VisionCaptureService = {
+        VisionCaptureService(client: client) { [weak self] in self?.currentUser?.id }
+    }()
+    
     lazy var postsService: PostsService = {
-        PostsService(client: client, realtimeRegistry: realtimeRegistry) { [weak self] in
-            guard let id = self?.currentUser?.id else { return nil }
-            return (id: id, profileId: id)
-        }
+        PostsService(
+            client: client,
+            realtimeRegistry: realtimeRegistry,
+            getCurrentUser: { [weak self] in
+                guard let id = self?.currentUser?.id else { return nil }
+                return (id: id, profileId: id)
+            },
+            visionCaptureService: visionCaptureService
+        )
     }()
     
     lazy var friendsService: FriendsService = {
@@ -647,21 +695,21 @@ public class SupabaseManager: ObservableObject {
     // MARK: - Comment System
     
     /// Add a comment to a post
-    func addComment(postId: UUID, commentText: String, completion: @escaping (Bool, String?) -> Void) {
+    func addComment(postId: UUID, commentText: String, visionCaptureId: UUID? = nil, completion: @escaping (Bool, String?) -> Void) {
         Task {
-            do { try await commentsService.addComment(postId: postId, text: commentText); completion(true, nil) }
+            do { _ = try await commentsService.addComment(postId: postId, text: commentText, visionCaptureId: visionCaptureId); completion(true, nil) }
             catch { completion(false, error.localizedDescription) }
         }
     }
     
     /// Fetch comments for a specific post with user information
-    func fetchCommentsForPost(postId: UUID, limit: Int = 20, completion: @escaping ([CommentModel]?, String?) -> Void) {
-        Task { do { let r = try await commentsService.fetchComments(postId: postId, limit: limit); completion(r, nil) } catch { completion(nil, error.localizedDescription) } }
+    func fetchCommentsForPost(postId: UUID, visionCaptureId: UUID? = nil, limit: Int = 20, completion: @escaping ([CommentModel]?, String?) -> Void) {
+        Task { do { let r = try await commentsService.fetchComments(postId: postId, visionCaptureId: visionCaptureId, limit: limit); completion(r, nil) } catch { completion(nil, error.localizedDescription) } }
     }
     
     /// Get comment count for a post
-    func fetchCommentCount(postId: UUID, completion: @escaping (Int, String?) -> Void) {
-        Task { do { let c = try await commentsService.countComments(postId: postId); completion(c, nil) } catch { completion(0, error.localizedDescription) } }
+    func fetchCommentCount(postId: UUID, visionCaptureId: UUID? = nil, completion: @escaping (Int, String?) -> Void) {
+        Task { do { let c = try await commentsService.countComments(postId: postId, visionCaptureId: visionCaptureId); completion(c, nil) } catch { completion(0, error.localizedDescription) } }
     }
     
     /// Delete a comment (only by the comment author)
@@ -671,9 +719,9 @@ public class SupabaseManager: ObservableObject {
         }
         
     // MARK: - Realtime: Comments
-    func startCommentsStream(postId: UUID, onInsert: @escaping (CommentModel) -> Void) {
+    func startCommentsStream(postId: UUID, visionCaptureId: UUID? = nil, onInsert: @escaping (CommentModel) -> Void) {
         Task {
-            do { try await commentsService.startCommentsStream(postId: postId, onInsert: onInsert) }
+            do { try await commentsService.startCommentsStream(postId: postId, visionCaptureId: visionCaptureId, onInsert: onInsert) }
             catch {
                 #if DEBUG
                 print("❌ Failed to start comments realtime: \(error)")
@@ -708,13 +756,6 @@ public class SupabaseManager: ObservableObject {
         }
     }
 
-    // MARK: - Pin Post
-    func pinPost(postId: UUID, isPinned: Bool = true, completion: @escaping (Bool, String?) -> Void) {
-        Task {
-            do { try await postsService.pinPost(postId: postId, isPinned: isPinned); completion(true, nil) }
-            catch { completion(false, error.localizedDescription) }
-        }
-    }
 }
 
 // No UserProfile or UserStats model definitions here - they're in UserProfile.swift

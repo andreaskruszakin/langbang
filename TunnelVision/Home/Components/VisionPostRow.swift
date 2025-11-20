@@ -6,7 +6,7 @@ struct VisionPostRow: View {
     var onShare: (() -> Void)?
     var onProfileTap: ((UUID) -> Void)?
     var onBoost: (() -> Void)?
-    var onToggleLike: ((UUID) -> Void)?
+    var onToggleLike: ((VisionFeedEntry) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -50,8 +50,8 @@ struct VisionPostRow: View {
                             habitName: panel.habitName
                         )
                     }
-                    if entry.hasIncomplete {
-                        BoostPanel { onBoost?() }
+                    if entry.hasIncomplete && entry.user.id != SupabaseManager.shared.currentUser?.id {
+                        BoostPanel(isBoosted: entry.hasBoosted) { onBoost?() }
                             .frame(width: 190, height: 250)
                     }
                 }
@@ -63,10 +63,10 @@ struct VisionPostRow: View {
             // Action bar
             HStack(alignment: .center, spacing: 24) {
                 Button {
-                    if let pid = entry.latestPostId { onToggleLike?(pid) }
+                    onToggleLike?(entry)
                 } label: {
                     Image(systemName: entry.isLiked ? "heart.fill" : "heart")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.system(size: 18, weight: .medium))
                         .foregroundStyle(entry.isLiked ? .red : .gray)
                         .frame(width: 18, height: 18)
                         .contentTransition(.symbolEffect(.replace.downUp.wholeSymbol, options: .nonRepeating))
@@ -75,15 +75,16 @@ struct VisionPostRow: View {
 
                 Button(action: { onOpenComments?() }) {
                     Image(systemName: "bubble.right")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.system(size: 18, weight: .medium))
                         .foregroundStyle(.gray)
                         .frame(width: 18, height: 18)
+                        .padding(.vertical, 1)
                         .accessibilityLabel("Comments")
                 }
 
                 Button(action: { onShare?() }) {
                     Image(systemName: "paperplane")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.system(size: 18, weight: .medium))
                         .foregroundStyle(.gray)
                         .frame(width: 18, height: 18)
                         .rotationEffect(.degrees(45))
@@ -115,16 +116,21 @@ struct VisionPostRow: View {
         id: "sample",
         user: .init(id: UUID(), username: "pukhadavd", displayName: "David", avatarURL: nil),
         vision: .init(id: UUID(), name: "Founder mode", emoji: "👨🏼‍🚀"),
+        visionGroupId: UUID(),
         dateKey: "2025-10-15",
+        captureId: UUID(),
         panels: [
             HabitPanel(id: "h1", habitId: UUID(), habitName: "Content Creation", backURL: "https://picsum.photos/400/600", frontURL: "https://picsum.photos/200/300", createdAt: Date()),
             HabitPanel(id: "h2", habitId: UUID(), habitName: "Gym", backURL: "https://picsum.photos/401/600", frontURL: nil, createdAt: Date())
         ],
         hasIncomplete: true,
+        boostCount: 2,
+        hasBoosted: false,
         lastEventAt: Date().addingTimeInterval(-3600),
         isLiked: false,
-        likeCount: 0
+        likeCount: 0,
+        latestPostId: nil
     )
-    return VisionPostRow(entry: entry)
+    VisionPostRow(entry: entry)
         .background(Color.black)
 }

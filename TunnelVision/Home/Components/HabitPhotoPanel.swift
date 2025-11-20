@@ -6,10 +6,26 @@ struct HabitPhotoPanel: View {
     let height: CGFloat
 
     var body: some View {
-        CachedAsyncImage(url: imageURL) { image in
-            image.resizable().aspectRatio(contentMode: .fill)
-        } placeholder: {
-            Color(.secondarySystemFill)
+        GeometryReader { geo in
+            let targetWidth = geo.size.width
+            let targetHeight = geo.size.height
+            let maxDimension = max(targetWidth, targetHeight)
+            let scaledWidth = Int(maxDimension * UIScreen.main.scale)
+            CachedAsyncImage(
+                url: imageURL,
+                transform: .init(width: scaledWidth,
+                                 quality: 100,
+                                 resize: "cover")
+            ) { image in
+                image
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: targetWidth, height: targetHeight)
+                    .clipped()
+            } placeholder: {
+                Color(.secondarySystemFill)
+            }
+            .drawingGroup()
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

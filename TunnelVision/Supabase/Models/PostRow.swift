@@ -5,8 +5,7 @@ struct PostRow: Codable, Identifiable {
     var user_id: UUID
     var vision_id: UUID
     var image_url_back: String
-    var image_url_front: String
-    var caption: String?
+    var image_url_front: String?
     var created_at: Date?
-    var is_pinned: Bool?
+    var vision_capture_id: UUID?
 }

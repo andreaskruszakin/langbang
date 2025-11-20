@@ -8,7 +8,7 @@ struct PostData: Identifiable {
     let timestamp: String
     let visionTitle: String
     let mainPhoto: UIImage
-    let selfiePhoto: UIImage
+    let selfiePhoto: UIImage?
     let profileImage: UIImage?
     let dateCreated: Date
     
@@ -16,7 +16,7 @@ struct PostData: Identifiable {
          timestamp: String = "now", 
          visionTitle: String, 
          mainPhoto: UIImage, 
-         selfiePhoto: UIImage, 
+         selfiePhoto: UIImage?, 
          profileImage: UIImage? = nil,
          dateCreated: Date = Date()) {
         self.username = username
@@ -41,7 +41,7 @@ class PostDataManager: ObservableObject {
     }
     
     // Add a new post
-    func addPost(username: String, visionTitle: String, mainPhoto: UIImage, selfiePhoto: UIImage, profileImage: UIImage? = nil) {
+    func addPost(username: String, visionTitle: String, mainPhoto: UIImage, selfiePhoto: UIImage?, profileImage: UIImage? = nil) {
         let newPost = PostData(
             username: username,
             visionTitle: visionTitle,
@@ -66,7 +66,7 @@ class PostDataManager: ObservableObject {
                 timestamp: "now",
                 visionTitle: "shoot content",
                 mainPhoto: UIImage(systemName: "photo.fill")!,
-                selfiePhoto: UIImage(systemName: "person.crop.square.fill")!,
+                selfiePhoto: UIImage(systemName: "person.crop.square.fill"),
                 profileImage: UIImage(systemName: "person.circle.fill")!
             ))
         }

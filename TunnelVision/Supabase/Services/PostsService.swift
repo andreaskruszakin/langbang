@@ -8,51 +8,111 @@ final class PostsService {
     private let getCurrentUser: () -> (id: UUID, profileId: UUID)?
     private let storageService: PostStorageService
     private let likesRealtimeService: LikesRealtimeService
+    private let visionCaptureService: VisionCaptureService?
     private var likesSubscription: RealtimeSubscription?
     private var likesChannelPostId: UUID?
 
-    init(client: SupabaseClient, realtimeRegistry: RealtimeRegistry, getCurrentUser: @escaping () -> (id: UUID, profileId: UUID)?) {
+    init(
+        client: SupabaseClient,
+        realtimeRegistry: RealtimeRegistry,
+        getCurrentUser: @escaping () -> (id: UUID, profileId: UUID)?,
+        visionCaptureService: VisionCaptureService? = nil
+    ) {
         self.client = client
         self.getCurrentUser = getCurrentUser
         self.storageService = PostStorageService(client: client)
         self.likesRealtimeService = LikesRealtimeService(registry: realtimeRegistry)
+        self.visionCaptureService = visionCaptureService
     }
 
-    func likePost(postId: UUID) async throws {
+    func likePost(postId: UUID, visionCaptureId: UUID? = nil) async throws {
         guard let user = getCurrentUser() else { throw ServiceError.notAuthenticated }
-        struct LikePayload: Encodable { let post_id: String; let user_id: String }
-        let payload = LikePayload(post_id: postId.uuidString, user_id: user.id.uuidString)
-        let _ = try await client.from("likes").insert(payload).execute()
-    }
 
-    func unlikePost(postId: UUID) async throws {
-        guard let user = getCurrentUser() else { throw ServiceError.notAuthenticated }
-        let _ = try await client.from("likes")
-            .delete()
-            .eq("post_id", value: postId.uuidString)
-            .eq("user_id", value: user.id.uuidString)
-            .execute()
-    }
+        // Enforce uniqueness at the capture level when possible, falling back to post-based checks.
+        if let captureId = visionCaptureId {
+            let existing = try await client.from("likes")
+                .select("id", head: true, count: .exact)
+                .eq("vision_capture_id", value: captureId.uuidString)
+                .eq("user_id", value: user.id.uuidString)
+                .execute()
+            if (existing.count ?? 0) > 0 { return }
+        } else {
+            let existing = try await client.from("likes")
+                .select("id", head: true, count: .exact)
+                .eq("post_id", value: postId.uuidString)
+                .eq("user_id", value: user.id.uuidString)
+                .execute()
+            if (existing.count ?? 0) > 0 { return }
+        }
 
-    func fetchLikeInfo(postId: UUID, userId: UUID) async throws -> SupabaseManager.PostLikeInfo {
-        let countRes = try await client.from("likes")
-            .select("id", head: false, count: .exact)
-            .eq("post_id", value: postId.uuidString)
-            .execute()
-        let userRes = try await client.from("likes")
-            .select("id")
-            .eq("post_id", value: postId.uuidString)
-            .eq("user_id", value: userId.uuidString)
-            .limit(1)
-            .execute()
-        return SupabaseManager.PostLikeInfo(
-            likeCount: countRes.count ?? 0,
-            isLikedByCurrentUser: !userRes.data.isEmpty
+        struct LikePayload: Encodable {
+            let post_id: String
+            let user_id: String
+            let vision_capture_id: String?
+        }
+        let payload = LikePayload(
+            post_id: postId.uuidString,
+            user_id: user.id.uuidString,
+            vision_capture_id: visionCaptureId?.uuidString
         )
+        _ = try await client.from("likes").insert(payload).execute()
+    }
+    
+    func unlikePost(postId: UUID, visionCaptureId: UUID? = nil) async throws {
+        guard let user = getCurrentUser() else { throw ServiceError.notAuthenticated }
+        var query = client.from("likes").delete()
+            .eq("user_id", value: user.id.uuidString)
+        
+        if let captureId = visionCaptureId {
+            query = query.eq("vision_capture_id", value: captureId.uuidString)
+        } else {
+            query = query.eq("post_id", value: postId.uuidString)
+        }
+        
+        _ = try await query.execute()
+    }
+    
+    func fetchLikeInfo(postId: UUID, userId: UUID, visionCaptureId: UUID? = nil) async throws -> SupabaseManager.PostLikeInfo {
+        if let captureId = visionCaptureId {
+            let countRes = try await client.from("likes")
+                .select("id", head: true, count: .exact)
+                .eq("vision_capture_id", value: captureId.uuidString)
+                .execute()
+            let userRes = try await client.from("likes")
+                .select("id")
+                .eq("vision_capture_id", value: captureId.uuidString)
+                .eq("user_id", value: userId.uuidString)
+                .limit(1)
+                .execute()
+            return SupabaseManager.PostLikeInfo(
+                likeCount: countRes.count ?? 0,
+                isLikedByCurrentUser: !userRes.data.isEmpty
+            )
+        } else {
+            let countRes = try await client.from("likes")
+                .select("id", head: true, count: .exact)
+                .eq("post_id", value: postId.uuidString)
+                .execute()
+            let userRes = try await client.from("likes")
+                .select("id")
+                .eq("post_id", value: postId.uuidString)
+                .eq("user_id", value: userId.uuidString)
+                .limit(1)
+                .execute()
+            return SupabaseManager.PostLikeInfo(
+                likeCount: countRes.count ?? 0,
+                isLikedByCurrentUser: !userRes.data.isEmpty
+            )
+        }
     }
 
     // MARK: - Create Post
-    func createPost(backImageData: Data, frontImageData: Data, visionId: UUID, caption: String?) async throws {
+    func createPost(
+        backImageData: Data,
+        frontImageData: Data?,
+        visionId: UUID,
+        visionCaptureId: UUID?
+    ) async throws {
         guard let user = getCurrentUser() else { throw ServiceError.notAuthenticated }
         let postId = UUID().uuidString.lowercased()
         let uploaded = try await storageService.uploadImages(
@@ -69,19 +129,17 @@ final class PostsService {
             let user_id: String
             let vision_id: String
             let image_url_back: String
-            let image_url_front: String
-            let caption: String?
-            let is_pinned: Bool
+            let image_url_front: String?
             let expires_at: String?
+            let vision_capture_id: String?
         }
         let payload = PostInsertPayload(
             user_id: user.id.uuidString,
             vision_id: visionId.uuidString,
             image_url_back: uploaded.backURL.absoluteString,
-            image_url_front: uploaded.frontURL.absoluteString,
-            caption: caption,
-            is_pinned: false,
-            expires_at: iso
+            image_url_front: uploaded.frontURL?.absoluteString,
+            expires_at: iso,
+            vision_capture_id: visionCaptureId?.uuidString.lowercased()
         )
         let _ = try await client.from("posts").insert(payload).execute()
     }
@@ -89,7 +147,7 @@ final class PostsService {
     // MARK: - Lists
     func fetchFriendsPosts(limit: Int = 50, offset: Int = 0) async throws -> [SupabaseManager.PostModel] {
         let res = try await client.from("posts")
-            .select("id,user_id,vision_id,image_url_back,image_url_front,caption,created_at,is_pinned")
+            .select("id,user_id,vision_id,image_url_back,image_url_front,created_at,vision_capture_id")
             .order("created_at", ascending: false)
             .range(from: offset, to: offset + max(0, limit - 1))
             .execute()
@@ -99,7 +157,7 @@ final class PostsService {
 
     func fetchAllPosts(limit: Int = 50) async throws -> [SupabaseManager.PostModel] {
         let res = try await client.from("posts")
-            .select("id,user_id,vision_id,image_url_back,image_url_front,caption,created_at,is_pinned")
+            .select("id,user_id,vision_id,image_url_back,image_url_front,created_at,vision_capture_id")
             .order("created_at", ascending: false)
             .limit(limit)
             .execute()
@@ -112,7 +170,7 @@ final class PostsService {
         let startOfDay = calendar.startOfDay(for: Date())
         let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
         let res = try await client.from("posts")
-            .select("id,user_id,vision_id,image_url_back,image_url_front,caption,created_at")
+            .select("id,user_id,vision_id,image_url_back,image_url_front,created_at,vision_capture_id")
             .eq("user_id", value: userId.uuidString)
             .eq("vision_id", value: visionId.uuidString)
             .gte("created_at", value: ISO8601DateFormatter().string(from: startOfDay))
@@ -132,7 +190,7 @@ final class PostsService {
         let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
         let idStrings = userIds.map { $0.uuidString }
         let res = try await client.from("posts")
-            .select("id,user_id,vision_id,image_url_back,image_url_front,caption,created_at")
+            .select("id,user_id,vision_id,image_url_back,image_url_front,created_at,vision_capture_id")
             .eq("vision_id", value: visionId.uuidString)
             .in("user_id", values: idStrings)
             .gte("created_at", value: ISO8601DateFormatter().string(from: startOfDay))
@@ -146,9 +204,8 @@ final class PostsService {
 
     func fetchUserPosts(userId: UUID, limit: Int = 50) async throws -> [SupabaseManager.PostModel] {
         let res = try await client.from("posts")
-            .select("id,user_id,vision_id,image_url_back,image_url_front,caption,created_at,is_pinned")
+            .select("id,user_id,vision_id,image_url_back,image_url_front,created_at,vision_capture_id")
             .eq("user_id", value: userId.uuidString)
-            .order("is_pinned", ascending: false)
             .order("created_at", ascending: false)
             .limit(limit)
             .execute()
@@ -158,7 +215,7 @@ final class PostsService {
 
     func fetchMostRecentPost(visionId: UUID, userId: UUID) async throws -> SupabaseManager.PostModel? {
         let res = try await client.from("posts")
-            .select("id,user_id,vision_id,image_url_back,image_url_front,caption,created_at,is_pinned")
+            .select("id,user_id,vision_id,image_url_back,image_url_front,created_at,vision_capture_id")
             .eq("vision_id", value: visionId.uuidString)
             .eq("user_id", value: userId.uuidString)
             .order("created_at", ascending: false)
@@ -171,7 +228,7 @@ final class PostsService {
 
     func fetchVisionPosts(visionId: UUID, userId: UUID, limit: Int = 50) async throws -> [SupabaseManager.PostModel] {
         let res = try await client.from("posts")
-            .select("id,user_id,vision_id,image_url_back,image_url_front,caption,created_at,is_pinned")
+            .select("id,user_id,vision_id,image_url_back,image_url_front,created_at,vision_capture_id")
             .eq("vision_id", value: visionId.uuidString)
             .eq("user_id", value: userId.uuidString)
             .order("created_at", ascending: false)
@@ -217,16 +274,28 @@ final class PostsService {
     }
 
     // MARK: - Likers list
-    func fetchPostLikers(postId: UUID, limit: Int = 30) async throws -> [SupabaseManager.UserSearchResult] {
-        let likesRes = try await client.from("likes")
-            .select("user_id,created_at")
-            .eq("post_id", value: postId.uuidString)
-            .order("created_at", ascending: false)
-            .limit(limit)
-            .execute()
+    func fetchPostLikers(postId: UUID, visionCaptureId: UUID? = nil, limit: Int = 30) async throws -> [SupabaseManager.UserSearchResult] {
+        let likesData: Data
+        if let captureId = visionCaptureId {
+            let response = try await client.from("likes")
+                .select("user_id,created_at")
+                .eq("vision_capture_id", value: captureId.uuidString)
+                .order("created_at", ascending: false)
+                .limit(limit)
+                .execute()
+            likesData = response.data
+        } else {
+            let response = try await client.from("likes")
+                .select("user_id,created_at")
+                .eq("post_id", value: postId.uuidString)
+                .order("created_at", ascending: false)
+                .limit(limit)
+                .execute()
+            likesData = response.data
+        }
 
-        guard !likesRes.data.isEmpty,
-              let likesArr = try? JSONSerialization.jsonObject(with: likesRes.data) as? [[String: Any]] else { return [] }
+        guard !likesData.isEmpty,
+              let likesArr = try? JSONSerialization.jsonObject(with: likesData) as? [[String: Any]] else { return [] }
 
         let userIds: [String] = Array(Set(likesArr.compactMap { ($0["user_id"] as? String)?.lowercased() }))
         if userIds.isEmpty { return [] }
@@ -263,7 +332,7 @@ final class PostsService {
 
         var pathsToRemove: [String] = []
         if let path = extractStoragePath(from: post.image_url_back, bucket: "posts") { pathsToRemove.append(path) }
-        if let path = extractStoragePath(from: post.image_url_front, bucket: "posts") { pathsToRemove.append(path) }
+        if let front = post.image_url_front, let path = extractStoragePath(from: front, bucket: "posts") { pathsToRemove.append(path) }
         if !pathsToRemove.isEmpty {
             _ = try? await client.storage.from("posts").remove(paths: pathsToRemove)
         }
@@ -275,19 +344,4 @@ final class PostsService {
         return path.isEmpty ? nil : path
     }
 
-    // MARK: - Pin Post
-    func pinPost(postId: UUID, isPinned: Bool = true) async throws {
-        guard let _ = getCurrentUser() else { throw ServiceError.notAuthenticated }
-        if isPinned {
-            let _ = try await client.from("posts")
-                .update(["is_pinned": true])
-                .eq("id", value: postId.uuidString)
-                .execute()
-        } else {
-            let _ = try await client.from("posts")
-                .update(["is_pinned": false])
-                .eq("id", value: postId.uuidString)
-                .execute()
-        }
-    }
 }

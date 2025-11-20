@@ -48,6 +48,7 @@ final class CameraController: ObservableObject {
 struct CameraHost: View {
     @ObservedObject var viewModel: MainTabViewModel
     @ObservedObject var controller: CameraController
+    var onPostCreated: (() async -> Void)?
 
     @StateObject private var cameraVM = CameraViewModel()
 
@@ -75,7 +76,8 @@ struct CameraHost: View {
                 withAnimation(animation) {
                     viewModel.completeCameraClose(shouldClose: shouldClose, onStopCamera: controller.stopSession)
                 }
-            }
+            },
+            onPostCreated: onPostCreated
         )
         .allowsHitTesting(true)
         .onAppear {

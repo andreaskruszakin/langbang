@@ -5,10 +5,7 @@ import SwiftUI
 struct HabitsView: View {
     @StateObject private var vm: HabitsViewModel
     @State private var showHabitSelection: Bool = false
-    @State private var showHabitDetail: Bool = false
-    @State private var detailHabitId: UUID? = nil
-    @State private var detailKind: HabitDetailViewModel.HabitKind = .schedule
-    @State private var detailDate: Date = Date()
+    @State private var detailRoute: HabitDetailRoute?
 
     init(service: HabitsFeedService = SupabaseHabitsFeedService()) {
         _vm = StateObject(wrappedValue: HabitsViewModel(service: service))
@@ -45,12 +42,10 @@ struct HabitsView: View {
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $showHabitDetail) {
-            if let id = detailHabitId {
-                HabitDetailView(habitId: id, kind: detailKind, date: detailDate)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-            }
+        .sheet(item: $detailRoute) { route in
+            HabitDetailView(habitId: route.id, kind: route.kind, date: route.date)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
         }
     }
 
@@ -165,14 +160,14 @@ struct HabitsView: View {
     }
 
     private func openDetail(for item: HabitInstance) {
-        detailHabitId = item.id
-        detailDate = vm.selectedDate
-        switch item.type {
-        case .schedule: detailKind = .schedule
-        case .timer: detailKind = .timer
-        case .track: detailKind = .track
-        }
-        showHabitDetail = true
+        let kind: HabitDetailViewModel.HabitKind = {
+            switch item.type {
+            case .schedule: return .schedule
+            case .timer: return .timer
+            case .track: return .track
+            }
+        }()
+        detailRoute = HabitDetailRoute(id: item.id, kind: kind, date: vm.selectedDate)
     }
 
     private func titleFor(_ date: Date) -> String {
@@ -185,3 +180,9 @@ struct HabitsView: View {
 }
 
 #Preview { HabitsView(service: MockHabitsFeedService()).preferredColorScheme(.dark) }
+
+private struct HabitDetailRoute: Identifiable {
+    let id: UUID
+    let kind: HabitDetailViewModel.HabitKind
+    let date: Date
+}

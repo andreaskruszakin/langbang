@@ -4,46 +4,76 @@ struct ProfilePostCard: View {
     let item: ProfileViewModel.PostItem
     var onTap: () -> Void = {}
 
+    private let tileAspectRatio: CGFloat = 190.0 / 250.0
+    private let cornerRadius: CGFloat = 12
+
     var body: some View {
         Button(action: onTap) {
-            ZStack(alignment: .topLeading) {
-                CachedAsyncImage(url: item.backURL, transform: .init(width: 300, quality: 65, resize: "cover")) { image in
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } placeholder: { Color.gray.opacity(0.15) }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
+            GeometryReader { geo in
+                let width = geo.size.width
+                let height = geo.size.height
+                let scaledDimension = Int(max(width, height) * UIScreen.main.scale)
 
-                CachedAsyncImage(url: item.frontURL, transform: .init(width: 120, quality: 60, resize: "cover")) { image in
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } placeholder: { Color.gray.opacity(0.2) }
-                .frame(width: 48, height: 64)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.07843, green: 0.07843, blue: 0.07843), lineWidth: 2) }
-                .zIndex(10)
-                .offset(x: 8, y: 8)
-            }
-            .frame(height: 180)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(alignment: .topTrailing) {
-                if item.isPinned {
-                    Image(systemName: "pin.fill")
-                        .rotationEffect(.degrees(40))
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.black)
-                        .frame(width: 20, height: 20)
-                        .background(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 64))
-                        .offset(x: -8, y: 8)
+                ZStack(alignment: .topLeading) {
+                    CachedAsyncImage(
+                        url: item.backURL,
+                        transform: .init(width: scaledDimension, quality: 100, resize: "cover")
+                    ) { image in
+                        image
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: width, height: height)
+                            .clipped()
+                    } placeholder: {
+                        Color.gray.opacity(0.15)
+                    }
+
+                    if let frontURL = item.frontURL {
+                        let overlayWidth = width * 0.32
+                        let overlayHeight = overlayWidth / tileAspectRatio
+                        CachedAsyncImage(
+                            url: frontURL,
+                            transform: .init(width: Int(overlayWidth * UIScreen.main.scale), quality: 95, resize: "cover")
+                        ) { image in
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: overlayWidth, height: overlayHeight)
+                                .clipped()
+                        } placeholder: {
+                            Color.gray.opacity(0.2)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 10)
+                                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                        }
+                        .padding(8)
+                    }
                 }
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .stroke(Color.white.opacity(0.08))
+                )
             }
         }
+        .aspectRatio(tileAspectRatio, contentMode: .fit)
         .buttonStyle(.plain)
     }
 }
 
 #Preview {
-    let sample = ProfileViewModel.PostItem(id: UUID(), backURL: "https://picsum.photos/900/1200", frontURL: "https://picsum.photos/200/300", isPinned: true, likeCount: 6, createdAt: Date())
-    return ZStack { Color.black.ignoresSafeArea(); ProfilePostCard(item: sample) }
+    let sample = ProfileViewModel.PostItem(
+        id: UUID(),
+        backURL: "https://picsum.photos/900/1200",
+        frontURL: "https://picsum.photos/200/300",
+        likeCount: 6,
+        createdAt: Date(),
+        captureId: UUID(),
+        visionId: UUID()
+    )
+    ZStack { Color.black.ignoresSafeArea(); ProfilePostCard(item: sample) }
         .preferredColorScheme(.dark)
 }
 

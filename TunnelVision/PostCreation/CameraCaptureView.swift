@@ -9,6 +9,7 @@ struct CameraCaptureView: View {
     // Interactive close drag callbacks (used by containers for interactive transitions)
     var onCloseDragChanged: ((CGFloat) -> Void)? = nil
     var onCloseDragEnded: ((CGFloat, CGFloat) -> Void)? = nil
+    var onPostCreated: (() async -> Void)? = nil
     @Environment(\.presentationMode) var presentationMode
     @State private var navigateToPreview = false
     @State private var dismissDragX: CGFloat = 0
@@ -20,7 +21,8 @@ struct CameraCaptureView: View {
         onDismiss: (() -> Void)? = nil,
         requestPermissionOnAppear: Bool = true,
         onCloseDragChanged: ((CGFloat) -> Void)? = nil,
-        onCloseDragEnded: ((CGFloat, CGFloat) -> Void)? = nil
+        onCloseDragEnded: ((CGFloat, CGFloat) -> Void)? = nil,
+        onPostCreated: (() async -> Void)? = nil
     ) {
         let model = viewModel ?? CameraViewModel(session: CameraSession())
         _viewModel = StateObject(wrappedValue: model)
@@ -28,6 +30,7 @@ struct CameraCaptureView: View {
         self.requestPermissionOnAppear = requestPermissionOnAppear
         self.onCloseDragChanged = onCloseDragChanged
         self.onCloseDragEnded = onCloseDragEnded
+        self.onPostCreated = onPostCreated
     }
 
     var body: some View {
@@ -63,7 +66,7 @@ struct CameraCaptureView: View {
                     CameraShutterBar(
                         mode: $viewModel.captureMode,
                         isFlippable: !viewModel.isCapturing,
-                        onDismiss: { if let onDismiss { onDismiss() } else { presentationMode.wrappedValue.dismiss() } },
+                        onDismiss: { dismissCamera() },
                         onFlip: { if !viewModel.isCapturing { viewModel.switchCamera() } },
                         onModeChanged: { viewModel.resetCapture() }
                     )
@@ -80,6 +83,9 @@ struct CameraCaptureView: View {
         .onAppear {
             guard requestPermissionOnAppear else { return }
             AVCaptureDevice.requestAccess(for: .video) { _ in }
+        }
+        .onDisappear {
+            viewModel.shutdown()
         }
     }
 
@@ -99,9 +105,21 @@ struct CameraCaptureView: View {
     private var completionDestination: some View {
         Group {
             if viewModel.captureMode == .single {
-                if let primary = viewModel.primaryImage ?? viewModel.selfieImage { PostCompletionView(primaryImage: primary, selfieImage: nil) }
+                if let primary = viewModel.primaryImage ?? viewModel.selfieImage {
+                    PostCompletionView(
+                        primaryImage: primary,
+                        selfieImage: nil,
+                        onPostSubmitted: { await handlePostSubmissionSuccess() }
+                    )
+                }
             } else {
-                if let p = viewModel.primaryImage, let s = viewModel.selfieImage { PostCompletionView(primaryImage: p, selfieImage: s) }
+                if let p = viewModel.primaryImage, let s = viewModel.selfieImage {
+                    PostCompletionView(
+                        primaryImage: p,
+                        selfieImage: s,
+                        onPostSubmitted: { await handlePostSubmissionSuccess() }
+                    )
+                }
             }
         }
     }
@@ -127,7 +145,7 @@ struct CameraCaptureView: View {
                 let threshold = max(80, width * 0.2)
                 onCloseDragEnded?(v.predictedEndTranslation.width, dismissDragX)
                 if v.predictedEndTranslation.width < -threshold || dismissDragX < -threshold {
-                    if let onDismiss { onDismiss() } else { presentationMode.wrappedValue.dismiss() }
+                    dismissCamera()
                 }
                 dismissDragX = 0
                 onCloseDragChanged?(0)
@@ -142,6 +160,18 @@ struct CameraCaptureView: View {
         }
     }
 
+    private func handlePostSubmissionSuccess() async {
+        await MainActor.run {
+            navigateToPreview = false
+        }
+        await MainActor.run {
+            dismissCamera()
+        }
+        if let onPostCreated {
+            await onPostCreated()
+        }
+    }
+
     // MARK: - Captions
     private var captureButtonColor: Color { .white }
     private var captureStepDescription: String {
@@ -149,6 +179,16 @@ struct CameraCaptureView: View {
     }
     private var captureStepSubtitle: String {
         switch viewModel.captureStep { case .takingBackPhoto: return "Hold still"; case .takingFrontPhoto: return "Look at the front camera"; default: return "" }
+    }
+    
+    @MainActor
+    private func dismissCamera() {
+        viewModel.shutdown()
+        if let onDismiss {
+            onDismiss()
+        } else {
+            presentationMode.wrappedValue.dismiss()
+        }
     }
 }
 
