@@ -38,7 +38,23 @@ struct LeaderboardView: View {
                             friendsCount: vm.entries.count,
                             title: "The Tight Crew",
                             subtitle: "See your friends' results",
-                            onAvatarTap: { profileRouter.presentProfile(userIdString: $0) }
+                            onAvatarTap: { avatar in
+                                if let entry = vm.entries.first(where: { $0.id.uuidString.lowercased() == avatar.userId.lowercased() }) {
+                                    profileRouter.presentProfile(
+                                        userId: entry.id,
+                                        prefill: PublicProfilePrefill(
+                                            username: entry.username,
+                                            displayName: entry.username,
+                                            avatarURL: entry.avatarURL?.absoluteString ?? avatar.fallbackURL
+                                        )
+                                    )
+                                } else {
+                                    profileRouter.presentProfile(
+                                        userIdString: avatar.userId,
+                                        prefill: PublicProfilePrefill(username: nil, displayName: nil, avatarURL: avatar.fallbackURL)
+                                    )
+                                }
+                            }
                         )
 
                         LeaderboardSegmentControl(metric: vm.metric) { vm.metric = $0 }

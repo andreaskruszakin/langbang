@@ -1,22 +1,20 @@
 import SwiftUI
-import FamilyControls
 
 struct VisionPickerSheet: View {
     @StateObject private var viewModel: VisionPickerViewModel
-    private let onSave: (UUID, String, String, FamilyActivitySelection) -> Void
+    private let onSave: (UUID, String, String) -> Void
     private let onDelete: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var isEmojiFirstResponder = false
+    @State private var showPlaceholderSheet = false
 
     init(
         mode: VisionPickerViewModel.Mode,
         initialName: String,
         initialEmoji: String,
-        initialSelection: FamilyActivitySelection,
         userId: UUID?,
         service: VisionManaging,
-        screenTimeManager: VisionScreenTimeManaging,
-        onSave: @escaping (UUID, String, String, FamilyActivitySelection) -> Void,
+        onSave: @escaping (UUID, String, String) -> Void,
         onDelete: (() -> Void)? = nil
     ) {
         _viewModel = StateObject(
@@ -24,10 +22,8 @@ struct VisionPickerSheet: View {
                 mode: mode,
                 initialName: initialName,
                 initialEmoji: initialEmoji,
-                initialSelection: initialSelection,
                 userId: userId,
-                service: service,
-                screenTimeManager: screenTimeManager
+                service: service
             )
         )
         self.onSave = onSave
@@ -41,9 +37,7 @@ struct VisionPickerSheet: View {
 
                 // Only the gap between these two is 12pt now
                 VStack(alignment: .leading, spacing: 12) {
-                    VisionAppsCard(selection: $viewModel.selection) {
-                        viewModel.beginSelectingApps()
-                    }
+                    placeholderAppsCard
 
                     informationText
                 }
@@ -68,7 +62,19 @@ struct VisionPickerSheet: View {
             .padding(.bottom, 40)
         }
         .background(Color(.systemGray6).ignoresSafeArea())
-        .familyActivityPicker(isPresented: $viewModel.isFamilyPickerPresented, selection: $viewModel.selection)
+        .sheet(isPresented: $showPlaceholderSheet) {
+            VStack(spacing: 16) {
+                Text("This feature is currently in development.")
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.primary)
+                Button("Close") { showPlaceholderSheet = false }
+                    .font(.system(.body, weight: .semibold))
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .background(Color.black.ignoresSafeArea())
+        }
         .alert("Unable to Save", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
@@ -141,10 +147,40 @@ struct VisionPickerSheet: View {
     }
 
     private var informationText: some View {
-        Text("Selected apps will be blocked during your habit")
+        Text("In future updates you’ll be able to block distracting apps for this vision.")
             .font(.footnote)
             .foregroundStyle(.gray)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var placeholderAppsCard: some View {
+        Button {
+            showPlaceholderSheet = true
+        } label: {
+            HStack(spacing: 16) {
+                Image(systemName: "apps.iphone")
+                    .font(.system(size: 24))
+                    .foregroundStyle(.white)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Select Apps")
+                        .font(.system(.title3, weight: .semibold))
+                        .foregroundStyle(.primary)
+                    Text("App blocking is coming soon.")
+                        .font(.footnote)
+                        .foregroundStyle(.gray)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.9))
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white.opacity(0.08))
+            .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     private var actionButtons: some View {
@@ -187,11 +223,9 @@ struct VisionPickerSheet: View {
         mode: .create,
         initialName: "",
         initialEmoji: "⛰️",
-        initialSelection: FamilyActivitySelection(),
         userId: UUID(),
         service: NoopVisionService(),
-        screenTimeManager: NoopVisionScreenTimeManager(),
-        onSave: { _, _, _, _ in }
+        onSave: { _, _, _ in }
     )
     .preferredColorScheme(.dark)
 }
@@ -205,12 +239,6 @@ struct NoopVisionService: VisionManaging {
     func fetchBlocks(for visionId: UUID) async throws -> [VisionBlockPayload] { [] }
 }
 
-struct NoopVisionScreenTimeManager: VisionScreenTimeManaging {
-    func refreshShielding(for selection: FamilyActivitySelection) async throws {}
-    func blocks(for visionId: UUID, selection: FamilyActivitySelection) -> [VisionBlockPayload] { [] }
-    func selection(from blocks: [VisionBlockPayload]) -> FamilyActivitySelection { FamilyActivitySelection() }
-}
-
 private extension VisionPickerSheet {
     func handleSaveTap() async {
         await viewModel.saveVision()
@@ -221,7 +249,7 @@ private extension VisionPickerSheet {
             #endif
             return
         }
-        onSave(id, viewModel.name, viewModel.emoji, viewModel.selection)
+        onSave(id, viewModel.name, viewModel.emoji)
         dismiss()
     }
 }

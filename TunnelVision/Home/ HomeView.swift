@@ -124,7 +124,16 @@ struct HomeView: View {
                                                 }
                                             },
                                             onShare: { shareRoute = ShareRoute(id: entry.id) },
-                                            onProfileTap: { profileRouter.presentProfile(userId: $0) },
+                                            onProfileTap: { user in
+                                                profileRouter.presentProfile(
+                                                    userId: user.id,
+                                                    prefill: PublicProfilePrefill(
+                                                        username: user.username,
+                                                        displayName: user.displayName,
+                                                        avatarURL: user.avatarURL
+                                                    )
+                                                )
+                                            },
                                             onBoost: { Task { await vm.boost(entry: entry) } },
                                             onToggleLike: { tappedEntry in Task { await vm.toggleLike(entry: tappedEntry) } }
                                         )

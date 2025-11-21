@@ -95,7 +95,16 @@ struct FriendsView: View {
                     user: pair.1,
                     onAccept: { vm.accept(request: pair.0) },
                     onDecline: { vm.decline(request: pair.0) },
-                    onProfileTap: { profileRouter.presentProfile(userIdString: pair.1.id) }
+                    onProfileTap: {
+                        profileRouter.presentProfile(
+                            userIdString: pair.1.id,
+                            prefill: PublicProfilePrefill(
+                                username: pair.1.username,
+                                displayName: pair.1.displayName,
+                                avatarURL: pair.1.profile_image_url
+                            )
+                        )
+                    }
                 )
             }
         }
@@ -121,7 +130,14 @@ struct FriendsView: View {
             }
             ForEach(vm.friends, id: \.id) { f in
                 FriendsListRow(friend: f) {
-                    profileRouter.presentProfile(userIdString: f.id)
+                    profileRouter.presentProfile(
+                        userIdString: f.id,
+                        prefill: PublicProfilePrefill(
+                            username: f.username,
+                            displayName: f.displayName,
+                            avatarURL: f.profile_image_url
+                        )
+                    )
                 }
             }
         }

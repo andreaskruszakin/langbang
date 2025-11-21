@@ -53,12 +53,12 @@ struct AuthFlowContainerView: View {
                         }
                 }
                 
-            case .profileAddFriends:
-                AddFriendsView()
+            case .profileNotifications:
+                NotificationPermissionView()
                     .environmentObject(authManager)
                     .transition(.opacity)
                     .onAppear {
-                        print("📱 AuthFlowContainerView: Showing AddFriendsView")
+                        print("📱 AuthFlowContainerView: Showing NotificationPermissionView")
                     }
                 
             case .complete:

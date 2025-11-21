@@ -1,5 +1,4 @@
 import SwiftUI
-import FamilyControls
 
 /// Container for creating a habit with segmented editors (Schedule/Track/Timer).
 struct HabitCreationView: View {
@@ -9,7 +8,6 @@ struct HabitCreationView: View {
     @State private var previousSelectedSegmentAttributes: [NSAttributedString.Key: Any]?
     @State private var previousNormalSegmentAttributes: [NSAttributedString.Key: Any]?
     @State private var isEmojiFirstResponder = false
-    private let visionScreenTimeManager = VisionScreenTimeManager()
 
     init(viewModel: HabitCreationViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -35,24 +33,18 @@ struct HabitCreationView: View {
                 mode: viewModel.visionId.map { .edit(id: $0) } ?? .create,
                 initialName: viewModel.draft.visionTag ?? "",
                 initialEmoji: viewModel.visionEmoji ?? "⛰️",
-                initialSelection: viewModel.visionSelection,
                 userId: SupabaseManager.shared.currentUser?.id,
                 service: VisionService.shared,
-                screenTimeManager: visionScreenTimeManager,
-                onSave: { visionId, name, emoji, selection in
+                onSave: { visionId, name, emoji in
                     viewModel.draft.visionTag = name.isEmpty ? nil : name
                     viewModel.visionEmoji = emoji.isEmpty ? nil : emoji
                     viewModel.visionId = visionId
-                    viewModel.visionSelection = selection
-                    viewModel.draft.blockedApps = []
                     showVisionPicker = false
                 },
                 onDelete: {
                     viewModel.draft.visionTag = nil
                     viewModel.visionEmoji = nil
                     viewModel.visionId = nil
-                    viewModel.visionSelection = FamilyActivitySelection()
-                    viewModel.draft.blockedApps = []
                     showVisionPicker = false
                 }
             )

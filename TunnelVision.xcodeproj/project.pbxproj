@@ -433,6 +433,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TunnelVision/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to capture photos for your posts.";
+				INFOPLIST_KEY_NSContactsUsageDescription = "We use your contacts to help you invite friends to TunnelVision.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Location is used to personalize your experience and enable app features relevant to your area.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Microphone is used only if you enable audio capture with the camera.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "peech recognition lets you dictate text hands-free when you choose to use it.";
@@ -468,6 +469,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TunnelVision/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to capture photos for your posts.";
+				INFOPLIST_KEY_NSContactsUsageDescription = "We use your contacts to help you invite friends to TunnelVision.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Location is used to personalize your experience and enable app features relevant to your area.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Microphone is used only if you enable audio capture with the camera.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "peech recognition lets you dictate text hands-free when you choose to use it.";

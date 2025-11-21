@@ -51,7 +51,7 @@ struct MainTabView: View {
         .environmentObject(profileRouter)
         .sheet(item: $profileRouter.activeRoute) { route in
             NavigationStack {
-                PublicProfileView(userId: route.userId)
+                PublicProfileView(userId: route.userId, prefill: route.prefill)
                     .environmentObject(SupabaseManager.shared)
             }
             .presentationDetents([.large])

@@ -111,13 +111,18 @@ final class CommentsViewModel: ObservableObject {
                 .single()
                 .execute()
 
-            guard let dict = try JSONSerialization.jsonObject(with: res.data) as? [String: Any],
-                  let userIdStr = dict["user_id"] as? String,
-                  let visionIdStr = dict["vision_id"] as? String,
-                  let createdAtStr = dict["created_at"] as? String,
-                  let createdAt = ISO8601DateFormatter().date(from: createdAtStr) else {
-                return
-            }
+        guard let dict = try JSONSerialization.jsonObject(with: res.data) as? [String: Any],
+              let userIdStr = dict["user_id"] as? String,
+              let userUUID = UUID(uuidString: userIdStr),
+              let visionIdStr = dict["vision_id"] as? String,
+              let createdAtStr = dict["created_at"] as? String,
+              let createdAt = ISO8601DateFormatter().date(from: createdAtStr) else {
+#if DEBUG
+            let payload = String(data: res.data, encoding: .utf8) ?? "<nil>"
+            print("⚠️ [CommentsViewModel] loadHeader missing or invalid user_id/vision_id for post=\(pid). payload=\(payload)")
+#endif
+            return
+        }
 
             let backURL = (dict["image_url_back"] as? String) ?? ""
             let frontURL = dict["image_url_front"] as? String
@@ -131,21 +136,24 @@ final class CommentsViewModel: ObservableObject {
                 let ures = try await supabase.client
                     .from("user_profiles")
                     .select("id,username,displayName,profile_image_url")
-                    .eq("id", value: userIdStr)
+                    .eq("id", value: userIdStr.lowercased())
                     .limit(1)
                     .execute()
                 let userArr = try JSONSerialization.jsonObject(with: ures.data) as? [[String: Any]]
                 let u = userArr?.first
                 user = VisionFeedEntry.User(
-                    id: UUID(uuidString: userIdStr) ?? UUID(),
+                    id: userUUID,
                     username: (u?["username"] as? String) ?? "",
                     displayName: (u?["displayName"] as? String) ?? "",
                     avatarURL: u?["profile_image_url"] as? String
                 )
             } catch {
+#if DEBUG
+                print("⚠️ [CommentsViewModel] loadHeader user lookup failed for user_id=\(userIdStr): \(error.localizedDescription)")
+#endif
                 let fallback = supabase.userProfile
                 user = VisionFeedEntry.User(
-                    id: UUID(uuidString: userIdStr) ?? UUID(),
+                    id: userUUID,
                     username: fallback?.username ?? "",
                     displayName: fallback?.displayName ?? "",
                     avatarURL: fallback?.profileImageUrl

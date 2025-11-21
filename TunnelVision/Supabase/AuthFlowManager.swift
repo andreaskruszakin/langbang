@@ -5,16 +5,15 @@ import Combine
 public enum AuthState {
     case login         // Initial login options screen
     case emailEntry    // Enter email screen
-    case verification  // Verification code entry with associated data
+    case verification  // Verification code entry
     case profileName   // Profile creation - name input
     case profileUsername // Profile creation - username input
-    case profileAddFriends // Profile creation - add friends
+    case profileNotifications // Notification permission step
     case complete      // Auth flow complete
     
-    // Helper variables to determine the current state
     public var isVerification: Bool { return self == .verification }
-    public var isProfileCreation: Bool { 
-        return self == .profileName || self == .profileUsername || self == .profileAddFriends
+    public var isProfileCreation: Bool {
+        return self == .profileName || self == .profileUsername || self == .profileNotifications
     }
 }
 
@@ -31,13 +30,6 @@ public enum ContactInfo {
     public var isEmail: Bool {
         return true
     }
-}
-
-// Define profile creation steps
-public enum ProfileCreationStep {
-    case name
-    case username(displayName: String)
-    case addFriends(profile: UserProfile)
 }
 
 public class AuthFlowManager: ObservableObject {
@@ -80,7 +72,7 @@ public class AuthFlowManager: ObservableObject {
                         // 🛑 Don't reset if we're already mid-profile flow or already completed
                         if self.currentState != .profileName &&
                            self.currentState != .profileUsername &&
-                           self.currentState != .profileAddFriends &&
+                           self.currentState != .profileNotifications &&
                            self.currentState != .complete {
                             print("🔁 Not authenticated — resetting to login")
                             self.currentState = .login
@@ -149,9 +141,9 @@ public class AuthFlowManager: ObservableObject {
     }
     
     // Progress to add friends with the created username
-    func progressToAddFriends(username: String) {
+    func proceedToNotificationPermission(username: String) {
         self.username = username
-        currentState = .profileAddFriends
+        currentState = .profileNotifications
     }
     
     // Complete the profile creation flow

@@ -16,11 +16,11 @@
 ## 3. User Flow
 1. `LoginOptionsView` → choose Apple or Email.
 2. `SignInView` / email path, or Apple SSO → `AuthFlowContainerView` handles progression.
-3. `NameInputView` → `UsernameInputView` → `AddFriendsView` → `NotificationPermissionView` → Home.
+3. `NameInputView` → `UsernameInputView` → `NotificationPermissionView` → Home.
 4. Forgot password handled via `ForgotPasswordView`.
 
 ## 4. Technical Notes (key files, dependencies, architecture)
-- Views: `SignUp/*` folder (`LoginOptionsView`, `SignInView`, `ForgotPasswordView`, `NameInputView`, `UsernameInputView`, `AddFriendsView`, `NotificationPermissionView`, `AuthFlowContainerView`).
+- Views: `SignUp/*` folder (`LoginOptionsView`, `SignInView`, `ForgotPasswordView`, `NameInputView`, `UsernameInputView`, `NotificationPermissionView`, `AuthFlowContainerView`).
 - Services: `Supabase/AuthService.swift`, `SupabaseManager.swift` (session management), `AutoProfileCreator.swift` (bootstrap).
 - Models: `UserProfile`.
 - Dependencies: Supabase Auth; deep linking for password reset TBD.

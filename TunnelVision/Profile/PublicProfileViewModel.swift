@@ -1,19 +1,35 @@
 import Foundation
 import SwiftUI
 
+struct PublicProfilePrefill: Equatable {
+    let username: String?
+    let displayName: String?
+    let avatarURL: String?
+}
+
 @MainActor
 final class PublicProfileViewModel: ObservableObject {
-    let userId: UUID
+    struct SetupItem: Identifiable, Equatable {
+        let id: UUID
+        let emoji: String
+        let title: String
+        let subtitle: String
+    }
 
-    struct SetupItem: Identifiable, Equatable { let id: UUID; let emoji: String; let title: String; let subtitle: String }
-    struct SetupGroup: Identifiable, Equatable { let id: UUID; let title: String; let emoji: String?; let items: [SetupItem] }
+    struct SetupGroup: Identifiable, Equatable {
+        let id: UUID
+        let title: String
+        let emoji: String?
+        let items: [SetupItem]
+    }
+
+    private(set) var userId: UUID
 
     @Published var displayName: String = ""
     @Published var username: String = ""
     @Published var avatarURL: String?
     @Published var streakDays: Int = 0
     @Published var habitsDone: Int = 0
-    @Published var visions: [ProfileViewModel.VisionSummary] = []
     @Published var posts: [ProfileViewModel.PostItem] = []
     @Published var setupGroups: [SetupGroup] = []
     @Published var isLoading: Bool = false
@@ -22,7 +38,7 @@ final class PublicProfileViewModel: ObservableObject {
 
     private let manager = SupabaseManager.shared
     private let analytics: AnalyticsServiceProtocol
-    private let visionsService: VisionServiceProtocol
+    private let avatarStore: AvatarStore
     private var habitMetaById: [UUID: HabitMeta] = [:]
 
     private struct HabitMeta {
@@ -34,71 +50,121 @@ final class PublicProfileViewModel: ObservableObject {
         let visionGroupEmoji: String?
     }
 
-    init(userId: UUID,
-         analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
-         visionsService: VisionServiceProtocol = VisionService.shared) {
+    init(
+        userId: UUID,
+        analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
+        avatarStore: AvatarStore = .shared,
+        prefill: PublicProfilePrefill? = nil
+    ) {
         self.userId = userId
         self.analytics = analytics
-        self.visionsService = visionsService
+        self.avatarStore = avatarStore
+        applyPrefill(prefill)
+        prefillFromAvatarCache()
     }
 
-    func onAppear() { Task { await loadAll() } }
-    func refresh() { Task { await loadAll(force: true) } }
+    func load(userId: UUID? = nil, force: Bool = false) async {
+        let resolvedId = userId ?? self.userId
+        if resolvedId != self.userId {
+            self.userId = resolvedId
+        }
+        await loadAll(force: force)
+    }
 
     private func loadAll(force: Bool = false) async {
-        if isLoading { return }
+        if isLoading && !force { return }
         isLoading = true
         defer { isLoading = false }
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { await self.loadProfile() }
-            group.addTask { await self.loadVisionsProgress() }
-            group.addTask { await self.loadPosts() }
-            group.addTask { await self.loadMetrics() }
-            group.addTask { await self.loadSetupGroups() }
+        await loadProfile()
+        await loadMetrics()
+        await loadPosts()
+        await loadSetupGroups()
+    }
+
+    private func prefillFromAvatarCache() {
+        let key = userId.uuidString.lowercased()
+        if let record = avatarStore.record(for: key) {
+            applyAvatarRecord(record)
+        }
+    }
+
+    private func applyPrefill(_ prefill: PublicProfilePrefill?) {
+        guard let prefill else { return }
+        let trimmedDisplay = prefill.displayName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmedUsername = prefill.username?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !trimmedDisplay.isEmpty { self.displayName = trimmedDisplay }
+        if !trimmedUsername.isEmpty { self.username = trimmedUsername }
+        if let url = prefill.avatarURL, !url.isEmpty { self.avatarURL = url }
+        if !(self.displayName.isEmpty && self.username.isEmpty) {
+            self.isNameLoaded = true
+        }
+        AvatarStore.shared.upsert(
+            userId: userId.uuidString.lowercased(),
+            url: prefill.avatarURL,
+            username: prefill.username,
+            displayName: prefill.displayName
+        )
+    }
+
+    private func applyAvatarRecord(_ record: AvatarRecord) {
+        let trimmedDisplay = record.displayName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmedUsername = record.username?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+        if !trimmedDisplay.isEmpty { self.displayName = trimmedDisplay }
+        if !trimmedUsername.isEmpty { self.username = trimmedUsername }
+        if let url = record.profileImageURL, !url.isEmpty { self.avatarURL = url }
+
+        if !(self.displayName.isEmpty && self.username.isEmpty) {
+            self.isNameLoaded = true
         }
     }
 
     private func loadProfile() async {
+        #if DEBUG
+        print("📌 [PublicProfileViewModel] loading profile for: \(userId.uuidString.lowercased())")
+        #endif
         do {
-            let p = try await manager.profileService.fetchProfile(id: userId)
-            let username = p?.username.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let displayName = p?.displayName.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard let profile = try await manager.profileService.fetchProfile(id: userId) else {
+                return
+            }
+            let username = profile.username.trimmingCharacters(in: .whitespacesAndNewlines)
+            let displayName = profile.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
             self.username = username
             self.displayName = displayName
-            self.avatarURL = p?.profileImageUrl
+            self.avatarURL = profile.profileImageUrl
             let hasName = !(username.isEmpty && displayName.isEmpty)
             withAnimation(.easeInOut(duration: 0.2)) {
-                self.isNameLoaded = hasName
+                self.isNameLoaded = hasName || self.isNameLoaded
             }
+            AvatarStore.shared.upsert(
+                userId: userId.uuidString.lowercased(),
+                url: profile.profileImageUrl,
+                username: username,
+                displayName: displayName
+            )
+        } catch is CancellationError {
+            return
         } catch {
             self.errorMessage = error.localizedDescription
         }
     }
 
-    private func loadVisionsProgress() async {
-        do {
-            let items = try await visionsService.fetchUserVisions(userId)
-            let summaries: [ProfileViewModel.VisionSummary] = items.prefix(2).map { v in
-                let total = 5
-                let completed = min(total, max(0, Int(round(v.progress * Double(total)))))
-                return ProfileViewModel.VisionSummary(id: v.id, title: v.title, emoji: v.emoji, completed: completed, total: total)
-            }
-            self.visions = summaries
-        } catch { }
-    }
-
     private func loadMetrics() async {
         do {
-            async let s = analytics.dayStreak(for: userId)
-            async let h = analytics.habitsDoneToday(for: userId)
-            let (streak, done) = try await (s, h)
-            self.streakDays = streak
-            self.habitsDone = done
-        } catch { }
+            try await fetchMetricsFromView()
+        } catch {
+            #if DEBUG
+            if !(error is CancellationError) {
+                print("⚠️ [PublicProfileViewModel] loadMetrics failed: \(error.localizedDescription)")
+            }
+            #endif
+        }
     }
 
     private func loadPosts() async {
+        guard !Task.isCancelled else { return }
         let models = await fetchUserPostsAsync(userId: userId)
+        guard !Task.isCancelled else { return }
         let meta = await fetchHabitMeta(for: userId)
 
         let mapped: [ProfileViewModel.PostItem] = models.compactMap { m in
@@ -176,6 +242,8 @@ final class PublicProfileViewModel: ObservableObject {
                 )
             }
             return meta
+        } catch is CancellationError {
+            return [:]
         } catch {
 #if DEBUG
             print("⚠️ [PublicProfileViewModel] fetchHabitMeta failed: \(error.localizedDescription)")
@@ -229,141 +297,215 @@ final class PublicProfileViewModel: ObservableObject {
         )
     }
 
+    // MARK: - Metrics helpers
+    private func fetchMetricsFromView() async throws {
+        struct CompletionRow: Decodable { let day_key: String }
+        let response = try await manager.client
+            .from("v_habits_in_progress")
+            .select("day_key")
+            .eq("user_id", value: userId.uuidString.lowercased())
+            .eq("completed", value: true)
+            .execute()
+        #if DEBUG
+        if let json = String(data: response.data, encoding: .utf8) {
+            print("ℹ️ [PublicProfileViewModel] metrics raw=\(json)")
+        }
+        #endif
+        let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
+        let uniqueDays = Set(rows.map { $0.day_key })
+        self.streakDays = uniqueDays.count
+        self.habitsDone = rows.count
+    }
+
+    // MARK: - Setup Groups
     private func loadSetupGroups() async {
         do {
             let client = manager.client
+            let userIdString = userId.uuidString.lowercased()
 
-            // 1) Fetch vision groups for the user
             async let groupsRes = client
                 .from("vision_groups")
                 .select()
-                .eq("user_id", value: userId.uuidString)
+                .eq("user_id", value: userIdString)
                 .order("created_at", ascending: false)
                 .execute()
 
-            // 2) Fetch all habits for the user (public or private; public profiles should ideally filter to public)
             async let habitsRes = client
                 .from("habits")
                 .select("id,user_id,title,emoji,habit_type,frequency_type,vision_group_id,visibility")
-                .eq("user_id", value: userId.uuidString)
+                .eq("user_id", value: userIdString)
                 .execute()
 
             let (groupsResponse, habitsResponse) = try await (groupsRes, habitsRes)
             let decoder = JSONDecoder.tv()
-            let groups = (try? decoder.decode([DBVisionGroup].self, from: groupsResponse.data)) ?? []
-            let habits = (try? decoder.decode([DBHabit].self, from: habitsResponse.data)) ?? []
 
-            // Optional visibility filter for public profile
-            let visibleHabits: [DBHabit] = habits.filter { h in
-                if let vis = h.visibility { return vis == .public }
-                return true
+            // Decode minimal shapes needed for setup to avoid tight coupling to DB models
+            struct GroupRow: Decodable {
+                let id: UUID
+                let name: String
+                let emoji: String?
+            }
+            struct HabitRow: Decodable {
+                let id: UUID
+                let title: String?
+                let emoji: String?
+                let habit_type: DBHabitType?
+                let frequency_type: DBFrequencyType
+                let vision_group_id: UUID?
             }
 
-            let habitIds = visibleHabits.map { $0.id.uuidString }
+            let groups = (try? decoder.decode([GroupRow].self, from: groupsResponse.data)) ?? []
+            let habits = (try? decoder.decode([HabitRow].self, from: habitsResponse.data)) ?? []
+
+            // Rely on RLS/visibility policies at the database level – this list
+            // already reflects what the viewer is allowed to see.
+            let visibleHabits = habits
+
+            let habitIds = visibleHabits.map { $0.id.uuidString.lowercased() }
             var scheduleByHabit: [UUID: DBHabitSchedule] = [:]
             var timerByHabit: [UUID: DBHabitTimer] = [:]
             var trackByHabit: [UUID: DBHabitTrackGoal] = [:]
-            var recByHabit: [UUID: DBHabitRecurrence] = [:]
+            var recurrenceByHabit: [UUID: DBHabitRecurrence] = [:]
             var daysByHabit: [UUID: [Int16]] = [:]
 
             if !habitIds.isEmpty {
-                // Fetch type payloads & recurrences concurrently
                 async let schedRes = client.from("habit_schedule").select().in("habit_id", values: habitIds).execute()
                 async let timerRes = client.from("habit_timer").select().in("habit_id", values: habitIds).execute()
                 async let trackRes = client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute()
-                async let recRes = client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute()
+                async let recurrenceRes = client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute()
                 async let daysRes = client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute()
 
-                let (sched, timr, trak, recr, days) = try await (schedRes, timerRes, trackRes, recRes, daysRes)
+                let (sched, timr, track, recur, days) = try await (schedRes, timerRes, trackRes, recurrenceRes, daysRes)
                 let schedules = (try? decoder.decode([DBHabitSchedule].self, from: sched.data)) ?? []
                 let timers = (try? decoder.decode([DBHabitTimer].self, from: timr.data)) ?? []
-                let tracks = (try? decoder.decode([DBHabitTrackGoal].self, from: trak.data)) ?? []
-                let recurrences = (try? decoder.decode([DBHabitRecurrence].self, from: recr.data)) ?? []
-                let daysRows = (try? decoder.decode([DBHabitRecurrenceDay].self, from: days.data)) ?? []
+                let tracks = (try? decoder.decode([DBHabitTrackGoal].self, from: track.data)) ?? []
+                let recurrences = (try? decoder.decode([DBHabitRecurrence].self, from: recur.data)) ?? []
+                let dayRows = (try? decoder.decode([DBHabitRecurrenceDay].self, from: days.data)) ?? []
 
-                for s in schedules { scheduleByHabit[s.habit_id] = s }
-                for t in timers { timerByHabit[t.habit_id] = t }
-                for g in tracks { trackByHabit[g.habit_id] = g }
-                for r in recurrences { recByHabit[r.habit_id] = r }
-                for d in daysRows { daysByHabit[d.habit_id, default: []].append(d.dow) }
+                schedules.forEach { scheduleByHabit[$0.habit_id] = $0 }
+                timers.forEach { timerByHabit[$0.habit_id] = $0 }
+                tracks.forEach { trackByHabit[$0.habit_id] = $0 }
+                recurrences.forEach { recurrenceByHabit[$0.habit_id] = $0 }
+                dayRows.forEach { daysByHabit[$0.habit_id, default: []].append($0.dow) }
             }
 
-            // Group habits under vision groups
             let groupsById = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
-            var grouped: [UUID: [SetupItem]] = [:]
+            var groupedItems: [UUID: [SetupItem]] = [:]
             var ungrouped: [SetupItem] = []
 
-            for h in visibleHabits {
-                let subtitle = makeSubtitle(habit: h,
-                                            schedule: scheduleByHabit[h.id],
-                                            timer: timerByHabit[h.id],
-                                            track: trackByHabit[h.id],
-                                            recurrence: recByHabit[h.id],
-                                            days: daysByHabit[h.id] ?? [])
-                let item = SetupItem(id: h.id, emoji: h.emoji ?? "•", title: h.title ?? "Habit", subtitle: subtitle)
-                if let gid = h.vision_group_id, groupsById[gid] != nil {
-                    grouped[gid, default: []].append(item)
+            for habit in visibleHabits {
+                let subtitle = makeSubtitle(
+                    frequency: habit.frequency_type,
+                    habitType: habit.habit_type,
+                    schedule: scheduleByHabit[habit.id],
+                    timer: timerByHabit[habit.id],
+                    track: trackByHabit[habit.id],
+                    recurrence: recurrenceByHabit[habit.id],
+                    days: daysByHabit[habit.id] ?? []
+                )
+                let item = SetupItem(
+                    id: habit.id,
+                    emoji: habit.emoji ?? "•",
+                    title: habit.title ?? "Habit",
+                    subtitle: subtitle
+                )
+                if let groupId = habit.vision_group_id, groupsById[groupId] != nil {
+                    groupedItems[groupId, default: []].append(item)
                 } else {
                     ungrouped.append(item)
                 }
             }
 
-            // Compose resulting groups; keep original order from query
-            var result: [SetupGroup] = groups.map { g in
-                SetupGroup(id: g.id, title: g.name, emoji: g.emoji, items: grouped[g.id] ?? [])
-            }
+            var result: [SetupGroup] = groups.map { group in
+                SetupGroup(
+                    id: group.id,
+                    title: normalizedTitle(group.name, fallback: "Vision"),
+                    emoji: group.emoji,
+                    items: groupedItems[group.id] ?? []
+                )
+            }.filter { !$0.items.isEmpty }
+
             if !ungrouped.isEmpty {
-                result.append(SetupGroup(id: UUID(), title: "Other", emoji: nil, items: ungrouped))
+                result.append(
+                    SetupGroup(
+                        id: UUID(),
+                        title: "Other",
+                        emoji: nil,
+                        items: ungrouped
+                    )
+                )
             }
 
             self.setupGroups = result
+        } catch is CancellationError {
+            return
         } catch {
-            // Fail softly
+#if DEBUG
+            print("⚠️ [PublicProfileViewModel] loadSetupGroups failed: \(error.localizedDescription)")
+#endif
             self.setupGroups = []
         }
     }
 
-    private func makeSubtitle(habit: DBHabit,
-                              schedule: DBHabitSchedule?,
-                              timer: DBHabitTimer?,
-                              track: DBHabitTrackGoal?,
-                              recurrence: DBHabitRecurrence?,
-                              days: [Int16]) -> String {
-        let dayPrefix = daySummary(recurrence: recurrence, fallback: habit.frequency_type, days: days)
-        switch habit.habit_type {
+    private func normalizedTitle(_ raw: String?, fallback: String) -> String {
+        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? fallback : trimmed
+    }
+
+    private func makeSubtitle(
+        frequency: DBFrequencyType,
+        habitType: DBHabitType?,
+        schedule: DBHabitSchedule?,
+        timer: DBHabitTimer?,
+        track: DBHabitTrackGoal?,
+        recurrence: DBHabitRecurrence?,
+        days: [Int16]
+    ) -> String {
+        let dayPrefix = daySummary(recurrence: recurrence, fallback: frequency, days: days)
+        switch habitType {
         case .some(.schedule):
-            if let s = schedule { return "\(dayPrefix), \(hm(from: s.from_time)) – \(hm(from: s.to_time))" }
+            if let schedule { return "\(dayPrefix), \(hm(from: schedule.from_time)) – \(hm(from: schedule.to_time))" }
             return dayPrefix
         case .some(.track):
-            if let g = track { return "\(dayPrefix), \(g.goal_value) \(unitLabel(g.goal_unit))" }
+            if let goal = track { return "\(dayPrefix), \(goal.goal_value) \(unitLabel(goal.goal_unit))" }
             return dayPrefix
         case .some(.timer):
-            if let t = timer { return "\(dayPrefix), \(prettyHM(t.duration_seconds))" }
+            if let timer { return "\(dayPrefix), \(prettyHM(timer.duration_seconds))" }
             return dayPrefix
         case .none:
             return dayPrefix
         }
     }
 
-    private func daySummary(recurrence: DBHabitRecurrence?, fallback: DBFrequencyType, days: [Int16]) -> String {
-        let freq = recurrence?.frequency ?? fallback
-        switch freq {
-        case .daily: return "Every day"
-        case .weekdays: return "Weekdays"
-        case .weekends: return "Weekends"
-        case .weekly: return "Weekly"
+    private func daySummary(
+        recurrence: DBHabitRecurrence?,
+        fallback: DBFrequencyType,
+        days: [Int16]
+    ) -> String {
+        let frequency = recurrence?.frequency ?? fallback
+        switch frequency {
+        case .daily:
+            return "Every day"
+        case .weekdays:
+            return "Weekdays"
+        case .weekends:
+            return "Weekends"
+        case .weekly:
+            return "Weekly"
         case .custom:
             if days.isEmpty { return "Custom" }
-            let map: [Int16: String] = [1:"Mon",2:"Tue",3:"Wed",4:"Thu",5:"Fri",6:"Sat",7:"Sun"]
-            return days.sorted().compactMap { map[$0] }.joined(separator: ", ")
-        case .none: return "No schedule"
+            let labels: [Int16: String] = [1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun"]
+            return days.sorted().compactMap { labels[$0] }.joined(separator: ", ")
+        case .none:
+            return "No schedule"
         }
     }
 
     private func hm(from timeString: String) -> String {
-        // Expecting HH:mm or HH:mm:ss
-        let comps = timeString.split(separator: ":")
-        if comps.count >= 2 { return "\(comps[0]):\(comps[1])" }
+        let components = timeString.split(separator: ":")
+        if components.count >= 2 {
+            return "\(components[0]):\(components[1])"
+        }
         return timeString
     }
 
@@ -373,10 +515,12 @@ final class PublicProfileViewModel: ObservableObject {
     }
 
     private func prettyHM(_ seconds: Int) -> String {
-        let h = seconds / 3600
-        let m = (seconds % 3600) / 60
-        if h > 0 { return m > 0 ? "\(h)h \(m)m" : "\(h)h" }
-        return "\(m)m"
+        let hours = seconds / 3600
+        let minutes = (seconds % 3600) / 60
+        if hours > 0 {
+            return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
+        }
+        return "\(minutes)m"
     }
 }
 
