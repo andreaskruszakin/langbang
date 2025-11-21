@@ -31,7 +31,7 @@ final class AvatarStore: ObservableObject {
     private init() {}
 
     func record(for userId: String) -> AvatarRecord? {
-        records[userId]
+        records[userId.lowercased()]
     }
 
     func url(for userId: String) -> String? {
@@ -39,15 +39,16 @@ final class AvatarStore: ObservableObject {
     }
 
     func upsert(_ record: AvatarRecord) {
-        let merged = record.merging(with: records[record.userId])
-        if records[record.userId] != merged {
-            records[record.userId] = merged
+        let key = record.userId.lowercased()
+        let merged = record.merging(with: records[key])
+        if records[key] != merged {
+            records[key] = merged
         }
     }
 
     func upsert(userId: String, url: String?, username: String? = nil, displayName: String? = nil) {
         let record = AvatarRecord(
-            userId: userId,
+            userId: userId.lowercased(),
             profileImageURL: url,
             username: username,
             displayName: displayName,
@@ -57,7 +58,7 @@ final class AvatarStore: ObservableObject {
     }
 
     func remove(userId: String) {
-        records.removeValue(forKey: userId)
+        records.removeValue(forKey: userId.lowercased())
     }
 
     func reset() {
@@ -74,10 +75,11 @@ final class AvatarObserver: ObservableObject {
     private var cancellable: AnyCancellable?
 
     init(userId: String, fallbackURL: String? = nil, store: AvatarStore = .shared) {
-        self.userId = userId
-        self.url = store.url(for: userId) ?? fallbackURL
+        let normalized = userId.lowercased()
+        self.userId = normalized
+        self.url = store.url(for: normalized) ?? fallbackURL
         cancellable = store.$records
-            .map { $0[userId]?.profileImageURL }
+            .map { $0[normalized]?.profileImageURL }
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] newURL in

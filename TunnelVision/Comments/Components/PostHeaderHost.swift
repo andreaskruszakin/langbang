@@ -4,7 +4,7 @@ import SwiftUI
 struct PostHeaderHost: View {
     let entry: VisionFeedEntry?
     var onShare: (() -> Void)?
-    var onProfileTap: ((UUID) -> Void)?
+    var onProfileTap: ((VisionFeedEntry.User) -> Void)?
 
     var body: some View {
         Group {

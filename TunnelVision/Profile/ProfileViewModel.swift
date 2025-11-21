@@ -253,6 +253,12 @@ final class ProfileViewModel: ObservableObject {
         self.username = trimmedUsername
         self.displayName = trimmedDisplayName
         self.avatarURL = profile.profileImageUrl
+        if let streak = profile.stats.dayStreak {
+            self.streakDays = streak
+        }
+        if let done = profile.stats.habitsDone {
+            self.habitsDone = done
+        }
         let hasName = !(trimmedUsername.isEmpty && trimmedDisplayName.isEmpty)
         withAnimation(.easeInOut(duration: 0.2)) {
             self.isNameLoaded = hasName

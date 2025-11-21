@@ -13,7 +13,10 @@ final class ProfileService {
     }
 
     func fetchProfile(id: UUID) async throws -> UserProfile? {
-        try await fetchProfiles(ids: [id]).first
+        #if DEBUG
+        print("📌 [ProfileService] fetchProfile requested for id=\(id.uuidString.lowercased())")
+        #endif
+        return try await fetchProfiles(ids: [id]).first
     }
 
     func fetchProfiles(ids: [UUID]) async throws -> [UserProfile] {
@@ -24,7 +27,7 @@ final class ProfileService {
         let trimmed = idStrings.map { $0.lowercased() }.filter { !$0.isEmpty }
         guard !trimmed.isEmpty else { return [] }
         let res = try await client.from("user_profiles")
-            .select("id,username,displayName,profile_image_url,createdAt")
+            .select("id,username,displayName,profile_image_url,createdAt,stats")
             .in("id", values: trimmed)
             .execute()
 #if DEBUG
@@ -42,7 +45,8 @@ final class ProfileService {
     }
 
     func updateDisplayName(_ newDisplayName: String) async throws {
-        guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        let authUserId = client.auth.currentUser?.id ?? getCurrentUserId()
+        guard let id = authUserId else { throw ServiceError.notAuthenticated }
         _ = try await client.from("user_profiles")
             .update(["displayName": newDisplayName])
             .eq("id", value: id.uuidString)
@@ -50,31 +54,68 @@ final class ProfileService {
     }
 
     func updateUsername(_ newUsername: String) async throws {
-        guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        _ = try await client.from("user_profiles").update(["username": newUsername]).eq("id", value: id.uuidString).execute()
-    }
-
-    func updateProfile(username: String, displayName: String) async throws {
-        guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        _ = try await client.from("user_profiles")
-            .update(["username": username, "displayName": displayName])
-            .eq("id", value: id.uuidString)
+        guard let id = client.auth.currentUser?.id ?? getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        _ = try await client
+            .from("user_profiles")
+            .update(["username": newUsername])
+            .eq("id", value: id.uuidString.lowercased())
             .execute()
     }
 
-    func createProfile(username: String, displayName: String) async throws -> UserProfile {
-        guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let createdAt = Date()
-        let profile = UserProfile(
-            id: id.uuidString,
+    func updateProfile(username: String, displayName: String) async throws {
+        guard let id = client.auth.currentUser?.id ?? getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        _ = try await client.from("user_profiles")
+            .update(["username": username, "displayName": displayName])
+            .eq("id", value: id.uuidString.lowercased())
+            .execute()
+    }
+
+    func upsertProfile(username: String, displayName: String) async throws -> UserProfile {
+        guard let uid = client.auth.currentUser?.id ?? getCurrentUserId() else {
+            throw ServiceError.notAuthenticated
+        }
+
+        let userId = uid.uuidString.lowercased()
+        let exists = try await hasProfile(for: userId)
+
+        if exists {
+            _ = try await client
+                .from("user_profiles")
+                .update([
+                    "username": username,
+                    "displayName": displayName
+                ])
+                .eq("id", value: userId)
+                .execute()
+        } else {
+            _ = try await client
+                .from("user_profiles")
+                .insert([
+                    "id": userId,
+                    "username": username,
+                    "displayName": displayName
+                ])
+                .execute()
+        }
+
+        return UserProfile(
+            id: userId,
             username: username,
             displayName: displayName,
             profileImageUrl: nil,
-            createdAt: createdAt,
+            createdAt: Date(),
             stats: UserStats(activeVisions: 0, identities: 0)
         )
-        _ = try await client.from("user_profiles").upsert(profile).execute()
-        return profile
+    }
+
+    private func hasProfile(for userId: String) async throws -> Bool {
+        let response = try await client
+            .from("user_profiles")
+            .select("id")
+            .eq("id", value: userId)
+            .limit(1)
+            .execute()
+        return !response.data.isEmpty
     }
 
     func uploadAvatar(_ imageData: Data, filePath: String) async throws -> URL {
@@ -151,6 +192,7 @@ private extension ProfileService {
         let displayName: String
         let profile_image_url: String?
         let createdAt: Date?
+        let stats: UserStats?
 
         func toUserProfile() -> UserProfile {
             return UserProfile(
@@ -159,7 +201,7 @@ private extension ProfileService {
                 displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
                 profileImageUrl: profile_image_url,
                 createdAt: createdAt ?? Date(),
-                stats: UserStats(activeVisions: 0, identities: 0)
+                stats: stats ?? UserStats()
             )
         }
     }

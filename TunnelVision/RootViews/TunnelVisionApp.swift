@@ -1,7 +1,11 @@
 import SwiftUI
+import UIKit
 
 @main
 struct TunnelVisionApp: App {
+    #if canImport(UIKit)
+    @UIApplicationDelegateAdaptor(PushNotificationAppDelegate.self) private var pushDelegate
+    #endif
     // Create a single instance of SupabaseManager for the entire app
     @StateObject private var supabaseManager = SupabaseManager.shared
     @StateObject private var authManager = AuthFlowManager.shared

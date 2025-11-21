@@ -7,6 +7,7 @@ struct SignInView: View {
     @State private var password: String = ""
     @State private var isAuthenticating = false
     @State private var showForgot: Bool = false
+    @State private var errorMessage: String?
 
     var body: some View {
         ScrollView {
@@ -76,16 +77,31 @@ struct SignInView: View {
                                 .foregroundStyle(Color(red: 0.46382, green: 0.46429, blue: 0.47678))
                         }
 
-                        Button(action: { signIn() }) {
-                            Text("Create account")
-                                .font(.system(.body, weight: .medium))
-                                .foregroundStyle(.black)
-                                .padding(2.0)
-                                .frame(maxWidth: .infinity)
+                        if let errorMessage {
+                            Text(errorMessage)
+                                .font(.footnote)
+                                .foregroundStyle(.red)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
+
+                        Button(action: { signIn() }) {
+                            HStack {
+                                if isAuthenticating {
+                                    ProgressView()
+                                        .progressViewStyle(.circular)
+                                        .tint(.black)
+                                }
+                                Text(isAuthenticating ? "Signing in…" : "Sign in")
+                                    .font(.system(.body, weight: .medium))
+                                    .foregroundStyle(.black)
+                                    .padding(2.0)
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .disabled(isAuthenticating)
                         .padding(12.0)
                         .frame(maxWidth: .infinity)
-                        .background(.white)
+                        .background(.white.opacity(isAuthenticating ? 0.5 : 1))
                         .clipShape(RoundedRectangle(cornerRadius: 64.0, style: .circular))
                     }
                     .frame(maxWidth: .infinity)
@@ -162,10 +178,27 @@ struct SignInView: View {
     }
 
     private func signIn() {
-        // Email-based flow is what we have; reuse it to proceed
-        let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        authManager.startEmailFlow(email: trimmed)
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedEmail.isEmpty else {
+            errorMessage = "Email is required."
+            return
+        }
+        guard !password.isEmpty else {
+            errorMessage = "Password is required."
+            return
+        }
+        errorMessage = nil
+        isAuthenticating = true
+        SupabaseManager.shared.signIn(email: trimmedEmail, password: password) { success, error in
+            DispatchQueue.main.async {
+                self.isAuthenticating = false
+                if success {
+                    self.errorMessage = nil
+                } else {
+                    self.errorMessage = error ?? "Invalid email or password."
+                }
+            }
+        }
     }
 
     private func signInWithApple() {

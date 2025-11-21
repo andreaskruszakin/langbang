@@ -113,7 +113,7 @@ struct UsernameInputView: View {
             if success {
                 print("✅ Profile created successfully!")
                 // Update state to move to add friends screen
-                authManager.progressToAddFriends(username: username)
+                authManager.proceedToNotificationPermission(username: username)
             } else {
                 print("❌ Failed to create profile: \(error ?? "Unknown error")")
                 showError = true

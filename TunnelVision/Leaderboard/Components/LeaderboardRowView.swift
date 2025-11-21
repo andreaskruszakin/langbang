@@ -39,7 +39,14 @@ struct LeaderboardRowView: View {
         .padding(.vertical, 16)
         .contentShape(Rectangle())
         .onTapGesture {
-            profileRouter.presentProfile(userId: entry.id)
+            profileRouter.presentProfile(
+                userId: entry.id,
+                prefill: PublicProfilePrefill(
+                    username: entry.username,
+                    displayName: entry.username,
+                    avatarURL: entry.avatarURL?.absoluteString
+                )
+            )
         }
         .background {
             if isCurrentUser {

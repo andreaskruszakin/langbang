@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 struct NotificationPermissionView: View {
-    @State private var showHomeScreen = false
+    @EnvironmentObject private var authManager: AuthFlowManager
     
     var body: some View {
         ZStack {
@@ -45,9 +45,7 @@ struct NotificationPermissionView: View {
                 Spacer()
                 
                 // Enable notifications button
-                Button(action: {
-                    requestNotificationPermission()
-                }) {
+                Button(action: requestNotificationPermission) {
                     Text("Turn on notifications")
                         .font(.headline)
                         .foregroundColor(.black)
@@ -63,16 +61,12 @@ struct NotificationPermissionView: View {
             }
             .padding(.bottom, 20)
         }
-        .fullScreenCover(isPresented: $showHomeScreen) {
-            // After permission step, continue into auth flow rather than Home
-            AuthFlowContainerView()
-        }
     }
     
     private func requestNotificationPermission() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in
             DispatchQueue.main.async {
-                self.showHomeScreen = true
+                authManager.completeProfileCreation()
             }
         }
     }
@@ -81,5 +75,6 @@ struct NotificationPermissionView: View {
 struct NotificationPermissionView_Previews: PreviewProvider {
     static var previews: some View {
         NotificationPermissionView()
+            .environmentObject(AuthFlowManager.shared)
     }
 }

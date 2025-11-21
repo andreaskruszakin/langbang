@@ -100,13 +100,26 @@ final class AuthSessionManager {
         Task { [weak self] in
             guard let self else { return }
             do {
-                if let result = try await self.owner.authService.signUp(email: email, password: password) {
-                    await self.updateAuthState(user: result.user)
-                    await MainActor.run { AuthFlowManager.shared.currentState = .profileName }
-                    completion(true, nil)
-                } else {
+                guard let result = try await self.owner.authService.signUp(email: email, password: password) else {
                     completion(false, "Sign up failed. Try again.")
+                    return
                 }
+
+                let existingSession = try? await self.owner.client.auth.session
+                if existingSession == nil {
+                    do {
+                        let signInResult = try await self.owner.authService.signIn(email: email, password: password)
+                        await self.updateAuthState(user: signInResult.user)
+                    } catch {
+                        completion(false, error.localizedDescription)
+                        return
+                    }
+                } else {
+                    await self.updateAuthState(user: result.user)
+                }
+
+                await MainActor.run { AuthFlowManager.shared.currentState = .profileName }
+                completion(true, nil)
             } catch {
                 completion(false, error.localizedDescription)
             }

@@ -1,13 +1,11 @@
 import Foundation
 import Combine
-import FamilyControls
 
 /// Observable state + validation for HabitCreation.
 final class HabitCreationViewModel: ObservableObject {
     @Published var draft: HabitDraft
     @Published var isSaving: Bool = false
     @Published var errorMessage: String? = nil
-    @Published var visionSelection = FamilyActivitySelection()
     @Published private var visionEmojiLocal: String?
     @Published private var visionIdLocal: UUID?
 

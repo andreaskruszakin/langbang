@@ -4,7 +4,7 @@ struct VisionPostRow: View {
     let entry: VisionFeedEntry
     var onOpenComments: (() -> Void)?
     var onShare: (() -> Void)?
-    var onProfileTap: ((UUID) -> Void)?
+    var onProfileTap: ((VisionFeedEntry.User) -> Void)?
     var onBoost: (() -> Void)?
     var onToggleLike: ((VisionFeedEntry) -> Void)?
 
@@ -38,9 +38,7 @@ struct VisionPostRow: View {
             .padding(.horizontal, 16)
             .background(Color.black.opacity(0.001))
             .contentShape(Rectangle())
-            .onTapGesture {
-                onProfileTap?(entry.user.id)
-            }
+            .onTapGesture { onProfileTap?(entry.user) }
 
             // Horizontal panels
             ScrollView(.horizontal, showsIndicators: false) {

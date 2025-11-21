@@ -20,8 +20,15 @@ struct ActivityRow: View {
                 .foregroundStyle(.white)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    if let id = primaryActorId {
-                        profileRouter.presentProfile(userIdString: id)
+                    if let actor = primaryActor {
+                        profileRouter.presentProfile(
+                            userIdString: actor.id,
+                            prefill: PublicProfilePrefill(
+                                username: actor.username,
+                                displayName: actor.displayName,
+                                avatarURL: actor.profileImageUrl
+                            )
+                        )
                     }
                 }
         }
@@ -73,7 +80,14 @@ struct ActivityRow: View {
                 )
                 .contentShape(Circle())
                 .onTapGesture {
-                    profileRouter.presentProfile(userIdString: actor.id)
+                    profileRouter.presentProfile(
+                        userIdString: actor.id,
+                        prefill: PublicProfilePrefill(
+                            username: actor.username,
+                            displayName: actor.displayName,
+                            avatarURL: actor.profileImageUrl
+                        )
+                    )
                 }
             }
         }
@@ -100,8 +114,8 @@ struct ActivityRow: View {
         }
     }
 
-    private var primaryActorId: String? {
-        actors.first?.id
+    private var primaryActor: ActivityViewModel.Actor? {
+        actors.first
     }
 
     // avatarView replaced by AvatarView

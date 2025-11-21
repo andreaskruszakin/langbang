@@ -155,10 +155,16 @@ final class ActivityViewModel: ObservableObject {
         let mine = arr.filter { ($0["posts"] as? [String: Any])?["user_id"] as? String == ownerId.uuidString.lowercased() }
         var items: [ActivityItem] = []
         for item in mine {
+            guard let likerId = item["user_id"] as? String else {
+#if DEBUG
+                print("⚠️ [ActivityViewModel] skipping like row without user_id: \(item)")
+#endif
+                continue
+            }
             let created = (item["created_at"] as? String).flatMap { ISO8601DateFormatter().date(from: $0) } ?? Date()
             let p = (item["user_profiles"] as? [String: Any])
             let actor = Actor(
-                id: (item["user_id"] as? String) ?? UUID().uuidString,
+                id: likerId,
                 username: (p?["username"] as? String) ?? "",
                 displayName: (p?["displayName"] as? String) ?? "",
                 profileImageUrl: p?["profile_image_url"] as? String
@@ -181,11 +187,17 @@ final class ActivityViewModel: ObservableObject {
 
         guard let arr = try? JSONSerialization.jsonObject(with: res.data) as? [[String: Any]] else { return [] }
         let mine = arr.filter { ($0["posts"] as? [String: Any])?["user_id"] as? String == ownerId.uuidString.lowercased() }
-        let items = mine.compactMap { row in
+        let items: [ActivityItem] = mine.compactMap { (row: [String: Any]) -> ActivityItem? in
+            guard let actorId = row["user_id"] as? String else {
+#if DEBUG
+                print("⚠️ [ActivityViewModel] skipping comment row without user_id: \(row)")
+#endif
+                return nil
+            }
             let created = (row["created_at"] as? String).flatMap { ISO8601DateFormatter().date(from: $0) } ?? Date()
             let p = (row["user_profiles"] as? [String: Any])
             let actor = Actor(
-                id: (row["user_id"] as? String) ?? UUID().uuidString,
+                id: actorId,
                 username: (p?["username"] as? String) ?? "",
                 displayName: (p?["displayName"] as? String) ?? "",
                 profileImageUrl: p?["profile_image_url"] as? String
@@ -211,10 +223,16 @@ final class ActivityViewModel: ObservableObject {
         guard let arr = try? JSONSerialization.jsonObject(with: res.data) as? [[String: Any]] else { return [] }
         // Group by day_key style bucket
         let rows: [(Actor, Date)] = arr.compactMap { row in
-            let created = (row["created_at"] as? String).flatMap { ISO8601DateFormatter().date(from: $0) } ?? Date()
             let p = row["user_profiles"] as? [String: Any]
+            guard let id = p?["id"] as? String else {
+#if DEBUG
+                print("⚠️ [ActivityViewModel] skipping boost row without user_profiles.id: \(row)")
+#endif
+                return nil
+            }
+            let created = (row["created_at"] as? String).flatMap { ISO8601DateFormatter().date(from: $0) } ?? Date()
             let actor = Actor(
-                id: (p?["id"] as? String) ?? UUID().uuidString,
+                id: id,
                 username: (p?["username"] as? String) ?? "",
                 displayName: (p?["displayName"] as? String) ?? "",
                 profileImageUrl: p?["profile_image_url"] as? String

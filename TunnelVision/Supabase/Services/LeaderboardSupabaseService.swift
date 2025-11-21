@@ -92,7 +92,7 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         var userIdToProfile: [UUID: ProfileRow] = [:]
         for p in profiles { if let id = UUID(uuidString: p.id) { userIdToProfile[id] = p } }
 
-        // 5) Build entries
+        // 5) Build entries – ensure `id` is always the real user UUID (user_profiles.id/auth.users.id)
         var entries: [LeaderboardEntry] = []
         entries.reserveCapacity(allUserIds.count)
         for uid in allUserIds {
@@ -101,7 +101,8 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
             let proofs = proofsTakenByUser[uid] ?? 0
             let habits = habitsDoneByUser[uid] ?? 0
             let streak = currentStreakByUser[uid] ?? 0
-            let e = LeaderboardEntry(username: username, avatarURL: avatarURL, streaks: streak, habitsDone: habits, proofsTaken: proofs)
+            // IMPORTANT: `id` here is the canonical user/profile id used by AvatarStore & PublicProfileView
+            let e = LeaderboardEntry(id: uid, username: username, avatarURL: avatarURL, streaks: streak, habitsDone: habits, proofsTaken: proofs)
             entries.append(e)
         }
 

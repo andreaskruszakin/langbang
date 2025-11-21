@@ -19,7 +19,7 @@ struct OrbitHeaderView: View {
     let friendsCount: Int
     let title: String
     let subtitle: String
-    var onAvatarTap: ((String) -> Void)?
+    var onAvatarTap: ((OrbitAvatar) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -158,9 +158,7 @@ struct OrbitHeaderView: View {
                     border: .double()
                 )
                 .contentShape(Circle())
-                .onTapGesture {
-                    onAvatarTap?(avatar.userId)
-                }
+                .onTapGesture { onAvatarTap?(avatar) }
             } else {
                 Circle()
                     .fill(Color.white.opacity(0.1))
@@ -216,9 +214,7 @@ struct OrbitHeaderView: View {
             .frame(width: 40, height: 40)
             .shadow(radius: 2, y: 1)
             .contentShape(Circle())
-            .onTapGesture {
-                onAvatarTap?(avatar.userId)
-            }
+            .onTapGesture { onAvatarTap?(avatar) }
     }
 
     // MARK: - Fallback orbit when there are no friends

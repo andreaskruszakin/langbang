@@ -190,7 +190,7 @@ public class SupabaseManager: ObservableObject {
         }
     }
     
-    /// Creates a user profile after registration (delegates to ProfileService)
+    /// Creates or updates a user profile after registration (delegates to ProfileService)
     func createUserProfile(username: String, displayName: String, completion: @escaping (Bool, String?) -> Void) {
         // Check availability first to preserve existing UX
         profileManager.checkUsernameAvailability(username) { [weak self] isAvailable, error in
@@ -199,7 +199,7 @@ public class SupabaseManager: ObservableObject {
             self?.isLoading = true
             Task { [weak self] in
                 do {
-                    let profile = try await self?.profileService.createProfile(username: username, displayName: displayName)
+                    let profile = try await self?.profileService.upsertProfile(username: username, displayName: displayName)
                     await MainActor.run { [weak self] in
                         if let profile {
                             self?.userProfile = profile
@@ -211,6 +211,9 @@ public class SupabaseManager: ObservableObject {
                             )
                         }
                         self?.isLoading = false
+                        if let username = profile?.username {
+                            AuthFlowManager.shared.proceedToNotificationPermission(username: username)
+                        }
                         completion(true, nil)
                     }
                 } catch {
@@ -276,6 +279,31 @@ public class SupabaseManager: ObservableObject {
 
     func signIn(email: String, password: String, completion: @escaping (Bool, String?) -> Void) {
         authManager.signIn(email: email, password: password, completion: completion)
+    }
+    
+    // MARK: - Push Notifications
+    /// Registers this device's APNs token with Supabase so Messaging / Edge Functions can target it.
+    func registerPushDeviceToken(_ token: String) {
+        #if DEBUG
+        print("📲 [SupabaseManager] Registering device token with Supabase: \(token)")
+        #endif
+        Task { [client] in
+            do {
+                // If the Messaging plugin is available, prefer the native registration API.
+                #if canImport(Messaging)
+                try await client.messaging.registerDevice(token: token)
+                #else
+                // Messaging plugin not available – log so tokens can be wired up later via Edge Functions.
+                #if DEBUG
+                print("⚠️ [SupabaseManager] Messaging plugin not available; device token not sent upstream.")
+                #endif
+                #endif
+            } catch {
+                #if DEBUG
+                print("❌ [SupabaseManager] Failed to register device token: \(error.localizedDescription)")
+                #endif
+            }
+        }
     }
     
     // MARK: - Storage Test Method

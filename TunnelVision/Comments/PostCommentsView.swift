@@ -18,7 +18,16 @@ struct PostCommentsView: View {
                     PostHeaderHost(
                         entry: vm.postHeader,
                         onShare: share,
-                        onProfileTap: { profileRouter.presentProfile(userId: $0) }
+                        onProfileTap: { user in
+                            profileRouter.presentProfile(
+                                userId: user.id,
+                                prefill: PublicProfilePrefill(
+                                    username: user.username,
+                                    displayName: user.displayName,
+                                    avatarURL: user.avatarURL
+                                )
+                            )
+                        }
                     )
 
                     divider

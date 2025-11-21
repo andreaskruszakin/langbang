@@ -7,15 +7,15 @@ struct PublicProfileView: View {
     @State private var selectedTab: Segment = .posts
     @State private var activeCommentsRoute: CommentsSheetRoute?
 
-    init(userId: UUID) {
+    init(userId: UUID, prefill: PublicProfilePrefill? = nil) {
         self.userId = userId
-        _vm = StateObject(wrappedValue: PublicProfileViewModel(userId: userId))
+        _vm = StateObject(wrappedValue: PublicProfileViewModel(userId: userId, prefill: prefill))
     }
 
     var body: some View {
         NavigationStack {
-        ZStack {
-            Color.black.ignoresSafeArea()
+            ZStack {
+                Color.black.ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         ProfileHeaderView(
@@ -43,25 +43,8 @@ struct PublicProfileView: View {
                                 }
                                 .padding(.top, 4)
                             case .setup:
-                                VStack(alignment: .leading, spacing: 16) {
-                                    ForEach(vm.setupGroups) { group in
-                                        VStack(alignment: .leading, spacing: 12) {
-                                            HStack(spacing: 8) {
-                                                Text(group.title)
-                                                    .font(.system(size: 18, weight: .semibold))
-                                                    .foregroundStyle(.primary)
-                                                if let e = group.emoji, !e.isEmpty { Text(e) }
-
-                                            }
-                                            ForEach(group.items) { item in
-                                                HabitSetupCard(emoji: item.emoji, title: item.title, subtitle: item.subtitle) {
-                                                    // TODO: hook into create-or-follow habit flow
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                .padding(.top, 8)
+                                setupContent
+                                    .padding(.top, 12)
                             }
                         }
                     }
@@ -69,8 +52,8 @@ struct PublicProfileView: View {
                     .padding(.top, 24)
                 }
             }
-            .onAppear { vm.onAppear() }
-            .refreshable { vm.refresh() }
+            .task(id: userId) { await vm.load(userId: userId, force: true) }
+            .refreshable { await vm.load(userId: userId, force: true) }
             .preferredColorScheme(.dark)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
@@ -87,6 +70,46 @@ struct PublicProfileView: View {
     }
 
     private enum Segment { case posts, setup }
+
+    @ViewBuilder
+    private var setupContent: some View {
+        if vm.setupGroups.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("No setup shared yet")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundColor(.white)
+                Text("This creator hasn’t published their daily systems.")
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundColor(.gray)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(vm.setupGroups) { group in
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 8) {
+                            if let emoji = group.emoji, !emoji.isEmpty {
+                                Text(emoji)
+                            }
+                            Text(group.title)
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(.white)
+                        }
+
+                        VStack(spacing: 12) {
+                            ForEach(group.items) { item in
+                                HabitSetupCard(
+                                    emoji: item.emoji,
+                                    title: item.title,
+                                    subtitle: item.subtitle
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 #Preview {
