@@ -84,13 +84,17 @@ private extension View {
     func smallGlassCircle(tint: Color) -> some View { self.modifier(SmallGlassCircleModifier(tint: tint)) }
 }
 
+#if DEBUG
 #Preview {
     ZStack { Color.black.ignoresSafeArea()
         RequestCell(
             user: .init(previewId: UUID().uuidString, username: "lisa", displayName: "Lisa Simpson", avatar: nil),
-            onAccept: {}, onDecline: {}, onProfileTap: {}
+            onAccept: {},
+            onDecline: {},
+            onProfileTap: {}
         )
         .padding()
     }
     .preferredColorScheme(.dark)
 }
+#endif

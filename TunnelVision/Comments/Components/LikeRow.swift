@@ -53,24 +53,26 @@ struct LikeRow: View {
     // avatar helper removed in favor of AvatarView
 }
 
+#if DEBUG
+private let previewLikes: [SupabaseManager.UserSearchResult] = [
+    .init(previewId: UUID().uuidString, username: "ava", displayName: "Ava", avatar: "https://picsum.photos/seed/ava/200"),
+    .init(previewId: UUID().uuidString, username: "ben", displayName: "Ben", avatar: "https://picsum.photos/seed/ben/200"),
+    .init(previewId: UUID().uuidString, username: "cara", displayName: "Cara", avatar: "https://picsum.photos/seed/cara/200"),
+    .init(previewId: UUID().uuidString, username: "dan", displayName: "Dan", avatar: "https://picsum.photos/seed/dan/200"),
+    .init(previewId: UUID().uuidString, username: "eli", displayName: "Eli", avatar: "https://picsum.photos/seed/eli/200")
+]
+
 #Preview("Likes Row – sample users") {
     ZStack { Color.black.ignoresSafeArea()
         LikeRow(
-            users: [
-                .init(previewId: UUID().uuidString, username: "ava", displayName: "Ava", avatar: "https://picsum.photos/seed/ava/200"),
-                .init(previewId: UUID().uuidString, username: "ben", displayName: "Ben", avatar: "https://picsum.photos/seed/ben/200"),
-                .init(previewId: UUID().uuidString, username: "cara", displayName: "Cara", avatar: "https://picsum.photos/seed/cara/200"),
-                .init(previewId: UUID().uuidString, username: "dan", displayName: "Dan", avatar: "https://picsum.photos/seed/dan/200"),
-                .init(previewId: UUID().uuidString, username: "eli", displayName: "Eli", avatar: "https://picsum.photos/seed/eli/200")
-            ],
-            count: 5
+            users: previewLikes,
+            count: previewLikes.count
         )
         .padding()
     }
     .preferredColorScheme(.dark)
 }
 
-#if DEBUG
 // Convenience init for previews since the model has a custom Decodable init
 extension SupabaseManager.UserSearchResult {
     init(previewId: String, username: String, displayName: String, avatar: String? = nil) {

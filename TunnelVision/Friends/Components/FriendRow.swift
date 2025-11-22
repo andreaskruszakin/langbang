@@ -49,10 +49,15 @@ struct FriendsListRow: View {
     // avatar removed in favor of AvatarView
 }
 
+#if DEBUG
 #Preview {
     ZStack { Color.black.ignoresSafeArea()
-        FriendsListRow(friend: .init(previewId: UUID().uuidString, username: "adam", displayName: "Adam", avatar: nil), onTap: {})
-            .padding()
+        FriendsListRow(
+            friend: .init(previewId: UUID().uuidString, username: "adam", displayName: "Adam", avatar: nil),
+            onTap: {}
+        )
+        .padding()
     }
     .preferredColorScheme(.dark)
 }
+#endif

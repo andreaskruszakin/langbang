@@ -185,7 +185,9 @@ actor RealtimeRegistry {
 #if DEBUG
             reportStats(stage: "register-insert-skip", key: key, entry: entry, extra: "duplicate for subscriber")
 #endif
+#if DEBUG
             assertInvariants(entry: entry, key: key)
+#endif
             return
         }
 
@@ -218,6 +220,8 @@ actor RealtimeRegistry {
         entry.subscribers[subscriberId] = state
 #if DEBUG
         reportStats(stage: "register-insert", key: key, entry: entry)
+#endif
+#if DEBUG
         assertInvariants(entry: entry, key: key)
 #endif
     }
@@ -239,7 +243,9 @@ actor RealtimeRegistry {
 #if DEBUG
             reportStats(stage: "register-update-skip", key: key, entry: entry, extra: "duplicate for subscriber")
 #endif
+#if DEBUG
             assertInvariants(entry: entry, key: key)
+#endif
             return
         }
 
@@ -272,6 +278,8 @@ actor RealtimeRegistry {
         entry.subscribers[subscriberId] = state
 #if DEBUG
         reportStats(stage: "register-update", key: key, entry: entry)
+#endif
+#if DEBUG
         assertInvariants(entry: entry, key: key)
 #endif
     }
@@ -293,7 +301,9 @@ actor RealtimeRegistry {
 #if DEBUG
             reportStats(stage: "register-delete-skip", key: key, entry: entry, extra: "duplicate for subscriber")
 #endif
+#if DEBUG
             assertInvariants(entry: entry, key: key)
+#endif
             return
         }
 
@@ -326,6 +336,8 @@ actor RealtimeRegistry {
         entry.subscribers[subscriberId] = state
 #if DEBUG
         reportStats(stage: "register-delete", key: key, entry: entry)
+#endif
+#if DEBUG
         assertInvariants(entry: entry, key: key)
 #endif
     }
