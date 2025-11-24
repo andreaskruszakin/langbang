@@ -66,9 +66,16 @@ final class HabitDetailViewModel: ObservableObject {
 
     private func startTicking() {
         tickTask?.cancel()
-        tickTask = Task { [weak self] in
+        tickTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            while !Task.isCancelled { await Task.sleep(NSEC_PER_SEC); self.updateCountdown(now: Date()) }
+            do {
+                while !Task.isCancelled {
+                    try await Task.sleep(nanoseconds: 1_000_000_000)
+                    self.updateCountdown(now: Date())
+                }
+            } catch {
+                // Ignore cancellation errors
+            }
         }
     }
 

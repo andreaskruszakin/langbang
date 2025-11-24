@@ -43,7 +43,7 @@ final class HabitService {
             throw ServiceError.notAuthenticated
         }
 
-        let sanitizedDraft = draft.ensuringDefaultEmoji()
+        let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
 
         // For 'timer', insert the base habit first without the type, then upsert timer row, then set type.
         var payload = HabitInsertPayload(userId: userId, draft: sanitizedDraft)
@@ -83,9 +83,9 @@ final class HabitService {
     // MARK: Update
     /// Updates an existing habit row by id with fields from the draft.
     func updateHabit(id: UUID, from draft: HabitDraft) async throws -> DBHabit {
-        guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
+        guard let userId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
 
-        let sanitizedDraft = draft.ensuringDefaultEmoji()
+        let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
 
         let shouldClearHabitType = requiresAuxiliaryRow(for: sanitizedDraft.type)
         let payload = HabitUpdatePayload(draft: sanitizedDraft, clearHabitType: shouldClearHabitType)
@@ -163,6 +163,28 @@ final class HabitService {
     }
 
     // MARK: - Helpers
+    /// Applies default emoji and ensures the draft is linked to a vision group.
+    /// If no `visionId` is provided, this will resolve or create the per-user
+    /// "Foundation" group and attach its id (and label/emoji) to the draft.
+    private func resolvedDraftWithVision(from draft: HabitDraft, userId: UUID) async throws -> HabitDraft {
+        var result = draft.ensuringDefaultEmoji()
+
+        guard result.visionId == nil else { return result }
+
+        // Resolve or create the per-user Foundation group via the shared manager.
+        let foundation = try await SupabaseManager.shared.visionGroupsService.ensureFoundationGroup()
+        result.visionId = foundation.id
+
+        if (result.visionTag?.isEmpty ?? true) {
+            result.visionTag = foundation.name
+        }
+        if (result.visionEmoji?.isEmpty ?? true) {
+            result.visionEmoji = foundation.emoji ?? "🪨"
+        }
+
+        return result
+    }
+
     private func upsertAuxiliaryRows(for habitId: UUID, with draft: HabitDraft, createdType: HabitType) async throws {
         switch createdType {
         case .schedule:

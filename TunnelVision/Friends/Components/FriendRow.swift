@@ -56,7 +56,7 @@ struct FriendsListRow: View {
             friend: .init(previewId: UUID().uuidString, username: "adam", displayName: "Adam", avatar: nil),
             onTap: {}
         )
-        .padding()
+            .padding()
     }
     .preferredColorScheme(.dark)
 }

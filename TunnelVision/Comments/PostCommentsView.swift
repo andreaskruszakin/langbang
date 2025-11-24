@@ -90,10 +90,12 @@ struct PostCommentsView: View {
             .padding(.top, 32.0)
     }
 
+    @MainActor
     private func share() {
-        guard let urls = vm.minimalShareURLs.back else { return }
-        let activity = UIActivityViewController(activityItems: [urls], applicationActivities: nil)
-        UIApplication.shared.windows.first?.rootViewController?.present(activity, animated: true)
+        guard let url = vm.minimalShareURLs.back else { return }
+        let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        guard let controller = KeyWindowProvider.keyWindow()?.rootViewController else { return }
+        controller.present(activity, animated: true)
     }
 
     @ToolbarContentBuilder

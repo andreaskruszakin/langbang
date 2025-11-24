@@ -71,7 +71,7 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         let calendar = Calendar(identifier: .gregorian)
         let todayKey = dayFormatter.string(from: Date())
         for userId in allUserIds {
-            guard var set = daysByUser[userId] else { currentStreakByUser[userId] = 0; continue }
+            guard let set = daysByUser[userId] else { currentStreakByUser[userId] = 0; continue }
             var streak = 0
             var date = dayFormatter.date(from: todayKey) ?? Date()
             while true {

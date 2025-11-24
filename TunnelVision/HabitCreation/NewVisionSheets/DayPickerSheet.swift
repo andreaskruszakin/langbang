@@ -75,8 +75,8 @@ struct DayPickerSheet: View {
                 GeometryReader { gp in
                     Color.clear
                         .onAppear { contentHeight = max(240, gp.size.height) }
-                        .onChange(of: gp.size.height) { new in
-                            contentHeight = max(240, new)
+                        .onChange(of: gp.size.height) { _, newValue in
+                            contentHeight = max(240, newValue)
                         }
                 }
             )

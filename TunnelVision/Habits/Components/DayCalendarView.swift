@@ -4,7 +4,7 @@ import SwiftUI
 
 struct DayCalendarView: View {
     @Binding var selectedDate: Date
-    let dailyStats: [String: Double]
+    @ObservedObject var progressStore: DayProgressStore
     var dayCount: Int = 7
     var weeksBefore: Int = 1
     var weeksAfter: Int = 1
@@ -19,7 +19,7 @@ struct DayCalendarView: View {
     }
 
     private func days(for weekStart: Date) -> [Date] {
-        var cal = Date.tv_calendar
+        let cal = Date.tv_calendar
         return (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: weekStart) }
     }
 
@@ -43,7 +43,7 @@ struct DayCalendarView: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $weekScrollDate, anchor: .center)
             .onAppear { weekScrollDate = monday(of: Date()) }
-            .onChange(of: weekScrollDate) { newValue in
+            .onChange(of: weekScrollDate) { _, newValue in
                 guard let start = newValue else { return }
                 if isProgrammaticScroll { isProgrammaticScroll = false; return }
                 let todayStart = monday(of: Date())
@@ -51,7 +51,7 @@ struct DayCalendarView: View {
                     if start == todayStart {
                         selectedDate = Date().tv_midnightUTC()
                     } else if start < todayStart {
-                        var cal = Date.tv_calendar
+                        let cal = Date.tv_calendar
                         if let sunday = cal.date(byAdding: .day, value: 6, to: start) { selectedDate = sunday }
                     } else {
                         selectedDate = start
@@ -65,7 +65,10 @@ struct DayCalendarView: View {
 
     private func dayCell(_ day: Date) -> some View {
         let key = day.tv_dayKey()
-        let ratio = dailyStats[key] ?? 0
+        let ratio = progressStore.fraction(for: key)
+#if DEBUG
+        print("[GaugeView] dayKey=\(key) ratio=\(String(format: "%.2f", ratio))")
+#endif
         let isSelected = Date.tv_calendar.isDate(day, inSameDayAs: selectedDate)
         return VStack(spacing: 1) {
             gaugeView(ratio: ratio, isSelected: isSelected)
@@ -125,6 +128,11 @@ struct DayCalendarView: View {
 }
 
 #Preview {
-    DayCalendarView(selectedDate: .constant(Date()), dailyStats: [:])
+    let store = DayProgressStore()
+    store.update(progresses: [
+        DayProgress(dayKey: Date().tv_dayKey(), total: 3, completed: 2),
+        DayProgress(dayKey: Date.tv_calendar.date(byAdding: .day, value: 1, to: Date())?.tv_dayKey() ?? "", total: 4, completed: 1)
+    ])
+    return DayCalendarView(selectedDate: .constant(Date()), progressStore: store)
         .preferredColorScheme(.dark)
 }

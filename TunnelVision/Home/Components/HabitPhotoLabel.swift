@@ -14,7 +14,7 @@ struct HabitPhotoLabel: View {
                 .blur(radius: 6 * abs(offsetRatio))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onAppear { update(geo) }
-                .onChange(of: geo.frame(in: .global)) { _ in update(geo) }
+                .onChange(of: geo.frame(in: .global)) { _, _ in update(geo) }
         }
         .frame(height: 22)
     }

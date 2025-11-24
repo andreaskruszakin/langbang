@@ -105,22 +105,21 @@ struct VisionIdentityView: View {
                         )
                 }
                 .ignoresSafeArea()
-                .background(
-                    NavigationLink(isActive: $navigateToHabit) {
-                        if let draft = draftForNav {
-                            HabitCreationView(viewModel: HabitCreationViewModel(
-                                habitService: SupabaseManager.shared.habitsService,
-                                initial: draft
-                            ))
-                        } else {
-                            EmptyView()
-                        }
-                    } label: { EmptyView() }
-                    .hidden()
-                )
             }
             .navigationTitle("New Habit")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: $navigateToHabit) {
+                if let draft = draftForNav {
+                    HabitCreationView(
+                        viewModel: HabitCreationViewModel(
+                            habitService: SupabaseManager.shared.habitsService,
+                            initial: draft
+                        )
+                    )
+                } else {
+                    EmptyView()
+                }
+            }
         }
         .preferredColorScheme(.dark)
         .presentationDetents([.large])

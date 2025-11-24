@@ -58,6 +58,13 @@ private struct OperationEventKey: Hashable {
     let filter: String?
 }
 
+@inline(__always)
+private func withLock<T>(_ lock: NSLock, _ body: () -> T) -> T {
+    lock.lock()
+    defer { lock.unlock() }
+    return body()
+}
+
 actor RealtimeRegistry {
     private var entries: [RealtimeChannelKey: RealtimeRegistryEntry] = [:]
     private let client: RealtimeClientV2
@@ -130,7 +137,7 @@ actor RealtimeRegistry {
         )
         configure(handle)
 #if DEBUG
-        channel.onSystem { [weak self, weak entry] message in
+        _ = channel.onSystem { [weak self, weak entry] message in
             guard let self, let entry else { return }
             Task {
                 await self.recordSystemEvent(stage: "system", key: key, entry: entry, event: message.event, payload: message.payload)
@@ -153,7 +160,7 @@ actor RealtimeRegistry {
         if entry.refCount <= 0 {
             entries.removeValue(forKey: key)
             await cancelAllRouters(entry: entry)
-            _ = try? await entry.channel.unsubscribe()
+            _ = await entry.channel.unsubscribe()
             await diagnostics.recordUnsubscribe(identifier: descriptor.identifier, reason: reason)
 #if DEBUG
             reportStats(stage: "final-release", key: key, entry: entry, extra: "reason=\(reason)")
@@ -506,11 +513,11 @@ final class RealtimeSubscription {
     }
 
     func cancel(reason: String = "cancel") async {
-        lock.lock()
-        let lease = self.lease
+        let lease: RealtimeChannelLease? = withLock(lock) {
+            let current = self.lease
         self.lease = nil
-        lock.unlock()
-
+            return current
+        }
         guard let lease else { return }
         await lease.release(reason: reason)
     }
@@ -577,55 +584,49 @@ final class EventRouter<Action> {
     private var upstream: Supabase.RealtimeSubscription?
 
     func setUpstream(_ subscription: Supabase.RealtimeSubscription) {
-        lock.lock()
-        upstream = subscription
-        lock.unlock()
+        withLock(lock) { upstream = subscription }
     }
 
     func add(_ callback: @escaping @Sendable (Action) -> Void) -> UUID {
-        lock.lock()
+        withLock(lock) {
         let id = UUID()
         callbacks[id] = callback
-        lock.unlock()
         return id
+        }
     }
 
     func remove(_ id: UUID) -> Bool {
-        lock.lock()
+        let cancelledSubscription: Supabase.RealtimeSubscription? = withLock(lock) {
         callbacks.removeValue(forKey: id)
         let shouldCancel = callbacks.isEmpty
-        let upstream = shouldCancel ? self.upstream : nil
-        if shouldCancel {
+            guard shouldCancel else { return nil }
+            let upstream = self.upstream
             self.upstream = nil
+            return upstream
         }
-        lock.unlock()
-        upstream?.cancel()
-        return shouldCancel
+        cancelledSubscription?.cancel()
+        return cancelledSubscription != nil
     }
 
     func cancelAll() {
-        lock.lock()
+        let cancelledSubscription: Supabase.RealtimeSubscription? = withLock(lock) {
         let upstream = self.upstream
         callbacks.removeAll()
         self.upstream = nil
-        lock.unlock()
-        upstream?.cancel()
+            return upstream
+        }
+        cancelledSubscription?.cancel()
     }
 
     func broadcast(_ action: Action) {
-        lock.lock()
-        let handlers = Array(callbacks.values)
-        lock.unlock()
+        let handlers = withLock(lock) { Array(callbacks.values) }
         for callback in handlers {
             callback(action)
         }
     }
 
     func count() -> Int {
-        lock.lock()
-        let c = callbacks.count
-        lock.unlock()
-        return c
+        withLock(lock) { callbacks.count }
     }
 }
 

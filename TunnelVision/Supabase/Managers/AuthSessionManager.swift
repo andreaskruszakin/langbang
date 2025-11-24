@@ -80,6 +80,9 @@ final class AuthSessionManager {
     }
 
     func signInWithApple(completion: @escaping (Bool, String?) -> Void) {
+        #if DEBUG
+        print("📲 [AuthSessionManager] Starting Sign in with Apple")
+        #endif
         let nonce = SupabaseManager.randomNonceString()
         let request = ASAuthorizationAppleIDProvider().createRequest()
         request.requestedScopes = [.fullName, .email]
@@ -208,10 +211,13 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
     }
 
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        UIApplication.shared.windows.first { $0.isKeyWindow } ?? ASPresentationAnchor()
+        KeyWindowProvider.keyWindow() ?? UIWindow()
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        #if DEBUG
+        print("✅ [AppleSignInCoordinator] didCompleteWithAuthorization")
+        #endif
         guard let owner,
               let appleIDCredential = authorization.credential as? ASAuthorizationAppleIDCredential,
               let appleIDToken = appleIDCredential.identityToken,
@@ -230,6 +236,9 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
             }
             do {
                 let user = try await owner.authService.signInWithApple(idToken: idTokenString, nonce: nonce)
+                #if DEBUG
+                print("✅ [AppleSignInCoordinator] Supabase signInWithApple succeeded for user \(user.id)")
+                #endif
                 await manager.updateAuthState(user: user)
                 owner.checkIfUserProfileExists(userId: user.id.uuidString) { success, message in
                     if success, message == "profile_needed" {
@@ -241,6 +250,9 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
                     manager.clearAppleCoordinator()
                 }
             } catch {
+                #if DEBUG
+                print("❌ [AppleSignInCoordinator] signInWithApple failed: \(error.localizedDescription)")
+                #endif
                 self.completion(false, error.localizedDescription)
                 manager.clearAppleCoordinator()
             }
@@ -248,6 +260,9 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        #if DEBUG
+        print("❌ [AppleSignInCoordinator] didCompleteWithError: \(error.localizedDescription)")
+        #endif
         completion(false, error.localizedDescription)
         manager?.clearAppleCoordinator()
     }

@@ -111,8 +111,8 @@ struct GoalPickerSheet: View {
                 GeometryReader { gp in
                     Color.clear
                         .onAppear { contentHeight = clamp(gp.size.height) }
-                        .onChange(of: gp.size.height) { new in
-                            contentHeight = clamp(new)
+                        .onChange(of: gp.size.height) { _, newValue in
+                            contentHeight = clamp(newValue)
                         }
                 }
             )

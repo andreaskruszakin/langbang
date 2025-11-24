@@ -5,6 +5,7 @@ import UserNotifications
 import Combine
 
 // MARK: - ViewModel for SettingsView
+@MainActor
 final class SettingsViewModel: ObservableObject {
     // Inputs
     private let supabase: SupabaseManager

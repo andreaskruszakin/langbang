@@ -101,6 +101,9 @@ private extension VisionPickerMenu {
         }
 
         do {
+            // Ensure the per-user default "Foundation" group exists so it
+            // always appears as an option in the picker.
+            _ = try await supabase.visionGroupsService.ensureFoundationGroup()
             let groups = try await supabase.visionGroupsService.listMine()
             let trimmed = groups.map { VisionGroup(dbModel: $0) }
             await MainActor.run {

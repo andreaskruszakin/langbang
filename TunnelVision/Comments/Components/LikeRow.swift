@@ -80,7 +80,7 @@ extension SupabaseManager.UserSearchResult {
         self.username = username
         self.displayName = displayName
         self.profile_image_url = avatar
-        self.friendRequestStatus = .none
+        self.friendRequestStatus = SupabaseManager.UserSearchResult.FriendRequestStatus.none
     }
 }
 #endif

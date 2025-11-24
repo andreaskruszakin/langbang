@@ -96,10 +96,12 @@ struct ProfileView: View {
         }
     }
 
+    @MainActor
     private func shareProfile() {
         let shareText = "@" + vm.username
         let activityVC = UIActivityViewController(activityItems: [shareText], applicationActivities: nil)
-        UIApplication.shared.windows.first?.rootViewController?.present(activityVC, animated: true)
+        guard let controller = KeyWindowProvider.keyWindow()?.rootViewController else { return }
+        controller.present(activityVC, animated: true)
     }
 }
 

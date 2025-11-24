@@ -4,9 +4,17 @@ import Foundation
 
 protocol HabitsFeedService {
     func loadDay(date: Date) async throws -> HabitDayBundle
+    func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
     func start(habitId: UUID, date: Date) async throws
     func complete(habitId: UUID, date: Date) async throws -> HabitCompletion
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws
+}
+
+extension HabitsFeedService {
+    func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
+        let bundle = try await loadDay(date: date)
+        return (bundle, [])
+    }
 }
 
 // Lightweight completion record for local/mock use
@@ -26,6 +34,17 @@ final class MockHabitsFeedService: HabitsFeedService {
         if let bundle = store[key] { return bundle }
         // Fallback: synthesize empty bundle
         return HabitDayBundle(dateKey: key, now: [], upcoming: [], completed: [], windowStats: window(for: date))
+    }
+
+    func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
+        let bundle = try await loadDay(date: date)
+        let progresses = bundle.windowStats.keys.sorted().map { key -> DayProgress in
+            let ratio = bundle.windowStats[key] ?? 0
+            let total = 100
+            let completed = Int((ratio * Double(total)).rounded())
+            return DayProgress(dayKey: key, total: total, completed: completed)
+        }
+        return (bundle, progresses)
     }
 
     func start(habitId: UUID, date: Date) async throws {

@@ -203,8 +203,11 @@ struct SignInView: View {
 
     private func signInWithApple() {
         isAuthenticating = true
-        SupabaseManager.shared.signInWithApple { _, _ in
+        SupabaseManager.shared.signInWithApple { success, error in
             isAuthenticating = false
+            if !success {
+                errorMessage = error ?? "Unable to sign in with Apple. Please try again."
+            }
         }
     }
 }

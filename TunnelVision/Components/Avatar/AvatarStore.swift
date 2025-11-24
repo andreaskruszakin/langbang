@@ -74,7 +74,7 @@ final class AvatarObserver: ObservableObject {
     private let userId: String
     private var cancellable: AnyCancellable?
 
-    init(userId: String, fallbackURL: String? = nil, store: AvatarStore = .shared) {
+    init(userId: String, fallbackURL: String? = nil, store: AvatarStore) {
         let normalized = userId.lowercased()
         self.userId = normalized
         self.url = store.url(for: normalized) ?? fallbackURL
@@ -85,6 +85,10 @@ final class AvatarObserver: ObservableObject {
             .sink { [weak self] newURL in
                 self?.url = newURL ?? fallbackURL
             }
+    }
+
+    convenience init(userId: String, fallbackURL: String? = nil) {
+        self.init(userId: userId, fallbackURL: fallbackURL, store: .shared)
     }
 
     deinit {

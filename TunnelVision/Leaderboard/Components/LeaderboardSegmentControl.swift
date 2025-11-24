@@ -24,8 +24,8 @@ struct LeaderboardSegmentControl: View {
         .tint(.white)
         .controlSize(.large)
         .applyGlassEffectIfAvailable()
-        .onChange(of: selection) { onChange($0) }
-        .onChange(of: metric) { selection = $0 }
+        .onChange(of: selection) { _, newValue in onChange(newValue) }
+        .onChange(of: metric) { _, newValue in selection = newValue }
         .onAppear(perform: configureAppearance)
         .onDisappear(perform: restoreAppearance)
     }

@@ -177,8 +177,12 @@ struct LoginOptionsView: View {
 
     private func signInWithApple() {
         isAuthenticating = true
-        SupabaseManager.shared.signInWithApple { success, _ in
+        SupabaseManager.shared.signInWithApple { success, error in
             isAuthenticating = false
+            if !success {
+                alertMessage = error ?? "Unable to sign up with Apple. Please try again."
+                showAlert = true
+            }
         }
     }
 }

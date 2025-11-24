@@ -30,7 +30,8 @@ final class AvatarImageLoader {
             return
         }
 
-        Task.detached(priority: .utility) { [session] in
+        Task.detached(priority: .utility) { [weak self] in
+            guard let self else { return }
             let image = await self.fetchImage(transformedURL: transformedURL, originalURL: originalURL)
             if let image {
                 ImageCache.shared.setImage(image, for: cacheKey)

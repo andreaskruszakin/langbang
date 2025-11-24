@@ -78,7 +78,9 @@ struct CameraCaptureView: View {
         }
         .contentShape(Rectangle())
         .navigationBarHidden(true)
-        .onChange(of: viewModel.captureStep, perform: handleStepChange)
+        .onChange(of: viewModel.captureStep) { _, newValue in
+            handleStepChange(newValue)
+        }
         .fullScreenCover(isPresented: $navigateToPreview) { completionDestination }
         .onAppear {
             guard requestPermissionOnAppear else { return }

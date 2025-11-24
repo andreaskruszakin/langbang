@@ -47,7 +47,7 @@ struct ActivityRow: View {
             }
 
         case .comment(let actor, let text):
-            let username = actor.username ?? actor.displayName
+            let username = actor.username.isEmpty ? actor.displayName : actor.username
             return Text(username).bold() + Text(" commented: \(text)")
 
         case .boost(let count, let actors):
