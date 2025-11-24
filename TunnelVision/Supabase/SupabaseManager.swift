@@ -269,7 +269,15 @@ public class SupabaseManager: ObservableObject {
     // MARK: - Social Authentication
     
     func signInWithApple(completion: @escaping (Bool, String?) -> Void) {
-        authManager.signInWithApple(completion: completion)
+        #if DEBUG
+        print("📲 [SupabaseManager] signInWithApple invoked")
+        #endif
+        authManager.signInWithApple { success, message in
+            #if DEBUG
+            print("📲 [SupabaseManager] signInWithApple completed success=\(success) error=\(message ?? "nil")")
+            #endif
+            completion(success, message)
+        }
     }
 
     // MARK: - Email/Password Auth
@@ -508,7 +516,7 @@ public class SupabaseManager: ObservableObject {
             username = try container.decode(String.self, forKey: .username)
             displayName = try container.decode(String.self, forKey: .displayName)
             profile_image_url = try container.decodeIfPresent(String.self, forKey: .profile_image_url)
-            friendRequestStatus = .none // Default value, will be set later
+            friendRequestStatus = .some(.none) // Default value, will be set later
         }
         
         func encode(to encoder: Encoder) throws {
@@ -532,7 +540,7 @@ public class SupabaseManager: ObservableObject {
         print("🔍 Current user ID: \(currentUser?.id.description ?? "nil")")
         #endif
         
-        Task { [weak self] in
+        Task { @MainActor in
             do {
                 let users = try await friendsService.searchUsers(query: query)
                 #if DEBUG
@@ -543,7 +551,7 @@ public class SupabaseManager: ObservableObject {
                 #endif
 
                 // Filter out current user
-                if let currentUserId = self?.currentUser?.id.description {
+                if let currentUserId = currentUser?.id.description {
                     let originalCount = users.count
                     let filteredUsers = users.filter { $0.id != currentUserId }
                     #if DEBUG
@@ -610,7 +618,7 @@ public class SupabaseManager: ObservableObject {
     
     /// Fetches today's posts for a specific vision (friends only + user's own)
     func fetchTodaysFriendsPosts(for visionId: UUID, completion: @escaping ([PostModel]?, String?) -> Void) {
-        guard let userId = currentUser?.id else {
+        guard currentUser?.id != nil else {
             completion(nil, "User not authenticated")
             return
         }
@@ -624,12 +632,12 @@ public class SupabaseManager: ObservableObject {
         print("🔍 Fetching today's friends' posts for vision: \(visionId)")
         #endif
         
-        Task { [weak self] in
+        Task {
             do {
                 // The RLS policy will automatically filter to show only:
                 // 1. User's own posts for this vision today
                 // 2. Posts from accepted friends for this vision today
-                let response = try await self?.client.from("posts")
+                let response = try await self.client.from("posts")
                     .select("""
                         id,
                         user_id,
@@ -644,7 +652,7 @@ public class SupabaseManager: ObservableObject {
                     .order("created_at", ascending: false)
                     .execute()
                 
-                if let response = response, response.status == 200 {
+                if response.status == 200 {
                     do {
                         let posts = try JSONDecoder.tv().decode([PostModel].self, from: response.data)
                         #if DEBUG
@@ -659,7 +667,7 @@ public class SupabaseManager: ObservableObject {
                     }
                 } else {
                     #if DEBUG
-                    print("❌ Failed to fetch today's friends' posts - Status: \(response?.status ?? -1)")
+                    print("❌ Failed to fetch today's friends' posts - Status: \(response.status)")
                     #endif
                     completion(nil, "Failed to fetch today's posts")
                 }
@@ -724,7 +732,7 @@ public class SupabaseManager: ObservableObject {
     
     /// Add a comment to a post
     func addComment(postId: UUID, commentText: String, visionCaptureId: UUID? = nil, completion: @escaping (Bool, String?) -> Void) {
-        Task {
+        Task { @MainActor in
             do { _ = try await commentsService.addComment(postId: postId, text: commentText, visionCaptureId: visionCaptureId); completion(true, nil) }
             catch { completion(false, error.localizedDescription) }
         }
@@ -732,53 +740,58 @@ public class SupabaseManager: ObservableObject {
     
     /// Fetch comments for a specific post with user information
     func fetchCommentsForPost(postId: UUID, visionCaptureId: UUID? = nil, limit: Int = 20, completion: @escaping ([CommentModel]?, String?) -> Void) {
-        Task { do { let r = try await commentsService.fetchComments(postId: postId, visionCaptureId: visionCaptureId, limit: limit); completion(r, nil) } catch { completion(nil, error.localizedDescription) } }
+        Task { @MainActor in
+            do { let r = try await commentsService.fetchComments(postId: postId, visionCaptureId: visionCaptureId, limit: limit); completion(r, nil) }
+            catch { completion(nil, error.localizedDescription) }
+        }
     }
     
     /// Get comment count for a post
     func fetchCommentCount(postId: UUID, visionCaptureId: UUID? = nil, completion: @escaping (Int, String?) -> Void) {
-        Task { do { let c = try await commentsService.countComments(postId: postId, visionCaptureId: visionCaptureId); completion(c, nil) } catch { completion(0, error.localizedDescription) } }
+        Task { @MainActor in
+            do { let c = try await commentsService.countComments(postId: postId, visionCaptureId: visionCaptureId); completion(c, nil) }
+            catch { completion(0, error.localizedDescription) }
+        }
     }
     
     /// Delete a comment (only by the comment author)
     func deleteComment(commentId: UUID, completion: @escaping (Bool, String?) -> Void) {
         guard let uid = currentUser?.id else { completion(false, "User not authenticated"); return }
-        Task { do { try await commentsService.deleteComment(commentId: commentId, userId: uid); completion(true, nil) } catch { completion(false, error.localizedDescription) } }
+        Task { @MainActor in
+            do { try await commentsService.deleteComment(commentId: commentId, userId: uid); completion(true, nil) }
+            catch { completion(false, error.localizedDescription) }
+        }
         }
         
     // MARK: - Realtime: Comments
     func startCommentsStream(postId: UUID, visionCaptureId: UUID? = nil, onInsert: @escaping (CommentModel) -> Void) {
-        Task {
-            do { try await commentsService.startCommentsStream(postId: postId, visionCaptureId: visionCaptureId, onInsert: onInsert) }
-            catch {
-                #if DEBUG
-                print("❌ Failed to start comments realtime: \(error)")
-                #endif
-            }
-        }
+        commentsService.startCommentsStream(postId: postId, visionCaptureId: visionCaptureId, onInsert: onInsert)
     }
 
     func stopCommentsStream() {
-        Task { await commentsService.stopCommentsStream() }
+        commentsService.stopCommentsStream()
     }
 
     // MARK: - Realtime: Likes
     func startLikesStream(postId: UUID, onChange: @escaping () -> Void) {
-        Task { await postsService.startLikesStream(postId: postId, onChange: onChange) }
+        postsService.startLikesStream(postId: postId, onChange: onChange)
     }
 
     func stopLikesStream() {
-        Task { await postsService.stopLikesStream() }
+        postsService.stopLikesStream()
     }
 
     // Likers list
     func fetchPostLikers(postId: UUID, limit: Int = 30, completion: @escaping ([UserSearchResult]?, String?) -> Void) {
-        Task { do { let users = try await postsService.fetchPostLikers(postId: postId, limit: limit); completion(users, nil) } catch { completion(nil, error.localizedDescription) } }
+        Task { @MainActor in
+            do { let users = try await postsService.fetchPostLikers(postId: postId, limit: limit); completion(users, nil) }
+            catch { completion(nil, error.localizedDescription) }
+        }
     }
 
     // MARK: - Post management (delete)
     func deletePost(_ post: PostModel, completion: @escaping (Bool, String?) -> Void) {
-        Task {
+        Task { @MainActor in
             do { try await postsService.deletePost(post: post); completion(true, nil) }
             catch { completion(false, error.localizedDescription) }
         }

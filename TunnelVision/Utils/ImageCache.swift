@@ -92,7 +92,7 @@ class ImageCache {
         }
         
         // Download if not cached
-        guard let imageUrl = URL(string: url) else {
+        guard URL(string: url) != nil else {
             print("❌ Invalid URL: \(url)")
             completion(nil)
             return

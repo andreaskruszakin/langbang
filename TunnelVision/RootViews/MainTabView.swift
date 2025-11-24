@@ -47,7 +47,9 @@ struct MainTabView: View {
         .animation(.spring(response: 0.32, dampingFraction: 0.9), value: viewModel.isCameraOpen)
         .overlay(alignment: .leading) { leadingEdgeOverlay }
         .overlay(alignment: .center) { gestureBlocker }
-        .onChange(of: viewModel.selectedTab) { storedSelectedTab = $0 }
+        .onChange(of: viewModel.selectedTab) { _, newValue in
+            storedSelectedTab = newValue
+        }
         .environmentObject(profileRouter)
         .sheet(item: $profileRouter.activeRoute) { route in
             NavigationStack {

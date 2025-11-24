@@ -39,7 +39,7 @@ final class LeaderboardCache {
         }
 
         var model: LeaderboardEntry {
-            var entry = LeaderboardEntry(
+        LeaderboardEntry(
                 id: id,
                 username: username,
                 avatarURL: avatarURL.flatMap(URL.init(string:)),
@@ -48,7 +48,6 @@ final class LeaderboardCache {
                 proofsTaken: proofsTaken,
                 rank: rank
             )
-            return entry
         }
     }
 

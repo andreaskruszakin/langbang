@@ -53,7 +53,7 @@ final class PublicProfileViewModel: ObservableObject {
     init(
         userId: UUID,
         analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
-        avatarStore: AvatarStore = .shared,
+        avatarStore: AvatarStore,
         prefill: PublicProfilePrefill? = nil
     ) {
         self.userId = userId
@@ -61,6 +61,14 @@ final class PublicProfileViewModel: ObservableObject {
         self.avatarStore = avatarStore
         applyPrefill(prefill)
         prefillFromAvatarCache()
+    }
+
+    convenience init(
+        userId: UUID,
+        analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
+        prefill: PublicProfilePrefill? = nil
+    ) {
+        self.init(userId: userId, analytics: analytics, avatarStore: .shared, prefill: prefill)
     }
 
     func load(userId: UUID? = nil, force: Bool = false) async {
@@ -153,10 +161,11 @@ final class PublicProfileViewModel: ObservableObject {
         do {
             try await fetchMetricsFromView()
         } catch {
+            // Treat both Swift task cancellation and URLSession-level
+            // `URLError.cancelled` as benign so we don't spam logs.
+            guard !isBenignCancellation(error) else { return }
             #if DEBUG
-            if !(error is CancellationError) {
                 print("⚠️ [PublicProfileViewModel] loadMetrics failed: \(error.localizedDescription)")
-            }
             #endif
         }
     }
@@ -437,19 +446,29 @@ final class PublicProfileViewModel: ObservableObject {
             }
 
             self.setupGroups = result
-        } catch is CancellationError {
-            return
         } catch {
+            // Ignore "expected" cancellation paths (e.g. navigating away)
+            // and keep any previously loaded setup groups.
+            guard !isBenignCancellation(error) else { return }
 #if DEBUG
             print("⚠️ [PublicProfileViewModel] loadSetupGroups failed: \(error.localizedDescription)")
 #endif
-            self.setupGroups = []
         }
     }
 
     private func normalizedTitle(_ raw: String?, fallback: String) -> String {
         let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return trimmed.isEmpty ? fallback : trimmed
+    }
+
+    /// Returns true for cancellation-style errors where it's safe to silently
+    /// bail out without treating the load as a hard failure.
+    private func isBenignCancellation(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if let urlError = error as? URLError, urlError.code == .cancelled {
+            return true
+        }
+        return false
     }
 
     private func makeSubtitle(

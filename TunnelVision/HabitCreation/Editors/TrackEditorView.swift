@@ -70,8 +70,8 @@ struct TrackEditorView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 40)
                         .focused($customUnitFocused)
-                        .onChange(of: customUnitText) { newVal in
-                            draft.goalUnit = newVal.trimmingCharacters(in: .whitespaces)
+                        .onChange(of: customUnitText) { _, newValue in
+                            draft.goalUnit = newValue.trimmingCharacters(in: .whitespaces)
                         }
                         .onSubmit { customUnitFocused = false }
                 }

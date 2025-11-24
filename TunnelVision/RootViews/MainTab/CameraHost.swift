@@ -13,34 +13,37 @@ final class CameraController: ObservableObject {
 
     fileprivate func bind(to camera: CameraViewModel) {
         startHandler = { [weak camera] in
+            Task { @MainActor in
             guard let camera else { return }
             if camera.captureSession?.isRunning == true { return }
             let status = AVCaptureDevice.authorizationStatus(for: .video)
             switch status {
             case .authorized:
-                DispatchQueue.global(qos: .userInitiated).async {
                     camera.startSessionIfNeeded()
-                }
             case .notDetermined:
                 AVCaptureDevice.requestAccess(for: .video) { granted in
-                    if granted {
-                        DispatchQueue.global(qos: .userInitiated).async {
-                            camera.startSessionIfNeeded()
-                        }
+                        guard granted else { return }
+                        Task { @MainActor [weak camera] in
+                            camera?.startSessionIfNeeded()
                     }
                 }
             default:
                 break
+                }
             }
         }
 
         stopHandler = { [weak camera] in
+            Task { @MainActor in
             camera?.stopSessionIfRunning()
+            }
         }
 
         prepareHandler = { [weak camera] in
+            Task { @MainActor in
             camera?.stopSessionIfRunning()
             camera?.prepareSessionIfNeeded()
+            }
         }
     }
 }

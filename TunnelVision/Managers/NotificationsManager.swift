@@ -27,9 +27,9 @@ enum NotificationsManager {
         }
     }
 
-    static func cancelForHabit(identifier: String) async {
+    static func cancelForHabit(identifier: String) {
         let ids = (1...7).map { "\(identifier)-\($0)" }
-        await UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
     }
 }
 

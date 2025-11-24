@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 
 // ViewModel powering the Activity (Notifications) screen.
+@MainActor
 final class ActivityViewModel: ObservableObject {
     // MARK: - Nested Types
     struct Actor: Identifiable, Hashable {
@@ -139,7 +140,7 @@ final class ActivityViewModel: ObservableObject {
                     let mostRecent = group.map { $0.created_at }.max() ?? Date()
                     return ActivityItem(id: UUID().uuidString, createdAt: mostRecent, kind: .like(count: group.count, actors: actors), postId: nil, visionId: nil)
                 }
-                await cacheActors(from: items)
+                cacheActors(from: items)
                 return items
             }
         }
@@ -172,7 +173,7 @@ final class ActivityViewModel: ObservableObject {
             let postIdStr = item["post_id"] as? String
             items.append(ActivityItem(id: UUID().uuidString, createdAt: created, kind: .like(count: 1, actors: [actor]), postId: postIdStr.flatMap(UUID.init(uuidString:)), visionId: nil))
         }
-        await cacheActors(from: items)
+        cacheActors(from: items)
         return items
     }
 
@@ -206,7 +207,7 @@ final class ActivityViewModel: ObservableObject {
             let postIdStr = row["post_id"] as? String
             return ActivityItem(id: UUID().uuidString, createdAt: created, kind: .comment(actor: actor, text: text), postId: postIdStr.flatMap(UUID.init(uuidString:)), visionId: nil)
         }
-        await cacheActors(from: items)
+        cacheActors(from: items)
         return items
     }
 
@@ -249,7 +250,7 @@ final class ActivityViewModel: ObservableObject {
             let mostRecent = group.map { $0.1 }.max() ?? Date()
             return ActivityItem(id: UUID().uuidString, createdAt: mostRecent, kind: .boost(count: group.count, actors: actors), postId: nil, visionId: nil)
         }
-        await cacheActors(from: items)
+        cacheActors(from: items)
         return items
     }
 

@@ -36,6 +36,8 @@ public struct CompletingGlassSurface: View {
 /// Foreground celebration overlay (flame + title). No glass; always drawn above.
 public struct StreakCelebrationView: View {
     public var isPresented: Bool
+    /// Current streak value provided by the caller. When this changes we
+    /// animate the old value dropping down while the new one falls in.
     public var streakCount: Int?
     public var title: String = "DAY STREAK"
     public init(isPresented: Bool, streakCount: Int? = nil, title: String = "DAY STREAK") {
@@ -61,7 +63,21 @@ public struct StreakCelebrationView: View {
                         .padding(.bottom, 0)
                         .opacity(isPresented ? 1 : 0)
                         .scaleEffect(isPresented ? 1.0 : 0.94)
-                        .animation(.spring(response: 0.45, dampingFraction: 0.86), value: isPresented)
+                        .offset(y: isPresented ? 0 : -4)
+                        // Animate count changes with an asymmetric move/opacity
+                        // transition to suggest the old value dropping away and
+                        // the new one falling in from above.
+                        .id(count)
+                        .transition(
+                            .asymmetric(
+                                insertion: .offset(y: -12).combined(with: .opacity),
+                                removal: .offset(y: 12).combined(with: .opacity)
+                            )
+                        )
+                        .animation(
+                            .spring(response: 0.45, dampingFraction: 0.86),
+                            value: count
+                        )
                 }
             }
 

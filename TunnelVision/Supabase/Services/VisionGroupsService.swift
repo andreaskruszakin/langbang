@@ -40,6 +40,27 @@ final class VisionGroupsService {
     func delete(id: UUID) async throws {
         _ = try await client.from("vision_groups").delete().eq("id", value: id.uuidString).execute()
     }
+
+    /// Returns the per-user default "Foundation" vision group, creating it if needed.
+    /// - Note: This does **not** attach any habits; callers are responsible for wiring habits to the id.
+    func ensureFoundationGroup() async throws -> DBVisionGroup {
+        let groups = try await listMine()
+
+        // Prefer an existing group whose name is (case-insensitively) "Foundation".
+        if let existing = groups.first(where: {
+            $0.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                .localizedCaseInsensitiveCompare("Foundation") == .orderedSame
+        }) {
+            // Ensure it carries the desired emoji; keep name as-is.
+            if (existing.emoji?.isEmpty ?? true) {
+                return try await rename(id: existing.id, name: existing.name, emoji: "🪨")
+            }
+            return existing
+        }
+
+        // Otherwise create the canonical default group.
+        return try await create(name: "Foundation", emoji: "🪨")
+    }
 }
 
 

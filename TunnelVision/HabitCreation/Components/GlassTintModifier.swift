@@ -7,19 +7,10 @@ private extension Color {
 extension View {
     @ViewBuilder func glassTint() -> some View {
         if #available(iOS 26.0, *) {
-            if #available(iOS 18.0, *) {
-                self
-                    .overlay(
+            self.overlay(
                         RoundedRectangle(cornerRadius: 26, style: .continuous)
                             .fill(.ultraThinMaterial)
                     )
-            } else {
-                self
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 26, style: .continuous)
-                            .fill(.ultraThinMaterial)
-                    )
-            }
         } else {
             self.background(.ultraThinMaterial)
         }

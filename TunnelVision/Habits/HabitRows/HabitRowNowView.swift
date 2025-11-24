@@ -7,6 +7,9 @@ import Combine
 struct HabitRowNowView: View {
     let item: HabitInstance
     var showNowHeader: Bool = true
+    /// Day-streak value (consecutive days with at least one completed habit)
+    /// as of the currently selected date. Provided by `HabitsViewModel`.
+    var streakCount: Int?
     var onTrackProgressCommit: ((UUID, Double) -> Void)? = nil
     var onComplete: ((UUID) -> Void)? = nil
     var onOpenDetail: (() -> Void)? = nil
@@ -18,8 +21,6 @@ struct HabitRowNowView: View {
     @State private var dragStartRatio: CGFloat = 0
     @State private var isCompleting: Bool = false
     @State private var showStreakOverlay: Bool = false
-    @State private var streakCount: Int? = nil
-    @State private var isFetchingStreak: Bool = false
     @Namespace private var glassNS
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     @State private var nowTick: Date = Date()
@@ -82,8 +83,10 @@ struct HabitRowNowView: View {
                     )
                 }
             }
-            // Keep overlay mounted to prewarm Rive view; opacity driven by showStreakOverlay
-            StreakCelebrationView(isPresented: showStreakOverlay, streakCount: displayedStreakCount)
+            // Keep overlay mounted to prewarm Rive view; opacity driven by showStreakOverlay.
+            // The streak value is provided by the view model so all rows share
+            // a single, consistent "DAY STREAK" count.
+            StreakCelebrationView(isPresented: showStreakOverlay, streakCount: streakCount)
                 .frame(width: mainCardWidth + 8 + 60, height: mainCardHeight)
                 .allowsHitTesting(false)
         }
@@ -101,11 +104,6 @@ struct HabitRowNowView: View {
             }
         }
         .onAppear {
-            // Show cached value instantly, then refresh from network
-            if streakCount == nil {
-                if let cached = UserDefaults.standard.object(forKey: "tv_day_streak") as? Int { streakCount = cached }
-            }
-            prefetchStreakCountIfNeeded()
             nowTick = Date()
         }
         .onDisappear {
@@ -267,29 +265,6 @@ struct HabitRowNowView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
             onComplete?(item.id)
         }
-    }
-
-    private func prefetchStreakCountIfNeeded() {
-        guard !isFetchingStreak, streakCount == nil else { return }
-        guard let uid = SupabaseManager.shared.currentUser?.id else { return }
-        isFetchingStreak = true
-        Task {
-            do {
-                let value = try await AnalyticsService.shared.dayStreak(for: uid)
-                await MainActor.run {
-                    streakCount = max(0, value)
-                    UserDefaults.standard.set(max(0, value), forKey: "tv_day_streak")
-                    isFetchingStreak = false
-                }
-            } catch {
-                await MainActor.run { isFetchingStreak = false }
-            }
-        }
-    }
-
-    private var displayedStreakCount: Int? {
-        if let s = streakCount { return s }
-        return UserDefaults.standard.object(forKey: "tv_day_streak") as? Int
     }
 }
 #Preview {

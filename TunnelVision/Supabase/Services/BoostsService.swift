@@ -10,7 +10,19 @@ final class BoostsService {
         self.getCurrentUser = getCurrentUser
     }
 
-    /// Records a boost event for a vision group and returns the total boosters for today.
+    /// Records a boost event for a vision group and returns the total number of
+    /// unique boosters for the target user on the current day.
+    ///
+    /// The notification pipeline is fully handled on the backend:
+    /// - `public.tap_boost(vision_uuid, target_user_uuid, booster_uuid)` inserts
+    ///   into `public.boosts` with `ON CONFLICT` safeguards.
+    /// - The `notify_boost_insert` trigger on `public.boosts` calls the
+    ///   `/sendBoostNotification` Edge Function with the new `boost_id`.
+    /// - The Edge Function builds the final push text
+    ///   ("David and 2 others boosted ‘…’") and delivers it via Messaging.
+    ///
+    /// This client simply invokes `tap_boost` and then reads the current
+    /// unique booster count so the UI can reflect how many friends have boosted.
     func tapBoost(
         visionGroupId: UUID,
         targetUserId: UUID,
@@ -21,40 +33,34 @@ final class BoostsService {
     ) async throws -> Int {
         guard let boosterId = getCurrentUser() else { throw ServiceError.notAuthenticated }
         let dayKey = Date().tv_dayKey()
-        let habitIds = try await fetchHabitIds(visionGroupId: visionGroupId, targetUserId: targetUserId, fallbackHabitId: fallbackHabitId)
+        let habitIds = try await fetchHabitIds(
+            visionGroupId: visionGroupId,
+            targetUserId: targetUserId,
+            fallbackHabitId: fallbackHabitId
+        )
         let canonicalHabitId = habitIds.first ?? fallbackHabitId
 
-        if try await hasExistingBoost(
+        struct TapParams: Encodable {
+            let vision_uuid: String
+            let target_user_uuid: String
+            let booster_uuid: String
+        }
+
+        let params = TapParams(
+            vision_uuid: canonicalHabitId.uuidString,
+            target_user_uuid: targetUserId.uuidString,
+            booster_uuid: boosterId.uuidString
+        )
+
+        _ = try await client.rpc("tap_boost", params: params).execute()
+
+        // After the tap (which may be a no-op if a row already exists for this
+        // (vision,user,booster,day) tuple), compute the number of distinct
+        // boosters so the client can render an accurate count.
+        let total = try await fetchUniqueBoostCount(
             habitIds: habitIds,
-            boosterId: boosterId,
             targetUserId: targetUserId,
             dayKey: dayKey
-        ) {
-            return try await fetchUniqueBoostCount(habitIds: habitIds, targetUserId: targetUserId, dayKey: dayKey)
-        }
-
-        struct BoostInsert: Encodable {
-            let vision_id: String
-            let user_id: String
-            let booster_id: String
-            let day_key: String
-            let vision_capture_id: String?
-        }
-        let payload = BoostInsert(
-            vision_id: canonicalHabitId.uuidString,
-            user_id: targetUserId.uuidString,
-            booster_id: boosterId.uuidString,
-            day_key: dayKey,
-            vision_capture_id: visionCaptureId?.uuidString
-        )
-        _ = try await client.from("boosts").insert(payload).execute()
-
-        let total = try await fetchUniqueBoostCount(habitIds: habitIds, targetUserId: targetUserId, dayKey: dayKey)
-        await sendBoostPush(
-            targetUserId: targetUserId,
-            boosterName: boosterDisplayName,
-            visionName: visionName,
-            totalBoosters: total
         )
         return total
     }
@@ -97,24 +103,6 @@ private extension BoostsService {
         return matches.map(\.id)
     }
 
-    func hasExistingBoost(
-        habitIds: [UUID],
-        boosterId: UUID,
-        targetUserId: UUID,
-        dayKey: String
-    ) async throws -> Bool {
-        guard !habitIds.isEmpty else { return false }
-        let res = try await client
-            .from("boosts")
-            .select("id", head: true, count: .exact)
-            .eq("booster_id", value: boosterId.uuidString)
-            .eq("user_id", value: targetUserId.uuidString)
-            .eq("day_key", value: dayKey)
-            .in("vision_id", values: habitIds.map { $0.uuidString })
-            .execute()
-        return (res.count ?? 0) > 0
-    }
-
     func fetchUniqueBoostCount(habitIds: [UUID], targetUserId: UUID, dayKey: String) async throws -> Int {
         guard !habitIds.isEmpty else { return 0 }
         let res = try await client
@@ -129,36 +117,9 @@ private extension BoostsService {
         return Set(rows.map(\.booster_id)).count
     }
 
-    func sendBoostPush(targetUserId: UUID, boosterName: String, visionName: String, totalBoosters: Int) async {
-        guard totalBoosters > 0 else { return }
-        let cleanName = boosterName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let displayName = cleanName.isEmpty ? "A friend" : cleanName
-        let others = max(0, totalBoosters - 1)
-        let intro: String
-        switch others {
-        case 0: intro = displayName
-        case 1: intro = "\(displayName) and 1 other"
-        default: intro = "\(displayName) and \(others) others"
-        }
-        let body = "\(intro) boosted ‘\(visionName)’. Your friends are cheering you on… take a quick photo and keep the streak moving."
-        struct PushParams: Encodable {
-            let target_user_uuid: String
-            let title: String
-            let body: String
-        }
-        let params = PushParams(
-            target_user_uuid: targetUserId.uuidString,
-            title: "New boost",
-            body: body
-        )
-        do {
-            _ = try await client.rpc("send_boost_push", params: params).execute()
-        } catch {
-#if DEBUG
-            print("⚠️ send_boost_push failed: \(error.localizedDescription)")
-#endif
-        }
-    }
+    // Note: there is intentionally no client-side push RPC here. New rows in
+    // `public.boosts` are observed by the `notify_boost_insert` trigger, which
+    // calls the `sendBoostNotification` Edge Function to send push messages.
 }
 
 

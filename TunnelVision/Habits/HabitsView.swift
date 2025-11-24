@@ -15,8 +15,13 @@ struct HabitsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    DayCalendarView(selectedDate: $vm.selectedDate, dailyStats: vm.dailyStats)
-                        .onChange(of: vm.selectedDate) { _ in vm.onChangeDay(vm.selectedDate) }
+                    DayCalendarView(
+                        selectedDate: $vm.selectedDate,
+                        progressStore: vm.progressStore
+                    )
+                        .onChange(of: vm.selectedDate) { _, newValue in
+                            vm.onChangeDay(newValue)
+                        }
 
                     inProgressSection(inProgressItems)
 
@@ -74,6 +79,7 @@ struct HabitsView: View {
                         HabitRowNowView(
                             item: item,
                             showNowHeader: true,
+                            streakCount: vm.dayStreak,
                             onTrackProgressCommit: { id, ratio in
                                 vm.updateTrackProgress(habitId: id, ratio: ratio)
                             },
@@ -137,6 +143,7 @@ struct HabitsView: View {
                         HabitRowNowView(
                             item: item,
                             showNowHeader: kind == .now,
+                            streakCount: vm.dayStreak,
                             onTrackProgressCommit: { id, ratio in
                                 vm.updateTrackProgress(habitId: id, ratio: ratio)
                             },

@@ -51,21 +51,45 @@ final class VisionFeedService: VisionFeedServiceProtocol {
     }
 
     // MARK: - Feed assembly helpers
+    /// Returns the set of user ids that should appear in the viewer's feed:
+    /// the viewer themselves plus all accepted friends from the `friends`
+    /// table. This previously depended on a `friends_view` database view
+    /// which isn't available in all environments; querying the base table
+    /// directly makes the feed more robust while preserving the same logic.
     private func fetchFeedUserIds(including viewerId: UUID) async throws -> [UUID] {
         var ids: Set<UUID> = [viewerId]
+        let viewer = viewerId.uuidString.lowercased()
+        let decoder = JSONDecoder.tv()
+
+        struct OutgoingRow: Decodable { let addressee_id: String }
+        struct IncomingRow: Decodable { let requester_id: String }
+
         do {
-            let res = try await client
-                .from("friends_view")
-                .select("friend_id")
-                .eq("user_id", value: viewerId.uuidString)
+            // Friends where the viewer sent the request.
+            let outgoing = try await client
+                .from("friends")
+                .select("addressee_id")
+                .eq("requester_id", value: viewer)
+                .eq("status", value: "accepted")
                 .execute()
-            let rows = try JSONDecoder.tv().decode([FriendRow].self, from: res.data)
-            rows.compactMap { UUID(uuidString: $0.friend_id) }.forEach { ids.insert($0) }
+            let outRows = try decoder.decode([OutgoingRow].self, from: outgoing.data)
+            outRows.compactMap { UUID(uuidString: $0.addressee_id.lowercased()) }.forEach { ids.insert($0) }
+
+            // Friends where the viewer received the request.
+            let incoming = try await client
+                .from("friends")
+                .select("requester_id")
+                .eq("addressee_id", value: viewer)
+                .eq("status", value: "accepted")
+                .execute()
+            let inRows = try decoder.decode([IncomingRow].self, from: incoming.data)
+            inRows.compactMap { UUID(uuidString: $0.requester_id.lowercased()) }.forEach { ids.insert($0) }
         } catch {
 #if DEBUG
             print("❌ [VisionFeedService] fetchFeedUserIds failed: \(error.localizedDescription)")
 #endif
         }
+
         return Array(ids)
     }
 

@@ -1,5 +1,5 @@
 import SwiftUI
-import Contacts
+@preconcurrency import Contacts
 
 /// FriendsViewModel: drives Friends screen data and actions (requests, friends, contacts)
 @MainActor
@@ -133,19 +133,20 @@ final class FriendsViewModel: ObservableObject {
             }
             return
         }
-        let store = CNContactStore()
-        store.requestAccess(for: .contacts) { [weak self] granted, _ in
+        let accessStore = CNContactStore()
+        accessStore.requestAccess(for: .contacts) { [weak self] granted, _ in
             guard granted else {
                 DispatchQueue.main.async { self?.isLoadingContacts = false }
                 return
             }
             // Perform heavy enumeration work off the main thread to avoid UI stalls
             DispatchQueue.global(qos: .userInitiated).async {
+                let fetchStore = CNContactStore()
                 let keys: [CNKeyDescriptor] = [CNContactGivenNameKey as CNKeyDescriptor, CNContactFamilyNameKey as CNKeyDescriptor]
                 let request = CNContactFetchRequest(keysToFetch: keys)
                 var items: [ContactItem] = []
                 do {
-                    try store.enumerateContacts(with: request) { c, _ in
+                    try fetchStore.enumerateContacts(with: request) { c, _ in
                         let name = [c.givenName, c.familyName].filter { !$0.isEmpty }.joined(separator: " ")
                         guard !name.isEmpty else { return }
                         let initials = String(c.givenName.prefix(1) + c.familyName.prefix(1))

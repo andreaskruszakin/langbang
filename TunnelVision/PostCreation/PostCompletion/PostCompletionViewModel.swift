@@ -58,13 +58,16 @@ final class PostCompletionViewModel: ObservableObject {
     }
 
     func loadHabits() {
-        Task { [weak self] in await self?.fetchHabits() }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.fetchHabits()
+        }
     }
 
     private func fetchHabits() async {
         do {
             let bundle = try await service.loadDay(date: Date())
-            await apply(bundle: bundle)
+            apply(bundle: bundle)
         } catch {
 #if DEBUG
             print("❌ [PostCompletionViewModel] load habits failed: \(error.localizedDescription)")
@@ -123,19 +126,19 @@ extension PostCompletionViewModel {
         guard habitsSubscription == nil else { return }
         guard let userId = supabase.currentUser?.id else { return }
         let filter = "user_id=eq.\(userId.uuidString)"
-        Task { [weak self] in
+        Task { @MainActor [weak self] in
             guard let self else { return }
             do {
                 let key = RealtimeChannelKey(schema: "public", table: "habits", filter: filter)
                 let subscription = try await supabase.realtimeRegistry.makeSubscription(key: key, source: "PostCompletionViewModel") { channel in
                     channel.onPostgresChange(InsertAction.self, schema: "public", table: "habits", filter: filter) { [weak self] _ in
-                        Task { [weak self] in await self?.debouncedReload() }
+                        Task { @MainActor [weak self] in await self?.debouncedReload() }
                     }
                     channel.onPostgresChange(UpdateAction.self, schema: "public", table: "habits", filter: filter) { [weak self] _ in
-                        Task { [weak self] in await self?.debouncedReload() }
+                        Task { @MainActor [weak self] in await self?.debouncedReload() }
                     }
                     channel.onPostgresChange(DeleteAction.self, schema: "public", table: "habits", filter: filter) { [weak self] _ in
-                        Task { [weak self] in await self?.debouncedReload() }
+                        Task { @MainActor [weak self] in await self?.debouncedReload() }
                     }
                 }
                 await MainActor.run {

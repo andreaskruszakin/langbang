@@ -267,7 +267,7 @@ final class CommentsViewModel: ObservableObject {
     }
 
     private func buildHydratedHeader(from entry: VisionFeedEntry) async throws -> VisionFeedEntry {
-        var captureId = entry.captureId ?? visionCaptureId
+        let captureId = entry.captureId ?? visionCaptureId
         var resolvedGroupId = entry.visionGroupId
         var dateKey = entry.dateKey
         var panels = entry.panels
@@ -550,7 +550,8 @@ final class CommentsViewModel: ObservableObject {
         if let user = supabase.userProfile,
            let userUUID = UUID(uuidString: user.id),
            userUUID == comment.user_id {
-            enriched.displayName = user.displayName ?? user.username
+            let displayName = user.displayName.isEmpty ? user.username : user.displayName
+            enriched.displayName = displayName
             enriched.username = user.username
             enriched.profileImageUrl = user.profileImageUrl
         } else if let record = AvatarStore.shared.record(for: comment.user_id.uuidString) {

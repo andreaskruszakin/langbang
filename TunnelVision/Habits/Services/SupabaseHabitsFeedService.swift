@@ -19,6 +19,11 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
     // MARK: Public API
 
     func loadDay(date: Date) async throws -> HabitDayBundle {
+        let (bundle, _) = try await loadDayWithProgress(date: date)
+        return bundle
+    }
+
+    func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         guard let userId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
 
         // Build one-week window anchored to Monday to compute calendar gauges
@@ -35,21 +40,27 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         try await ensureOccurrencesForHabits(userId: userId, dayKeys: dayKeysToEnsure)
 
         // Fetch all occurrences in the week for current user
-        let rows = try await queryInProgressRows(userId: userId, fromDayKey: fromKey, toDayKey: toKey)
+        var rows = try await queryInProgressRows(userId: userId, fromDayKey: fromKey, toDayKey: toKey)
 #if DEBUG
-        print("[SupabaseHabitsFeedService] loadDay date=\(date) rows=\(rows.count)")
+        let originalCount = rows.count
+#endif
+        // Apply client-side recurrence filtering so that only days matching
+        // `habit_recurrences` + `habit_recurrence_days` are shown in the UI.
+        rows = try await filterRowsByRecurrence(rows, userId: userId)
+#if DEBUG
+        print("[SupabaseHabitsFeedService] loadDay date=\(date) rows=\(rows.count) (filtered from \(originalCount))")
 #endif
 
-        // Compute window stats (per day completion ratio)
+        let dayProgress = mapDayProgress(rows: rows, dayKeys: dayKeysToEnsure)
         var window: [String: Double] = [:]
-        let groupedByDay = Dictionary(grouping: rows, by: { $0.day_key })
-        for (dk, arr) in groupedByDay {
-            let total = arr.count
-            let completed = arr.filter { $0.completed ?? false }.count
-            window[dk] = total > 0 ? Double(completed) / Double(total) : 0
+        for progress in dayProgress {
+            window[progress.dayKey] = progress.fraction
         }
-        // Ensure all 7 days exist in map (fill 0s if missing)
-        for i in 0..<7 { if let d = cal.date(byAdding: .day, value: i, to: startOfWeek) { window[Self.dayKey(d)] = window[Self.dayKey(d)] ?? 0 } }
+#if DEBUG
+        dayProgress.forEach {
+            print("[Gauge] \($0.dayKey) total=\($0.total) completed=\($0.completed) fraction=\(String(format: "%.2f", $0.fraction))")
+        }
+#endif
 
         // Build bundle for selected date
         let selectedKey = Self.dayKey(date)
@@ -74,7 +85,8 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         print("[SupabaseHabitsFeedService] mapped for \(selectedKey): now=\(now.count) upcoming=\(upcoming.count) completed=\(completed.count)")
 #endif
 
-        return HabitDayBundle(dateKey: selectedKey, now: now, upcoming: upcoming, completed: completed, windowStats: window)
+        let bundle = HabitDayBundle(dateKey: selectedKey, now: now, upcoming: upcoming, completed: completed, windowStats: window)
+        return (bundle, dayProgress)
     }
 
     func start(habitId: UUID, date: Date) async throws {
@@ -173,6 +185,47 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         let completed_at: Date?
     }
 
+    /// Filters raw `v_habits_in_progress` rows so that only days that match
+    /// each habit's recurrence rules are included. This provides a safety net
+    /// on top of the SQL view and guarantees that, for example, a "Sunday only"
+    /// habit will never appear on Monday in the app even if extra rows exist.
+    private func filterRowsByRecurrence(_ rows: [InProgressRow], userId: UUID) async throws -> [InProgressRow] {
+        guard !rows.isEmpty else { return [] }
+
+        let metas = try await fetchUserHabitRecurrenceMeta(userId: userId)
+        guard !metas.isEmpty else { return rows }
+
+        let explicitDaysByHabit = try await fetchRecurrenceDaysMap(habitIds: metas.map(\.id))
+
+        var allowedDaysByHabit: [UUID: Set<Int16>] = [:]
+        for meta in metas {
+            let explicit = explicitDaysByHabit[meta.id] ?? []
+            let days = explicit.isEmpty ? Self.defaultDays(for: meta.frequency) : explicit
+            allowedDaysByHabit[meta.id] = Set(days)
+        }
+
+        var weekdayByKey: [String: Int16] = [:]
+        func weekday(for key: String) -> Int16? {
+            if let cached = weekdayByKey[key] { return cached }
+            guard let value = Self.weekdayForDayKey(key) else { return nil }
+            weekdayByKey[key] = value
+            return value
+        }
+
+        let metaByHabit = Dictionary(uniqueKeysWithValues: metas.map { ($0.id, $0) })
+
+        return rows.filter { row in
+            guard let meta = metaByHabit[row.habit_id] else { return true }
+            // Never show a habit before its first calendar day (derived from created_at).
+            if let minKey = meta.firstDayKey, row.day_key < minKey {
+                return false
+            }
+            guard let weekday = weekday(for: row.day_key) else { return true }
+            guard let allowed = allowedDaysByHabit[row.habit_id] else { return true }
+            return allowed.contains(weekday)
+        }
+    }
+
     private func mapRowsToInstances(_ rows: [InProgressRow], selectedDate: Date) async throws -> [HabitInstance] {
         if rows.isEmpty { return [] }
         let habitIds = Array(Set(rows.map { $0.habit_id }))
@@ -267,6 +320,16 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         }
 
         return mapped
+    }
+
+    private func mapDayProgress(rows: [InProgressRow], dayKeys: [String]) -> [DayProgress] {
+        let grouped = Dictionary(grouping: rows, by: { $0.day_key })
+        return dayKeys.map { key in
+            let items = grouped[key] ?? []
+            let total = items.count
+            let completed = items.filter { $0.completed ?? false }.count
+            return DayProgress(dayKey: key, total: total, completed: completed)
+        }
     }
 
     private func queryInProgressRows(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [InProgressRow] {
@@ -444,14 +507,85 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         return try? JSONDecoder.tv().decode(Row.self, from: res.data).goal_value
     }
 
-    private func fetchUserHabitIds(userId: UUID) async throws -> [UUID] {
+    // Lightweight recurrence metadata needed to decide which habits belong on
+    // which days in the calendar window.
+    private struct HabitRecurrenceMeta {
+        let id: UUID
+        let frequency: DBFrequencyType
+        /// First calendar day this habit should be shown on (derived from
+        /// `created_at` in the user's local calendar). When nil, the habit is
+        /// treated as always active.
+        let firstDayKey: String?
+    }
+
+    /// Fetches the list of habits for the current user along with their
+    /// `frequency_type`, used to derive default recurrence days.
+    private func fetchUserHabitRecurrenceMeta(userId: UUID) async throws -> [HabitRecurrenceMeta] {
         let res = try await client
             .from("habits")
-            .select("id")
+            .select("id,frequency_type,created_at")
             .eq("user_id", value: userId.uuidString)
             .execute()
-        struct Row: Decodable { let id: UUID }
-        return try JSONDecoder.tv().decode([Row].self, from: res.data).map(\.id)
+        struct Row: Decodable {
+            let id: UUID
+            let frequency_type: DBFrequencyType
+            let created_at: Date?
+        }
+        let dec = JSONDecoder.tv()
+        let arr = try dec.decode([Row].self, from: res.data)
+        return arr.map { row in
+            let firstKey = row.created_at.map { $0.tv_dayKey() }
+            return HabitRecurrenceMeta(id: row.id, frequency: row.frequency_type, firstDayKey: firstKey)
+        }
+    }
+
+    /// Returns explicit recurrence days for each habit (if any), keyed by habit id.
+    private func fetchRecurrenceDaysMap(habitIds: [UUID]) async throws -> [UUID: [Int16]] {
+        if habitIds.isEmpty { return [:] }
+        let res = try await client
+            .from("habit_recurrence_days")
+            .select("habit_id,dow")
+            .in("habit_id", values: habitIds.map { $0.uuidString })
+            .execute()
+        struct Row: Decodable { let habit_id: UUID; let dow: Int16 }
+        let arr = try JSONDecoder.tv().decode([Row].self, from: res.data)
+        var map: [UUID: [Int16]] = [:]
+        for row in arr {
+            map[row.habit_id, default: []].append(row.dow)
+        }
+        return map
+    }
+
+    /// Mirrors `HabitDetailViewModel.defaultDays(for:)` but uses the strongly
+    /// typed `DBFrequencyType`. When no explicit days are stored we:
+    /// - `weekdays` → Mon–Fri
+    /// - `weekends` → Sat–Sun
+    /// - everything else (daily/weekly/custom/none) → all 7 days.
+    private static func defaultDays(for frequency: DBFrequencyType) -> [Int16] {
+        switch frequency {
+        case .weekdays:
+            return [1, 2, 3, 4, 5]
+        case .weekends:
+            return [6, 7]
+        default:
+            return Array(1...7).map(Int16.init)
+        }
+    }
+
+    /// Parses a `yyyy-MM-dd` day_key and returns its day-of-week in the same
+    /// semantics used by recurrence (`1=Mon … 7=Sun`) in the user's calendar.
+    private static func weekdayForDayKey(_ key: String) -> Int16? {
+        guard isValidDayKey(key) else { return nil }
+        let formatter = DateFormatter()
+        formatter.calendar = Date.tv_calendar
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = Date.tv_calendar.timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        guard let date = formatter.date(from: key) else { return nil }
+        let cal = Date.tv_calendar
+        let weekday = cal.component(.weekday, from: date) // 1=Sun ... 7=Sat
+        let iso = (weekday == 1) ? 7 : weekday - 1       // 1=Mon ... 7=Sun
+        return Int16(iso)
     }
 
     private func ensureOccurrencesForHabits(userId: UUID, dayKeys: [String]) async throws {
@@ -460,15 +594,59 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
 #if DEBUG
         Self.assertValidDayKeys(normalizedKeys)
 #endif
-        let fetched = try await fetchUserHabitIds(userId: userId)
-        let habitIds = Array(Set(fetched))
+        // Fetch minimal recurrence metadata once for all of the user's habits,
+        // then decide per-day which habits should actually have an occurrence.
+        let metas = try await fetchUserHabitRecurrenceMeta(userId: userId)
+        guard !metas.isEmpty else { return }
+        let habitIds = metas.map(\.id)
+
+        let explicitDaysByHabit = try await fetchRecurrenceDaysMap(habitIds: habitIds)
+
+        // Resolve the final set of days-of-week (1=Mon…7=Sun) each habit should
+        // appear on. When no explicit days exist, fall back to defaults based
+        // on the stored frequency_type (e.g. weekdays/weekends/daily).
+        var allowedDaysByHabit: [UUID: Set<Int16>] = [:]
+        for meta in metas {
+            let explicit = explicitDaysByHabit[meta.id] ?? []
+            let days = explicit.isEmpty ? Self.defaultDays(for: meta.frequency) : explicit
+            allowedDaysByHabit[meta.id] = Set(days)
+        }
+
+        // Cache weekday for each day_key so we don't repeatedly parse dates.
+        var weekdayByKey: [String: Int16] = [:]
+        for key in normalizedKeys {
+            if let dow = Self.weekdayForDayKey(key) {
+                weekdayByKey[key] = dow
+            }
+        }
+
+        // Earliest calendar day that each habit should be visible on.
+        var firstDayKeyByHabit: [UUID: String] = [:]
+        for meta in metas {
+            if let key = meta.firstDayKey {
+                firstDayKeyByHabit[meta.id] = key
+            }
+        }
+
         guard !habitIds.isEmpty else { return }
 #if DEBUG
         print("[SupabaseHabitsFeedService] ensuring occurrences for \(habitIds.count) habits on keys \(normalizedKeys)")
 #endif
         for rawKey in normalizedKeys {
             let key = Self.sanitizeDayKey(rawKey)
-            let (missing, cached) = await occurrenceCache.missingHabits(for: key, allHabits: habitIds)
+            guard let weekday = weekdayByKey[key] else { continue }
+
+            // Only consider habits that are scheduled for this specific weekday.
+            let scheduledHabits: [UUID] = habitIds.filter { id in
+                if let minKey = firstDayKeyByHabit[id], key < minKey {
+                    return false
+                }
+                guard let days = allowedDaysByHabit[id] else { return true }
+                return days.contains(weekday)
+            }
+            guard !scheduledHabits.isEmpty else { continue }
+
+            let (missing, cached) = await occurrenceCache.missingHabits(for: key, allHabits: scheduledHabits)
             guard !missing.isEmpty else { continue }
 #if DEBUG
             print("[SupabaseHabitsFeedService] key=\(key) missingHabitCount=\(missing.count)")
@@ -490,16 +668,9 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
     }
 
     private static func dayKey(_ date: Date) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        let components = calendar.dateComponents([.year, .month, .day], from: date)
-        let normalizedDate = calendar.date(from: components) ?? date
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: normalizedDate)
+        // Use the same local calendar semantics as the rest of the app so that
+        // backend day_keys line up with what the user sees in the UI.
+        return date.tv_dayKey()
     }
 
     private static func normalizeDayKeys(_ keys: [String]) -> [String] {

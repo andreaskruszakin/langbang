@@ -33,7 +33,7 @@ struct CameraShutterBar: View {
                 Spacer(minLength: 8)
             }
             .frame(maxWidth: .infinity)
-            .onChange(of: mode) { _ in onModeChanged() }
+            .onChange(of: mode) { _, _ in onModeChanged() }
             .onAppear {
                 let appearance = UISegmentedControl.appearance()
                 appearance.setTitleTextAttributes([.foregroundColor: UIColor(.yellow)], for: .selected)

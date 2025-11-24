@@ -100,7 +100,7 @@ private extension CommentComposer {
                 .autocorrectionDisabled(false)
                 .submitLabel(.return)
                 .foregroundStyle(Color.white)
-                .onChange(of: text) { handleTextChange($0) }
+                .onChange(of: text) { _, newValue in handleTextChange(newValue) }
                 .frame(height: 44)
             }
             .padding(.horizontal, 12)
@@ -156,6 +156,6 @@ private struct SendCircleGlass: ViewModifier {
 }
 
 #Preview {
-    @State var t = "@dav"
+    @Previewable @State var t = "@dav"
     return CommentComposer(text: $t, onSend: { _ in }, onMentionQuery: { _ in }, mentionResults: [])
 }

@@ -211,7 +211,7 @@ struct HomeView: View {
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
-        .onChange(of: shouldShowEmptyState) { newValue in
+        .onChange(of: shouldShowEmptyState) { _, newValue in
 #if DEBUG
             print("[HomeView] emptyStateChanged=\(newValue)")
 #endif

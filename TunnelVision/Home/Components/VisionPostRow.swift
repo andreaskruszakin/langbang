@@ -52,7 +52,16 @@ struct VisionPostRow: View {
                             habitName: panel.habitName
                         )
                     }
-                    if entry.hasIncomplete && entry.user.id != SupabaseManager.shared.currentUser?.id {
+                    // NOTE: We intentionally show the Boost panel for any friend
+                    // entry (user != viewer), even if we couldn't infer an
+                    // "incomplete" status for their habits. Relying solely on
+                    // `hasIncomplete` requires visibility into friends'
+                    // v_habits_in_progress rows (which can be limited by RLS),
+                    // causing the Boost CTA to disappear even when friends
+                    // actually have habits today. Treating all friend entries as
+                    // boostable guarantees that boosts from accepted friends are
+                    // always surfaced in the feed.
+                    if entry.user.id != SupabaseManager.shared.currentUser?.id {
                         BoostPanel(isBoosted: entry.hasBoosted) { onBoost?() }
                             .frame(width: 190, height: 250)
                     }

@@ -111,14 +111,14 @@ struct HabitModeSelector: View {
                     .contentMargins(.horizontal, max(0, (width * 0.5) - 50), for: .scrollContent)
                     .scrollTargetBehavior(.viewAligned)
                     .scrollPosition(id: $snapSelection, anchor: .center)
-                    .onChange(of: selectedId) { id in
-                        guard let id else { return }
+                    .onChange(of: selectedId) { _, newValue in
+                        guard let id = newValue else { return }
                         DispatchQueue.main.async {
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { snapSelection = id }
                         }
                     }
-                    .onChange(of: snapSelection) { id in
-                        guard let id, id != selectedId else { return }
+                    .onChange(of: snapSelection) { _, newValue in
+                        guard let id = newValue, id != selectedId else { return }
                         DispatchQueue.main.async {
                             onSelect(id)
                         }

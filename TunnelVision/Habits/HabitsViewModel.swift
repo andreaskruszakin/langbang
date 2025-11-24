@@ -12,19 +12,23 @@ final class HabitsViewModel: ObservableObject {
     @Published var nowItems: [HabitInstance] = []
     @Published var upcomingItems: [HabitInstance] = []
     @Published var completedItems: [HabitInstance] = []
-    @Published var dailyStats: [String: Double] = [:]
+    /// Consecutive-day streak (up to `selectedDate`) where the user has
+    /// completed at least one habit. Drives the "DAY STREAK" flame overlay.
+    @Published var dayStreak: Int = 0
     @Published var isLoading: Bool = false
     @Published var isStale: Bool = false
     @Published var error: String?
 
     private let service: HabitsFeedService
-    private var cache: [String: (date: Date, bundle: HabitDayBundle)] = [:]
+    private var cache: [String: (date: Date, bundle: HabitDayBundle, progress: [DayProgress])] = [:]
     private let ttl: TimeInterval = 120
     private var realtimeSubscription: RealtimeSubscription?
     private var activeRealtimeDayKey: String?
     private var reloadDebounce: Task<Void, Never>?
     private var cancellables: Set<AnyCancellable> = []
     private var hasAnyHabits: Bool = false
+
+    let progressStore = DayProgressStore()
 
     init(service: HabitsFeedService = SupabaseHabitsFeedService()) {
         self.service = service
@@ -46,7 +50,10 @@ final class HabitsViewModel: ObservableObject {
     }
 
     func onAppear() {
-        Task { await load() }
+        Task {
+            await load()
+            await refreshDayStreak(asOf: selectedDate)
+        }
         if hasAnyHabits, realtimeSubscription == nil {
             subscribeRealtime(for: selectedDate)
         }
@@ -56,7 +63,10 @@ final class HabitsViewModel: ObservableObject {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
             selectedDate = day
         }
-        Task { await load() }
+        Task {
+            await load()
+            await refreshDayStreak(asOf: day)
+        }
     }
 
     func refresh() {
@@ -64,11 +74,17 @@ final class HabitsViewModel: ObservableObject {
     }
 
     func stopRealtime(reason: String = "teardown") {
-        Task { await releaseRealtime(reason: reason) }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.releaseRealtime(reason: reason)
+        }
     }
 
     deinit {
-        Task { await releaseRealtime(reason: "deinit") }
+        let subscription = realtimeSubscription
+        Task {
+            await subscription?.cancel(reason: "deinit")
+        }
     }
 
     func start(habitId: UUID) {
@@ -79,7 +95,13 @@ final class HabitsViewModel: ObservableObject {
 
     func complete(habitId: UUID) {
         Task {
-            do { _ = try await service.complete(habitId: habitId, date: selectedDate); await load(force: true) } catch { self.error = error.localizedDescription }
+            do {
+                _ = try await service.complete(habitId: habitId, date: selectedDate)
+                await load(force: true)
+                await refreshDayStreak(asOf: selectedDate)
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 
@@ -96,15 +118,15 @@ final class HabitsViewModel: ObservableObject {
         print("[HabitsViewModel] load(dateKey=\(key), force=\(force))")
 #endif
         if !force, let cached = cache[key], Date().timeIntervalSince(cached.date) < ttl {
-            apply(bundle: cached.bundle)
+            apply(bundle: cached.bundle, dayProgress: cached.progress)
             return
         }
         isLoading = true
         error = nil
         do {
-            let bundle = try await service.loadDay(date: selectedDate)
-            cache[key] = (Date(), bundle)
-            apply(bundle: bundle)
+            let (bundle, progress) = try await service.loadDayWithProgress(date: selectedDate)
+            cache[key] = (Date(), bundle, progress)
+            apply(bundle: bundle, dayProgress: progress)
             isLoading = false
             isStale = false
         } catch {
@@ -117,15 +139,26 @@ final class HabitsViewModel: ObservableObject {
         }
     }
 
-    private func apply(bundle: HabitDayBundle) {
+    private func apply(bundle: HabitDayBundle, dayProgress: [DayProgress]) {
         let previousHasHabits = hasAnyHabits
         withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
             nowItems = bundle.now
             upcomingItems = bundle.upcoming
             completedItems = bundle.completed
-            dailyStats = bundle.windowStats
+            progressStore.update(progresses: dayProgress)
+            // Ensure the selected day's progress matches the on-screen bundle counts
+            let totalForSelected = bundle.now.count + bundle.upcoming.count + bundle.completed.count
+            if totalForSelected > 0 {
+                let override = DayProgress(
+                    dayKey: bundle.dateKey,
+                    total: totalForSelected,
+                    completed: bundle.completed.count
+                )
+                progressStore.upsert(override)
+            }
         }
 #if DEBUG
+        progressStore.logDebugSnapshot(prefix: "apply")
         print("[HabitsViewModel] apply now=\(nowItems.count) upcoming=\(upcomingItems.count) completed=\(completedItems.count)")
 #endif
         hasAnyHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty)
@@ -138,6 +171,7 @@ final class HabitsViewModel: ObservableObject {
             Task { await releaseRealtime(reason: "no-habits") }
         }
     }
+
 
     // MARK: - Realtime
     private func releaseRealtime(reason: String) async {
@@ -200,6 +234,26 @@ final class HabitsViewModel: ObservableObject {
         reloadDebounce = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 250_000_000)
             await self?.load(force: true)
+        }
+    }
+
+    func fraction(for dayKey: String) -> Double {
+        progressStore.fraction(for: dayKey)
+    }
+
+    // MARK: - Streaks
+
+    /// Refreshes the user's day-streak value (consecutive days with at least
+    /// one completed habit) as of the given date.
+    func refreshDayStreak(asOf date: Date) async {
+        guard let userId = SupabaseManager.shared.currentUser?.id else { return }
+        do {
+            let value = try await AnalyticsService.shared.dayStreak(for: userId, asOf: date)
+            dayStreak = max(0, value)
+        } catch {
+            #if DEBUG
+            print("⚠️ [HabitsViewModel] refreshDayStreak failed: \(error.localizedDescription)")
+            #endif
         }
     }
 }
