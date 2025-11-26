@@ -1,0 +1,2260 @@
+
+
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+
+CREATE EXTENSION IF NOT EXISTS "pg_cron" WITH SCHEMA "pg_catalog";
+
+
+
+
+
+
+COMMENT ON SCHEMA "public" IS 'standard public schema';
+
+
+
+CREATE EXTENSION IF NOT EXISTS "citext" WITH SCHEMA "extensions";
+
+
+
+
+
+
+CREATE EXTENSION IF NOT EXISTS "http" WITH SCHEMA "extensions";
+
+
+
+
+
+
+CREATE EXTENSION IF NOT EXISTS "pg_graphql" WITH SCHEMA "graphql";
+
+
+
+
+
+
+CREATE EXTENSION IF NOT EXISTS "pg_stat_statements" WITH SCHEMA "extensions";
+
+
+
+
+
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto" WITH SCHEMA "extensions";
+
+
+
+
+
+
+CREATE EXTENSION IF NOT EXISTS "supabase_vault" WITH SCHEMA "vault";
+
+
+
+
+
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA "extensions";
+
+
+
+
+
+
+CREATE TYPE "public"."frequency_type" AS ENUM (
+    'none',
+    'daily',
+    'weekdays',
+    'weekends',
+    'weekly',
+    'custom'
+);
+
+
+ALTER TYPE "public"."frequency_type" OWNER TO "postgres";
+
+
+CREATE TYPE "public"."friend_status" AS ENUM (
+    'pending',
+    'accepted',
+    'blocked'
+);
+
+
+ALTER TYPE "public"."friend_status" OWNER TO "postgres";
+
+
+CREATE TYPE "public"."habit_type" AS ENUM (
+    'schedule',
+    'track',
+    'timer'
+);
+
+
+ALTER TYPE "public"."habit_type" OWNER TO "postgres";
+
+
+CREATE TYPE "public"."progress_unit" AS ENUM (
+    'reps',
+    'seconds',
+    'percent'
+);
+
+
+ALTER TYPE "public"."progress_unit" OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_attach_habits_to_foundation"() RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  UPDATE public.habits h
+  SET vision_group_id = vg.id
+  FROM public.vision_groups vg
+  WHERE h.vision_group_id IS NULL
+    AND vg.user_id = h.user_id
+    AND vg.name = 'Foundation';
+END;
+$$;
+
+
+ALTER FUNCTION "public"."_attach_habits_to_foundation"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."check_habit_group_owner_match"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $$
+BEGIN
+  IF NEW.vision_group_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.vision_groups vg
+    WHERE vg.id = NEW.vision_group_id AND vg.user_id = NEW.user_id
+  ) THEN
+    RAISE EXCEPTION 'Habit user % cannot reference vision_group % owned by different user', NEW.user_id, NEW.vision_group_id USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;$$;
+
+
+ALTER FUNCTION "public"."check_habit_group_owner_match"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."delete_expired_posts"() RETURNS "void"
+    LANGUAGE "sql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+  delete from public.posts
+  where coalesce(is_pinned, false) = false
+    and expires_at <= now();
+$$;
+
+
+ALTER FUNCTION "public"."delete_expired_posts"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."enforce_child_payloads"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $$
+declare
+  hid uuid := coalesce(new.habit_id, old.habit_id);
+  htype habit_type;
+begin
+  select habit_type into htype from public.habits where id = hid;
+
+  -- child must match parent type
+  if tg_table_name = 'habit_timer' and htype <> 'timer' then
+    raise exception 'habit % type % mismatches timer payload', hid, htype using errcode='23514';
+  elsif tg_table_name = 'habit_schedule' and htype <> 'schedule' then
+    raise exception 'habit % type % mismatches schedule payload', hid, htype using errcode='23514';
+  elsif tg_table_name = 'habit_track_goal' and htype <> 'track' then
+    raise exception 'habit % type % mismatches track payload', hid, htype using errcode='23514';
+  end if;
+
+  -- mutual exclusivity
+  if (
+    (select count(*) from public.habit_timer where habit_id=hid) +
+    (select count(*) from public.habit_schedule where habit_id=hid) +
+    (select count(*) from public.habit_track_goal where habit_id=hid)
+  ) > 1 then
+    raise exception 'habit % cannot have multiple payload rows', hid using errcode='23514';
+  end if;
+
+  return coalesce(new, old);
+end$$;
+
+
+ALTER FUNCTION "public"."enforce_child_payloads"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."enforce_habit_payloads"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $$
+begin
+  -- require the matching payload
+  if new.habit_type = 'timer' then
+    if not exists (select 1 from public.habit_timer t where t.habit_id = new.id) then
+      raise exception 'habit % of type timer requires habit_timer row', new.id using errcode='23514';
+    end if;
+  elsif new.habit_type = 'schedule' then
+    if not exists (select 1 from public.habit_schedule s where s.habit_id = new.id) then
+      raise exception 'habit % of type schedule requires habit_schedule row', new.id using errcode='23514';
+    end if;
+  elsif new.habit_type = 'track' then
+    if not exists (select 1 from public.habit_track_goal g where g.habit_id = new.id) then
+      raise exception 'habit % of type track requires habit_track_goal row', new.id using errcode='23514';
+    end if;
+  end if;
+
+  -- mutual exclusivity across payloads
+  if (
+    (select count(*) from public.habit_timer where habit_id=new.id) +
+    (select count(*) from public.habit_schedule where habit_id=new.id) +
+    (select count(*) from public.habit_track_goal where habit_id=new.id)
+  ) > 1 then
+    raise exception 'habit % cannot have multiple payload rows', new.id using errcode='23514';
+  end if;
+
+  return new;
+end$$;
+
+
+ALTER FUNCTION "public"."enforce_habit_payloads"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_day_streak"("user_uuid" "uuid") RETURNS TABLE("day_streak" integer)
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+d date := (now() at time zone 'utc')::date;
+streak int := 0;
+begin
+loop
+exit when not exists (
+select 1
+from public.posts p
+where p.user_id = user_uuid
+and p.created_at >= d::timestamp
+and p.created_at < (d + interval '1 day')
+);
+streak := streak + 1;
+d := d - interval '1 day';
+end loop;
+return query select streak as day_streak;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."get_day_streak"("user_uuid" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."habits_done_today"("user_uuid" "uuid") RETURNS TABLE("habits_done_today" integer)
+    LANGUAGE "sql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+with today as (
+select (now() at time zone 'utc')::date as d
+)
+select count(distinct p.vision_id) as habits_done_today
+from public.posts p
+join today t on p.created_at >= t.d
+and p.created_at < (t.d + interval '1 day')
+where p.user_id = user_uuid;
+$$;
+
+
+ALTER FUNCTION "public"."habits_done_today"("user_uuid" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."handle_new_auth_user"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+begin
+  insert into public.user_profiles (id, "username", "displayName", profile_image_url, "createdAt", stats)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'username',
+             'user_' || left(replace(new.id::text,'-',''), 8)),
+    coalesce(new.raw_user_meta_data->>'full_name', 'New User'),
+    null,
+    now(),
+    '{}'::jsonb
+  )
+  on conflict (id) do nothing;
+
+  return new;
+end
+$$;
+
+
+ALTER FUNCTION "public"."handle_new_auth_user"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."notify_boost_insert"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_catalog', 'extensions'
+    AS $$
+declare
+  fn_url  text;
+  svc_key text;
+  full_url text;
+  resp json;
+begin
+  fn_url  := current_setting('supabase.functions.url', true);
+  svc_key := current_setting('supabase.functions.service_role_key', true);
+
+  if fn_url is null or fn_url = '' then
+    raise warning 'supabase.functions.url is not set; skipping notification';
+    return new;
+  end if;
+
+  full_url := fn_url || '/sendBoostNotification?boost_id=' || new.id::text;
+
+  select extensions.http_request(
+    'POST',
+    full_url,
+    json_build_object(
+      'Authorization', 'Bearer ' || coalesce(svc_key, ''),
+      'Content-Type',  'application/json'
+    ),
+    '{}'  -- body
+  )
+  into resp;
+
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."notify_boost_insert"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."set_boosts_day_key"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $$
+begin
+  -- derive from created_at in UTC so it’s deterministic
+  new.day_key := (new.created_at at time zone 'UTC')::date;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."set_boosts_day_key"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."set_updated_at"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."set_updated_at"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") RETURNS "void"
+    LANGUAGE "sql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $$
+  insert into public.boosts (vision_id, user_id, booster_id)
+  values (vision_uuid, target_user_uuid, booster_uuid)
+  on conflict (vision_id, user_id, booster_id, day_key) do nothing;
+$$;
+
+
+ALTER FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") OWNER TO "postgres";
+
+SET default_tablespace = '';
+
+SET default_table_access_method = "heap";
+
+
+CREATE TABLE IF NOT EXISTS "public"."boosts" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "vision_id" "uuid" NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "booster_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "day_key" "date" NOT NULL,
+    "vision_capture_id" "uuid",
+    CONSTRAINT "boosts_not_self" CHECK (("booster_id" <> "user_id"))
+);
+
+
+ALTER TABLE "public"."boosts" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."comments" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "post_id" "uuid" NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "comment_text" "text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "vision_capture_id" "uuid"
+);
+
+
+ALTER TABLE "public"."comments" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."friends" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "requester_id" "uuid" NOT NULL,
+    "addressee_id" "uuid" NOT NULL,
+    "status" "public"."friend_status" DEFAULT 'pending'::"public"."friend_status" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"()
+);
+
+
+ALTER TABLE "public"."friends" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_occurrences" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "habit_id" "uuid" NOT NULL,
+    "day_key" "date" NOT NULL,
+    "start_at" timestamp with time zone,
+    "end_at" timestamp with time zone
+);
+
+
+ALTER TABLE "public"."habit_occurrences" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_progress" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "occurrence_id" "uuid" NOT NULL,
+    "value" numeric NOT NULL,
+    "unit" "public"."progress_unit" NOT NULL,
+    "completed" boolean DEFAULT false NOT NULL,
+    "completed_at" timestamp with time zone,
+    CONSTRAINT "habit_progress_value_check" CHECK (("value" >= (0)::numeric))
+);
+
+
+ALTER TABLE "public"."habit_progress" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_recurrence_days" (
+    "habit_id" "uuid" NOT NULL,
+    "dow" smallint NOT NULL,
+    CONSTRAINT "habit_recurrence_days_dow_check" CHECK ((("dow" >= 1) AND ("dow" <= 7)))
+);
+
+
+ALTER TABLE "public"."habit_recurrence_days" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_recurrences" (
+    "habit_id" "uuid" NOT NULL,
+    "frequency" "public"."frequency_type" NOT NULL,
+    "rules" "jsonb"
+);
+
+
+ALTER TABLE "public"."habit_recurrences" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_reminders" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "habit_id" "uuid" NOT NULL,
+    "at_time" time without time zone NOT NULL,
+    "enabled" boolean DEFAULT true NOT NULL
+);
+
+
+ALTER TABLE "public"."habit_reminders" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_schedule" (
+    "habit_id" "uuid" NOT NULL,
+    "from_time" time without time zone NOT NULL,
+    "to_time" time without time zone NOT NULL
+);
+
+
+ALTER TABLE "public"."habit_schedule" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_timer" (
+    "habit_id" "uuid" NOT NULL,
+    "duration_seconds" integer NOT NULL,
+    CONSTRAINT "habit_timer_duration_max_chk" CHECK (("duration_seconds" < 86400)),
+    CONSTRAINT "habit_timer_duration_seconds_check" CHECK (("duration_seconds" > 0))
+);
+
+
+ALTER TABLE "public"."habit_timer" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_track_goal" (
+    "habit_id" "uuid" NOT NULL,
+    "goal_value" integer NOT NULL,
+    "goal_unit" "text" NOT NULL,
+    CONSTRAINT "habit_track_goal_goal_value_check" CHECK (("goal_value" > 0))
+);
+
+
+ALTER TABLE "public"."habit_track_goal" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habits" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "title" "text",
+    "emoji" "text",
+    "frequency_type" "public"."frequency_type" DEFAULT 'none'::"public"."frequency_type" NOT NULL,
+    "habit_type" "public"."habit_type",
+    "timezone" "text",
+    "vision_group_id" "uuid",
+    "visibility" "text" DEFAULT 'public'::"text" NOT NULL,
+    CONSTRAINT "habits_visibility_check" CHECK (("visibility" = ANY (ARRAY['private'::"text", 'public'::"text"])))
+);
+
+
+ALTER TABLE "public"."habits" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."likes" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "post_id" "uuid" NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "vision_capture_id" "uuid"
+);
+
+
+ALTER TABLE "public"."likes" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."posts" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "vision_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "image_url_back" "text" NOT NULL,
+    "image_url_front" "text",
+    "expires_at" timestamp with time zone,
+    "vision_capture_id" "uuid"
+);
+
+
+ALTER TABLE "public"."posts" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."posts" IS 'User-submitted goal check-ins. One row = one proof-of-progress (photo/video) linked to a vision.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."user_profiles" (
+    "id" "uuid" NOT NULL,
+    "displayName" "text",
+    "phoneNumber" "text",
+    "profile_image_url" "text",
+    "createdAt" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "username" "extensions"."citext" NOT NULL,
+    "stats" "jsonb"
+);
+
+
+ALTER TABLE "public"."user_profiles" OWNER TO "postgres";
+
+
+CREATE OR REPLACE VIEW "public"."v_habits_in_progress" WITH ("security_invoker"='true') AS
+ SELECT "h"."id" AS "habit_id",
+    "h"."user_id",
+    "h"."title",
+    "h"."emoji",
+    "h"."habit_type",
+    "h"."timezone",
+    "o"."day_key",
+    "o"."start_at",
+    "o"."end_at",
+    "p"."value",
+    "p"."unit",
+    "p"."completed",
+    "p"."completed_at"
+   FROM (("public"."habits" "h"
+     JOIN "public"."habit_occurrences" "o" ON (("o"."habit_id" = "h"."id")))
+     LEFT JOIN "public"."habit_progress" "p" ON (("p"."occurrence_id" = "o"."id")));
+
+
+ALTER VIEW "public"."v_habits_in_progress" OWNER TO "postgres";
+
+
+CREATE OR REPLACE VIEW "public"."v_rls_status" WITH ("security_invoker"='true') AS
+ SELECT "c"."relname",
+    "c"."relrowsecurity"
+   FROM ("pg_class" "c"
+     JOIN "pg_namespace" "n" ON (("n"."oid" = "c"."relnamespace")))
+  WHERE (("n"."nspname" = 'public'::"name") AND ("c"."relkind" = 'r'::"char") AND "has_table_privilege"("c"."oid", 'SELECT'::"text"));
+
+
+ALTER VIEW "public"."v_rls_status" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."vision_captures" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "vision_group_id" "uuid" NOT NULL,
+    "day_key" "date" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+ALTER TABLE "public"."vision_captures" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."vision_group_blocks" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "vision_group_id" "uuid" NOT NULL,
+    "item_type" "text" NOT NULL,
+    "identifiers" "jsonb" NOT NULL,
+    "active" boolean DEFAULT true NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "vision_group_blocks_item_type_check" CHECK (("item_type" = ANY (ARRAY['app'::"text", 'domain'::"text"])))
+);
+
+
+ALTER TABLE "public"."vision_group_blocks" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."vision_groups" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "name" "text" NOT NULL,
+    "emoji" "text",
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+ALTER TABLE "public"."vision_groups" OWNER TO "postgres";
+
+
+ALTER TABLE ONLY "public"."posts"
+    ADD CONSTRAINT "Posts_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."boosts"
+    ADD CONSTRAINT "boosts_one_per_day" UNIQUE ("vision_id", "booster_id", "day_key");
+
+
+
+ALTER TABLE ONLY "public"."boosts"
+    ADD CONSTRAINT "boosts_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."comments"
+    ADD CONSTRAINT "comments_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."friends"
+    ADD CONSTRAINT "friends_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."habit_occurrences"
+    ADD CONSTRAINT "habit_occurrences_habit_id_day_key_key" UNIQUE ("habit_id", "day_key");
+
+
+
+ALTER TABLE ONLY "public"."habit_occurrences"
+    ADD CONSTRAINT "habit_occurrences_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."habit_progress"
+    ADD CONSTRAINT "habit_progress_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."habit_recurrence_days"
+    ADD CONSTRAINT "habit_recurrence_days_pkey" PRIMARY KEY ("habit_id", "dow");
+
+
+
+ALTER TABLE ONLY "public"."habit_recurrences"
+    ADD CONSTRAINT "habit_recurrences_pkey" PRIMARY KEY ("habit_id");
+
+
+
+ALTER TABLE ONLY "public"."habit_reminders"
+    ADD CONSTRAINT "habit_reminders_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."habit_schedule"
+    ADD CONSTRAINT "habit_schedule_pkey" PRIMARY KEY ("habit_id");
+
+
+
+ALTER TABLE ONLY "public"."habit_timer"
+    ADD CONSTRAINT "habit_timer_pkey" PRIMARY KEY ("habit_id");
+
+
+
+ALTER TABLE ONLY "public"."habit_track_goal"
+    ADD CONSTRAINT "habit_track_goal_pkey" PRIMARY KEY ("habit_id");
+
+
+
+ALTER TABLE ONLY "public"."likes"
+    ADD CONSTRAINT "likes_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."likes"
+    ADD CONSTRAINT "likes_post_id_user_id_key" UNIQUE ("post_id", "user_id");
+
+
+
+ALTER TABLE ONLY "public"."friends"
+    ADD CONSTRAINT "unique_friendship" UNIQUE ("requester_id", "addressee_id");
+
+
+
+ALTER TABLE ONLY "public"."user_profiles"
+    ADD CONSTRAINT "user_profiles_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."user_profiles"
+    ADD CONSTRAINT "user_profiles_username_key" UNIQUE ("username");
+
+
+
+ALTER TABLE ONLY "public"."vision_captures"
+    ADD CONSTRAINT "vision_captures_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."vision_captures"
+    ADD CONSTRAINT "vision_captures_user_id_vision_group_id_day_key_key" UNIQUE ("user_id", "vision_group_id", "day_key");
+
+
+
+ALTER TABLE ONLY "public"."vision_group_blocks"
+    ADD CONSTRAINT "vision_group_blocks_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."vision_groups"
+    ADD CONSTRAINT "vision_groups_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."habits"
+    ADD CONSTRAINT "visions_pkey" PRIMARY KEY ("id");
+
+
+
+CREATE UNIQUE INDEX "boosts_unique_per_day" ON "public"."boosts" USING "btree" ("vision_id", "user_id", "booster_id", "day_key");
+
+
+
+CREATE INDEX "boosts_user_created_idx" ON "public"."boosts" USING "btree" ("user_id", "created_at" DESC);
+
+
+
+CREATE INDEX "boosts_vision_created_idx" ON "public"."boosts" USING "btree" ("vision_id", "created_at" DESC);
+
+
+
+CREATE INDEX "friends_friend_id_idx" ON "public"."friends" USING "btree" ("addressee_id");
+
+
+
+CREATE INDEX "friends_user_id_idx" ON "public"."friends" USING "btree" ("requester_id");
+
+
+
+CREATE INDEX "habit_occurrences_habit_day_idx" ON "public"."habit_occurrences" USING "btree" ("habit_id", "day_key");
+
+
+
+CREATE INDEX "habit_progress_occ_idx" ON "public"."habit_progress" USING "btree" ("occurrence_id");
+
+
+
+CREATE INDEX "habits_user_group_idx" ON "public"."habits" USING "btree" ("user_id", "vision_group_id");
+
+
+
+CREATE INDEX "habits_user_idx" ON "public"."habits" USING "btree" ("user_id");
+
+
+
+CREATE INDEX "habits_user_type_idx" ON "public"."habits" USING "btree" ("user_id", "habit_type");
+
+
+
+CREATE INDEX "idx_boosts_booster" ON "public"."boosts" USING "btree" ("booster_id");
+
+
+
+CREATE INDEX "idx_boosts_vision_capture_id" ON "public"."boosts" USING "btree" ("vision_capture_id");
+
+
+
+CREATE INDEX "idx_comments_post_created_at" ON "public"."comments" USING "btree" ("post_id", "created_at" DESC);
+
+
+
+CREATE INDEX "idx_comments_post_id" ON "public"."comments" USING "btree" ("post_id");
+
+
+
+CREATE INDEX "idx_comments_user_created_at" ON "public"."comments" USING "btree" ("user_id", "created_at" DESC);
+
+
+
+CREATE INDEX "idx_comments_vision_capture_id" ON "public"."comments" USING "btree" ("vision_capture_id");
+
+
+
+CREATE INDEX "idx_friends_addressee_status" ON "public"."friends" USING "btree" ("addressee_id", "status");
+
+
+
+CREATE INDEX "idx_friends_status_users" ON "public"."friends" USING "btree" ("status", "requester_id", "addressee_id");
+
+
+
+CREATE INDEX "idx_habit_occurrences_day_key" ON "public"."habit_occurrences" USING "btree" ("day_key");
+
+
+
+CREATE INDEX "idx_habit_reminders_hi" ON "public"."habit_reminders" USING "btree" ("habit_id");
+
+
+
+CREATE INDEX "idx_habits_visibility" ON "public"."habits" USING "btree" ("visibility");
+
+
+
+CREATE INDEX "idx_habits_vision_grp" ON "public"."habits" USING "btree" ("vision_group_id");
+
+
+
+CREATE INDEX "idx_likes_post_created_at" ON "public"."likes" USING "btree" ("post_id", "created_at" DESC);
+
+
+
+CREATE INDEX "idx_likes_post_id" ON "public"."likes" USING "btree" ("post_id");
+
+
+
+CREATE INDEX "idx_likes_post_user" ON "public"."likes" USING "btree" ("post_id", "user_id");
+
+
+
+CREATE INDEX "idx_likes_user" ON "public"."likes" USING "btree" ("user_id");
+
+
+
+CREATE INDEX "idx_likes_vision_capture_id" ON "public"."likes" USING "btree" ("vision_capture_id");
+
+
+
+CREATE INDEX "idx_occurrences_habit" ON "public"."habit_occurrences" USING "btree" ("habit_id");
+
+
+
+CREATE INDEX "idx_posts_created_at" ON "public"."posts" USING "btree" ("created_at" DESC);
+
+
+
+CREATE INDEX "idx_posts_user_created_at" ON "public"."posts" USING "btree" ("user_id", "created_at" DESC);
+
+
+
+CREATE INDEX "idx_posts_user_vision_created_at" ON "public"."posts" USING "btree" ("user_id", "vision_id", "created_at");
+
+
+
+CREATE INDEX "idx_posts_vision_capture_id" ON "public"."posts" USING "btree" ("vision_capture_id");
+
+
+
+CREATE INDEX "idx_posts_vision_created_at" ON "public"."posts" USING "btree" ("vision_id", "created_at" DESC);
+
+
+
+CREATE INDEX "idx_recurrence_days_habit" ON "public"."habit_recurrence_days" USING "btree" ("habit_id");
+
+
+
+CREATE INDEX "idx_vision_captures_group_day" ON "public"."vision_captures" USING "btree" ("vision_group_id", "day_key");
+
+
+
+CREATE INDEX "idx_vision_captures_user" ON "public"."vision_captures" USING "btree" ("user_id");
+
+
+
+CREATE INDEX "idx_vision_captures_user_day" ON "public"."vision_captures" USING "btree" ("user_id", "day_key");
+
+
+
+CREATE INDEX "idx_visions_user_created_at" ON "public"."habits" USING "btree" ("user_id", "created_at" DESC);
+
+
+
+CREATE INDEX "posts_user_id_idx" ON "public"."posts" USING "btree" ("user_id");
+
+
+
+CREATE INDEX "posts_vision_id_idx" ON "public"."posts" USING "btree" ("vision_id");
+
+
+
+CREATE UNIQUE INDEX "uq_likes_capture_user" ON "public"."likes" USING "btree" ("vision_capture_id", "user_id") WHERE ("vision_capture_id" IS NOT NULL);
+
+
+
+CREATE UNIQUE INDEX "user_profiles_username_unique_ci" ON "public"."user_profiles" USING "btree" ("lower"(("username")::"text"));
+
+
+
+CREATE INDEX "vision_group_blocks_active_idx" ON "public"."vision_group_blocks" USING "btree" ("vision_group_id") WHERE ("active" = true);
+
+
+
+CREATE INDEX "vision_group_blocks_vision_group_id_idx" ON "public"."vision_group_blocks" USING "btree" ("vision_group_id");
+
+
+
+CREATE INDEX "vision_groups_user_id_idx" ON "public"."vision_groups" USING "btree" ("user_id");
+
+
+
+CREATE CONSTRAINT TRIGGER "habit_schedule_parent_match" AFTER INSERT OR DELETE OR UPDATE ON "public"."habit_schedule" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "public"."enforce_child_payloads"();
+
+
+
+CREATE CONSTRAINT TRIGGER "habit_timer_parent_match" AFTER INSERT OR DELETE OR UPDATE ON "public"."habit_timer" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "public"."enforce_child_payloads"();
+
+
+
+CREATE CONSTRAINT TRIGGER "habit_track_goal_parent_match" AFTER INSERT OR DELETE OR UPDATE ON "public"."habit_track_goal" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "public"."enforce_child_payloads"();
+
+
+
+CREATE CONSTRAINT TRIGGER "habits_enforce_payloads" AFTER INSERT OR UPDATE OF "habit_type" ON "public"."habits" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "public"."enforce_habit_payloads"();
+
+
+
+CREATE CONSTRAINT TRIGGER "habits_group_owner_check" AFTER INSERT OR UPDATE OF "user_id", "vision_group_id" ON "public"."habits" DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION "public"."check_habit_group_owner_match"();
+
+
+
+CREATE OR REPLACE TRIGGER "on_boost_insert" AFTER INSERT ON "public"."boosts" FOR EACH ROW EXECUTE FUNCTION "public"."notify_boost_insert"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_vision_group_blocks" BEFORE UPDATE ON "public"."vision_group_blocks" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_set_boosts_day_key" BEFORE INSERT OR UPDATE OF "created_at" ON "public"."boosts" FOR EACH ROW EXECUTE FUNCTION "public"."set_boosts_day_key"();
+
+
+
+ALTER TABLE ONLY "public"."posts"
+    ADD CONSTRAINT "Posts_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id");
+
+
+
+ALTER TABLE ONLY "public"."posts"
+    ADD CONSTRAINT "Posts_vision_id_fkey" FOREIGN KEY ("vision_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."boosts"
+    ADD CONSTRAINT "boosts_booster_id_fkey" FOREIGN KEY ("booster_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."boosts"
+    ADD CONSTRAINT "boosts_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."boosts"
+    ADD CONSTRAINT "boosts_vision_capture_id_fkey" FOREIGN KEY ("vision_capture_id") REFERENCES "public"."vision_captures"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."boosts"
+    ADD CONSTRAINT "boosts_vision_id_fkey" FOREIGN KEY ("vision_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."comments"
+    ADD CONSTRAINT "comments_post_id_fkey" FOREIGN KEY ("post_id") REFERENCES "public"."posts"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."comments"
+    ADD CONSTRAINT "comments_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."comments"
+    ADD CONSTRAINT "comments_user_profiles_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user_profiles"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."comments"
+    ADD CONSTRAINT "comments_vision_capture_id_fkey" FOREIGN KEY ("vision_capture_id") REFERENCES "public"."vision_captures"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."friends"
+    ADD CONSTRAINT "friends_friend_id_fkey" FOREIGN KEY ("addressee_id") REFERENCES "auth"."users"("id");
+
+
+
+ALTER TABLE ONLY "public"."friends"
+    ADD CONSTRAINT "friends_user_id_fkey" FOREIGN KEY ("requester_id") REFERENCES "auth"."users"("id");
+
+
+
+ALTER TABLE ONLY "public"."habit_occurrences"
+    ADD CONSTRAINT "habit_occurrences_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_progress"
+    ADD CONSTRAINT "habit_progress_occurrence_id_fkey" FOREIGN KEY ("occurrence_id") REFERENCES "public"."habit_occurrences"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_recurrence_days"
+    ADD CONSTRAINT "habit_recurrence_days_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_recurrences"
+    ADD CONSTRAINT "habit_recurrences_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_reminders"
+    ADD CONSTRAINT "habit_reminders_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_schedule"
+    ADD CONSTRAINT "habit_schedule_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_timer"
+    ADD CONSTRAINT "habit_timer_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_track_goal"
+    ADD CONSTRAINT "habit_track_goal_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habits"
+    ADD CONSTRAINT "habits_vision_group_id_fkey" FOREIGN KEY ("vision_group_id") REFERENCES "public"."vision_groups"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."likes"
+    ADD CONSTRAINT "likes_post_id_fkey" FOREIGN KEY ("post_id") REFERENCES "public"."posts"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."likes"
+    ADD CONSTRAINT "likes_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."likes"
+    ADD CONSTRAINT "likes_vision_capture_id_fkey" FOREIGN KEY ("vision_capture_id") REFERENCES "public"."vision_captures"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."posts"
+    ADD CONSTRAINT "posts_vision_capture_id_fkey" FOREIGN KEY ("vision_capture_id") REFERENCES "public"."vision_captures"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."user_profiles"
+    ADD CONSTRAINT "user_profiles_auth_fk" FOREIGN KEY ("id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."vision_captures"
+    ADD CONSTRAINT "vision_captures_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."vision_captures"
+    ADD CONSTRAINT "vision_captures_vision_group_id_fkey" FOREIGN KEY ("vision_group_id") REFERENCES "public"."vision_groups"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."vision_group_blocks"
+    ADD CONSTRAINT "vision_group_blocks_vision_group_id_fkey" FOREIGN KEY ("vision_group_id") REFERENCES "public"."vision_groups"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."vision_groups"
+    ADD CONSTRAINT "vision_groups_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habits"
+    ADD CONSTRAINT "visions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id");
+
+
+
+ALTER TABLE "public"."boosts" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "boosts_delete_booster_or_owner" ON "public"."boosts" FOR DELETE TO "authenticated" USING (((( SELECT "auth"."uid"() AS "uid") = "booster_id") OR (( SELECT "auth"."uid"() AS "uid") = "user_id")));
+
+
+
+CREATE POLICY "boosts_insert_booster_or_owner" ON "public"."boosts" FOR INSERT TO "authenticated" WITH CHECK (((( SELECT "auth"."uid"() AS "uid") = "booster_id") OR (( SELECT "auth"."uid"() AS "uid") = "user_id")));
+
+
+
+CREATE POLICY "boosts_select_all_authenticated" ON "public"."boosts" FOR SELECT TO "authenticated" USING (true);
+
+
+
+CREATE POLICY "boosts_select_owner_booster_or_vision_owner" ON "public"."boosts" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ("booster_id" = ( SELECT "auth"."uid"() AS "uid")) OR (EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "boosts"."vision_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
+
+
+
+CREATE POLICY "boosts_update_booster_or_owner" ON "public"."boosts" FOR UPDATE TO "authenticated" USING (((( SELECT "auth"."uid"() AS "uid") = "booster_id") OR (( SELECT "auth"."uid"() AS "uid") = "user_id"))) WITH CHECK (((( SELECT "auth"."uid"() AS "uid") = "booster_id") OR (( SELECT "auth"."uid"() AS "uid") = "user_id")));
+
+
+
+ALTER TABLE "public"."comments" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "comments_owner_delete" ON "public"."comments" FOR DELETE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "comments_owner_insert" ON "public"."comments" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "comments_owner_update" ON "public"."comments" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id")) WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "comments_select_post_visible" ON "public"."comments" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."posts" "p"
+  WHERE (("p"."id" = "comments"."post_id") AND (("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (EXISTS ( SELECT 1
+           FROM "public"."friends" "f"
+          WHERE (("f"."status" = 'accepted'::"public"."friend_status") AND ((("f"."requester_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("f"."addressee_id" = "p"."user_id")) OR (("f"."addressee_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("f"."requester_id" = "p"."user_id")))))))))));
+
+
+
+ALTER TABLE "public"."friends" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "friends_insert_requester_only" ON "public"."friends" FOR INSERT TO "authenticated" WITH CHECK ((("requester_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid")) AND ("addressee_id" <> "requester_id")));
+
+
+
+CREATE POLICY "friends_participants_delete" ON "public"."friends" FOR DELETE TO "authenticated" USING ((("requester_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid")) OR ("addressee_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid"))));
+
+
+
+CREATE POLICY "friends_participants_select" ON "public"."friends" FOR SELECT TO "authenticated" USING ((("requester_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid")) OR ("addressee_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid"))));
+
+
+
+CREATE POLICY "friends_participants_update" ON "public"."friends" FOR UPDATE TO "authenticated" USING ((("requester_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid")) OR ("addressee_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid")))) WITH CHECK ((("requester_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid")) OR ("addressee_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid"))));
+
+
+
+ALTER TABLE "public"."habit_occurrences" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_occurrences_delete" ON "public"."habit_occurrences" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_occurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_occurrences_insert" ON "public"."habit_occurrences" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_occurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_occurrences_select_all_authenticated" ON "public"."habit_occurrences" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE ("h"."id" = "habit_occurrences"."habit_id"))));
+
+
+
+CREATE POLICY "habit_occurrences_update" ON "public"."habit_occurrences" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_occurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_occurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."habit_progress" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_progress_delete" ON "public"."habit_progress" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM ("public"."habit_occurrences" "o"
+     JOIN "public"."habits" "h" ON (("h"."id" = "o"."habit_id")))
+  WHERE (("o"."id" = "habit_progress"."occurrence_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_progress_insert" ON "public"."habit_progress" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM ("public"."habit_occurrences" "o"
+     JOIN "public"."habits" "h" ON (("h"."id" = "o"."habit_id")))
+  WHERE (("o"."id" = "habit_progress"."occurrence_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_progress_select_all_authenticated" ON "public"."habit_progress" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM ("public"."habit_occurrences" "o"
+     JOIN "public"."habits" "h" ON (("h"."id" = "o"."habit_id")))
+  WHERE ("o"."id" = "habit_progress"."occurrence_id"))));
+
+
+
+CREATE POLICY "habit_progress_update" ON "public"."habit_progress" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM ("public"."habit_occurrences" "o"
+     JOIN "public"."habits" "h" ON (("h"."id" = "o"."habit_id")))
+  WHERE (("o"."id" = "habit_progress"."occurrence_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM ("public"."habit_occurrences" "o"
+     JOIN "public"."habits" "h" ON (("h"."id" = "o"."habit_id")))
+  WHERE (("o"."id" = "habit_progress"."occurrence_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."habit_recurrence_days" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_recurrence_days_delete" ON "public"."habit_recurrence_days" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_recurrence_days"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_recurrence_days_insert" ON "public"."habit_recurrence_days" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_recurrence_days"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_recurrence_days_select_all_authenticated" ON "public"."habit_recurrence_days" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE ("h"."id" = "habit_recurrence_days"."habit_id"))));
+
+
+
+CREATE POLICY "habit_recurrence_days_update" ON "public"."habit_recurrence_days" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_recurrence_days"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_recurrence_days"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."habit_recurrences" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_recurrences_delete" ON "public"."habit_recurrences" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_recurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_recurrences_insert" ON "public"."habit_recurrences" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_recurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_recurrences_select_all_authenticated" ON "public"."habit_recurrences" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE ("h"."id" = "habit_recurrences"."habit_id"))));
+
+
+
+CREATE POLICY "habit_recurrences_update" ON "public"."habit_recurrences" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_recurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_recurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."habit_reminders" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_reminders_delete" ON "public"."habit_reminders" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_reminders"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_reminders_insert" ON "public"."habit_reminders" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_reminders"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_reminders_select_all_authenticated" ON "public"."habit_reminders" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE ("h"."id" = "habit_reminders"."habit_id"))));
+
+
+
+CREATE POLICY "habit_reminders_update" ON "public"."habit_reminders" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_reminders"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_reminders"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."habit_schedule" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_schedule_delete" ON "public"."habit_schedule" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_schedule"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_schedule_insert" ON "public"."habit_schedule" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_schedule"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_schedule_select_all_authenticated" ON "public"."habit_schedule" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE ("h"."id" = "habit_schedule"."habit_id"))));
+
+
+
+CREATE POLICY "habit_schedule_update" ON "public"."habit_schedule" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_schedule"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_schedule"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."habit_timer" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_timer_delete" ON "public"."habit_timer" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_timer"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_timer_insert" ON "public"."habit_timer" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_timer"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_timer_select_all_authenticated" ON "public"."habit_timer" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE ("h"."id" = "habit_timer"."habit_id"))));
+
+
+
+CREATE POLICY "habit_timer_update" ON "public"."habit_timer" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_timer"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_timer"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."habit_track_goal" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_track_goal_delete" ON "public"."habit_track_goal" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_track_goal"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_track_goal_insert" ON "public"."habit_track_goal" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_track_goal"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_track_goal_select" ON "public"."habit_track_goal" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_track_goal"."habit_id") AND (("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ("h"."visibility" = 'public'::"text"))))));
+
+
+
+CREATE POLICY "habit_track_goal_update" ON "public"."habit_track_goal" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_track_goal"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_track_goal"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."habits" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habits_delete" ON "public"."habits" FOR DELETE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "habits_insert" ON "public"."habits" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "habits_select_all_authenticated" ON "public"."habits" FOR SELECT TO "authenticated" USING (true);
+
+
+
+CREATE POLICY "habits_update" ON "public"."habits" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id")) WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+ALTER TABLE "public"."likes" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "likes_owner_delete" ON "public"."likes" FOR DELETE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "likes_owner_insert" ON "public"."likes" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "likes_owner_update" ON "public"."likes" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id")) WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "likes_select_post_visible" ON "public"."likes" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."posts" "p"
+  WHERE (("p"."id" = "likes"."post_id") AND (("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (EXISTS ( SELECT 1
+           FROM "public"."friends" "f"
+          WHERE (("f"."status" = 'accepted'::"public"."friend_status") AND ((("f"."requester_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("f"."addressee_id" = "p"."user_id")) OR (("f"."addressee_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("f"."requester_id" = "p"."user_id")))))))))));
+
+
+
+ALTER TABLE "public"."posts" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "posts_owner_delete" ON "public"."posts" FOR DELETE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "posts_owner_insert" ON "public"."posts" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "posts_owner_update" ON "public"."posts" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id")) WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "posts_select_all_authenticated" ON "public"."posts" FOR SELECT TO "authenticated" USING (true);
+
+
+
+CREATE POLICY "profiles_owner_update" ON "public"."user_profiles" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "id")) WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "id"));
+
+
+
+CREATE POLICY "profiles_owner_write" ON "public"."user_profiles" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "id"));
+
+
+
+CREATE POLICY "profiles_select_all_authenticated" ON "public"."user_profiles" FOR SELECT TO "authenticated" USING (true);
+
+
+
+ALTER TABLE "public"."user_profiles" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "vc_friends_select" ON "public"."vision_captures" FOR SELECT TO "authenticated" USING ((("user_id" <> ( SELECT "auth"."uid"() AS "uid")) AND (EXISTS ( SELECT 1
+   FROM "public"."friends" "f"
+  WHERE (("f"."status" = 'accepted'::"public"."friend_status") AND ((("f"."requester_id" = "vision_captures"."user_id") AND ("f"."addressee_id" = ( SELECT "auth"."uid"() AS "uid"))) OR (("f"."addressee_id" = "vision_captures"."user_id") AND ("f"."requester_id" = ( SELECT "auth"."uid"() AS "uid")))))))));
+
+
+
+CREATE POLICY "vc_owner_delete" ON "public"."vision_captures" FOR DELETE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "vc_owner_insert" ON "public"."vision_captures" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "vc_owner_select" ON "public"."vision_captures" FOR SELECT TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "vc_owner_update" ON "public"."vision_captures" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id")) WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "vision owner can delete blocks" ON "public"."vision_group_blocks" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."vision_groups" "vg"
+  WHERE (("vg"."id" = "vision_group_blocks"."vision_group_id") AND ("vg"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "vision owner can insert blocks" ON "public"."vision_group_blocks" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."vision_groups" "vg"
+  WHERE (("vg"."id" = "vision_group_blocks"."vision_group_id") AND ("vg"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "vision owner can read blocks" ON "public"."vision_group_blocks" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."vision_groups" "vg"
+  WHERE (("vg"."id" = "vision_group_blocks"."vision_group_id") AND ("vg"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "vision owner can update blocks" ON "public"."vision_group_blocks" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."vision_groups" "vg"
+  WHERE (("vg"."id" = "vision_group_blocks"."vision_group_id") AND ("vg"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."vision_groups" "vg"
+  WHERE (("vg"."id" = "vision_group_blocks"."vision_group_id") AND ("vg"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."vision_captures" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."vision_group_blocks" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."vision_groups" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "vision_groups_delete_own" ON "public"."vision_groups" FOR DELETE TO "authenticated" USING ((( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "vision_groups_insert_own" ON "public"."vision_groups" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "vision_groups_select_all_authenticated" ON "public"."vision_groups" FOR SELECT TO "authenticated" USING (true);
+
+
+
+CREATE POLICY "vision_groups_update_own" ON "public"."vision_groups" FOR UPDATE TO "authenticated" USING ((( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid") = "user_id")) WITH CHECK ((( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid") = "user_id"));
+
+
+
+
+
+ALTER PUBLICATION "supabase_realtime" OWNER TO "postgres";
+
+
+
+
+
+
+ALTER PUBLICATION "supabase_realtime" ADD TABLE ONLY "public"."friends";
+
+
+
+ALTER PUBLICATION "supabase_realtime" ADD TABLE ONLY "public"."posts";
+
+
+
+
+
+
+GRANT USAGE ON SCHEMA "public" TO "postgres";
+GRANT USAGE ON SCHEMA "public" TO "anon";
+GRANT USAGE ON SCHEMA "public" TO "authenticated";
+GRANT USAGE ON SCHEMA "public" TO "service_role";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+GRANT ALL ON FUNCTION "public"."_attach_habits_to_foundation"() TO "anon";
+GRANT ALL ON FUNCTION "public"."_attach_habits_to_foundation"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_attach_habits_to_foundation"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."check_habit_group_owner_match"() TO "anon";
+GRANT ALL ON FUNCTION "public"."check_habit_group_owner_match"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."check_habit_group_owner_match"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."delete_expired_posts"() TO "anon";
+GRANT ALL ON FUNCTION "public"."delete_expired_posts"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."delete_expired_posts"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."enforce_child_payloads"() TO "anon";
+GRANT ALL ON FUNCTION "public"."enforce_child_payloads"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."enforce_child_payloads"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."enforce_habit_payloads"() TO "anon";
+GRANT ALL ON FUNCTION "public"."enforce_habit_payloads"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."enforce_habit_payloads"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."get_day_streak"("user_uuid" "uuid") TO "anon";
+GRANT ALL ON FUNCTION "public"."get_day_streak"("user_uuid" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_day_streak"("user_uuid" "uuid") TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."habits_done_today"("user_uuid" "uuid") TO "anon";
+GRANT ALL ON FUNCTION "public"."habits_done_today"("user_uuid" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."habits_done_today"("user_uuid" "uuid") TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."handle_new_auth_user"() TO "anon";
+GRANT ALL ON FUNCTION "public"."handle_new_auth_user"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."handle_new_auth_user"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."notify_boost_insert"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."notify_boost_insert"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."set_boosts_day_key"() TO "anon";
+GRANT ALL ON FUNCTION "public"."set_boosts_day_key"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."set_boosts_day_key"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."set_updated_at"() TO "anon";
+GRANT ALL ON FUNCTION "public"."set_updated_at"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."set_updated_at"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") TO "anon";
+GRANT ALL ON FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") TO "service_role";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."boosts" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."boosts" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."boosts" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."comments" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE ON TABLE "public"."comments" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."comments" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."friends" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."friends" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."friends" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_occurrences" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_occurrences" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_occurrences" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_progress" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_progress" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_progress" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_recurrence_days" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_recurrence_days" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_recurrence_days" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_recurrences" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_recurrences" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_recurrences" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_schedule" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_schedule" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_schedule" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_timer" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_timer" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_timer" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_track_goal" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_track_goal" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_track_goal" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habits" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habits" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habits" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."likes" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."likes" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."likes" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."posts" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."posts" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."posts" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."user_profiles" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."user_profiles" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."user_profiles" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_in_progress" TO "service_role";
+GRANT SELECT ON TABLE "public"."v_habits_in_progress" TO "authenticated";
+
+
+
+GRANT SELECT ON TABLE "public"."v_rls_status" TO "authenticated";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."vision_captures" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."vision_captures" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."vision_captures" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."vision_group_blocks" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."vision_group_blocks" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."vision_group_blocks" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."vision_groups" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."vision_groups" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."vision_groups" TO "service_role";
+
+
+
+
+
+
+
+
+
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "postgres";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "anon";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "authenticated";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "service_role";
+
+
+
+
+
+
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "postgres";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "anon";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "authenticated";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "service_role";
+
+
+
+
+
+
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "postgres";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "anon";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "authenticated";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "service_role";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
