@@ -422,6 +422,19 @@ CREATE TABLE IF NOT EXISTS "public"."comments" (
 ALTER TABLE "public"."comments" OWNER TO "postgres";
 
 
+CREATE TABLE IF NOT EXISTS "public"."device_tokens" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "token" "text" NOT NULL,
+    "platform" "text" DEFAULT 'ios'::"text",
+    "created_at" timestamp with time zone DEFAULT "now"(),
+    "updated_at" timestamp with time zone DEFAULT "now"()
+);
+
+
+ALTER TABLE "public"."device_tokens" OWNER TO "postgres";
+
+
 CREATE TABLE IF NOT EXISTS "public"."friends" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "requester_id" "uuid" NOT NULL,
@@ -675,6 +688,16 @@ ALTER TABLE ONLY "public"."boosts"
 
 ALTER TABLE ONLY "public"."comments"
     ADD CONSTRAINT "comments_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."device_tokens"
+    ADD CONSTRAINT "device_tokens_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."device_tokens"
+    ADD CONSTRAINT "device_tokens_user_id_token_key" UNIQUE ("user_id", "token");
 
 
 
@@ -1040,6 +1063,11 @@ ALTER TABLE ONLY "public"."comments"
 
 
 
+ALTER TABLE ONLY "public"."device_tokens"
+    ADD CONSTRAINT "device_tokens_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
 ALTER TABLE ONLY "public"."friends"
     ADD CONSTRAINT "friends_friend_id_fkey" FOREIGN KEY ("addressee_id") REFERENCES "auth"."users"("id");
 
@@ -1190,6 +1218,25 @@ CREATE POLICY "comments_select_post_visible" ON "public"."comments" FOR SELECT T
   WHERE (("p"."id" = "comments"."post_id") AND (("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (EXISTS ( SELECT 1
            FROM "public"."friends" "f"
           WHERE (("f"."status" = 'accepted'::"public"."friend_status") AND ((("f"."requester_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("f"."addressee_id" = "p"."user_id")) OR (("f"."addressee_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("f"."requester_id" = "p"."user_id")))))))))));
+
+
+
+ALTER TABLE "public"."device_tokens" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "device_tokens_delete_own" ON "public"."device_tokens" FOR DELETE TO "authenticated" USING (("auth"."uid"() = "user_id"));
+
+
+
+CREATE POLICY "device_tokens_insert_own" ON "public"."device_tokens" FOR INSERT TO "authenticated" WITH CHECK (("auth"."uid"() = "user_id"));
+
+
+
+CREATE POLICY "device_tokens_select_own" ON "public"."device_tokens" FOR SELECT TO "authenticated" USING (("auth"."uid"() = "user_id"));
+
+
+
+CREATE POLICY "device_tokens_update_own" ON "public"."device_tokens" FOR UPDATE TO "authenticated" USING (("auth"."uid"() = "user_id"));
 
 
 
@@ -2089,6 +2136,12 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."comments" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE ON TABLE "public"."comments" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."comments" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."device_tokens" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."device_tokens" TO "authenticated";
+GRANT ALL ON TABLE "public"."device_tokens" TO "service_role";
 
 
 
