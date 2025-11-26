@@ -266,6 +266,30 @@ $$;
 ALTER FUNCTION "public"."get_day_streak"("user_uuid" "uuid") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."get_secrets"("secret_names" "text"[]) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'vault'
+    AS $$
+DECLARE
+  result jsonb := '{}'::jsonb;
+  secret_record record;
+BEGIN
+  FOR secret_record IN
+    SELECT name, decrypted_secret
+    FROM vault.decrypted_secrets
+    WHERE name = ANY(secret_names)
+  LOOP
+    result := result || jsonb_build_object(secret_record.name, secret_record.decrypted_secret);
+  END LOOP;
+  
+  RETURN result;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."get_secrets"("secret_names" "text"[]) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."habits_done_today"("user_uuid" "uuid") RETURNS TABLE("habits_done_today" integer)
     LANGUAGE "sql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -2065,6 +2089,13 @@ GRANT ALL ON FUNCTION "public"."enforce_habit_payloads"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."get_day_streak"("user_uuid" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "public"."get_day_streak"("user_uuid" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."get_day_streak"("user_uuid" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."get_secrets"("secret_names" "text"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."get_secrets"("secret_names" "text"[]) TO "anon";
+GRANT ALL ON FUNCTION "public"."get_secrets"("secret_names" "text"[]) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_secrets"("secret_names" "text"[]) TO "service_role";
 
 
 
