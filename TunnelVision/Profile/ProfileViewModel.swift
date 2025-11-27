@@ -378,6 +378,37 @@ final class ProfileViewModel: ObservableObject {
             latestPostId: post.id
         )
     }
+    
+    // MARK: - Delete Post
+    
+    func deletePost(_ post: PostItem) async {
+        // Create the PostModel from PostItem
+        let postModel = SupabaseManager.PostModel(
+            id: post.id,
+            user_id: UUID(uuidString: userId) ?? manager.currentUser?.id ?? UUID(),
+            vision_id: post.visionId,
+            image_url_back: post.backURL,
+            image_url_front: post.frontURL,
+            created_at: post.createdAt,
+            vision_capture_id: post.captureId
+        )
+        
+        await withCheckedContinuation { continuation in
+            manager.deletePost(postModel) { [weak self] success, error in
+                if success {
+                    // Remove from local posts array
+                    Task { @MainActor in
+                        self?.posts.removeAll { $0.id == post.id }
+                    }
+                } else {
+                    #if DEBUG
+                    print("❌ [ProfileViewModel] deletePost failed: \(error ?? "unknown error")")
+                    #endif
+                }
+                continuation.resume()
+            }
+        }
+    }
 }
 
 

@@ -20,25 +20,43 @@ final class PostStorageService {
         let backFileName = "\(userFolder)/posts/\(postId)_back.jpg"
         let frontFileName = "\(userFolder)/posts/\(postId)_front.jpg"
 
-        try await client.storage.from("posts").upload(
-            backFileName,
-            data: backImageData,
-            options: .init(cacheControl: cacheControl, contentType: "image/jpeg", upsert: true)
-        )
-
-        var frontURL: URL?
+        // Upload images in parallel for faster submission
         if let frontImageData {
-            try await client.storage.from("posts").upload(
-                frontFileName,
-                data: frontImageData,
+            // Both images - upload in parallel using TaskGroup
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    _ = try await self.client.storage.from("posts").upload(
+                        backFileName,
+                        data: backImageData,
+                        options: .init(cacheControl: self.cacheControl, contentType: "image/jpeg", upsert: true)
+                    )
+                }
+                group.addTask {
+                    _ = try await self.client.storage.from("posts").upload(
+                        frontFileName,
+                        data: frontImageData,
+                        options: .init(cacheControl: self.cacheControl, contentType: "image/jpeg", upsert: true)
+                    )
+                }
+                // Wait for both uploads to complete
+                try await group.waitForAll()
+            }
+            
+            let backURL = try client.storage.from("posts").getPublicURL(path: backFileName)
+            let frontURL = try client.storage.from("posts").getPublicURL(path: frontFileName)
+            
+            return UploadedPostImages(backURL: backURL, frontURL: frontURL)
+        } else {
+            // Only back image
+            _ = try await client.storage.from("posts").upload(
+                backFileName,
+                data: backImageData,
                 options: .init(cacheControl: cacheControl, contentType: "image/jpeg", upsert: true)
             )
-            frontURL = try client.storage.from("posts").getPublicURL(path: frontFileName)
+            
+            let backURL = try client.storage.from("posts").getPublicURL(path: backFileName)
+            return UploadedPostImages(backURL: backURL, frontURL: nil)
         }
-
-        let backURL = try client.storage.from("posts").getPublicURL(path: backFileName)
-
-        return UploadedPostImages(backURL: backURL, frontURL: frontURL)
     }
 }
 

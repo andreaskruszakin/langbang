@@ -3,31 +3,44 @@ import SwiftUI
 // MARK: - Habits Screen (Now / Upcoming / Completed)
 
 struct HabitsView: View {
-    @StateObject private var vm: HabitsViewModel
+    @ObservedObject private var vm = HabitsViewModel.shared
     @State private var showHabitSelection: Bool = false
     @State private var detailRoute: HabitDetailRoute?
-
-    init(service: HabitsFeedService = SupabaseHabitsFeedService()) {
-        _vm = StateObject(wrappedValue: HabitsViewModel(service: service))
-    }
+    @State private var editRoute: HabitEditRoute?
+    @State private var deleteConfirmItem: HabitInstance?
+    @State private var isDeleting: Bool = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     DayCalendarView(
-                        selectedDate: $vm.selectedDate,
+                        selectedDate: Binding(
+                            get: { vm.selectedDate },
+                            set: { vm.onChangeDay($0) }
+                        ),
                         progressStore: vm.progressStore
                     )
-                        .onChange(of: vm.selectedDate) { _, newValue in
-                            vm.onChangeDay(newValue)
-                        }
 
-                    inProgressSection(inProgressItems)
+                    // Loading state
+                    if vm.isLoading && inProgressItems.isEmpty && vm.completedItems.isEmpty {
+                        loadingView
+                    }
+                    // Error state with retry
+                    else if let error = vm.error, inProgressItems.isEmpty && vm.completedItems.isEmpty {
+                        errorView(error)
+                    }
+                    // Empty state - user has no habits
+                    else if vm.hasNoHabits {
+                        emptyStateView
+                    }
+                    // Normal content
+                    else {
+                        inProgressSection(inProgressItems)
+                        section(title: "Completed", items: vm.completedItems, kind: .completed)
+                    }
 
-                    section(title: "Completed", items: vm.completedItems, kind: .completed)
-
-                    if vm.isStale {
+                    if vm.isStale && !vm.isLoading {
                         HStack(spacing: 6) {
                             Text("Not updating?").foregroundStyle(.gray)
                             Button("Refresh habits") { vm.refresh() }
@@ -38,7 +51,21 @@ struct HabitsView: View {
             }
             .navigationTitle(titleFor(vm.selectedDate))
             .toolbarTitleDisplayMode(.large)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { addButton } }
+            .toolbar {
+                if #available(iOS 26.0, *) {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        StreakBadge(count: vm.totalCompletedDays)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        StreakBadge(count: vm.totalCompletedDays)
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    addButton
+                }
+            }
             .onAppear { vm.onAppear() }
             .onDisappear { vm.stopRealtime() }
         }
@@ -49,9 +76,92 @@ struct HabitsView: View {
         }
         .sheet(item: $detailRoute) { route in
             HabitDetailView(habitId: route.id, kind: route.kind, date: route.date)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
         }
+        .sheet(item: $editRoute) { route in
+            NavigationStack {
+                HabitCreationView(viewModel: route.viewModel)
+            }
+            .presentationDragIndicator(.visible)
+        }
+        .alert("Delete Habit", isPresented: .init(
+            get: { deleteConfirmItem != nil },
+            set: { if !$0 { deleteConfirmItem = nil } }
+        )) {
+            Button("Cancel", role: .cancel) { deleteConfirmItem = nil }
+            Button("Delete", role: .destructive) {
+                guard let item = deleteConfirmItem else { return }
+                deleteHabit(item)
+            }
+        } message: {
+            if let item = deleteConfirmItem {
+                Text("Are you sure you want to delete \"\(item.name)\"? This action cannot be undone.")
+            }
+        }
+    }
+
+    private var loadingView: some View {
+        VStack(spacing: 12) {
+            AppSpinner(size: 28, lineWidth: 3)
+            Text("Loading habits...")
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+    }
+
+    private func errorView(_ message: String) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.largeTitle)
+                .foregroundStyle(.orange)
+            Text("Couldn't load habits")
+                .font(.headline)
+            Text(message)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button(action: { vm.refresh() }) {
+                Text("Try Again")
+                    .fontWeight(.semibold)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 10)
+                    .background(Color.white.opacity(0.15))
+                    .cornerRadius(20)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 32)
+        .padding(.vertical, 40)
+    }
+
+    private var emptyStateView: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 48))
+                .foregroundStyle(.yellow)
+            Text("No habits yet")
+                .font(.title2)
+                .fontWeight(.semibold)
+            Text("Create your first habit to start tracking your progress")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button(action: { showHabitSelection = true }) {
+                HStack {
+                    Image(systemName: "plus")
+                    Text("Add Habit")
+                }
+                .fontWeight(.semibold)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+                .background(Color.white)
+                .foregroundStyle(.black)
+                .cornerRadius(24)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 32)
+        .padding(.vertical, 40)
     }
 
     private var inProgressItems: [HabitInstance] {
@@ -67,10 +177,11 @@ struct HabitsView: View {
     @ViewBuilder private func inProgressSection(_ items: [HabitInstance]) -> some View {
         if !items.isEmpty {
             let nowIds: Set<UUID> = Set(vm.nowItems.map { $0.id })
-            let isPastDay: Bool = {
-                let cal = Date.tv_calendar
-                return cal.compare(vm.selectedDate, to: Date(), toGranularity: .day) == .orderedAscending
-            }()
+            let cal = Date.tv_calendar
+            let dayComparison = cal.compare(vm.selectedDate, to: Date(), toGranularity: .day)
+            let isPastDay = dayComparison == .orderedAscending
+            let isFutureDay = dayComparison == .orderedDescending
+
             VStack(alignment: .leading, spacing: 12) {
                 Text("In Progress").font(.title3).fontWeight(.semibold)
                     .padding(.horizontal, 16)
@@ -89,7 +200,7 @@ struct HabitsView: View {
                             onOpenDetail: { openDetail(for: item) }
                         )
                         .padding(.horizontal, 16)
-                        // Navigation handled inside HabitRowNowView on main card only
+                        .contextMenu { habitContextMenu(for: item) }
                     } else {
                         HabitRowUpcomingView(
                             item: item,
@@ -101,9 +212,11 @@ struct HabitsView: View {
                                 }
                             },
                             onOpenDetail: { openDetail(for: item) },
-                            isPastDay: isPastDay
+                            isPastDay: isPastDay,
+                            isFutureDay: isFutureDay
                         )
                         .padding(.horizontal, 16)
+                        .contextMenu { habitContextMenu(for: item) }
                     }
                 }
             }
@@ -112,6 +225,11 @@ struct HabitsView: View {
 
     @ViewBuilder private func section(title: String, items: [HabitInstance], kind: HabitRowKind) -> some View {
         if !items.isEmpty {
+            let cal = Date.tv_calendar
+            let dayComparison = cal.compare(vm.selectedDate, to: Date(), toGranularity: .day)
+            let isPastDay = dayComparison == .orderedAscending
+            let isFutureDay = dayComparison == .orderedDescending
+
             VStack(alignment: .leading, spacing: 12) {
                 Text(title).font(.title3).fontWeight(.semibold)
                     .padding(.horizontal, 16)
@@ -121,11 +239,8 @@ struct HabitsView: View {
                             .padding(.horizontal, 16)
                             .contentShape(Rectangle())
                             .simultaneousGesture(TapGesture().onEnded { openDetail(for: item) })
+                            .contextMenu { habitContextMenu(for: item) }
                     } else if kind == .upcoming {
-                        let isPastDay: Bool = {
-                            let cal = Date.tv_calendar
-                            return cal.compare(vm.selectedDate, to: Date(), toGranularity: .day) == .orderedAscending
-                        }()
                         HabitRowUpcomingView(
                             item: item,
                             onStart: { id in
@@ -136,9 +251,11 @@ struct HabitsView: View {
                                 }
                             },
                             onOpenDetail: { openDetail(for: item) },
-                            isPastDay: isPastDay
+                            isPastDay: isPastDay,
+                            isFutureDay: isFutureDay
                         )
                         .padding(.horizontal, 16)
+                        .contextMenu { habitContextMenu(for: item) }
                     } else {
                         HabitRowNowView(
                             item: item,
@@ -153,7 +270,7 @@ struct HabitsView: View {
                             onOpenDetail: { openDetail(for: item) }
                         )
                         .padding(.horizontal, 16)
-                        // Navigation handled inside HabitRowNowView on main card only
+                        .contextMenu { habitContextMenu(for: item) }
                     }
                 }
             }
@@ -184,12 +301,70 @@ struct HabitsView: View {
         if cal.isDateInTomorrow(date) { return "Tomorrow" }
         let f = DateFormatter(); f.dateFormat = "MMM d"; return f.string(from: date)
     }
+    
+    // MARK: - Context Menu Actions
+    
+    private func habitContextMenu(for item: HabitInstance) -> some View {
+        Group {
+            Button {
+                openEdit(for: item)
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            
+            Button(role: .destructive) {
+                deleteConfirmItem = item
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+    }
+    
+    private func openEdit(for item: HabitInstance) {
+        let habitType: HabitType = item.type
+        
+        // Create a draft for editing
+        let draft = HabitDraft(
+            existingHabitId: item.id,
+            name: item.name,
+            emoji: item.emoji,
+            type: habitType,
+            selectedDays: Set(1...7), // Will be loaded by the VM
+            reminderOn: false
+        )
+        
+        let service = HabitService(
+            client: SupabaseManager.shared.client,
+            getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
+        )
+        
+        let viewModel = HabitCreationViewModel(habitService: service, initial: draft)
+        editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
+    }
+    
+    private func deleteHabit(_ item: HabitInstance) {
+        isDeleting = true
+        Task {
+            do {
+                try await vm.deleteHabit(habitId: item.id)
+            } catch {
+                vm.error = error.localizedDescription
+            }
+            isDeleting = false
+            deleteConfirmItem = nil
+        }
+    }
 }
 
-#Preview { HabitsView(service: MockHabitsFeedService()).preferredColorScheme(.dark) }
+#Preview { HabitsView().preferredColorScheme(.dark) }
 
 private struct HabitDetailRoute: Identifiable {
     let id: UUID
     let kind: HabitDetailViewModel.HabitKind
     let date: Date
+}
+
+private struct HabitEditRoute: Identifiable {
+    let id: UUID
+    let viewModel: HabitCreationViewModel
 }

@@ -11,12 +11,15 @@ struct AvatarRecord: Equatable {
 
     func merging(with other: AvatarRecord?) -> AvatarRecord {
         guard let other else { return self }
+        // Prefer the newer record's values when both have values
+        // This ensures updates (like new profile images) take precedence
+        let useNewData = updatedAt >= other.updatedAt
         return AvatarRecord(
             userId: userId,
-            profileImageURL: profileImageURL ?? other.profileImageURL,
-            username: username ?? other.username,
-            displayName: displayName ?? other.displayName,
-            updatedAt: updatedAt > other.updatedAt ? updatedAt : other.updatedAt
+            profileImageURL: useNewData ? (profileImageURL ?? other.profileImageURL) : (other.profileImageURL ?? profileImageURL),
+            username: useNewData ? (username ?? other.username) : (other.username ?? username),
+            displayName: useNewData ? (displayName ?? other.displayName) : (other.displayName ?? displayName),
+            updatedAt: max(updatedAt, other.updatedAt)
         )
     }
 }
@@ -43,18 +46,40 @@ final class AvatarStore: ObservableObject {
         let merged = record.merging(with: records[key])
         if records[key] != merged {
             records[key] = merged
+            #if DEBUG
+            print("[AvatarStore] upsert userId=\(key) url=\(merged.profileImageURL ?? "nil")")
+            #endif
         }
     }
 
+    /// Updates avatar data for a user. When `url` is provided (non-nil), it always replaces the existing URL.
     func upsert(userId: String, url: String?, username: String? = nil, displayName: String? = nil) {
+        let key = userId.lowercased()
+        let existing = records[key]
+        
+        // When URL is explicitly provided, always use it (even if nil - to clear)
+        // When URL is nil and we have existing data, keep the existing URL
+        let finalURL: String?
+        if url != nil {
+            finalURL = url
+        } else {
+            finalURL = existing?.profileImageURL
+        }
+        
         let record = AvatarRecord(
-            userId: userId.lowercased(),
-            profileImageURL: url,
-            username: username,
-            displayName: displayName,
+            userId: key,
+            profileImageURL: finalURL,
+            username: username ?? existing?.username,
+            displayName: displayName ?? existing?.displayName,
             updatedAt: Date()
         )
-        upsert(record)
+        
+        if records[key] != record {
+            records[key] = record
+            #if DEBUG
+            print("[AvatarStore] upsert userId=\(key) url=\(record.profileImageURL ?? "nil")")
+            #endif
+        }
     }
 
     func remove(userId: String) {

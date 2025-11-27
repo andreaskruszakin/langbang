@@ -134,8 +134,23 @@ final class ProfileManager {
     }
 
     func uploadProfileImage(_ image: UIImage, completion: @escaping (Bool, String?) -> Void) {
-        guard let uid = owner.currentUser?.id else { completion(false, "User not authenticated"); return }
-        guard let imageData = image.compressedForProfile() else { completion(false, "Failed to process image"); return }
+        guard let uid = owner.currentUser?.id else {
+            #if DEBUG
+            print("❌ [ProfileManager] uploadProfileImage: User not authenticated")
+            #endif
+            completion(false, "User not authenticated")
+            return
+        }
+        guard let imageData = image.compressedForProfile() else {
+            #if DEBUG
+            print("❌ [ProfileManager] uploadProfileImage: Failed to compress image")
+            #endif
+            completion(false, "Failed to process image")
+            return
+        }
+        #if DEBUG
+        print("📸 [ProfileManager] uploadProfileImage: Starting upload for user \(uid.uuidString.lowercased()), imageData size=\(imageData.count) bytes")
+        #endif
         Task { @MainActor [weak owner] in owner?.isLoading = true }
         let userFolder = uid.uuidString.lowercased()
         let fileName = "profile_\(userFolder)_\(Int(Date().timeIntervalSince1970)).jpg"
@@ -143,16 +158,31 @@ final class ProfileManager {
         Task { [weak owner] in
             guard let owner else { return }
             do {
+                #if DEBUG
+                print("📸 [ProfileManager] uploadProfileImage: Uploading to storage...")
+                #endif
                 let url = try await owner.profileService.uploadAvatar(imageData, filePath: filePath)
                 let absolute = url.absoluteString
+                #if DEBUG
+                print("📸 [ProfileManager] uploadProfileImage: Storage upload success, URL=\(absolute)")
+                print("📸 [ProfileManager] uploadProfileImage: Updating profile_image_url in database...")
+                #endif
                 try await owner.profileService.updateProfileImageURL(absolute)
+                #if DEBUG
+                print("✅ [ProfileManager] uploadProfileImage: Database update success")
+                #endif
                 await MainActor.run { [weak owner] in
                     guard let owner else { return }
                     self.applyProfileImage(on: owner, url: absolute, fallbackUserId: uid.uuidString)
                     owner.isLoading = false
+                    // Clear image cache for this URL to force reload
+                    ImageCache.shared.removeImage(for: "avatar_v2::" + absolute)
                     completion(true, absolute)
                 }
             } catch {
+                #if DEBUG
+                print("❌ [ProfileManager] uploadProfileImage: Error - \(error.localizedDescription)")
+                #endif
                 await MainActor.run { [weak owner] in
                     owner?.isLoading = false
                     completion(false, error.localizedDescription)

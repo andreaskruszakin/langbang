@@ -7,9 +7,15 @@ struct HabitRowUpcomingView: View {
     var onStart: ((UUID) -> Void)? = nil
     var onOpenDetail: (() -> Void)? = nil
     var isPastDay: Bool = false
+    var isFutureDay: Bool = false  // Hide play button for future days
 
     @State private var mainCardHeight: CGFloat = 0
     @State private var mainCardWidth: CGFloat = 0
+
+    /// Whether to show the trailing play/start button
+    private var showPlayButton: Bool {
+        !isFutureDay  // Show for today and past days, hide for future
+    }
 
     var body: some View {
         Group {
@@ -18,7 +24,9 @@ struct HabitRowUpcomingView: View {
                     HStack(spacing: 8) {
                         mainCard
                             .onTapGesture { onOpenDetail?() }
-                        trailingPlayCard
+                        if showPlayButton {
+                            trailingPlayCard
+                        }
                     }
                 }
                 .glassEffectTransition(.matchedGeometry)
@@ -26,7 +34,9 @@ struct HabitRowUpcomingView: View {
                 HStack(spacing: 8) {
                     mainCard
                         .onTapGesture { onOpenDetail?() }
-                    trailingPlayCard
+                    if showPlayButton {
+                        trailingPlayCard
+                    }
                 }
             }
         }

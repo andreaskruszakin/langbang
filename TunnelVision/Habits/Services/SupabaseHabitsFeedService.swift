@@ -9,6 +9,8 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
     private let calendar = Date.tv_calendar
     private let occurrenceCache = OccurrenceCache()
     private let scheduleAutoStartBuffer = ScheduleAutoActionBuffer()
+    /// Caches recurrence metadata to avoid duplicate fetches within the same load cycle
+    private let recurrenceMetaCache = RecurrenceMetaCache()
 
     init(client: SupabaseClient? = nil, getCurrentUserId: (() -> UUID?)? = nil) {
         let mgr = SupabaseManager.shared
@@ -37,13 +39,34 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
             guard let d = cal.date(byAdding: .day, value: offset, to: startOfWeek) else { return nil }
             return Self.dayKey(d)
         }
-        try await ensureOccurrencesForHabits(userId: userId, dayKeys: dayKeysToEnsure)
+
+        // Ensure occurrences exist - but don't fail the whole load if this fails
+        // Users should still see their habits even if occurrence creation has issues
+        do {
+            try await ensureOccurrencesForHabits(userId: userId, dayKeys: dayKeysToEnsure)
+        } catch {
+#if DEBUG
+            print("⚠️ [SupabaseHabitsFeedService] ensureOccurrences failed (continuing): \(error)")
+#endif
+            // Continue - we'll try to show whatever data exists
+        }
 
         // Fetch all occurrences in the week for current user
         var rows = try await queryInProgressRows(userId: userId, fromDayKey: fromKey, toDayKey: toKey)
 #if DEBUG
         let originalCount = rows.count
+        print("[SupabaseHabitsFeedService] queryInProgressRows returned \(originalCount) rows for \(fromKey) to \(toKey)")
 #endif
+
+        // If no rows from the view, try fetching habits directly as fallback
+        // This ensures users see their habits even if occurrences haven't been created
+        if rows.isEmpty {
+#if DEBUG
+            print("[SupabaseHabitsFeedService] No rows from view - attempting direct habit fetch fallback")
+#endif
+            rows = try await fetchHabitsAsFallback(userId: userId, selectedDate: date)
+        }
+
         // Apply client-side recurrence filtering so that only days matching
         // `habit_recurrences` + `habit_recurrence_days` are shown in the UI.
         rows = try await filterRowsByRecurrence(rows, userId: userId)
@@ -87,6 +110,51 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
 
         let bundle = HabitDayBundle(dateKey: selectedKey, now: now, upcoming: upcoming, completed: completed, windowStats: window)
         return (bundle, dayProgress)
+    }
+
+    /// Fallback: fetch habits directly when the view returns no data.
+    /// This creates synthetic InProgressRow objects from the habits table.
+    private func fetchHabitsAsFallback(userId: UUID, selectedDate: Date) async throws -> [InProgressRow] {
+        let res = try await client
+            .from("habits")
+            .select("id,user_id,title,emoji,habit_type,timezone")
+            .eq("user_id", value: userId.uuidString)
+            .execute()
+
+        struct HabitRow: Decodable {
+            let id: UUID
+            let user_id: UUID
+            let title: String?
+            let emoji: String?
+            let habit_type: String?
+            let timezone: String?
+        }
+
+        let habits = try JSONDecoder.tv().decode([HabitRow].self, from: res.data)
+        let dayKey = Self.dayKey(selectedDate)
+
+#if DEBUG
+        print("[SupabaseHabitsFeedService] fallback fetched \(habits.count) habits directly")
+#endif
+
+        // Create synthetic InProgressRow for each habit
+        return habits.map { habit in
+            InProgressRow(
+                habit_id: habit.id,
+                user_id: habit.user_id,
+                title: habit.title,
+                emoji: habit.emoji,
+                habit_type: habit.habit_type,
+                timezone: habit.timezone,
+                day_key: dayKey,
+                start_at: nil,
+                end_at: nil,
+                value: nil,
+                unit: nil,
+                completed: false,
+                completed_at: nil
+            )
+        }
     }
 
     func start(habitId: UUID, date: Date) async throws {
@@ -189,20 +257,27 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
     /// each habit's recurrence rules are included. This provides a safety net
     /// on top of the SQL view and guarantees that, for example, a "Sunday only"
     /// habit will never appear on Monday in the app even if extra rows exist.
+    ///
+    /// IMPORTANT: This filter is intentionally lenient - if we can't determine
+    /// recurrence rules, we SHOW the habit rather than hide it. Better to show
+    /// too many habits than to hide habits users expect to see.
     private func filterRowsByRecurrence(_ rows: [InProgressRow], userId: UUID) async throws -> [InProgressRow] {
         guard !rows.isEmpty else { return [] }
 
-        let metas = try await fetchUserHabitRecurrenceMeta(userId: userId)
-        guard !metas.isEmpty else { return rows }
-
-        let explicitDaysByHabit = try await fetchRecurrenceDaysMap(habitIds: metas.map(\.id))
-
-        var allowedDaysByHabit: [UUID: Set<Int16>] = [:]
-        for meta in metas {
-            let explicit = explicitDaysByHabit[meta.id] ?? []
-            let days = explicit.isEmpty ? Self.defaultDays(for: meta.frequency) : explicit
-            allowedDaysByHabit[meta.id] = Set(days)
+        // Use cached recurrence data to avoid duplicate network calls
+        let recurrenceData: RecurrenceMetaCache.RecurrenceData
+        do {
+            recurrenceData = try await getOrFetchRecurrenceData(userId: userId)
+        } catch {
+#if DEBUG
+            print("⚠️ [SupabaseHabitsFeedService] Failed to fetch recurrence data, showing all habits: \(error)")
+#endif
+            // If we can't fetch recurrence data, show all habits
+            return rows
         }
+
+        // If no recurrence metadata, show all habits
+        guard !recurrenceData.metas.isEmpty else { return rows }
 
         var weekdayByKey: [String: Int16] = [:]
         func weekday(for key: String) -> Int16? {
@@ -212,16 +287,25 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
             return value
         }
 
-        let metaByHabit = Dictionary(uniqueKeysWithValues: metas.map { ($0.id, $0) })
+        let metaByHabit = Dictionary(uniqueKeysWithValues: recurrenceData.metas.map { ($0.id, $0) })
 
         return rows.filter { row in
+            // If we don't have metadata for this habit, show it (lenient)
             guard let meta = metaByHabit[row.habit_id] else { return true }
+
             // Never show a habit before its first calendar day (derived from created_at).
             if let minKey = meta.firstDayKey, row.day_key < minKey {
                 return false
             }
+
+            // If we can't determine the weekday, show the habit (lenient)
             guard let weekday = weekday(for: row.day_key) else { return true }
-            guard let allowed = allowedDaysByHabit[row.habit_id] else { return true }
+
+            // If no allowed days are configured, show the habit (lenient)
+            guard let allowed = recurrenceData.allowedDays[row.habit_id], !allowed.isEmpty else {
+                return true
+            }
+
             return allowed.contains(weekday)
         }
     }
@@ -507,17 +591,6 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         return try? JSONDecoder.tv().decode(Row.self, from: res.data).goal_value
     }
 
-    // Lightweight recurrence metadata needed to decide which habits belong on
-    // which days in the calendar window.
-    private struct HabitRecurrenceMeta {
-        let id: UUID
-        let frequency: DBFrequencyType
-        /// First calendar day this habit should be shown on (derived from
-        /// `created_at` in the user's local calendar). When nil, the habit is
-        /// treated as always active.
-        let firstDayKey: String?
-    }
-
     /// Fetches the list of habits for the current user along with their
     /// `frequency_type`, used to derive default recurrence days.
     private func fetchUserHabitRecurrenceMeta(userId: UUID) async throws -> [HabitRecurrenceMeta] {
@@ -537,6 +610,39 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
             let firstKey = row.created_at.map { $0.tv_dayKey() }
             return HabitRecurrenceMeta(id: row.id, frequency: row.frequency_type, firstDayKey: firstKey)
         }
+    }
+
+    /// Gets recurrence data from cache or fetches it, caching the result
+    private func getOrFetchRecurrenceData(userId: UUID) async throws -> RecurrenceMetaCache.RecurrenceData {
+        // Check cache first
+        if let cached = await recurrenceMetaCache.get(userId: userId) {
+            return cached
+        }
+
+        // Fetch from network
+        let metas = try await fetchUserHabitRecurrenceMeta(userId: userId)
+        let explicitDaysMap = try await fetchRecurrenceDaysMap(habitIds: metas.map(\.id))
+
+        var allowedDays: [UUID: Set<Int16>] = [:]
+        for meta in metas {
+            let explicit = explicitDaysMap[meta.id] ?? []
+            let days = explicit.isEmpty ? Self.defaultDays(for: meta.frequency) : explicit
+            allowedDays[meta.id] = Set(days)
+        }
+
+        // Cache the result
+        await recurrenceMetaCache.set(
+            userId: userId,
+            metas: metas,
+            daysMap: explicitDaysMap,
+            allowedDays: allowedDays
+        )
+
+        return RecurrenceMetaCache.RecurrenceData(
+            metas: metas,
+            daysMap: explicitDaysMap,
+            allowedDays: allowedDays
+        )
     }
 
     /// Returns explicit recurrence days for each habit (if any), keyed by habit id.
@@ -594,23 +700,11 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
 #if DEBUG
         Self.assertValidDayKeys(normalizedKeys)
 #endif
-        // Fetch minimal recurrence metadata once for all of the user's habits,
-        // then decide per-day which habits should actually have an occurrence.
-        let metas = try await fetchUserHabitRecurrenceMeta(userId: userId)
-        guard !metas.isEmpty else { return }
-        let habitIds = metas.map(\.id)
+        // Use cached recurrence data to avoid duplicate fetches
+        let recurrenceData = try await getOrFetchRecurrenceData(userId: userId)
+        guard !recurrenceData.metas.isEmpty else { return }
 
-        let explicitDaysByHabit = try await fetchRecurrenceDaysMap(habitIds: habitIds)
-
-        // Resolve the final set of days-of-week (1=Mon…7=Sun) each habit should
-        // appear on. When no explicit days exist, fall back to defaults based
-        // on the stored frequency_type (e.g. weekdays/weekends/daily).
-        var allowedDaysByHabit: [UUID: Set<Int16>] = [:]
-        for meta in metas {
-            let explicit = explicitDaysByHabit[meta.id] ?? []
-            let days = explicit.isEmpty ? Self.defaultDays(for: meta.frequency) : explicit
-            allowedDaysByHabit[meta.id] = Set(days)
-        }
+        let habitIds = recurrenceData.metas.map(\.id)
 
         // Cache weekday for each day_key so we don't repeatedly parse dates.
         var weekdayByKey: [String: Int16] = [:]
@@ -622,16 +716,12 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
 
         // Earliest calendar day that each habit should be visible on.
         var firstDayKeyByHabit: [UUID: String] = [:]
-        for meta in metas {
+        for meta in recurrenceData.metas {
             if let key = meta.firstDayKey {
                 firstDayKeyByHabit[meta.id] = key
             }
         }
 
-        guard !habitIds.isEmpty else { return }
-#if DEBUG
-        print("[SupabaseHabitsFeedService] ensuring occurrences for \(habitIds.count) habits on keys \(normalizedKeys)")
-#endif
         for rawKey in normalizedKeys {
             let key = Self.sanitizeDayKey(rawKey)
             guard let weekday = weekdayByKey[key] else { continue }
@@ -641,16 +731,14 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
                 if let minKey = firstDayKeyByHabit[id], key < minKey {
                     return false
                 }
-                guard let days = allowedDaysByHabit[id] else { return true }
+                guard let days = recurrenceData.allowedDays[id] else { return true }
                 return days.contains(weekday)
             }
             guard !scheduledHabits.isEmpty else { continue }
 
             let (missing, cached) = await occurrenceCache.missingHabits(for: key, allHabits: scheduledHabits)
             guard !missing.isEmpty else { continue }
-#if DEBUG
-            print("[SupabaseHabitsFeedService] key=\(key) missingHabitCount=\(missing.count)")
-#endif
+
             var updated = cached
             for habitId in missing {
                 do {
@@ -658,9 +746,10 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
                     updated.insert(habitId)
                 } catch {
 #if DEBUG
-                    print("❌ [SupabaseHabitsFeedService] ensureOccurrence failed habitId=\(habitId) dayKey=\(key) error=\(error)")
+                    print("⚠️ [SupabaseHabitsFeedService] ensureOccurrence failed habitId=\(habitId) dayKey=\(key) error=\(error)")
 #endif
-                    throw error
+                    // Don't throw - continue with other habits
+                    // The habit may still appear via fallback or existing occurrences
                 }
             }
             await occurrenceCache.store(updated, for: key)
@@ -755,11 +844,68 @@ private actor ScheduleAutoActionBuffer {
     }
 }
 
+/// Caches recurrence metadata within a load cycle to avoid redundant network calls.
+/// TTL is short (30s) since this is only for deduplication, not long-term caching.
+private actor RecurrenceMetaCache {
+    private struct CachedMeta {
+        let metas: [SupabaseHabitsFeedService.HabitRecurrenceMeta]
+        let daysMap: [UUID: [Int16]]
+        let allowedDays: [UUID: Set<Int16>]
+        let cachedAt: Date
+    }
+
+    private var storage: [UUID: CachedMeta] = [:]
+    private let ttl: TimeInterval = 30
+
+    struct RecurrenceData {
+        let metas: [SupabaseHabitsFeedService.HabitRecurrenceMeta]
+        let daysMap: [UUID: [Int16]]
+        let allowedDays: [UUID: Set<Int16>]
+    }
+
+    func get(userId: UUID) -> RecurrenceData? {
+        guard let cached = storage[userId],
+              Date().timeIntervalSince(cached.cachedAt) < ttl else {
+            return nil
+        }
+        return RecurrenceData(
+            metas: cached.metas,
+            daysMap: cached.daysMap,
+            allowedDays: cached.allowedDays
+        )
+    }
+
+    func set(
+        userId: UUID,
+        metas: [SupabaseHabitsFeedService.HabitRecurrenceMeta],
+        daysMap: [UUID: [Int16]],
+        allowedDays: [UUID: Set<Int16>]
+    ) {
+        storage[userId] = CachedMeta(
+            metas: metas,
+            daysMap: daysMap,
+            allowedDays: allowedDays,
+            cachedAt: Date()
+        )
+    }
+
+    func clear() {
+        storage.removeAll()
+    }
+}
+
 extension SupabaseHabitsFeedService {
     private static func localDayStart(for date: Date, timezone: TimeZone) -> Date? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timezone
         let comps = calendar.dateComponents([.year, .month, .day], from: date)
         return calendar.date(from: comps)
+    }
+    
+    // Make HabitRecurrenceMeta internal so the cache actor can reference it
+    struct HabitRecurrenceMeta {
+        let id: UUID
+        let frequency: DBFrequencyType
+        let firstDayKey: String?
     }
 }

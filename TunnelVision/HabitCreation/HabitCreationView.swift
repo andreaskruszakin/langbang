@@ -5,9 +5,11 @@ struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
+    @State private var isEmojiFirstResponder = false
+
+    // Store previous appearance to restore later (optional but recommended)
     @State private var previousSelectedSegmentAttributes: [NSAttributedString.Key: Any]?
     @State private var previousNormalSegmentAttributes: [NSAttributedString.Key: Any]?
-    @State private var isEmojiFirstResponder = false
 
     init(viewModel: HabitCreationViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -17,12 +19,52 @@ struct HabitCreationView: View {
         ScrollView {
             bodyContent
         }
-        .scrollDisabled(true)
-        .scrollDismissesKeyboard(.interactively)
+        .scrollDismissesKeyboard(.immediately)
+        .onTapGesture {
+            dismissKeyboard()
+        }
         .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
         .preferredColorScheme(.dark)
+        // Remove title completely
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark")
+                        .fontWeight(.semibold)
+                }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                if #available(iOS 26.0, *) {
+                    Button {
+                        Task { if await viewModel.save() { dismiss() } }
+                    } label: {
+                        Text(viewModel.isSaving ? "Saving…" : "Save")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.white)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.blue)
+                    .disabled(!viewModel.isValid || viewModel.isSaving)
+                    .opacity(viewModel.isValid && !viewModel.isSaving ? 1.0 : 0.5)
+                } else {
+                    Button {
+                        Task { if await viewModel.save() { dismiss() } }
+                    } label: {
+                        Text(viewModel.isSaving ? "Saving…" : "Save")
+                            .fontWeight(.semibold)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.blue)
+                    .disabled(!viewModel.isValid || viewModel.isSaving)
+                    .opacity(viewModel.isValid && !viewModel.isSaving ? 1.0 : 0.5)
+                }
+            }
+        }
+        .toolbarBackground(.visible, for: .navigationBar)
+        .onAppear(perform: configureSegmentedControlAppearance)
+        .onDisappear(perform: restoreSegmentedControlAppearance)
         .alert("Error", isPresented: .constant(viewModel.errorMessage != nil)) {
             Button("OK") { viewModel.errorMessage = nil }
         } message: {
@@ -49,32 +91,37 @@ struct HabitCreationView: View {
                 }
             )
         }
-        .onAppear(perform: configureSegmentedControlAppearance)
-        .onDisappear(perform: restoreSegmentedControlAppearance)
     }
 
     @ViewBuilder
     private var bodyContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             typePicker
+                .padding(.top, 16)
+
             nameRow
             editorSection
+
+            // Reminder section - only for Track and Timer habits
+            if viewModel.draft.type == .track || viewModel.draft.type == .timer {
+                ReminderEditorView(
+                    reminderOn: $viewModel.draft.reminderOn,
+                    reminderAt: $viewModel.draft.reminderAt
+                )
+            }
+
             DayPickerView(selectedDays: $viewModel.draft.selectedDays)
-            VisionPickerRow(onTap: { showVisionPicker = true }, value: viewModel.draft.visionTag)
-            // HealthSyncRow() // Temporarily hidden
-            Spacer()
-            saveButtonBar
+            VisionPickerRow(onTap: { showVisionPicker = true }, value: $viewModel.draft.visionTag.wrappedValue)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(.horizontal, 16)
-        .padding(.top, 40)
         .padding(.bottom, 24)
     }
-
-    @ViewBuilder
+@ViewBuilder
     private var typePicker: some View {
         Picker("Type", selection: $viewModel.draft.type) {
-            Text("Schedule").tag(HabitType.schedule)
+            // Schedule temporarily disabled
+            // Text("Schedule").tag(HabitType.schedule)
             Text("Track").tag(HabitType.track)
             Text("Timer").tag(HabitType.timer)
         }
@@ -96,20 +143,15 @@ struct HabitCreationView: View {
     @ViewBuilder
     private var editorSection: some View {
         switch viewModel.draft.type {
-        case .schedule:
-            ScheduleEditorView(draft: $viewModel.draft)
-        case .track:
-            TrackEditorView(draft: $viewModel.draft)
-        case .timer:
-            TimerEditorView(draft: $viewModel.draft)
+        case .schedule: ScheduleEditorView(draft: $viewModel.draft)
+        case .track:    TrackEditorView(draft: $viewModel.draft)
+        case .timer:    TimerEditorView(draft: $viewModel.draft)
         }
     }
 
     private var nameRow: some View {
         HStack(spacing: 0) {
-            Button {
-                isEmojiFirstResponder = true
-            } label: {
+            Button { isEmojiFirstResponder = true } label: {
                 Text(viewModel.draft.emoji ?? "🔥")
                     .font(.system(.title))
                     .foregroundStyle(.primary)
@@ -144,56 +186,32 @@ struct HabitCreationView: View {
         )
     }
 
-    private var saveButtonBar: some View {
-        VStack(spacing: 0) {
-            Group {
-                if #available(iOS 26.0, *) {
-                    Button(action: { Task { if await viewModel.save() { dismiss() } } }) {
-                        Text(viewModel.isSaving ? "Saving…" : "Save")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .foregroundStyle(.black)
-                            .padding(.vertical, 12)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(.white)
-                    .disabled(!viewModel.isValid || viewModel.isSaving)
-                } else {
-                    Button(action: { Task { if await viewModel.save() { dismiss() } } }) {
-                        Text(viewModel.isSaving ? "Saving…" : "Save")
-                            .font(.headline)
-                            .foregroundStyle(.black)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(Color.white)
-                            .clipShape(Capsule())
-                    }
-                    .disabled(!viewModel.isValid || viewModel.isSaving)
-                }
-            }
-        }
-    }
-
     private func configureSegmentedControlAppearance() {
         let appearance = UISegmentedControl.appearance()
+        // Save previous to restore later
         previousSelectedSegmentAttributes = appearance.titleTextAttributes(for: .selected)
         previousNormalSegmentAttributes = appearance.titleTextAttributes(for: .normal)
+        // Force white for both normal and selected
         appearance.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
-        appearance.setTitleTextAttributes([.foregroundColor: UIColor.lightGray], for: .normal)
+        appearance.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .normal)
     }
 
     private func restoreSegmentedControlAppearance() {
         let appearance = UISegmentedControl.appearance()
-        if let previousSelectedSegmentAttributes {
-            appearance.setTitleTextAttributes(previousSelectedSegmentAttributes, for: .selected)
+        if let prev = previousSelectedSegmentAttributes {
+            appearance.setTitleTextAttributes(prev, for: .selected)
         } else {
             appearance.setTitleTextAttributes(nil, for: .selected)
         }
-        if let previousNormalSegmentAttributes {
-            appearance.setTitleTextAttributes(previousNormalSegmentAttributes, for: .normal)
+        if let prev = previousNormalSegmentAttributes {
+            appearance.setTitleTextAttributes(prev, for: .normal)
         } else {
             appearance.setTitleTextAttributes(nil, for: .normal)
         }
+    }
+
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 

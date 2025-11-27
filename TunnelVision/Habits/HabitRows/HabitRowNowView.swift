@@ -126,22 +126,24 @@ struct HabitRowNowView: View {
 
     @ViewBuilder
     private var trackAwareMainCard: some View {
-        let card = HabitRowNowMainCard(
+        HabitRowNowMainCard(
             item: item,
             showNowHeader: showNowHeader,
             isDragging: isDragging,
             effectiveProgress: effectiveProgress,
             mainCardHeight: $mainCardHeight,
             mainCardWidth: $mainCardWidth,
+            // Slider interaction callbacks
+            sliderTotalSteps: sliderTotalSteps,
+            isSliderDisabled: isSliderDisabled,
+            onSliderTapToJump: handleSliderTapToJump,
+            onSliderDragStart: handleSliderDragStart,
+            onSliderDragChange: handleSliderDragChange,
+            onSliderDragEnd: handleSliderDragEnd,
             headerNow: { headerNow },
             avatars: { avatars() },
             remainingPill: { remainingPill }
         )
-        if isTrackType {
-            card.highPriorityGesture(dragGesture)
-        } else {
-            card
-        }
     }
     private var hasTimeCountdown: Bool {
         if case .time = item.progress { return true }
@@ -169,53 +171,57 @@ struct HabitRowNowView: View {
         return min(1, max(0, (total - rem) / total))
     }
 
-    private var dragGesture: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                guard item.type == .track else { return }
-                // Establish baseline at drag start and lock the current visual ratio
-                if !isDragging {
-                    dragStartRatio = effectiveProgress
-                    isDragging = true
-                    dragProgress = dragStartRatio
-                    return
-                }
-                let delta = value.translation.width / max(1, mainCardWidth)
-                let proposed = dragStartRatio + delta
-                let clamped = max(0, min(1, proposed))
-                // Smooth towards target like native slider
-                let current = dragProgress ?? dragStartRatio
-                let alpha: CGFloat = 0.20
-                let smoothed = current + (clamped - current) * alpha
-                withAnimation(.interactiveSpring(response: 0.25, dampingFraction: 0.85)) {
-                    dragProgress = smoothed
-                }
-                if smoothed >= 0.999 { // reached end while dragging
-                    startCompletionIfPossible()
-                }
-            }
-            .onEnded { value in
-                guard item.type == .track else { return }
-                let tapThreshold: CGFloat = 6
-                let isTap = abs(value.translation.width) < tapThreshold && abs(value.translation.height) < tapThreshold
-                if isTap {
-                    withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) {
-                        dragProgress = dragStartRatio
-                        isDragging = false
-                    }
-                    onOpenDetail?()
-                    return
-                }
-                let delta = value.translation.width / max(1, mainCardWidth)
-                var t = max(0, min(1, dragStartRatio + delta))
-                t = snapRatio(t)
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                    dragProgress = t
-                    isDragging = false
-                }
-                onTrackProgressCommit?(item.id, Double(t))
-                if t >= 0.999 { startCompletionIfPossible() }
-            }
+    // MARK: - Slider Callbacks (used by HabitRowNowProgressBackground)
+    private func handleSliderTapToJump(_ ratio: CGFloat) {
+        guard item.type == .track else { return }
+        let snapped = snapRatio(ratio)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+            dragProgress = snapped
+        }
+        onTrackProgressCommit?(item.id, Double(snapped))
+        if snapped >= 0.999 { startCompletionIfPossible() }
+    }
+    
+    private func handleSliderDragStart() {
+        guard item.type == .track else { return }
+        dragStartRatio = effectiveProgress
+        isDragging = true
+        dragProgress = dragStartRatio
+    }
+    
+    private func handleSliderDragChange(_ ratio: CGFloat) {
+        guard item.type == .track else { return }
+        // Smooth towards target like native slider
+        let current = dragProgress ?? dragStartRatio
+        let alpha: CGFloat = 0.25
+        let smoothed = current + (ratio - current) * alpha
+        withAnimation(.interactiveSpring(response: 0.2, dampingFraction: 0.85)) {
+            dragProgress = smoothed
+        }
+        if smoothed >= 0.999 { startCompletionIfPossible() }
+    }
+    
+    private func handleSliderDragEnd(_ ratio: CGFloat) {
+        guard item.type == .track else { return }
+        let snapped = snapRatio(ratio)
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            dragProgress = snapped
+            isDragging = false
+        }
+        onTrackProgressCommit?(item.id, Double(snapped))
+        if snapped >= 0.999 { startCompletionIfPossible() }
+    }
+    
+    /// Whether the slider should be disabled (1/1 habits).
+    private var isSliderDisabled: Bool {
+        guard case .reps(_, let total) = item.progress else { return true }
+        return total <= 1
+    }
+    
+    /// Total steps for the slider (used for haptics).
+    private var sliderTotalSteps: Int {
+        guard case .reps(_, let total) = item.progress else { return 1 }
+        return total
     }
 
     private func snapRatio(_ r: CGFloat) -> CGFloat {

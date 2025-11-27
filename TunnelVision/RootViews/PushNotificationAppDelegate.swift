@@ -41,6 +41,52 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
         print("❌ Failed to register for remote notifications: \(error.localizedDescription)")
         #endif
     }
+
+    // MARK: - UNUserNotificationCenterDelegate
+
+    /// Show notifications even when app is in foreground
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        // Show banner, sound, and badge even when app is open
+        completionHandler([.banner, .sound, .badge])
+    }
+
+    /// Handle notification tap
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let identifier = response.notification.request.identifier
+
+        // Local habit reminders have format: "habitId-dayNumber"
+        // Extract habit ID if this is a habit reminder
+        if let habitIdString = identifier.split(separator: "-").first,
+           let habitId = UUID(uuidString: String(habitIdString)) {
+            // Post notification to navigate to the habit
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(
+                    name: .openHabitFromNotification,
+                    object: habitId
+                )
+            }
+            #if DEBUG
+            print("📲 Tapped habit reminder notification for habit: \(habitId)")
+            #endif
+        }
+
+        completionHandler()
+    }
+}
+
+// MARK: - Notification Names
+
+extension Notification.Name {
+    /// Posted when user taps a habit reminder notification. Object is the habit UUID.
+    static let openHabitFromNotification = Notification.Name("openHabitFromNotification")
 }
 
 

@@ -11,7 +11,7 @@ struct HabitPrimaryActions: View {
         VStack(spacing: 8) {
             if isActive {
                 primary("✓ Complete", action: onComplete)
-                secondary(title: secondaryTitle, icon: secondaryIconName)
+                // Secondary action hidden for now
             } else {
                 primary("▶ Start", action: onStart)
             }

@@ -187,12 +187,12 @@ struct VisionIdentityView: View {
         let emoji = parsed.emoji
         let normalized = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 
-        // Defaults
+        // Defaults - no days pre-selected, user must choose
         var draft = HabitDraft(
             name: title,
             emoji: emoji,
             type: .track,
-            selectedDays: Set(1...7),
+            selectedDays: [],
             reminderOn: false,
             reminderAt: nil,
             visionId: nil,

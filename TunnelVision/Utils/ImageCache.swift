@@ -164,6 +164,23 @@ class ImageCache {
         }
     }
     
+    /// Removes a specific image from cache
+    /// - Parameter url: URL string of the image to remove
+    func removeImage(for url: String) {
+        let key = cacheKey(for: url)
+        
+        // Remove from memory cache
+        memoryCache.removeObject(forKey: key)
+        
+        // Remove from disk cache
+        let fileURL = diskCacheDirectory.appendingPathComponent(key as String)
+        try? FileManager.default.removeItem(at: fileURL)
+        
+        #if DEBUG
+        print("🗑️ Removed cached image: \(url)")
+        #endif
+    }
+
     /// Clears all cached images
     func clearCache() {
         // Clear memory cache

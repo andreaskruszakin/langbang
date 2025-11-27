@@ -19,6 +19,7 @@ struct HomeView: View {
     @State private var shareRoute: ShareRoute?
     @State private var isHabitSelectionPresented = false
     @State private var activeCommentsRoute: CommentsRoute?
+    @State private var deletePanelConfirm: (entry: VisionFeedEntry, panel: HabitPanel)?
     
     private let onRequestOpenCamera: (() -> Void)?
     private let registerPostCreatedHandler: ((@escaping () async -> Void) -> Void)?
@@ -135,7 +136,10 @@ struct HomeView: View {
                                                 )
                                             },
                                             onBoost: { Task { await vm.boost(entry: entry) } },
-                                            onToggleLike: { tappedEntry in Task { await vm.toggleLike(entry: tappedEntry) } }
+                                            onToggleLike: { tappedEntry in Task { await vm.toggleLike(entry: tappedEntry) } },
+                                            onDeletePanel: { panel in
+                                                deletePanelConfirm = (entry, panel)
+                                            }
                                         )
                                         .onAppear { if let pid = entry.latestPostId { vm.startLikesStream(entryId: entry.id, postId: pid) } }
                                         .onDisappear { vm.stopLikesStream(entryId: entry.id) }
@@ -215,6 +219,23 @@ struct HomeView: View {
 #if DEBUG
             print("[HomeView] emptyStateChanged=\(newValue)")
 #endif
+        }
+        .alert("Delete Post", isPresented: .init(
+            get: { deletePanelConfirm != nil },
+            set: { if !$0 { deletePanelConfirm = nil } }
+        )) {
+            Button("Cancel", role: .cancel) { deletePanelConfirm = nil }
+            Button("Delete", role: .destructive) {
+                guard let confirm = deletePanelConfirm else { return }
+                Task {
+                    await vm.deletePost(entry: confirm.entry, panel: confirm.panel)
+                    deletePanelConfirm = nil
+                }
+            }
+        } message: {
+            if let confirm = deletePanelConfirm {
+                Text("Are you sure you want to delete this \(confirm.panel.habitName) post? This action cannot be undone.")
+            }
         }
     }
 }

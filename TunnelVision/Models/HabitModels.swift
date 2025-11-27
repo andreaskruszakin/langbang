@@ -21,6 +21,11 @@ enum HabitUnit: String, Codable, CaseIterable, Identifiable {
 /// Transient draft used by the ViewModel and encoded by the service
 struct HabitDraft: Encodable {
     static let defaultEmoji = "🔥"
+
+    /// When non-nil, indicates this draft is editing an existing habit.
+    /// The save operation will update instead of create.
+    var existingHabitId: UUID?
+
     // Common
     var name: String
     var emoji: String?
@@ -46,11 +51,15 @@ struct HabitDraft: Encodable {
     // Timer
     var durationSeconds: Int?
 
+    /// Returns true if this draft is editing an existing habit (vs creating new)
+    var isEditing: Bool { existingHabitId != nil }
+
     init(
+        existingHabitId: UUID? = nil,
         name: String = "",
         emoji: String? = nil,
         type: HabitType = .schedule,
-        selectedDays: Set<Int> = Set(1...7),
+        selectedDays: Set<Int> = [],
         reminderOn: Bool = false,
         reminderAt: DateComponents? = nil,
         timezone: String? = TimeZone.current.identifier,
@@ -61,10 +70,11 @@ struct HabitDraft: Encodable {
         toTime: DateComponents? = nil,
         goalEnabled: Bool = true,
         goalValue: Int? = 1,
-        goalUnit: String? = HabitUnit.cups.rawValue,
+        goalUnit: String? = HabitUnit.times.rawValue,
         durationSeconds: Int? = nil,
         blockedApps: [String] = []
     ) {
+        self.existingHabitId = existingHabitId
         self.name = name
         self.emoji = emoji
         self.type = type

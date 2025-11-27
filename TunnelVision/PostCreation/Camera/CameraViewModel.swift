@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import SwiftUI
+import Combine
 
 @MainActor
 final class CameraViewModel: NSObject, ObservableObject {
@@ -16,9 +17,12 @@ final class CameraViewModel: NSObject, ObservableObject {
     @Published var awaitingSecondShot: Bool = false
     @Published var isFlashOn: Bool = false
     @Published var zoomFactor: CGFloat = 1.0
+    @Published private(set) var isSessionReady: Bool = false
 
     // Session
     private let session: CameraSessionProtocol
+    private var sessionCheckTimer: Timer?
+    
     var captureSession: AVCaptureSession? { session.captureSession }
     var photoOutput: AVCapturePhotoOutput? { session.photoOutput }
     var isFrontCamera: Bool { session.isFrontCamera }
@@ -29,14 +33,50 @@ final class CameraViewModel: NSObject, ObservableObject {
     }
 
     // MARK: Lifecycle
-    func prepare() { session.prepare() }
-    func start() { session.start() }
-    func stop() { session.stop() }
+    func prepare() {
+        session.prepare()
+        startSessionReadyPolling()
+    }
+    
+    func start() {
+        session.start()
+        startSessionReadyPolling()
+    }
+    
+    func stop() {
+        session.stop()
+        stopSessionReadyPolling()
+        isSessionReady = false
+    }
 
     // Backward-compat helpers (used by MainTabView today)
     func prepareSessionIfNeeded() { prepare() }
     func startSessionIfNeeded() { start() }
     func stopSessionIfRunning() { stop() }
+    
+    // MARK: - Session Ready Polling
+    // Since CameraSession runs on a background queue, we poll to detect when session is ready
+    private func startSessionReadyPolling() {
+        stopSessionReadyPolling()
+        sessionCheckTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] timer in
+            Task { @MainActor [weak self] in
+                guard let self else {
+                    timer.invalidate()
+                    return
+                }
+                if self.session.captureSession?.isRunning == true {
+                    self.isSessionReady = true
+                    timer.invalidate()
+                    self.sessionCheckTimer = nil
+                }
+            }
+        }
+    }
+    
+    private func stopSessionReadyPolling() {
+        sessionCheckTimer?.invalidate()
+        sessionCheckTimer = nil
+    }
 
     // MARK: Actions
     func toggleFlash() { isFlashOn.toggle() }
@@ -58,7 +98,9 @@ final class CameraViewModel: NSObject, ObservableObject {
     }
     
     func shutdown() {
+        stopSessionReadyPolling()
         resetCapture()
+        isSessionReady = false
         session.stop()
         session.teardown()
     }

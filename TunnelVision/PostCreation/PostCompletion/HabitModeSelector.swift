@@ -1,6 +1,12 @@
 import SwiftUI
 
-// Custom glass segmented control with drag-expand behavior
+struct SegmentedTab: Identifiable {
+    var id: Int
+    var title: String
+    var size: CGSize = .zero
+}
+
+// Custom glass segmented control with drag-expand behavior - inspired by CustomSegmentedControl
 struct HabitModeSelector: View {
     struct Item: Identifiable, Equatable { let id: UUID; let title: String }
 
@@ -11,213 +17,242 @@ struct HabitModeSelector: View {
     let onUpdateDrag: (CGFloat) -> Void
     let onEndDrag: (CGFloat) -> Void
     let isExpanded: Bool
-
-    @GestureState private var dragTranslation: CGFloat = 0
-
-    private var collapsedWidthRatio: CGFloat { 1.0 }
+    
+    // Internal state using index-based approach like CustomSegmentedControl
+    @State private var tabs: [SegmentedTab] = []
+    @State private var activeIndex: Int?
+    @State private var centerPadding: CGFloat = 120 // Start with reasonable default to prevent initial jump
+    @State private var hasInitializedSize: Bool = false
+    
+    // Gesture Properties
+    @State private var dragOffset: CGFloat = 0
+    @State private var lastDrag: CGFloat?
+    @GestureState private var isActive: Bool = false
+    
+    private let horizontalPadding: CGFloat = 0
     private let pillHeight: CGFloat = 50
-    @State private var selectedPillWidth: CGFloat = 96
-    @State private var snapSelection: UUID?
-    @State private var centeredMidX: CGFloat = 0
-    @State private var centerChipId: UUID?
-    @State private var isDragging: Bool = false
-
+    
     var body: some View {
         GeometryReader { geo in
-            let width = geo.size.width
-            let collapsedWidth = width * collapsedWidthRatio
-
-            ZStack(alignment: .topLeading) {
-                let baseBg = Color(red: 0.07843, green: 0.07843, blue: 0.07843)
-                let dragProgress = min(max(abs(dragTranslation) / 60, 0), 1)
-                RoundedRectangle(cornerRadius: 0)
-                    .fill(baseBg.opacity(1 - dragProgress))
-
-                // Center glass pill that adapts to selected text width
-                if let _ = selectedId {
-                    let base = selectedPillWidth
-                    let glassWidth = max(70, min(base, width - 24))
-                    Group {
-                        if #available(iOS 26.0, *) {
-                            Capsule().glassEffect(.clear, in: Capsule())
-                                .opacity(0.4)
-                        } else {
-                            Capsule()
-                                .fill(.ultraThinMaterial)
-                                .overlay(Capsule().stroke(Color.white.opacity(0.25)))
-                        }
-                    }
-                    .frame(width: glassWidth, height: pillHeight - 6)
-                    .position(x: (centeredMidX == 0 ? width / 2 : centeredMidX), y: pillHeight / 2)
-                    .allowsHitTesting(false)
-                    .zIndex(1)
-                }
-                // Vignette overlay (centered horizontally)
+            let size = geo.size
+            
+            ScrollView(.horizontal) {
                 HStack(spacing: 0) {
-                    LinearGradient(
-                        colors: [Color.black.opacity(0.8 * (1 - dragProgress)), .clear],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                    .frame(width: 56)
-
-                    Spacer(minLength: 0)
-
-                    LinearGradient(
-                        colors: [.clear, Color.black.opacity(0.6 * (1 - dragProgress))],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                    .frame(width: 56)
-                }
-                .mask(RoundedRectangle(cornerRadius: 0))
-                .allowsHitTesting(false)
-                .zIndex(0.5)
-                .animation(.easeInOut(duration: 0.18), value: dragTranslation)
-
-                // Scrollable items with paging/centering
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
-                            let highlightedId = centerChipId ?? selectedId
-                            let edgePadding = max(0, (width * 0.5) - 50)
-                            Color.clear.frame(width: edgePadding)
-                            ForEach(items) { item in
-                                let isSelected = item.id == highlightedId
-                                Text(item.title)
-                                    .font(.system(size: 17, weight: .regular))
-                                    .textCase(.uppercase)
-                                    .foregroundStyle(isSelected ? Color.yellow : .primary)
-                                    .fixedSize(horizontal: true, vertical: false)
-                                    .lineLimit(1)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 8)
-                                    .background(
-                                        GeometryReader { proxy in
-                                            Color.clear
-                                                .preference(key: SelectedWidthKey.self, value: isSelected ? proxy.size.width : 0)
-                                                .preference(key: ItemsFramesKey.self, value: [item.id: proxy.frame(in: .named("selector"))])
-                                        }
-                                    )
-                                    .clipShape(Capsule())
-                                    .contentShape(Capsule())
-                                    .onTapGesture { onSelect(item.id) }
-                                    .id(item.id)
+                    ForEach($tabs) { $tab in
+                        Text(tab.title)
+                            .font(.system(size: 17, weight: .regular))
+                            .textCase(.uppercase)
+                            .foregroundStyle(activeIndex == tab.id ? .yellow : .white)
+                            .padding(.horizontal, 15)
+                            .frame(height: 45)
+                            .frame(maxHeight: .infinity)
+                            .onGeometryChange(for: CGSize.self) {
+                                $0.size
+                            } action: { newValue in
+                                tab.size = newValue
+                                // Update centerPadding immediately when the active tab's size is measured
+                                if tab.id == activeIndex && newValue.width > 0 && !hasInitializedSize {
+                                    centerPadding = newValue.width
+                                    hasInitializedSize = true
+                                }
                             }
-                            Color.clear.frame(width: edgePadding)
-                        }
-                        .padding(.horizontal, 12)
-                        .scrollTargetLayout()
-                    }
-                    .scrollIndicators(.never)
-                    .contentMargins(.horizontal, max(0, (width * 0.5) - 50), for: .scrollContent)
-                    .scrollTargetBehavior(.viewAligned)
-                    .scrollPosition(id: $snapSelection, anchor: .center)
-                    .onChange(of: selectedId) { _, newValue in
-                        guard let id = newValue else { return }
-                        DispatchQueue.main.async {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { snapSelection = id }
-                        }
-                    }
-                    .onChange(of: snapSelection) { _, newValue in
-                        guard let id = newValue, id != selectedId else { return }
-                        DispatchQueue.main.async {
-                            onSelect(id)
-                        }
-                    }
-                    .onPreferenceChange(ItemsFramesKey.self) { frames in
-                        guard !isDragging else { return }
-                        let controlCenterX = width / 2
-                        if let best = frames.min(by: { abs($0.value.midX - controlCenterX) < abs($1.value.midX - controlCenterX) }) {
-                            withAnimation(.spring(response: 0.28, dampingFraction: 0.95)) { snapSelection = best.key }
-                        }
                     }
                 }
-                .mask(
-                    RoundedRectangle(cornerRadius: 0)
-                        .frame(width: isExpanded ? width : collapsedWidth)
-                )
-                .animation(.spring(response: 0.35, dampingFraction: 0.9), value: isExpanded)
-                .onPreferenceChange(SelectedWidthKey.self) { w in
-                    if w > 0 { selectedPillWidth = w }
-                }
-                .onPreferenceChange(ItemsFramesKey.self) { frames in
-                    // Pick the chip whose center is closest to the control center
-                    let controlCenterX = width / 2
-                    if let best = frames.min(by: { abs($0.value.midX - controlCenterX) < abs($1.value.midX - controlCenterX) }) {
-                        let measured = best.value.width
-                        // add a tiny extra inset to keep emoji/text from hugging edges
-                        let target = max(70, min(measured + 8, width - 24)) // +8 = 4pt padding each side
-                        withAnimation(.spring(response: 0.32, dampingFraction: 0.9)) {
-                            selectedPillWidth = target
-                            centeredMidX = best.value.midX
+                .scrollTargetLayout()
+            }
+            .safeAreaPadding(.horizontal, (size.width - centerPadding) / 2)
+            .scrollPosition(id: $activeIndex, anchor: .center)
+            .scrollDisabled(true)
+            .scrollClipDisabled()
+            .scrollIndicators(.hidden)
+            .background {
+                Capsule()
+                    .fill(.gray.opacity(isActive ? 0 : 0.3))
+                    .padding(.horizontal, isActive ? -50 : 0)
+            }
+            .mask {
+                Capsule()
+                    .padding(.horizontal, isActive ? -50 : 0)
+            }
+            .animation(.interpolatingSpring(duration: 0.3, bounce: 0, initialVelocity: 0), value: isActive)
+            
+            // Glass indicator overlay
+            IndicatorScrollView(size)
+                .frame(width: centerPadding)
+                .clipShape(.capsule)
+                .glassEffect()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .sensoryFeedback(.selection, trigger: activeIndex)
+        }
+        .frame(height: pillHeight)
+        .contentShape(.rect)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .updating($isActive, body: { _, out, _ in
+                    out = true
+                })
+                .onChanged({ value in
+                    onBeginDrag()
+                    if let lastDrag {
+                        // Invert the drag direction: negative translation (drag left) = positive offset = next item
+                        let xOffset = -value.translation.width + lastDrag
+                        dragOffset = xOffset
+                        
+                        let index = Int(dragOffset / 50)
+                        let cappedIndex = max(0, min(tabs.count - 1, index))
+                        guard activeIndex != cappedIndex else { return }
+                        
+                        withAnimation(.interpolatingSpring(duration: 0.3, bounce: 0, initialVelocity: 0)) {
+                            activeIndex = cappedIndex
+                            centerPadding = tabs[cappedIndex].size.width
                         }
-                        centerChipId = best.key
-                        // Keep the logical selection in sync so the centered chip turns yellow
-                        if !isDragging, best.key != selectedId {
-                            DispatchQueue.main.async {
-                                onSelect(best.key)
-                            }
-                        }
+                    } else {
+                        lastDrag = dragOffset
+                    }
+                    onUpdateDrag(value.translation.width)
+                }).onEnded({ value in
+                    lastDrag = nil
+                    if activeIndex == 0 {
+                        dragOffset = 0
+                    }
+                    
+                    if activeIndex == tabs.count - 1 {
+                        dragOffset = (CGFloat(tabs.count - 1) * 50) + 25
+                    }
+                    onEndDrag(value.predictedEndTranslation.width)
+                })
+        )
+        .onChange(of: isActive, { oldValue, newValue in
+            withAnimation(.interpolatingSpring(duration: 0.3, bounce: 0, initialVelocity: 0)) {
+                // gestureStatus callback if needed
+            }
+        })
+        .task {
+            setupTabs()
+        }
+        .onChange(of: items) { _, _ in
+            setupTabs()
+        }
+        .onChange(of: selectedId) { _, newValue in
+            // Sync external selection to internal activeIndex
+            if let newId = newValue,
+               let idx = items.firstIndex(where: { $0.id == newId }),
+               activeIndex != idx {
+                withAnimation(.interpolatingSpring(duration: 0.3, bounce: 0, initialVelocity: 0)) {
+                    activeIndex = idx
+                    if idx < tabs.count {
+                        centerPadding = tabs[idx].size.width
                     }
                 }
             }
-            .coordinateSpace(name: "selector")
-            .frame(width: width, height: pillHeight)
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 5)
-                    .updating($dragTranslation) { value, state, _ in
-                        state = value.translation.width
-                        onUpdateDrag(state)
-                    }
-                    .onChanged { _ in isDragging = true; onBeginDrag() }
-                    .onEnded { value in
-                        isDragging = false
-                        // Decide next/prev selection by drag direction
-                        let delta = value.predictedEndTranslation.width
-                        if let currentId = selectedId, let idx = items.firstIndex(where: { $0.id == currentId }) {
-                            var targetIndex = idx
-                            if delta < -20 { targetIndex = min(idx + 1, items.count - 1) }
-                            else if delta > 20 { targetIndex = max(idx - 1, 0) }
-                            let targetId = items[targetIndex].id
-                            if targetId != currentId { onSelect(targetId) }
-                        }
-                        onEndDrag(value.predictedEndTranslation.width)
-                    }
-            )
         }
-        .frame(height: pillHeight)
+        .onChange(of: activeIndex) { _, newValue in
+            // Sync internal activeIndex to external selection
+            if let idx = newValue, idx < items.count {
+                let itemId = items[idx].id
+                if selectedId != itemId {
+                    onSelect(itemId)
+                }
+                // Update centerPadding when activeIndex changes
+                if idx < tabs.count && tabs[idx].size.width > 0 {
+                    withAnimation(.interpolatingSpring(duration: 0.25, bounce: 0, initialVelocity: 0)) {
+                        centerPadding = tabs[idx].size.width
+                    }
+                }
+            }
+        }
+    }
+    
+    private func setupTabs() {
+        // Estimate initial width based on title length for immediate display (prevents jump)
+        tabs = items.enumerated().map { index, item in
+            // Rough estimate: ~10pt per character + 30pt padding
+            let estimatedWidth = CGFloat(item.title.count) * 10 + 30
+            return SegmentedTab(id: index, title: item.title, size: CGSize(width: estimatedWidth, height: 45))
+        }
+        
+        // Set initial active index
+        if activeIndex == nil {
+            if let selectedId = selectedId,
+               let idx = items.firstIndex(where: { $0.id == selectedId }) {
+                activeIndex = idx
+                // Use estimated width immediately
+                centerPadding = tabs[idx].size.width
+            } else {
+                activeIndex = 0
+                if !tabs.isEmpty {
+                    centerPadding = tabs[0].size.width
+                }
+            }
+        }
+        
+        // Reset flag so actual measured size can be applied
+        hasInitializedSize = false
+    }
+    
+    @ViewBuilder
+    func IndicatorScrollView(_ size: CGSize) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(tabs) { tab in
+                    Text(tab.title)
+                        .font(.system(size: 17, weight: .regular))
+                        .textCase(.uppercase)
+                        .foregroundStyle(.yellow)
+                        .padding(.horizontal, 15)
+                        .frame(height: 45)
+                        .frame(maxHeight: .infinity)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .safeAreaPadding(.horizontal, (size.width - centerPadding) / 2)
+        .scrollPosition(id: $activeIndex, anchor: .center)
+        .scrollDisabled(true)
+        .scrollClipDisabled()
+        .scrollIndicators(.hidden)
     }
 }
 
-private struct SelectedWidthKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        let next = nextValue()
-        if next > 0 { value = next }
+// Glass effect modifier
+extension View {
+    @ViewBuilder
+    func glassEffect() -> some View {
+        if #available(iOS 26.0, *) {
+            self.modifier(GlassEffectModifier())
+        } else {
+            self
+                .background(.ultraThinMaterial)
+                .overlay(Capsule().stroke(Color.white.opacity(0.25)))
+        }
     }
 }
 
-// Collect frames for all items in the selector coordinate space
-private struct ItemsFramesKey: PreferenceKey {
-    static var defaultValue: [UUID: CGRect] = [:]
-    static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
-        value.merge(nextValue(), uniquingKeysWith: { $1 })
+@available(iOS 26.0, *)
+struct GlassEffectModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content.glassEffect(.regular, in: Capsule())
     }
 }
 
 #Preview {
     let items: [HabitModeSelector.Item] = [
         .init(id: UUID(), title: "🏃 RUN"),
-        .init(id: UUID(), title: "📚 READ"),
-        .init(id: UUID(), title: "💧 HYDRATE")
+        .init(id: UUID(), title: "📚 READ BOOKS"),
+        .init(id: UUID(), title: "💧 HYDRATE"),
+        .init(id: UUID(), title: "🏋️ GYM")
     ]
-    return HabitModeSelector(
-        items: items,
-        selectedId: items.first?.id,
-        onSelect: { _ in },
-        onBeginDrag: {},
-        onUpdateDrag: { _ in },
-        onEndDrag: { _ in },
-        isExpanded: true
-    )
-    .padding()
+    return ZStack {
+        Color.black.ignoresSafeArea()
+        HabitModeSelector(
+            items: items,
+            selectedId: items.first?.id,
+            onSelect: { _ in },
+            onBeginDrag: {},
+            onUpdateDrag: { _ in },
+            onEndDrag: { _ in },
+            isExpanded: true
+        )
+        .padding()
+    }
 }

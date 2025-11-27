@@ -7,6 +7,11 @@ struct VisionPostRow: View {
     var onProfileTap: ((VisionFeedEntry.User) -> Void)?
     var onBoost: (() -> Void)?
     var onToggleLike: ((VisionFeedEntry) -> Void)?
+    var onDeletePanel: ((HabitPanel) -> Void)?
+    
+    private var isOwner: Bool {
+        entry.user.id == SupabaseManager.shared.currentUser?.id
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -49,7 +54,9 @@ struct VisionPostRow: View {
                         HabitPhotoStack(
                             backURL: backURL,
                             frontURL: frontURL,
-                            habitName: panel.habitName
+                            habitName: panel.habitName,
+                            isOwner: isOwner,
+                            onDelete: { onDeletePanel?(panel) }
                         )
                     }
                     // NOTE: We intentionally show the Boost panel for any friend

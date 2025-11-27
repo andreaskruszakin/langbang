@@ -110,20 +110,45 @@ final class SettingsViewModel: ObservableObject {
     func handlePhotoPicked(_ item: PhotosPickerItem?) {
         guard let item else { return }
         isUploadingPhoto = true
+        #if DEBUG
+        print("[SettingsViewModel] handlePhotoPicked: Starting photo upload...")
+        #endif
         Task {
             do {
                 if let data = try await item.loadTransferable(type: Data.self),
                    let image = UIImage(data: data) {
+                    #if DEBUG
+                    print("[SettingsViewModel] handlePhotoPicked: Image loaded, size=\(image.size)")
+                    #endif
                     supabase.uploadProfileImage(image) { [weak self] success, url in
                         DispatchQueue.main.async {
-                            self?.isUploadingPhoto = false
-                            if success { self?.profileImageURL = url }
+                            guard let self else { return }
+                            self.isUploadingPhoto = false
+                            #if DEBUG
+                            print("[SettingsViewModel] handlePhotoPicked: Upload completed, success=\(success), url=\(url ?? "nil")")
+                            #endif
+                            if success, let newURL = url {
+                                // Clear old cached image if we had one
+                                if let oldURL = self.profileImageURL {
+                                    ImageCache.shared.removeImage(for: oldURL)
+                                }
+                                self.profileImageURL = newURL
+                                #if DEBUG
+                                print("[SettingsViewModel] handlePhotoPicked: Updated profileImageURL to \(newURL)")
+                                #endif
+                            }
                         }
                     }
                 } else {
+                    #if DEBUG
+                    print("[SettingsViewModel] handlePhotoPicked: Failed to load image data")
+                    #endif
                     await MainActor.run { self.isUploadingPhoto = false }
                 }
             } catch {
+                #if DEBUG
+                print("[SettingsViewModel] handlePhotoPicked: Error - \(error.localizedDescription)")
+                #endif
                 await MainActor.run { self.isUploadingPhoto = false }
             }
         }
