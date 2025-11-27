@@ -1,7 +1,7 @@
 import Foundation
 import Combine
 
-/// Observable state + validation for HabitCreation.
+/// Observable state + validation for HabitCreation and editing.
 final class HabitCreationViewModel: ObservableObject {
     @Published var draft: HabitDraft
     @Published var isSaving: Bool = false
@@ -11,6 +11,9 @@ final class HabitCreationViewModel: ObservableObject {
 
     private let habitService: HabitService
     private var cancellables: Set<AnyCancellable> = []
+
+    /// True when editing an existing habit (vs creating new)
+    var isEditing: Bool { draft.isEditing }
 
     init(habitService: HabitService, initial: HabitDraft = HabitDraft()) {
         self.habitService = habitService
@@ -60,12 +63,36 @@ final class HabitCreationViewModel: ObservableObject {
             // Sync local fields into draft before saving
             draft.visionEmoji = visionEmojiLocal
             draft.visionId = visionIdLocal
-            let created = try await habitService.createHabit(from: draft)
-            NotificationCenter.default.post(name: .habitCreated, object: created.id)
+
+            let habitId: UUID
+            if let existingId = draft.existingHabitId {
+                // UPDATE existing habit
+                let updated = try await habitService.updateHabit(id: existingId, from: draft)
+                habitId = updated.id
+                // Post notification so lists refresh
+                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+            } else {
+                // CREATE new habit
+                let created = try await habitService.createHabit(from: draft)
+                habitId = created.id
+                NotificationCenter.default.post(name: .habitCreated, object: habitId)
+            }
+
+            // Handle local notification reminders
             if draft.reminderOn {
-                // If reminderAt not provided fall back to fromTime (schedule default)
                 let time = draft.reminderAt ?? draft.fromTime
-                if let t = time { await NotificationsManager.scheduleWeekdayReminder(identifier: created.id.uuidString, days: draft.selectedDays, time: t) }
+                if let t = time {
+                    await NotificationsManager.scheduleHabitReminder(
+                        identifier: habitId.uuidString,
+                        habitName: draft.name,
+                        emoji: draft.emoji,
+                        days: draft.selectedDays,
+                        time: t
+                    )
+                }
+            } else {
+                // Remove reminder if turned off (both for new and edited habits)
+                NotificationsManager.cancelForHabit(identifier: habitId.uuidString)
             }
             return true
         } catch {

@@ -13,24 +13,36 @@ struct PostCompletionView: View {
     
     @State private var isSubmitting = false
     @State private var submitError: String?
+    @State private var showSuccessAnimation = false
+    
+    // Pre-compress images on init for faster submission
+    @State private var preparedBackData: Data?
+    @State private var preparedFrontData: Data?
     
     var body: some View {
         NavigationStack {
             VStack(spacing: 8) {
                 PostCompletionImagePreview(primaryImage: primaryImage, selfieImage: selfieImage, useFakePhotos: useFakePhotos)
 
-                HabitModeSelector(
-                    items: vm.habitItems.map { .init(id: $0.id, title: $0.title) },
-                    selectedId: vm.selectedVisionId,
-                    onSelect: { vm.selectVision($0) },
-                    onBeginDrag: { vm.beginDrag() },
-                    onUpdateDrag: { vm.updateDrag($0) },
-                    onEndDrag: { vm.endDrag(predicted: $0) },
-                    isExpanded: vm.isExpanded
-                )
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-                .padding(.horizontal)
+                if vm.isLoading && vm.habitItems.isEmpty {
+                    // Show loading indicator only if no cached items
+                    ProgressView()
+                        .frame(height: 50)
+                        .padding(.vertical, 6)
+                } else {
+                    HabitModeSelector(
+                        items: vm.habitItems.map { .init(id: $0.id, title: $0.title) },
+                        selectedId: vm.selectedVisionId,
+                        onSelect: { vm.selectVision($0) },
+                        onBeginDrag: { vm.beginDrag() },
+                        onUpdateDrag: { vm.updateDrag($0) },
+                        onEndDrag: { vm.endDrag(predicted: $0) },
+                        isExpanded: vm.isExpanded
+                    )
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .padding(.horizontal)
+                }
 
                 Spacer(minLength: 0)
             }
@@ -48,6 +60,7 @@ struct PostCompletionView: View {
                             .foregroundStyle(.white)
                     }
                     .accessibilityLabel("Close")
+                    .disabled(isSubmitting)
                 }
                 ToolbarItem(placement: .principal) {
                     Text("TUNNELVISION")
@@ -56,7 +69,10 @@ struct PostCompletionView: View {
                 }
             }
         }
-        .onAppear { vm.onAppear() }
+        .onAppear {
+            vm.onAppear()
+            prepareImagesForUpload()
+        }
         .onDisappear { vm.onDisappear() }
         .safeAreaInset(edge: .bottom) {
             PostCompletionButton(title: isSubmitting ? "Sending…" : "Send") { submitPost() }
@@ -72,7 +88,24 @@ struct PostCompletionView: View {
         }
     }
     
-    private var canSubmit: Bool { !isSubmitting && vm.selectedVisionId != nil }
+    private var canSubmit: Bool { !isSubmitting && vm.selectedVisionId != nil && !vm.habitItems.isEmpty }
+    
+    /// Pre-compress images in background so they're ready when user taps Send
+    private func prepareImagesForUpload() {
+        Task.detached(priority: .userInitiated) {
+            let backData = ImageCompression.prepareImageForUpload(primaryImage)
+            let frontData = selfieImage.flatMap { ImageCompression.prepareImageForUpload($0) }
+            
+            await MainActor.run {
+                self.preparedBackData = backData
+                self.preparedFrontData = frontData
+            }
+            
+            #if DEBUG
+            print("✅ [PostCompletionView] Images pre-compressed: back=\(backData?.count ?? 0) bytes, front=\(frontData?.count ?? 0) bytes")
+            #endif
+        }
+    }
     
     private func submitPost() {
         guard let habitId = vm.selectedVisionId else {
@@ -84,18 +117,30 @@ struct PostCompletionView: View {
             return
         }
         
+        // Haptic feedback immediately
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        
         Task {
             await MainActor.run { isSubmitting = true }
-            defer { Task { @MainActor in isSubmitting = false } }
             
             do {
-                try await supabaseManager.createPost(
-                    backImage: primaryImage,
-                    frontImage: selfieImage,
+                // Use pre-compressed data if available, otherwise compress now
+                let backData = preparedBackData ?? ImageCompression.prepareImageForUpload(primaryImage)
+                let frontData = preparedFrontData ?? selfieImage.flatMap { ImageCompression.prepareImageForUpload($0) }
+                
+                guard let backData else {
+                    throw NSError(domain: "PostCompletion", code: -1, userInfo: [NSLocalizedDescriptionKey: "Unable to process image"])
+                }
+                
+                // Use optimized createPost that takes pre-compressed data
+                try await supabaseManager.createPostOptimized(
+                    backImageData: backData,
+                    frontImageData: frontData,
                     habitId: habitId,
                     visionGroupId: item.visionGroupId
                 )
                 
+                // Success - dismiss immediately for snappy feel
                 await MainActor.run {
                     if let username = supabaseManager.userProfile?.username {
                         let title = vm.habitItems.first(where: { $0.id == habitId })?.title ?? "POST"
@@ -107,14 +152,17 @@ struct PostCompletionView: View {
                             profileImage: nil
                         )
                     }
+                    isSubmitting = false
                     dismiss()
                 }
                 
+                // Fire callback in background after dismiss
                 if let onPostSubmitted {
                     await onPostSubmitted()
                 }
             } catch {
                 await MainActor.run {
+                    isSubmitting = false
                     submitError = error.localizedDescription
                 }
             }

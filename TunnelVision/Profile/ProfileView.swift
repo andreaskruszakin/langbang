@@ -5,6 +5,7 @@ struct ProfileView: View {
     @State private var showFriends = false
     @State private var showSettings = false
     @State private var activeCommentsRoute: CommentsSheetRoute?
+    @State private var deleteConfirmPost: ProfileViewModel.PostItem?
     
     var body: some View {
         NavigationStack {
@@ -55,6 +56,25 @@ struct ProfileView: View {
         .onAppear { vm.onAppear() }
         .refreshable { vm.refresh() }
         .preferredColorScheme(.dark)
+        .alert("Delete Post", isPresented: .init(
+            get: { deleteConfirmPost != nil },
+            set: { if !$0 { deleteConfirmPost = nil } }
+        )) {
+            Button("Cancel", role: .cancel) { deleteConfirmPost = nil }
+            Button("Delete", role: .destructive) {
+                guard let post = deleteConfirmPost else { return }
+                deletePost(post)
+            }
+        } message: {
+            Text("Are you sure you want to delete this post? This action cannot be undone.")
+        }
+    }
+    
+    private func deletePost(_ post: ProfileViewModel.PostItem) {
+        Task {
+            await vm.deletePost(post)
+            deleteConfirmPost = nil
+        }
     }
 
     private var content: some View {
@@ -82,11 +102,18 @@ struct ProfileView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     }
 
-                    PostsGrid(posts: vm.posts) { post in
-                        if let entry = vm.makeEntry(for: post) {
-                            activeCommentsRoute = CommentsSheetRoute(entry: entry)
+                    PostsGrid(
+                        posts: vm.posts,
+                        isOwner: true, // ProfileView always shows owner's own posts
+                        onTapPost: { post in
+                            if let entry = vm.makeEntry(for: post) {
+                                activeCommentsRoute = CommentsSheetRoute(entry: entry)
+                            }
+                        },
+                        onDeletePost: { post in
+                            deleteConfirmPost = post
                         }
-                    }
+                    )
                     .padding(.horizontal, -16) // cancel parent horizontal padding only for the grid
                 }
                 .padding(.horizontal, 16)

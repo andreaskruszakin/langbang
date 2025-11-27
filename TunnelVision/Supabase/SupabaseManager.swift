@@ -290,21 +290,41 @@ public class SupabaseManager: ObservableObject {
     }
     
     // MARK: - Push Notifications
-    /// Registers this device's APNs token with Supabase so Messaging / Edge Functions can target it.
+    /// Registers this device's APNs token with Supabase so Edge Functions can target it.
     func registerPushDeviceToken(_ token: String) {
         #if DEBUG
         print("📲 [SupabaseManager] Registering device token with Supabase: \(token)")
         #endif
         Task { [client] in
-            do {
-                // If the Messaging plugin is available, prefer the native registration API.
-                #if canImport(Messaging)
-                try await client.messaging.registerDevice(token: token)
-                #else
-                // Messaging plugin not available – log so tokens can be wired up later via Edge Functions.
+            guard let userId = currentUser?.id else {
                 #if DEBUG
-                print("⚠️ [SupabaseManager] Messaging plugin not available; device token not sent upstream.")
+                print("⚠️ [SupabaseManager] No user logged in; skipping device token registration.")
                 #endif
+                return
+            }
+
+            do {
+                struct TokenPayload: Encodable {
+                    let user_id: String
+                    let token: String
+                    let platform: String
+                    let updated_at: String
+                }
+
+                let now = ISO8601DateFormatter().string(from: Date())
+                let payload = TokenPayload(
+                    user_id: userId.uuidString,
+                    token: token,
+                    platform: "ios",
+                    updated_at: now
+                )
+
+                _ = try await client.from("device_tokens")
+                    .upsert(payload, onConflict: "user_id,token")
+                    .execute()
+
+                #if DEBUG
+                print("✅ [SupabaseManager] Device token registered successfully.")
                 #endif
             } catch {
                 #if DEBUG
@@ -458,6 +478,36 @@ public class SupabaseManager: ObservableObject {
             await MainActor.run { self.error = error.localizedDescription }
             throw error
         }
+    }
+    
+    /// Optimized post creation with pre-compressed image data.
+    /// Use this when images are already compressed (e.g., in PostCompletionView).
+    func createPostOptimized(
+        backImageData: Data,
+        frontImageData: Data?,
+        habitId: UUID,
+        visionGroupId: UUID
+    ) async throws {
+        guard currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        
+        let dayKey = Date().tv_dayKey()
+        
+        // Run capture lookup and post creation - capture is usually cached/fast
+        let capture = try await visionCaptureService.ensureCaptureForCurrentUser(
+            visionGroupId: visionGroupId,
+            dayKey: dayKey
+        )
+        
+        try await postsService.createPost(
+            backImageData: backImageData,
+            frontImageData: frontImageData,
+            visionId: habitId,
+            visionCaptureId: capture.id
+        )
+        
+        #if DEBUG
+        print("[SupabaseManager] createPostOptimized completed for dayKey=\(dayKey)")
+        #endif
     }
     
     /// Fetches posts for the home feed (friends only + user's own posts)

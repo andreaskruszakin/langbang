@@ -43,9 +43,10 @@ final class HabitService {
             throw ServiceError.notAuthenticated
         }
 
+        // Resolve vision in parallel with nothing (this is the first network call)
         let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
 
-        // For 'timer', insert the base habit first without the type, then upsert timer row, then set type.
+        // Insert the base habit row - this must complete first as other tables depend on habit_id
         var payload = HabitInsertPayload(userId: userId, draft: sanitizedDraft)
         if requiresAuxiliaryRow(for: sanitizedDraft.type) {
             payload.habit_type = nil
@@ -60,21 +61,26 @@ final class HabitService {
 
         let created = try JSONDecoder.tv().decode(DBHabit.self, from: response.data)
 
-        // Insert auxiliary rows depending on type
-        try await upsertAuxiliaryRows(for: created.id, with: sanitizedDraft, createdType: sanitizedDraft.type)
-
-        // Recurrence (frequency + days)
-        try await upsertRecurrence(for: created.id, selectedDays: sanitizedDraft.selectedDays)
-
-        // Reminder
-        if sanitizedDraft.reminderOn {
-            if let time = sanitizedDraft.reminderAt ?? sanitizedDraft.fromTime,
-               let at = HabitInsertPayload.timeString(from: time) {
-                struct Reminder: Encodable { let habit_id: String; let at_time: String; let enabled: Bool }
-                _ = try? await client.from("habit_reminders")
-                    .insert(Reminder(habit_id: created.id.uuidString, at_time: at, enabled: true))
-                    .execute()
+        // Run auxiliary operations in parallel for speed
+        // These are independent and can execute concurrently
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            // 1. Auxiliary rows (schedule/timer/track goal + persist type)
+            group.addTask {
+                try await self.upsertAuxiliaryRows(for: created.id, with: sanitizedDraft, createdType: sanitizedDraft.type)
             }
+
+            // 2. Recurrence (frequency + days)
+            group.addTask {
+                try await self.upsertRecurrence(for: created.id, selectedDays: sanitizedDraft.selectedDays)
+            }
+
+            // 3. Reminder
+            group.addTask {
+                try await self.upsertReminder(for: created.id, with: sanitizedDraft)
+            }
+
+            // Wait for all tasks to complete
+            try await group.waitForAll()
         }
 
         return created
@@ -99,8 +105,21 @@ final class HabitService {
             .execute()
 
         let updated = try JSONDecoder.tv().decode(DBHabit.self, from: response.data)
-        try await upsertAuxiliaryRows(for: id, with: sanitizedDraft, createdType: sanitizedDraft.type)
-        try await upsertRecurrence(for: id, selectedDays: sanitizedDraft.selectedDays)
+
+        // Run auxiliary operations in parallel
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask {
+                try await self.upsertAuxiliaryRows(for: id, with: sanitizedDraft, createdType: sanitizedDraft.type)
+            }
+            group.addTask {
+                try await self.upsertRecurrence(for: id, selectedDays: sanitizedDraft.selectedDays)
+            }
+            group.addTask {
+                try await self.upsertReminder(for: id, with: sanitizedDraft)
+            }
+            try await group.waitForAll()
+        }
+
         return updated
     }
 
@@ -186,19 +205,31 @@ final class HabitService {
     }
 
     private func upsertAuxiliaryRows(for habitId: UUID, with draft: HabitDraft, createdType: HabitType) async throws {
+        // Run type-specific upsert and type persistence in parallel
+        try await withThrowingTaskGroup(of: Void.self) { group in
         switch createdType {
         case .schedule:
-            try await upsertSchedule(habitId: habitId, draft: draft)
-            try await persistHabitType(.schedule, habitId: habitId)
+                group.addTask { try await self.upsertSchedule(habitId: habitId, draft: draft) }
         case .timer:
             let seconds = draft.durationSeconds ?? 0
-            try await upsertTimer(habitId: habitId, seconds: seconds)
-            try await persistHabitType(.timer, habitId: habitId)
+                group.addTask { try await self.upsertTimer(habitId: habitId, seconds: seconds) }
         case .track:
-            try await upsertTrackGoal(habitId: habitId, draft: draft)
-            try await ensureTrackGoalExists(habitId: habitId)
-            try await persistHabitType(.track, habitId: habitId)
+                group.addTask { try await self.upsertTrackGoal(habitId: habitId, draft: draft) }
+            }
+
+            // Wait for type-specific row to be created first
+            try await group.waitForAll()
         }
+
+        // Now persist the habit type (this depends on auxiliary row existing for some DB constraints)
+        try await persistHabitType(createdType, habitId: habitId)
+
+        // For track type, verify the goal exists (debug only, non-blocking)
+        #if DEBUG
+        if createdType == .track {
+            Task { try? await self.ensureTrackGoalExists(habitId: habitId) }
+        }
+        #endif
     }
 
     private func upsertSchedule(habitId: UUID, draft: HabitDraft) async throws {
@@ -220,9 +251,22 @@ final class HabitService {
     }
 
     private func upsertTrackGoal(habitId: UUID, draft: HabitDraft) async throws {
-        let goalValue = max(0, draft.goalValue ?? 0)
         let defaultUnit = HabitUnit.times.rawValue
-        let unit = (draft.goalUnit?.isEmpty ?? true) ? defaultUnit : (draft.goalUnit ?? defaultUnit)
+
+        // When goal is disabled, use sensible defaults (1 time)
+        // When goal is enabled, use the user's values
+        let goalValue: Int
+        let unit: String
+
+        if draft.goalEnabled {
+            goalValue = max(1, draft.goalValue ?? 1)
+            unit = (draft.goalUnit?.isEmpty ?? true) ? defaultUnit : (draft.goalUnit ?? defaultUnit)
+        } else {
+            // Goal disabled - use default of 1 time
+            goalValue = 1
+            unit = defaultUnit
+        }
+
         struct Payload: Encodable { let habit_id: String; let goal_value: Int; let goal_unit: String }
         try await client.from("habit_track_goal")
             .upsert(Payload(habit_id: habitId.uuidString, goal_value: goalValue, goal_unit: unit), onConflict: "habit_id")
@@ -271,11 +315,23 @@ final class HabitService {
 
     private func upsertRecurrence(for habitId: UUID, selectedDays: Set<Int>) async throws {
         let frequency = HabitInsertPayload.frequencyType(from: selectedDays) ?? "daily"
+
+        // Run recurrence upsert and days replacement in parallel
+        // The days table has a FK to habit_id, not to habit_recurrences, so these can run concurrently
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask {
         struct Recurrence: Encodable { let habit_id: String; let frequency: String }
-        try await client.from("habit_recurrences")
+                try await self.client.from("habit_recurrences")
             .upsert(Recurrence(habit_id: habitId.uuidString, frequency: frequency), onConflict: "habit_id")
             .execute()
-        try await replaceRecurrenceDays(for: habitId, with: selectedDays)
+            }
+
+            group.addTask {
+                try await self.replaceRecurrenceDays(for: habitId, with: selectedDays)
+            }
+
+            try await group.waitForAll()
+        }
     }
 
     private func replaceRecurrenceDays(for habitId: UUID, with days: Set<Int>) async throws {
@@ -289,6 +345,108 @@ final class HabitService {
         struct Day: Encodable { let habit_id: String; let dow: Int16 }
         let rows = normalized.map { Day(habit_id: habitId.uuidString, dow: Int16($0)) }
         try await client.from("habit_recurrence_days").insert(rows).execute()
+    }
+
+    /// Upserts or deletes the reminder for a habit based on the draft settings.
+    private func upsertReminder(for habitId: UUID, with draft: HabitDraft) async throws {
+        let habitIdStr = habitId.uuidString
+
+        // If reminder is off, delete any existing reminder
+        guard draft.reminderOn else {
+            _ = try? await client.from("habit_reminders")
+                .delete()
+                .eq("habit_id", value: habitIdStr)
+                .execute()
+            return
+        }
+
+        // Get the time from reminderAt or fallback to fromTime (for schedule habits)
+        guard let time = draft.reminderAt ?? draft.fromTime,
+              let atTime = HabitInsertPayload.timeString(from: time) else {
+            return
+        }
+
+        struct Reminder: Encodable {
+            let habit_id: String
+            let at_time: String
+            let enabled: Bool
+        }
+
+        _ = try? await client.from("habit_reminders")
+            .upsert(
+                Reminder(habit_id: habitIdStr, at_time: atTime, enabled: true),
+                onConflict: "habit_id"
+            )
+            .execute()
+    }
+
+    // MARK: - Delete
+
+    /// Deletes a habit and all its related data (schedule, timer, track goal, recurrence, occurrences, progress).
+    /// This handles FK constraints by deleting child rows first, then the parent habit.
+    func deleteHabit(id: UUID) async throws {
+        guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
+
+        let habitIdStr = id.uuidString
+
+        // Delete child tables in order (most dependent first)
+        // These may fail silently if no rows exist, which is fine
+
+        // 1. Delete progress records (depends on occurrences)
+        _ = try? await client.from("habit_progress")
+            .delete()
+            .eq("habit_id", value: habitIdStr)
+            .execute()
+
+        // 2. Delete occurrences
+        _ = try? await client.from("habit_occurrences")
+            .delete()
+            .eq("habit_id", value: habitIdStr)
+            .execute()
+
+        // 3. Delete recurrence days
+        _ = try? await client.from("habit_recurrence_days")
+            .delete()
+            .eq("habit_id", value: habitIdStr)
+            .execute()
+
+        // 4. Delete recurrence
+        _ = try? await client.from("habit_recurrences")
+            .delete()
+            .eq("habit_id", value: habitIdStr)
+            .execute()
+
+        // 5. Delete type-specific tables
+        _ = try? await client.from("habit_schedule")
+            .delete()
+            .eq("habit_id", value: habitIdStr)
+            .execute()
+
+        _ = try? await client.from("habit_timer")
+            .delete()
+            .eq("habit_id", value: habitIdStr)
+            .execute()
+
+        _ = try? await client.from("habit_track_goal")
+            .delete()
+            .eq("habit_id", value: habitIdStr)
+            .execute()
+
+        // 6. Delete reminders
+        _ = try? await client.from("habit_reminders")
+            .delete()
+            .eq("habit_id", value: habitIdStr)
+            .execute()
+
+        // 7. Finally, delete the habit itself (this one must succeed)
+        try await client.from("habits")
+            .delete()
+            .eq("id", value: habitIdStr)
+            .execute()
+
+#if DEBUG
+        print("✅ [HabitService] Deleted habit \(id) and all related data")
+#endif
     }
 }
 

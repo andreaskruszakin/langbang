@@ -41,11 +41,18 @@ struct CameraCaptureView: View {
                 CameraTopBar(title: "TUNNELVISION", isFlashOn: viewModel.isFlashOn) { viewModel.toggleFlash() }
 
                 ZStack {
-                    if let session = viewModel.captureSession {
+                    if viewModel.isSessionReady, let session = viewModel.captureSession {
                         CameraPreviewView(captureSession: session)
                             .clipShape(RoundedRectangle(cornerRadius: 20))
                     } else {
-                        RoundedRectangle(cornerRadius: 20).fill(Color.black)
+                        // Show loading state while camera initializes
+                        RoundedRectangle(cornerRadius: 20)
+                            .fill(Color.black)
+                            .overlay {
+                                ProgressView()
+                                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                                    .scaleEffect(1.2)
+                            }
                     }
                     CameraZoomRing(zoomText: "\(Int(viewModel.zoomFactor))x", isFrontCamera: viewModel.isFrontCamera, zoomFactor: viewModel.zoomFactor) { viewModel.toggleZoom() }
                 }

@@ -26,8 +26,7 @@ struct SettingsView: View {
                         .padding(.top, 40)
 
                         NotificationsToggleRow(
-                            isOn: Binding(get: { vm.notificationsEnabled }, set: { _ in }),
-                            onRequestAuth: { vm.toggleNotifications(true) { vm.openSystemSettings() } },
+                            isOn: $vm.notificationsEnabled,
                             onOpenSettings: { vm.openSystemSettings() }
                         )
                         .padding(.top, 16)

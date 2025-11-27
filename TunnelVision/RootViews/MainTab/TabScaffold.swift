@@ -18,7 +18,7 @@ struct MainTabScaffold<ProfileIcon: View>: View {
     var body: some View {
         Group {
             if #available(iOS 26.0, *) {
-                tabView(crewLabel: "Crew")
+                tabView(crewLabel: "Leaderboard")
                     .scrollEdgeEffectStyle(.soft, for: .all)
             } else {
                 tabView(crewLabel: "Leaderboard")
@@ -44,7 +44,7 @@ struct MainTabScaffold<ProfileIcon: View>: View {
                 .tag(MainTab.home.rawValue)
 
             NavigationStack { HabitsView() }
-                .tabItem { Label("Habits", systemImage: "rectangle.stack.fill.badge.plus") }
+                .tabItem { Label("Habits", systemImage: "rectangle.stack.fill") }
                 .tag(MainTab.habits.rawValue)
 
             NavigationStack { LeaderboardView() }

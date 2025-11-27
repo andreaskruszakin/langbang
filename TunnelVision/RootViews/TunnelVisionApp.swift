@@ -11,7 +11,8 @@ struct TunnelVisionApp: App {
     @StateObject private var authManager = AuthFlowManager.shared
     @StateObject private var dataCache = DataCache.shared
     @State private var hasCompletedOnboarding = false
-    @State private var showInitialWelcome = true
+    /// Ensures splash shows for at least a short branding duration.
+    @State private var minSplashElapsed = false
 
     init() {
         // One-time cache clear on next launch to avoid cached 403 bodies from prior render URLs
@@ -32,17 +33,21 @@ struct TunnelVisionApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if showInitialWelcome {
-                    // Show Welcome splash for 3 seconds
+                // 1️⃣ Show splash until auth state is determined AND minimum branding time has passed.
+                //    This prevents flicker where OnboardingView briefly appears before MainTabView.
+                if !supabaseManager.isInitialized || !minSplashElapsed {
                     WelcomeView(onboardingCompleted: {
                         hasCompletedOnboarding = true
                     })
                     .onAppear {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                            showInitialWelcome = false
+                        // Minimum splash duration for branding (2 seconds)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                            minSplashElapsed = true
                         }
                     }
-                } else if supabaseManager.isAuthenticated {
+                }
+                // 2️⃣ Auth check complete — route based on actual authentication state.
+                else if supabaseManager.isAuthenticated {
                     // Authenticated: route based on profile completion
                     if authManager.currentState == .complete {
                         MainTabView()
@@ -51,14 +56,16 @@ struct TunnelVisionApp: App {
                         AuthFlowContainerView()
                             .onAppear { print("🧩 Authenticated new user → Onboarding") }
                     }
-                } else if hasCompletedOnboarding {
+                }
+                // 3️⃣ Not authenticated — show onboarding or login flow.
+                else if hasCompletedOnboarding {
                     // Onboarding complete but not authenticated: go to auth flow
                     AuthFlowContainerView()
                         .onAppear {
                             print("🔐 Showing AuthFlowContainerView after onboarding completion (not authenticated)")
                         }
                 } else {
-                    // Default entry: Welcome screen
+                    // Default entry: Welcome screen for new users
                     WelcomeView(onboardingCompleted: {
                         hasCompletedOnboarding = true
                         print("✅ Onboarding completed, proceeding to auth flow")

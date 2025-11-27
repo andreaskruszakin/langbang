@@ -139,9 +139,12 @@ final class ProfileService {
 
     func updateProfileImageURL(_ url: String) async throws {
         guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        #if DEBUG
+        print("[ProfileService] updateProfileImageURL id=\(id.uuidString.lowercased()) url=\(url)")
+        #endif
         _ = try await client.from("user_profiles")
             .update(["profile_image_url": url])
-            .eq("id", value: id.uuidString)
+            .eq("id", value: id.uuidString.lowercased())
             .execute()
     }
 

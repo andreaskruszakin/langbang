@@ -24,10 +24,14 @@ final class CameraSession: CameraSessionProtocol {
     private var frontInput: AVCaptureDeviceInput?
     private(set) var isFrontCamera: Bool = false
     private let sessionQueue = DispatchQueue(label: "com.tunnelvision.camera.session", qos: .userInitiated)
+    private var isPreparing: Bool = false
+    private var pendingStart: Bool = false
 
     func prepare() {
         sessionQueue.async { [weak self] in
-            guard let self = self, self.captureSession == nil else { return }
+            guard let self = self, self.captureSession == nil, !self.isPreparing else { return }
+            self.isPreparing = true
+            
             let session = AVCaptureSession()
             session.sessionPreset = .photo
             self.captureSession = session
@@ -48,11 +52,41 @@ final class CameraSession: CameraSessionProtocol {
                let frontInput = try? AVCaptureDeviceInput(device: front) {
                 self.frontInput = frontInput
             }
+            
+            self.isPreparing = false
+            
+            // If start was requested while preparing, start now
+            if self.pendingStart {
+                self.pendingStart = false
+                session.startRunning()
+            }
         }
     }
 
     func start() {
-        sessionQueue.async { [weak self] in self?.captureSession?.startRunning() }
+        sessionQueue.async { [weak self] in
+            guard let self = self else { return }
+            
+            // If session exists, start it
+            if let session = self.captureSession {
+                if !session.isRunning {
+                    session.startRunning()
+                }
+                return
+            }
+            
+            // If still preparing, mark pending start
+            if self.isPreparing {
+                self.pendingStart = true
+                return
+            }
+            
+            // Session doesn't exist and not preparing - prepare and start
+            self.pendingStart = true
+            DispatchQueue.main.async { [weak self] in
+                self?.prepare()
+            }
+        }
     }
 
     func stop() {

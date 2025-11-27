@@ -37,10 +37,14 @@ struct PublicProfileView: View {
                         Group {
                             switch selectedTab {
                             case .posts:
-                                PostsGrid(posts: vm.posts) { post in
-                                    let entry = vm.makeEntry(for: post)
-                                    activeCommentsRoute = CommentsSheetRoute(entry: entry)
-                                }
+                                PostsGrid(
+                                    posts: vm.posts,
+                                    isOwner: false, // PublicProfileView shows other users' posts
+                                    onTapPost: { post in
+                                        let entry = vm.makeEntry(for: post)
+                                        activeCommentsRoute = CommentsSheetRoute(entry: entry)
+                                    }
+                                )
                                 .padding(.top, 4)
                             case .setup:
                                 setupContent

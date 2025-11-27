@@ -6,84 +6,123 @@ struct TrackEditorView: View {
     @State private var useCustomUnit: Bool = false
     @State private var customUnitText: String = ""
     @FocusState private var customUnitFocused: Bool
+    @FocusState private var amountFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack { Text("Goal"); Spacer(); Toggle("", isOn: $draft.goalEnabled).labelsHidden().tint(.green) }
-                .font(.system(.title3))
-                .foregroundStyle(.primary)
-                .padding(.vertical, 16)
-            Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)
-            HStack(alignment: .center) {
-                Text("Amount").font(.system(.title3))
-                Spacer()
-                TextField("0", text: Binding(
-                    get: { String(draft.goalValue ?? 0) },
-                    set: { draft.goalValue = Int($0.filter { $0.isNumber }) }
-                ))
-                .keyboardType(.numberPad)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 60)
-                .foregroundStyle(.white)
-            }
-            .padding(.vertical, 16)
-            // Stable divider anchored to Amount row's bottom
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)
-            }
+            // Goal toggle row
             HStack {
-                Text("Unit").font(.system(.title3))
+                Text("Goal")
                 Spacer()
-                Menu {
-                    ForEach(HabitUnit.allCases) { unit in
-                        Button(unit.rawValue.capitalized) {
-                            draft.goalUnit = unit.rawValue
-                            useCustomUnit = false
-                        }
-                    }
-                    Divider()
-                    Button("Custom…") {
-                        useCustomUnit = true
-                        customUnitText = "" // start empty to show placeholder
-                        draft.goalUnit = "" // clear previous unit display
-                        // focus after short delay to allow menu dismissal
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { customUnitFocused = true }
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        let display = useCustomUnit ? (customUnitText.isEmpty ? "Custom" : customUnitText) : (draft.goalUnit ?? HabitUnit.cups.rawValue)
-                        Text(display).foregroundStyle(.gray)
-                        Image(systemName: "chevron.up.chevron.down").foregroundStyle(.gray)
-                    }
-                }
+                Toggle("", isOn: $draft.goalEnabled.animation(.easeInOut(duration: 0.25)))
+                    .labelsHidden()
+                    .tint(.green)
             }
+            .font(.system(.title3))
+            .foregroundStyle(.primary)
             .padding(.vertical, 16)
 
-            if useCustomUnit {
-                VStack(alignment: .center, spacing: 0) {
-                    TextField("Custom", text: $customUnitText)
-                        .textFieldStyle(.plain) // no bezel/background
-                        .textInputAutocapitalization(.sentences)
-                        .autocorrectionDisabled(false)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 0) // no horizontal padding for this TextField
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 40)
-                        .focused($customUnitFocused)
-                        .onChange(of: customUnitText) { _, newValue in
-                            draft.goalUnit = newValue.trimmingCharacters(in: .whitespaces)
+            // Amount and Unit rows - animate in/out based on goalEnabled
+            if draft.goalEnabled {
+                Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)
+
+                HStack(alignment: .center) {
+                    Text("Amount").font(.system(.title3))
+                    Spacer()
+                    TextField("0", text: Binding(
+                        get: { String(draft.goalValue ?? 0) },
+                        set: { draft.goalValue = Int($0.filter { $0.isNumber }) }
+                    ))
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 60)
+                    .foregroundStyle(.white)
+                    .focused($amountFocused)
+                    .onTapGesture {
+                        // Delay to allow focus to happen first, then select all
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                            selectAllText()
                         }
-                        .onSubmit { customUnitFocused = false }
+                    }
+                    .onChange(of: amountFocused) { _, focused in
+                        if focused {
+                            // Select all when focused
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                selectAllText()
+                            }
+                        }
+                    }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .padding(.vertical, 16)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)
+                }
+
+                HStack {
+                    Text("Unit").font(.system(.title3))
+                    Spacer()
+                    Menu {
+                        ForEach(HabitUnit.allCases) { unit in
+                            Button(unit.rawValue.capitalized) {
+                                withAnimation(.easeOut(duration: 0.2)) {
+                                    draft.goalUnit = unit.rawValue
+                                    useCustomUnit = false
+                                }
+                            }
+                        }
+                        Divider()
+                        Button("Custom…") {
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                useCustomUnit = true
+                                customUnitText = ""
+                                draft.goalUnit = ""
+                            }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                                customUnitFocused = true
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            let display = useCustomUnit ? (customUnitText.isEmpty ? "Custom" : customUnitText) : (draft.goalUnit ?? HabitUnit.times.rawValue)
+                            Text(display).foregroundStyle(.gray)
+                            Image(systemName: "chevron.up.chevron.down").foregroundStyle(.gray)
+                        }
+                    }
+                }
+                .padding(.vertical, 16)
+
+                // Custom unit text field
+                if useCustomUnit {
+                    customUnitField
+                }
             }
         }
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity)
         .background(Color.clear.glassTint())
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .animation(.spring(response: 0.35, dampingFraction: 0.9), value: useCustomUnit)
+    }
+
+    private var customUnitField: some View {
+        TextField("Enter custom unit", text: $customUnitText)
+            .textFieldStyle(.plain)
+            .textInputAutocapitalization(.sentences)
+            .autocorrectionDisabled(false)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 40)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .focused($customUnitFocused)
+            .onChange(of: customUnitText) { _, newValue in
+                draft.goalUnit = newValue.trimmingCharacters(in: .whitespaces)
+            }
+            .onSubmit { customUnitFocused = false }
+            .transition(.opacity.animation(.easeInOut(duration: 0.15)))
+    }
+    
+    /// Selects all text in the currently focused text field.
+    private func selectAllText() {
+        UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
     }
 }

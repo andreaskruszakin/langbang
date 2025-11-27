@@ -184,6 +184,51 @@ final class HomeViewModel: ObservableObject {
             }
         }
     }
+    
+    // MARK: - Delete Post
+    
+    /// Deletes a post (panel) from the feed. Only works for owner's own posts.
+    func deletePost(entry: VisionFeedEntry, panel: HabitPanel) async {
+        // Verify this is the owner's post
+        guard entry.user.id == SupabaseManager.shared.currentUser?.id else { return }
+        
+        // Find the post ID from the panel
+        guard let postId = UUID(uuidString: panel.id) else { return }
+        
+        // Create a PostModel to delete
+        let postModel = SupabaseManager.PostModel(
+            id: postId,
+            user_id: entry.user.id,
+            vision_id: panel.habitId,
+            image_url_back: panel.backURL,
+            image_url_front: panel.frontURL,
+            created_at: panel.createdAt,
+            vision_capture_id: entry.captureId
+        )
+        
+        do {
+            try await postsService.deletePost(post: postModel)
+            
+            // Update local state - remove the panel from the entry
+            await MainActor.run {
+                if let entryIdx = entries.firstIndex(where: { $0.id == entry.id }) {
+                    var updatedEntry = entries[entryIdx]
+                    updatedEntry.panels.removeAll { $0.id == panel.id }
+                    
+                    // If no panels left, remove the entire entry
+                    if updatedEntry.panels.isEmpty {
+                        entries.remove(at: entryIdx)
+                    } else {
+                        entries[entryIdx] = updatedEntry
+                    }
+                }
+            }
+        } catch {
+            #if DEBUG
+            print("❌ [HomeViewModel] deletePost failed: \(error.localizedDescription)")
+            #endif
+        }
+    }
 }
 
 extension HomeViewModel {
