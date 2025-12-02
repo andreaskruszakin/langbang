@@ -8,7 +8,6 @@ struct DayCalendarView: View {
     var weeksBefore: Int = 1
     var weeksAfter: Int = 1
     @State private var weekScrollDate: Date?
-    @State private var isProgrammaticScroll: Bool = false
 
     // Pre-compute week starts once
     private var weekStarts: [Date] {
@@ -37,20 +36,16 @@ struct DayCalendarView: View {
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $weekScrollDate, anchor: .center)
-            .onAppear { weekScrollDate = Self.monday(of: Date()) }
-            .onChange(of: weekScrollDate) { _, newValue in
-                guard let start = newValue else { return }
-                if isProgrammaticScroll { isProgrammaticScroll = false; return }
-                let todayStart = Self.monday(of: Date())
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
-                    if start == todayStart {
-                        selectedDate = Date().tv_midnightUTC()
-                    } else if start < todayStart {
-                        if let sunday = Date.tv_calendar.date(byAdding: .day, value: 6, to: start) {
-                            selectedDate = sunday
-                        }
-                    } else {
-                        selectedDate = start
+            .onAppear {
+                // Scroll to the week containing the selected date
+                weekScrollDate = Self.monday(of: selectedDate)
+            }
+            .onChange(of: selectedDate) { _, newDate in
+                // When selected date changes, scroll to its week if needed
+                let newWeekStart = Self.monday(of: newDate)
+                if weekScrollDate != newWeekStart {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                        weekScrollDate = newWeekStart
                     }
                 }
             }

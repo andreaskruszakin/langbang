@@ -28,30 +28,17 @@ struct HabitRowNowView: View {
     var body: some View {
         ZStack {
             if #available(iOS 26.0, *) {
-                GlassEffectContainer(spacing: 4) {
+                GlassEffectContainer(spacing: 8) {
                     if !isCompleting {
-                        HStack(spacing: 8) {
-                            trackAwareMainCard
-                                .modifier(ApplyGlassID(id: "now-main-\(item.id)", namespace: glassNS))
-                                .contentShape(.rect(cornerRadius: 24))
-                                .onTapGesture { onOpenDetail?() }
-
-                            HabitRowNowTrailingCard(
-                                isTrackType: isTrackType,
-                                isDragging: isDragging,
-                                liveTrackCountText: liveTrackCountText,
-                                mainCardHeight: mainCardHeight,
-                                onTap: { startCompletionIfPossible() }
-                            )
-                            .modifier(ApplyGlassID(id: "now-trailing-\(item.id)", namespace: glassNS))
-                        }
-                        .tv_hidden(isCompleting)
-                        .allowsHitTesting(!isCompleting)
+                        // Main row content (cards)
+                        rowContent
+                            .modifier(ApplyGlassID(id: "now-main-\(item.id)", namespace: glassNS))
                     }
 
                     if isCompleting {
+                        // Unified surface aligned to row bounds
                         CompletingGlassSurface(
-                            size: CGSize(width: mainCardWidth + 8 + 60, height: mainCardHeight),
+                            height: mainCardHeight,
                             glassId: "now-unified-\(item.id)",
                             namespace: glassNS
                         )
@@ -59,37 +46,26 @@ struct HabitRowNowView: View {
                 }
                 .glassEffectTransition(.matchedGeometry)
             } else {
-                HStack(spacing: 8) {
-                    trackAwareMainCard
-                        .contentShape(.rect(cornerRadius: 24))
-                        .onTapGesture { onOpenDetail?() }
-
-                    HabitRowNowTrailingCard(
-                        isTrackType: isTrackType,
-                        isDragging: isDragging,
-                        liveTrackCountText: liveTrackCountText,
-                        mainCardHeight: mainCardHeight,
-                        onTap: { startCompletionIfPossible() }
-                    )
-                }
-                .tv_hidden(isCompleting)
-                .allowsHitTesting(!isCompleting)
+                // Fallback path without glass matched geometry
+                rowContent
 
                 if isCompleting {
                     CompletingGlassSurface(
-                        size: CGSize(width: mainCardWidth + 8 + 60, height: mainCardHeight),
+                        height: mainCardHeight,
                         glassId: "now-unified-\(item.id)",
                         namespace: glassNS
                     )
                 }
             }
-            // Keep overlay mounted to prewarm Rive view; opacity driven by showStreakOverlay.
-            // The streak value is provided by the view model so all rows share
-            // a single, consistent "DAY STREAK" count.
+            
+            // Streak overlay on TOP of everything (outside GlassEffectContainer)
+            // Uses frame(maxWidth/maxHeight) to fill the ZStack bounds without forcing a specific size
             StreakCelebrationView(isPresented: showStreakOverlay, streakCount: streakCount)
-                .frame(width: mainCardWidth + 8 + 60, height: mainCardHeight)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .allowsHitTesting(false)
         }
+        // Ensure proper rendering for context menu preview (prevents clipping)
+        .compositingGroup()
         // Update state with measured size
         .onPreferenceChange(MainCardSizePreferenceKey.self) { size in
             if size.height > 0 { mainCardHeight = size.height }
@@ -111,6 +87,25 @@ struct HabitRowNowView: View {
             isCompleting = false
             showStreakOverlay = false
         }
+    }
+
+    // Extracted row content so we can attach overlays to the same layout bounds
+    private var rowContent: some View {
+        HStack(spacing: 8) {
+            trackAwareMainCard
+                .contentShape(.rect(cornerRadius: 16))
+                .onTapGesture { onOpenDetail?() }
+
+            HabitRowNowTrailingCard(
+                isTrackType: isTrackType,
+                isDragging: isDragging,
+                liveTrackCountText: liveTrackCountText,
+                mainCardHeight: mainCardHeight,
+                onTap: { startCompletionIfPossible() }
+            )
+        }
+        .tv_hidden(isCompleting)
+        .allowsHitTesting(!isCompleting)
     }
 
     private var effectiveProgress: CGFloat {
@@ -140,9 +135,7 @@ struct HabitRowNowView: View {
             onSliderDragStart: handleSliderDragStart,
             onSliderDragChange: handleSliderDragChange,
             onSliderDragEnd: handleSliderDragEnd,
-            headerNow: { headerNow },
-            avatars: { avatars() },
-            remainingPill: { remainingPill }
+            headerNow: { headerNow }
         )
     }
     private var hasTimeCountdown: Bool {
@@ -234,32 +227,46 @@ struct HabitRowNowView: View {
 
     // MARK: - Subviews
     private var headerNow: some View {
-        HStack(spacing: 4) {
-            Text(isTrackType ? "Ongoing" : "Now").foregroundStyle(.gray).font(.footnote)
-            if item.friends.count > 0 {
-                Text("•").foregroundStyle(.gray).font(.footnote)
-                avatars(size: 14)
-                if item.friends.count > 3 {
-                    Text("+\(item.friends.count - 3)").foregroundStyle(.gray).font(.footnote)
-                }
-            }
+        HStack(spacing: 8) {
+            // Details text (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
+            Text(detailsText)
+                .foregroundStyle(.gray)
+                .font(.footnote)
         }
     }
-
-    private func avatars(size: CGFloat = 18) -> some View {
-        HabitRowNowAvatarsView(friends: item.friends, size: size)
-    }
-
-    private var remainingPill: some View {
-        let text: String = {
-            switch item.progress {
-            case .time:
-                let rem = timerRemaining(at: nowTick)
-                return "Remaining \(format(time: rem))"
-            case .reps(let done, let total): return "Remaining \(max(0,total-done))/\(total)"
+    
+    /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
+    private var detailsText: String {
+        let prefix = "Daily"
+        switch item.type {
+        case .schedule:
+            guard let s = item.startAt, let e = item.endAt else { return prefix }
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "en_US_POSIX")
+            f.dateFormat = "H:mm"
+            return "\(prefix), \(f.string(from: s)) – \(f.string(from: e))"
+        case .track:
+            if case .reps(let done, let total) = item.progress, total > 1 {
+                // Only show progress if there's a real goal (total > 1)
+                return "\(prefix), \(done)/\(total)"
             }
-        }()
-        return HabitRowNowRemainingPill(text: text)
+            return prefix
+        case .timer:
+            if case .time(let total, _) = item.progress {
+                return "\(prefix), \(prettyHM(total))"
+            }
+            return prefix
+        }
+    }
+    
+    private func prettyHM(_ seconds: TimeInterval) -> String {
+        let t = Int(seconds)
+        let h = t / 3600
+        let m = (t % 3600) / 60
+        if h > 0 {
+            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
+        }
+        return "\(m)m"
     }
 
     private func startCompletionIfPossible() {

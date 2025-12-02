@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Main content card: emoji, title, header, pill, avatars with a progress background.
-struct HabitRowNowMainCard<Header: View, Avatars: View, Pill: View>: View {
+/// Main content card: emoji, title, progress header with a progress background.
+struct HabitRowNowMainCard<Header: View>: View {
     let item: HabitInstance
     let showNowHeader: Bool
     let isDragging: Bool
@@ -18,40 +18,9 @@ struct HabitRowNowMainCard<Header: View, Avatars: View, Pill: View>: View {
     let onSliderDragEnd: ((CGFloat) -> Void)?
     
     let headerNow: () -> Header
-    let avatars: () -> Avatars
-    let remainingPill: () -> Pill
     
-    /// Whether to use strip-style progress (for timer habits).
-    private var useStripStyle: Bool { item.type == .timer }
-    
-    // Legacy initializer for backwards compatibility
-    init(
-        item: HabitInstance,
-        showNowHeader: Bool,
-        isDragging: Bool,
-        effectiveProgress: CGFloat,
-        mainCardHeight: Binding<CGFloat>,
-        mainCardWidth: Binding<CGFloat>,
-        headerNow: @escaping () -> Header,
-        avatars: @escaping () -> Avatars,
-        remainingPill: @escaping () -> Pill
-    ) {
-        self.item = item
-        self.showNowHeader = showNowHeader
-        self.isDragging = isDragging
-        self.effectiveProgress = effectiveProgress
-        self._mainCardHeight = mainCardHeight
-        self._mainCardWidth = mainCardWidth
-        self.sliderTotalSteps = 1
-        self.isSliderDisabled = true
-        self.onSliderTapToJump = nil
-        self.onSliderDragStart = nil
-        self.onSliderDragChange = nil
-        self.onSliderDragEnd = nil
-        self.headerNow = headerNow
-        self.avatars = avatars
-        self.remainingPill = remainingPill
-    }
+    /// Whether to use strip-style progress (for timer and schedule habits).
+    private var useStripStyle: Bool { item.type == .timer || item.type == .schedule }
     
     // Full initializer with slider callbacks
     init(
@@ -67,9 +36,7 @@ struct HabitRowNowMainCard<Header: View, Avatars: View, Pill: View>: View {
         onSliderDragStart: (() -> Void)?,
         onSliderDragChange: ((CGFloat) -> Void)?,
         onSliderDragEnd: ((CGFloat) -> Void)?,
-        headerNow: @escaping () -> Header,
-        avatars: @escaping () -> Avatars,
-        remainingPill: @escaping () -> Pill
+        headerNow: @escaping () -> Header
     ) {
         self.item = item
         self.showNowHeader = showNowHeader
@@ -84,17 +51,14 @@ struct HabitRowNowMainCard<Header: View, Avatars: View, Pill: View>: View {
         self.onSliderDragChange = onSliderDragChange
         self.onSliderDragEnd = onSliderDragEnd
         self.headerNow = headerNow
-        self.avatars = avatars
-        self.remainingPill = remainingPill
     }
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             Text(item.emoji)
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(item.name).font(.headline)
-                if showNowHeader { headerNow().padding(.top, 4) }
-                remainingPill().padding(.top, 12)
+                if showNowHeader { headerNow() }
             }
             Spacer(minLength: 0)
         }
@@ -120,7 +84,8 @@ struct HabitRowNowMainCard<Header: View, Avatars: View, Pill: View>: View {
                 )
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .frame(maxWidth: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .modifier(MainCardGlass())
         .background(
             GeometryReader { geo in
@@ -128,16 +93,12 @@ struct HabitRowNowMainCard<Header: View, Avatars: View, Pill: View>: View {
                     .preference(key: MainCardSizePreferenceKey.self, value: geo.size)
             }
         )
-        .contentShape(.rect(cornerRadius: 24))
+        .contentShape(.rect(cornerRadius: 16))
     }
 }
 
 #Preview {
-    let friends: [HabitFriend] = [
-        .init(id: UUID(), name: "Ava", avatarURL: URL(string: "https://picsum.photos/seed/ava/64")),
-        .init(id: UUID(), name: "Ben", avatarURL: URL(string: "https://picsum.photos/seed/ben/64"))
-    ]
-    let trackItem = HabitInstance(id: UUID(), visionGroupId: nil, name: "Drink Water", emoji: "💧", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 3, total: 8), completed: false, friends: friends)
+    let trackItem = HabitInstance(id: UUID(), visionGroupId: nil, name: "Drink Water", emoji: "💧", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 3, total: 8), completed: false, friends: [])
     let timerItem = HabitInstance(id: UUID(), visionGroupId: nil, name: "Work Time", emoji: "💻", type: .timer, startAt: Date(), endAt: Date().addingTimeInterval(3600), progress: .time(total: 3600, remaining: 2700), completed: false, friends: [])
 
     return ZStack {
@@ -157,9 +118,11 @@ struct HabitRowNowMainCard<Header: View, Avatars: View, Pill: View>: View {
                 onSliderDragStart: {},
                 onSliderDragChange: { _ in },
                 onSliderDragEnd: { _ in },
-                headerNow: { HStack(spacing: 4) { Text("Ongoing").foregroundStyle(.gray).font(.footnote) } },
-                avatars: { HabitRowNowAvatarsView(friends: friends, size: 18) },
-                remainingPill: { HabitRowNowRemainingPill(text: "Remaining 5/8") }
+                headerNow: {
+                    Text("Daily, 4/8")
+                        .foregroundStyle(.gray)
+                        .font(.footnote)
+                }
             )
             .frame(width: 300)
             
@@ -177,9 +140,11 @@ struct HabitRowNowMainCard<Header: View, Avatars: View, Pill: View>: View {
                 onSliderDragStart: nil,
                 onSliderDragChange: nil,
                 onSliderDragEnd: nil,
-                headerNow: { HStack(spacing: 4) { Text("Now").foregroundStyle(.gray).font(.footnote) } },
-                avatars: { EmptyView() },
-                remainingPill: { HabitRowNowRemainingPill(text: "Remaining 00:45:00") }
+                headerNow: {
+                    Text("Daily, 1h")
+                        .foregroundStyle(.gray)
+                        .font(.footnote)
+                }
             )
             .frame(width: 300)
         }

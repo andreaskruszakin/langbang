@@ -10,9 +10,9 @@ struct TrackEditorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Goal toggle row
+            // Target toggle row
             HStack {
-                Text("Goal")
+                Text("Target")
                 Spacer()
                 Toggle("", isOn: $draft.goalEnabled.animation(.easeInOut(duration: 0.25)))
                     .labelsHidden()

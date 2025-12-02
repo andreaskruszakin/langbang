@@ -33,7 +33,7 @@ struct HabitRowNowProgressBackground: View {
     
     // MARK: - Constants
     private let horizontalThreshold: CGFloat = 12
-    private let cornerRadius: CGFloat = 24
+    private let cornerRadius: CGFloat = 16
     
     // MARK: - State
     @State private var gestureState: SliderGestureState = .idle
@@ -100,15 +100,7 @@ struct HabitRowNowProgressBackground: View {
                 chevronIndicator(height: geo.size.height)
             }
         }
-        .drawingGroup()
         .contentShape(Rectangle())
-        // Tap gesture for jumping progress
-        .onTapGesture { location in
-            guard !isDisabled && totalSteps > 1 else { return }
-            let ratio = max(0, min(1, location.x / geo.size.width))
-            triggerHaptic()
-            onTapToJump?(ratio)
-        }
         // Drag gesture for scrubbing
         .simultaneousGesture(
             dragGesture(geoWidth: geo.size.width),
@@ -130,7 +122,7 @@ struct HabitRowNowProgressBackground: View {
             .foregroundStyle(Color.white.opacity(0.3))
             .symbolEffect(.wiggle.byLayer, options: .repeat(.periodic(delay: 3.0)))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 16)
+            .padding(.leading, 4)
             .frame(height: height)
     }
     
@@ -199,10 +191,8 @@ struct HabitRowNowProgressBackground: View {
             onDragEnd?(snappedRatio)
             
         case .pending:
-            // Gesture ended without classification - treat as tap
-            let ratio = max(0, min(1, value.location.x / geoWidth))
-            triggerHaptic()
-            onTapToJump?(ratio)
+            // Gesture ended without classification - do nothing
+            break
             
         case .idle, .vertical:
             break
@@ -276,14 +266,14 @@ extension HabitRowNowProgressBackground {
                             }
                         )
                         .frame(height: 80)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                     
                     // Disabled (1/1 habit) - completely hidden
                     VStack(alignment: .leading) {
                         Text("Disabled (1/1 habit)").foregroundStyle(.gray).font(.caption)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .fill(Color.gray.opacity(0.15))
                             HabitRowNowProgressBackground(
                                 progress: 0.0,

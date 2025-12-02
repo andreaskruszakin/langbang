@@ -58,29 +58,29 @@ private struct StripProgressStyle: ProgressViewStyle {
         VStack(spacing: 20) {
             // 25% progress
             ZStack {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(Color.gray.opacity(0.15))
                 HabitRowNowProgressStrip(progress: 0.25)
             }
             .frame(height: 80)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             
             // 60% progress
             ZStack {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                 HabitRowNowProgressStrip(progress: 0.6)
             }
             .frame(height: 80)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             
             // 100% progress
             ZStack {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(Color.gray.opacity(0.15))
                 HabitRowNowProgressStrip(progress: 1.0)
             }
             .frame(height: 80)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .padding()
     }

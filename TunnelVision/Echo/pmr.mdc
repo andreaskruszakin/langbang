@@ -1,0 +1,134 @@
+---
+
+description: Project management and development rules for building TunnelVision — a social habit-tracking app integrating accountability and personal evolution.
+alwaysApply: false
+------------------
+
+## Project Management Requirements (PMR) — TunnelVision
+
+### 🎯 Project Overview
+
+**Goal:** Build a scalable, intuitive, and inspiring habit-tracking ecosystem that blends social accountability (friends, boosts, shared progress) with personal evolution (visions, focus, mastery). Users can track habits, capture proof with photos, and connect with others doing the same challenges — fostering motivation and consistency.
+
+**Core Stack:** SwiftUI (frontend), Supabase (backend), Apple HealthKit (optional sync), Swift Package Manager (dependencies).
+
+**Development Environment:** Xcode, Cursor, GitHub, Play, TestFlight.
+
+---
+
+### 🧩 Project Rules
+
+#### 🧠 Testing & QA Strategy
+
+* Add **unit tests** for all major managers and services (e.g., `SupabaseManager`, `VisionManager`).
+* Use **SwiftUI Previews** to validate UI, animations, and dark-mode design.
+* Conduct **TestFlight QA testing** on multiple devices before each release.
+* Track edge cases and perform regression tests after code merges.
+
+#### 🏗️ Architecture
+
+* Apply **MVVM architecture** with modular file organization (Views, ViewModels, Managers, Models).
+* Limit files to **300 LOC max** and functions to **40 LOC max**.
+* Use managers for logic-heavy areas (e.g., `AuthManager`, `CameraManager`).
+* No network or database logic directly in Views.
+
+#### 🧱 Naming & Structure
+
+* Follow clear naming (`ProfileView`, `HabitCardView`, `VisionManager`).
+* Use `// MARK:` for clean visual file structure.
+* Group files logically: `Views/`, `ViewModels/`, `Managers/`, `Models/`, `Services/`.
+
+#### 💬 Documentation & Comments
+
+* Add 1-line summaries for each class, struct, or view.
+* Document non-trivial code or decisions inline with `//`.
+
+#### 🎨 Design & UI
+
+* Follow **Apple Human Interface Guidelines** strictly.
+* Use **SF Symbols** and Apple-native components first.
+* Integrate **Liquid Glass design style** from modern iOS design.
+* Support **dark mode only** for brand consistency.
+* Include haptics and fluid `.animation()` transitions.
+* All views must include `PreviewProvider` examples.
+
+#### 🔒 Security & Data Handling
+
+* No hardcoded secrets or keys.
+* Store credentials in **environment variables**.
+* Validate all Supabase responses and handle gracefully.
+* Respect Apple Health data consent at all times.
+
+#### 🔁 Code Review & Quality
+
+* Major merges require peer review or reflection (via Cursor analysis).
+* Refactor any file exceeding LOC limits.
+
+#### 🌿 Feature Branch Workflow
+
+* Branching model: `main` → stable, `develop` → active, `feature/*` → new features, `hotfix/*` → urgent patches.
+* Merge flow: `feature/*` → `develop` → `main`.
+
+---
+
+### 📦 Feature Scope
+
+**Performance Goals**
+
+* App launch under **2 seconds**.
+* 60fps scrolling.
+* Local caching to minimize Supabase load.
+
+**Core Features**
+
+* **Auth:** Apple + Email/Password (Supabase Auth).
+* **Profiles:** Unique `visionname`, avatar, and personal info.
+* **Camera:** Custom capture with **One Side / Both Sides** option; optional selfie.
+* **Posts:** Daily habit posts with boosts, comments, and pinning.
+* **Habits:** 3 types (Schedule, Timer, Track). Swipe to complete.
+* **Progress:** Day streak, habit completion %, per-vision gauge.
+* **Social:** Follow friends, “Also doing this”, Boosts (bolt icon).
+* **Health (optional):** Apple Health integration (workouts, hydration, etc.).
+* **Notifications:** Daily reminders + habit reminders.
+* **Settings:** Edit profile, privacy, delete account.
+
+**Storage/CDN**
+
+* Supabase Storage with caching.
+* Monthly cleanup of unpinned posts.
+
+---
+
+### 🔐 Authentication & Account Logic
+
+* **Apple + Email/Password Auth** (Supabase)
+* Enforce unique usernames.
+* Auto-refresh sessions on launch.
+* **Profile bootstrap**: Upsert `public.profiles` on first login.
+* **Password reset:** SMTP link + deep link to app.
+* **Account deletion:** Cascade delete user data + images.
+
+**Database Security (RLS)**
+
+* Users modify only their data (posts, likes, profiles).
+* Prevent duplicate likes via unique index `(post_id, user_id)`.
+
+---
+
+### ✅ Success Criteria
+
+* Clean, modular architecture.
+* No runtime crashes in TestFlight.
+* Core flows (auth, posting, habits, boosts) 100% functional.
+* Accessible UI (Dynamic Type, VoiceOver).
+* High performance + smooth animations.
+* 100% dark mode compliance.
+
+---
+
+### 📘 References
+
+* [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)
+* [Supabase Docs](https://supabase.com/docs)
+* [SwiftUI Documentation](https://developer.apple.com/documentation/swiftui)
+* [Cursor Rules Reference](https://cursor.com/docs/context/rules#project-rules)

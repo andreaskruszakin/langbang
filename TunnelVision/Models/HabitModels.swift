@@ -9,18 +9,54 @@ enum HabitType: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-enum HabitUnit: String, Codable, CaseIterable, Identifiable {
-    case cups
-    case ml
+enum HabitUnit: String, CaseIterable, Identifiable, Codable {
+    // Put "times" at the top of the menu
     case times
+    case cups
+    case litres
     case steps
     case reps
+
     var id: String { rawValue }
+
+    // Backward-compatible decoding: accept old "ml" and map to "litres"
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let value = try container.decode(String.self)
+        if value == "ml" {
+            self = .litres
+            return
+        }
+        if let unit = HabitUnit(rawValue: value) {
+            self = unit
+            return
+        }
+        // Fallback: default to .times if unknown
+        self = .times
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(self.rawValue)
+    }
 }
 
 /// Transient draft used by the ViewModel and encoded by the service
 struct HabitDraft: Encodable {
     static let defaultEmoji = "🔥"
+    
+    /// Pool of habit-related emojis for random selection
+    static let randomEmojiPool: [String] = [
+        "🔥", "💪", "🏃", "🧘", "📚", "💧", "🎯", "⭐️", "🌟", "✨",
+        "🏋️", "🚴", "🧠", "💡", "📝", "🎨", "🎵", "🌱", "🍎", "💤",
+        "☀️", "🌙", "⚡️", "🎮", "📱", "💻", "🏠", "🧹", "🍳", "🥗",
+        "🏆", "🎖️", "🥇", "💎", "🔮", "🎲", "🎸", "📷", "✍️", "🗣️"
+    ]
+    
+    /// Returns a random emoji from the pool
+    static func randomEmoji() -> String {
+        randomEmojiPool.randomElement() ?? defaultEmoji
+    }
 
     /// When non-nil, indicates this draft is editing an existing habit.
     /// The save operation will update instead of create.
@@ -68,7 +104,7 @@ struct HabitDraft: Encodable {
         visionEmoji: String? = nil,
         fromTime: DateComponents? = nil,
         toTime: DateComponents? = nil,
-        goalEnabled: Bool = true,
+        goalEnabled: Bool = false,
         goalValue: Int? = 1,
         goalUnit: String? = HabitUnit.times.rawValue,
         durationSeconds: Int? = nil,
@@ -114,5 +150,3 @@ extension HabitDraft {
         return copy
     }
 }
-
-

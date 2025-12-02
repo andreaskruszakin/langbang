@@ -6,6 +6,9 @@ struct OnboardingView: View {
     @Environment(\.dismiss) private var dismiss
     var onboardingCompleted: () -> Void
     
+    @State private var showSignUpSheet = false
+    @State private var showLoginSheet = false
+    
     private let headingGray = Color.gray
     
     var body: some View {
@@ -16,14 +19,14 @@ struct OnboardingView: View {
                 Spacer()
                 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Welcome abroad! 👋")
+                    Text("Welcome! 👋")
                         .font(.largeTitle.weight(.semibold))
                         .tracking(0.4)
                         .foregroundStyle(headingGray)
                         .multilineTextAlignment(.leading)
                     
                     Text("From here on, you move with clarity.")
-                        .font(.title.weight(.medium)) // Title 1
+                        .font(.title.weight(.medium))
                         .tracking(0.38)
                         .foregroundColor(.white)
                         .multilineTextAlignment(.leading)
@@ -43,6 +46,26 @@ struct OnboardingView: View {
             .padding(.bottom, 24)
             .background(Color.black.opacity(0.001))
         }
+        .sheet(isPresented: $showSignUpSheet) {
+            AuthWelcomeView(onSwitchToLogin: {
+                showSignUpSheet = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    showLoginSheet = true
+                }
+            })
+            .environmentObject(AuthFlowManager.shared)
+            .presentationDetents([.medium])
+        }
+        .sheet(isPresented: $showLoginSheet) {
+            AuthLoginView(onSwitchToSignUp: {
+                showLoginSheet = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    showSignUpSheet = true
+                }
+            })
+            .environmentObject(AuthFlowManager.shared)
+            .presentationDetents([.medium])
+        }
     }
     
     // MARK: - Private Views
@@ -50,20 +73,20 @@ struct OnboardingView: View {
     private var primaryCTA: some View {
         let label = Text("Get Started")
             .font(.headline.weight(.semibold))
-            .foregroundColor(.black) // ensure black text
+            .foregroundColor(.black)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .multilineTextAlignment(.center)
         
         return Group {
             if #available(iOS 26.0, *) {
-                Button(action: completeOnboarding) {
+                Button(action: openSignUpSheet) {
                     label
                 }
                 .buttonStyle(.glassProminent)
                 .tint(.white)
             } else {
-                Button(action: completeOnboarding) {
+                Button(action: openSignUpSheet) {
                     label
                         .background(
                             RoundedRectangle(cornerRadius: 1000, style: .continuous)
@@ -74,11 +97,11 @@ struct OnboardingView: View {
                 .buttonStyle(.plain)
             }
         }
-        .accessibilityLabel("Get started with TunnelVision")
+        .accessibilityLabel("Get started with Tunnelvision")
     }
     
     private var secondaryCTA: some View {
-        Button(action: completeOnboarding) {
+        Button(action: openLoginSheet) {
             Text("Already have an account?")
                 .font(.system(size: 17, weight: .medium))
                 .foregroundColor(.white)
@@ -89,14 +112,18 @@ struct OnboardingView: View {
         .accessibilityLabel("Sign in with an existing account")
     }
     
-    // MARK: - Helpers
+    // MARK: - Actions
     
-    /// Completes onboarding with light haptics then dismisses the view.
-    private func completeOnboarding() {
+    private func openSignUpSheet() {
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
-        onboardingCompleted()
-        dismiss()
+        showSignUpSheet = true
+    }
+    
+    private func openLoginSheet() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
+        showLoginSheet = true
     }
 }
 

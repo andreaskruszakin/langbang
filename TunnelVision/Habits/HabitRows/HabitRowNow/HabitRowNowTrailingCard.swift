@@ -22,9 +22,9 @@ struct HabitRowNowTrailingCard: View {
                 .opacity(isTrackType && isDragging ? 0.0 : 0.9)
                 .transition(.opacity)
         }
-        .frame(width: 60, height: mainCardHeight)
+        .frame(width: mainCardHeight, height: mainCardHeight)
         .modifier(TrailingCardGlass())
-        .contentShape(Capsule())
+        .contentShape(.rect(cornerRadius: 16))
         .animation(.easeInOut(duration: 0.15), value: isDragging)
         .onTapGesture(perform: onTap)
     }

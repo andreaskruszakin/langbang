@@ -20,7 +20,7 @@ struct HabitRowUpcomingView: View {
     var body: some View {
         Group {
             if #available(iOS 26.0, *) {
-                GlassEffectContainer(spacing: 4) {
+                GlassEffectContainer(spacing: 8) {
                     HStack(spacing: 8) {
                         mainCard
                             .onTapGesture { onOpenDetail?() }
@@ -44,20 +44,22 @@ struct HabitRowUpcomingView: View {
             if size.height > 0 { mainCardHeight = size.height }
             if size.width > 0 { mainCardWidth = size.width }
         }
+        // Ensure proper rendering for context menu preview (prevents clipping)
+        .compositingGroup()
     }
 
     private var mainCard: some View {
         HStack(alignment: .top, spacing: 16) {
             Text(item.emoji)
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(item.name).font(.headline)
-                headerLine.padding(.top, 4)
-                upcomingPill.padding(.top, 12)
+                headerLine
             }
             Spacer(minLength: 0)
         }
         .padding(.vertical, 16.0)
         .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
         .modifier(MainCardGlass())
         .background(
             GeometryReader { geo in
@@ -65,7 +67,7 @@ struct HabitRowUpcomingView: View {
                     .preference(key: MainCardSizePreferenceKey.self, value: geo.size)
             }
         )
-        .contentShape(.rect(cornerRadius: 24))
+        .contentShape(.rect(cornerRadius: 16))
     }
 
     private var trailingPlayCard: some View {
@@ -75,80 +77,51 @@ struct HabitRowUpcomingView: View {
                     .font(.headline)
                     .foregroundStyle(.white)
             }
-            .frame(width: 60, height: max(52, mainCardHeight))
-            .contentShape(Capsule())
+            .frame(width: mainCardHeight, height: mainCardHeight)
+            .contentShape(.rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
         .modifier(TrailingCardGlass())
     }
 
+}
+
+// MARK: - Header and helpers
+extension HabitRowUpcomingView {
     // MARK: - Header
     private var headerLine: some View {
-        HStack(spacing: 4) {
-            Text(detailsText).foregroundStyle(.gray).font(.footnote)
-            if !item.friends.isEmpty {
-                Text("•").foregroundStyle(.gray).font(.footnote)
-                HabitRowNowAvatarsView(friends: item.friends, size: 14, showOverflowCount: true)
-            }
+        HStack(spacing: 8) {
+            // Details text (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
+            Text(detailsText)
+                .foregroundStyle(.gray)
+                .font(.footnote)
         }
     }
-
+    
+    /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
     private var detailsText: String {
-        let prefix = "Every day"
+        let prefix = "Daily"
         switch item.type {
         case .schedule:
             if let s = item.startAt, let e = item.endAt {
-                let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "H:mm"
+                let f = DateFormatter()
+                f.locale = Locale(identifier: "en_US_POSIX")
+                f.dateFormat = "H:mm"
                 return "\(prefix), \(f.string(from: s)) – \(f.string(from: e))"
             }
             return prefix
         case .track:
-            if case .reps(_, let total) = item.progress { return "\(prefix), \(total) pages" }
+            if case .reps(let done, let total) = item.progress, total > 1 {
+                // Only show progress if there's a real goal (total > 1)
+                return "\(prefix), \(done)/\(total)"
+            }
             return prefix
         case .timer:
-            if case .time(let total, _) = item.progress { return "\(prefix), \(prettyHM(total))" }
+            if case .time(let total, _) = item.progress {
+                return "\(prefix), \(prettyHM(total))"
+            }
             return prefix
         }
-    }
-
-    private var upcomingPill: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "clock")
-                .font(.system(size: 12))
-                .foregroundStyle(Color.gray)
-            Text(pillText)
-                .font(.footnote)
-                .fontWeight(.medium)
-                .foregroundStyle(Color.gray)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(
-            Group {
-                if #available(iOS 26.0, *) {
-                    Capsule().glassEffect(.clear.tint(Color.white.opacity(0.08)), in: Capsule()).opacity(0.35)
-                } else {
-                    Capsule().fill(.ultraThinMaterial)
-                        .overlay(Capsule().fill(Color.white.opacity(0.08)))
-                        .opacity(0.9)
-                }
-            }
-        )
-        .clipShape(Capsule())
-    }
-
-    private var pillText: String {
-        if let s = item.startAt { return startingInText(from: s) }
-        return "Not started"
-    }
-
-    private func startingInText(from start: Date) -> String {
-        let diff = max(0, Int(start.timeIntervalSince(Date())))
-        if diff == 0 { return "Not started" }
-        let h = diff / 3600
-        let m = (diff % 3600) / 60
-        if h > 0 { return "Starting in \(h)h \(m)m" }
-        return "Starting in \(m)m"
     }
 
     private func prettyHM(_ seconds: TimeInterval) -> String {
@@ -170,10 +143,11 @@ struct HabitRowUpcomingView: View {
         .init(id: UUID(), name: "Dan", avatarURL: URL(string: "https://picsum.photos/seed/dan/64")),
         .init(id: UUID(), name: "Eli", avatarURL: URL(string: "https://picsum.photos/seed/eli/64"))
     ]
-    let now = Date();
-        let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditation", emoji: "🧘", type: .schedule, startAt: now.addingTimeInterval(60*60*7), endAt: now.addingTimeInterval(60*60*8+30*60), progress: .reps(done: 0, total: 1), completed: false, friends: friends5)
-        let track = HabitInstance(id: UUID(), visionGroupId: nil, name: "Reading Pages", emoji: "📕", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 30), completed: false, friends: friends5)
-        let sleep = HabitInstance(id: UUID(), visionGroupId: nil, name: "Sleep", emoji: "😴", type: .schedule, startAt: now.addingTimeInterval(60*60*7), endAt: now.addingTimeInterval(60*60*15), progress: .reps(done: 0, total: 1), completed: false, friends: Array(friends5.prefix(2)))
+    let now = Date()
+    let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditation", emoji: "🧘", type: .schedule, startAt: now.addingTimeInterval(60*60*2), endAt: now.addingTimeInterval(60*60*3), progress: .reps(done: 0, total: 1), completed: false, friends: friends5)
+    let track = HabitInstance(id: UUID(), visionGroupId: nil, name: "Reading Pages", emoji: "📕", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 30), completed: false, friends: friends5)
+    let timer = HabitInstance(id: UUID(), visionGroupId: nil, name: "Work Focus", emoji: "💻", type: .timer, startAt: now.addingTimeInterval(60*30), endAt: nil, progress: .time(total: 5400, remaining: 5400), completed: false, friends: Array(friends5.prefix(2)))
+    let noFriends = HabitInstance(id: UUID(), visionGroupId: nil, name: "Sleep", emoji: "😴", type: .schedule, startAt: now.addingTimeInterval(60*60*8), endAt: nil, progress: .reps(done: 0, total: 1), completed: false, friends: [])
 
     return ZStack {
         Color.black.ignoresSafeArea()
@@ -182,12 +156,12 @@ struct HabitRowUpcomingView: View {
                 .padding(.horizontal, 16)
             HabitRowUpcomingView(item: track)
                 .padding(.horizontal, 16)
-            HabitRowUpcomingView(item: sleep)
+            HabitRowUpcomingView(item: timer)
+                .padding(.horizontal, 16)
+            HabitRowUpcomingView(item: noFriends)
                 .padding(.horizontal, 16)
         }
         .padding(.vertical, 16)
     }
     .preferredColorScheme(.dark)
 }
-
-

@@ -89,7 +89,7 @@ struct VisionIdentityView: View {
                         .frame(height: 160)
                         .overlay(
                             Button(action: {
-                                draftForNav = HabitDraft()
+                                draftForNav = HabitDraft(emoji: HabitDraft.randomEmoji())
                                 navigateToHabit = true
                             }) {
                                 Text("Add Custom Habit")
@@ -199,7 +199,7 @@ struct VisionIdentityView: View {
             visionTag: nil,
             fromTime: nil,
             toTime: nil,
-            goalEnabled: true,
+            goalEnabled: false,
             goalValue: 1,
             goalUnit: "times",
             durationSeconds: nil

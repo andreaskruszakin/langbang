@@ -5,28 +5,40 @@ import RiveRuntime
 
 /// Unified surface used only for morphing between the two cards and a single card.
 public struct CompletingGlassSurface: View {
-    public let size: CGSize
+    public let height: CGFloat
     public var glassId: String?
     public var namespace: Namespace.ID?
+    
     public init(size: CGSize, glassId: String? = nil, namespace: Namespace.ID? = nil) {
-        self.size = size; self.glassId = glassId; self.namespace = namespace
+        self.height = size.height
+        self.glassId = glassId
+        self.namespace = namespace
     }
+    
+    public init(height: CGFloat, glassId: String? = nil, namespace: Namespace.ID? = nil) {
+        self.height = height
+        self.glassId = glassId
+        self.namespace = namespace
+    }
+    
     public var body: some View {
         Group {
             if #available(iOS 26.0, *) {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(.clear)
                     .glassEffect(
                         .regular.tint(Color.black.opacity(0.3)).interactive(),
-                        in: .rect(cornerRadius: 24)
+                        in: .rect(cornerRadius: 16)
                     )
                     .applyGlassID(glassId, namespace: namespace)
-                    .frame(width: size.width, height: size.height)
-                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: height)
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black))
             } else {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(Color.black)
-                    .frame(width: size.width, height: size.height)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: height)
             }
         }
         .allowsHitTesting(false)
@@ -39,8 +51,8 @@ public struct StreakCelebrationView: View {
     /// Current streak value provided by the caller. When this changes we
     /// animate the old value dropping down while the new one falls in.
     public var streakCount: Int?
-    public var title: String = "DAY STREAK"
-    public init(isPresented: Bool, streakCount: Int? = nil, title: String = "DAY STREAK") {
+    public var title: String = "HABIT STREAK"
+    public init(isPresented: Bool, streakCount: Int? = nil, title: String = "HABIT STREAK") {
         self.isPresented = isPresented
         self.streakCount = streakCount
         self.title = title
@@ -51,19 +63,19 @@ public struct StreakCelebrationView: View {
         VStack(alignment: .center, spacing: 0) {
             ZStack(alignment: .bottom) {
                 FlameBurstView(isVisible: isPresented)
-                    .frame(width: 80, height: 80)
+                    .frame(width: 60, height: 50)
                     .shadow(color: accent.opacity(0.45), radius: 20, y: 12)
 
                 if let count = effectiveStreakCount {
                     Text("\(count)")
-                        .font(.largeTitle.weight(.heavy))
+                        .font(.title.weight(.heavy))
                         .tracking(-1.5)
                         .foregroundStyle(accent)
                         .shadow(color: accent.opacity(0.8), radius: 18, y: 8)
                         .padding(.bottom, 0)
                         .opacity(isPresented ? 1 : 0)
                         .scaleEffect(isPresented ? 1.0 : 0.94)
-                        .offset(y: isPresented ? 0 : -4)
+                        .offset(y: isPresented ? 0 : -2)
                         // Animate count changes with an asymmetric move/opacity
                         // transition to suggest the old value dropping away and
                         // the new one falling in from above.
@@ -83,7 +95,7 @@ public struct StreakCelebrationView: View {
 
             Text(title)
                 .textCase(.uppercase)
-                .font(.title3.weight(.bold))
+                .font(.callout.weight(.bold))
                 .foregroundStyle(accent)
                 .shadow(color: accent.opacity(0.65), radius: 12, y: 4)
                 .opacity(isPresented ? 1 : 0)
@@ -149,10 +161,11 @@ private extension View {
 #Preview("Celebration Snapshot") {
     ZStack {
         Color.black.ignoresSafeArea()
-        CompletingGlassSurface(size: CGSize(width: 360, height: 120))
+        CompletingGlassSurface(height: 120)
         StreakCelebrationView(isPresented: true, streakCount: 2)
-            .frame(width: 360, height: 120)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+    .frame(width: 360, height: 120)
     .preferredColorScheme(.dark)
     .padding()
 }
@@ -163,10 +176,11 @@ private extension View {
         var body: some View {
             ZStack {
                 Color.black.ignoresSafeArea()
-                CompletingGlassSurface(size: CGSize(width: 360, height: 120))
+                CompletingGlassSurface(height: 120)
                 StreakCelebrationView(isPresented: show, streakCount: 2)
-                    .frame(width: 360, height: 120)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .frame(width: 360, height: 120)
             .preferredColorScheme(.dark)
             .padding()
             .onAppear {
