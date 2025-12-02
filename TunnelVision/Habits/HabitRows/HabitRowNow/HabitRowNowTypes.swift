@@ -51,36 +51,6 @@ struct HabitRowNowAvatarsView: View {
     }
 }
 
-struct HabitRowNowRemainingPill: View {
-    let text: String
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "circle.fill")
-                .foregroundStyle(Color(red: 0.0, green: 0.82571, blue: 0.66777))
-                .font(.system(size: 10))
-                .shadow(color: Color(red: 0.0, green: 0.82571, blue: 0.66777, opacity: 0.7), radius: 4)
-            Text(text)
-                .foregroundStyle(Color(red: 0.0, green: 0.82571, blue: 0.66777))
-                .font(.footnote)
-                .fontWeight(.medium)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(
-            Group {
-                if #available(iOS 26.0, *) {
-                    Capsule().glassEffect(.clear.tint(Color(red: 0.0, green: 0.13, blue: 0.11, opacity: 0.4)),
-                                          in: Capsule()).opacity(0.3)
-                } else {
-                    Capsule().fill(.ultraThinMaterial)
-                        .overlay(Capsule().fill(Color(red: 0.0, green: 0.13, blue: 0.11, opacity: 0.4)))
-                }
-            }
-        )
-        .clipShape(Capsule())
-    }
-}
-
 #Preview("Elements") {
     let friends2: [HabitFriend] = [
         .init(id: UUID(), name: "Ava", avatarURL: URL(string: "https://picsum.photos/seed/ava/64")),
@@ -100,7 +70,6 @@ struct HabitRowNowRemainingPill: View {
             HabitRowNowAvatarsView(friends: friends2, size: 18)
             // Five friends, shows 3 avatars + "+2"
             HabitRowNowAvatarsView(friends: friends5, size: 18, showOverflowCount: true)
-            HabitRowNowRemainingPill(text: "Remaining 5/8")
         }
         .padding()
     }

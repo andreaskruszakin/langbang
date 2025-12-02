@@ -30,9 +30,8 @@ struct HabitSelectionView: View {
                 .font(.system(.footnote, weight: .medium))
                 .foregroundStyle(.gray)
             VStack(alignment: .leading, spacing: 8) {
+                row(system: "calendar.badge.clock", title: "Schedule Habit", subtitle: "e.g. Workout 7 AM to 8 AM") { select(.schedule) }
                 row(system: "play.fill", title: "Timer Habit", subtitle: "e.g. Focus Session 25 minutes") { select(.timer) }
-                // Schedule habit temporarily disabled
-                // row(system: "calendar.badge.clock", title: "Schedule Habit", subtitle: "e.g. Workout 7 AM to 8 AM") { select(.schedule) }
                 row(system: "chart.bar.fill", title: "Tracking Habit", subtitle: "Drink 8 cups of water daily") { select(.track) }
             }
         }
@@ -86,7 +85,7 @@ struct HabitSelectionView: View {
     private func creationDestination(for type: HabitType) -> some View {
         let viewModel = HabitCreationViewModel(
             habitService: SupabaseManager.shared.habitsService,
-            initial: HabitDraft(name: "", emoji: nil, type: type)
+            initial: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type)
         )
         NavigationStack {
             HabitCreationView(viewModel: viewModel)

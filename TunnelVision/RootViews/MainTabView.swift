@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MainTabView: View {
-    @AppStorage("selectedTab") private var storedSelectedTab: Int = MainTab.home.rawValue
+    // Note: We don't persist tab selection - always start on Habits tab
     @EnvironmentObject private var supabaseManager: SupabaseManager
 
     @StateObject private var viewModel: MainTabViewModel
@@ -11,8 +11,8 @@ struct MainTabView: View {
     @State private var homePostCreatedHandler: (() async -> Void)?
 
     init() {
-        let initial = UserDefaults.standard.object(forKey: "selectedTab") as? Int ?? MainTab.home.rawValue
-        _viewModel = StateObject(wrappedValue: MainTabViewModel(selectedTab: initial))
+        // Always start on Habits tab on cold launch
+        _viewModel = StateObject(wrappedValue: MainTabViewModel(selectedTab: MainTab.habits.rawValue))
     }
 
     var body: some View {
@@ -47,9 +47,6 @@ struct MainTabView: View {
         .animation(.spring(response: 0.32, dampingFraction: 0.9), value: viewModel.isCameraOpen)
         .overlay(alignment: .leading) { leadingEdgeOverlay }
         .overlay(alignment: .center) { gestureBlocker }
-        .onChange(of: viewModel.selectedTab) { _, newValue in
-            storedSelectedTab = newValue
-        }
         .environmentObject(profileRouter)
         .sheet(item: $profileRouter.activeRoute) { route in
             NavigationStack {

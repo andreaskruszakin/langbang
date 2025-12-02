@@ -33,7 +33,7 @@ struct HabitInstance: Identifiable, Codable, Equatable {
     let name: String
     let emoji: String
     let type: HabitType
-    let startAt: Date?
+    var startAt: Date?  // Mutable for undo operations
     let endAt: Date?
     var progress: HabitProgress
     var completed: Bool

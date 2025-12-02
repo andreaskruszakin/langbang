@@ -148,6 +148,25 @@ final class HabitsCache {
         }
     }
     
+    /// Invalidate cached data for a specific day.
+    func invalidate(userId: String, dayKey: String) {
+        guard let url = cacheURL else { return }
+        var entries = loadAllEntries()
+        entries.removeAll { $0.userId == userId && $0.dayKey == dayKey }
+        
+        do {
+            let data = try encoder.encode(entries)
+            try data.write(to: url, options: .atomic)
+            #if DEBUG
+            print("🗑️ [HabitsCache] Invalidated cache for \(dayKey)")
+            #endif
+        } catch {
+            #if DEBUG
+            print("⚠️ [HabitsCache] Failed to invalidate: \(error.localizedDescription)")
+            #endif
+        }
+    }
+    
     // MARK: - Private Helpers
     
     private func loadAllEntries() -> [CacheEntry] {

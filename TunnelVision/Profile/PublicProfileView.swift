@@ -57,7 +57,6 @@ struct PublicProfileView: View {
                 }
             }
             .task(id: userId) { await vm.load(userId: userId, force: true) }
-            .refreshable { await vm.load(userId: userId, force: true) }
             .preferredColorScheme(.dark)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)

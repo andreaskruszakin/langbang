@@ -6,13 +6,17 @@ struct HabitCreationView: View {
     @StateObject private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var isEmojiFirstResponder = false
+    
+    /// Optional delete action - when provided, shows a "Delete Habit" button at the bottom (for edit mode)
+    var onDeleteRequest: (() -> Void)?
 
     // Store previous appearance to restore later (optional but recommended)
     @State private var previousSelectedSegmentAttributes: [NSAttributedString.Key: Any]?
     @State private var previousNormalSegmentAttributes: [NSAttributedString.Key: Any]?
 
-    init(viewModel: HabitCreationViewModel) {
+    init(viewModel: HabitCreationViewModel, onDeleteRequest: (() -> Void)? = nil) {
         _viewModel = StateObject(wrappedValue: viewModel)
+        self.onDeleteRequest = onDeleteRequest
     }
 
     var body: some View {
@@ -112,6 +116,19 @@ struct HabitCreationView: View {
 
             DayPickerView(selectedDays: $viewModel.draft.selectedDays)
             VisionPickerRow(onTap: { showVisionPicker = true }, value: $viewModel.draft.visionTag.wrappedValue)
+            
+            // Delete button (only shown in edit mode)
+            if let onDelete = onDeleteRequest {
+                Button(action: onDelete) {
+                    Text("Delete Habit")
+                        .font(.headline)
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 8)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(.horizontal, 16)
@@ -120,8 +137,7 @@ struct HabitCreationView: View {
 @ViewBuilder
     private var typePicker: some View {
         Picker("Type", selection: $viewModel.draft.type) {
-            // Schedule temporarily disabled
-            // Text("Schedule").tag(HabitType.schedule)
+            Text("Schedule").tag(HabitType.schedule)
             Text("Track").tag(HabitType.track)
             Text("Timer").tag(HabitType.timer)
         }

@@ -48,11 +48,29 @@ final class HabitsViewModel: ObservableObject {
         self.service = service
 
         // Refresh list when habits are created, updated, or deleted
-        for notification in [Notification.Name.habitCreated, .habitUpdated, .habitDeleted] {
+        NotificationCenter.default.publisher(for: .habitCreated)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                Task {
+                    // Clear hasNoHabits immediately so the empty state disappears
+                    // before the network request completes
+                    self.hasNoHabits = false
+                    // Invalidate both memory and disk cache for the current day
+                    self.invalidateCacheForCurrentDay()
+                    await self.load(force: true)
+                }
+            }
+            .store(in: &cancellables)
+        
+        for notification in [Notification.Name.habitUpdated, .habitDeleted] {
             NotificationCenter.default.publisher(for: notification)
                 .sink { [weak self] _ in
                     guard let self else { return }
-                    Task { await self.load(force: true) }
+                    Task {
+                        // Invalidate both memory and disk cache for the current day
+                        self.invalidateCacheForCurrentDay()
+                        await self.load(force: true)
+                    }
                 }
                 .store(in: &cancellables)
         }
@@ -116,7 +134,12 @@ final class HabitsViewModel: ObservableObject {
     }
 
     func refresh() {
-        Task { await load(force: true) }
+        Task {
+            // Add minimum delay so pull-to-refresh spinner is visible
+            async let loadTask: () = load(force: true)
+            async let minDelay: () = { try? await Task.sleep(nanoseconds: 400_000_000) }() // 400ms minimum
+            _ = await (loadTask, minDelay)
+        }
     }
 
     func stopRealtime(reason: String = "teardown") {
@@ -277,6 +300,15 @@ final class HabitsViewModel: ObservableObject {
             }
         } else if realtimeSubscription != nil {
             Task { await releaseRealtime(reason: "no-habits") }
+        }
+    }
+    
+    /// Invalidate both memory and disk cache for the current day.
+    private func invalidateCacheForCurrentDay() {
+        let dayKey = selectedDate.tv_dayKey()
+        cache.removeValue(forKey: dayKey)
+        if let userId = SupabaseManager.shared.currentUser?.id.uuidString.lowercased() {
+            diskCache.invalidate(userId: userId, dayKey: dayKey)
         }
     }
 

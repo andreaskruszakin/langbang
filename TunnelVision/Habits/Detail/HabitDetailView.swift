@@ -13,41 +13,88 @@ struct HabitDetailView: View {
     @State private var showDeleteConfirm: Bool = false
     @State private var deleteError: String?
 
+    /// Initialize with just IDs (will fetch data)
     init(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date = Date()) {
         _vm = StateObject(wrappedValue: HabitDetailViewModel(habitId: habitId, kind: kind, date: date))
+    }
+    
+    /// Initialize with cached HabitInstance for instant loading
+    init(item: HabitInstance, date: Date = Date()) {
+        let kind: HabitDetailViewModel.HabitKind = {
+            switch item.type {
+            case .schedule: return .schedule
+            case .timer: return .timer
+            case .track: return .track
+            }
+        }()
+        let initialData = HabitDetailViewModel.InitialData(from: item)
+        _vm = StateObject(wrappedValue: HabitDetailViewModel(
+            habitId: item.id,
+            kind: kind,
+            date: date,
+            initialData: initialData
+        ))
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    header
-                    HabitProgressBarSimple(
-                        progress: vm.progressFraction,
-                        startLabel: vm.windowStart,
-                        endLabel: vm.windowEnd
-                    )
-
-                    // Only show actions for today and past days, not future
-                    if !vm.isFutureDay {
-                        HabitPrimaryActions(
-                            kind: vm.kind,
-                            isActive: vm.isActive,
-                            onStart: { vm.start() },
-                            onComplete: { vm.complete() },
-                            onSecondary: { vm.secondaryAction() }
+                    if vm.isCompleted {
+                        // Compact completed layout
+                        completedHeader
+                        
+                        // Full progress bar (always 100%)
+                        HabitProgressBar(
+                            progress: 1.0,
+                            startLabel: vm.windowStart,
+                            endLabel: vm.windowEnd
                         )
-                        .padding(.top, 8)
+                    } else {
+                        // Normal layout
+                        header
+
+                        // Use only the native Gauge-based HabitProgressBar
+                        HabitProgressBar(
+                            progress: vm.progressFraction,
+                            startLabel: vm.windowStart,
+                            endLabel: vm.windowEnd
+                        )
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
-                .padding(.bottom, 24)
+                .padding(.bottom, 24) // content padding; extra bottom space so content isn't tight above the pinned actions
             }
             .background(habitDetailBackground.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .onAppear { vm.onAppear() }
+            // Pin the primary actions to the bottom, only when not a future day
+            .safeAreaInset(edge: .bottom) {
+                if !vm.isFutureDay {
+                    VStack(spacing: 0) {
+                        if vm.isCompleted {
+                            // Undo button for completed habits
+                            undoButton
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                        } else {
+                            // Normal start/complete actions
+                            HabitPrimaryActions(
+                                kind: vm.kind,
+                                isActive: vm.isActive,
+                                onStart: { vm.start() },
+                                onComplete: { vm.complete() },
+                                onSecondary: { vm.secondaryAction() }
+                            )
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                        }
+                    }
+                    // Removed container background to eliminate gray strip
+                }
+            }
         }
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
@@ -84,28 +131,92 @@ struct HabitDetailView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Only show emoji if not empty
-            if vm.emoji.isEmpty && vm.title.isEmpty {
-                Text("Loading...")
-                    .font(.system(size: 44, weight: .bold))
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("\(vm.emoji) \(vm.title)")
-                    .font(.system(size: 44, weight: .bold))
+            HStack(spacing: 8) {
+                // Emoji
+                if !vm.emoji.isEmpty {
+                    Text(vm.emoji)
+                        .font(.title)
+                }
+                
+                // Title
+                Text(vm.title)
+                    .font(.title).bold()
+                
+                // Streak badge (white flame)
+                if vm.streakCount > 0 {
+                    HStack(spacing: 4) {
+                        Image(systemName: "flame.fill")
+                            .font(.system(size: 14))
+                        Text("\(vm.streakCount)")
+                            .font(.system(size: 16, weight: .semibold))
+                    }
+                    .foregroundStyle(.white)
+                }
             }
-            HStack(spacing: 6) {
-                Image(systemName: "calendar")
-                Text(vm.countdownText.isEmpty ? "—" : vm.countdownText)
-            }
-            .foregroundStyle(.gray)
+            
+            // Summary line (e.g., "2/2 l · daily")
+            Text(vm.summaryText.isEmpty ? vm.countdownText : vm.summaryText)
+                .foregroundStyle(.gray)
         }
+    }
+    
+    private var completedHeader: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                // Emoji
+                if !vm.emoji.isEmpty {
+                    Text(vm.emoji)
+                        .font(.title)
+                }
+                
+                // Title with strikethrough in gray
+                Text(vm.title)
+                    .font(.title).bold()
+                    .strikethrough(true, color: .gray)
+                    .foregroundStyle(.gray)
+                
+                // Streak badge (white flame)
+                if vm.streakCount > 0 {
+                    HStack(spacing: 4) {
+                        Image(systemName: "flame.fill")
+                            .font(.system(size: 14))
+                        Text("\(vm.streakCount)")
+                            .font(.system(size: 16, weight: .semibold))
+                    }
+                    .foregroundStyle(.white)
+                }
+            }
+            
+            // Summary line (e.g., "2/2 l · daily")
+            Text(vm.summaryText.isEmpty ? "Completed" : vm.summaryText)
+                .foregroundStyle(.gray)
+        }
+    }
+    
+    private var undoButton: some View {
+        Button(action: { vm.undo() }) {
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.uturn.backward")
+                    .font(.headline)
+                Text("Undo")
+                    .font(.headline)
+                    .fontWeight(.semibold)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(Color.white.opacity(0.15))
+            .foregroundStyle(.white)
+            .clipShape(Capsule())
+        }
+        .padding(.bottom, 24)
     }
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button { dismiss() } label: {
-                Image(systemName: "chevron.backward")
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 12, weight: .bold))
             }
         }
         ToolbarItem(placement: .principal) {
@@ -114,61 +225,15 @@ struct HabitDetailView: View {
                 .lineLimit(1)
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button(action: {}) {
-                Image(systemName: "camera.fill")
-            }
             Button(action: { isEditing = true }) {
-                Text("Edit")
+                HStack(spacing: 6) {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 12, weight: .medium)) // smaller icon
+                    Text("Edit  ")
+                        .font(.system(size: 14, weight: .medium))   // medium weight text
+                }
             }
-        }
-    }
-}
-
-// MARK: - Simplified Progress Bar (no GeometryReader)
-
-private struct HabitProgressBarSimple: View {
-    let progress: Double
-    let startLabel: String
-    let endLabel: String
-
-    private var trackWidth: CGFloat {
-        UIScreen.main.bounds.width - 32 // Account for horizontal padding
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            // Progress track
-            ZStack(alignment: .leading) {
-                // Background track
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.gray.opacity(0.3))
-                    .frame(height: 16)
-
-                // Progress fill
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.gray.opacity(0.5))
-                    .frame(width: max(1, trackWidth * progress), height: 16)
-            }
-            .frame(height: 16)
-            .overlay(alignment: .leading) {
-                // Marker at progress point
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: 10, height: 10)
-                    .shadow(color: .black.opacity(0.3), radius: 2, x: 0, y: 1)
-                    .offset(x: max(0, trackWidth * progress - 5))
-                    .offset(y: -10)
-            }
-
-            // Labels
-            HStack {
-                Text(startLabel.isEmpty ? "—" : startLabel)
-                    .foregroundStyle(.gray)
-                Spacer()
-                Text(endLabel.isEmpty ? "—" : endLabel)
-                    .foregroundStyle(.gray)
-            }
-            .font(.footnote)
+            .accessibilityLabel("Edit")
         }
     }
 }
@@ -244,21 +309,15 @@ private struct EditHabitSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 12) {
-                HabitCreationView(viewModel: vmEdit)
-                    .onReceive(NotificationCenter.default.publisher(for: .habitUpdated)) { _ in
-                        onSaved()
-                    }
-
-                deleteButton
+            HabitCreationView(
+                viewModel: vmEdit,
+                onDeleteRequest: { showDeleteConfirm = true }
+            )
+            .onReceive(NotificationCenter.default.publisher(for: .habitUpdated)) { _ in
+                onSaved()
             }
             .navigationTitle("Edit Habit")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
         }
         .confirmationDialog("Delete this habit?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
             Button("Delete Habit", role: .destructive) {
@@ -268,23 +327,6 @@ private struct EditHabitSheet: View {
         } message: {
             Text("This will permanently delete this habit and all its progress. This action cannot be undone.")
         }
-    }
-
-    private var deleteButton: some View {
-        Button(action: { showDeleteConfirm = true }) {
-            HStack {
-                if isDeleting {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .red))
-                }
-                Text(isDeleting ? "Deleting..." : "Delete Habit")
-                    .font(.headline)
-                    .foregroundStyle(.red)
-            }
-        }
-        .buttonStyle(.plain)
-        .disabled(isDeleting)
-        .padding(.bottom, 12)
     }
 
     private func deleteHabit() {
@@ -314,5 +356,3 @@ private struct EditHabitSheet: View {
 #Preview {
     HabitDetailView(habitId: UUID(), kind: .schedule)
 }
-
-

@@ -58,6 +58,15 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         print("[SupabaseHabitsFeedService] queryInProgressRows returned \(originalCount) rows for \(fromKey) to \(toKey)")
 #endif
 
+        // Deduplicate rows by (habit_id, day_key) - keep the one with progress data if available
+        // This handles legacy duplicate occurrences in the database
+        rows = deduplicateRows(rows)
+#if DEBUG
+        if rows.count != originalCount {
+            print("[SupabaseHabitsFeedService] Deduplicated \(originalCount) → \(rows.count) rows")
+        }
+#endif
+
         // If no rows from the view, try fetching habits directly as fallback
         // This ensures users see their habits even if occurrences haven't been created
         if rows.isEmpty {
@@ -159,14 +168,29 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
 
     func start(habitId: UUID, date: Date) async throws {
         // Ensure occurrence exists and set start_at if missing
-        guard let _ = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let _ = getCurrentUserId() else {
+            #if DEBUG
+            print("❌ [SupabaseHabitsFeedService] start: not authenticated")
+            #endif
+            throw ServiceError.notAuthenticated
+        }
         let dayKey = Self.dayKey(date)
+        #if DEBUG
+        print("🚀 [SupabaseHabitsFeedService] start: habitId=\(habitId), dayKey=\(dayKey)")
+        #endif
+        
         // Prefer RPC (server-side upsert) with safe fallback
         struct StartOccParams: Encodable { let habit_id: String; let day_key: String; let start_at: String }
         let params = StartOccParams(habit_id: habitId.uuidString, day_key: dayKey, start_at: ISO8601DateFormatter().string(from: Date()))
         do {
             _ = try await client.rpc("start_habit_occurrence", params: params).execute()
+            #if DEBUG
+            print("✅ [SupabaseHabitsFeedService] start: RPC succeeded")
+            #endif
         } catch {
+            #if DEBUG
+            print("⚠️ [SupabaseHabitsFeedService] start: RPC failed, using fallback: \(error.localizedDescription)")
+            #endif
             // Fallback to client upsert
             let occId = try await fetchOccurrenceId(habitId: habitId, dayKey: dayKey)
             if let id = occId {
@@ -174,9 +198,15 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
                     .update(["start_at": params.start_at])
                     .eq("id", value: id.uuidString)
                     .execute()
+                #if DEBUG
+                print("✅ [SupabaseHabitsFeedService] start: fallback update succeeded")
+                #endif
             } else {
                 struct InsertOcc: Encodable { let habit_id: String; let day_key: String; let start_at: String }
                 _ = try await client.from("habit_occurrences").insert(InsertOcc(habit_id: params.habit_id, day_key: params.day_key, start_at: params.start_at)).execute()
+                #if DEBUG
+                print("✅ [SupabaseHabitsFeedService] start: fallback insert succeeded")
+                #endif
             }
         }
     }
@@ -206,6 +236,37 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
             }
         }
         return HabitCompletion(id: UUID(), habitId: habitId, dateKey: dayKey, completedAt: Date())
+    }
+    
+    func uncomplete(habitId: UUID, date: Date) async throws {
+        guard let _ = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        let dayKey = Self.dayKey(date)
+        let occUUID = try await ensureOccurrence(habitId: habitId, dayKey: dayKey)
+        
+        // Reset progress to uncompleted state
+        // 1. Update habit_progress: set value=0, completed=false
+        if let progId = try await fetchProgressId(occurrenceId: occUUID) {
+            struct UpdateProg: Encodable { let value: Double; let unit: String; let completed: Bool; let completed_at: String? }
+            let payload = UpdateProg(value: 0, unit: "percent", completed: false, completed_at: nil)
+            _ = try await client.from("habit_progress")
+                .update(payload)
+                .eq("id", value: progId.uuidString)
+                .execute()
+            #if DEBUG
+            print("✅ [SupabaseHabitsFeedService] uncomplete: reset progress \(progId)")
+            #endif
+        }
+        
+        // 2. Clear start_at on the occurrence so timer habits reset properly
+        // This is important for timer habits where progress is calculated from start time
+        // Use JSONNull to explicitly set the value to null in Supabase
+        _ = try await client.from("habit_occurrences")
+            .update(["start_at": AnyJSON.null])
+            .eq("id", value: occUUID.uuidString)
+            .execute()
+        #if DEBUG
+        print("✅ [SupabaseHabitsFeedService] uncomplete: cleared start_at for occurrence \(occUUID)")
+        #endif
     }
 
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws {
@@ -253,6 +314,27 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         let completed_at: Date?
     }
 
+    /// Deduplicates rows by (habit_id, day_key), keeping the row with the most progress data.
+    /// This handles legacy duplicate occurrences that may exist in the database.
+    private func deduplicateRows(_ rows: [InProgressRow]) -> [InProgressRow] {
+        var seen: [String: InProgressRow] = [:]
+        for row in rows {
+            let key = "\(row.habit_id)_\(row.day_key)"
+            if let existing = seen[key] {
+                // Keep the row with more complete data (prefer one with value/completed set)
+                let existingHasData = existing.value != nil || existing.completed == true
+                let newHasData = row.value != nil || row.completed == true
+                if newHasData && !existingHasData {
+                    seen[key] = row
+                }
+                // If both have data or neither has data, keep the first one
+            } else {
+                seen[key] = row
+            }
+        }
+        return Array(seen.values)
+    }
+    
     /// Filters raw `v_habits_in_progress` rows so that only days that match
     /// each habit's recurrence rules are included. This provides a safety net
     /// on top of the SQL view and guarantees that, for example, a "Sunday only"
@@ -341,7 +423,16 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
                     return .reps(done: max(0, min(total, done)), total: total)
                 case .timer:
                     let total = timers[r.habit_id] ?? 0
-                    let progressed = Int((r.value ?? 0).rounded())
+                    // Value can be in "percent" (0-100) or raw seconds
+                    // If unit is "percent", convert to seconds
+                    let rawValue = r.value ?? 0
+                    let progressed: Int
+                    if r.unit == "percent" {
+                        // Convert percentage to seconds
+                        progressed = Int((rawValue / 100.0) * Double(total))
+                    } else {
+                        progressed = Int(rawValue.rounded())
+                    }
                     let remaining = max(0, total - progressed)
                     return .time(total: TimeInterval(total), remaining: TimeInterval(remaining))
                 case .schedule:
@@ -571,12 +662,30 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
 
     private func ensureOccurrence(habitId: UUID, dayKey: String) async throws -> UUID {
         let normalizedKey = Self.sanitizeDayKey(dayKey)
+        // First check if it already exists
         if let id = try await fetchOccurrenceId(habitId: habitId, dayKey: normalizedKey) { return id }
+        
+        // Use upsert with onConflict to handle race conditions
+        // This requires a unique constraint on (habit_id, day_key) in the database
         struct InsertOcc: Encodable { let habit_id: String; let day_key: String }
         let payload = InsertOcc(habit_id: habitId.uuidString, day_key: normalizedKey)
-        let res = try await client.from("habit_occurrences").insert(payload).select("id").single().execute()
-        struct Row: Decodable { let id: UUID }
-        return try JSONDecoder.tv().decode(Row.self, from: res.data).id
+        
+        do {
+            let res = try await client.from("habit_occurrences")
+                .upsert(payload, onConflict: "habit_id,day_key")
+                .select("id")
+                .single()
+                .execute()
+            struct Row: Decodable { let id: UUID }
+            return try JSONDecoder.tv().decode(Row.self, from: res.data).id
+        } catch {
+            // If upsert fails (e.g., no unique constraint), fall back to fetch
+            // This handles the case where another concurrent call created the occurrence
+            if let id = try await fetchOccurrenceId(habitId: habitId, dayKey: normalizedKey) {
+                return id
+            }
+            throw error
+        }
     }
 
     private func fetchProgressId(occurrenceId: UUID) async throws -> UUID? {

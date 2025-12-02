@@ -7,6 +7,7 @@ protocol HabitsFeedService {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
     func start(habitId: UUID, date: Date) async throws
     func complete(habitId: UUID, date: Date) async throws -> HabitCompletion
+    func uncomplete(habitId: UUID, date: Date) async throws
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws
 }
 
@@ -69,6 +70,18 @@ final class MockHabitsFeedService: HabitsFeedService {
             store[key] = bundle
         }
         return HabitCompletion(id: UUID(), habitId: habitId, dateKey: key, completedAt: Date())
+    }
+    
+    func uncomplete(habitId: UUID, date: Date) async throws {
+        let key = date.tv_dayKey()
+        guard var bundle = store[key] else { return }
+        if let idx = bundle.completed.firstIndex(where: { $0.id == habitId }) {
+            var item = bundle.completed.remove(at: idx)
+            item.completed = false
+            item.progress = progressReset(for: item)
+            bundle.upcoming.append(item)
+            store[key] = bundle
+        }
     }
 
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws {
