@@ -78,14 +78,15 @@ private extension VisionPickerMenu {
             Image(systemName: "chevron.down")
                 .font(.system(size: 12, weight: .semibold))
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 14)
+        .padding(.vertical, 0)
+        .padding(.horizontal, 2)
         .foregroundStyle(.white)
-        .background(
-            Capsule()
-                .fill(Color.white.opacity(0.08))
-        )
-        .contentShape(Capsule())
+        // Background removed as requested
+        // .background(
+        //     Capsule()
+        //         .fill(Color.white.opacity(0.08))
+        // )
+        // .contentShape(Capsule())
     }
 
     func loadVisionsIfNeeded() async {

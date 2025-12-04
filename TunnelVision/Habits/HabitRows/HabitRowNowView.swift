@@ -13,8 +13,10 @@ struct HabitRowNowView: View {
     var onTrackProgressCommit: ((UUID, Double) -> Void)? = nil
     var onComplete: ((UUID) -> Void)? = nil
     var onOpenDetail: (() -> Void)? = nil
+    /// Whether viewing a past day - affects completion behavior
+    var isPastDay: Bool = false
 
-    @State private var mainCardHeight: CGFloat = 0
+    @State private var mainCardHeight: CGFloat = 72 // Default height to prevent layout jump
     @State private var mainCardWidth: CGFloat = 0
     @State private var isDragging: Bool = false
     @State private var dragProgress: CGFloat? = nil
@@ -27,38 +29,21 @@ struct HabitRowNowView: View {
 
     var body: some View {
         ZStack {
-            if #available(iOS 26.0, *) {
-                GlassEffectContainer(spacing: 8) {
-                    if !isCompleting {
-                        // Main row content (cards)
-                        rowContent
-                            .modifier(ApplyGlassID(id: "now-main-\(item.id)", namespace: glassNS))
-                    }
-
-                    if isCompleting {
-                        // Unified surface aligned to row bounds
-                        CompletingGlassSurface(
-                            height: mainCardHeight,
-                            glassId: "now-unified-\(item.id)",
-                            namespace: glassNS
-                        )
-                    }
-                }
-                .glassEffectTransition(.matchedGeometry)
-            } else {
-                // Fallback path without glass matched geometry
+            if !isCompleting {
+                // Main row content (cards)
                 rowContent
+            }
 
-                if isCompleting {
-                    CompletingGlassSurface(
-                        height: mainCardHeight,
-                        glassId: "now-unified-\(item.id)",
-                        namespace: glassNS
-                    )
-                }
+            if isCompleting {
+                // Unified surface aligned to row bounds
+                CompletingGlassSurface(
+                    height: mainCardHeight,
+                    glassId: "now-unified-\(item.id)",
+                    namespace: glassNS
+                )
             }
             
-            // Streak overlay on TOP of everything (outside GlassEffectContainer)
+            // Streak overlay on TOP of everything
             // Uses frame(maxWidth/maxHeight) to fill the ZStack bounds without forcing a specific size
             StreakCelebrationView(isPresented: showStreakOverlay, streakCount: streakCount)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -91,10 +76,11 @@ struct HabitRowNowView: View {
 
     // Extracted row content so we can attach overlays to the same layout bounds
     private var rowContent: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .top, spacing: 8) {
             trackAwareMainCard
                 .contentShape(.rect(cornerRadius: 16))
                 .onTapGesture { onOpenDetail?() }
+                .layoutPriority(1) // Ensure main card takes available space
 
             HabitRowNowTrailingCard(
                 isTrackType: isTrackType,
@@ -103,7 +89,9 @@ struct HabitRowNowView: View {
                 mainCardHeight: mainCardHeight,
                 onTap: { startCompletionIfPossible() }
             )
+            .fixedSize() // Trailing card should not grow beyond its intrinsic size
         }
+        .frame(minHeight: 72) // Ensure stable minimum height on cold launch
         .tv_hidden(isCompleting)
         .allowsHitTesting(!isCompleting)
     }
@@ -271,6 +259,13 @@ struct HabitRowNowView: View {
 
     private func startCompletionIfPossible() {
         guard !isCompleting else { return }
+        
+        // For past days, complete immediately without celebration animation
+        if isPastDay {
+            onComplete?(item.id)
+            return
+        }
+        
         isCompleting = true
         withAnimation(.spring(response: 0.5, dampingFraction: 0.9)) { showStreakOverlay = true }
         // After display window, trigger completion but KEEP overlay and hidden cards

@@ -7,6 +7,12 @@ struct TrackEditorView: View {
     @State private var customUnitText: String = ""
     @FocusState private var customUnitFocused: Bool
     @FocusState private var amountFocused: Bool
+    
+    /// Check if the current goalUnit is a custom (non-enum) value
+    private var isCustomUnit: Bool {
+        guard let unit = draft.goalUnit, !unit.isEmpty else { return false }
+        return HabitUnit(rawValue: unit) == nil
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -101,6 +107,13 @@ struct TrackEditorView: View {
         .frame(maxWidth: .infinity)
         .background(Color.clear.glassTint())
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .onAppear {
+            // Initialize custom unit state from draft if needed
+            if isCustomUnit {
+                useCustomUnit = true
+                customUnitText = draft.goalUnit ?? ""
+            }
+        }
     }
 
     private var customUnitField: some View {

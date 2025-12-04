@@ -31,6 +31,12 @@ struct SettingsView: View {
                         )
                         .padding(.top, 16)
 
+                        HabitPrivacyToggleRow(
+                            isOn: $vm.showHabitsOnPublicProfile,
+                            onToggle: { vm.updateShowHabitsOnPublicProfile($0) }
+                        )
+                        .padding(.top, 16)
+
                         // ABOUT
                         SettingsSection(title: "ABOUT") {
                             VStack(spacing: 1) {

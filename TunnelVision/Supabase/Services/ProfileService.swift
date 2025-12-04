@@ -27,7 +27,7 @@ final class ProfileService {
         let trimmed = idStrings.map { $0.lowercased() }.filter { !$0.isEmpty }
         guard !trimmed.isEmpty else { return [] }
         let res = try await client.from("user_profiles")
-            .select("id,username,displayName,profile_image_url,createdAt,stats")
+            .select("id,username,displayName,profile_image_url,createdAt,stats,show_habits_on_public_profile")
             .in("id", values: trimmed)
             .execute()
 #if DEBUG
@@ -69,6 +69,14 @@ final class ProfileService {
             .eq("id", value: id.uuidString.lowercased())
             .execute()
     }
+    
+    func updateShowHabitsOnPublicProfile(_ show: Bool) async throws {
+        guard let id = client.auth.currentUser?.id ?? getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        _ = try await client.from("user_profiles")
+            .update(["show_habits_on_public_profile": show])
+            .eq("id", value: id.uuidString.lowercased())
+            .execute()
+    }
 
     func upsertProfile(username: String, displayName: String) async throws -> UserProfile {
         guard let uid = client.auth.currentUser?.id ?? getCurrentUserId() else {
@@ -104,7 +112,8 @@ final class ProfileService {
             displayName: displayName,
             profileImageUrl: nil,
             createdAt: Date(),
-            stats: UserStats(activeVisions: 0, identities: 0)
+            stats: UserStats(activeVisions: 0, identities: 0),
+            showHabitsOnPublicProfile: true
         )
     }
 
@@ -196,6 +205,7 @@ private extension ProfileService {
         let profile_image_url: String?
         let createdAt: Date?
         let stats: UserStats?
+        let show_habits_on_public_profile: Bool?
 
         func toUserProfile() -> UserProfile {
             return UserProfile(
@@ -204,7 +214,8 @@ private extension ProfileService {
                 displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
                 profileImageUrl: profile_image_url,
                 createdAt: createdAt ?? Date(),
-                stats: stats ?? UserStats()
+                stats: stats ?? UserStats(),
+                showHabitsOnPublicProfile: show_habits_on_public_profile ?? true // Default to true for backward compatibility
             )
         }
     }

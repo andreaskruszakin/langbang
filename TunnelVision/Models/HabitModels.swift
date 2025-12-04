@@ -42,7 +42,10 @@ enum HabitUnit: String, CaseIterable, Identifiable, Codable {
 }
 
 /// Transient draft used by the ViewModel and encoded by the service
-struct HabitDraft: Encodable {
+struct HabitDraft: Encodable, Identifiable {
+    /// Unique ID for sheet presentation (not persisted)
+    let id: UUID = UUID()
+    
     static let defaultEmoji = "🔥"
     
     /// Pool of habit-related emojis for random selection
@@ -128,6 +131,13 @@ struct HabitDraft: Encodable {
         self.goalUnit = goalUnit
         self.durationSeconds = durationSeconds
         self.blockedApps = blockedApps
+    }
+    
+    // Exclude `id` from encoding (it's only for SwiftUI sheet presentation)
+    private enum CodingKeys: String, CodingKey {
+        case existingHabitId, name, emoji, type, selectedDays, reminderOn, reminderAt
+        case timezone, visionId, visionTag, visionEmoji, blockedApps
+        case fromTime, toTime, goalEnabled, goalValue, goalUnit, durationSeconds
     }
 }
 

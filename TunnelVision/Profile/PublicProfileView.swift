@@ -4,8 +4,9 @@ import SwiftUI
 struct PublicProfileView: View {
     let userId: UUID
     @StateObject private var vm: PublicProfileViewModel
-    @State private var selectedTab: Segment = .posts
-    @State private var activeCommentsRoute: CommentsSheetRoute?
+    // TEMPORARILY DISABLED: Post-related navigation
+    // @State private var selectedTab: Segment = .posts
+    // @State private var activeCommentsRoute: CommentsSheetRoute?
 
     init(userId: UUID, prefill: PublicProfilePrefill? = nil) {
         self.userId = userId
@@ -28,28 +29,38 @@ struct PublicProfileView: View {
 
                         ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone)
 
-                        Picker("Section", selection: $selectedTab) {
-                            Text("Posts").tag(Segment.posts)
-                            Text("Setup").tag(Segment.setup)
-                        }
-                        .pickerStyle(.segmented)
+                        // TEMPORARILY DISABLED: Posts/Setup picker and PostsGrid
+                        // Picker("Section", selection: $selectedTab) {
+                        //     Text("Posts").tag(Segment.posts)
+                        //     Text("Setup").tag(Segment.setup)
+                        // }
+                        // .pickerStyle(.segmented)
 
-                        Group {
-                            switch selectedTab {
-                            case .posts:
-                                PostsGrid(
-                                    posts: vm.posts,
-                                    isOwner: false, // PublicProfileView shows other users' posts
-                                    onTapPost: { post in
-                                        let entry = vm.makeEntry(for: post)
-                                        activeCommentsRoute = CommentsSheetRoute(entry: entry)
-                                    }
-                                )
-                                .padding(.top, 4)
-                            case .setup:
-                                setupContent
-                                    .padding(.top, 12)
-                            }
+                        // Group {
+                        //     switch selectedTab {
+                        //     case .posts:
+                        //         PostsGrid(
+                        //             posts: vm.posts,
+                        //             isOwner: false, // PublicProfileView shows other users' posts
+                        //             onTapPost: { post in
+                        //                 let entry = vm.makeEntry(for: post)
+                        //                 activeCommentsRoute = CommentsSheetRoute(entry: entry)
+                        //             }
+                        //         )
+                        //         .padding(.top, 4)
+                        //     case .setup:
+                        //         setupContent
+                        //             .padding(.top, 12)
+                        //     }
+                        // }
+                        
+                        // Show setup content or placeholder based on privacy setting
+                        if vm.showHabitsOnPublicProfile {
+                            setupContent
+                                .padding(.top, 12)
+                        } else {
+                            habitPrivacyPlaceholder
+                                .padding(.top, 12)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -60,25 +71,41 @@ struct PublicProfileView: View {
             .preferredColorScheme(.dark)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .fullScreenCover(item: $activeCommentsRoute) { route in
-                NavigationStack {
-                    PostCommentsView(
-                        source: .feedEntry(route.entry)
-                    )
-                    .environmentObject(SupabaseManager.shared)
-                    .navigationBarBackButtonHidden(true)
-                }
-            }
+            // TEMPORARILY DISABLED: Post comments navigation
+            // .fullScreenCover(item: $activeCommentsRoute) { route in
+            //     NavigationStack {
+            //         PostCommentsView(
+            //             source: .feedEntry(route.entry)
+            //         )
+            //         .environmentObject(SupabaseManager.shared)
+            //         .navigationBarBackButtonHidden(true)
+            //     }
+            // }
         }
     }
 
-    private enum Segment { case posts, setup }
+    // TEMPORARILY DISABLED: Segment enum (kept for future re-enable)
+    //     // TEMPORARILY DISABLED: Segment enum (kept for future re-enable)
+    // private enum Segment { case posts, setup }
+
+    @ViewBuilder
+    private var habitPrivacyPlaceholder: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Habit stacks are private")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundColor(.white)
+            Text("This user has chosen to keep their habit stacks private.")
+                .font(.system(size: 15, weight: .regular))
+                .foregroundColor(.gray)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
     @ViewBuilder
     private var setupContent: some View {
         if vm.setupGroups.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("No setup shared yet")
+                Text("No habit stacks shared yet")
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundColor(.white)
                 Text("This creator hasn’t published their daily systems.")

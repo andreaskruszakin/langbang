@@ -11,13 +11,14 @@ struct HabitRowCompletedView: View {
         HStack(alignment: .top, spacing: 16) {
             Text(item.emoji)
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.name).font(.headline).strikethrough().foregroundStyle(.gray)
+                Text(item.name).font(.headline).lineLimit(1).strikethrough().foregroundStyle(.gray)
                 headerLine
             }
             Spacer(minLength: 0)
         }
         .padding(.vertical, 16.0)
         .padding(.horizontal, 16)
+        .frame(minHeight: 72) // Ensure stable minimum height on cold launch
         .modifier(MainCardGlass())
         // Subtle green gradient tint for completed state
         .background(

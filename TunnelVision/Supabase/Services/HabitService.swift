@@ -7,6 +7,21 @@ import Supabase
 final class HabitService {
     private let client: SupabaseClient
     private let getCurrentUserId: () -> UUID?
+    
+    /// Simple in-memory cache for habit drafts (keyed by habit ID)
+    /// Entries expire after 60 seconds to ensure fresh data
+    private static var draftCache: [UUID: (draft: HabitDraft, timestamp: Date)] = [:]
+    private static let cacheTTL: TimeInterval = 60 // 1 minute
+    
+    /// Clears the cached draft for a habit (call after updates)
+    static func invalidateCache(for habitId: UUID) {
+        draftCache.removeValue(forKey: habitId)
+    }
+    
+    /// Clears all cached drafts
+    static func clearCache() {
+        draftCache.removeAll()
+    }
 
     init(client: SupabaseClient, getCurrentUserId: @escaping () -> UUID?) {
         self.client = client
@@ -35,6 +50,229 @@ final class HabitService {
             .execute()
         let decoder = JSONDecoder.tv()
         return try decoder.decode(HabitRow?.self, from: res.data)
+    }
+    
+    // MARK: - Load for Edit
+    /// Loads all habit data needed for editing, including schedule/timer/track, recurrence, reminder, and vision.
+    /// Returns a fully populated HabitDraft ready for the edit view.
+    /// Uses caching for instant loading when data is fresh.
+    func loadHabitForEdit(id: UUID) async throws -> HabitDraft {
+        // Check cache first
+        if let cached = Self.draftCache[id],
+           Date().timeIntervalSince(cached.timestamp) < Self.cacheTTL {
+            #if DEBUG
+            print("✅ [HabitService] Using cached draft for habit \(id)")
+            #endif
+            return cached.draft
+        }
+        
+        // Use lowercase UUID to match PostgreSQL's normalization
+        let habitIdStr = id.uuidString.lowercased()
+        
+        // Fetch all data in parallel for speed
+        async let habitResult = client.from("habits")
+            .select("id,title,emoji,habit_type,timezone,vision_group_id")
+            .eq("id", value: habitIdStr)
+            .single()
+            .execute()
+        
+        async let scheduleResult = client.from("habit_schedule")
+            .select("from_time,to_time")
+            .eq("habit_id", value: habitIdStr)
+            .limit(1)
+            .execute()
+        
+        async let timerResult = client.from("habit_timer")
+            .select("duration_seconds")
+            .eq("habit_id", value: habitIdStr)
+            .limit(1)
+            .execute()
+        
+        async let trackResult = client.from("habit_track_goal")
+            .select("goal_value,goal_unit")
+            .eq("habit_id", value: habitIdStr)
+            .limit(1)
+            .execute()
+        
+        async let recurrenceResult = client.from("habit_recurrence_days")
+            .select("dow")
+            .eq("habit_id", value: habitIdStr)
+            .execute()
+        
+        async let reminderResult = client.from("habit_reminders")
+            .select("at_time,enabled")
+            .eq("habit_id", value: habitIdStr)
+            .limit(1)
+            .execute()
+        
+        // Await all results
+        let (habitRes, scheduleRes, timerRes, trackRes, recurrenceRes, reminderRes) = try await (
+            habitResult, scheduleResult, timerResult, trackResult, recurrenceResult, reminderResult
+        )
+        
+        // Parse habit base data
+        guard let habitDict = try JSONSerialization.jsonObject(with: habitRes.data) as? [String: Any] else {
+            throw ServiceError.invalidPayload
+        }
+        
+        let title = habitDict["title"] as? String ?? ""
+        let emoji = habitDict["emoji"] as? String
+        let habitTypeStr = habitDict["habit_type"] as? String ?? "schedule"
+        let timezone = habitDict["timezone"] as? String
+        let visionGroupIdStr = habitDict["vision_group_id"] as? String
+        
+        let habitType: HabitType = {
+            switch habitTypeStr {
+            case "track": return .track
+            case "timer": return .timer
+            default: return .schedule
+            }
+        }()
+        
+        // Parse schedule data
+        var fromTime: DateComponents?
+        var toTime: DateComponents?
+        if let scheduleArr = try? JSONSerialization.jsonObject(with: scheduleRes.data) as? [[String: Any]],
+           let schedule = scheduleArr.first {
+            fromTime = parseTimeString(schedule["from_time"] as? String)
+            toTime = parseTimeString(schedule["to_time"] as? String)
+        }
+        
+        // Parse timer data
+        var durationSeconds: Int?
+        if let timerArr = try? JSONSerialization.jsonObject(with: timerRes.data) as? [[String: Any]],
+           let timer = timerArr.first {
+            durationSeconds = timer["duration_seconds"] as? Int
+        }
+        
+        // Parse track goal data
+        var goalEnabled = false
+        var goalValue: Int?
+        var goalUnit: String?
+        if let trackArr = try? JSONSerialization.jsonObject(with: trackRes.data) as? [[String: Any]],
+           let track = trackArr.first {
+            goalValue = track["goal_value"] as? Int
+            goalUnit = track["goal_unit"] as? String
+            // Consider goal enabled if value > 1 or unit is not "times"
+            goalEnabled = (goalValue ?? 1) > 1 || (goalUnit != nil && goalUnit != "times")
+        }
+        
+        // Parse recurrence days
+        var selectedDays: Set<Int> = []
+        if let daysArr = try? JSONSerialization.jsonObject(with: recurrenceRes.data) as? [[String: Any]] {
+            for dayRow in daysArr {
+                if let dow = dayRow["dow"] as? Int {
+                    selectedDays.insert(dow)
+                } else if let dow = dayRow["dow"] as? Int16 {
+                    selectedDays.insert(Int(dow))
+                }
+            }
+        }
+        // If no specific days, default to all days (daily)
+        if selectedDays.isEmpty {
+            selectedDays = Set(1...7)
+        }
+        
+        // Parse reminder data
+        // Note: If a reminder row exists, the reminder is ON (we delete the row when turning off)
+        var reminderOn = false
+        var reminderAt: DateComponents?
+        if let reminderArr = try? JSONSerialization.jsonObject(with: reminderRes.data) as? [[String: Any]],
+           let reminder = reminderArr.first {
+            // If a reminder row exists, consider it ON
+            // The `enabled` field might be Bool, Int, or NSNumber depending on the database
+            if let enabledBool = reminder["enabled"] as? Bool {
+                reminderOn = enabledBool
+            } else if let enabledInt = reminder["enabled"] as? Int {
+                reminderOn = enabledInt != 0
+            } else if let enabledNum = reminder["enabled"] as? NSNumber {
+                reminderOn = enabledNum.boolValue
+            } else {
+                // Row exists but no enabled field - assume it's on
+                reminderOn = true
+            }
+            reminderAt = parseTimeString(reminder["at_time"] as? String)
+            
+            #if DEBUG
+            print("📅 [HabitService] Loaded reminder: enabled=\(reminderOn), at_time=\(reminder["at_time"] ?? "nil"), raw=\(reminder)")
+            #endif
+        } else {
+            #if DEBUG
+            // Log the raw data to debug
+            if let rawStr = String(data: reminderRes.data, encoding: .utf8) {
+                print("📅 [HabitService] No reminder found for habit, raw response: \(rawStr)")
+            } else {
+                print("📅 [HabitService] No reminder found for habit")
+            }
+            #endif
+        }
+        
+        // Load vision group info if present
+        var visionId: UUID?
+        var visionTag: String?
+        var visionEmoji: String?
+        
+        if let vgIdStr = visionGroupIdStr, let vgId = UUID(uuidString: vgIdStr) {
+            visionId = vgId
+            
+            // Fetch vision group details
+            do {
+                let groupRes = try await client.from("vision_groups")
+                    .select("id,name,emoji")
+                    .eq("id", value: vgId.uuidString.lowercased())
+                    .single()
+                    .execute()
+                
+                if let groupDict = try JSONSerialization.jsonObject(with: groupRes.data) as? [String: Any] {
+                    visionTag = groupDict["name"] as? String
+                    visionEmoji = groupDict["emoji"] as? String
+                }
+            } catch {
+                #if DEBUG
+                print("⚠️ [HabitService] Failed to load vision group: \(error.localizedDescription)")
+                #endif
+            }
+        }
+        
+        // Create the draft with all loaded data
+        let draft = HabitDraft(
+            existingHabitId: id,
+            name: title,
+            emoji: emoji,
+            type: habitType,
+            selectedDays: selectedDays,
+            reminderOn: reminderOn,
+            reminderAt: reminderAt,
+            timezone: timezone,
+            visionId: visionId,
+            visionTag: visionTag,
+            visionEmoji: visionEmoji,
+            fromTime: fromTime,
+            toTime: toTime,
+            goalEnabled: goalEnabled,
+            goalValue: goalValue,
+            goalUnit: goalUnit,
+            durationSeconds: durationSeconds
+        )
+        
+        // Cache for instant loading on subsequent opens
+        Self.draftCache[id] = (draft, Date())
+        
+        #if DEBUG
+        print("✅ [HabitService] Loaded and cached draft for habit \(id)")
+        #endif
+        
+        return draft
+    }
+    
+    /// Parses a time string (HH:mm:ss or HH:mm) into DateComponents with hour and minute.
+    private func parseTimeString(_ timeStr: String?) -> DateComponents? {
+        guard let timeStr = timeStr else { return nil }
+        let parts = timeStr.split(separator: ":")
+        guard parts.count >= 2,
+              let hour = Int(parts[0]),
+              let minute = Int(parts[1]) else { return nil }
+        return DateComponents(hour: hour, minute: minute)
     }
 
     // MARK: Insert
@@ -119,6 +357,9 @@ final class HabitService {
             }
             try await group.waitForAll()
         }
+        
+        // Invalidate cache after update
+        Self.invalidateCache(for: id)
 
         return updated
     }
@@ -349,7 +590,8 @@ final class HabitService {
 
     /// Upserts or deletes the reminder for a habit based on the draft settings.
     private func upsertReminder(for habitId: UUID, with draft: HabitDraft) async throws {
-        let habitIdStr = habitId.uuidString
+        // Use lowercase UUID to match PostgreSQL's normalization
+        let habitIdStr = habitId.uuidString.lowercased()
 
         // If reminder is off, delete any existing reminder
         guard draft.reminderOn else {
@@ -357,27 +599,80 @@ final class HabitService {
                 .delete()
                 .eq("habit_id", value: habitIdStr)
                 .execute()
+            #if DEBUG
+            print("🗑️ [HabitService] Deleted reminder for habit \(habitId)")
+            #endif
             return
         }
 
-        // Get the time from reminderAt or fallback to fromTime (for schedule habits)
-        guard let time = draft.reminderAt ?? draft.fromTime,
-              let atTime = HabitInsertPayload.timeString(from: time) else {
+        // Get the time from reminderAt, fallback to fromTime (for schedule habits),
+        // or use 9:00 AM as a default for Track/Timer habits that don't have a fromTime
+        let time: DateComponents
+        if let reminderAt = draft.reminderAt {
+            time = reminderAt
+        } else if let fromTime = draft.fromTime {
+            time = fromTime
+        } else {
+            // Default to 9:00 AM for Track/Timer habits
+            time = DateComponents(hour: 9, minute: 0)
+        }
+        
+        guard let atTime = HabitInsertPayload.timeString(from: time) else {
+            #if DEBUG
+            print("⚠️ [HabitService] Failed to create time string for reminder")
+            #endif
             return
         }
 
-        struct Reminder: Encodable {
+        struct ReminderInsert: Encodable {
             let habit_id: String
             let at_time: String
             let enabled: Bool
         }
+        
+        struct ReminderUpdate: Encodable {
+            let at_time: String
+            let enabled: Bool
+        }
 
-        _ = try? await client.from("habit_reminders")
-            .upsert(
-                Reminder(habit_id: habitIdStr, at_time: atTime, enabled: true),
-                onConflict: "habit_id"
-            )
-            .execute()
+        do {
+            // First check if a reminder already exists
+            let existingRes = try await client.from("habit_reminders")
+                .select("habit_id")
+                .eq("habit_id", value: habitIdStr)
+                .limit(1)
+                .execute()
+            
+            let existingArr = try? JSONSerialization.jsonObject(with: existingRes.data) as? [[String: Any]]
+            let reminderExists = !(existingArr?.isEmpty ?? true)
+            
+            if reminderExists {
+                // Update existing reminder
+                _ = try await client.from("habit_reminders")
+                    .update(ReminderUpdate(at_time: atTime, enabled: true))
+                    .eq("habit_id", value: habitIdStr)
+                    .execute()
+                
+                #if DEBUG
+                print("📅 [HabitService] Updated reminder for habit \(habitId): at_time=\(atTime)")
+                #endif
+            } else {
+                // Insert new reminder
+                _ = try await client.from("habit_reminders")
+                    .insert(ReminderInsert(habit_id: habitIdStr, at_time: atTime, enabled: true))
+                    .execute()
+                
+                #if DEBUG
+                print("📅 [HabitService] Inserted reminder for habit \(habitId): at_time=\(atTime)")
+                #endif
+            }
+        } catch {
+            #if DEBUG
+            print("❌ [HabitService] Failed to save reminder for habit \(habitId): \(error)")
+            #endif
+            // Re-throw the error so it surfaces properly
+            throw error
+        }
     }
 
     // MARK: - Delete

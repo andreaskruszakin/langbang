@@ -29,6 +29,7 @@ public struct DBUserProfile: Codable, Identifiable {
     public var createdAt: Date?
     public var username: String
     public var stats: [String: Int]?
+    public var show_habits_on_public_profile: Bool?
 }
 
 public struct DBHabit: Codable, Identifiable {

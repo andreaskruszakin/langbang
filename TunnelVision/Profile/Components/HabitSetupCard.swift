@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// Compact setup card shown in the Setup section: emoji/icon, title, subtitle, and a trailing "+ Add" glass button
+/// Compact setup card shown in the Setup section: emoji/icon, title, subtitle, and optionally a trailing "+ Add" glass button
 struct HabitSetupCard: View {
     let emoji: String
     let title: String
     let subtitle: String
-    var onAdd: () -> Void = {}
+    var onAdd: (() -> Void)? = nil
+    var showAddButton: Bool {
+        onAdd != nil
+    }
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
@@ -28,30 +31,32 @@ struct HabitSetupCard: View {
 
             Spacer(minLength: 12)
 
-            if #available(iOS 26.0, *) {
-                Button(action: onAdd) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "plus")
-                        Text("Add")
+            if showAddButton, let onAdd = onAdd {
+                if #available(iOS 26.0, *) {
+                    Button(action: onAdd) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "plus")
+                            Text("Add")
+                        }
+                        .font(.footnote)
+                        .fontWeight(.semibold)
                     }
-                    .font(.footnote)
-                    .fontWeight(.semibold)
-                }
-                .buttonStyle(.glass)
-            } else {
-                Button(action: onAdd) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "plus")
-                        Text("Add")
+                    .buttonStyle(.glass)
+                } else {
+                    Button(action: onAdd) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "plus")
+                            Text("Add")
+                        }
+                        .font(.footnote)
+                        .fontWeight(.semibold)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .overlay { Capsule().stroke(Color.white.opacity(0.18)) }
                     }
-                    .font(.footnote)
-                    .fontWeight(.semibold)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .overlay { Capsule().stroke(Color.white.opacity(0.18)) }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 24)

@@ -177,7 +177,8 @@ final class AuthSessionManager {
                     displayName: "",
                     profileImageUrl: cachedURL,
                     createdAt: Date(),
-                    stats: UserStats(activeVisions: 0, identities: 0)
+                    stats: UserStats(activeVisions: 0, identities: 0),
+                    showHabitsOnPublicProfile: true
                 )
                 owner.userProfile = stub
                 AvatarStore.shared.upsert(

@@ -9,7 +9,7 @@ struct HabitRowUpcomingView: View {
     var isPastDay: Bool = false
     var isFutureDay: Bool = false  // Hide play button for future days
 
-    @State private var mainCardHeight: CGFloat = 0
+    @State private var mainCardHeight: CGFloat = 72 // Default height to prevent layout jump
     @State private var mainCardWidth: CGFloat = 0
 
     /// Whether to show the trailing play/start button
@@ -18,28 +18,16 @@ struct HabitRowUpcomingView: View {
     }
 
     var body: some View {
-        Group {
-            if #available(iOS 26.0, *) {
-                GlassEffectContainer(spacing: 8) {
-                    HStack(spacing: 8) {
-                        mainCard
-                            .onTapGesture { onOpenDetail?() }
-                        if showPlayButton {
-                            trailingPlayCard
-                        }
-                    }
-                }
-                .glassEffectTransition(.matchedGeometry)
-            } else {
-                HStack(spacing: 8) {
-                    mainCard
-                        .onTapGesture { onOpenDetail?() }
-                    if showPlayButton {
-                        trailingPlayCard
-                    }
-                }
+        HStack(alignment: .top, spacing: 8) {
+            mainCard
+                .onTapGesture { onOpenDetail?() }
+                .layoutPriority(1) // Ensure main card takes available space
+            if showPlayButton {
+                trailingPlayCard
+                    .fixedSize() // Trailing card should not grow
             }
         }
+        .frame(minHeight: 72) // Ensure stable minimum height on cold launch
         .onPreferenceChange(MainCardSizePreferenceKey.self) { size in
             if size.height > 0 { mainCardHeight = size.height }
             if size.width > 0 { mainCardWidth = size.width }
@@ -52,14 +40,15 @@ struct HabitRowUpcomingView: View {
         HStack(alignment: .top, spacing: 16) {
             Text(item.emoji)
             VStack(alignment: .leading, spacing: 8) {
-                Text(item.name).font(.headline)
+                Text(item.name).font(.headline).lineLimit(1)
                 headerLine
             }
             Spacer(minLength: 0)
         }
         .padding(.vertical, 16.0)
         .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading) // Ensure stable minimum height on cold launch
+        .fixedSize(horizontal: false, vertical: true) // Prevent vertical expansion
         .modifier(MainCardGlass())
         .background(
             GeometryReader { geo in
@@ -77,7 +66,11 @@ struct HabitRowUpcomingView: View {
                     .font(.headline)
                     .foregroundStyle(.white)
             }
-            .frame(width: mainCardHeight, height: mainCardHeight)
+            .frame(
+                width: max(mainCardHeight, 72),
+                height: max(mainCardHeight, 72)
+            )
+            .frame(minWidth: 72, minHeight: 72) // Safety net for initial layout
             .contentShape(.rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)

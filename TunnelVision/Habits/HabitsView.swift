@@ -5,6 +5,8 @@ import SwiftUI
 struct HabitsView: View {
     @ObservedObject private var vm = HabitsViewModel.shared
     @State private var showHabitSelection: Bool = false
+    @State private var showSuggestions: Bool = false
+    @State private var suggestionDraft: HabitDraft?
     @State private var detailRoute: HabitDetailRoute?
     @State private var editRoute: HabitEditRoute?
     @State private var deleteConfirmItem: HabitInstance?
@@ -70,9 +72,48 @@ struct HabitsView: View {
         .onDisappear { vm.stopRealtime() }
         .refreshable { vm.refresh() }
         .sheet(isPresented: $showHabitSelection) {
-            HabitSelectionView()
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
+            HabitSelectionView(
+                onOpenSuggestions: {
+                    // Keep selection open and present SuggestionsView on top? If you prefer stack, remove the next two lines.
+                    showHabitSelection = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        showSuggestions = true
+                    }
+                }
+            )
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showSuggestions) {
+            SuggestionsView(
+                onSelectHabit: { draft in
+                    // Close suggestions and open habit creation with the draft
+                    showSuggestions = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        suggestionDraft = draft
+                    }
+                },
+                onBackToSelection: {
+                    // Reopen HabitSelectionView when back is tapped
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        showHabitSelection = true
+                    }
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(item: $suggestionDraft) { draft in
+            NavigationStack {
+                HabitCreationView(
+                    viewModel: HabitCreationViewModel(
+                        habitService: SupabaseManager.shared.habitsService,
+                        initial: draft
+                    )
+                )
+            }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
         }
         .sheet(item: $detailRoute) { route in
             HabitDetailView(item: route.item, date: route.date)
@@ -195,7 +236,8 @@ struct HabitsView: View {
                             onComplete: { id in
                                 vm.complete(habitId: id)
                             },
-                            onOpenDetail: { openDetail(for: item) }
+                            onOpenDetail: { openDetail(for: item) },
+                            isPastDay: isPastDay
                         )
                         .padding(.horizontal, 16)
                         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -295,7 +337,8 @@ struct HabitsView: View {
                                 onComplete: { id in
                                     vm.complete(habitId: id)
                                 },
-                                onOpenDetail: { openDetail(for: item) }
+                                onOpenDetail: { openDetail(for: item) },
+                                isPastDay: isPastDay
                             )
                             .padding(.horizontal, 16)
                             .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -344,25 +387,35 @@ struct HabitsView: View {
     }
     
     private func openEdit(for item: HabitInstance) {
-        let habitType: HabitType = item.type
-        
-        // Create a draft for editing
-        let draft = HabitDraft(
-            existingHabitId: item.id,
-            name: item.name,
-            emoji: item.emoji,
-            type: habitType,
-            selectedDays: Set(1...7), // Will be loaded by the VM
-            reminderOn: false
-        )
-        
-        let service = HabitService(
-            client: SupabaseManager.shared.client,
-            getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-        )
-        
-        let viewModel = HabitCreationViewModel(habitService: service, initial: draft)
-        editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
+        // Load all habit data before opening the edit sheet
+        Task { @MainActor in
+            let service = HabitService(
+                client: SupabaseManager.shared.client,
+                getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
+            )
+            
+            do {
+                // Use the comprehensive loadHabitForEdit that fetches everything
+                let draft = try await service.loadHabitForEdit(id: item.id)
+                let viewModel = HabitCreationViewModel(habitService: service, initial: draft)
+                editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
+            } catch {
+                #if DEBUG
+                print("❌ [HabitsView] Failed to load habit for edit: \(error.localizedDescription)")
+                #endif
+                // Fallback: create a minimal draft with available info
+                let draft = HabitDraft(
+                    existingHabitId: item.id,
+                    name: item.name,
+                    emoji: item.emoji,
+                    type: item.type,
+                    selectedDays: Set(1...7),
+                    reminderOn: false
+                )
+                let viewModel = HabitCreationViewModel(habitService: service, initial: draft)
+                editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
+            }
+        }
     }
     
     private func deleteHabit(_ item: HabitInstance) {

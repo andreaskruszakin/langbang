@@ -4,19 +4,23 @@ struct ScheduleEditorView: View {
     @Binding var draft: HabitDraft
     @State private var showFromSheet: Bool = false
     @State private var showToSheet: Bool = false
+    
+    // Default times: 9:00 AM to 10:00 AM
+    private static let defaultFromTime = DateComponents(hour: 9, minute: 0)
+    private static let defaultToTime = DateComponents(hour: 10, minute: 0)
 
     var body: some View {
         HStack(spacing: 16) {
             TimelineDots()
             VStack(spacing: 0) {
-                HStack { Text("From"); Spacer(); Text(timeText(draft.fromTime) ?? "20:00") }
+                HStack { Text("From"); Spacer(); Text(timeText(draft.fromTime) ?? "09:00") }
                     .font(.system(.title3))
                     .foregroundStyle(.primary)
                     .padding(.vertical, 16)
                     .contentShape(Rectangle())
                     .onTapGesture { showFromSheet = true }
                 Divider().background(Color.white.opacity(0.2))
-                HStack { Text("To"); Spacer(); Text(timeText(draft.toTime) ?? "00:00") }
+                HStack { Text("To"); Spacer(); Text(timeText(draft.toTime) ?? "10:00") }
                     .font(.system(.title3))
                     .foregroundStyle(.primary)
                     .padding(.vertical, 16)
@@ -30,6 +34,15 @@ struct ScheduleEditorView: View {
             Color.clear.glassTint()
         )
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .onAppear {
+            // Set default times if not already set (so validation passes)
+            if draft.fromTime == nil {
+                draft.fromTime = Self.defaultFromTime
+            }
+            if draft.toTime == nil {
+                draft.toTime = Self.defaultToTime
+            }
+        }
         .sheet(isPresented: $showFromSheet) {
             ReminderTimePickerSheet(kind: .from, components: Binding(get: { draft.fromTime }, set: { draft.fromTime = $0; draft.reminderOn = true; draft.reminderAt = $0 }))
                 .presentationDetents([.height(360)])

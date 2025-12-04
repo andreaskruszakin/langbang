@@ -57,7 +57,7 @@ struct HabitRowNowMainCard<Header: View>: View {
         HStack(alignment: .top, spacing: 16) {
             Text(item.emoji)
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.name).font(.headline)
+                Text(item.name).font(.headline).lineLimit(1)
                 if showNowHeader { headerNow() }
             }
             Spacer(minLength: 0)
@@ -84,7 +84,7 @@ struct HabitRowNowMainCard<Header: View>: View {
                 )
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, minHeight: 72) // Ensure stable minimum height on cold launch
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .modifier(MainCardGlass())
         .background(

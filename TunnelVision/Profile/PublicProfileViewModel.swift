@@ -14,6 +14,7 @@ final class PublicProfileViewModel: ObservableObject {
         let emoji: String
         let title: String
         let subtitle: String
+        let habitType: HabitType?
     }
 
     struct SetupGroup: Identifiable, Equatable {
@@ -35,6 +36,7 @@ final class PublicProfileViewModel: ObservableObject {
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
     @Published var isNameLoaded: Bool = false
+    @Published var showHabitsOnPublicProfile: Bool = true
 
     private let manager = SupabaseManager.shared
     private let analytics: AnalyticsServiceProtocol
@@ -83,10 +85,19 @@ final class PublicProfileViewModel: ObservableObject {
         if isLoading && !force { return }
         isLoading = true
         defer { isLoading = false }
+        // Load profile first to get privacy setting
         await loadProfile()
         await loadMetrics()
         await loadPosts()
-        await loadSetupGroups()
+        // Only load setup groups if privacy setting allows
+        if showHabitsOnPublicProfile {
+            await loadSetupGroups()
+        } else {
+            // Clear setup groups when privacy is ON
+            await MainActor.run {
+                self.setupGroups = []
+            }
+        }
     }
 
     private func prefillFromAvatarCache() {
@@ -140,6 +151,7 @@ final class PublicProfileViewModel: ObservableObject {
             self.username = username
             self.displayName = displayName
             self.avatarURL = profile.profileImageUrl
+            self.showHabitsOnPublicProfile = profile.showHabitsOnPublicProfile
             let hasName = !(username.isEmpty && displayName.isEmpty)
             withAnimation(.easeInOut(duration: 0.2)) {
                 self.isNameLoaded = hasName || self.isNameLoaded
@@ -412,11 +424,20 @@ final class PublicProfileViewModel: ObservableObject {
                     recurrence: recurrenceByHabit[habit.id],
                     days: daysByHabit[habit.id] ?? []
                 )
+                let habitType: HabitType? = {
+                    switch habit.habit_type {
+                    case .some(.schedule): return .schedule
+                    case .some(.track): return .track
+                    case .some(.timer): return .timer
+                    case .none: return nil
+                    }
+                }()
                 let item = SetupItem(
                     id: habit.id,
                     emoji: habit.emoji ?? "•",
                     title: habit.title ?? "Habit",
-                    subtitle: subtitle
+                    subtitle: subtitle,
+                    habitType: habitType
                 )
                 if let groupId = habit.vision_group_id, groupsById[groupId] != nil {
                     groupedItems[groupId, default: []].append(item)

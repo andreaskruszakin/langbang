@@ -33,15 +33,16 @@ struct MainTabScaffold<ProfileIcon: View>: View {
 
     private func tabView(crewLabel: String) -> some View {
         TabView(selection: $selectedTab) {
-            NavigationStack {
-                HomeView(
-                    viewModel: homeViewModel,
-                    onRequestOpenCamera: onRequestOpenCamera,
-                    registerPostCreatedHandler: registerPostCreatedHandler
-                )
-            }
-                .tabItem { Label("Home", systemImage: "house.fill") }
-                .tag(MainTab.home.rawValue)
+            // TEMPORARILY DISABLED: Social features (Home tab)
+            // NavigationStack {
+            //     HomeView(
+            //         viewModel: homeViewModel,
+            //         onRequestOpenCamera: onRequestOpenCamera,
+            //         registerPostCreatedHandler: registerPostCreatedHandler
+            //     )
+            // }
+            //     .tabItem { Label("Home", systemImage: "house.fill") }
+            //     .tag(MainTab.home.rawValue)
 
             NavigationStack { HabitsView() }
                 .tabItem { Label("Habits", systemImage: "rectangle.stack.fill") }
