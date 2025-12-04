@@ -12,9 +12,9 @@ enum SliderGestureState {
 
 // MARK: - HabitRowNowProgressBackground
 /// Background progress fill for track habit cards.
-/// - Tap anywhere on the bar to jump progress to that point.
 /// - Drag horizontally to scrub progress.
 /// - Proper horizontal/vertical gesture classification to avoid scroll conflicts.
+/// - Taps pass through to parent (e.g., to open detail view).
 struct HabitRowNowProgressBackground: View {
     let progress: CGFloat
     let isDragging: Bool
@@ -101,7 +101,7 @@ struct HabitRowNowProgressBackground: View {
             }
         }
         .contentShape(Rectangle())
-        // Drag gesture for scrubbing
+        // Drag gesture for scrubbing - requires minimum movement to activate
         .simultaneousGesture(
             dragGesture(geoWidth: geo.size.width),
             including: isDisabled || totalSteps <= 1 ? .none : .all
@@ -128,7 +128,7 @@ struct HabitRowNowProgressBackground: View {
     
     // MARK: - Drag Gesture
     private func dragGesture(geoWidth: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .local)
+        DragGesture(minimumDistance: 8, coordinateSpace: .local)
             .onChanged { value in
                 handleDragChanged(value: value, geoWidth: geoWidth)
             }
@@ -191,7 +191,7 @@ struct HabitRowNowProgressBackground: View {
             onDragEnd?(snappedRatio)
             
         case .pending:
-            // Gesture ended without classification - do nothing
+            // Gesture ended without classification - let it pass through to parent
             break
             
         case .idle, .vertical:

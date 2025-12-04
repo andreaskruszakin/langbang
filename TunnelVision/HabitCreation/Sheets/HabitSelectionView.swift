@@ -2,6 +2,8 @@ import SwiftUI
 
 struct HabitSelectionView: View {
     var onSelect: ((HabitType) -> Void)?
+    /// Called when user taps "Browse Suggestions" - parent should dismiss this sheet and show SuggestionsView
+    var onOpenSuggestions: (() -> Void)?
 
     @State private var presentedType: HabitType?
 
@@ -26,13 +28,23 @@ struct HabitSelectionView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("HABITS")
+            Text("SUGGESTIONS")
                 .font(.system(.footnote, weight: .medium))
                 .foregroundStyle(.gray)
             VStack(alignment: .leading, spacing: 8) {
+                row(system: "sparkles", title: "Browse Suggestions", subtitle: "Popular habits to get you started") {
+                    onOpenSuggestions?()
+                }
+            }
+            
+            Text("CREATE YOUR OWN")
+                .font(.system(.footnote, weight: .medium))
+                .foregroundStyle(.gray)
+                .padding(.top, 8)
+            VStack(alignment: .leading, spacing: 8) {
                 row(system: "calendar.badge.clock", title: "Schedule Habit", subtitle: "e.g. Workout 7 AM to 8 AM") { select(.schedule) }
                 row(system: "play.fill", title: "Timer Habit", subtitle: "e.g. Focus Session 25 minutes") { select(.timer) }
-                row(system: "chart.bar.fill", title: "Tracking Habit", subtitle: "Drink 8 cups of water daily") { select(.track) }
+                row(system: "chart.bar.fill", title: "Tracking Habit", subtitle: "e.g. Drink 8 cups of water daily") { select(.track) }
             }
         }
         .padding(.horizontal, 16)
@@ -68,7 +80,7 @@ struct HabitSelectionView: View {
             RoundedRectangle(cornerRadius: 16, style: .circular)
                 .stroke(.quaternary)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .circular))
+        // Removed extra clipShape here to avoid double-masking with glassEffect(in:)
         .modifier(CardGlassIfAvailable(cornerRadius: 16))
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .circular))
         .onTapGesture {

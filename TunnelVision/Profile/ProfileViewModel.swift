@@ -31,6 +31,21 @@ final class ProfileViewModel: ObservableObject {
         let visionId: UUID
     }
 
+    struct SetupItem: Identifiable, Equatable {
+        let id: UUID
+        let emoji: String
+        let title: String
+        let subtitle: String
+        let habitType: HabitType?
+    }
+
+    struct SetupGroup: Identifiable, Equatable {
+        let id: UUID
+        let title: String
+        let emoji: String?
+        let items: [SetupItem]
+    }
+
     private struct HabitMeta {
         let habitId: UUID
         let habitTitle: String
@@ -48,6 +63,7 @@ final class ProfileViewModel: ObservableObject {
     @Published var habitsDone: Int = 0
     @Published var visions: [VisionSummary] = []
     @Published var posts: [PostItem] = []
+    @Published var setupGroups: [SetupGroup] = []
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
     @Published var isNameLoaded: Bool = false
@@ -74,6 +90,7 @@ final class ProfileViewModel: ObservableObject {
             group.addTask { await self.loadVisionsProgress() }
             group.addTask { await self.loadPosts() }
             group.addTask { await self.loadMetrics() }
+            group.addTask { await self.loadSetupGroups() }
         }
     }
 
@@ -408,6 +425,217 @@ final class ProfileViewModel: ObservableObject {
                 continuation.resume()
             }
         }
+    }
+    
+    // MARK: - Setup Groups
+    
+    private func loadSetupGroups() async {
+        guard let uid = manager.currentUser?.id else {
+            self.setupGroups = []
+            return
+        }
+        
+        do {
+            let client = manager.client
+            let userIdString = uid.uuidString.lowercased()
+
+            async let groupsRes = client
+                .from("vision_groups")
+                .select()
+                .eq("user_id", value: userIdString)
+                .order("created_at", ascending: false)
+                .execute()
+
+            async let habitsRes = client
+                .from("habits")
+                .select("id,user_id,title,emoji,habit_type,frequency_type,vision_group_id,visibility")
+                .eq("user_id", value: userIdString)
+                .execute()
+
+            let (groupsResponse, habitsResponse) = try await (groupsRes, habitsRes)
+            let decoder = JSONDecoder.tv()
+
+            struct GroupRow: Decodable {
+                let id: UUID
+                let name: String
+                let emoji: String?
+            }
+            struct HabitRow: Decodable {
+                let id: UUID
+                let title: String?
+                let emoji: String?
+                let habit_type: DBHabitType?
+                let frequency_type: DBFrequencyType
+                let vision_group_id: UUID?
+            }
+
+            let groups = (try? decoder.decode([GroupRow].self, from: groupsResponse.data)) ?? []
+            let habits = (try? decoder.decode([HabitRow].self, from: habitsResponse.data)) ?? []
+
+            let visibleHabits = habits
+
+            let habitIds = visibleHabits.map { $0.id.uuidString.lowercased() }
+            var scheduleByHabit: [UUID: DBHabitSchedule] = [:]
+            var timerByHabit: [UUID: DBHabitTimer] = [:]
+            var trackByHabit: [UUID: DBHabitTrackGoal] = [:]
+            var recurrenceByHabit: [UUID: DBHabitRecurrence] = [:]
+            var daysByHabit: [UUID: [Int16]] = [:]
+
+            if !habitIds.isEmpty {
+                async let schedRes = client.from("habit_schedule").select().in("habit_id", values: habitIds).execute()
+                async let timerRes = client.from("habit_timer").select().in("habit_id", values: habitIds).execute()
+                async let trackRes = client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute()
+                async let recurrenceRes = client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute()
+                async let daysRes = client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute()
+
+                let (sched, timr, track, recur, days) = try await (schedRes, timerRes, trackRes, recurrenceRes, daysRes)
+                let schedules = (try? decoder.decode([DBHabitSchedule].self, from: sched.data)) ?? []
+                let timers = (try? decoder.decode([DBHabitTimer].self, from: timr.data)) ?? []
+                let tracks = (try? decoder.decode([DBHabitTrackGoal].self, from: track.data)) ?? []
+                let recurrences = (try? decoder.decode([DBHabitRecurrence].self, from: recur.data)) ?? []
+                let dayRows = (try? decoder.decode([DBHabitRecurrenceDay].self, from: days.data)) ?? []
+
+                schedules.forEach { scheduleByHabit[$0.habit_id] = $0 }
+                timers.forEach { timerByHabit[$0.habit_id] = $0 }
+                tracks.forEach { trackByHabit[$0.habit_id] = $0 }
+                recurrences.forEach { recurrenceByHabit[$0.habit_id] = $0 }
+                dayRows.forEach { daysByHabit[$0.habit_id, default: []].append($0.dow) }
+            }
+
+            let groupsById = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
+            var groupedItems: [UUID: [SetupItem]] = [:]
+            var ungrouped: [SetupItem] = []
+
+            for habit in visibleHabits {
+                let subtitle = makeSubtitle(
+                    frequency: habit.frequency_type,
+                    habitType: habit.habit_type,
+                    schedule: scheduleByHabit[habit.id],
+                    timer: timerByHabit[habit.id],
+                    track: trackByHabit[habit.id],
+                    recurrence: recurrenceByHabit[habit.id],
+                    days: daysByHabit[habit.id] ?? []
+                )
+                let habitType: HabitType? = {
+                    switch habit.habit_type {
+                    case .some(.schedule): return .schedule
+                    case .some(.track): return .track
+                    case .some(.timer): return .timer
+                    case .none: return nil
+                    }
+                }()
+                let item = SetupItem(
+                    id: habit.id,
+                    emoji: habit.emoji ?? "•",
+                    title: habit.title ?? "Habit",
+                    subtitle: subtitle,
+                    habitType: habitType
+                )
+                if let groupId = habit.vision_group_id, groupsById[groupId] != nil {
+                    groupedItems[groupId, default: []].append(item)
+                } else {
+                    ungrouped.append(item)
+                }
+            }
+
+            var result: [SetupGroup] = groups.map { group in
+                SetupGroup(
+                    id: group.id,
+                    title: normalizedTitle(group.name, fallback: "Vision"),
+                    emoji: group.emoji,
+                    items: groupedItems[group.id] ?? []
+                )
+            }.filter { !$0.items.isEmpty }
+
+            if !ungrouped.isEmpty {
+                result.append(
+                    SetupGroup(
+                        id: UUID(),
+                        title: "Other",
+                        emoji: nil,
+                        items: ungrouped
+                    )
+                )
+            }
+
+            self.setupGroups = result
+        } catch {
+#if DEBUG
+            print("⚠️ [ProfileViewModel] loadSetupGroups failed: \(error.localizedDescription)")
+#endif
+            self.setupGroups = []
+        }
+    }
+    
+    private func makeSubtitle(
+        frequency: DBFrequencyType,
+        habitType: DBHabitType?,
+        schedule: DBHabitSchedule?,
+        timer: DBHabitTimer?,
+        track: DBHabitTrackGoal?,
+        recurrence: DBHabitRecurrence?,
+        days: [Int16]
+    ) -> String {
+        let dayPrefix = daySummary(recurrence: recurrence, fallback: frequency, days: days)
+        switch habitType {
+        case .some(.schedule):
+            if let schedule { return "\(dayPrefix), \(hm(from: schedule.from_time)) – \(hm(from: schedule.to_time))" }
+            return dayPrefix
+        case .some(.track):
+            if let goal = track { return "\(dayPrefix), \(goal.goal_value) \(unitLabel(goal.goal_unit))" }
+            return dayPrefix
+        case .some(.timer):
+            if let timer { return "\(dayPrefix), \(prettyHM(timer.duration_seconds))" }
+            return dayPrefix
+        case .none:
+            return dayPrefix
+        }
+    }
+
+    private func daySummary(
+        recurrence: DBHabitRecurrence?,
+        fallback: DBFrequencyType,
+        days: [Int16]
+    ) -> String {
+        let frequency = recurrence?.frequency ?? fallback
+        switch frequency {
+        case .daily:
+            return "Every day"
+        case .weekdays:
+            return "Weekdays"
+        case .weekends:
+            return "Weekends"
+        case .weekly:
+            return "Weekly"
+        case .custom:
+            if days.isEmpty { return "Custom" }
+            let labels: [Int16: String] = [1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun"]
+            return days.sorted().compactMap { labels[$0] }.joined(separator: ", ")
+        case .none:
+            return "No schedule"
+        }
+    }
+
+    private func hm(from timeString: String) -> String {
+        let components = timeString.split(separator: ":")
+        if components.count >= 2 {
+            return "\(components[0]):\(components[1])"
+        }
+        return timeString
+    }
+
+    private func unitLabel(_ unit: String) -> String {
+        let trimmed = unit.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "units" : trimmed
+    }
+
+    private func prettyHM(_ seconds: Int) -> String {
+        let hours = seconds / 3600
+        let minutes = (seconds % 3600) / 60
+        if hours > 0 {
+            return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
+        }
+        return "\(minutes)m"
     }
 }
 

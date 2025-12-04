@@ -17,6 +17,7 @@ final class SettingsViewModel: ObservableObject {
     @Published var profileImageURL: String?
     @Published var userId: String = ""
     @Published var notificationsEnabled: Bool = false
+    @Published var showHabitsOnPublicProfile: Bool = true
     @Published var isUploadingPhoto: Bool = false
     @Published var activeEdit: EditKind? = nil
     @Published var editDraft: String = ""
@@ -68,8 +69,9 @@ final class SettingsViewModel: ObservableObject {
         displayName = profile?.displayName ?? ""
         username = profile?.username ?? ""
         profileImageURL = profile?.profileImageUrl
+        showHabitsOnPublicProfile = profile?.showHabitsOnPublicProfile ?? true
         #if DEBUG
-        print("[SettingsViewModel] profileImageURL=\(profile?.profileImageUrl ?? "nil")")
+        print("[SettingsViewModel] profileImageURL=\(profile?.profileImageUrl ?? "nil") showHabitsOnPublicProfile=\(showHabitsOnPublicProfile)")
         #endif
     }
 
@@ -179,6 +181,22 @@ final class SettingsViewModel: ObservableObject {
 
     func openSystemSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+    }
+    
+    // MARK: - Privacy Settings
+    func updateShowHabitsOnPublicProfile(_ show: Bool) {
+        showHabitsOnPublicProfile = show
+        supabase.updateShowHabitsOnPublicProfile(show) { [weak self] success, errorMessage in
+            DispatchQueue.main.async {
+                if !success {
+                    // Revert on failure
+                    self?.showHabitsOnPublicProfile = !show
+                    self?.errorMessage = errorMessage
+                } else {
+                    self?.errorMessage = nil
+                }
+            }
+        }
     }
 
     // MARK: - Sign Out

@@ -4,8 +4,12 @@ struct ProfileView: View {
     @StateObject private var vm = ProfileViewModel()
     @State private var showFriends = false
     @State private var showSettings = false
-    @State private var activeCommentsRoute: CommentsSheetRoute?
-    @State private var deleteConfirmPost: ProfileViewModel.PostItem?
+    @State private var editRoute: HabitEditRoute?
+    @State private var deleteConfirmItem: ProfileViewModel.SetupItem?
+    @State private var isDeleting = false
+    // TEMPORARILY DISABLED: Post-related navigation
+    // @State private var activeCommentsRoute: CommentsSheetRoute?
+    // @State private var deleteConfirmPost: ProfileViewModel.PostItem?
     
     var body: some View {
         NavigationStack {
@@ -44,38 +48,63 @@ struct ProfileView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
-        .fullScreenCover(item: $activeCommentsRoute) { route in
-            NavigationStack {
-                PostCommentsView(
-                    source: .feedEntry(route.entry)
-                )
-                .environmentObject(SupabaseManager.shared)
-                .navigationBarBackButtonHidden(true)
-            }
-        }
+        // TEMPORARILY DISABLED: Post-related navigation
+        // .fullScreenCover(item: $activeCommentsRoute) { route in
+        //     NavigationStack {
+        //         PostCommentsView(
+        //             source: .feedEntry(route.entry)
+        //         )
+        //         .environmentObject(SupabaseManager.shared)
+        //         .navigationBarBackButtonHidden(true)
+        //     }
+        // }
         .onAppear { vm.onAppear() }
         .refreshable { vm.refresh() }
         .preferredColorScheme(.dark)
-        .alert("Delete Post", isPresented: .init(
-            get: { deleteConfirmPost != nil },
-            set: { if !$0 { deleteConfirmPost = nil } }
+        .sheet(item: $editRoute) { route in
+            NavigationStack {
+                HabitCreationView(viewModel: route.viewModel)
+                    .navigationTitle("Edit Habit")
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+        }
+        .alert("Delete Habit", isPresented: .init(
+            get: { deleteConfirmItem != nil },
+            set: { if !$0 { deleteConfirmItem = nil } }
         )) {
-            Button("Cancel", role: .cancel) { deleteConfirmPost = nil }
+            Button("Cancel", role: .cancel) { deleteConfirmItem = nil }
             Button("Delete", role: .destructive) {
-                guard let post = deleteConfirmPost else { return }
-                deletePost(post)
+                if let item = deleteConfirmItem {
+                    deleteHabit(item)
+                }
             }
         } message: {
-            Text("Are you sure you want to delete this post? This action cannot be undone.")
+            Text("Are you sure you want to delete this habit? This action cannot be undone.")
         }
+        // TEMPORARILY DISABLED: Post delete alert
+        // .alert("Delete Post", isPresented: .init(
+        //     get: { deleteConfirmPost != nil },
+        //     set: { if !$0 { deleteConfirmPost = nil } }
+        // )) {
+        //     Button("Cancel", role: .cancel) { deleteConfirmPost = nil }
+        //     Button("Delete", role: .destructive) {
+        //         guard let post = deleteConfirmPost else { return }
+        //         deletePost(post)
+        //     }
+        // } message: {
+        //     Text("Are you sure you want to delete this post? This action cannot be undone.")
+        // }
     }
     
-    private func deletePost(_ post: ProfileViewModel.PostItem) {
-        Task {
-            await vm.deletePost(post)
-            deleteConfirmPost = nil
-        }
-    }
+    // TEMPORARILY DISABLED: Post deletion function (kept for future re-enable)
+    // private func deletePost(_ post: ProfileViewModel.PostItem) {
+    //     Task {
+    //         await vm.deletePost(post)
+    //         deleteConfirmPost = nil
+    //     }
+    // }
 
     private var content: some View {
         ZStack {
@@ -94,27 +123,66 @@ struct ProfileView: View {
 
                     ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone)
 
-                    if !vm.visions.isEmpty {
-                        VisionSummaryRow(
-                            left: vm.visions.first,
-                            right: vm.visions.dropFirst().first
-                        )
-                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    // TEMPORARILY HIDDEN: VisionSummaryRow
+                    // if !vm.visions.isEmpty {
+                    //     VisionSummaryRow(
+                    //         left: vm.visions.first,
+                    //         right: vm.visions.dropFirst().first
+                    //     )
+                    //     .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    // }
+
+                    // Setup Groups (Habit Stacks)
+                    if !vm.setupGroups.isEmpty {
+                        VStack(alignment: .leading, spacing: 16) {
+                            ForEach(vm.setupGroups) { group in
+                                VStack(alignment: .leading, spacing: 12) {
+                                    HStack(spacing: 8) {
+                                        if let emoji = group.emoji, !emoji.isEmpty {
+                                            Text(emoji)
+                                        }
+                                        Text(group.title)
+                                            .font(.system(size: 18, weight: .semibold))
+                                            .foregroundColor(.white)
+                                    }
+
+                                    VStack(spacing: 12) {
+                                        ForEach(group.items) { item in
+                                            HabitSetupCard(
+                                                emoji: item.emoji,
+                                                title: item.title,
+                                                subtitle: item.subtitle
+                                                // No onAdd - button will be hidden
+                                            )
+                                            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                            .onTapGesture {
+                                                openEdit(for: item)
+                                            }
+                                            .contextMenu {
+                                                habitContextMenu(for: item)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.top, 4)
                     }
 
-                    PostsGrid(
-                        posts: vm.posts,
-                        isOwner: true, // ProfileView always shows owner's own posts
-                        onTapPost: { post in
-                            if let entry = vm.makeEntry(for: post) {
-                                activeCommentsRoute = CommentsSheetRoute(entry: entry)
-                            }
-                        },
-                        onDeletePost: { post in
-                            deleteConfirmPost = post
-                        }
-                    )
-                    .padding(.horizontal, -16) // cancel parent horizontal padding only for the grid
+                    // TEMPORARILY DISABLED: PostsGrid and post-related UI
+                    // PostsGrid(
+                    //     posts: vm.posts,
+                    //     isOwner: true, // ProfileView always shows owner's own posts
+                    //     onTapPost: { post in
+                    //         if let entry = vm.makeEntry(for: post) {
+                    //             activeCommentsRoute = CommentsSheetRoute(entry: entry)
+                    //         }
+                    //     },
+                    //     onDeletePost: { post in
+                    //         deleteConfirmPost = post
+                    //     }
+                    // )
+                    // .padding(.horizontal, -16) // cancel parent horizontal padding only for the grid
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 24)
@@ -130,6 +198,92 @@ struct ProfileView: View {
         guard let controller = KeyWindowProvider.keyWindow()?.rootViewController else { return }
         controller.present(activityVC, animated: true)
     }
+    
+    // MARK: - Habit Edit & Context Menu
+    
+    @ViewBuilder
+    private func habitContextMenu(for item: ProfileViewModel.SetupItem) -> some View {
+        Group {
+            Button {
+                openEdit(for: item)
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            
+            Button(role: .destructive) {
+                deleteConfirmItem = item
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+    }
+    
+    private func openEdit(for item: ProfileViewModel.SetupItem) {
+        // Load all habit data before opening the edit sheet
+        Task { @MainActor in
+            let service = HabitService(
+                client: SupabaseManager.shared.client,
+                getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
+            )
+            
+            do {
+                // Use the comprehensive loadHabitForEdit that fetches everything
+                let draft = try await service.loadHabitForEdit(id: item.id)
+                let viewModel = HabitCreationViewModel(habitService: service, initial: draft)
+                editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
+            } catch {
+                #if DEBUG
+                print("❌ [ProfileView] Failed to load habit for edit: \(error.localizedDescription)")
+                #endif
+                // Fallback: create a minimal draft with available info
+                guard let habitType = item.habitType else { return }
+                let draft = HabitDraft(
+                    existingHabitId: item.id,
+                    name: item.title,
+                    emoji: item.emoji,
+                    type: habitType,
+                    selectedDays: Set(1...7),
+                    reminderOn: false
+                )
+                let viewModel = HabitCreationViewModel(habitService: service, initial: draft)
+                editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
+            }
+        }
+    }
+    
+    private func deleteHabit(_ item: ProfileViewModel.SetupItem) {
+        isDeleting = true
+        Task {
+            do {
+                try await HabitService(
+                    client: SupabaseManager.shared.client,
+                    getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
+                ).deleteHabit(id: item.id)
+                
+                await MainActor.run {
+                    NotificationCenter.default.post(name: .habitDeleted, object: item.id)
+                    NotificationsManager.cancelForHabit(identifier: item.id.uuidString)
+                    deleteConfirmItem = nil
+                    isDeleting = false
+                    // Refresh to update the list
+                    vm.refresh()
+                }
+            } catch {
+                await MainActor.run {
+                    isDeleting = false
+                    deleteConfirmItem = nil
+                    vm.errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Route Types
+
+private struct HabitEditRoute: Identifiable {
+    let id: UUID
+    let viewModel: HabitCreationViewModel
 }
 
 #Preview {

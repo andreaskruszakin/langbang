@@ -261,6 +261,11 @@ public class SupabaseManager: ObservableObject {
         profileManager.updateProfileImageUrl(imageUrl, completion: completion)
     }
     
+    /// Updates whether habits are shown on public profile
+    func updateShowHabitsOnPublicProfile(_ show: Bool, completion: @escaping (Bool, String?) -> Void) {
+        profileManager.updateShowHabitsOnPublicProfile(show, completion: completion)
+    }
+    
     /// Signs out the current user
     func signOut(completion: @escaping (Bool, String?) -> Void) {
         authManager.signOut(completion: completion)

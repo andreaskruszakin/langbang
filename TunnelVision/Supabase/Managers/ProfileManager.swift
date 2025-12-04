@@ -61,7 +61,8 @@ final class ProfileManager {
                         displayName: newDisplayName,
                         profileImageUrl: profile.profileImageUrl,
                         createdAt: profile.createdAt,
-                        stats: profile.stats
+                        stats: profile.stats,
+                        showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile
                     )
                     owner.userProfile = updated
                     AvatarStore.shared.upsert(
@@ -191,6 +192,40 @@ final class ProfileManager {
         }
     }
 
+    func updateShowHabitsOnPublicProfile(_ show: Bool, completion: @escaping (Bool, String?) -> Void) {
+        owner.isLoading = true
+        Task { [weak owner] in
+            guard let owner else { return }
+            do {
+                try await owner.profileService.updateShowHabitsOnPublicProfile(show)
+                await MainActor.run { [weak owner] in
+                    guard let owner, let profile = owner.userProfile else {
+                        owner?.isLoading = false
+                        completion(false, "Profile not loaded")
+                        return
+                    }
+                    let updated = UserProfile(
+                        id: profile.id,
+                        username: profile.username,
+                        displayName: profile.displayName,
+                        profileImageUrl: profile.profileImageUrl,
+                        createdAt: profile.createdAt,
+                        stats: profile.stats,
+                        showHabitsOnPublicProfile: show
+                    )
+                    owner.userProfile = updated
+                    owner.isLoading = false
+                    completion(true, nil)
+                }
+            } catch {
+                await MainActor.run { [weak owner] in
+                    owner?.isLoading = false
+                    completion(false, error.localizedDescription)
+                }
+            }
+        }
+    }
+    
     func updateProfileImageUrl(_ imageUrl: String, completion: @escaping (Bool, String?) -> Void) {
         guard let uid = owner.currentUser?.id else {
             completion(false, "User not authenticated")
@@ -278,7 +313,8 @@ final class ProfileManager {
                         displayName: displayName,
                         profileImageUrl: profile.profileImageUrl,
                         createdAt: profile.createdAt,
-                        stats: profile.stats
+                        stats: profile.stats,
+                        showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile
                     )
                     owner.userProfile = updated
                     AvatarStore.shared.upsert(
@@ -308,7 +344,8 @@ final class ProfileManager {
                 displayName: profile.displayName,
                 profileImageUrl: url,
                 createdAt: profile.createdAt,
-                stats: profile.stats
+                stats: profile.stats,
+                showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile
             )
             owner.userProfile = updated
             AvatarStore.shared.upsert(
@@ -324,7 +361,8 @@ final class ProfileManager {
                 displayName: "",
                 profileImageUrl: url,
                 createdAt: Date(),
-                stats: UserStats(activeVisions: 0, identities: 0)
+                stats: UserStats(activeVisions: 0, identities: 0),
+                showHabitsOnPublicProfile: true
             )
             owner.userProfile = fallback
             AvatarStore.shared.upsert(

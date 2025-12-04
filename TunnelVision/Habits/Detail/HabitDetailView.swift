@@ -141,6 +141,7 @@ struct HabitDetailView: View {
                 // Title
                 Text(vm.title)
                     .font(.title).bold()
+                    .lineLimit(1)
                 
                 // Streak badge (white flame)
                 if vm.streakCount > 0 {
@@ -172,6 +173,7 @@ struct HabitDetailView: View {
                 // Title with strikethrough in gray
                 Text(vm.title)
                     .font(.title).bold()
+                    .lineLimit(1)
                     .strikethrough(true, color: .gray)
                     .foregroundStyle(.gray)
                 
@@ -240,7 +242,7 @@ struct HabitDetailView: View {
 
 // MARK: - Edit Habit Sheet
 
-/// Extracted sheet for editing a habit
+/// Extracted sheet for editing a habit - loads all data from backend
 private struct EditHabitSheet: View {
     let habitId: UUID
     let kind: HabitDetailViewModel.HabitKind
@@ -252,72 +254,56 @@ private struct EditHabitSheet: View {
     var onDeleted: () -> Void
     var onSaved: () -> Void
 
-    // Create view model once using StateObject - NOT in body!
-    @StateObject private var vmEdit: HabitCreationViewModel
+    @State private var vmEdit: HabitCreationViewModel?
+    @State private var isLoading = true
     @State private var isDeleting = false
     @Environment(\.dismiss) private var dismiss
-
-    init(
-        habitId: UUID,
-        kind: HabitDetailViewModel.HabitKind,
-        title: String,
-        emoji: String,
-        recurrenceDays: Set<Int>,
-        showDeleteConfirm: Binding<Bool>,
-        deleteError: Binding<String?>,
-        onDeleted: @escaping () -> Void,
-        onSaved: @escaping () -> Void
-    ) {
-        self.habitId = habitId
-        self.kind = kind
-        self.title = title
-        self.emoji = emoji
-        self.recurrenceDays = recurrenceDays
-        self._showDeleteConfirm = showDeleteConfirm
-        self._deleteError = deleteError
-        self.onDeleted = onDeleted
-        self.onSaved = onSaved
-
-        // Create draft and view model in init, not in body
-        let habitType: HabitType = {
-            switch kind {
-            case .schedule: return .schedule
-            case .timer: return .timer
-            case .track: return .track
-            }
-        }()
-
-        let draft = HabitDraft(
-            existingHabitId: habitId,
-            name: title,
-            emoji: emoji,
-            type: habitType,
-            selectedDays: recurrenceDays,
-            reminderOn: false
-        )
-
-        let service = HabitService(
-            client: SupabaseManager.shared.client,
-            getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-        )
-
-        _vmEdit = StateObject(wrappedValue: HabitCreationViewModel(
-            habitService: service,
-            initial: draft
-        ))
-    }
+    
+    private let service = HabitService(
+        client: SupabaseManager.shared.client,
+        getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
+    )
 
     var body: some View {
         NavigationStack {
-            HabitCreationView(
-                viewModel: vmEdit,
-                onDeleteRequest: { showDeleteConfirm = true }
-            )
-            .onReceive(NotificationCenter.default.publisher(for: .habitUpdated)) { _ in
-                onSaved()
+            Group {
+                if isLoading {
+                    VStack(spacing: 16) {
+                        ProgressView()
+                        Text("Loading habit...")
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
+                } else if let vm = vmEdit {
+                    HabitCreationView(
+                        viewModel: vm,
+                        onDeleteRequest: { showDeleteConfirm = true }
+                    )
+                    .onReceive(NotificationCenter.default.publisher(for: .habitUpdated)) { _ in
+                        onSaved()
+                    }
+                } else {
+                    // Error state - show minimal edit with available data
+                    Text("Failed to load habit data")
+                        .foregroundStyle(.secondary)
+                }
             }
             .navigationTitle("Edit Habit")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if isLoading {
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark")
+                                .fontWeight(.semibold)
+                        }
+                    }
+                }
+            }
+        }
+        .task {
+            await loadHabitData()
         }
         .confirmationDialog("Delete this habit?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
             Button("Delete Habit", role: .destructive) {
@@ -328,15 +314,46 @@ private struct EditHabitSheet: View {
             Text("This will permanently delete this habit and all its progress. This action cannot be undone.")
         }
     }
+    
+    private func loadHabitData() async {
+        do {
+            let draft = try await service.loadHabitForEdit(id: habitId)
+            await MainActor.run {
+                vmEdit = HabitCreationViewModel(habitService: service, initial: draft)
+                isLoading = false
+            }
+        } catch {
+            #if DEBUG
+            print("❌ [EditHabitSheet] Failed to load habit: \(error.localizedDescription)")
+            #endif
+            // Fallback: create draft with available data
+            let habitType: HabitType = {
+                switch kind {
+                case .schedule: return .schedule
+                case .timer: return .timer
+                case .track: return .track
+                }
+            }()
+            let draft = HabitDraft(
+                existingHabitId: habitId,
+                name: title,
+                emoji: emoji,
+                type: habitType,
+                selectedDays: recurrenceDays,
+                reminderOn: false
+            )
+            await MainActor.run {
+                vmEdit = HabitCreationViewModel(habitService: service, initial: draft)
+                isLoading = false
+            }
+        }
+    }
 
     private func deleteHabit() {
         isDeleting = true
         Task {
             do {
-                try await HabitService(
-                    client: SupabaseManager.shared.client,
-                    getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-                ).deleteHabit(id: habitId)
+                try await service.deleteHabit(id: habitId)
 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: habitId)

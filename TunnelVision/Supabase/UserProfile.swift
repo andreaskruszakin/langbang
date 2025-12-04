@@ -63,6 +63,7 @@ public struct UserProfile: Codable, Equatable {
     public let profileImageUrl: String?
     public let createdAt: Date
     public let stats: UserStats
+    public let showHabitsOnPublicProfile: Bool
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -71,14 +72,16 @@ public struct UserProfile: Codable, Equatable {
         case profileImageUrl = "profile_image_url"
         case createdAt
         case stats
+        case showHabitsOnPublicProfile = "show_habits_on_public_profile"
     }
 
-    public init(id: String, username: String, displayName: String, profileImageUrl: String?, createdAt: Date, stats: UserStats) {
+    public init(id: String, username: String, displayName: String, profileImageUrl: String?, createdAt: Date, stats: UserStats, showHabitsOnPublicProfile: Bool = true) {
         self.id = id
         self.username = username
         self.displayName = displayName
         self.profileImageUrl = profileImageUrl
         self.createdAt = createdAt
         self.stats = stats
+        self.showHabitsOnPublicProfile = showHabitsOnPublicProfile
     }
 }
