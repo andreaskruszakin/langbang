@@ -616,7 +616,8 @@ CREATE TABLE IF NOT EXISTS "public"."user_profiles" (
     "profile_image_url" "text",
     "createdAt" timestamp with time zone DEFAULT "now"() NOT NULL,
     "username" "extensions"."citext" NOT NULL,
-    "stats" "jsonb"
+    "stats" "jsonb",
+    "show_habits_on_public_profile" boolean DEFAULT true
 );
 
 

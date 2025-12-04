@@ -81,32 +81,9 @@ struct VisionIdentityView: View {
                 }
                 .coordinateSpace(name: "vision_scroll")
                 .onPreferenceChange(ScrollOffsetPreferenceKey.self) { _ in }
-
-                // Bottom gradient + pinned button
-                VStack {
-                    Spacer()
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 160)
-                        .overlay(
-                            Button(action: {
-                                draftForNav = HabitDraft(emoji: HabitDraft.randomEmoji())
-                                navigateToHabit = true
-                            }) {
-                                Text("Add Custom Habit")
-                                    .font(.headline)
-                                    .foregroundStyle(.black)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 16)
-                                    .background(Color.white)
-                                    .clipShape(Capsule())
-                                    .padding(.horizontal, 16)
-                            }
-                            .padding(.bottom, 44)
-                        )
-                }
-                .ignoresSafeArea()
             }
-            .navigationTitle("New Habit")
+            // Remove toolbar title
+            .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(isPresented: $navigateToHabit) {
                 if let draft = draftForNav {
