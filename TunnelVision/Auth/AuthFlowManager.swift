@@ -4,13 +4,12 @@ import Combine
 /// Possible states in the authentication/onboarding flow.
 public enum AuthState: Equatable {
     case login              // Initial login/signup screen
-    case profileName        // Profile creation: name input
     case profileUsername    // Profile creation: username input
     case profileNotifications // Notification permission step
     case complete           // Auth flow complete
 
     public var isProfileCreation: Bool {
-        self == .profileName || self == .profileUsername || self == .profileNotifications
+        self == .profileUsername || self == .profileNotifications
     }
 }
 
@@ -31,9 +30,6 @@ public final class AuthFlowManager: ObservableObject {
     }
 
     /// User's display name (collected during profile creation)
-    @Published public var displayName: String?
-
-    /// User's chosen username (collected during profile creation)
     @Published public var username: String?
 
     // MARK: - Private
@@ -61,16 +57,11 @@ public final class AuthFlowManager: ObservableObject {
     private func handleAuthChange(isAuthenticated: Bool) {
         if isAuthenticated {
             checkUserProfileStatus()
-        } else {
-            // Only reset if not mid-flow
-            guard !currentState.isProfileCreation, currentState != .complete else {
-                #if DEBUG
-                print("🔒 AuthFlowManager: Mid-flow, skipping reset")
-                #endif
-                return
-            }
-            currentState = .login
+            return
         }
+
+        // Always reset when unauthenticated to avoid blank states.
+        reset()
     }
 
     // MARK: - Profile Status Check
@@ -85,11 +76,7 @@ public final class AuthFlowManager: ObservableObject {
             guard let self else { return }
 
             if success {
-                if message == "profile_needed" {
-                    self.currentState = .profileName
-                } else {
-                    self.currentState = .complete
-                }
+                self.currentState = (message == "profile_needed") ? .profileUsername : .complete
             } else {
                 #if DEBUG
                 print("⚠️ AuthFlowManager: Profile check failed: \(message ?? "unknown")")
@@ -100,12 +87,6 @@ public final class AuthFlowManager: ObservableObject {
     }
 
     // MARK: - Flow Progression
-
-    /// Advance to username step with the provided display name.
-    func progressToUsername(displayName: String) {
-        self.displayName = displayName
-        currentState = .profileUsername
-    }
 
     /// Advance to notification permission step.
     func proceedToNotificationPermission(username: String) {
@@ -121,7 +102,6 @@ public final class AuthFlowManager: ObservableObject {
     /// Reset flow to initial state.
     func reset() {
         currentState = .login
-        displayName = nil
         username = nil
     }
 }

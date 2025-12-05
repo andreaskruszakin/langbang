@@ -59,7 +59,6 @@ private struct DynamicCodingKeys: CodingKey {
 public struct UserProfile: Codable, Equatable {
     public let id: String
     public let username: String
-    public let displayName: String
     public let profileImageUrl: String?
     public let createdAt: Date
     public let stats: UserStats
@@ -68,20 +67,22 @@ public struct UserProfile: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case id
         case username
-        case displayName
         case profileImageUrl = "profile_image_url"
         case createdAt
         case stats
         case showHabitsOnPublicProfile = "show_habits_on_public_profile"
     }
 
-    public init(id: String, username: String, displayName: String, profileImageUrl: String?, createdAt: Date, stats: UserStats, showHabitsOnPublicProfile: Bool = true) {
+    public init(id: String, username: String, displayName: String? = nil, profileImageUrl: String?, createdAt: Date, stats: UserStats, showHabitsOnPublicProfile: Bool = true) {
         self.id = id
         self.username = username
-        self.displayName = displayName
         self.profileImageUrl = profileImageUrl
         self.createdAt = createdAt
         self.stats = stats
         self.showHabitsOnPublicProfile = showHabitsOnPublicProfile
+    }
+
+    public var displayName: String {
+        username
     }
 }

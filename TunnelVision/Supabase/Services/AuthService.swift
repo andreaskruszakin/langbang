@@ -16,8 +16,8 @@ final class AuthService {
         try await client.auth.signOut()
     }
 
-    func resetPassword(email: String) async throws {
-        try await client.auth.resetPasswordForEmail(email)
+    func resetPassword(email: String, redirectTo: URL? = nil) async throws {
+        try await client.auth.resetPasswordForEmail(email, redirectTo: redirectTo)
     }
 
     func signIn(email: String, password: String) async throws -> AuthResult {

@@ -6,6 +6,7 @@ struct TunnelVisionApp: App {
     #if canImport(UIKit)
     @UIApplicationDelegateAdaptor(PushNotificationAppDelegate.self) private var pushDelegate
     #endif
+    @Environment(\.scenePhase) private var scenePhase
     // Create a single instance of SupabaseManager for the entire app
     @StateObject private var supabaseManager = SupabaseManager.shared
     @StateObject private var authManager = AuthFlowManager.shared
@@ -79,6 +80,15 @@ struct TunnelVisionApp: App {
             .environmentObject(supabaseManager)
             .environmentObject(authManager)
             .environmentObject(dataCache)
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active {
+                    supabaseManager.refreshSessionWithRetry(retries: 1, delay: 2) { success, error in
+                        if !success {
+                            print("❌ Auth refresh failed on foreground: \(error ?? "unknown")")
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -23,28 +23,22 @@ struct AuthFlowContainerView: View {
             AuthWelcomeView()
                 .environmentObject(authManager)
 
-        case .profileName:
-            NameInputView()
-                .environmentObject(authManager)
-
         case .profileUsername:
-            if let displayName = authManager.displayName {
-                UsernameInputView(displayName: displayName)
-                    .environmentObject(authManager)
-            } else {
-                // Fallback: missing display name, go back
-                Color.clear.onAppear {
-                    authManager.currentState = .profileName
-                }
-            }
+            UsernameInputView()
+                .environmentObject(authManager)
 
         case .profileNotifications:
             NotificationPermissionView()
                 .environmentObject(authManager)
 
         case .complete:
-            // Transition state — TunnelVisionApp handles navigation
-            Color.clear
+            // Transition state — TunnelVisionApp handles navigation.
+            // If we ever get here unauthenticated, reset to login to avoid a blank screen.
+            Color.clear.onAppear {
+                if !SupabaseManager.shared.isAuthenticated {
+                    authManager.reset()
+                }
+            }
         }
     }
 }
