@@ -4,6 +4,8 @@ import Supabase
 // MARK: - Supabase-backed implementation for Habits screen
 
 final class SupabaseHabitsFeedService: HabitsFeedService {
+    /// Shared instance to reuse internal caches across consumers (e.g., list/detail).
+    static let shared = SupabaseHabitsFeedService()
     private let client: SupabaseClient
     private let getCurrentUserId: () -> UUID?
     private let calendar = Date.tv_calendar
@@ -99,7 +101,8 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         // Build bundle for selected date
         let selectedKey = Self.dayKey(date)
         let dayRows = rows.filter { $0.day_key == selectedKey }
-        let instances = try await mapRowsToInstances(dayRows, selectedDate: date)
+        let recurrenceData = try await getOrFetchRecurrenceData(userId: userId) // cached; cheap
+        let instances = try await mapRowsToInstances(dayRows, selectedDate: date, allowedDays: recurrenceData.allowedDays)
 
         // Classify for legacy view model; UI merges into "In Progress"
         // Only today's items can be "now". Past/future days stay in "upcoming" for backfill.
@@ -397,7 +400,11 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         }
     }
 
-    private func mapRowsToInstances(_ rows: [InProgressRow], selectedDate: Date) async throws -> [HabitInstance] {
+    private func mapRowsToInstances(
+        _ rows: [InProgressRow],
+        selectedDate: Date,
+        allowedDays: [UUID: Set<Int16>]
+    ) async throws -> [HabitInstance] {
         if rows.isEmpty { return [] }
         let habitIds = Array(Set(rows.map { $0.habit_id }))
         async let goalsAsync = fetchTrackGoalsMap(habitIds: habitIds)
@@ -474,6 +481,7 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
                     return .time(total: total, remaining: remaining)
                 }
             }()
+            let recurrence = allowedDays[r.habit_id].map { Set($0.map(Int.init)) } ?? []
             return HabitInstance(
                 id: r.habit_id,
                 visionGroupId: visionGroupId,
@@ -484,7 +492,8 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
                 endAt: endAt,
                 progress: progress,
                 completed: isCompleted,
-                friends: []
+                friends: [],
+                recurrenceDays: recurrence
             )
         }.sorted { (a, b) in
             switch (a.startAt, b.startAt) {

@@ -60,7 +60,7 @@ final class SupabaseHabitCommandService: HabitCommandServiceType {
 final class SupabaseHabitQueryService: HabitQueryServiceType {
     private let feed: SupabaseHabitsFeedService
 
-    init(feed: SupabaseHabitsFeedService = SupabaseHabitsFeedService()) {
+    init(feed: SupabaseHabitsFeedService = .shared) {
         self.feed = feed
     }
 
@@ -91,7 +91,7 @@ final class SupabaseHabitQueryService: HabitQueryServiceType {
 final class SupabaseOccurrenceService: OccurrenceServiceType {
     private let feed: SupabaseHabitsFeedService
 
-    init(feed: SupabaseHabitsFeedService = SupabaseHabitsFeedService()) {
+    init(feed: SupabaseHabitsFeedService = .shared) {
         self.feed = feed
     }
 

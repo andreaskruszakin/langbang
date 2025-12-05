@@ -94,7 +94,7 @@ extension HabitRowUpcomingView {
     
     /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
     private var detailsText: String {
-        let prefix = "Daily"
+        let prefix = item.frequencyLabel
         switch item.type {
         case .schedule:
             if let s = item.startAt, let e = item.endAt {

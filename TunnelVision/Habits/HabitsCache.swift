@@ -54,6 +54,7 @@ final class HabitsCache {
         let progressRemaining: Double
         let progressDone: Int
         let completed: Bool
+        let recurrenceDays: [Int]? // optional for backward compatibility
         // Friends omitted for simplicity - will be empty on cache restore
     }
     
@@ -199,7 +200,8 @@ final class HabitsCache {
             progressTotal: total,
             progressRemaining: remaining,
             progressDone: done,
-            completed: habit.completed
+            completed: habit.completed,
+            recurrenceDays: Array(habit.recurrenceDays).sorted()
         )
     }
     
@@ -224,7 +226,8 @@ final class HabitsCache {
             endAt: cached.endAt,
             progress: progress,
             completed: cached.completed,
-            friends: [] // Friends not cached
+            friends: [], // Friends not cached
+            recurrenceDays: Set(cached.recurrenceDays ?? [])
         )
     }
 }
