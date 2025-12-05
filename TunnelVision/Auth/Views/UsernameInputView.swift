@@ -6,9 +6,6 @@ struct UsernameInputView: View {
     @StateObject private var vm = AuthViewModel()
     @FocusState private var isFocused: Bool
 
-    /// Display name from previous step
-    let displayName: String
-
     var body: some View {
         ScrollView {
             VStack(spacing: 40) {
@@ -57,7 +54,7 @@ struct UsernameInputView: View {
                 isLoading: vm.isLoading,
                 isDisabled: !vm.isUsernameValid
             ) {
-                vm.createProfile(displayName: displayName)
+                vm.createProfile()
             }
         }
         .padding(.horizontal, AuthStyles.horizontalPadding)
@@ -67,7 +64,7 @@ struct UsernameInputView: View {
 }
 
 #Preview {
-    UsernameInputView(displayName: "David")
+    UsernameInputView()
         .environmentObject(AuthFlowManager.shared)
 }
 

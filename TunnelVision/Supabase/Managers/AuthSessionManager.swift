@@ -52,6 +52,8 @@ final class AuthSessionManager {
                     print("✅ SupabaseManager: Found existing session for user \(user.id)")
                     #endif
                     await self.updateAuthState(user: user)
+                    // Proactively refresh to avoid stale tokens on launch.
+                    self.refreshSession()
                 } else {
                     #if DEBUG
                     print("❌ SupabaseManager: No user in existing session")
@@ -91,11 +93,32 @@ final class AuthSessionManager {
         }
     }
 
+    /// Explicitly refreshes the current session. On failure, clears auth and surfaces the error.
+    func refreshSession(completion: ((Bool, String?) -> Void)? = nil) {
+        Task { [weak self, weak owner] in
+            guard let self, let owner else { return }
+            // If there's no authenticated user, skip refresh to avoid sessionMissing noise.
+            guard owner.isAuthenticated else {
+                await MainActor.run { completion?(true, nil) }
+                return
+            }
+            do {
+                let session = try await owner.client.auth.refreshSession()
+                await self.updateAuthState(user: session.user)
+                await MainActor.run { completion?(true, nil) }
+            } catch {
+                logAuthError("❌ SupabaseManager: refreshSession failed", error)
+                await self.updateAuthState(user: nil)
+                await MainActor.run { completion?(false, error.localizedDescription) }
+            }
+        }
+    }
+
     func sendPasswordReset(email: String, completion: @escaping (Bool, String?) -> Void) {
         Task { [weak owner] in
             guard let owner else { return }
             do {
-                try await owner.authService.resetPassword(email: email)
+                try await owner.authService.resetPassword(email: email, redirectTo: SupabaseConfig.resetPasswordRedirectURL)
                 await MainActor.run { completion(true, nil) }
             } catch {
                 await MainActor.run { completion(false, error.localizedDescription) }
@@ -145,7 +168,7 @@ final class AuthSessionManager {
                     await self.updateAuthState(user: result.user)
                 }
 
-                await MainActor.run { AuthFlowManager.shared.currentState = .profileName }
+                await MainActor.run { AuthFlowManager.shared.currentState = .profileUsername }
                 completion(true, nil)
             } catch {
                 completion(false, error.localizedDescription)
@@ -191,27 +214,7 @@ final class AuthSessionManager {
         owner.currentUser = user
         owner.isAuthenticated = user != nil
 
-        if let user {
-            if owner.userProfile == nil,
-               let cachedURL = UserDefaults.standard.string(forKey: SupabaseManager.profileImageCacheKey),
-               !cachedURL.isEmpty {
-                let stub = UserProfile(
-                    id: user.id.uuidString,
-                    username: "",
-                    displayName: "",
-                    profileImageUrl: cachedURL,
-                    createdAt: Date(),
-                    stats: UserStats(activeVisions: 0, identities: 0),
-                    showHabitsOnPublicProfile: true
-                )
-                owner.userProfile = stub
-                AvatarStore.shared.upsert(
-                    userId: stub.id,
-                    url: stub.profileImageUrl,
-                    username: stub.username,
-                    displayName: stub.displayName
-                )
-            }
+        if user != nil {
             owner.profileManager.fetchUserProfile()
         } else {
             owner.userProfile = nil
@@ -266,11 +269,14 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
                 #endif
                 await manager.updateAuthState(user: user)
                 owner.checkIfUserProfileExists(userId: user.id.uuidString) { success, message in
-                    if success, message == "profile_needed" {
-                        AuthFlowManager.shared.currentState = .profileName
-                    } else {
-                        AuthFlowManager.shared.currentState = .complete
+                    guard success else {
+                        self.completion(false, message ?? "Unable to load profile.")
+                        AuthFlowManager.shared.reset()
+                        manager.clearAppleCoordinator()
+                        return
                     }
+
+                    AuthFlowManager.shared.currentState = (message == "profile_needed") ? .profileUsername : .complete
                     self.completion(true, nil)
                     manager.clearAppleCoordinator()
                 }
