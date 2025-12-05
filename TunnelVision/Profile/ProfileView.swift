@@ -229,7 +229,7 @@ struct ProfileView: View {
             do {
                 // Use the comprehensive loadHabitForEdit that fetches everything
                 let draft = try await service.loadHabitForEdit(id: item.id)
-                let viewModel = HabitCreationViewModel(habitService: service, initial: draft)
+                let viewModel = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             } catch {
                 #if DEBUG
@@ -245,7 +245,7 @@ struct ProfileView: View {
                     selectedDays: Set(1...7),
                     reminderOn: false
                 )
-                let viewModel = HabitCreationViewModel(habitService: service, initial: draft)
+                let viewModel = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             }
         }
@@ -281,10 +281,6 @@ struct ProfileView: View {
 
 // MARK: - Route Types
 
-private struct HabitEditRoute: Identifiable {
-    let id: UUID
-    let viewModel: HabitCreationViewModel
-}
 
 #Preview {
     ZStack { Color.black.ignoresSafeArea(); ProfileView() }

@@ -3,6 +3,32 @@ import AuthenticationServices
 import Supabase
 import UIKit
 
+// MARK: - Error Logging Helper
+
+private func logAuthError(_ prefix: String, _ error: Error) {
+    #if DEBUG
+    print("\(prefix)")
+    print("   → error: \(error)")
+    print("   → localizedDescription: \(error.localizedDescription)")
+    print("   → type: \(type(of: error))")
+    
+    // Supabase AuthError details
+    if let authError = error as? AuthError {
+        print("   → AuthError: \(authError)")
+    }
+    
+    // NSError details (often wraps underlying errors)
+    let nsError = error as NSError
+    print("   → NSError domain: \(nsError.domain), code: \(nsError.code)")
+    if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+        print("   → underlyingError: \(underlying)")
+    }
+    if !nsError.userInfo.isEmpty {
+        print("   → userInfo: \(nsError.userInfo)")
+    }
+    #endif
+}
+
 /// Owns auth/session flows while syncing state back to SupabaseManager.
 final class AuthSessionManager {
     private unowned let owner: SupabaseManager
@@ -26,6 +52,8 @@ final class AuthSessionManager {
                     print("✅ SupabaseManager: Found existing session for user \(user.id)")
                     #endif
                     await self.updateAuthState(user: user)
+                    // Proactively refresh to avoid stale tokens on launch.
+                    self.refreshSession()
                 } else {
                     #if DEBUG
                     print("❌ SupabaseManager: No user in existing session")
@@ -33,9 +61,7 @@ final class AuthSessionManager {
                     await self.updateAuthState(user: nil)
                 }
             } catch {
-                #if DEBUG
-                print("❌ SupabaseManager: No active session found - \(error.localizedDescription)")
-                #endif
+                logAuthError("❌ SupabaseManager: No active session found", error)
                 await self.updateAuthState(user: nil)
             }
 
@@ -67,11 +93,32 @@ final class AuthSessionManager {
         }
     }
 
+    /// Explicitly refreshes the current session. On failure, clears auth and surfaces the error.
+    func refreshSession(completion: ((Bool, String?) -> Void)? = nil) {
+        Task { [weak self, weak owner] in
+            guard let self, let owner else { return }
+            // If there's no authenticated user, skip refresh to avoid sessionMissing noise.
+            guard owner.isAuthenticated else {
+                await MainActor.run { completion?(true, nil) }
+                return
+            }
+            do {
+                let session = try await owner.client.auth.refreshSession()
+                await self.updateAuthState(user: session.user)
+                await MainActor.run { completion?(true, nil) }
+            } catch {
+                logAuthError("❌ SupabaseManager: refreshSession failed", error)
+                await self.updateAuthState(user: nil)
+                await MainActor.run { completion?(false, error.localizedDescription) }
+            }
+        }
+    }
+
     func sendPasswordReset(email: String, completion: @escaping (Bool, String?) -> Void) {
         Task { [weak owner] in
             guard let owner else { return }
             do {
-                try await owner.authService.resetPassword(email: email)
+                try await owner.authService.resetPassword(email: email, redirectTo: SupabaseConfig.resetPasswordRedirectURL)
                 await MainActor.run { completion(true, nil) }
             } catch {
                 await MainActor.run { completion(false, error.localizedDescription) }
@@ -121,7 +168,7 @@ final class AuthSessionManager {
                     await self.updateAuthState(user: result.user)
                 }
 
-                await MainActor.run { AuthFlowManager.shared.currentState = .profileName }
+                await MainActor.run { AuthFlowManager.shared.currentState = .profileUsername }
                 completion(true, nil)
             } catch {
                 completion(false, error.localizedDescription)
@@ -167,27 +214,7 @@ final class AuthSessionManager {
         owner.currentUser = user
         owner.isAuthenticated = user != nil
 
-        if let user {
-            if owner.userProfile == nil,
-               let cachedURL = UserDefaults.standard.string(forKey: SupabaseManager.profileImageCacheKey),
-               !cachedURL.isEmpty {
-                let stub = UserProfile(
-                    id: user.id.uuidString,
-                    username: "",
-                    displayName: "",
-                    profileImageUrl: cachedURL,
-                    createdAt: Date(),
-                    stats: UserStats(activeVisions: 0, identities: 0),
-                    showHabitsOnPublicProfile: true
-                )
-                owner.userProfile = stub
-                AvatarStore.shared.upsert(
-                    userId: stub.id,
-                    url: stub.profileImageUrl,
-                    username: stub.username,
-                    displayName: stub.displayName
-                )
-            }
+        if user != nil {
             owner.profileManager.fetchUserProfile()
         } else {
             owner.userProfile = nil
@@ -242,18 +269,19 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
                 #endif
                 await manager.updateAuthState(user: user)
                 owner.checkIfUserProfileExists(userId: user.id.uuidString) { success, message in
-                    if success, message == "profile_needed" {
-                        AuthFlowManager.shared.currentState = .profileName
-                    } else {
-                        AuthFlowManager.shared.currentState = .complete
+                    guard success else {
+                        self.completion(false, message ?? "Unable to load profile.")
+                        AuthFlowManager.shared.reset()
+                        manager.clearAppleCoordinator()
+                        return
                     }
+
+                    AuthFlowManager.shared.currentState = (message == "profile_needed") ? .profileUsername : .complete
                     self.completion(true, nil)
                     manager.clearAppleCoordinator()
                 }
             } catch {
-                #if DEBUG
-                print("❌ [AppleSignInCoordinator] signInWithApple failed: \(error.localizedDescription)")
-                #endif
+                logAuthError("❌ [AppleSignInCoordinator] signInWithApple failed", error)
                 self.completion(false, error.localizedDescription)
                 manager.clearAppleCoordinator()
             }
@@ -261,10 +289,28 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
-        #if DEBUG
-        print("❌ [AppleSignInCoordinator] didCompleteWithError: \(error.localizedDescription)")
-        #endif
-        completion(false, error.localizedDescription)
+        logAuthError("❌ [AppleSignInCoordinator] didCompleteWithError", error)
+        
+        // Provide better error messages for common ASAuthorization errors
+        var userMessage = error.localizedDescription
+        if let authError = error as? ASAuthorizationError {
+            let code = authError.code
+            if code == .canceled {
+                userMessage = "Sign in was canceled"
+            } else if code == .failed {
+                userMessage = "Sign in failed. Please try again."
+            } else if code == .invalidResponse {
+                userMessage = "Invalid response from Apple. Please try again."
+            } else if code == .notHandled {
+                userMessage = "Sign in request was not handled."
+            } else if code == .notInteractive {
+                userMessage = "Sign in requires user interaction."
+            } else {
+                userMessage = "Sign in failed: \(error.localizedDescription)"
+            }
+        }
+        
+        completion(false, userMessage)
         manager?.clearAppleCoordinator()
     }
 }

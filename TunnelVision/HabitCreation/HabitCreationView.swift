@@ -232,6 +232,6 @@ struct HabitCreationView: View {
 }
 
 #Preview {
-    let vm = HabitCreationViewModel(habitService: HabitService(client: SupabaseManager.shared.client, getCurrentUserId: { SupabaseManager.shared.currentUser?.id }), initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track))
+    let vm = HabitCreationViewModel(initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track))
     return NavigationStack { HabitCreationView(viewModel: vm) }.preferredColorScheme(.dark)
 }

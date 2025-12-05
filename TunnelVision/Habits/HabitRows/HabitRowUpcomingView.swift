@@ -24,12 +24,12 @@ struct HabitRowUpcomingView: View {
                 .layoutPriority(1) // Ensure main card takes available space
             if showPlayButton {
                 trailingPlayCard
-                    .fixedSize() // Trailing card should not grow
             }
         }
         .frame(minHeight: 72) // Ensure stable minimum height on cold launch
         .onPreferenceChange(MainCardSizePreferenceKey.self) { size in
-            if size.height > 0 { mainCardHeight = size.height }
+            // Only update if we get a reasonable value (prevent layout bugs on cold launch)
+            if size.height > 0 && size.height < 200 { mainCardHeight = size.height }
             if size.width > 0 { mainCardWidth = size.width }
         }
         // Ensure proper rendering for context menu preview (prevents clipping)
@@ -59,6 +59,11 @@ struct HabitRowUpcomingView: View {
         .contentShape(.rect(cornerRadius: 16))
     }
 
+    /// Trailing card size clamped to reasonable bounds (72-100)
+    private var trailingCardSize: CGFloat {
+        min(max(mainCardHeight, 72), 100)
+    }
+    
     private var trailingPlayCard: some View {
         Button(action: { onStart?(item.id) }) {
             ZStack {
@@ -66,11 +71,7 @@ struct HabitRowUpcomingView: View {
                     .font(.headline)
                     .foregroundStyle(.white)
             }
-            .frame(
-                width: max(mainCardHeight, 72),
-                height: max(mainCardHeight, 72)
-            )
-            .frame(minWidth: 72, minHeight: 72) // Safety net for initial layout
+            .frame(width: trailingCardSize, height: trailingCardSize)
             .contentShape(.rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
@@ -93,7 +94,7 @@ extension HabitRowUpcomingView {
     
     /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
     private var detailsText: String {
-        let prefix = "Daily"
+        let prefix = item.frequencyLabel
         switch item.type {
         case .schedule:
             if let s = item.startAt, let e = item.endAt {

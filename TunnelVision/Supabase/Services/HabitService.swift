@@ -678,22 +678,17 @@ final class HabitService {
     // MARK: - Delete
 
     /// Deletes a habit and all its related data (schedule, timer, track goal, recurrence, occurrences, progress).
-    /// This handles FK constraints by deleting child rows first, then the parent habit.
+    /// Relies on FK cascade for occurrences → progress; removes other children explicitly.
     func deleteHabit(id: UUID) async throws {
         guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
 
         let habitIdStr = id.uuidString
 
         // Delete child tables in order (most dependent first)
-        // These may fail silently if no rows exist, which is fine
+        // These may fail silently if no rows exist, which is fine.
+        // Progress is deleted via ON DELETE CASCADE from habit_occurrences → habit_progress.
 
-        // 1. Delete progress records (depends on occurrences)
-        _ = try? await client.from("habit_progress")
-            .delete()
-            .eq("habit_id", value: habitIdStr)
-            .execute()
-
-        // 2. Delete occurrences
+        // 1. Delete occurrences (will cascade progress)
         _ = try? await client.from("habit_occurrences")
             .delete()
             .eq("habit_id", value: habitIdStr)

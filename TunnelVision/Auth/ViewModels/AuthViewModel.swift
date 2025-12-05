@@ -9,7 +9,6 @@ final class AuthViewModel: ObservableObject {
     
     @Published var email: String = ""
     @Published var password: String = ""
-    @Published var name: String = ""
     @Published var username: String = ""
     
     // MARK: - State
@@ -22,6 +21,13 @@ final class AuthViewModel: ObservableObject {
     
     private let supabaseManager = SupabaseManager.shared
     private let authFlowManager = AuthFlowManager.shared
+    private let keychain = KeychainStore.shared
+
+    // MARK: - Init
+
+    init() {
+        preloadSavedCredentials()
+    }
     
     // MARK: - Validation
     
@@ -34,10 +40,6 @@ final class AuthViewModel: ObservableObject {
     
     var isPasswordValid: Bool {
         password.count >= 6
-    }
-    
-    var isNameValid: Bool {
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     
     var isUsernameValid: Bool {
@@ -60,7 +62,7 @@ final class AuthViewModel: ObservableObject {
     func createAccount() {
         guard canCreateAccount else {
             if !isEmailValid {
-                errorMessage = "Please enter a valid email address."
+                errorMessage = "Enter a valid email address."
             } else if !isPasswordValid {
                 errorMessage = "Password must be at least 6 characters."
             }
@@ -72,10 +74,13 @@ final class AuthViewModel: ObservableObject {
         errorMessage = nil
         
         supabaseManager.signUp(email: trimmedEmail, password: password) { [weak self] success, error in
-            Task { @MainActor in
-                self?.isLoading = false
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isLoading = false
                 if !success {
-                    self?.errorMessage = error ?? "Sign up failed. Please try again."
+                    self.errorMessage = self.mapAuthError(error)
+                } else {
+                    self.persistCredentials(email: trimmedEmail, password: self.password)
                 }
                 // AuthFlowManager handles navigation on success
             }
@@ -98,10 +103,13 @@ final class AuthViewModel: ObservableObject {
         errorMessage = nil
         
         supabaseManager.signIn(email: trimmedEmail, password: password) { [weak self] success, error in
-            Task { @MainActor in
-                self?.isLoading = false
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isLoading = false
                 if !success {
-                    self?.errorMessage = error ?? "Invalid email or password."
+                    self.errorMessage = self.mapAuthError(error)
+                } else {
+                    self.persistCredentials(email: trimmedEmail, password: self.password)
                 }
             }
         }
@@ -113,10 +121,14 @@ final class AuthViewModel: ObservableObject {
         errorMessage = nil
         
         supabaseManager.signInWithApple { [weak self] success, error in
-            Task { @MainActor in
-                self?.isLoading = false
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isLoading = false
                 if !success {
-                    self?.errorMessage = error ?? "Unable to sign in with Apple. Please try again."
+                    self.errorMessage = self.mapAuthError(error)
+                } else {
+                    // Clear stored password when Apple sign-in succeeds.
+                    self.keychain.clear()
                 }
             }
         }
@@ -135,30 +147,20 @@ final class AuthViewModel: ObservableObject {
         successMessage = nil
         
         supabaseManager.sendPasswordReset(email: trimmed) { [weak self] success, error in
-            Task { @MainActor in
-                self?.isLoading = false
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isLoading = false
                 if success {
-                    self?.successMessage = "Check your email for a reset link."
+                    self.successMessage = "Check your email for a reset link."
                 } else {
-                    self?.errorMessage = error ?? "Failed to send reset email."
+                    self.errorMessage = self.mapAuthError(error)
                 }
             }
         }
     }
     
-    /// Submit display name and proceed to username step
-    func submitName() {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            errorMessage = "Please enter your name."
-            return
-        }
-        errorMessage = nil
-        authFlowManager.progressToUsername(displayName: trimmed)
-    }
-    
-    /// Create user profile with username
-    func createProfile(displayName: String) {
+    /// Create user profile with username (and use username as display name)
+    func createProfile() {
         let trimmedUsername = username.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedUsername.isEmpty else {
             errorMessage = "Please enter a username."
@@ -169,7 +171,7 @@ final class AuthViewModel: ObservableObject {
         errorMessage = nil
         hideKeyboard()
         
-        supabaseManager.createUserProfile(username: trimmedUsername, displayName: displayName) { [weak self] success, error in
+        supabaseManager.createUserProfile(username: trimmedUsername, displayName: trimmedUsername) { [weak self] success, error in
             Task { @MainActor in
                 self?.isLoading = false
                 if success {
@@ -185,7 +187,6 @@ final class AuthViewModel: ObservableObject {
     func reset() {
         email = ""
         password = ""
-        name = ""
         username = ""
         errorMessage = nil
         successMessage = nil
@@ -199,6 +200,39 @@ final class AuthViewModel: ObservableObject {
             #selector(UIResponder.resignFirstResponder),
             to: nil, from: nil, for: nil
         )
+    }
+
+    /// Maps Supabase/auth errors to user-friendly copy.
+    private func mapAuthError(_ raw: String?) -> String {
+        guard let raw = raw, !raw.isEmpty else { return "Something went wrong. Please try again." }
+        let lower = raw.lowercased()
+        if lower.contains("email") && lower.contains("not confirmed") {
+            return "Check your email to confirm your account, then sign in."
+        }
+        if lower.contains("invalid login") || lower.contains("invalid credentials") {
+            return "Invalid email or password."
+        }
+        if lower.contains("user already registered") || lower.contains("already exists") {
+            return "An account with this email already exists. Try signing in."
+        }
+        if lower.contains("rate limit") {
+            return "Too many attempts. Please wait a moment and try again."
+        }
+        if lower.contains("network") || lower.contains("offline") || lower.contains("connection") {
+            return "You appear offline. Check your connection and try again."
+        }
+        return raw
+    }
+
+    private func persistCredentials(email: String, password: String) {
+        guard !email.isEmpty, !password.isEmpty else { return }
+        keychain.save(credentials: .init(email: email, password: password))
+    }
+
+    private func preloadSavedCredentials() {
+        guard let saved = keychain.load() else { return }
+        email = saved.email
+        password = saved.password
     }
 }
 

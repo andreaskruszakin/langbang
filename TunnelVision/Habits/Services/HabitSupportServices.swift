@@ -1,0 +1,237 @@
+import Foundation
+import Combine
+import Realtime
+
+// MARK: - Day key
+
+/// Computes day keys with optional timezone context.
+protocol DayKeyProviderType {
+    func dayKey(for date: Date, timeZone: TimeZone?) -> String
+}
+
+struct DayKeyProvider: DayKeyProviderType {
+    func dayKey(for date: Date, timeZone: TimeZone? = nil) -> String {
+        date.tv_dayKey(timeZone: timeZone)
+    }
+}
+
+// MARK: - Caching
+
+struct HabitDayCacheEntry {
+    let bundle: HabitDayBundle
+    let progress: [DayProgress]
+    let timestamp: Date
+}
+
+/// Handles in-memory + disk caching for habit day bundles.
+protocol HabitCacheServiceType {
+    func load(dayKey: String) -> HabitDayCacheEntry?
+    func save(dayKey: String, bundle: HabitDayBundle, progress: [DayProgress])
+    func invalidate(dayKey: String)
+}
+
+final class HabitCacheService: HabitCacheServiceType {
+    private var memory: [String: HabitDayCacheEntry] = [:]
+    private let ttl: TimeInterval
+    private let disk: HabitsCache
+    private let getCurrentUserId: () -> UUID?
+
+    init(
+        ttl: TimeInterval = 120,
+        disk: HabitsCache = .shared,
+        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
+    ) {
+        self.ttl = ttl
+        self.disk = disk
+        self.getCurrentUserId = getCurrentUserId
+    }
+
+    func load(dayKey: String) -> HabitDayCacheEntry? {
+        if let entry = memory[dayKey], Date().timeIntervalSince(entry.timestamp) < ttl {
+            return entry
+        }
+        guard let userId = getCurrentUserId()?.uuidString.lowercased(),
+              let cached = disk.load(userId: userId, dayKey: dayKey) else {
+            return nil
+        }
+        // If recurrence data is missing, treat as stale to avoid showing "Custom" then flipping.
+        let allHabits = cached.bundle.now + cached.bundle.upcoming + cached.bundle.completed
+        let hasRecurrence = allHabits.allSatisfy { !$0.recurrenceDays.isEmpty }
+        guard hasRecurrence else {
+            // Invalidate the stale cache so we fetch fresh data.
+            disk.invalidate(userId: userId, dayKey: dayKey)
+            return nil
+        }
+        let entry = HabitDayCacheEntry(bundle: cached.bundle, progress: cached.progress, timestamp: Date())
+        memory[dayKey] = entry
+        return entry
+    }
+
+    func save(dayKey: String, bundle: HabitDayBundle, progress: [DayProgress]) {
+        memory[dayKey] = HabitDayCacheEntry(bundle: bundle, progress: progress, timestamp: Date())
+        if let userId = getCurrentUserId()?.uuidString.lowercased() {
+            disk.save(userId: userId, dayKey: dayKey, bundle: bundle, progress: progress)
+        }
+    }
+
+    func invalidate(dayKey: String) {
+        memory.removeValue(forKey: dayKey)
+        if let userId = getCurrentUserId()?.uuidString.lowercased() {
+            disk.invalidate(userId: userId, dayKey: dayKey)
+        }
+    }
+}
+
+// MARK: - Events
+
+enum HabitEvent {
+    case created
+    case updated
+    case deleted(UUID?)
+}
+
+protocol HabitEventsBusType {
+    var events: AnyPublisher<HabitEvent, Never> { get }
+}
+
+final class HabitEventsBus: HabitEventsBusType {
+    let events: AnyPublisher<HabitEvent, Never>
+
+    init(center: NotificationCenter = .default) {
+        let created = center.publisher(for: .habitCreated).map { _ in HabitEvent.created }
+        let updated = center.publisher(for: .habitUpdated).map { _ in HabitEvent.updated }
+        let deleted = center.publisher(for: .habitDeleted)
+            .map { note in HabitEvent.deleted(note.object as? UUID) }
+        events = Publishers.Merge3(created, updated, deleted).eraseToAnyPublisher()
+    }
+}
+
+// MARK: - Realtime
+
+protocol HabitRealtimeServiceType {
+    func subscribe(to dayKey: String, onChange: @escaping @MainActor () -> Void) async
+    func stop(reason: String) async
+}
+
+final class HabitRealtimeService: HabitRealtimeServiceType {
+    private var subscription: RealtimeSubscription?
+    private var activeDayKey: String?
+    private let manager: SupabaseManager
+
+    init(manager: SupabaseManager = .shared) {
+        self.manager = manager
+    }
+
+    func subscribe(to dayKey: String, onChange: @escaping @MainActor () -> Void) async {
+        guard !dayKey.isEmpty else { return }
+        if activeDayKey == dayKey, subscription != nil {
+            return
+        }
+        await stop(reason: "switch-day")
+        let key = RealtimeChannelKey(schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)")
+        do {
+            let sub = try await manager.realtimeRegistry.makeSubscription(key: key, source: "HabitsViewModel") { channel in
+                channel.onPostgresChange(InsertAction.self, schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)") { _ in
+                    Task { @MainActor in onChange() }
+                }
+                channel.onPostgresChange(UpdateAction.self, schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)") { _ in
+                    Task { @MainActor in onChange() }
+                }
+                channel.onPostgresChange(DeleteAction.self, schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)") { _ in
+                    Task { @MainActor in onChange() }
+                }
+            }
+            subscription = sub
+            activeDayKey = dayKey
+        } catch {
+#if DEBUG
+            print("[HabitRealtimeService] Failed to subscribe: \(error.localizedDescription)")
+#endif
+        }
+    }
+
+    func stop(reason: String) async {
+        guard let subscription else { return }
+        self.subscription = nil
+        activeDayKey = nil
+        await subscription.cancel(reason: reason)
+    }
+}
+
+// MARK: - Reload scheduling
+
+protocol HabitReloadSchedulerType {
+    func scheduleRealtimeReload(_ load: @escaping @MainActor () async -> Void)
+    func enqueueMutationReload(_ load: @escaping @MainActor () async -> Void)
+}
+
+final class HabitReloadScheduler: HabitReloadSchedulerType {
+    private var reloadDebounce: Task<Void, Never>?
+    private var mutationReload: Task<Void, Never>?
+
+    func scheduleRealtimeReload(_ load: @escaping @MainActor () async -> Void) {
+        reloadDebounce?.cancel()
+        reloadDebounce = Task {
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            await load()
+        }
+    }
+
+    func enqueueMutationReload(_ load: @escaping @MainActor () async -> Void) {
+        mutationReload?.cancel()
+        mutationReload = Task {
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            await load()
+        }
+    }
+}
+
+// MARK: - Stats
+
+protocol HabitStatsServiceType {
+    func refreshDayStreak(asOf: Date) async -> Int
+    func refreshTotalCompletedDays() async -> Int
+}
+
+final class HabitStatsService: HabitStatsServiceType {
+    private let queryService: HabitQueryServiceType
+
+    init(queryService: HabitQueryServiceType) {
+        self.queryService = queryService
+    }
+
+    func refreshDayStreak(asOf date: Date) async -> Int {
+        (try? await queryService.refreshDayStreak(asOf: date)) ?? 0
+    }
+
+    func refreshTotalCompletedDays() async -> Int {
+        (try? await queryService.refreshTotalCompletedDays()) ?? 0
+    }
+}
+
+// MARK: - Ticker
+
+protocol HabitTickerType {
+    func start(interval: Duration, tick: @escaping @MainActor () -> Void)
+    func stop()
+}
+
+final class HabitTicker: HabitTickerType {
+    private var task: Task<Void, Never>?
+
+    func start(interval: Duration, tick: @escaping @MainActor () -> Void) {
+        task?.cancel()
+        task = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: interval)
+                if Task.isCancelled { break }
+                await tick()
+            }
+        }
+    }
+
+    func stop() {
+        task?.cancel()
+        task = nil
+    }
+}

@@ -2,6 +2,7 @@ import Foundation
 import Combine
 
 /// Observable state + validation for HabitCreation and editing.
+/// Observable state + validation for HabitCreation and editing.
 final class HabitCreationViewModel: ObservableObject {
     @Published var draft: HabitDraft
     @Published var isSaving: Bool = false
@@ -9,14 +10,20 @@ final class HabitCreationViewModel: ObservableObject {
     @Published private var visionEmojiLocal: String?
     @Published private var visionIdLocal: UUID?
 
-    private let habitService: HabitService
+    private let commandService: HabitCommandServiceType
+    private let reminderScheduler: ReminderScheduler
     private var cancellables: Set<AnyCancellable> = []
 
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }
 
-    init(habitService: HabitService, initial: HabitDraft = HabitDraft()) {
-        self.habitService = habitService
+    init(
+        commandService: HabitCommandServiceType = SupabaseHabitCommandService(),
+        reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
+        initial: HabitDraft = HabitDraft()
+    ) {
+        self.commandService = commandService
+        self.reminderScheduler = reminderScheduler
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
@@ -67,32 +74,32 @@ final class HabitCreationViewModel: ObservableObject {
             let habitId: UUID
             if let existingId = draft.existingHabitId {
                 // UPDATE existing habit
-                let updated = try await habitService.updateHabit(id: existingId, from: draft)
+                let updated = try await commandService.updateHabit(id: existingId, from: draft)
                 habitId = updated.id
                 // Post notification so lists refresh
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)
             } else {
                 // CREATE new habit
-                let created = try await habitService.createHabit(from: draft)
+                let created = try await commandService.createHabit(from: draft)
                 habitId = created.id
                 NotificationCenter.default.post(name: .habitCreated, object: habitId)
             }
 
             // Handle local notification reminders
             if draft.reminderOn {
-                let time = draft.reminderAt ?? draft.fromTime
-                if let t = time {
-                    await NotificationsManager.scheduleHabitReminder(
-                        identifier: habitId.uuidString,
-                        habitName: draft.name,
+                // For schedule, default to fromTime; else reminderAt; fallback 9:00
+                let defaultTime = DateComponents(hour: 9, minute: 0)
+                let time = draft.reminderAt ?? draft.fromTime ?? defaultTime
+                await reminderScheduler.schedule(
+                    id: habitId,
+                    name: draft.name,
                         emoji: draft.emoji,
                         days: draft.selectedDays,
-                        time: t
+                    time: time
                     )
-                }
             } else {
                 // Remove reminder if turned off (both for new and edited habits)
-                NotificationsManager.cancelForHabit(identifier: habitId.uuidString)
+                await reminderScheduler.cancel(id: habitId)
             }
             return true
         } catch {

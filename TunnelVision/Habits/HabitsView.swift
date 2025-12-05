@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Habits Screen (Now / Upcoming / Completed)
 
 struct HabitsView: View {
-    @ObservedObject private var vm = HabitsViewModel.shared
+    @StateObject private var vm = HabitsViewModel()
     @State private var showHabitSelection: Bool = false
     @State private var showSuggestions: Bool = false
     @State private var suggestionDraft: HabitDraft?
@@ -11,7 +11,7 @@ struct HabitsView: View {
     @State private var editRoute: HabitEditRoute?
     @State private var deleteConfirmItem: HabitInstance?
     @State private var isDeleting: Bool = false
-    @State private var isCompletedExpanded: Bool = true
+    @AppStorage("HabitsView.isCompletedExpanded") private var isCompletedExpanded: Bool = true
 
     var body: some View {
         ScrollView {
@@ -26,20 +26,50 @@ struct HabitsView: View {
 
                 // Loading state
                 if vm.isLoading && inProgressItems.isEmpty && vm.completedItems.isEmpty {
-                    loadingView
+                    HabitsLoadingView()
                 }
                 // Error state with retry
                 else if let error = vm.error, inProgressItems.isEmpty && vm.completedItems.isEmpty {
-                    errorView(error)
+                    HabitsErrorView(message: error) { vm.refresh() }
                 }
                 // Empty state - user has no habits
                 else if vm.hasNoHabits {
-                    emptyStateView
+                    HabitsEmptyView { showHabitSelection = true }
                 }
                 // Normal content
                 else {
-                    inProgressSection(inProgressItems)
-                    section(title: "Completed", items: vm.completedItems, kind: .completed)
+                    HabitsInProgressSection(
+                        items: inProgressItems,
+                        nowIds: Set(vm.nowItems.map(\.id)),
+                        isPastDay: dayContext.isPast,
+                        isFutureDay: dayContext.isFuture,
+                        streakCount: vm.dayStreak,
+                        onTrackProgress: { id, ratio in vm.updateTrackProgress(habitId: id, ratio: ratio) },
+                        onComplete: { id in vm.complete(habitId: id) },
+                        onStart: { id in vm.start(habitId: id) },
+                        onOpenDetail: { openDetail(for: $0) },
+                        contextMenu: { item in
+                            HabitContextMenu(
+                                onEdit: { openEdit(for: item) },
+                                onDelete: { deleteConfirmItem = item }
+                            )
+                        }
+                    )
+
+                    if !vm.completedItems.isEmpty {
+                        HabitsCompletedSection(
+                            title: "Completed",
+                            items: vm.completedItems,
+                            isExpanded: $isCompletedExpanded,
+                            onOpenDetail: { openDetail(for: $0) },
+                            contextMenu: { item in
+                                HabitContextMenu(
+                                    onEdit: { openEdit(for: item) },
+                                    onDelete: { deleteConfirmItem = item }
+                                )
+                            }
+                        )
+                    }
                 }
 
                 if vm.isStale && !vm.isLoading {
@@ -107,7 +137,6 @@ struct HabitsView: View {
             NavigationStack {
                 HabitCreationView(
                     viewModel: HabitCreationViewModel(
-                        habitService: SupabaseManager.shared.habitsService,
                         initial: draft
                     )
                 )
@@ -140,71 +169,6 @@ struct HabitsView: View {
         }
     }
 
-    private var loadingView: some View {
-        VStack(spacing: 12) {
-            AppSpinner(size: 28, lineWidth: 3)
-            Text("Loading habits...")
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
-    }
-
-    private func errorView(_ message: String) -> some View {
-        VStack(spacing: 16) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.largeTitle)
-                .foregroundStyle(.orange)
-            Text("Couldn't load habits")
-                .font(.headline)
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Button(action: { vm.refresh() }) {
-                Text("Try Again")
-                    .fontWeight(.semibold)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 10)
-                    .background(Color.white.opacity(0.15))
-                    .cornerRadius(20)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 32)
-        .padding(.vertical, 40)
-    }
-
-    private var emptyStateView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 48))
-                .foregroundStyle(.yellow)
-            Text("No habits yet")
-                .font(.title2)
-                .fontWeight(.semibold)
-            Text("Create your first habit to start tracking your progress")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Button(action: { showHabitSelection = true }) {
-                HStack {
-                    Image(systemName: "plus")
-                    Text("Add Habit")
-                }
-                .fontWeight(.semibold)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
-                .background(Color.white)
-                .foregroundStyle(.black)
-                .cornerRadius(24)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 32)
-        .padding(.vertical, 40)
-    }
-
     private var inProgressItems: [HabitInstance] {
         let now = vm.nowItems
         let upcomingSorted = vm.upcomingItems.sorted { (a, b) in
@@ -213,141 +177,6 @@ struct HabitsView: View {
             return da < db
         }
         return now + upcomingSorted
-    }
-
-    @ViewBuilder private func inProgressSection(_ items: [HabitInstance]) -> some View {
-        if !items.isEmpty {
-            let nowIds: Set<UUID> = Set(vm.nowItems.map { $0.id })
-            let cal = Date.tv_calendar
-            let dayComparison = cal.compare(vm.selectedDate, to: Date(), toGranularity: .day)
-            let isPastDay = dayComparison == .orderedAscending
-            let isFutureDay = dayComparison == .orderedDescending
-
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(items) { item in
-                    if nowIds.contains(item.id) {
-                        HabitRowNowView(
-                            item: item,
-                            showNowHeader: true,
-                            streakCount: vm.dayStreak,
-                            onTrackProgressCommit: { id, ratio in
-                                vm.updateTrackProgress(habitId: id, ratio: ratio)
-                            },
-                            onComplete: { id in
-                                vm.complete(habitId: id)
-                            },
-                            onOpenDetail: { openDetail(for: item) },
-                            isPastDay: isPastDay
-                        )
-                        .padding(.horizontal, 16)
-                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .contextMenu { habitContextMenu(for: item) }
-                    } else {
-                        HabitRowUpcomingView(
-                            item: item,
-                            onStart: { id in
-                                if isPastDay {
-                                    vm.complete(habitId: id)
-                                } else {
-                                    vm.start(habitId: id)
-                                }
-                            },
-                            onOpenDetail: { openDetail(for: item) },
-                            isPastDay: isPastDay,
-                            isFutureDay: isFutureDay
-                        )
-                        .padding(.horizontal, 16)
-                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .contextMenu { habitContextMenu(for: item) }
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func section(title: String, items: [HabitInstance], kind: HabitRowKind) -> some View {
-        if !items.isEmpty {
-            let cal = Date.tv_calendar
-            let dayComparison = cal.compare(vm.selectedDate, to: Date(), toGranularity: .day)
-            let isPastDay = dayComparison == .orderedAscending
-            let isFutureDay = dayComparison == .orderedDescending
-
-            VStack(alignment: .leading, spacing: 12) {
-                // Collapsible header for Completed section
-                if kind == .completed {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.25)) {
-                            isCompletedExpanded.toggle()
-                        }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text(title.uppercased())
-                                .font(.footnote)
-                                .fontWeight(.semibold)
-                                .foregroundStyle(.secondary)
-                            
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(.secondary)
-                                .rotationEffect(.degrees(isCompletedExpanded ? 90 : 0))
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, 16)
-                } else {
-                    Text(title).font(.title3).fontWeight(.semibold)
-                        .padding(.horizontal, 16)
-                }
-                
-                // Content (collapsible for completed)
-                if kind != .completed || isCompletedExpanded {
-                    ForEach(items) { item in
-                        if kind == .completed {
-                            HabitRowCompletedView(item: item)
-                                .padding(.horizontal, 16)
-                                .contentShape(Rectangle())
-                                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                .simultaneousGesture(TapGesture().onEnded { openDetail(for: item) })
-                                .contextMenu { habitContextMenu(for: item) }
-                        } else if kind == .upcoming {
-                            HabitRowUpcomingView(
-                                item: item,
-                                onStart: { id in
-                                    if isPastDay {
-                                        vm.complete(habitId: id)
-                                    } else {
-                                        vm.start(habitId: id)
-                                    }
-                                },
-                                onOpenDetail: { openDetail(for: item) },
-                                isPastDay: isPastDay,
-                                isFutureDay: isFutureDay
-                            )
-                            .padding(.horizontal, 16)
-                            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
-                            .contextMenu { habitContextMenu(for: item) }
-                        } else {
-                            HabitRowNowView(
-                                item: item,
-                                showNowHeader: kind == .now,
-                                streakCount: vm.dayStreak,
-                                onTrackProgressCommit: { id, ratio in
-                                    vm.updateTrackProgress(habitId: id, ratio: ratio)
-                                },
-                                onComplete: { id in
-                                    vm.complete(habitId: id)
-                                },
-                                onOpenDetail: { openDetail(for: item) },
-                                isPastDay: isPastDay
-                            )
-                            .padding(.horizontal, 16)
-                            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
-                            .contextMenu { habitContextMenu(for: item) }
-                        }
-                    }
-                }
-            }
-        }
     }
 
     private var addButton: some View {
@@ -368,36 +197,21 @@ struct HabitsView: View {
         let f = DateFormatter(); f.dateFormat = "MMM d"; return f.string(from: date)
     }
     
-    // MARK: - Context Menu Actions
-    
-    private func habitContextMenu(for item: HabitInstance) -> some View {
-        Group {
-            Button {
-                openEdit(for: item)
-            } label: {
-                Label("Edit", systemImage: "pencil")
-            }
-            
-            Button(role: .destructive) {
-                deleteConfirmItem = item
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
-        }
+    private var dayContext: (isPast: Bool, isFuture: Bool) {
+        let cal = Date.tv_calendar
+        let comparison = cal.compare(vm.selectedDate, to: Date(), toGranularity: .day)
+        return (comparison == .orderedAscending, comparison == .orderedDescending)
     }
     
     private func openEdit(for item: HabitInstance) {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
-            let service = HabitService(
-                client: SupabaseManager.shared.client,
-                getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-            )
+            let commandService = SupabaseHabitCommandService()
             
             do {
                 // Use the comprehensive loadHabitForEdit that fetches everything
-                let draft = try await service.loadHabitForEdit(id: item.id)
-                let viewModel = HabitCreationViewModel(habitService: service, initial: draft)
+                let draft = try await commandService.loadHabitForEdit(id: item.id)
+                let viewModel = HabitCreationViewModel(commandService: commandService, initial: draft)
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             } catch {
                 #if DEBUG
@@ -412,7 +226,7 @@ struct HabitsView: View {
                     selectedDays: Set(1...7),
                     reminderOn: false
                 )
-                let viewModel = HabitCreationViewModel(habitService: service, initial: draft)
+                let viewModel = HabitCreationViewModel(commandService: commandService, initial: draft)
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             }
         }
@@ -433,20 +247,3 @@ struct HabitsView: View {
 }
 
 #Preview { HabitsView().preferredColorScheme(.dark) }
-
-private struct HabitDetailRoute: Identifiable {
-    let id: UUID
-    let item: HabitInstance
-    let date: Date
-    
-    init(item: HabitInstance, date: Date) {
-        self.id = item.id
-        self.item = item
-        self.date = date
-    }
-}
-
-private struct HabitEditRoute: Identifiable {
-    let id: UUID
-    let viewModel: HabitCreationViewModel
-}

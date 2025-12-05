@@ -4,6 +4,8 @@ import Supabase
 // MARK: - Supabase-backed implementation for Habits screen
 
 final class SupabaseHabitsFeedService: HabitsFeedService {
+    /// Shared instance to reuse internal caches across consumers (e.g., list/detail).
+    static let shared = SupabaseHabitsFeedService()
     private let client: SupabaseClient
     private let getCurrentUserId: () -> UUID?
     private let calendar = Date.tv_calendar
@@ -11,6 +13,8 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
     private let scheduleAutoStartBuffer = ScheduleAutoActionBuffer()
     /// Caches recurrence metadata to avoid duplicate fetches within the same load cycle
     private let recurrenceMetaCache = RecurrenceMetaCache()
+    /// Cache habit timezone to avoid repeat fetches when creating occurrences
+    private var habitTimezoneCache: [UUID: TimeZone] = [:]
 
     init(client: SupabaseClient? = nil, getCurrentUserId: (() -> UUID?)? = nil) {
         let mgr = SupabaseManager.shared
@@ -97,7 +101,8 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         // Build bundle for selected date
         let selectedKey = Self.dayKey(date)
         let dayRows = rows.filter { $0.day_key == selectedKey }
-        let instances = try await mapRowsToInstances(dayRows, selectedDate: date)
+        let recurrenceData = try await getOrFetchRecurrenceData(userId: userId) // cached; cheap
+        let instances = try await mapRowsToInstances(dayRows, selectedDate: date, allowedDays: recurrenceData.allowedDays)
 
         // Classify for legacy view model; UI merges into "In Progress"
         // Only today's items can be "now". Past/future days stay in "upcoming" for backfill.
@@ -174,7 +179,8 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
             #endif
             throw ServiceError.notAuthenticated
         }
-        let dayKey = Self.dayKey(date)
+        let tz = try await habitTimezone(for: habitId)
+        let dayKey = Self.dayKey(date, timeZone: tz)
         #if DEBUG
         print("🚀 [SupabaseHabitsFeedService] start: habitId=\(habitId), dayKey=\(dayKey)")
         #endif
@@ -213,7 +219,8 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
 
     func complete(habitId: UUID, date: Date) async throws -> HabitCompletion {
         guard let _ = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let dayKey = Self.dayKey(date)
+        let tz = try await habitTimezone(for: habitId)
+        let dayKey = Self.dayKey(date, timeZone: tz)
         let occUUID = try await ensureOccurrence(habitId: habitId, dayKey: dayKey)
         // Upsert progress as completed; use percent=100 as generic completion marker
         // Prefer RPC to upsert progress
@@ -271,7 +278,8 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
 
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws {
         // Map ratio to reps using goal from habit_track_goal if available
-        let dayKey = Self.dayKey(date)
+        let tz = try await habitTimezone(for: habitId)
+        let dayKey = Self.dayKey(date, timeZone: tz)
         let occId = try await ensureOccurrence(habitId: habitId, dayKey: dayKey)
         let totalGoal = try await fetchTrackGoalTotal(habitId: habitId) ?? 1
         let clamped = max(0.0, min(1.0, ratio))
@@ -392,7 +400,11 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         }
     }
 
-    private func mapRowsToInstances(_ rows: [InProgressRow], selectedDate: Date) async throws -> [HabitInstance] {
+    private func mapRowsToInstances(
+        _ rows: [InProgressRow],
+        selectedDate: Date,
+        allowedDays: [UUID: Set<Int16>]
+    ) async throws -> [HabitInstance] {
         if rows.isEmpty { return [] }
         let habitIds = Array(Set(rows.map { $0.habit_id }))
         async let goalsAsync = fetchTrackGoalsMap(habitIds: habitIds)
@@ -469,6 +481,7 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
                     return .time(total: total, remaining: remaining)
                 }
             }()
+            let recurrence = allowedDays[r.habit_id].map { Set($0.map(Int.init)) } ?? []
             return HabitInstance(
                 id: r.habit_id,
                 visionGroupId: visionGroupId,
@@ -479,7 +492,8 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
                 endAt: endAt,
                 progress: progress,
                 completed: isCompleted,
-                friends: []
+                friends: [],
+                recurrenceDays: recurrence
             )
         }.sorted { (a, b) in
             switch (a.startAt, b.startAt) {
@@ -700,6 +714,22 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         return try? JSONDecoder.tv().decode(Row.self, from: res.data).goal_value
     }
 
+    /// Returns the habit's timezone, cached per habit. Falls back to current timezone if missing.
+    private func habitTimezone(for habitId: UUID) async throws -> TimeZone {
+        if let cached = habitTimezoneCache[habitId] { return cached }
+        let res = try await client
+            .from("habits")
+            .select("timezone")
+            .eq("id", value: habitId.uuidString)
+            .single()
+            .execute()
+        struct Row: Decodable { let timezone: String? }
+        let row = try JSONDecoder.tv().decode(Row.self, from: res.data)
+        let tz = TimeZone(identifier: row.timezone ?? "") ?? TimeZone.current
+        habitTimezoneCache[habitId] = tz
+        return tz
+    }
+
     /// Fetches the list of habits for the current user along with their
     /// `frequency_type`, used to derive default recurrence days.
     private func fetchUserHabitRecurrenceMeta(userId: UUID) async throws -> [HabitRecurrenceMeta] {
@@ -865,10 +895,9 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         }
     }
 
-    private static func dayKey(_ date: Date) -> String {
-        // Use the same local calendar semantics as the rest of the app so that
-        // backend day_keys line up with what the user sees in the UI.
-        return date.tv_dayKey()
+    private static func dayKey(_ date: Date, timeZone: TimeZone? = nil) -> String {
+        // Use habit-specific timezone when available to align server day_keys with the user's habit settings.
+        return date.tv_dayKey(timeZone: timeZone)
     }
 
     private static func normalizeDayKeys(_ keys: [String]) -> [String] {

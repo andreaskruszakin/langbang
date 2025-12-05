@@ -16,7 +16,7 @@
 ## 3. User Flow
 1. `LoginOptionsView` → choose Apple or Email.
 2. `SignInView` / email path, or Apple SSO → `AuthFlowContainerView` handles progression.
-3. `NameInputView` → `UsernameInputView` → `NotificationPermissionView` → Home.
+3. `UsernameInputView` → `NotificationPermissionView` → Home.
 4. Forgot password handled via `ForgotPasswordView`.
 
 ## 4. Technical Notes (key files, dependencies, architecture)

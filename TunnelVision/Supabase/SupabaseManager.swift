@@ -294,6 +294,25 @@ public class SupabaseManager: ObservableObject {
         authManager.signIn(email: email, password: password, completion: completion)
     }
     
+    // MARK: - Session Refresh
+    func refreshSession(completion: ((Bool, String?) -> Void)? = nil) {
+        authManager.refreshSession(completion: completion)
+    }
+
+    func refreshSessionWithRetry(retries: Int = 1, delay: TimeInterval = 2, completion: ((Bool, String?) -> Void)? = nil) {
+        refreshSession { [weak self] success, error in
+            guard !success, retries > 0 else {
+                completion?(success, error)
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.refreshSession { successRetry, errorRetry in
+                    completion?(successRetry, errorRetry)
+                }
+            }
+        }
+    }
+    
     // MARK: - Push Notifications
     /// Registers this device's APNs token with Supabase so Edge Functions can target it.
     func registerPushDeviceToken(_ token: String) {

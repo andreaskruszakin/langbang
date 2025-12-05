@@ -51,7 +51,7 @@ struct HabitRowCompletedView: View {
 
     /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
     private var detailsText: String {
-        let prefix = "Daily"
+        let prefix = item.frequencyLabel
         switch item.type {
         case .schedule:
             guard let s = item.startAt, let e = item.endAt else { return prefix }
