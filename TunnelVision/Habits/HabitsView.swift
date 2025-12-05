@@ -11,7 +11,7 @@ struct HabitsView: View {
     @State private var editRoute: HabitEditRoute?
     @State private var deleteConfirmItem: HabitInstance?
     @State private var isDeleting: Bool = false
-    @State private var isCompletedExpanded: Bool = true
+    @AppStorage("HabitsView.isCompletedExpanded") private var isCompletedExpanded: Bool = true
 
     var body: some View {
         ScrollView {
@@ -196,13 +196,13 @@ struct HabitsView: View {
         if cal.isDateInTomorrow(date) { return "Tomorrow" }
         let f = DateFormatter(); f.dateFormat = "MMM d"; return f.string(from: date)
     }
-
+    
     private var dayContext: (isPast: Bool, isFuture: Bool) {
         let cal = Date.tv_calendar
         let comparison = cal.compare(vm.selectedDate, to: Date(), toGranularity: .day)
         return (comparison == .orderedAscending, comparison == .orderedDescending)
     }
-
+    
     private func openEdit(for item: HabitInstance) {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in

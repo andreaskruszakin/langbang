@@ -38,6 +38,28 @@ struct HabitInstance: Identifiable, Codable, Equatable {
     var progress: HabitProgress
     var completed: Bool
     var friends: [HabitFriend]
+    /// Recurrence days (1=Mon … 7=Sun) used for frequency labels in list rows.
+    /// Defaults to empty and is populated by `SupabaseHabitsFeedService`.
+    var recurrenceDays: Set<Int> = []
+    
+    /// Human-friendly frequency label for list rows.
+    var frequencyLabel: String {
+        let days = recurrenceDays
+        if days.isEmpty { return "Custom" }
+        if days.count == 7 { return "Daily" }
+        if days == Set([1, 2, 3, 4, 5]) { return "Weekdays" }
+        if days == Set([6, 7]) { return "Weekends" }
+        let names = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        let sorted = days.sorted()
+        if sorted.count == 1, let day = sorted.first, day >= 1 && day <= 7 {
+            return "Every \(names[day])"
+        }
+        if sorted.count <= 3 {
+            let label = sorted.compactMap { ($0 >= 1 && $0 <= 7) ? names[$0] : nil }.joined(separator: "/")
+            return label.isEmpty ? "Custom" : "Every \(label)"
+        }
+        return "\(sorted.count)x/week"
+    }
 }
 
 // Bundle of a selected day + window stats for calendar

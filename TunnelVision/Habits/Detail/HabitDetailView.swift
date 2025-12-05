@@ -70,6 +70,7 @@ struct HabitDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .onAppear { vm.onAppear() }
+            .onDisappear { vm.onDisappear() }
             // Pin the primary actions to the bottom, only when not a future day
             .safeAreaInset(edge: .bottom) {
                 if !vm.isFutureDay {
