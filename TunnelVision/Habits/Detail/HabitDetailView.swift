@@ -319,7 +319,7 @@ private struct EditHabitSheet: View {
         do {
             let draft = try await service.loadHabitForEdit(id: habitId)
             await MainActor.run {
-                vmEdit = HabitCreationViewModel(habitService: service, initial: draft)
+                vmEdit = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
                 isLoading = false
             }
         } catch {
@@ -343,7 +343,7 @@ private struct EditHabitSheet: View {
                 reminderOn: false
             )
             await MainActor.run {
-                vmEdit = HabitCreationViewModel(habitService: service, initial: draft)
+                vmEdit = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
                 isLoading = false
             }
         }

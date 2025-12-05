@@ -8,8 +8,6 @@ import Combine
 
 @MainActor
 final class HabitsViewModel: ObservableObject {
-    /// Shared instance that persists across tab switches for instant loading.
-    static let shared = HabitsViewModel()
     
     @Published var selectedDate: Date = Date()
     @Published var nowItems: [HabitInstance] = []
@@ -27,12 +25,15 @@ final class HabitsViewModel: ObservableObject {
     /// True when we've successfully loaded but found no habits for the user
     @Published var hasNoHabits: Bool = false
 
-    private let service: HabitsFeedService
+    private let queryService: HabitQueryServiceType
+    private let occurrenceService: OccurrenceServiceType
+    private let commandService: HabitCommandServiceType
     private var cache: [String: (date: Date, bundle: HabitDayBundle, progress: [DayProgress])] = [:]
     private let ttl: TimeInterval = 120
     private var realtimeSubscription: RealtimeSubscription?
     private var activeRealtimeDayKey: String?
     private var reloadDebounce: Task<Void, Never>?
+    private var mutationReload: Task<Void, Never>?
     private var cancellables: Set<AnyCancellable> = []
     private var hasAnyHabits: Bool = false
     /// Tracks whether initial load has been triggered to prevent duplicate calls
@@ -41,11 +42,18 @@ final class HabitsViewModel: ObservableObject {
     private var currentlyLoadingKey: String?
     /// Disk cache for instant loading on app restart
     private let diskCache = HabitsCache.shared
+    private let reminderScheduler: ReminderScheduler = LocalReminderScheduler()
 
     let progressStore = DayProgressStore()
 
-    init(service: HabitsFeedService = SupabaseHabitsFeedService()) {
-        self.service = service
+    init(
+        queryService: HabitQueryServiceType = SupabaseHabitQueryService(),
+        occurrenceService: OccurrenceServiceType = SupabaseOccurrenceService(),
+        commandService: HabitCommandServiceType = SupabaseHabitCommandService()
+    ) {
+        self.queryService = queryService
+        self.occurrenceService = occurrenceService
+        self.commandService = commandService
 
         // Refresh list when habits are created, updated, or deleted
         NotificationCenter.default.publisher(for: .habitCreated)
@@ -159,8 +167,8 @@ final class HabitsViewModel: ObservableObject {
     func start(habitId: UUID) {
         Task {
             do {
-                try await service.start(habitId: habitId, date: selectedDate)
-                await load(force: true)
+                try await occurrenceService.start(habitId: habitId, date: selectedDate)
+                enqueueMutationReload()
             } catch {
                 self.error = error.localizedDescription
             }
@@ -170,8 +178,8 @@ final class HabitsViewModel: ObservableObject {
     func complete(habitId: UUID) {
         Task {
             do {
-                _ = try await service.complete(habitId: habitId, date: selectedDate)
-                await load(force: true)
+                try await occurrenceService.complete(habitId: habitId, date: selectedDate)
+                enqueueMutationReload()
                 await refreshDayStreak(asOf: selectedDate)
                 await refreshTotalCompletedDays()
             } catch {
@@ -182,13 +190,9 @@ final class HabitsViewModel: ObservableObject {
     
     /// Deletes a habit permanently from the backend.
     func deleteHabit(habitId: UUID) async throws {
-        let habitService = HabitService(
-            client: SupabaseManager.shared.client,
-            getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-        )
-        try await habitService.deleteHabit(id: habitId)
+        try await commandService.deleteHabit(id: habitId)
         // Cancel any local notifications for this habit
-        NotificationsManager.cancelForHabit(identifier: habitId.uuidString)
+        await reminderScheduler.cancel(id: habitId)
         // Notify other parts of the app
         NotificationCenter.default.post(name: .habitDeleted, object: habitId)
         // Reload the list
@@ -198,8 +202,8 @@ final class HabitsViewModel: ObservableObject {
     func updateTrackProgress(habitId: UUID, ratio: Double) {
         Task {
             do {
-                try await service.setTrackProgress(habitId: habitId, date: selectedDate, ratio: ratio)
-                await load(force: true)
+                try await occurrenceService.setTrackProgress(habitId: habitId, date: selectedDate, ratio: ratio)
+                enqueueMutationReload()
             } catch {
                 self.error = error.localizedDescription
             }
@@ -210,8 +214,8 @@ final class HabitsViewModel: ObservableObject {
     func load(force: Bool = false) async {
         let key = selectedDate.tv_dayKey()
 
-        // Deduplicate: skip if already loading this key (unless forced)
-        if !force, currentlyLoadingKey == key { return }
+        // Deduplicate: skip if already loading this key
+        if currentlyLoadingKey == key { return }
 
         // Check memory cache first (instant apply, no network) - but only if not forced
         if !force, let cached = cache[key], Date().timeIntervalSince(cached.date) < ttl {
@@ -238,7 +242,7 @@ final class HabitsViewModel: ObservableObject {
         error = nil
 
         do {
-            let (bundle, progress) = try await service.loadDayWithProgress(date: selectedDate)
+            let (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate)
             // Only apply if we're still on the same day (user might have switched)
             guard selectedDate.tv_dayKey() == key else {
                 currentlyLoadingKey = nil
@@ -338,7 +342,8 @@ final class HabitsViewModel: ObservableObject {
         Task { [weak self] in
             guard let self else { return }
             await self.releaseRealtime(reason: "switch-day")
-            let key = RealtimeChannelKey(schema: "public", table: "habit_occurrences+habit_progress", filter: "day_key=eq.\(dayKey)")
+            // Subscribe only to the active day's occurrences to avoid noise from other days/users.
+            let key = RealtimeChannelKey(schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)")
             do {
                 let subscription = try await manager.realtimeRegistry.makeSubscription(key: key, source: "HabitsViewModel") { channel in
                     channel.onPostgresChange(InsertAction.self, schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)") { [weak self] _ in
@@ -348,12 +353,6 @@ final class HabitsViewModel: ObservableObject {
                         Task { @MainActor in self?.scheduleReload() }
                     }
                     channel.onPostgresChange(DeleteAction.self, schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)") { [weak self] _ in
-                        Task { @MainActor in self?.scheduleReload() }
-                    }
-                    channel.onPostgresChange(InsertAction.self, schema: "public", table: "habit_progress") { [weak self] _ in
-                        Task { @MainActor in self?.scheduleReload() }
-                    }
-                    channel.onPostgresChange(UpdateAction.self, schema: "public", table: "habit_progress") { [weak self] _ in
                         Task { @MainActor in self?.scheduleReload() }
                     }
                 }
@@ -377,6 +376,16 @@ final class HabitsViewModel: ObservableObject {
         }
     }
 
+    /// Coalesces mutation-triggered reloads to avoid rapid duplicate fetches.
+    private func enqueueMutationReload() {
+        mutationReload?.cancel()
+        mutationReload = Task { [weak self] in
+            // Small delay to allow server to persist and to batch multiple calls
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            await self?.load(force: true)
+        }
+    }
+
     func fraction(for dayKey: String) -> Double {
         progressStore.fraction(for: dayKey)
     }
@@ -386,10 +395,9 @@ final class HabitsViewModel: ObservableObject {
     /// Refreshes the user's day-streak value (consecutive days with at least
     /// one completed habit) as of the given date.
     func refreshDayStreak(asOf date: Date) async {
-        guard let userId = SupabaseManager.shared.currentUser?.id else { return }
         do {
-            let value = try await AnalyticsService.shared.dayStreak(for: userId, asOf: date)
-            dayStreak = max(0, value)
+            let value = try await queryService.refreshDayStreak(asOf: date)
+            dayStreak = value
         } catch {
             #if DEBUG
             print("⚠️ [HabitsViewModel] refreshDayStreak failed: \(error.localizedDescription)")
@@ -400,19 +408,8 @@ final class HabitsViewModel: ObservableObject {
     /// Refreshes the total number of unique days where at least one habit was completed.
     /// This value never resets (unlike consecutive streak) and matches ProfileView logic.
     func refreshTotalCompletedDays() async {
-        guard let userId = SupabaseManager.shared.currentUser?.id else { return }
         do {
-            let response = try await SupabaseManager.shared.client
-                .from("v_habits_in_progress")
-                .select("day_key")
-                .eq("user_id", value: userId.uuidString.lowercased())
-                .eq("completed", value: true)
-                .execute()
-
-            struct CompletionRow: Decodable { let day_key: String }
-            let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
-            let uniqueDays = Set(rows.map { $0.day_key })
-            totalCompletedDays = uniqueDays.count
+            totalCompletedDays = try await queryService.refreshTotalCompletedDays()
         } catch {
             #if DEBUG
             print("⚠️ [HabitsViewModel] refreshTotalCompletedDays failed: \(error.localizedDescription)")

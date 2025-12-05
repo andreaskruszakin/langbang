@@ -96,7 +96,6 @@ struct HabitSelectionView: View {
     @ViewBuilder
     private func creationDestination(for type: HabitType) -> some View {
         let viewModel = HabitCreationViewModel(
-            habitService: SupabaseManager.shared.habitsService,
             initial: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type)
         )
         NavigationStack {

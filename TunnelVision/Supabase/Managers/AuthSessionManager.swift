@@ -3,6 +3,32 @@ import AuthenticationServices
 import Supabase
 import UIKit
 
+// MARK: - Error Logging Helper
+
+private func logAuthError(_ prefix: String, _ error: Error) {
+    #if DEBUG
+    print("\(prefix)")
+    print("   → error: \(error)")
+    print("   → localizedDescription: \(error.localizedDescription)")
+    print("   → type: \(type(of: error))")
+    
+    // Supabase AuthError details
+    if let authError = error as? AuthError {
+        print("   → AuthError: \(authError)")
+    }
+    
+    // NSError details (often wraps underlying errors)
+    let nsError = error as NSError
+    print("   → NSError domain: \(nsError.domain), code: \(nsError.code)")
+    if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+        print("   → underlyingError: \(underlying)")
+    }
+    if !nsError.userInfo.isEmpty {
+        print("   → userInfo: \(nsError.userInfo)")
+    }
+    #endif
+}
+
 /// Owns auth/session flows while syncing state back to SupabaseManager.
 final class AuthSessionManager {
     private unowned let owner: SupabaseManager
@@ -33,9 +59,7 @@ final class AuthSessionManager {
                     await self.updateAuthState(user: nil)
                 }
             } catch {
-                #if DEBUG
-                print("❌ SupabaseManager: No active session found - \(error.localizedDescription)")
-                #endif
+                logAuthError("❌ SupabaseManager: No active session found", error)
                 await self.updateAuthState(user: nil)
             }
 
@@ -251,9 +275,7 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
                     manager.clearAppleCoordinator()
                 }
             } catch {
-                #if DEBUG
-                print("❌ [AppleSignInCoordinator] signInWithApple failed: \(error.localizedDescription)")
-                #endif
+                logAuthError("❌ [AppleSignInCoordinator] signInWithApple failed", error)
                 self.completion(false, error.localizedDescription)
                 manager.clearAppleCoordinator()
             }
@@ -261,10 +283,28 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
-        #if DEBUG
-        print("❌ [AppleSignInCoordinator] didCompleteWithError: \(error.localizedDescription)")
-        #endif
-        completion(false, error.localizedDescription)
+        logAuthError("❌ [AppleSignInCoordinator] didCompleteWithError", error)
+        
+        // Provide better error messages for common ASAuthorization errors
+        var userMessage = error.localizedDescription
+        if let authError = error as? ASAuthorizationError {
+            let code = authError.code
+            if code == .canceled {
+                userMessage = "Sign in was canceled"
+            } else if code == .failed {
+                userMessage = "Sign in failed. Please try again."
+            } else if code == .invalidResponse {
+                userMessage = "Invalid response from Apple. Please try again."
+            } else if code == .notHandled {
+                userMessage = "Sign in request was not handled."
+            } else if code == .notInteractive {
+                userMessage = "Sign in requires user interaction."
+            } else {
+                userMessage = "Sign in failed: \(error.localizedDescription)"
+            }
+        }
+        
+        completion(false, userMessage)
         manager?.clearAppleCoordinator()
     }
 }

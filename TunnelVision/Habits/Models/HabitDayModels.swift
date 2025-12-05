@@ -66,17 +66,18 @@ extension Date {
         return calendar
     }
 
-    func tv_dayKey() -> String {
-        let calendar = Date.tv_calendar
+    func tv_dayKey(timeZone: TimeZone? = nil) -> String {
+        var calendar = Date.tv_calendar
+        if let tz = timeZone { calendar.timeZone = tz }
         let components = calendar.dateComponents([.year, .month, .day], from: self)
-        let localMidnight = calendar.date(from: components) ?? self
+        let midnight = calendar.date(from: components) ?? self
 
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = calendar.timeZone
         formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: localMidnight)
+        return formatter.string(from: midnight)
     }
 
     func tv_midnightUTC() -> Date {

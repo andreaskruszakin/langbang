@@ -8,6 +8,11 @@ struct HabitRowNowTrailingCard: View {
     let mainCardHeight: CGFloat
     let onTap: () -> Void
 
+    /// Card size clamped to reasonable bounds (72-100)
+    private var cardSize: CGFloat {
+        min(max(mainCardHeight, 72), 100)
+    }
+
     var body: some View {
         ZStack {
             if isTrackType {
@@ -22,7 +27,7 @@ struct HabitRowNowTrailingCard: View {
                 .opacity(isTrackType && isDragging ? 0.0 : 0.9)
                 .transition(.opacity)
         }
-        .frame(width: mainCardHeight, height: mainCardHeight)
+        .frame(width: cardSize, height: cardSize)
         .modifier(TrailingCardGlass())
         .contentShape(.rect(cornerRadius: 16))
         .animation(.easeInOut(duration: 0.15), value: isDragging)

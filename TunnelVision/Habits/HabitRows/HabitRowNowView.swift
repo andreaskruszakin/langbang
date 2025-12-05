@@ -51,9 +51,9 @@ struct HabitRowNowView: View {
         }
         // Ensure proper rendering for context menu preview (prevents clipping)
         .compositingGroup()
-        // Update state with measured size
+        // Update state with measured size (with safety bounds to prevent layout bugs)
         .onPreferenceChange(MainCardSizePreferenceKey.self) { size in
-            if size.height > 0 { mainCardHeight = size.height }
+            if size.height > 0 && size.height < 200 { mainCardHeight = size.height }
             if size.width > 0 { mainCardWidth = size.width }
         }
         // Ticking for timer habits; keeps countdown and background progress in sync
