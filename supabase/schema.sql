@@ -401,6 +401,33 @@ $$;
 ALTER FUNCTION "public"."set_updated_at"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."start_habit_occurrence"("habit_id" "uuid", "day_key" "text", "start_at" timestamp with time zone) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+  dk DATE := day_key::date;
+  hid UUID := habit_id;
+BEGIN
+  -- ownership check: only the habit owner may write
+  IF NOT EXISTS (
+    SELECT 1 FROM public.habits h
+    WHERE h.id = hid AND h.user_id = auth.uid()
+  ) THEN
+    RAISE EXCEPTION 'not allowed' USING errcode = '42501';
+  END IF;
+
+  INSERT INTO public.habit_occurrences (habit_id, day_key, start_at)
+  VALUES (hid, dk, start_at)
+  ON CONFLICT (habit_id, day_key)
+  DO UPDATE SET start_at = EXCLUDED.start_at;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."start_habit_occurrence"("habit_id" "uuid", "day_key" "text", "start_at" timestamp with time zone) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") RETURNS "void"
     LANGUAGE "sql" SECURITY DEFINER
     SET "search_path" TO 'pg_catalog', 'public'
@@ -412,6 +439,49 @@ $$;
 
 
 ALTER FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+  dk DATE := day_key::date;
+  hid UUID := habit_id;
+  occ_id UUID;
+  completed_at_ts TIMESTAMPTZ := CASE WHEN completed THEN now() ELSE NULL END;
+BEGIN
+  -- ownership check
+  IF NOT EXISTS (
+    SELECT 1 FROM public.habits h
+    WHERE h.id = hid AND h.user_id = auth.uid()
+  ) THEN
+    RAISE EXCEPTION 'not allowed' USING errcode = '42501';
+  END IF;
+
+  -- ensure occurrence exists
+  INSERT INTO public.habit_occurrences (habit_id, day_key)
+  VALUES (hid, dk)
+  ON CONFLICT (habit_id, day_key) DO NOTHING;
+
+  SELECT id INTO occ_id
+  FROM public.habit_occurrences
+  WHERE habit_id = hid AND day_key = dk;
+
+  -- upsert progress
+  INSERT INTO public.habit_progress (occurrence_id, value, unit, completed, completed_at)
+  VALUES (occ_id, value, unit, completed, completed_at_ts)
+  ON CONFLICT (occurrence_id)
+  DO UPDATE SET
+    value = EXCLUDED.value,
+    unit = EXCLUDED.unit,
+    completed = EXCLUDED.completed,
+    completed_at = EXCLUDED.completed_at;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) OWNER TO "postgres";
 
 SET default_tablespace = '';
 
@@ -846,11 +916,19 @@ CREATE INDEX "friends_user_id_idx" ON "public"."friends" USING "btree" ("request
 
 
 
+CREATE INDEX "habit_occurrences_day_idx" ON "public"."habit_occurrences" USING "btree" ("day_key", "habit_id");
+
+
+
 CREATE INDEX "habit_occurrences_habit_day_idx" ON "public"."habit_occurrences" USING "btree" ("habit_id", "day_key");
 
 
 
 CREATE INDEX "habit_progress_occ_idx" ON "public"."habit_progress" USING "btree" ("occurrence_id");
+
+
+
+CREATE UNIQUE INDEX "habit_progress_occurrence_uidx" ON "public"."habit_progress" USING "btree" ("occurrence_id");
 
 
 
@@ -1299,9 +1377,9 @@ CREATE POLICY "habit_occurrences_insert" ON "public"."habit_occurrences" FOR INS
 
 
 
-CREATE POLICY "habit_occurrences_select_all_authenticated" ON "public"."habit_occurrences" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+CREATE POLICY "habit_occurrences_select_public" ON "public"."habit_occurrences" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
    FROM "public"."habits" "h"
-  WHERE ("h"."id" = "habit_occurrences"."habit_id"))));
+  WHERE (("h"."id" = "habit_occurrences"."habit_id") AND (COALESCE("h"."visibility", 'public'::"text") = 'public'::"text")))));
 
 
 
@@ -1330,10 +1408,10 @@ CREATE POLICY "habit_progress_insert" ON "public"."habit_progress" FOR INSERT TO
 
 
 
-CREATE POLICY "habit_progress_select_all_authenticated" ON "public"."habit_progress" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+CREATE POLICY "habit_progress_select_public" ON "public"."habit_progress" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
    FROM ("public"."habit_occurrences" "o"
      JOIN "public"."habits" "h" ON (("h"."id" = "o"."habit_id")))
-  WHERE ("o"."id" = "habit_progress"."occurrence_id"))));
+  WHERE (("o"."id" = "habit_progress"."occurrence_id") AND (COALESCE("h"."visibility", 'public'::"text") = 'public'::"text")))));
 
 
 
@@ -2129,9 +2207,21 @@ GRANT ALL ON FUNCTION "public"."set_updated_at"() TO "service_role";
 
 
 
+GRANT ALL ON FUNCTION "public"."start_habit_occurrence"("habit_id" "uuid", "day_key" "text", "start_at" timestamp with time zone) TO "anon";
+GRANT ALL ON FUNCTION "public"."start_habit_occurrence"("habit_id" "uuid", "day_key" "text", "start_at" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."start_habit_occurrence"("habit_id" "uuid", "day_key" "text", "start_at" timestamp with time zone) TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) TO "anon";
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) TO "service_role";
 
 
 
