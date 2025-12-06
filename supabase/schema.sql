@@ -546,7 +546,8 @@ CREATE TABLE IF NOT EXISTS "public"."habit_occurrences" (
     "habit_id" "uuid" NOT NULL,
     "day_key" "date" NOT NULL,
     "start_at" timestamp with time zone,
-    "end_at" timestamp with time zone
+    "end_at" timestamp with time zone,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
 
 
@@ -560,6 +561,7 @@ CREATE TABLE IF NOT EXISTS "public"."habit_progress" (
     "unit" "public"."progress_unit" NOT NULL,
     "completed" boolean DEFAULT false NOT NULL,
     "completed_at" timestamp with time zone,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     CONSTRAINT "habit_progress_value_check" CHECK (("value" >= (0)::numeric))
 );
 
@@ -570,6 +572,7 @@ ALTER TABLE "public"."habit_progress" OWNER TO "postgres";
 CREATE TABLE IF NOT EXISTS "public"."habit_recurrence_days" (
     "habit_id" "uuid" NOT NULL,
     "dow" smallint NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     CONSTRAINT "habit_recurrence_days_dow_check" CHECK ((("dow" >= 1) AND ("dow" <= 7)))
 );
 
@@ -580,7 +583,8 @@ ALTER TABLE "public"."habit_recurrence_days" OWNER TO "postgres";
 CREATE TABLE IF NOT EXISTS "public"."habit_recurrences" (
     "habit_id" "uuid" NOT NULL,
     "frequency" "public"."frequency_type" NOT NULL,
-    "rules" "jsonb"
+    "rules" "jsonb",
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
 
 
@@ -641,6 +645,7 @@ CREATE TABLE IF NOT EXISTS "public"."habits" (
     "timezone" "text",
     "vision_group_id" "uuid",
     "visibility" "text" DEFAULT 'public'::"text" NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     CONSTRAINT "habits_visibility_check" CHECK (("visibility" = ANY (ARRAY['private'::"text", 'public'::"text"])))
 );
 
@@ -1105,6 +1110,26 @@ CREATE CONSTRAINT TRIGGER "habits_group_owner_check" AFTER INSERT OR UPDATE OF "
 
 
 CREATE OR REPLACE TRIGGER "on_boost_insert" AFTER INSERT ON "public"."boosts" FOR EACH ROW EXECUTE FUNCTION "public"."notify_boost_insert"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_occurrences" BEFORE UPDATE ON "public"."habit_occurrences" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_progress" BEFORE UPDATE ON "public"."habit_progress" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_recurrence_days" BEFORE UPDATE ON "public"."habit_recurrence_days" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_recurrences" BEFORE UPDATE ON "public"."habit_recurrences" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habits" BEFORE UPDATE ON "public"."habits" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
 
 
 
