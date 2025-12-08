@@ -54,12 +54,14 @@ struct SignInView: View {
                     AuthTextField(
                         placeholder: "Your Email",
                         text: $vm.email,
-                        keyboardType: .emailAddress
+                        keyboardType: .emailAddress,
+                        textContentType: .username
                     )
 
                     AuthSecureField(
                         placeholder: "Your Password",
-                        text: $vm.password
+                        text: $vm.password,
+                        textContentType: .password
                     )
                 }
 

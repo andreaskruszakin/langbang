@@ -24,18 +24,18 @@ final class CommentsViewModelTests: XCTestCase {
         )
     }
 
-    func testInitWithFeedEntrySetsHeader() throws {
+    @MainActor func testInitWithFeedEntrySetsHeader() throws {
         let vm = CommentsViewModel(source: .feedEntry(makeEntry()))
         XCTAssertNotNil(vm.postHeader)
     }
 
-    func testProfanityFilter() throws {
+    @MainActor func testProfanityFilter() throws {
         let vm = CommentsViewModel(source: .feedEntry(makeEntry()))
         XCTAssertEqual(vm._test_profanityFiltered("shit happens"), "••• happens")
         XCTAssertEqual(vm._test_profanityFiltered("This is Fuck"), "This is •••")
     }
 
-    func testLoadMoreWithoutPostIdDoesNotCrash() throws {
+    @MainActor func testLoadMoreWithoutPostIdDoesNotCrash() throws {
         let vm = CommentsViewModel(source: .feedEntry(makeEntry(latestPostId: nil)))
         vm.loadMore() // should be a no-op without crashing
         XCTAssertTrue(true)

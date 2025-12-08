@@ -9,6 +9,54 @@ extension HabitsViewModel {
         cacheService.invalidate(dayKey: dayKey)
     }
 
+    /// Instantly toggle a habit between completed/non-completed in local state.
+    /// This provides immediate visual feedback before the server sync completes.
+    func applyOptimisticToggle(habitId: UUID) {
+        // Find the habit in any list
+        if let idx = completedItems.firstIndex(where: { $0.id == habitId }) {
+            // Was completed → move to now (undo)
+            var habit = completedItems.remove(at: idx)
+            habit.completed = false
+            nowItems.append(habit) // keep insertion order; no resort
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+        if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
+            // Was in now → move to completed (complete)
+            var habit = nowItems.remove(at: idx)
+            habit.completed = true
+            completedItems.append(habit) // keep insertion order; no resort
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+        if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
+            // Upcoming started → move to now
+            let habit = upcomingItems.remove(at: idx)
+            nowItems.append(habit) // append to end to match "latest start at bottom"
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+    }
+
+    /// Optimistic update for starting a habit (play button).
+    /// Moves from upcoming to the bottom of now list.
+    func applyOptimisticStart(habitId: UUID) {
+        guard let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) else { return }
+        let habit = upcomingItems.remove(at: idx)
+        // Append to end - newest starts at bottom
+        nowItems.append(habit)
+        updateProgressStoreAfterOptimistic()
+    }
+
+    private func updateProgressStoreAfterOptimistic() {
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        let total = nowItems.count + upcomingItems.count + completedItems.count
+        if total > 0 {
+            let override = DayProgress(dayKey: dayKey, total: total, completed: completedItems.count)
+            progressStore.upsert(override)
+        }
+    }
+
     // MARK: - Realtime
     func subscribeRealtime(for day: Date) {
         let dayKey = dayKeyProvider.dayKey(for: day, timeZone: nil)
@@ -62,6 +110,7 @@ extension HabitsViewModel {
         progressStore.logDebugSnapshot(prefix: "apply")
         print("[HabitsViewModel] apply now=\(nowItems.count) upcoming=\(upcomingItems.count) completed=\(completedItems.count)")
 #endif
+        visionInsights = visionInsightsService.insights(from: bundle)
         hasAnyHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty)
 
         if hasAnyHabits {
@@ -87,4 +136,5 @@ extension HabitsViewModel {
     func refreshTotalCompletedDays() async {
         totalCompletedDays = await statsService.refreshTotalCompletedDays()
     }
+
 }

@@ -86,6 +86,14 @@ struct VisionPickerSheet: View {
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
+        .onAppear {
+            // Auto-focus the vision name only when it's empty (creating a new vision)
+            if viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                DispatchQueue.main.async {
+                    nameFieldFocus = true
+                }
+            }
+        }
         .confirmationDialog(
             "Delete \(viewModel.name.isEmpty ? "Vision" : viewModel.name)?",
             isPresented: $viewModel.showDeleteConfirmation,

@@ -27,10 +27,10 @@ struct HabitRowUpcomingView: View {
             }
         }
         .frame(minHeight: 72) // Ensure stable minimum height on cold launch
-        .onPreferenceChange(MainCardSizePreferenceKey.self) { size in
-            // Only update if we get a reasonable value (prevent layout bugs on cold launch)
-            if size.height > 0 && size.height < 200 { mainCardHeight = size.height }
-            if size.width > 0 { mainCardWidth = size.width }
+        .onChange(of: item.id) { _, _ in
+            // Reset measurement when identity changes to avoid stale heights after reload/cold launch.
+            mainCardHeight = 72
+            mainCardWidth = 0
         }
         // Ensure proper rendering for context menu preview (prevents clipping)
         .compositingGroup()
@@ -39,7 +39,7 @@ struct HabitRowUpcomingView: View {
     private var mainCard: some View {
         HStack(alignment: .top, spacing: 16) {
             Text(item.emoji)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(item.name).font(.headline).lineLimit(1)
                 headerLine
             }
@@ -48,12 +48,14 @@ struct HabitRowUpcomingView: View {
         .padding(.vertical, 16.0)
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading) // Ensure stable minimum height on cold launch
-        .fixedSize(horizontal: false, vertical: true) // Prevent vertical expansion
         .modifier(MainCardGlass())
         .background(
             GeometryReader { geo in
                 Color.clear
-                    .preference(key: MainCardSizePreferenceKey.self, value: geo.size)
+                    .onAppear { updateSizeIfNeeded(geo.size) }
+                    .onChange(of: geo.size) { _, newSize in
+                        updateSizeIfNeeded(newSize)
+                    }
             }
         )
         .contentShape(.rect(cornerRadius: 16))
@@ -65,19 +67,33 @@ struct HabitRowUpcomingView: View {
     }
     
     private var trailingPlayCard: some View {
-        Button(action: { onStart?(item.id) }) {
+        let cardSize: CGFloat = max(mainCardHeight, 72)
+        let symbolSize: CGFloat = 18
+        return Button(action: { onStart?(item.id) }) {
             ZStack {
                 Image(systemName: isPastDay ? "checkmark" : "play.fill")
-                    .font(.headline)
+                    .font(.system(size: symbolSize, weight: .semibold))
                     .foregroundStyle(.white)
             }
-            .frame(width: trailingCardSize, height: trailingCardSize)
+            .frame(width: cardSize, height: cardSize, alignment: .center)
             .contentShape(.rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
         .modifier(TrailingCardGlass())
     }
 
+    private func updateSizeIfNeeded(_ size: CGSize) {
+        guard size.height > 0 && size.height < 200 else { return }
+        guard size.width > 0 else { return }
+        let newHeight = size.height
+        let newWidth = size.width
+        if newHeight != mainCardHeight || newWidth != mainCardWidth {
+            DispatchQueue.main.async {
+                mainCardHeight = newHeight
+                mainCardWidth = newWidth
+            }
+        }
+    }
 }
 
 // MARK: - Header and helpers

@@ -32,7 +32,9 @@ struct HabitRowNowProgressBackground: View {
     let onDragEnd: ((CGFloat) -> Void)?
     
     // MARK: - Constants
-    private let horizontalThreshold: CGFloat = 12
+    // Require strong horizontal intent; bias toward letting vertical scrolls pass
+    private let horizontalThreshold: CGFloat = 18
+    private let verticalBiasMargin: CGFloat = 12  // vertical wins unless clearly horizontal
     private let cornerRadius: CGFloat = 16
     
     // MARK: - State
@@ -128,7 +130,8 @@ struct HabitRowNowProgressBackground: View {
     
     // MARK: - Drag Gesture
     private func dragGesture(geoWidth: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 8, coordinateSpace: .local)
+        // Higher min distance to avoid accidental horizontal capture during vertical scroll
+        DragGesture(minimumDistance: 12, coordinateSpace: .local)
             .onChanged { value in
                 handleDragChanged(value: value, geoWidth: geoWidth)
             }
@@ -152,8 +155,8 @@ struct HabitRowNowProgressBackground: View {
             // Wait for enough movement to classify
             guard dx > 5 || dy > 5 else { return }
             
-            // Classify: horizontal if dx > dy AND dx > threshold
-            if dx > dy && dx > horizontalThreshold {
+            // Classify: horizontal only if clearly horizontal; otherwise vertical wins
+            if dx > dy + verticalBiasMargin && dx > horizontalThreshold {
                 gestureState = .horizontal
                 onDragStart?()
             } else if dy > dx {
@@ -163,6 +166,14 @@ struct HabitRowNowProgressBackground: View {
         case .horizontal:
             let delta = value.translation.width / geoWidth
             let newRatio = max(0, min(1, dragStartRatio + delta))
+            
+            // If user changes to vertical after initial horizontal, release to scroll
+            let dy = abs(value.translation.height)
+            let dx = abs(value.translation.width)
+            if dy > dx + verticalBiasMargin {
+                gestureState = .vertical
+                return
+            }
             
             // Check for step change and trigger haptic
             let newStepIndex = currentStepIndex(for: newRatio)

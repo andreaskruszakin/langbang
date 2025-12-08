@@ -23,6 +23,7 @@ final class HabitsViewModel: ObservableObject {
     @Published var error: String?
     /// True when we've successfully loaded but found no habits for the user
     @Published var hasNoHabits: Bool = false
+    @Published var visionInsights: [VisionInsightsService.Insight] = []
 
     let queryService: HabitQueryServiceType
     let occurrenceService: OccurrenceServiceType
@@ -33,8 +34,10 @@ final class HabitsViewModel: ObservableObject {
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
     let statsService: HabitStatsServiceType
+    let visionInsightsService = VisionInsightsService()
     private let reminderScheduler: ReminderScheduler
     private var cancellables: Set<AnyCancellable> = []
+    private var mutatingHabits: Set<UUID> = []
     var hasAnyHabits: Bool = false
     /// Tracks whether initial load has been triggered to prevent duplicate calls
     private var hasLoadedOnce: Bool = false
@@ -44,7 +47,7 @@ final class HabitsViewModel: ObservableObject {
 
     init(
         queryService: HabitQueryServiceType = SupabaseHabitQueryService(),
-        occurrenceService: OccurrenceServiceType = SupabaseOccurrenceService(),
+        occurrenceService: OccurrenceServiceType = QueuedOccurrenceService(),
         commandService: HabitCommandServiceType = SupabaseHabitCommandService(),
         cacheService: HabitCacheServiceType = HabitCacheService(),
         realtimeService: HabitRealtimeServiceType = HabitRealtimeService(),
@@ -68,15 +71,28 @@ final class HabitsViewModel: ObservableObject {
         // Refresh list when habits are created, updated, or deleted
         eventsBus.events
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
+            .sink { [weak self] event in
                 guard let self else { return }
                 Task { @MainActor in
                     self.hasNoHabits = false
+                    switch event {
+                    case .updated(let habitId):
+                        // Apply instant optimistic update - move habit between lists
+                        if let id = habitId {
+                            self.applyOptimisticToggle(habitId: id)
+                        }
+                        // Background sync (debounced via realtime or mutation reload)
                     self.invalidateCacheForCurrentDay()
-                    await self.load(force: true)
+                        self.enqueueMutationReload()
+                    case .created, .deleted:
+                        // For create/delete, do a full reload
+                        self.invalidateCacheForCurrentDay()
+                        await self.queryService.clearCaches()
+                        await self.load(force: true)
+                    }
+                    }
                 }
-            }
-            .store(in: &cancellables)
+                .store(in: &cancellables)
         
         prefillFromCache()
     }
@@ -95,6 +111,9 @@ final class HabitsViewModel: ObservableObject {
         // Always attempt to load on appear - this ensures habits show even if
         // initial load failed or user has newly created habits
         Task {
+            if let queued = occurrenceService as? QueuedOccurrenceService {
+                await queued.flushPending()
+            }
             // If we've loaded before and have habits, just refresh realtime
             if hasLoadedOnce && hasAnyHabits {
                     subscribeRealtime(for: selectedDate)
@@ -142,6 +161,7 @@ final class HabitsViewModel: ObservableObject {
             await refreshDayStreak(asOf: day)
             // Note: totalCompletedDays doesn't need refresh on day change
             // since it's a cumulative count, not day-specific
+            await prefetchAdjacentDays(center: day)
         }
     }
 
@@ -167,17 +187,29 @@ final class HabitsViewModel: ObservableObject {
     }
 
     func start(habitId: UUID) {
+        guard !mutatingHabits.contains(habitId) else { return }
+        mutatingHabits.insert(habitId)
+        // Optimistic: move from upcoming to now immediately
+        applyOptimisticStart(habitId: habitId)
         Task {
             do {
                 try await occurrenceService.start(habitId: habitId, date: selectedDate)
-                enqueueMutationReload()
+                // Skip full reload - optimistic update already applied
+                invalidateCacheForCurrentDay()
             } catch {
                 self.error = error.localizedDescription
+                // Rollback: reload from server on error
+                await load(force: true)
             }
+            mutatingHabits.remove(habitId)
         }
     }
 
     func complete(habitId: UUID) {
+        guard !mutatingHabits.contains(habitId) else { return }
+        mutatingHabits.insert(habitId)
+        // Optimistic: move now -> completed immediately
+        applyOptimisticToggle(habitId: habitId)
         Task {
             do {
                 try await occurrenceService.complete(habitId: habitId, date: selectedDate)
@@ -186,7 +218,10 @@ final class HabitsViewModel: ObservableObject {
                 await refreshTotalCompletedDays()
             } catch {
                 self.error = error.localizedDescription
+                // Roll back to server truth on failure
+                await load(force: true)
             }
+            mutatingHabits.remove(habitId)
         }
     }
     
@@ -195,6 +230,8 @@ final class HabitsViewModel: ObservableObject {
         try await commandService.deleteHabit(id: habitId)
         // Cancel any local notifications for this habit
         await reminderScheduler.cancel(id: habitId)
+        // Remove from caches immediately
+        cacheService.removeHabit(habitId)
         // Notify other parts of the app
         NotificationCenter.default.post(name: .habitDeleted, object: habitId)
         // Reload the list
@@ -202,6 +239,8 @@ final class HabitsViewModel: ObservableObject {
     }
 
     func updateTrackProgress(habitId: UUID, ratio: Double) {
+        guard !mutatingHabits.contains(habitId) else { return }
+        mutatingHabits.insert(habitId)
         Task {
             do {
                 try await occurrenceService.setTrackProgress(habitId: habitId, date: selectedDate, ratio: ratio)
@@ -209,6 +248,7 @@ final class HabitsViewModel: ObservableObject {
             } catch {
                 self.error = error.localizedDescription
             }
+            mutatingHabits.remove(habitId)
         }
     }
 
@@ -265,6 +305,24 @@ final class HabitsViewModel: ObservableObject {
 
     func fraction(for dayKey: String) -> Double {
         progressStore.fraction(for: dayKey)
+    }
+
+    /// Prefetch previous and next day bundles to warm cache and reduce flicker.
+    private func prefetchAdjacentDays(center: Date) async {
+        let cal = Date.tv_calendar
+        let offsets = [-1, 1]
+        for offset in offsets {
+            guard let day = cal.date(byAdding: .day, value: offset, to: center) else { continue }
+            let key = dayKeyProvider.dayKey(for: day, timeZone: nil)
+            // Skip if already cached
+            if cacheService.load(dayKey: key) != nil { continue }
+        do {
+                let (bundle, progress) = try await queryService.loadDayWithProgress(date: day)
+                cacheService.save(dayKey: key, bundle: bundle, progress: progress)
+        } catch {
+                // Ignore prefetch failures to avoid surfacing noise in UI
+            }
+        }
     }
 }
 

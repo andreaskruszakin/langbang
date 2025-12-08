@@ -21,56 +21,32 @@ struct HabitRowNowView: View {
     @State private var isDragging: Bool = false
     @State private var dragProgress: CGFloat? = nil
     @State private var dragStartRatio: CGFloat = 0
-    @State private var isCompleting: Bool = false
-    @State private var showStreakOverlay: Bool = false
     @Namespace private var glassNS
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     @State private var nowTick: Date = Date()
 
     var body: some View {
         ZStack {
-            if !isCompleting {
-                // Main row content (cards)
-                rowContent
-            }
-
-            if isCompleting {
-                // Unified surface aligned to row bounds
-                CompletingGlassSurface(
-                    height: mainCardHeight,
-                    glassId: "now-unified-\(item.id)",
-                    namespace: glassNS
-                )
-            }
-            
-            // Streak overlay on TOP of everything
-            // Uses frame(maxWidth/maxHeight) to fill the ZStack bounds without forcing a specific size
-            StreakCelebrationView(isPresented: showStreakOverlay, streakCount: streakCount)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .allowsHitTesting(false)
+            // Main row content (cards)
+            rowContent
         }
         // Ensure proper rendering for context menu preview (prevents clipping)
         .compositingGroup()
-        // Update state with measured size (with safety bounds to prevent layout bugs)
-        .onPreferenceChange(MainCardSizePreferenceKey.self) { size in
-            if size.height > 0 && size.height < 200 { mainCardHeight = size.height }
-            if size.width > 0 { mainCardWidth = size.width }
-        }
         // Ticking for timer habits; keeps countdown and background progress in sync
         .onReceive(timer) { now in
-            guard hasTimeCountdown, item.startAt != nil, !isCompleting else { return }
+            guard hasTimeCountdown, item.startAt != nil else { return }
             nowTick = now
             if timerRemaining(at: now) <= 0 {
                 startCompletionIfPossible()
             }
         }
+        .onChange(of: item.id) { _, _ in
+            // Reset measurement when identity changes to avoid stale heights after reload/cold launch.
+            mainCardHeight = 72
+            mainCardWidth = 0
+        }
         .onAppear {
             nowTick = Date()
-        }
-        .onDisappear {
-            // Ensure cleanup when the row is removed from the list
-            isCompleting = false
-            showStreakOverlay = false
         }
     }
 
@@ -92,8 +68,6 @@ struct HabitRowNowView: View {
             .fixedSize() // Trailing card should not grow beyond its intrinsic size
         }
         .frame(minHeight: 72) // Ensure stable minimum height on cold launch
-        .tv_hidden(isCompleting)
-        .allowsHitTesting(!isCompleting)
     }
 
     private var effectiveProgress: CGFloat {
@@ -141,7 +115,7 @@ struct HabitRowNowView: View {
     // MARK: - Timer helpers
     private func timerRemaining(at now: Date) -> TimeInterval {
         guard case .time(let total, _) = item.progress, total > 0 else { return 0 }
-        guard let start = item.startAt else { return 0 }
+        guard let start = item.startAt else { return total } // Not started = full time remaining
         let endAt = start.addingTimeInterval(total)
         return max(0, endAt.timeIntervalSince(now))
     }
@@ -234,9 +208,11 @@ struct HabitRowNowView: View {
             f.dateFormat = "H:mm"
             return "\(prefix), \(f.string(from: s)) – \(f.string(from: e))"
         case .track:
-            if case .reps(let done, let total) = item.progress, total > 1 {
-                // Only show progress if there's a real goal (total > 1)
-                return "\(prefix), \(done)/\(total)"
+            if case .reps(_, let total) = item.progress, total > 1 {
+                // Use live drag progress for instant feedback (avoids waiting on reload)
+                let ratio = dragProgress ?? CGFloat(item.progress.ratio)
+                let liveDone = max(0, min(total, Int(round(ratio * CGFloat(total)))))
+                return "\(prefix), \(liveDone)/\(total)"
             }
             return prefix
         case .timer:
@@ -258,21 +234,12 @@ struct HabitRowNowView: View {
     }
 
     private func startCompletionIfPossible() {
-        guard !isCompleting else { return }
-        
         // For past days, complete immediately without celebration animation
         if isPastDay {
             onComplete?(item.id)
             return
         }
-        
-        isCompleting = true
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.9)) { showStreakOverlay = true }
-        // After display window, trigger completion but KEEP overlay and hidden cards
-        // until this view is removed from the Now list by the parent.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
-            onComplete?(item.id)
-        }
+        onComplete?(item.id)
     }
 }
 #Preview {

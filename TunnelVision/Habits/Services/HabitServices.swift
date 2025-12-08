@@ -16,14 +16,30 @@ protocol HabitQueryServiceType {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
     func refreshDayStreak(asOf date: Date) async throws -> Int
     func refreshTotalCompletedDays() async throws -> Int
+    func clearCaches() async
 }
 
 /// Occurrence lifecycle operations.
 protocol OccurrenceServiceType {
-    func start(habitId: UUID, date: Date) async throws
-    func complete(habitId: UUID, date: Date) async throws
-    func uncomplete(habitId: UUID, date: Date) async throws
-    func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws
+    func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
+    func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
+    func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws
+}
+
+extension OccurrenceServiceType {
+    func start(habitId: UUID, date: Date) async throws {
+        try await start(habitId: habitId, date: date, ifUnchangedSince: nil)
+    }
+    func complete(habitId: UUID, date: Date) async throws {
+        try await complete(habitId: habitId, date: date, ifUnchangedSince: nil)
+    }
+    func uncomplete(habitId: UUID, date: Date) async throws {
+        try await uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
+    }
+    func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws {
+        try await setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: nil)
+    }
 }
 
 // MARK: - Supabase-backed implementations
@@ -85,6 +101,10 @@ final class SupabaseHabitQueryService: HabitQueryServiceType {
         let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
         return Set(rows.map { $0.day_key }).count
     }
+
+    func clearCaches() async {
+        await feed.clearCaches()
+    }
 }
 
 /// Adapter around SupabaseHabitsFeedService for occurrence mutations.
@@ -95,19 +115,19 @@ final class SupabaseOccurrenceService: OccurrenceServiceType {
         self.feed = feed
     }
 
-    func start(habitId: UUID, date: Date) async throws {
-        try await feed.start(habitId: habitId, date: date)
+    func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
+        try await feed.start(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
     }
 
-    func complete(habitId: UUID, date: Date) async throws {
-        _ = try await feed.complete(habitId: habitId, date: date)
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
+        _ = try await feed.complete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
     }
 
-    func uncomplete(habitId: UUID, date: Date) async throws {
-        try await feed.uncomplete(habitId: habitId, date: date)
+    func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
+        try await feed.uncomplete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
     }
 
-    func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws {
-        try await feed.setTrackProgress(habitId: habitId, date: date, ratio: ratio)
+    func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date? = nil) async throws {
+        try await feed.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: ifUnchangedSince)
     }
 }

@@ -11,7 +11,7 @@ struct SettingsView: View {
         ZStack {
             Color(red: 0.10588, green: 0.10588, blue: 0.1106).ignoresSafeArea()
             VStack(spacing: 0) {
-                ScrollView {
+                ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
                         ProfileHeaderCard(
                             userId: vm.userId,
@@ -57,6 +57,7 @@ struct SettingsView: View {
                         Spacer(minLength: 60)
                     }
                 }
+                .scrollBounceBehavior(.basedOnSize)
             }
         }
         .sheet(isPresented: Binding(get: { vm.activeEdit != nil }, set: { if !$0 { vm.activeEdit = nil } })) {

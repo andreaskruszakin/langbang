@@ -138,7 +138,8 @@ struct HabitsView: View {
                 HabitCreationView(
                     viewModel: HabitCreationViewModel(
                         initial: draft
-                    )
+                    ),
+                    autoFocusName: true
                 )
             }
             .presentationDetents([.large])

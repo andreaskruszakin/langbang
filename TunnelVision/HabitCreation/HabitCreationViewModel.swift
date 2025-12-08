@@ -9,6 +9,10 @@ final class HabitCreationViewModel: ObservableObject {
     @Published var errorMessage: String? = nil
     @Published private var visionEmojiLocal: String?
     @Published private var visionIdLocal: UUID?
+    
+    private let originalDraft: HabitDraft
+    private let originalVisionEmoji: String?
+    private let originalVisionId: UUID?
 
     private let commandService: HabitCommandServiceType
     private let reminderScheduler: ReminderScheduler
@@ -27,6 +31,9 @@ final class HabitCreationViewModel: ObservableObject {
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
+        self.originalDraft = initial
+        self.originalVisionEmoji = initial.visionEmoji
+        self.originalVisionId = initial.visionId
     }
 
     var visionEmoji: String? {
@@ -37,6 +44,13 @@ final class HabitCreationViewModel: ObservableObject {
     var visionId: UUID? {
         get { visionIdLocal }
         set { visionIdLocal = newValue }
+    }
+    
+    /// True when current draft differs from the original snapshot (ignores transient id)
+    var hasUnsavedChanges: Bool {
+        !draft.isSemanticallyEqual(to: originalDraft) ||
+        visionEmojiLocal != originalVisionEmoji ||
+        visionIdLocal != originalVisionId
     }
 
     // MARK: Validation

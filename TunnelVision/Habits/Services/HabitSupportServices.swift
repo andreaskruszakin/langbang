@@ -28,6 +28,8 @@ protocol HabitCacheServiceType {
     func load(dayKey: String) -> HabitDayCacheEntry?
     func save(dayKey: String, bundle: HabitDayBundle, progress: [DayProgress])
     func invalidate(dayKey: String)
+    func removeHabit(_ habitId: UUID)
+    func invalidateAll()
 }
 
 final class HabitCacheService: HabitCacheServiceType {
@@ -80,13 +82,36 @@ final class HabitCacheService: HabitCacheServiceType {
             disk.invalidate(userId: userId, dayKey: dayKey)
         }
     }
+    
+    func removeHabit(_ habitId: UUID) {
+        // Prune from in-memory cache
+        for (key, entry) in memory {
+            let prunedBundle = HabitDayBundle(
+                dateKey: entry.bundle.dateKey,
+                now: entry.bundle.now.filter { $0.id != habitId },
+                upcoming: entry.bundle.upcoming.filter { $0.id != habitId },
+                completed: entry.bundle.completed.filter { $0.id != habitId },
+                windowStats: entry.bundle.windowStats
+            )
+            memory[key] = HabitDayCacheEntry(bundle: prunedBundle, progress: entry.progress, timestamp: entry.timestamp)
+        }
+        // Prune from disk
+        if let userId = getCurrentUserId()?.uuidString.lowercased() {
+            disk.pruneHabit(userId: userId, habitId: habitId)
+        }
+    }
+
+    func invalidateAll() {
+        memory.removeAll()
+        HabitLogger.debug("HabitCacheService: invalidated all in-memory caches")
+    }
 }
 
 // MARK: - Events
 
 enum HabitEvent {
     case created
-    case updated
+    case updated(UUID?)  // habitId if available
     case deleted(UUID?)
 }
 
@@ -99,7 +124,8 @@ final class HabitEventsBus: HabitEventsBusType {
 
     init(center: NotificationCenter = .default) {
         let created = center.publisher(for: .habitCreated).map { _ in HabitEvent.created }
-        let updated = center.publisher(for: .habitUpdated).map { _ in HabitEvent.updated }
+        let updated = center.publisher(for: .habitUpdated)
+            .map { note in HabitEvent.updated(note.object as? UUID) }
         let deleted = center.publisher(for: .habitDeleted)
             .map { note in HabitEvent.deleted(note.object as? UUID) }
         events = Publishers.Merge3(created, updated, deleted).eraseToAnyPublisher()
@@ -144,9 +170,7 @@ final class HabitRealtimeService: HabitRealtimeServiceType {
             subscription = sub
             activeDayKey = dayKey
         } catch {
-#if DEBUG
-            print("[HabitRealtimeService] Failed to subscribe: \(error.localizedDescription)")
-#endif
+HabitLogger.error("HabitRealtimeService: failed to subscribe: \(error.localizedDescription)")
         }
     }
 

@@ -7,20 +7,24 @@ final class HabitDetailViewModel: ObservableObject {
 
     /// Snapshot of habit data for instant loading (passed from HabitsView)
     struct InitialData {
+        let instance: HabitInstance?
         let title: String
         let emoji: String
         let progress: HabitProgress
         let completed: Bool
         let startAt: Date?
         let endAt: Date?
+        let recurrenceDays: Set<Int>
         
-        init(from instance: HabitInstance) {
+        init(from instance: HabitInstance, recurrenceDays: Set<Int>? = nil) {
+            self.instance = instance
             self.title = instance.name
             self.emoji = instance.emoji
             self.progress = instance.progress
             self.completed = instance.completed
             self.startAt = instance.startAt
             self.endAt = instance.endAt
+            self.recurrenceDays = recurrenceDays ?? instance.recurrenceDays
         }
     }
 
@@ -39,6 +43,7 @@ final class HabitDetailViewModel: ObservableObject {
     @Published var isCompleted: Bool = false
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
+    @Published var conflictBanner: String?
     @Published var recurrenceDays: Set<Int> = [] {
         didSet {
             // Recompute summary when recurrence changes
@@ -65,6 +70,8 @@ final class HabitDetailViewModel: ObservableObject {
     let progressService: HabitDetailProgressServiceType
     let statsService: HabitStatsServiceType
     let ticker: HabitTickerType
+    let dayKeyProvider: DayKeyProviderType
+    let cacheService: HabitCacheServiceType?
     var currentInstance: HabitInstance?
     var scheduleFromTime: String?
     var scheduleToTime: String?
@@ -75,6 +82,9 @@ final class HabitDetailViewModel: ObservableObject {
     var shouldLoadMeta: Bool
     var shouldLoadRecurrence: Bool
     private var hasRequestedRecurrenceFallback = false
+    private var hasAppliedCachedInstance = false
+    var isMutating: Bool = false
+    var lastSeenEtag: Date?
 
     init(
         habitId: UUID,
@@ -85,7 +95,9 @@ final class HabitDetailViewModel: ObservableObject {
         dataService: HabitDetailDataServiceType = SupabaseHabitDetailDataService(),
         progressService: HabitDetailProgressServiceType = SupabaseHabitDetailProgressService(),
         statsService: HabitStatsServiceType = HabitStatsService(queryService: SupabaseHabitQueryService()),
-        ticker: HabitTickerType = HabitTicker()
+        ticker: HabitTickerType = HabitTicker(),
+        dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
+        cacheService: HabitCacheServiceType? = HabitCacheService()
     ) {
         self.habitId = habitId
         self.kind = kind
@@ -96,6 +108,8 @@ final class HabitDetailViewModel: ObservableObject {
         self.progressService = progressService
         self.statsService = statsService
         self.ticker = ticker
+        self.dayKeyProvider = dayKeyProvider
+        self.cacheService = cacheService
         self.shouldLoadMeta = initialData == nil
         self.shouldLoadRecurrence = true
         
@@ -103,13 +117,26 @@ final class HabitDetailViewModel: ObservableObject {
         if let data = initialData {
             applyInitialData(data)
         }
+        
+        // If no initial data was supplied, try to hydrate from cache synchronously.
+        if initialData == nil {
+            applyCachedInstanceIfAvailable()
+        }
     }
     
     /// Apply cached data immediately for instant UI
     private func applyInitialData(_ data: InitialData) {
+        // Seed the live instance to avoid waiting for the async snapshot load.
+        if let inst = data.instance {
+            self.currentInstance = inst
+            self.lastSeenEtag = inst.etag
+        }
         self.title = data.title
         self.emoji = data.emoji
         self.isCompleted = data.completed
+        self.recurrenceDays = data.recurrenceDays
+        self.currentInstance?.recurrenceDays = data.recurrenceDays
+        self.lastSeenEtag = currentInstance?.etag
         
         // Set progress based on type (don't set summaryText here - wait for recurrence to load)
         switch kind {
@@ -190,6 +217,26 @@ final class HabitDetailViewModel: ObservableObject {
         }
     }
     
+    /// Try to hydrate the view model from cached day data for instant load.
+    private func applyCachedInstanceIfAvailable() {
+        guard !hasAppliedCachedInstance, initialData == nil, let cacheService else { return }
+        let dayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
+        guard let entry = cacheService.load(dayKey: dayKey) else { return }
+        let all = entry.bundle.now + entry.bundle.upcoming + entry.bundle.completed
+        guard let instance = all.first(where: { $0.id == habitId }) else { return }
+        let snapshot = InitialData(from: instance)
+        currentInstance = instance
+        applyInitialData(snapshot)
+        hasAppliedCachedInstance = true
+        shouldLoadMeta = false
+        if !instance.recurrenceDays.isEmpty {
+            shouldLoadRecurrence = false
+        }
+        lastSeenEtag = instance.etag
+        updateSummaryText()
+        refreshProgressUI(now: Date())
+    }
+    
     /// Formats a Date to HH:mm time string
     static func formatTime(_ date: Date) -> String {
         let formatter = DateFormatter()
@@ -199,21 +246,7 @@ final class HabitDetailViewModel: ObservableObject {
     
     /// Returns a human-readable frequency label based on recurrence days
     var frequencyLabel: String {
-        let days = recurrenceDays
-        if days.isEmpty { return "Custom" }
-        if days.count == 7 { return "Daily" }
-        if days == Set([1, 2, 3, 4, 5]) { return "Weekdays" }
-        if days == Set([6, 7]) { return "Weekends" }
-        let names = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        let sorted = days.sorted()
-        if sorted.count == 1, let day = sorted.first, day >= 1 && day <= 7 {
-            return "Every \(names[day])"
-        }
-        if sorted.count <= 3 {
-            let label = sorted.compactMap { ($0 >= 1 && $0 <= 7) ? names[$0] : nil }.joined(separator: "/")
-            return label.isEmpty ? "Custom" : "Every \(label)"
-        }
-        return "\(sorted.count)x/week"
+        RecurrenceLabelFormatter.label(for: recurrenceDays)
     }
 
     deinit {
@@ -222,11 +255,12 @@ final class HabitDetailViewModel: ObservableObject {
     }
 
     func onAppear() {
+        applyCachedInstanceIfAvailable()
         guard !hasLoadedOnce else { return }
         hasLoadedOnce = true
         
         // If we have initial data, don't show loading - just refresh in background
-        if initialData != nil {
+        if initialData != nil || hasAppliedCachedInstance {
             refreshInBackground()
         } else {
             refreshAll()
@@ -250,7 +284,7 @@ final class HabitDetailViewModel: ObservableObject {
             await self.loadDetailData()
             await self.loadProgressSnapshot()
             self.updateSummaryText()
-            self.refreshProgressUI(now: Date())
+                self.refreshProgressUI(now: Date())
         }
     }
 
@@ -262,7 +296,7 @@ final class HabitDetailViewModel: ObservableObject {
             guard let self else { return }
 
             // Only show loading if we don't have initial data
-            if self.initialData == nil {
+            if self.initialData == nil && !self.hasAppliedCachedInstance {
                 self.isLoading = true
             }
 
@@ -277,7 +311,7 @@ final class HabitDetailViewModel: ObservableObject {
     private func startTicking() {
         ticker.start(interval: .seconds(1)) { [weak self] in
             guard let self else { return }
-            self.updateCountdown(now: Date())
+                    self.updateCountdown(now: Date())
         }
     }
 
@@ -333,6 +367,7 @@ final class HabitDetailViewModel: ObservableObject {
                 // Use ONLY the instance.completed flag from the backend
                 // Don't override based on which list it's in (that can be stale)
                 self.isCompleted = instance.completed
+                self.lastSeenEtag = instance.etag
                 
                 #if DEBUG
                 print("📊 [HabitDetailVM] loadProgressSnapshot: completed=\(instance.completed), progress=\(instance.progress)")

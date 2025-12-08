@@ -4,8 +4,9 @@ import SwiftUI
 struct MainCardSizePreferenceKey: PreferenceKey {
     static var defaultValue: CGSize = .zero
     static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
-        let next = nextValue()
-        value = CGSize(width: max(value.width, next.width), height: max(value.height, next.height))
+        // Use the latest reported size (per row) instead of accumulating max across rows,
+        // so each row measures its own main card independently.
+        value = nextValue()
     }
 }
 

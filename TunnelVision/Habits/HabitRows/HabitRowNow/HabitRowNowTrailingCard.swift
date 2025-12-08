@@ -8,10 +8,11 @@ struct HabitRowNowTrailingCard: View {
     let mainCardHeight: CGFloat
     let onTap: () -> Void
 
-    /// Card size clamped to reasonable bounds (72-100)
+    /// Match the main card height (fallback to 72 on first render).
     private var cardSize: CGFloat {
-        min(max(mainCardHeight, 72), 100)
+        max(mainCardHeight, 72)
     }
+    private let symbolSize: CGFloat = 18
 
     var body: some View {
         ZStack {
@@ -23,11 +24,11 @@ struct HabitRowNowTrailingCard: View {
                     .transition(.opacity)
             }
             Image(systemName: "checkmark")
-                .font(.system(size: 14, weight: .bold))
+                .font(.system(size: symbolSize, weight: .semibold))
                 .opacity(isTrackType && isDragging ? 0.0 : 0.9)
                 .transition(.opacity)
         }
-        .frame(width: cardSize, height: cardSize)
+        .frame(width: cardSize, height: cardSize, alignment: .center)
         .modifier(TrailingCardGlass())
         .contentShape(.rect(cornerRadius: 16))
         .animation(.easeInOut(duration: 0.15), value: isDragging)

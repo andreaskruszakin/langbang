@@ -168,6 +168,30 @@ final class HabitsCache {
         }
     }
     
+    /// Remove a habit from all cached entries (memory + disk).
+    func pruneHabit(userId: String, habitId: UUID) {
+        guard let url = cacheURL else { return }
+        var entries = loadAllEntries()
+        entries = entries.map { entry in
+            let pruned = CachedBundle(
+                dateKey: entry.bundle.dateKey,
+                now: entry.bundle.now.filter { $0.id != habitId },
+                upcoming: entry.bundle.upcoming.filter { $0.id != habitId },
+                completed: entry.bundle.completed.filter { $0.id != habitId },
+                windowStats: entry.bundle.windowStats
+            )
+            return CacheEntry(userId: entry.userId, dayKey: entry.dayKey, savedAt: entry.savedAt, bundle: pruned, progress: entry.progress)
+        }
+        do {
+            let data = try encoder.encode(entries)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            #if DEBUG
+            print("⚠️ [HabitsCache] Failed to prune habit \(habitId): \(error.localizedDescription)")
+            #endif
+        }
+    }
+    
     // MARK: - Private Helpers
     
     private func loadAllEntries() -> [CacheEntry] {

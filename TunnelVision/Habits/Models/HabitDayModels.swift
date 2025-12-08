@@ -41,24 +41,22 @@ struct HabitInstance: Identifiable, Codable, Equatable {
     /// Recurrence days (1=Mon … 7=Sun) used for frequency labels in list rows.
     /// Defaults to empty and is populated by `SupabaseHabitsFeedService`.
     var recurrenceDays: Set<Int> = []
+    /// Server-side updated_at for occurrence/progress (for conflict awareness).
+    var occurrenceUpdatedAt: Date?
+    var progressUpdatedAt: Date?
+    /// Combined etag for simple CAS comparisons (max of occurrence/progress updated_at).
+    var etag: Date? {
+        switch (occurrenceUpdatedAt, progressUpdatedAt) {
+        case let (a?, b?): return max(a, b)
+        case let (a?, nil): return a
+        case let (nil, b?): return b
+        default: return nil
+        }
+    }
     
     /// Human-friendly frequency label for list rows.
     var frequencyLabel: String {
-        let days = recurrenceDays
-        if days.isEmpty { return "Custom" }
-        if days.count == 7 { return "Daily" }
-        if days == Set([1, 2, 3, 4, 5]) { return "Weekdays" }
-        if days == Set([6, 7]) { return "Weekends" }
-        let names = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        let sorted = days.sorted()
-        if sorted.count == 1, let day = sorted.first, day >= 1 && day <= 7 {
-            return "Every \(names[day])"
-        }
-        if sorted.count <= 3 {
-            let label = sorted.compactMap { ($0 >= 1 && $0 <= 7) ? names[$0] : nil }.joined(separator: "/")
-            return label.isEmpty ? "Custom" : "Every \(label)"
-        }
-        return "\(sorted.count)x/week"
+        RecurrenceLabelFormatter.label(for: recurrenceDays)
     }
 }
 
@@ -106,6 +104,41 @@ extension Date {
         let calendar = Date.tv_calendar
         let components = calendar.dateComponents([.year, .month, .day], from: self)
         return calendar.date(from: components) ?? self
+    }
+}
+
+// MARK: - Recurrence formatting
+
+enum RecurrenceLabelFormatter {
+    /// Returns a human-friendly frequency label.
+    /// - Parameters:
+    ///   - days: Set of ISO weekdays (1=Mon … 7=Sun)
+    ///   - placeholder: What to show when days is empty. Default "" to suppress flicker.
+    /// - Examples:
+    ///   - [] -> "" (or placeholder)
+    ///   - 7 days -> "Daily"
+    ///   - Weekdays -> "Weekdays"
+    ///   - Weekends -> "Weekends"
+    ///   - Single day -> "Every Tue"
+    ///   - Up to 3 days -> "Every Tue, Thu, Sun"
+    ///   - 4–6 days -> "4x/week"
+    static func label(for days: Set<Int>, placeholder: String = "") -> String {
+        if days.isEmpty { return placeholder }
+        if days.count == 7 { return "Daily" }
+        if days == Set([1, 2, 3, 4, 5]) { return "Weekdays" }
+        if days == Set([6, 7]) { return "Weekends" }
+        let names = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        let sorted = days.sorted()
+        if sorted.count == 1, let day = sorted.first, day >= 1 && day <= 7 {
+            return "Every \(names[day])"
+        }
+        if sorted.count <= 3 {
+            let label = sorted
+                .compactMap { ($0 >= 1 && $0 <= 7) ? names[$0] : nil }
+                .joined(separator: ", ")
+            return label.isEmpty ? placeholder : "Every \(label)"
+        }
+        return "\(sorted.count)x/week"
     }
 }
 
