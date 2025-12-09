@@ -916,7 +916,7 @@ CREATE TABLE IF NOT EXISTS "public"."vision_group_blocks" (
     "active" boolean DEFAULT true NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    CONSTRAINT "vision_group_blocks_item_type_check" CHECK (("item_type" = ANY (ARRAY['app'::"text", 'domain'::"text"])))
+    CONSTRAINT "vision_group_blocks_item_type_check" CHECK (("item_type" = ANY (ARRAY['app'::"text", 'domain'::"text", 'category'::"text"])))
 );
 
 
