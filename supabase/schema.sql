@@ -726,6 +726,7 @@ CREATE TABLE IF NOT EXISTS "public"."habit_progress" (
     "completed" boolean DEFAULT false NOT NULL,
     "completed_at" timestamp with time zone,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "is_skipped" boolean DEFAULT false NOT NULL,
     CONSTRAINT "habit_progress_value_check" CHECK (("value" >= (0)::numeric))
 );
 
@@ -863,7 +864,7 @@ CREATE TABLE IF NOT EXISTS "public"."user_profiles" (
 ALTER TABLE "public"."user_profiles" OWNER TO "postgres";
 
 
-CREATE OR REPLACE VIEW "public"."v_habits_in_progress" WITH ("security_invoker"='true') AS
+CREATE OR REPLACE VIEW "public"."v_habits_in_progress" AS
  SELECT "h"."id" AS "habit_id",
     "h"."user_id",
     "h"."title",
@@ -873,9 +874,12 @@ CREATE OR REPLACE VIEW "public"."v_habits_in_progress" WITH ("security_invoker"=
     "o"."day_key",
     "o"."start_at",
     "o"."end_at",
+    "o"."updated_at",
+    "p"."updated_at" AS "progress_updated_at",
     "p"."value",
     "p"."unit",
     "p"."completed",
+    "p"."is_skipped",
     "p"."completed_at"
    FROM (("public"."habits" "h"
      JOIN "public"."habit_occurrences" "o" ON (("o"."habit_id" = "h"."id")))
@@ -2552,8 +2556,9 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 
 
 
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_in_progress" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_in_progress" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_in_progress" TO "service_role";
-GRANT SELECT ON TABLE "public"."v_habits_in_progress" TO "authenticated";
 
 
 
