@@ -6,6 +6,7 @@ struct OnboardingView: View {
     @Environment(\.dismiss) private var dismiss
     var onboardingCompleted: () -> Void
     
+    @State private var showQuestionFlow = false
     @State private var showSignUpSheet = false
     @State private var showLoginSheet = false
     
@@ -46,6 +47,19 @@ struct OnboardingView: View {
             .padding(.bottom, 24)
             .background(Color.black.opacity(0.001))
         }
+        .fullScreenCover(isPresented: $showQuestionFlow) {
+            OnboardingFlowView(
+                onComplete: {
+                    showQuestionFlow = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        openSignUpSheet()
+                    }
+                },
+                onClose: {
+                    showQuestionFlow = false
+                }
+            )
+        }
         .sheet(isPresented: $showSignUpSheet) {
             AuthWelcomeView(onSwitchToLogin: {
                 showSignUpSheet = false
@@ -80,13 +94,13 @@ struct OnboardingView: View {
         
         return Group {
             if #available(iOS 26.0, *) {
-                Button(action: openSignUpSheet) {
+                Button(action: openQuestionFlow) {
                     label
                 }
                 .buttonStyle(.glassProminent)
                 .tint(.white)
             } else {
-                Button(action: openSignUpSheet) {
+                Button(action: openQuestionFlow) {
                     label
                         .background(
                             RoundedRectangle(cornerRadius: 1000, style: .continuous)
@@ -124,6 +138,12 @@ struct OnboardingView: View {
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
         showLoginSheet = true
+    }
+
+    private func openQuestionFlow() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
+        showQuestionFlow = true
     }
 }
 
