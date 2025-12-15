@@ -10,7 +10,6 @@ final class LeaderboardCache {
         switch metric {
         case .streaks: return "leaderboard_cache_streaks"
         case .habitsDone: return "leaderboard_cache_habits"
-        case .proofsTaken: return "leaderboard_cache_proofs"
         }
     }
 
@@ -25,7 +24,6 @@ final class LeaderboardCache {
         let avatarURL: String?
         let streaks: Int
         let habitsDone: Int
-        let proofsTaken: Int
         let rank: Int
 
         init(from e: LeaderboardEntry) {
@@ -34,18 +32,16 @@ final class LeaderboardCache {
             avatarURL = e.avatarURL?.absoluteString
             streaks = e.streaks
             habitsDone = e.habitsDone
-            proofsTaken = e.proofsTaken
             rank = e.rank
         }
 
         var model: LeaderboardEntry {
-        LeaderboardEntry(
+            LeaderboardEntry(
                 id: id,
                 username: username,
                 avatarURL: avatarURL.flatMap(URL.init(string:)),
                 streaks: streaks,
                 habitsDone: habitsDone,
-                proofsTaken: proofsTaken,
                 rank: rank
             )
         }

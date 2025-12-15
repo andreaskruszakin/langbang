@@ -4,9 +4,6 @@ import SwiftUI
 struct PublicProfileView: View {
     let userId: UUID
     @StateObject private var vm: PublicProfileViewModel
-    // TEMPORARILY DISABLED: Post-related navigation
-    // @State private var selectedTab: Segment = .posts
-    // @State private var activeCommentsRoute: CommentsSheetRoute?
 
     init(userId: UUID, prefill: PublicProfilePrefill? = nil) {
         self.userId = userId
@@ -29,31 +26,6 @@ struct PublicProfileView: View {
 
                         ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone)
 
-                        // TEMPORARILY DISABLED: Posts/Setup picker and PostsGrid
-                        // Picker("Section", selection: $selectedTab) {
-                        //     Text("Posts").tag(Segment.posts)
-                        //     Text("Setup").tag(Segment.setup)
-                        // }
-                        // .pickerStyle(.segmented)
-
-                        // Group {
-                        //     switch selectedTab {
-                        //     case .posts:
-                        //         PostsGrid(
-                        //             posts: vm.posts,
-                        //             isOwner: false, // PublicProfileView shows other users' posts
-                        //             onTapPost: { post in
-                        //                 let entry = vm.makeEntry(for: post)
-                        //                 activeCommentsRoute = CommentsSheetRoute(entry: entry)
-                        //             }
-                        //         )
-                        //         .padding(.top, 4)
-                        //     case .setup:
-                        //         setupContent
-                        //             .padding(.top, 12)
-                        //     }
-                        // }
-                        
                         // Show setup content or placeholder based on privacy setting
                         if vm.showHabitsOnPublicProfile {
                             setupContent
@@ -71,22 +43,8 @@ struct PublicProfileView: View {
             .preferredColorScheme(.dark)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            // TEMPORARILY DISABLED: Post comments navigation
-            // .fullScreenCover(item: $activeCommentsRoute) { route in
-            //     NavigationStack {
-            //         PostCommentsView(
-            //             source: .feedEntry(route.entry)
-            //         )
-            //         .environmentObject(SupabaseManager.shared)
-            //         .navigationBarBackButtonHidden(true)
-            //     }
-            // }
         }
     }
-
-    // TEMPORARILY DISABLED: Segment enum (kept for future re-enable)
-    //     // TEMPORARILY DISABLED: Segment enum (kept for future re-enable)
-    // private enum Segment { case posts, setup }
 
     @ViewBuilder
     private var habitPrivacyPlaceholder: some View {

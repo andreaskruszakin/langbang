@@ -29,6 +29,7 @@ struct HabitFeedRow {
     let value: Double?
     let unit: String?
     let completed: Bool?
+    let is_skipped: Bool?
     let completed_at: Date?
 }
 
@@ -67,6 +68,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
             var startAt = r.start_at
             var endAt = r.end_at
             let isCompleted = r.completed ?? false
+            let isSkipped = r.is_skipped ?? false
             let dayStart = HabitDateFormatter.localDayStart(for: selectedDate, timezone: timezone)
             let visionGroupId = visionGroups[r.habit_id] ?? nil
 
@@ -95,6 +97,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
                 endAt: endAt,
                 progress: progress,
                 completed: isCompleted,
+                skipped: isSkipped,
                 friends: [],
                 recurrenceDays: recurrence
             )
@@ -159,14 +162,25 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
             }
             let startDate = dayMidnight.addingTimeInterval(TimeInterval(window.fromSeconds))
             var endDate = dayMidnight.addingTimeInterval(TimeInterval(window.toSeconds))
-            if endDate <= startDate { endDate = startDate.addingTimeInterval(60) }
-            if startAt == nil && isViewingToday && !isCompleted {
+            // If end time is before start time, it spans midnight → add 24 hours
+            if endDate <= startDate {
+                endDate = endDate.addingTimeInterval(86400) // 24 hours
+            }
+            
+            // Always set startAt to the scheduled start time for schedule habits
+            // This allows upcoming view to show "Starting in X"
+            if startAt == nil {
+                startAt = startDate
+            }
+            
+            // Auto-start the occurrence if we're within the schedule window
+            if isViewingToday && !isCompleted {
                 let now = Date()
                 if now >= startDate && now < endDate {
-                    startAt = startDate
                     autoStartRequests.append(.init(habitId: row.habit_id, dayKey: row.day_key, startAt: startDate))
                 }
             }
+            
             let total = endDate.timeIntervalSince(startDate)
             let now = Date()
             let remaining: TimeInterval

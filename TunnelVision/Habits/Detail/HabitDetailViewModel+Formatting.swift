@@ -37,26 +37,29 @@ extension HabitDetailViewModel {
         let endNextDay = makeDate(t, dayOffset: 1)
         let end = (endSameDay ?? now) <= start ? (endNextDay ?? now) : (endSameDay ?? now)
 
-        // For schedule: show time range (e.g., "9:00" → "20:00")
+        // For schedule: show time range (e.g., "9:00" → "21:00")
         windowStart = Self.hm(f)
         windowEnd = Self.hm(t)
 
         if now < start {
+            // Before schedule starts: show countdown to start
             let diff = Int(start.timeIntervalSince(now))
-            countdownText = "Starting in " + Self.hms(diff)
+            countdownText = Self.hms(diff)
             isActive = false
             progressFraction = 0
         } else if now <= end {
+            // During schedule: show remaining time
             let diff = Int(end.timeIntervalSince(now))
-            countdownText = "Ends in " + Self.hms(diff)
+            countdownText = Self.hms(diff)
             isActive = true
             let total = end.timeIntervalSince(start)
             let elapsed = now.timeIntervalSince(start)
             progressFraction = max(0, min(1, elapsed / total))
         } else {
-            countdownText = "Starting soon"
+            // After schedule ended
+            countdownText = "00:00:00"
             isActive = false
-            progressFraction = 0
+            progressFraction = 1
         }
     }
 
@@ -89,7 +92,8 @@ extension HabitDetailViewModel {
                 windowEnd = Self.prettyDuration(seconds: total)
             }
 
-            countdownText = remaining > 0 ? "Ends in \(Self.hms(Int(remaining)))" : "Completed"
+            // Just the time, no "Ends in" prefix
+            countdownText = remaining > 0 ? Self.hms(Int(remaining)) : "00:00:00"
 
         case .track:
             guard let instance = currentInstance,

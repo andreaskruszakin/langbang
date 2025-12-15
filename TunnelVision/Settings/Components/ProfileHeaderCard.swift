@@ -4,14 +4,12 @@ import PhotosUI
 // MARK: - Profile Header Card
 struct ProfileHeaderCard: View {
     let userId: String
-    let displayName: String
     let username: String
     let email: String
     let avatarURL: String?
 
     // Actions
     let onPickPhoto: () -> Void
-    let onEditName: () -> Void
     let onEditUsername: () -> Void
 
     var body: some View {
@@ -40,10 +38,6 @@ struct ProfileHeaderCard: View {
 
                 Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
 
-                SettingsRow(icon: "person.fill.viewfinder", title: "Name", value: displayName, action: onEditName)
-
-                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-
                 SettingsRow(icon: "app.badge.fill", title: "Username", value: username, action: onEditUsername)
 
                 Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
@@ -55,7 +49,10 @@ struct ProfileHeaderCard: View {
                         .frame(width: 36)
                     Text("Email").font(.system(size: 18)).foregroundStyle(.white)
                     Spacer()
-                    Text(email).foregroundStyle(.gray)
+                    Text(email)
+                        .foregroundStyle(.gray)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                     Image(systemName: "chevron.right").foregroundStyle(.gray).opacity(0.5)
                 }
                 .padding(.vertical, 16)
@@ -71,11 +68,10 @@ struct ProfileHeaderCard: View {
     ZStack { Color.black.ignoresSafeArea()
         ProfileHeaderCard(
             userId: UUID().uuidString,
-            displayName: "John Appleseed",
             username: "john",
             email: "john@apple.com",
             avatarURL: nil,
-            onPickPhoto: {}, onEditName: {}, onEditUsername: {}
+            onPickPhoto: {}, onEditUsername: {}
         ).padding()
     }.preferredColorScheme(.dark)
 }

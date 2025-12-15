@@ -28,9 +28,6 @@ struct HabitCreationView: View {
             bodyContent
         }
         .scrollDismissesKeyboard(.immediately)
-        .onTapGesture {
-            dismissKeyboard()
-        }
         .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
         .preferredColorScheme(.dark)
         // Remove title completely
@@ -100,6 +97,7 @@ struct HabitCreationView: View {
                 initialEmoji: viewModel.visionEmoji ?? "⛰️",
                 userId: SupabaseManager.shared.currentUser?.id,
                 service: VisionService.shared,
+                currentHabitName: viewModel.draft.name.isEmpty ? nil : viewModel.draft.name,
                 onSave: { visionId, name, emoji in
                     viewModel.draft.visionTag = name.isEmpty ? nil : name
                     viewModel.visionEmoji = emoji.isEmpty ? nil : emoji
@@ -138,8 +136,11 @@ struct HabitCreationView: View {
     @ViewBuilder
     private var bodyContent: some View {
         VStack(alignment: .leading, spacing: 16) {
-            typePicker
-                .padding(.top, 16)
+            // Only show type picker when creating new habit (not when editing)
+            if !viewModel.isEditing {
+                typePicker
+                    .padding(.top, 32)
+            }
 
             nameRow
             editorSection
@@ -153,7 +154,12 @@ struct HabitCreationView: View {
             }
 
             DayPickerView(selectedDays: $viewModel.draft.selectedDays)
-            VisionPickerRow(onTap: { showVisionPicker = true }, value: $viewModel.draft.visionTag.wrappedValue)
+            VisionPickerRow(
+                onTap: { showVisionPicker = true },
+                value: $viewModel.draft.visionTag.wrappedValue,
+                helperText: "Groups habits + blocks distracting apps for this goal",
+                showHelperIcon: false
+            )
             
             // Delete button (only shown in edit mode)
             if let onDelete = onDeleteRequest {

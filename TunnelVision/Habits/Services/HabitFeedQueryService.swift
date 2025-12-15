@@ -77,9 +77,9 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
         )
 
         let isToday = Date.tv_calendar.isDateInToday(date)
-        let (now, upcoming, completed) = classifyInstances(instances, isToday: isToday)
+        let (now, upcoming, completed, skipped) = classifyInstances(instances, isToday: isToday)
 
-        let bundle = HabitDayBundle(dateKey: selectedKey, now: now, upcoming: upcoming, completed: completed, windowStats: window)
+        let bundle = HabitDayBundle(dateKey: selectedKey, now: now, upcoming: upcoming, completed: completed, skipped: skipped, windowStats: window)
         return (bundle, dayProgress)
     }
 
@@ -168,12 +168,12 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
     private struct InProgressRow: Decodable {
         let habit_id: UUID; let user_id: UUID; let title: String?; let emoji: String?; let habit_type: String?; let timezone: String?
         let day_key: String; let start_at: Date?; let end_at: Date?; let updated_at: Date?; let progress_updated_at: Date?
-        let value: Double?; let unit: String?; let completed: Bool?; let completed_at: Date?
+        let value: Double?; let unit: String?; let completed: Bool?; let is_skipped: Bool?; let completed_at: Date?
     }
 
     private struct OccurrenceRow: Decodable {
         struct HabitNested: Decodable { let id: UUID; let user_id: UUID; let title: String?; let emoji: String?; let habit_type: String?; let timezone: String?; let updated_at: Date? }
-        struct ProgressNested: Decodable { let value: Double?; let unit: String?; let completed: Bool?; let completed_at: Date?; let updated_at: Date? }
+        struct ProgressNested: Decodable { let value: Double?; let unit: String?; let completed: Bool?; let is_skipped: Bool?; let completed_at: Date?; let updated_at: Date? }
         let habit_id: UUID; let day_key: String; let start_at: Date?; let end_at: Date?; let updated_at: Date?
         let habits: HabitNested?; let habit_progress: [ProgressNested]
     }
@@ -183,7 +183,7 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
             .select("""
                 habit_id,day_key,start_at,end_at,updated_at,
                 habits:habits(id,user_id,title,emoji,habit_type,timezone,updated_at),
-                habit_progress:habit_progress(value,unit,completed,completed_at,updated_at)
+                habit_progress:habit_progress(value,unit,completed,is_skipped,completed_at,updated_at)
             """)
             .gte("day_key", value: fromDayKey).lte("day_key", value: toDayKey)
             .eq("habits.user_id", value: userId.uuidString.lowercased())
@@ -191,13 +191,13 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
             .execute()
         let dec = JSONDecoder.tv(); dec.dateDecodingStrategy = .tv_iso8601Compatible
         let occRows = try dec.decode([OccurrenceRow].self, from: res.data)
-        return occRows.compactMap { occ in
+        return occRows.compactMap { occ -> InProgressRow? in
             guard let habit = occ.habits else { return nil }
             let progress = occ.habit_progress.first
             return InProgressRow(habit_id: occ.habit_id, user_id: habit.user_id, title: habit.title, emoji: habit.emoji,
                 habit_type: habit.habit_type, timezone: habit.timezone, day_key: occ.day_key, start_at: occ.start_at,
                 end_at: occ.end_at, updated_at: occ.updated_at, progress_updated_at: progress?.updated_at,
-                value: progress?.value, unit: progress?.unit, completed: progress?.completed, completed_at: progress?.completed_at)
+                value: progress?.value, unit: progress?.unit, completed: progress?.completed, is_skipped: progress?.is_skipped, completed_at: progress?.completed_at)
         }
     }
 
@@ -206,7 +206,7 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
         struct HabitRow: Decodable { let id: UUID; let user_id: UUID; let title: String?; let emoji: String?; let habit_type: String?; let timezone: String? }
         let habits = try JSONDecoder.tv().decode([HabitRow].self, from: res.data)
         let dayKey = DayKeyUtils.dayKey(selectedDate)
-        return habits.map { h in InProgressRow(habit_id: h.id, user_id: h.user_id, title: h.title, emoji: h.emoji, habit_type: h.habit_type, timezone: h.timezone, day_key: dayKey, start_at: nil, end_at: nil, updated_at: nil, progress_updated_at: nil, value: nil, unit: nil, completed: false, completed_at: nil) }
+        return habits.map { h in InProgressRow(habit_id: h.id, user_id: h.user_id, title: h.title, emoji: h.emoji, habit_type: h.habit_type, timezone: h.timezone, day_key: dayKey, start_at: nil, end_at: nil, updated_at: nil, progress_updated_at: nil, value: nil, unit: nil, completed: false, is_skipped: false, completed_at: nil) }
     }
 
     // MARK: - Deduplication & filtering
@@ -251,18 +251,32 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
     }
 
     private func toFeedRow(_ r: InProgressRow) -> HabitFeedRow {
-        HabitFeedRow(habit_id: r.habit_id, user_id: r.user_id, title: r.title, emoji: r.emoji, habit_type: r.habit_type, timezone: r.timezone, day_key: r.day_key, start_at: r.start_at, end_at: r.end_at, updated_at: r.updated_at, progress_updated_at: r.progress_updated_at, value: r.value, unit: r.unit, completed: r.completed, completed_at: r.completed_at)
+        HabitFeedRow(habit_id: r.habit_id, user_id: r.user_id, title: r.title, emoji: r.emoji, habit_type: r.habit_type, timezone: r.timezone, day_key: r.day_key, start_at: r.start_at, end_at: r.end_at, updated_at: r.updated_at, progress_updated_at: r.progress_updated_at, value: r.value, unit: r.unit, completed: r.completed, is_skipped: r.is_skipped, completed_at: r.completed_at)
     }
 
-    private func classifyInstances(_ instances: [HabitInstance], isToday: Bool) -> (now: [HabitInstance], upcoming: [HabitInstance], completed: [HabitInstance]) {
+    private func classifyInstances(_ instances: [HabitInstance], isToday: Bool) -> (now: [HabitInstance], upcoming: [HabitInstance], completed: [HabitInstance], skipped: [HabitInstance]) {
+        // First separate skipped and completed from in-progress
+        let skipped = instances.filter { $0.skipped }
+        let completed = instances.filter { $0.completed && !$0.skipped }
+        let inProgress = instances.filter { !$0.completed && !$0.skipped }
+        
         if isToday {
-            let active = instances.filter { !$0.completed && ($0.startAt != nil || $0.type == .track) }
-            let now = active
-            let upcoming = instances.filter { !$0.completed && !active.contains($0) }
-            let completed = instances.filter { $0.completed }
-            return (now, upcoming, completed)
+            let now = Date()
+            // Active = not completed/skipped AND (track habit OR timer/schedule that has started)
+            let active = inProgress.filter { instance in
+                switch instance.type {
+                case .track:
+                    return true  // Track habits are always "now"
+                case .timer, .schedule:
+                    // Timer/schedule is "now" only if startAt is in the past (habit has started)
+                    guard let startAt = instance.startAt else { return false }
+                    return startAt <= now
+                }
+            }
+            let upcoming = inProgress.filter { !active.contains($0) }
+            return (active, upcoming, completed, skipped)
         } else {
-            return ([], instances.filter { !$0.completed }, instances.filter { $0.completed })
+            return ([], inProgress, completed, skipped)
         }
     }
 }

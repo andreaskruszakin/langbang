@@ -4,6 +4,7 @@ import Combine
 /// Possible states in the authentication/onboarding flow.
 public enum AuthState: Equatable {
     case login              // Initial login/signup screen
+    case passwordReset      // Reset password after recovery link
     case profileUsername    // Profile creation: username input
     case profileNotifications // Notification permission step
     case complete           // Auth flow complete
@@ -55,6 +56,9 @@ public final class AuthFlowManager: ObservableObject {
     }
 
     private func handleAuthChange(isAuthenticated: Bool) {
+        // If we're in the middle of password reset, don't auto-redirect
+        if currentState == .passwordReset { return }
+        
         if isAuthenticated {
             checkUserProfileStatus()
             return
@@ -81,7 +85,17 @@ public final class AuthFlowManager: ObservableObject {
                 #if DEBUG
                 print("⚠️ AuthFlowManager: Profile check failed: \(message ?? "unknown")")
                 #endif
-                self.currentState = .login
+                // If we're authenticated but profile check failed (likely offline),
+                // assume profile is complete rather than kicking user to login.
+                // They'll get proper state on next successful check.
+                if self.supabaseManager.isAuthenticated {
+                    #if DEBUG
+                    print("📶 AuthFlowManager: Assuming complete (offline fallback)")
+                    #endif
+                    self.currentState = .complete
+                } else {
+                    self.currentState = .login
+                }
             }
         }
     }

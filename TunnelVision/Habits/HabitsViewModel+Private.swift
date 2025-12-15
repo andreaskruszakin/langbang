@@ -50,11 +50,97 @@ extension HabitsViewModel {
 
     private func updateProgressStoreAfterOptimistic() {
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
-        let total = nowItems.count + upcomingItems.count + completedItems.count
+        let total = nowItems.count + upcomingItems.count + completedItems.count + skippedItems.count
         if total > 0 {
             let override = DayProgress(dayKey: dayKey, total: total, completed: completedItems.count)
             progressStore.upsert(override)
         }
+    }
+    
+    /// Optimistic update for skipping a habit.
+    /// Moves from now/upcoming to skipped list.
+    func applyOptimisticSkip(habitId: UUID) {
+        if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = nowItems.remove(at: idx)
+            habit.skipped = true
+            skippedItems.append(habit)
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+        if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = upcomingItems.remove(at: idx)
+            habit.skipped = true
+            skippedItems.append(habit)
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+    }
+    
+    /// Optimistic update for track habit progress.
+    /// Updates progress value in-place without moving the item.
+    func applyOptimisticProgressUpdate(habitId: UUID, progress: HabitProgress, completed: Bool) {
+        #if DEBUG
+        print("🔄 [HabitsVM] applyOptimisticProgressUpdate: \(habitId), progress=\(progress), completed=\(completed)")
+        #endif
+        
+        // Check nowItems
+        if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = nowItems[idx]
+            habit.progress = progress
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                if completed && !habit.completed {
+                    // Move to completed
+                    habit.completed = true
+                    nowItems.remove(at: idx)
+                    completedItems.append(habit)
+                } else {
+                    // Update in place
+                    nowItems[idx] = habit
+                }
+            }
+            updateProgressStoreAfterOptimistic()
+            #if DEBUG
+            print("🔄 [HabitsVM] Updated nowItems[\(idx)], new progress: \(habit.progress)")
+            #endif
+            return
+        }
+        // Check upcomingItems
+        if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = upcomingItems[idx]
+            habit.progress = progress
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                if completed && !habit.completed {
+                    habit.completed = true
+                    upcomingItems.remove(at: idx)
+                    completedItems.append(habit)
+                } else {
+                    upcomingItems[idx] = habit
+                }
+            }
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+        // Check completedItems (for undo scenarios)
+        if let idx = completedItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = completedItems[idx]
+            habit.progress = progress
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                if !completed && habit.completed {
+                    // Move back to now
+                    habit.completed = false
+                    completedItems.remove(at: idx)
+                    nowItems.append(habit)
+                } else {
+                    completedItems[idx] = habit
+                }
+            }
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+        
+        #if DEBUG
+        print("⚠️ [HabitsVM] applyOptimisticProgressUpdate: habit \(habitId) not found in any list")
+        #endif
     }
 
     // MARK: - Realtime
@@ -94,9 +180,10 @@ extension HabitsViewModel {
             nowItems = bundle.now
             upcomingItems = bundle.upcoming
             completedItems = bundle.completed
+            skippedItems = bundle.skipped
             progressStore.update(progresses: dayProgress)
             // Ensure the selected day's progress matches the on-screen bundle counts
-            let totalForSelected = bundle.now.count + bundle.upcoming.count + bundle.completed.count
+            let totalForSelected = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
             if totalForSelected > 0 {
                 let override = DayProgress(
                     dayKey: bundle.dateKey,
@@ -108,10 +195,10 @@ extension HabitsViewModel {
         }
 #if DEBUG
         progressStore.logDebugSnapshot(prefix: "apply")
-        print("[HabitsViewModel] apply now=\(nowItems.count) upcoming=\(upcomingItems.count) completed=\(completedItems.count)")
+        print("[HabitsViewModel] apply now=\(nowItems.count) upcoming=\(upcomingItems.count) completed=\(completedItems.count) skipped=\(skippedItems.count)")
 #endif
         visionInsights = visionInsightsService.insights(from: bundle)
-        hasAnyHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty)
+        hasAnyHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
 
         if hasAnyHabits {
             if !previousHasHabits {
@@ -119,6 +206,31 @@ extension HabitsViewModel {
             }
         } else {
             Task { await realtimeService.stop(reason: "no-habits") }
+        }
+        
+        // Auto-start blocking for schedule habits that are in "now" (active window)
+        autoStartBlockingForActiveSchedules(bundle.now)
+    }
+    
+    /// Auto-starts app blocking for schedule habits that are currently in their active window.
+    private func autoStartBlockingForActiveSchedules(_ nowHabits: [HabitInstance]) {
+        // Only process schedule habits that are not completed.
+        // Note: Don't filter by visionGroupId here — the blocking service has fallback
+        // logic to fetch visionGroupId from DB if it's nil in memory.
+        let scheduleHabits = nowHabits.filter { $0.type == .schedule && !$0.completed }
+        guard !scheduleHabits.isEmpty else { return }
+        
+        #if DEBUG
+        print("🔒 [HabitsViewModel] Auto-starting blocking for \(scheduleHabits.count) schedule habit(s)")
+        for h in scheduleHabits {
+            print("   → \(h.name) (visionGroupId: \(h.visionGroupId?.uuidString ?? "nil"))")
+        }
+        #endif
+        
+        Task {
+            for habit in scheduleHabits {
+                await HabitBlockingService.shared.autoStartBlockingForSchedule(habit)
+            }
         }
     }
 
@@ -131,10 +243,22 @@ extension HabitsViewModel {
         dayStreak = value
     }
 
-    /// Refreshes the total number of unique days where at least one habit was completed.
-    /// This value never resets (unlike consecutive streak) and matches ProfileView logic.
-    func refreshTotalCompletedDays() async {
-        totalCompletedDays = await statsService.refreshTotalCompletedDays()
+    /// Refreshes the login streak (consecutive days app was opened).
+    /// This matches the streak shown in ProfileView and LeaderboardView.
+    func refreshLoginStreak() async {
+        // First try from cached user profile
+        if let streak = SupabaseManager.shared.userProfile?.stats.loginStreak {
+            loginStreak = streak
+        } else {
+            // Fallback: fetch from service
+            do {
+                loginStreak = try await LoginStreakService.shared.fetchCurrentStreak()
+            } catch {
+                #if DEBUG
+                print("⚠️ [HabitsVM] Failed to fetch login streak: \(error)")
+                #endif
+            }
+        }
     }
 
 }

@@ -6,17 +6,25 @@ public struct UserStats: Codable, Equatable {
     public let identities: Int
     public let dayStreak: Int?
     public let habitsDone: Int?
+    /// Daily app usage streak - consecutive days of opening the app
+    public let loginStreak: Int?
+    /// Last date the user opened the app (ISO format: yyyy-MM-dd)
+    public let lastLoginDate: String?
 
     public init(
         activeVisions: Int = 0,
         identities: Int = 0,
         dayStreak: Int? = nil,
-        habitsDone: Int? = nil
+        habitsDone: Int? = nil,
+        loginStreak: Int? = nil,
+        lastLoginDate: String? = nil
     ) {
         self.activeVisions = activeVisions
         self.identities = identities
         self.dayStreak = dayStreak
         self.habitsDone = habitsDone
+        self.loginStreak = loginStreak
+        self.lastLoginDate = lastLoginDate
     }
 
     public init(from decoder: Decoder) throws {
@@ -30,10 +38,21 @@ public struct UserStats: Codable, Equatable {
             }
             return defaultValue
         }
+        func decodeString(for keys: [String]) -> String? {
+            for key in keys {
+                if let codingKey = DynamicCodingKeys(stringValue: key),
+                   let value = try? container.decodeIfPresent(String.self, forKey: codingKey) {
+                    return value
+                }
+            }
+            return nil
+        }
         self.activeVisions = decodeInt(for: ["activeVisions", "active_visions"], defaultValue: 0) ?? 0
         self.identities = decodeInt(for: ["identities"], defaultValue: 0) ?? 0
         self.dayStreak = decodeInt(for: ["dayStreak", "day_streak"])
         self.habitsDone = decodeInt(for: ["habitsDone", "habits_done"])
+        self.loginStreak = decodeInt(for: ["loginStreak", "login_streak"])
+        self.lastLoginDate = decodeString(for: ["lastLoginDate", "last_login_date"])
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -45,6 +64,12 @@ public struct UserStats: Codable, Equatable {
         }
         if let habitsDone {
             try container.encode(habitsDone, forKey: DynamicCodingKeys(stringValue: "habitsDone")!)
+        }
+        if let loginStreak {
+            try container.encode(loginStreak, forKey: DynamicCodingKeys(stringValue: "loginStreak")!)
+        }
+        if let lastLoginDate {
+            try container.encode(lastLoginDate, forKey: DynamicCodingKeys(stringValue: "lastLoginDate")!)
         }
     }
 }

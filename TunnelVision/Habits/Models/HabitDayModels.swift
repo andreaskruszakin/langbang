@@ -37,6 +37,7 @@ struct HabitInstance: Identifiable, Codable, Equatable {
     let endAt: Date?
     var progress: HabitProgress
     var completed: Bool
+    var skipped: Bool = false
     var friends: [HabitFriend]
     /// Recurrence days (1=Mon … 7=Sun) used for frequency labels in list rows.
     /// Defaults to empty and is populated by `SupabaseHabitsFeedService`.
@@ -66,11 +67,12 @@ struct HabitDayBundle: Codable {
     var now: [HabitInstance]
     var upcoming: [HabitInstance]
     var completed: [HabitInstance]
+    var skipped: [HabitInstance] = []
     // Rolling window stats (yyyy-MM-dd -> completion ratio 0..1)
     let windowStats: [String: Double]
 
     var dayCompletion: Double {
-        let total = now.count + upcoming.count + completed.count
+        let total = now.count + upcoming.count + completed.count + skipped.count
         if total == 0 { return 0 }
         return Double(completed.count) / Double(total)
     }

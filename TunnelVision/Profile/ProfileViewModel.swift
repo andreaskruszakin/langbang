@@ -205,6 +205,7 @@ final class ProfileViewModel: ObservableObject {
         }
 
         do {
+            // Fetch habits done count
             let response = try await manager.client
                 .from("v_habits_in_progress")
                 .select("day_key")
@@ -214,9 +215,16 @@ final class ProfileViewModel: ObservableObject {
 
             struct CompletionRow: Decodable { let day_key: String }
             let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
-            let uniqueDays = Set(rows.map { $0.day_key })
-            self.streakDays = uniqueDays.count
             self.habitsDone = rows.count
+            
+            // Use login streak from profile stats (updated on app open)
+            if let profile = manager.userProfile, let loginStreak = profile.stats.loginStreak {
+                self.streakDays = loginStreak
+            } else {
+                // Fallback: fetch from service
+                let streak = try await LoginStreakService.shared.fetchCurrentStreak()
+                self.streakDays = streak
+            }
         } catch {
 #if DEBUG
             print("⚠️ [ProfileViewModel] loadMetrics failed: \(error.localizedDescription)")
@@ -270,8 +278,9 @@ final class ProfileViewModel: ObservableObject {
         self.username = trimmedUsername
         self.displayName = trimmedDisplayName
         self.avatarURL = profile.profileImageUrl
-        if let streak = profile.stats.dayStreak {
-            self.streakDays = streak
+        // Use login streak (daily app usage streak)
+        if let loginStreak = profile.stats.loginStreak {
+            self.streakDays = loginStreak
         }
         if let done = profile.stats.habitsDone {
             self.habitsDone = done

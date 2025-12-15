@@ -49,6 +49,14 @@ struct SuggestionsView: View {
                             ["📞 Call someone", "🤝 Connect"],
                             ["💬 Compliment", "👨‍👩‍👧 Family time"]
                         ])
+
+                        section(title: "Habits to Break", rows: [
+                            ["📵 No social media", "🚬 No smoking"],
+                            ["🍺 No alcohol", "🍬 No junk food"],
+                            ["😴 No snooze", "🍕 No late eating"],
+                            ["📺 No binge watching"],
+                            ["🛒 No impulse buying"]
+                        ])
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.bottom, 100.0)
@@ -245,6 +253,27 @@ struct SuggestionsView: View {
         case "connect":
             setSimpleTrack()
         case "compliment":
+            setSimpleTrack()
+            
+        // BAD HABITS TO BREAK
+        // Schedule habits - can block distracting apps!
+        case "no social media":
+            setSchedule(from: (9, 0), to: (17, 0)) // Block social media 9 AM - 5 PM (work hours)
+        case "no binge watching":
+            setSchedule(from: (22, 0), to: (6, 0)) // No streaming 10 PM - 6 AM
+        case "no late eating":
+            setSchedule(from: (20, 0), to: (7, 0)) // No eating 8 PM - 7 AM
+            
+        // Simple tracking - just mark if you avoided it
+        case "no smoking":
+            setSimpleTrack()
+        case "no alcohol":
+            setSimpleTrack()
+        case "no junk food":
+            setSimpleTrack()
+        case "no snooze":
+            setSimpleTrack()
+        case "no impulse buying":
             setSimpleTrack()
             
         // Default: simple tracking

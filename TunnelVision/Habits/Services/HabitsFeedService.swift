@@ -8,6 +8,7 @@ protocol HabitsFeedService {
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
     func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
+    func skip(habitId: UUID, on date: Date) async throws
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws
 }
 
@@ -29,9 +30,14 @@ extension HabitsFeedService {
     func uncomplete(habitId: UUID, date: Date) async throws {
         try await uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
     }
-    
+
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws {
         try await setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: nil)
+    }
+    
+    // Default implementation for skip - services can override
+    func skip(habitId: UUID, on date: Date) async throws {
+        // Default: do nothing, override in implementations
     }
 }
 

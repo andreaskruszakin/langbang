@@ -8,11 +8,31 @@
 
 /* Begin PBXBuildFile section */
 		2F08391C2E9D33C000288155 /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 2F08391B2E9D33C000288155 /* RiveRuntime */; };
+		2F640D492EE98D27009E4B55 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F640D482EE98D27009E4B55 /* DeviceActivity.framework */; };
+		2F640D4B2EE98D27009E4B55 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */; };
+		2F640D512EE98D27009E4B55 /* TunnelVisionMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2F640D472EE98D27009E4B55 /* TunnelVisionMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2F64FC772EE8855A009E4B55 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */; };
+		2F64FC792EE8855A009E4B55 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC782EE8855A009E4B55 /* ManagedSettingsUI.framework */; };
+		2F64FC812EE8855A009E4B55 /* TunnelVisionShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2F64FC752EE8855A009E4B55 /* TunnelVisionShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2F8664DE2E49D26800EF2673 /* TunnelVisionPlay in Frameworks */ = {isa = PBXBuildFile; productRef = A3JZ3EEYCVRFOCA470R50J6O /* TunnelVisionPlay */; };
 		2FF6B4512E478CA7001FE196 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 2FF6B4502E478CA7001FE196 /* Supabase */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		2F640D4F2EE98D27009E4B55 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2F76327A2DC63C42006A5124 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2F640D462EE98D27009E4B55;
+			remoteInfo = TunnelVisionMonitor;
+		};
+		2F64FC7F2EE8855A009E4B55 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2F76327A2DC63C42006A5124 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2F64FC742EE8855A009E4B55;
+			remoteInfo = TunnelVisionShield;
+		};
 		2F7632902DC63C43006A5124 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 2F76327A2DC63C42006A5124 /* Project object */;
@@ -29,13 +49,47 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		2F64FC822EE8855A009E4B55 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				2F64FC812EE8855A009E4B55 /* TunnelVisionShield.appex in Embed Foundation Extensions */,
+				2F640D512EE98D27009E4B55 /* TunnelVisionMonitor.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		2F640D472EE98D27009E4B55 /* TunnelVisionMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TunnelVisionMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		2F640D482EE98D27009E4B55 /* DeviceActivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = DeviceActivity.framework; path = System/Library/Frameworks/DeviceActivity.framework; sourceTree = SDKROOT; };
+		2F64FC752EE8855A009E4B55 /* TunnelVisionShield.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TunnelVisionShield.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettings.framework; path = System/Library/Frameworks/ManagedSettings.framework; sourceTree = SDKROOT; };
+		2F64FC782EE8855A009E4B55 /* ManagedSettingsUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettingsUI.framework; path = System/Library/Frameworks/ManagedSettingsUI.framework; sourceTree = SDKROOT; };
 		2F7633242DCA1B97006A5124 /* TunnelVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TunnelVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F7633AD2DCD1B87006A5124 /* TunnelVisionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TunnelVisionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F7633AE2DCD1B87006A5124 /* TunnelVisionUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TunnelVisionUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		2F640D552EE98D27009E4B55 /* Exceptions for "TunnelVisionMonitor" folder in "TunnelVisionMonitor" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 2F640D462EE98D27009E4B55 /* TunnelVisionMonitor */;
+		};
+		2F64FC862EE8855A009E4B55 /* Exceptions for "TunnelVisionShield" folder in "TunnelVisionShield" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 2F64FC742EE8855A009E4B55 /* TunnelVisionShield */;
+		};
 		2F7633262DCA1B97006A5124 /* Exceptions for "TunnelVision" folder in "TunnelVision" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -46,6 +100,22 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		2F640D4A2EE98D27009E4B55 /* TunnelVisionMonitor */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				2F640D552EE98D27009E4B55 /* Exceptions for "TunnelVisionMonitor" folder in "TunnelVisionMonitor" target */,
+			);
+			path = TunnelVisionMonitor;
+			sourceTree = "<group>";
+		};
+		2F64FC7A2EE8855A009E4B55 /* TunnelVisionShield */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				2F64FC862EE8855A009E4B55 /* Exceptions for "TunnelVisionShield" folder in "TunnelVisionShield" target */,
+			);
+			path = TunnelVisionShield;
+			sourceTree = "<group>";
+		};
 		2F7632842DC63C42006A5124 /* TunnelVision */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -67,6 +137,24 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		2F640D442EE98D27009E4B55 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2F640D492EE98D27009E4B55 /* DeviceActivity.framework in Frameworks */,
+				2F640D4B2EE98D27009E4B55 /* ManagedSettings.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2F64FC722EE8855A009E4B55 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2F64FC772EE8855A009E4B55 /* ManagedSettings.framework in Frameworks */,
+				2F64FC792EE8855A009E4B55 /* ManagedSettingsUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		2F76327F2DC63C42006A5124 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -103,13 +191,20 @@
 				2F7633242DCA1B97006A5124 /* TunnelVision.app */,
 				2F7633AD2DCD1B87006A5124 /* TunnelVisionTests.xctest */,
 				2F7633AE2DCD1B87006A5124 /* TunnelVisionUITests.xctest */,
+				2F64FC7A2EE8855A009E4B55 /* TunnelVisionShield */,
+				2F640D4A2EE98D27009E4B55 /* TunnelVisionMonitor */,
 				2F76341D2DCFCDA4006A5124 /* Frameworks */,
+				2F64FC752EE8855A009E4B55 /* TunnelVisionShield.appex */,
+				2F640D472EE98D27009E4B55 /* TunnelVisionMonitor.appex */,
 			);
 			sourceTree = "<group>";
 		};
 		2F76341D2DCFCDA4006A5124 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */,
+				2F64FC782EE8855A009E4B55 /* ManagedSettingsUI.framework */,
+				2F640D482EE98D27009E4B55 /* DeviceActivity.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -117,6 +212,50 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		2F640D462EE98D27009E4B55 /* TunnelVisionMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2F640D522EE98D27009E4B55 /* Build configuration list for PBXNativeTarget "TunnelVisionMonitor" */;
+			buildPhases = (
+				2F640D432EE98D27009E4B55 /* Sources */,
+				2F640D442EE98D27009E4B55 /* Frameworks */,
+				2F640D452EE98D27009E4B55 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				2F640D4A2EE98D27009E4B55 /* TunnelVisionMonitor */,
+			);
+			name = TunnelVisionMonitor;
+			packageProductDependencies = (
+			);
+			productName = TunnelVisionMonitor;
+			productReference = 2F640D472EE98D27009E4B55 /* TunnelVisionMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		2F64FC742EE8855A009E4B55 /* TunnelVisionShield */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2F64FC852EE8855A009E4B55 /* Build configuration list for PBXNativeTarget "TunnelVisionShield" */;
+			buildPhases = (
+				2F64FC712EE8855A009E4B55 /* Sources */,
+				2F64FC722EE8855A009E4B55 /* Frameworks */,
+				2F64FC732EE8855A009E4B55 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				2F64FC7A2EE8855A009E4B55 /* TunnelVisionShield */,
+			);
+			name = TunnelVisionShield;
+			packageProductDependencies = (
+			);
+			productName = TunnelVisionShield;
+			productReference = 2F64FC752EE8855A009E4B55 /* TunnelVisionShield.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		2F7632812DC63C42006A5124 /* TunnelVision */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 2F7632A32DC63C43006A5124 /* Build configuration list for PBXNativeTarget "TunnelVision" */;
@@ -124,10 +263,13 @@
 				2F76327E2DC63C42006A5124 /* Sources */,
 				2F76327F2DC63C42006A5124 /* Frameworks */,
 				2F7632802DC63C42006A5124 /* Resources */,
+				2F64FC822EE8855A009E4B55 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				2F64FC802EE8855A009E4B55 /* PBXTargetDependency */,
+				2F640D502EE98D27009E4B55 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				2F7632842DC63C42006A5124 /* TunnelVision */,
@@ -195,9 +337,15 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1630;
+				LastSwiftUpdateCheck = 2610;
 				LastUpgradeCheck = 2610;
 				TargetAttributes = {
+					2F640D462EE98D27009E4B55 = {
+						CreatedOnToolsVersion = 26.1.1;
+					};
+					2F64FC742EE8855A009E4B55 = {
+						CreatedOnToolsVersion = 26.1.1;
+					};
 					2F7632812DC63C42006A5124 = {
 						CreatedOnToolsVersion = 16.3;
 					};
@@ -233,11 +381,27 @@
 				2F7632812DC63C42006A5124 /* TunnelVision */,
 				2F76328E2DC63C43006A5124 /* TunnelVisionTests */,
 				2F7632982DC63C43006A5124 /* TunnelVisionUITests */,
+				2F64FC742EE8855A009E4B55 /* TunnelVisionShield */,
+				2F640D462EE98D27009E4B55 /* TunnelVisionMonitor */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		2F640D452EE98D27009E4B55 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2F64FC732EE8855A009E4B55 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		2F7632802DC63C42006A5124 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -262,6 +426,20 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		2F640D432EE98D27009E4B55 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2F64FC712EE8855A009E4B55 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		2F76327E2DC63C42006A5124 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -286,6 +464,16 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		2F640D502EE98D27009E4B55 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2F640D462EE98D27009E4B55 /* TunnelVisionMonitor */;
+			targetProxy = 2F640D4F2EE98D27009E4B55 /* PBXContainerItemProxy */;
+		};
+		2F64FC802EE8855A009E4B55 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2F64FC742EE8855A009E4B55 /* TunnelVisionShield */;
+			targetProxy = 2F64FC7F2EE8855A009E4B55 /* PBXContainerItemProxy */;
+		};
 		2F7632912DC63C43006A5124 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 2F7632812DC63C42006A5124 /* TunnelVision */;
@@ -299,6 +487,126 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		2F640D532EE98D27009E4B55 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TunnelVisionMonitor/TunnelVisionMonitor.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 65FW8ZLXPG;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TunnelVisionMonitor/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TunnelVisionMonitor;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		2F640D542EE98D27009E4B55 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TunnelVisionMonitor/TunnelVisionMonitor.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 65FW8ZLXPG;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TunnelVisionMonitor/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TunnelVisionMonitor;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2F64FC832EE8855A009E4B55 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TunnelVisionShield/TunnelVisionShield.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 65FW8ZLXPG;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TunnelVisionShield/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TunnelVisionShield;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionShield;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		2F64FC842EE8855A009E4B55 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TunnelVisionShield/TunnelVisionShield.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 65FW8ZLXPG;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TunnelVisionShield/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TunnelVisionShield;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionShield;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		2F7632A12DC63C43006A5124 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -569,6 +877,24 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		2F640D522EE98D27009E4B55 /* Build configuration list for PBXNativeTarget "TunnelVisionMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2F640D532EE98D27009E4B55 /* Debug */,
+				2F640D542EE98D27009E4B55 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2F64FC852EE8855A009E4B55 /* Build configuration list for PBXNativeTarget "TunnelVisionShield" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2F64FC832EE8855A009E4B55 /* Debug */,
+				2F64FC842EE8855A009E4B55 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		2F76327D2DC63C42006A5124 /* Build configuration list for PBXProject "TunnelVision" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

@@ -31,7 +31,6 @@ final class PublicProfileViewModel: ObservableObject {
     @Published var avatarURL: String?
     @Published var streakDays: Int = 0
     @Published var habitsDone: Int = 0
-    @Published var posts: [ProfileViewModel.PostItem] = []
     @Published var setupGroups: [SetupGroup] = []
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
@@ -41,16 +40,6 @@ final class PublicProfileViewModel: ObservableObject {
     private let manager = SupabaseManager.shared
     private let analytics: AnalyticsServiceProtocol
     private let avatarStore: AvatarStore
-    private var habitMetaById: [UUID: HabitMeta] = [:]
-
-    private struct HabitMeta {
-        let habitId: UUID
-        let habitTitle: String
-        let habitEmoji: String?
-        let visionGroupId: UUID
-        let visionGroupName: String?
-        let visionGroupEmoji: String?
-    }
 
     init(
         userId: UUID,
@@ -85,18 +74,19 @@ final class PublicProfileViewModel: ObservableObject {
         if isLoading && !force { return }
         isLoading = true
         defer { isLoading = false }
-        // Load profile first to get privacy setting
-        await loadProfile()
-        await loadMetrics()
-        await loadPosts()
-        // Only load setup groups if privacy setting allows
+        
+        // Run profile and metrics in parallel
+        async let profileTask: () = loadProfile()
+        async let metricsTask: () = loadMetrics()
+        
+        // Wait for both tasks
+        _ = await (profileTask, metricsTask)
+        
+        // Only load setup groups after profile loads (needs privacy setting)
         if showHabitsOnPublicProfile {
             await loadSetupGroups()
         } else {
-            // Clear setup groups when privacy is ON
-            await MainActor.run {
-                self.setupGroups = []
-            }
+            self.setupGroups = []
         }
     }
 
@@ -182,160 +172,36 @@ final class PublicProfileViewModel: ObservableObject {
         }
     }
 
-    private func loadPosts() async {
-        guard !Task.isCancelled else { return }
-        let models = await fetchUserPostsAsync(userId: userId)
-        guard !Task.isCancelled else { return }
-        let meta = await fetchHabitMeta(for: userId)
-
-        let mapped: [ProfileViewModel.PostItem] = models.compactMap { m in
-            guard let id = m.id else { return nil }
-            return ProfileViewModel.PostItem(
-                id: id,
-                backURL: m.image_url_back,
-                frontURL: m.image_url_front,
-                likeCount: 0,
-                createdAt: m.created_at ?? Date(),
-                captureId: m.vision_capture_id,
-                visionId: m.vision_id
-            )
-        }
-
-        self.habitMetaById = meta
-        self.posts = mapped
-    }
-
-    // MARK: - Setup (Vision groups + habits)
-    private func fetchUserPostsAsync(userId: UUID) async -> [SupabaseManager.PostModel] {
-        await withCheckedContinuation { continuation in
-            manager.fetchUserPosts(userId: userId) { models, _ in
-                continuation.resume(returning: models ?? [])
-            }
-        }
-    }
-
-    private func fetchHabitMeta(for ownerId: UUID) async -> [UUID: HabitMeta] {
-        do {
-            let response = try await manager.client
-                .from("habits")
-                .select("id,title,emoji,vision_group_id")
-                .eq("user_id", value: ownerId.uuidString)
-                .execute()
-            let decoder = JSONDecoder.tv()
-            struct Row: Decodable {
-                let id: UUID
-                let title: String?
-                let emoji: String?
-                let vision_group_id: UUID?
-            }
-            struct VisionGroupRow: Decodable {
-                let id: UUID
-                let name: String?
-                let emoji: String?
-            }
-            let rows = try decoder.decode([Row].self, from: response.data)
-            let groupIds = Array(Set(rows.compactMap { $0.vision_group_id }))
-            var groupsById: [UUID: VisionGroupRow] = [:]
-            if !groupIds.isEmpty {
-                let groupResponse = try await manager.client
-                    .from("vision_groups")
-                    .select("id,name,emoji")
-                    .in("id", values: groupIds.map { $0.uuidString.lowercased() })
-                    .execute()
-                let groupDecoder = JSONDecoder.tv()
-                let groupRows = try groupDecoder.decode([VisionGroupRow].self, from: groupResponse.data)
-                groupsById = Dictionary(uniqueKeysWithValues: groupRows.map { ($0.id, $0) })
-            }
-
-            var meta: [UUID: HabitMeta] = [:]
-            for row in rows {
-                let groupId = row.vision_group_id ?? row.id
-                let trimmed = row.title?.trimmingCharacters(in: .whitespacesAndNewlines)
-                let habitTitle = trimmed.flatMap { $0.isEmpty ? nil : $0 } ?? "Habit"
-                let group = groupsById[groupId]
-                meta[row.id] = HabitMeta(
-                    habitId: row.id,
-                    habitTitle: habitTitle,
-                    habitEmoji: row.emoji,
-                    visionGroupId: groupId,
-                    visionGroupName: group?.name,
-                    visionGroupEmoji: group?.emoji
-                )
-            }
-            return meta
-        } catch is CancellationError {
-            return [:]
-        } catch {
-#if DEBUG
-            print("⚠️ [PublicProfileViewModel] fetchHabitMeta failed: \(error.localizedDescription)")
-#endif
-            return [:]
-        }
-    }
-
-    func makeEntry(for post: ProfileViewModel.PostItem) -> VisionFeedEntry {
-        let user = VisionFeedEntry.User(
-            id: userId,
-            username: username,
-            displayName: displayName.isEmpty ? username : displayName,
-            avatarURL: avatarURL
-        )
-
-        let meta = habitMetaById[post.visionId]
-        let visionName = meta?.visionGroupName ?? meta?.habitTitle ?? "Habit"
-        let visionEmoji = meta?.visionGroupEmoji ?? meta?.habitEmoji
-        let vision = VisionFeedEntry.Vision(
-            id: post.visionId,
-            name: visionName,
-            emoji: visionEmoji
-        )
-        let visionGroupId = meta?.visionGroupId ?? post.visionId
-
-        let panel = HabitPanel(
-            id: post.id.uuidString,
-            habitId: post.visionId,
-            habitName: meta?.habitTitle ?? vision.name,
-            backURL: post.backURL,
-            frontURL: post.frontURL,
-            createdAt: post.createdAt
-        )
-
-        return VisionFeedEntry(
-            id: "\(post.id.uuidString)-public-profile",
-            user: user,
-            vision: vision,
-            visionGroupId: visionGroupId,
-            dateKey: VisionFeedMapping.dateKey(from: post.createdAt),
-            captureId: post.captureId,
-            panels: [panel],
-            hasIncomplete: false,
-            boostCount: 0,
-            hasBoosted: false,
-            lastEventAt: post.createdAt,
-            isLiked: false,
-            likeCount: post.likeCount,
-            latestPostId: post.id
-        )
-    }
-
     // MARK: - Metrics helpers
     private func fetchMetricsFromView() async throws {
         struct CompletionRow: Decodable { let day_key: String }
-        let response = try await manager.client
+        struct ProfileRow: Decodable { let stats: UserStats? }
+        
+        let userIdString = userId.uuidString.lowercased()
+        
+        // Run both queries in parallel
+        async let habitsResponse = manager.client
             .from("v_habits_in_progress")
             .select("day_key")
-            .eq("user_id", value: userId.uuidString.lowercased())
+            .eq("user_id", value: userIdString)
             .eq("completed", value: true)
             .execute()
-        #if DEBUG
-        if let json = String(data: response.data, encoding: .utf8) {
-            print("ℹ️ [PublicProfileViewModel] metrics raw=\(json)")
-        }
-        #endif
-        let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
-        let uniqueDays = Set(rows.map { $0.day_key })
-        self.streakDays = uniqueDays.count
+        
+        async let profileResponse = manager.client
+            .from("user_profiles")
+            .select("stats")
+            .eq("id", value: userIdString)
+            .single()
+            .execute()
+        
+        // Await both results
+        let (habits, profile) = try await (habitsResponse, profileResponse)
+        
+        let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: habits.data)
         self.habitsDone = rows.count
+        
+        let profileData = try JSONDecoder.tv().decode(ProfileRow.self, from: profile.data)
+        self.streakDays = profileData.stats?.loginStreak ?? 0
     }
 
     // MARK: - Setup Groups

@@ -4,6 +4,7 @@ import SwiftUI
 // Completed habit row: single glass card (no trailing card, no progress background)
 struct HabitRowCompletedView: View {
     let item: HabitInstance
+    var showRecurrenceLabel: Bool = true
     
     private let completedColor = Color(red: 0.64527, green: 0.98864, blue: 0.78765)
 
@@ -42,7 +43,7 @@ struct HabitRowCompletedView: View {
     // MARK: - Header
     private var headerLine: some View {
         HStack(spacing: 4) {
-            // Details text (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
+            // Details text (e.g., "Daily, 4h" or "4h" when recurrence is hidden)
             Text(detailsText)
                 .foregroundStyle(.gray)
                 .font(.footnote)
@@ -51,23 +52,23 @@ struct HabitRowCompletedView: View {
 
     /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
     private var detailsText: String {
-        let prefix = item.frequencyLabel
+        let prefix = showRecurrenceLabel ? item.frequencyLabel : ""
         switch item.type {
         case .schedule:
             guard let s = item.startAt, let e = item.endAt else { return prefix }
             let f = DateFormatter()
             f.locale = Locale(identifier: "en_US_POSIX")
             f.dateFormat = "H:mm"
-            return "\(prefix), \(f.string(from: s)) – \(f.string(from: e))"
+            return combine(prefix, "\(f.string(from: s)) – \(f.string(from: e))")
         case .track:
             if case .reps(let done, let total) = item.progress, total > 1 {
                 // Only show progress if there's a real goal (total > 1)
-                return "\(prefix), \(done)/\(total)"
+                return combine(prefix, "\(done)/\(total)")
             }
             return prefix
         case .timer:
             if case .time(let total, _) = item.progress {
-                return "\(prefix), \(prettyHM(total))"
+                return combine(prefix, prettyHM(total))
             }
             return prefix
         }
@@ -81,6 +82,10 @@ struct HabitRowCompletedView: View {
             return m > 0 ? "\(h)h \(m)m" : "\(h)h"
         }
         return "\(m)m"
+    }
+    private func combine(_ prefix: String, _ detail: String?) -> String {
+        guard let detail, !detail.isEmpty else { return prefix }
+        return prefix.isEmpty ? detail : "\(prefix), \(detail)"
     }
 }
 

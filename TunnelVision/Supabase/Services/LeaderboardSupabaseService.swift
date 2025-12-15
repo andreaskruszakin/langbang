@@ -2,7 +2,7 @@ import Foundation
 import Supabase
 
 // Supabase-backed implementation of LeaderboardServiceProtocol
-// Computes metrics from posts for the current user and accepted friends
+// Fetches login streaks and habits done for the current user and accepted friends
 final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
     private let client: SupabaseClient
     private let getCurrentUserId: () -> UUID?
@@ -22,85 +22,67 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         let allUserIds: [UUID] = [currentUserId] + friendIds
         if allUserIds.isEmpty { return [] }
 
-        // 2) Fetch posts, habit progress, and profiles in parallel
+        // 2) Calculate current week bounds (Monday to Sunday)
+        let (weekStart, weekEnd) = Self.currentWeekBounds()
+        
+        // 3) Fetch profiles (with stats for login streak) and habit completions in parallel
         let userIdStrings = allUserIds.map { $0.uuidString.lowercased() }
         
-        async let postsResponseTask = client.from("posts")
-            .select("user_id, vision_id, created_at")
-            .in("user_id", values: userIdStrings)
-            .execute()
-
-        struct PostRow: Decodable {
-            let user_id: UUID
-            let vision_id: UUID
-            let created_at: Date
-        }
-        
-        // Fetch habit completions from v_habits_in_progress (same source as ProfileViewModel)
+        // Fetch habit completions for habitsDone count - filtered to current week
         async let habitsResponseTask = client.from("v_habits_in_progress")
-            .select("user_id, day_key, completed")
+            .select("user_id, completed, day_key")
             .in("user_id", values: userIdStrings)
             .eq("completed", value: true)
+            .gte("day_key", value: weekStart)
+            .lte("day_key", value: weekEnd)
             .execute()
         
-        struct HabitProgressRow: Decodable {
-            let user_id: UUID
-            let day_key: String
-            let completed: Bool
-        }
-        
+        // Fetch profiles with stats (contains loginStreak)
         async let profilesResponseTask = client.from("user_profiles")
-            .select("id, username, profile_image_url")
+            .select("id, username, profile_image_url, stats")
             .in("id", values: userIdStrings)
             .execute()
 
-        let (postsResponse, habitsResponse, profilesResponse) = try await (postsResponseTask, habitsResponseTask, profilesResponseTask)
+        let (habitsResponse, profilesResponse) = try await (habitsResponseTask, profilesResponseTask)
         let decoder = JSONDecoder.tv()
-        let postRows = try decoder.decode([PostRow].self, from: postsResponse.data)
+        
+        struct HabitProgressRow: Decodable {
+            let user_id: UUID
+            let completed: Bool
+        }
         let habitRows = try decoder.decode([HabitProgressRow].self, from: habitsResponse.data)
 
-        // 3) Aggregate metrics in-memory for simplicity (small friend graph)
-        var proofsTakenByUser: [UUID: Int] = [:]
+        // 3) Count habits done per user
         var habitsDoneByUser: [UUID: Int] = [:]
-        var streakDaysByUser: [UUID: Int] = [:]
-
-        // Count proofs taken from posts
-        for row in postRows {
-            proofsTakenByUser[row.user_id, default: 0] += 1
-        }
-
-        // Compute streak and habitsDone from v_habits_in_progress
-        // This matches ProfileViewModel.loadMetrics() logic exactly:
-        // - streakDays = unique days with at least one completed habit
-        // - habitsDone = total count of completed habit instances
-        var completedDaysByUser: [UUID: Set<String>] = [:]
         for row in habitRows {
-            completedDaysByUser[row.user_id, default: []].insert(row.day_key)
             habitsDoneByUser[row.user_id, default: 0] += 1
         }
-        
-        for userId in allUserIds {
-            let uniqueDays = completedDaysByUser[userId] ?? []
-            streakDaysByUser[userId] = uniqueDays.count
-        }
 
-        // 4) Fetch profile info (username, avatar)
-        struct ProfileRow: Decodable { let id: String; let username: String; let profile_image_url: String? }
+        // 4) Parse profiles with stats
+        struct ProfileRow: Decodable {
+            let id: String
+            let username: String
+            let profile_image_url: String?
+            let stats: UserStats?
+        }
         let profiles = try decoder.decode([ProfileRow].self, from: profilesResponse.data)
         var userIdToProfile: [UUID: ProfileRow] = [:]
-        for p in profiles { if let id = UUID(uuidString: p.id) { userIdToProfile[id] = p } }
+        for p in profiles {
+            if let id = UUID(uuidString: p.id) { userIdToProfile[id] = p }
+        }
 
-        // 5) Build entries – ensure `id` is always the real user UUID (user_profiles.id/auth.users.id)
+        // 5) Build entries using login streak from stats
         var entries: [LeaderboardEntry] = []
         entries.reserveCapacity(allUserIds.count)
         for uid in allUserIds {
-            let username = userIdToProfile[uid]?.username ?? "user"
-            let avatarURL = userIdToProfile[uid]?.profile_image_url.flatMap(URL.init(string:))
-            let proofs = proofsTakenByUser[uid] ?? 0
+            let profile = userIdToProfile[uid]
+            let username = profile?.username ?? "user"
+            let avatarURL = profile?.profile_image_url.flatMap(URL.init(string:))
             let habits = habitsDoneByUser[uid] ?? 0
-            let streak = streakDaysByUser[uid] ?? 0
-            // IMPORTANT: `id` here is the canonical user/profile id used by AvatarStore & PublicProfileView
-            let e = LeaderboardEntry(id: uid, username: username, avatarURL: avatarURL, streaks: streak, habitsDone: habits, proofsTaken: proofs)
+            // Use login streak from stats (daily app usage streak)
+            let streak = profile?.stats?.loginStreak ?? 0
+            
+            let e = LeaderboardEntry(id: uid, username: username, avatarURL: avatarURL, streaks: streak, habitsDone: habits)
             entries.append(e)
         }
 
@@ -109,8 +91,8 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         switch metric {
         case .streaks: sorted = entries.sorted { $0.streaks > $1.streaks }
         case .habitsDone: sorted = entries.sorted { $0.habitsDone > $1.habitsDone }
-        case .proofsTaken: sorted = entries.sorted { $0.proofsTaken > $1.proofsTaken }
         }
+        
         await MainActor.run {
             sorted.forEach { entry in
                 AvatarStore.shared.upsert(
@@ -130,6 +112,32 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         var rank = 1
         for var e in entries { e.rank = rank; ranked.append(e); rank += 1 }
         return ranked
+    }
+    
+    /// Returns the current week's Monday and Sunday as ISO date strings (yyyy-MM-dd)
+    private static func currentWeekBounds() -> (start: String, end: String) {
+        var cal = Calendar(identifier: .iso8601)
+        cal.firstWeekday = 2 // Monday
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        
+        let today = Date()
+        // Get Monday of current week
+        guard let weekInterval = cal.dateInterval(of: .weekOfYear, for: today) else {
+            // Fallback: return today's date for both
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withFullDate]
+            let todayStr = formatter.string(from: today)
+            return (todayStr, todayStr)
+        }
+        
+        let monday = weekInterval.start
+        let sunday = cal.date(byAdding: .day, value: 6, to: monday) ?? monday
+        
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        
+        return (formatter.string(from: monday), formatter.string(from: sunday))
     }
 }
 

@@ -330,9 +330,26 @@ final class HabitService {
         guard let userId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
 
         let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
-
-        let shouldClearHabitType = requiresAuxiliaryRow(for: sanitizedDraft.type)
-        let payload = HabitUpdatePayload(draft: sanitizedDraft, clearHabitType: shouldClearHabitType)
+        let newType = sanitizedDraft.type
+        
+        // Fetch the current habit type to detect type changes
+        let oldType = try await fetchCurrentHabitType(id: id)
+        let typeIsChanging = oldType != nil && oldType != newType
+        
+        // If type is changing, we need a specific order to satisfy DB constraints:
+        // 1. Clear habit_type to NULL (so habit doesn't require old child row)
+        // 2. Delete old auxiliary row
+        // 3. Create new auxiliary row
+        // 4. Set habit_type to new value (persistHabitType does this)
+        if typeIsChanging, let old = oldType {
+            // Step 1: Clear habit_type to NULL
+            try await clearHabitType(id: id)
+            // Step 2: Delete old auxiliary row
+            try await deleteAuxiliaryRows(for: id, type: old)
+        }
+        
+        // Update the habit row (without changing habit_type - that's done by persistHabitType later)
+        let payload = HabitUpdatePayload(draft: sanitizedDraft, clearHabitType: true)
 
         let response = try await client
             .from("habits")
@@ -345,9 +362,10 @@ final class HabitService {
         let updated = try JSONDecoder.tv().decode(DBHabit.self, from: response.data)
 
         // Run auxiliary operations in parallel
+        // Note: upsertAuxiliaryRows will create the child row THEN call persistHabitType
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {
-                try await self.upsertAuxiliaryRows(for: id, with: sanitizedDraft, createdType: sanitizedDraft.type)
+                try await self.upsertAuxiliaryRows(for: id, with: sanitizedDraft, createdType: newType)
             }
             group.addTask {
                 try await self.upsertRecurrence(for: id, selectedDays: sanitizedDraft.selectedDays)
@@ -362,6 +380,45 @@ final class HabitService {
         Self.invalidateCache(for: id)
 
         return updated
+    }
+    
+    /// Fetches the current habit type from the database
+    private func fetchCurrentHabitType(id: UUID) async throws -> HabitType? {
+        struct HabitTypeRow: Decodable { let habit_type: String? }
+        let response = try await client
+            .from("habits")
+            .select("habit_type")
+            .eq("id", value: id.uuidString)
+            .single()
+            .execute()
+        let row = try JSONDecoder.tv().decode(HabitTypeRow.self, from: response.data)
+        guard let rawType = row.habit_type else { return nil }
+        return HabitType(rawValue: rawType)
+    }
+    
+    /// Clears the habit_type to NULL (used during type changes)
+    private func clearHabitType(id: UUID) async throws {
+        struct ClearType: Encodable { let habit_type: String? }
+        try await client
+            .from("habits")
+            .update(ClearType(habit_type: nil))
+            .eq("id", value: id.uuidString)
+            .execute()
+    }
+    
+    /// Deletes auxiliary rows for a given habit type (used when changing types)
+    private func deleteAuxiliaryRows(for habitId: UUID, type: HabitType) async throws {
+        let table: String
+        switch type {
+        case .timer: table = "habit_timer"
+        case .schedule: table = "habit_schedule"
+        case .track: table = "habit_track_goals"
+        }
+        try await client
+            .from(table)
+            .delete()
+            .eq("habit_id", value: habitId.uuidString)
+            .execute()
     }
 
     // MARK: DTO (existing insert/update payloads)

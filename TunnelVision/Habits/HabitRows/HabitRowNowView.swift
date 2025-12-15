@@ -6,6 +6,7 @@ import Combine
 
 struct HabitRowNowView: View {
     let item: HabitInstance
+    var showRecurrenceLabel: Bool = true
     var showNowHeader: Bool = true
     /// Day-streak value (consecutive days with at least one completed habit)
     /// as of the currently selected date. Provided by `HabitsViewModel`.
@@ -32,12 +33,18 @@ struct HabitRowNowView: View {
         }
         // Ensure proper rendering for context menu preview (prevents clipping)
         .compositingGroup()
-        // Ticking for timer habits; keeps countdown and background progress in sync
+        // Ticking for timer/schedule habits; keeps countdown and background progress in sync
         .onReceive(timer) { now in
-            guard hasTimeCountdown, item.startAt != nil else { return }
-            nowTick = now
-            if timerRemaining(at: now) <= 0 {
-                startCompletionIfPossible()
+            // Update for timer habits with active countdown
+            if hasTimeCountdown, item.startAt != nil {
+                nowTick = now
+                if timerRemaining(at: now) <= 0 {
+                    startCompletionIfPossible()
+                }
+            }
+            // Update for scheduled habits showing "Starting in" countdown
+            else if item.type == .schedule, let startAt = item.startAt, now < startAt {
+                nowTick = now
             }
         }
         .onChange(of: item.id) { _, _ in
@@ -190,34 +197,61 @@ struct HabitRowNowView: View {
     // MARK: - Subviews
     private var headerNow: some View {
         HStack(spacing: 8) {
-            // Details text (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
-            Text(detailsText)
-                .foregroundStyle(.gray)
-                .font(.footnote)
+            // For scheduled habits that haven't started yet, show "Starting in" pill
+            if item.type == .schedule, let startAt = item.startAt, nowTick < startAt {
+                startingInPill(until: startAt)
+            } else {
+                // Details text (e.g., "Daily, 4h" or "4h" when recurrence is hidden)
+                Text(detailsText)
+                    .foregroundStyle(.gray)
+                    .font(.footnote)
+            }
         }
     }
     
-    /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
+    @ViewBuilder
+    private func startingInPill(until startAt: Date) -> some View {
+        let remaining = startAt.timeIntervalSince(nowTick)
+        let text = formatStartingIn(remaining)
+        
+        Text("Starting in \(text)")
+            .font(.footnote)
+            .foregroundStyle(.gray)
+            .contentTransition(.numericText())
+    }
+    
+    private func formatStartingIn(_ seconds: TimeInterval) -> String {
+        guard seconds > 0 else { return "0m" }
+        let t = Int(seconds)
+        let h = t / 3600
+        let m = (t % 3600) / 60
+        if h > 0 {
+            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
+        }
+        return "\(m)m"
+    }
+    
+    /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "4h" when recurrence is hidden)
     private var detailsText: String {
-        let prefix = item.frequencyLabel
+        let prefix = showRecurrenceLabel ? item.frequencyLabel : ""
         switch item.type {
         case .schedule:
             guard let s = item.startAt, let e = item.endAt else { return prefix }
             let f = DateFormatter()
             f.locale = Locale(identifier: "en_US_POSIX")
             f.dateFormat = "H:mm"
-            return "\(prefix), \(f.string(from: s)) – \(f.string(from: e))"
+            return combine(prefix, "\(f.string(from: s)) – \(f.string(from: e))")
         case .track:
             if case .reps(_, let total) = item.progress, total > 1 {
                 // Use live drag progress for instant feedback (avoids waiting on reload)
                 let ratio = dragProgress ?? CGFloat(item.progress.ratio)
                 let liveDone = max(0, min(total, Int(round(ratio * CGFloat(total)))))
-                return "\(prefix), \(liveDone)/\(total)"
+                return combine(prefix, "\(liveDone)/\(total)")
             }
             return prefix
         case .timer:
             if case .time(let total, _) = item.progress {
-                return "\(prefix), \(prettyHM(total))"
+                return combine(prefix, prettyHM(total))
             }
             return prefix
         }
@@ -231,6 +265,11 @@ struct HabitRowNowView: View {
             return m > 0 ? "\(h)h \(m)m" : "\(h)h"
         }
         return "\(m)m"
+    }
+    
+    private func combine(_ prefix: String, _ detail: String?) -> String {
+        guard let detail, !detail.isEmpty else { return prefix }
+        return prefix.isEmpty ? detail : "\(prefix), \(detail)"
     }
 
     private func startCompletionIfPossible() {

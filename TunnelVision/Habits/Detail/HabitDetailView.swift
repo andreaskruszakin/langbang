@@ -11,6 +11,7 @@ struct HabitDetailView: View {
     @StateObject private var vm: HabitDetailViewModel
     @State private var isEditing: Bool = false
     @State private var showDeleteConfirm: Bool = false
+    @State private var showSkipConfirm: Bool = false
     @State private var deleteError: String?
 
     /// Initialize with just IDs (will fetch data)
@@ -39,32 +40,36 @@ struct HabitDetailView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if vm.isCompleted {
-                        // Compact completed layout
-                        completedHeader
-                        
-                        // Full progress bar (always 100%)
-                        HabitProgressBar(
-                            progress: 1.0,
-                            startLabel: vm.windowStart,
-                            endLabel: vm.windowEnd
-                        )
-                    } else {
-                        // Normal layout
-                        header
-
-                        // Use only the native Gauge-based HabitProgressBar
-                        HabitProgressBar(
-                            progress: vm.progressFraction,
-                            startLabel: vm.windowStart,
-                            endLabel: vm.windowEnd
+                VStack(alignment: .leading, spacing: 16) {
+                    // Hero section: emoji + title + description
+                    heroSection
+                    
+                    // Progress card (if applicable)
+                    if hasProgressToShow {
+                        HabitProgressCard(
+                            progress: vm.isCompleted ? 1.0 : vm.progressFraction,
+                            progressLabel: progressLabel,
+                            kind: progressCardKind,
+                            isCompleted: vm.isCompleted,
+                            isSkipped: vm.isSkipped,
+                            isPaused: vm.isPaused,
+                            breakDurationText: vm.breakDurationText,
+                            isMutating: vm.isMutating,
+                            onValueChanged: vm.kind == .track ? { newValue in
+                                vm.updateTrackProgress(to: newValue)
+                            } : nil
                         )
                     }
+                    
+                    // Stats row: Momentum & Completions
+                    HabitStatsRow(
+                        momentum: vm.momentumCount,
+                        completions: vm.completionsCount
+                    )
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
-                .padding(.bottom, 24) // content padding; extra bottom space so content isn't tight above the pinned actions
+                .padding(.bottom, 24)
             }
             .background(habitDetailBackground.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
@@ -75,25 +80,39 @@ struct HabitDetailView: View {
             .safeAreaInset(edge: .bottom) {
                 if !vm.isFutureDay {
                     VStack(spacing: 0) {
-                        if vm.isCompleted {
-                            // Undo button for completed habits
+                        if vm.isCompleted || vm.isSkipped {
+                            // Undo button for completed or skipped habits
                             undoButton
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 12)
-                        } else {
-                            // Normal start/complete actions
+                        } else if vm.isPaused {
+                            // Continue from break + Reset buttons
+                            pausedActionsView
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                        } else if vm.isActive && (vm.kind == .timer || vm.kind == .schedule) {
+                            // Active timer/schedule: Pause + Reset buttons
+                            activeActionsView
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                        } else if vm.isActive {
+                            // Active habit: Complete + Skip buttons
                             HabitPrimaryActions(
                                 kind: vm.kind,
                                 isActive: vm.isActive,
                                 onStart: { vm.start() },
                                 onComplete: { vm.complete() },
-                                onSecondary: { vm.secondaryAction() }
+                                onSkip: { showSkipConfirm = true }
                             )
                             .padding(.horizontal, 16)
                             .padding(.vertical, 12)
+                        } else {
+                            // Upcoming habit: Start button + Skip today
+                            upcomingActionsView
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
                         }
                     }
-                    // Removed container background to eliminate gray strip
                 }
             }
         }
@@ -128,9 +147,19 @@ struct HabitDetailView: View {
         } message: {
             Text(deleteError ?? "Unknown error")
         }
+        .alert("Skip this habit today?", isPresented: $showSkipConfirm) {
+            Button("Skip", role: .destructive) {
+                vm.skip()
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Skipping won't affect your momentum streak.")
+        }
     }
 
-    private var header: some View {
+    // MARK: - Hero Section
+    
+    private var heroSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 // Emoji
@@ -139,63 +168,160 @@ struct HabitDetailView: View {
                         .font(.title)
                 }
                 
-                // Title
+                // Title (with strikethrough when completed)
                 Text(vm.title)
                     .font(.title).bold()
-                    .lineLimit(1)
-                
-                // Streak badge (white flame)
-                if vm.streakCount > 0 {
-                    HStack(spacing: 4) {
-                        Image(systemName: "flame.fill")
-                            .font(.system(size: 14))
-                        Text("\(vm.streakCount)")
-                            .font(.system(size: 16, weight: .semibold))
-                    }
-                    .foregroundStyle(.white)
-                }
+                    .lineLimit(2)
+                    .strikethrough(vm.isCompleted, color: .gray)
+                    .foregroundStyle(vm.isCompleted ? .gray : .white)
             }
             
-            // Summary line (e.g., "2/2 l · daily")
-            Text(vm.summaryText.isEmpty ? vm.countdownText : vm.summaryText)
+            // Description placeholder (can be populated from DB)
+            if !vm.habitDescription.isEmpty {
+                Text(vm.habitDescription)
+                    .font(.subheadline)
                 .foregroundStyle(.gray)
+                    .lineLimit(3)
+        }
+    }
+    }
+    
+    // MARK: - Progress Helpers
+    
+    /// Whether to show the progress card (track with goals, timer, schedule)
+    private var hasProgressToShow: Bool {
+        switch vm.kind {
+        case .track:
+            // Show when goal > 1, or when the instance reports a total > 1
+            if vm.trackGoalValue > 1 { return true }
+            if let inst = vm.currentInstance, case .reps(_, let total) = inst.progress, total > 1 { return true }
+            return false
+        case .timer, .schedule:
+            return true
         }
     }
     
-    private var completedHeader: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                // Emoji
-                if !vm.emoji.isEmpty {
-                    Text(vm.emoji)
-                        .font(.title)
-                }
-                
-                // Title with strikethrough in gray
-                Text(vm.title)
-                    .font(.title).bold()
-                    .lineLimit(1)
-                    .strikethrough(true, color: .gray)
-                    .foregroundStyle(.gray)
-                
-                // Streak badge (white flame)
-                if vm.streakCount > 0 {
-                    HStack(spacing: 4) {
-                        Image(systemName: "flame.fill")
-                            .font(.system(size: 14))
-                        Text("\(vm.streakCount)")
-                            .font(.system(size: 16, weight: .semibold))
-                    }
-                    .foregroundStyle(.white)
-                }
+    /// Determines the kind of progress card to show
+    private var progressCardKind: ProgressCardKind {
+        switch vm.kind {
+        case .track:
+            return .track(maxValue: vm.trackGoalValue)
+        case .schedule:
+            // Convert schedule times to Date for live countdown
+            if let (startDate, endDate, startLabel, endLabel) = scheduleTimeRange() {
+                return .schedule(
+                    startTime: startDate,
+                    endTime: endDate,
+                    startLabel: startLabel,
+                    endLabel: endLabel
+                )
+            } else {
+                // Schedule times not loaded yet - show simple progress
+                return .simple
+            }
+        case .timer:
+            // For timer, check if started and calculate actual remaining time
+            guard let instance = vm.currentInstance,
+                  case .time(let total, _) = instance.progress else {
+                return .timer(
+                    isStarted: false,
+                    totalSeconds: 0,
+                    remainingSeconds: 0,
+                    startLabel: "",
+                    endLabel: ""
+                )
             }
             
-            // Summary line (e.g., "2/2 l · daily")
-            Text(vm.summaryText.isEmpty ? "Completed" : vm.summaryText)
-                .foregroundStyle(.gray)
+            let isStarted = instance.startAt != nil
+            let actualRemaining: TimeInterval
+            
+            if let startAt = instance.startAt {
+                // Calculate real remaining based on when timer started
+                let elapsed = Date().timeIntervalSince(startAt)
+                actualRemaining = max(0, total - elapsed)
+            } else {
+                // Not started yet - full duration remains
+                actualRemaining = total
+            }
+            
+            return .timer(
+                isStarted: isStarted,
+                totalSeconds: total,
+                remainingSeconds: actualRemaining,
+                startLabel: vm.windowStart,
+                endLabel: vm.windowEnd
+            )
         }
     }
     
+    /// Convert schedule from/to strings to actual Date objects for the selected date
+    /// Returns nil if schedule times aren't loaded yet
+    private func scheduleTimeRange() -> (start: Date, end: Date, startLabel: String, endLabel: String)? {
+        // Use scheduleFromTime/scheduleToTime which are loaded from the database
+        guard let fromTime = vm.scheduleFromTime, !fromTime.isEmpty,
+              let toTime = vm.scheduleToTime, !toTime.isEmpty else {
+            return nil
+        }
+        
+        // Use the selected date (vm.date), not today, so past days show correct schedule
+        let selectedDate = vm.date
+        let cal = Calendar.current
+        let dayComponents = cal.dateComponents([.year, .month, .day], from: selectedDate)
+        
+        func makeDate(from timeString: String, dayOffset: Int = 0) -> Date? {
+            let parts = timeString.split(separator: ":")
+            guard parts.count >= 2,
+                  let hour = Int(parts[0]),
+                  let minute = Int(parts[1]) else {
+                return nil
+            }
+            var components = dayComponents
+            components.day = (components.day ?? 0) + dayOffset
+            components.hour = hour
+            components.minute = minute
+            components.second = 0
+            return cal.date(from: components)
+        }
+        
+        guard let start = makeDate(from: fromTime) else { return nil }
+        var end = makeDate(from: toTime) ?? Date()
+        
+        // Handle overnight schedules (e.g., 22:00 - 06:00)
+        if end <= start {
+            end = makeDate(from: toTime, dayOffset: 1) ?? end
+        }
+        
+        // Format labels as HH:MM
+        let startLabel = formatTimeLabel(fromTime)
+        let endLabel = formatTimeLabel(toTime)
+        
+        return (start, end, startLabel, endLabel)
+    }
+    
+    /// Format time string as HH:MM
+    private func formatTimeLabel(_ timeString: String) -> String {
+        let parts = timeString.split(separator: ":")
+        guard parts.count >= 2 else { return timeString }
+        return "\(parts[0]):\(parts[1])"
+    }
+    
+    /// Format the progress label (e.g., "1/2 l" or "30m/1h")
+    private var progressLabel: String {
+        switch vm.kind {
+        case .track:
+            if let instance = vm.currentInstance, case .reps(let done, _) = instance.progress {
+                let total = max(vm.trackGoalValue, 1)
+                return "\(done)/\(total) \(vm.trackGoalUnitValue)"
+            }
+            return "\(vm.windowStart)/\(vm.windowEnd)"
+        case .timer, .schedule:
+            // Not used for timer/schedule (countdown is in the card header)
+            return ""
+        }
+    }
+    
+    // MARK: - Undo Button
+
     private var undoButton: some View {
         Button(action: { vm.undo() }) {
             HStack(spacing: 8) {
@@ -207,12 +333,121 @@ struct HabitDetailView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
-            .background(Color.white.opacity(0.15))
-            .foregroundStyle(.white)
+            .foregroundStyle(.white.opacity(0.7))
+        }
+        .buttonStyle(.plain)
+    }
+    
+    // MARK: - Paused Actions (Continue + Reset)
+    
+    private var pausedActionsView: some View {
+        VStack(spacing: 12) {
+            // Continue button (primary) - matches HabitPrimaryActions style
+            primaryActionButton("Continue", icon: "play.fill", action: { vm.resumeFromBreak() })
+            
+            // Reset button (secondary)
+            resetButton
+        }
+    }
+    
+    // MARK: - Active Actions (Pause + Complete + Reset)
+    
+    private var activeActionsView: some View {
+        VStack(spacing: 12) {
+            // Pause button (primary) - matches HabitPrimaryActions style
+            primaryActionButton("Pause", icon: "pause.fill", action: { vm.takeBreak() })
+            
+            // Reset button (secondary)
+            resetButton
+        }
+    }
+    
+    // MARK: - Primary Action Button (iOS 26+ glassProminent / fallback)
+    
+    @ViewBuilder
+    private func primaryActionButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        if #available(iOS 26.0, *) {
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    Image(systemName: icon)
+                        .font(.system(size: 16, weight: .semibold))
+                    Text(title)
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 2)
+                .foregroundStyle(.black)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(.white)
+            .controlSize(.large)
+        } else {
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    Image(systemName: icon)
+                        .font(.system(size: 16, weight: .semibold))
+                    Text(title)
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.white)
+            .foregroundStyle(.black)
             .clipShape(Capsule())
         }
-        .padding(.bottom, 24)
     }
+    
+    // MARK: - Reset Button
+    
+    private var resetButton: some View {
+        Button(action: { vm.reset() }) {
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.counterclockwise")
+                    .font(.headline)
+                Text("Reset")
+                    .font(.headline)
+                    .fontWeight(.semibold)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .foregroundStyle(.white.opacity(0.7))
+        }
+        .buttonStyle(.plain)
+    }
+    
+    // MARK: - Upcoming Actions (Start + Skip Today)
+    
+    private var upcomingActionsView: some View {
+        VStack(spacing: 12) {
+            // Start button (primary)
+            primaryActionButton("Start", icon: "play.fill", action: { vm.start() })
+            
+            // Skip today button (secondary)
+            skipTodayButton
+        }
+    }
+    
+    // MARK: - Skip Today Button
+    
+    private var skipTodayButton: some View {
+        Button(action: { showSkipConfirm = true }) {
+            HStack(spacing: 6) {
+                Image(systemName: "forward.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                Text("Skip today")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+            }
+            .foregroundStyle(.white.opacity(0.7))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Toolbar
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
@@ -221,11 +456,6 @@ struct HabitDetailView: View {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 12, weight: .bold))
             }
-        }
-        ToolbarItem(placement: .principal) {
-            Text(vm.title)
-                .font(.headline)
-                .lineLimit(1)
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button(action: { isEditing = true }) {

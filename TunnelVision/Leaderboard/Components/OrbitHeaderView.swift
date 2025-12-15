@@ -51,6 +51,8 @@ struct OrbitHeaderView: View {
                 Text(subtitle)
                     .font(.footnote)
                     .foregroundStyle(.gray)
+                    .contentTransition(.interpolate)
+                    .animation(.smooth(duration: 0.35), value: subtitle)
             }
         }
     }

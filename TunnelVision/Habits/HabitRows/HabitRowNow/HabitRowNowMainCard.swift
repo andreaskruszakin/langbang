@@ -68,21 +68,10 @@ struct HabitRowNowMainCard<Header: View>: View {
         .padding(.horizontal, 16)
         .background(alignment: .leading) {
             if useStripStyle {
-                // Timer habits use the thin strip at the bottom
+                // Timer/schedule habits use the thin strip at the bottom
                 HabitRowNowProgressStrip(progress: effectiveProgress)
-            } else {
-                // Track habits use the fill-style progress
-                HabitRowNowProgressBackground(
-                    progress: effectiveProgress,
-                    isDragging: isDragging,
-                    totalSteps: sliderTotalSteps,
-                    isDisabled: isSliderDisabled,
-                    onTapToJump: onSliderTapToJump,
-                    onDragStart: onSliderDragStart,
-                    onDragChange: onSliderDragChange,
-                    onDragEnd: onSliderDragEnd
-                )
             }
+            // Track habits have no progress background
         }
         .frame(maxWidth: .infinity, minHeight: 72) // Ensure stable minimum height on cold launch
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))

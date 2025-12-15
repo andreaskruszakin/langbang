@@ -23,6 +23,10 @@ struct AuthFlowContainerView: View {
             AuthWelcomeView()
                 .environmentObject(authManager)
 
+        case .passwordReset:
+            ResetPasswordView()
+                .environmentObject(authManager)
+
         case .profileUsername:
             UsernameInputView()
                 .environmentObject(authManager)

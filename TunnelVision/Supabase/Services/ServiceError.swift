@@ -5,4 +5,5 @@ enum ServiceError: Error {
     case invalidPayload
     case backend(String)
     case conflict
+    case encodingFailed
 }

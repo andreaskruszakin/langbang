@@ -112,6 +112,7 @@ final class HabitCacheService: HabitCacheServiceType {
 enum HabitEvent {
     case created
     case updated(UUID?)  // habitId if available
+    case progressUpdated(habitId: UUID, progress: HabitProgress, completed: Bool)
     case deleted(UUID?)
 }
 
@@ -126,9 +127,14 @@ final class HabitEventsBus: HabitEventsBusType {
         let created = center.publisher(for: .habitCreated).map { _ in HabitEvent.created }
         let updated = center.publisher(for: .habitUpdated)
             .map { note in HabitEvent.updated(note.object as? UUID) }
+        let progressUpdated = center.publisher(for: .habitProgressUpdated)
+            .compactMap { note -> HabitEvent? in
+                guard let payload = note.object as? HabitProgressUpdatePayload else { return nil }
+                return HabitEvent.progressUpdated(habitId: payload.habitId, progress: payload.progress, completed: payload.completed)
+            }
         let deleted = center.publisher(for: .habitDeleted)
             .map { note in HabitEvent.deleted(note.object as? UUID) }
-        events = Publishers.Merge3(created, updated, deleted).eraseToAnyPublisher()
+        events = Publishers.Merge4(created, updated, progressUpdated, deleted).eraseToAnyPublisher()
     }
 }
 

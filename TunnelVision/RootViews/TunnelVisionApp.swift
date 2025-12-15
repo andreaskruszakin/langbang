@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Combine
 
 @main
 struct TunnelVisionApp: App {
@@ -11,9 +12,12 @@ struct TunnelVisionApp: App {
     @StateObject private var supabaseManager = SupabaseManager.shared
     @StateObject private var authManager = AuthFlowManager.shared
     @StateObject private var dataCache = DataCache.shared
+    @StateObject private var scheduleManager = ScheduleBlockingManager.shared
     @State private var hasCompletedOnboarding = false
     /// Ensures splash shows for at least a short branding duration.
     @State private var minSplashElapsed = false
+    /// Track whether schedule sync has been done this launch
+    @State private var hasInitializedSchedules = false
 
     init() {
         // One-time cache clear on next launch to avoid cached 403 bodies from prior render URLs
@@ -87,6 +91,42 @@ struct TunnelVisionApp: App {
                             print("❌ Auth refresh failed on foreground: \(error ?? "unknown")")
                         }
                     }
+                    // Reconcile schedule blocking on foreground
+                    Task { @MainActor in
+                        await scheduleManager.reconcileOnLaunch()
+                    }
+                    // Update login streak when app becomes active
+                    if supabaseManager.isAuthenticated {
+                        Task {
+                            do {
+                                try await LoginStreakService.shared.recordAppOpen()
+                            } catch {
+                                #if DEBUG
+                                print("⚠️ [LoginStreak] Failed to record app open: \(error)")
+                                #endif
+                            }
+                        }
+                    }
+                }
+            }
+            // Sync schedules when user becomes authenticated
+            .onChange(of: supabaseManager.isAuthenticated) { _, isAuthenticated in
+                if isAuthenticated && !hasInitializedSchedules {
+                    hasInitializedSchedules = true
+                    Task { @MainActor in
+                        await scheduleManager.syncSchedules()
+                    }
+                }
+            }
+            // Re-sync schedules when habits change
+            .onReceive(NotificationCenter.default.publisher(for: .habitCreated).merge(with: NotificationCenter.default.publisher(for: .habitUpdated)).merge(with: NotificationCenter.default.publisher(for: .habitDeleted))) { _ in
+                Task { @MainActor in
+                    await scheduleManager.syncSchedules()
+                }
+            }
+            .onOpenURL { url in
+                Task {
+                    _ = await supabaseManager.handleAuthURL(url)
                 }
             }
         }

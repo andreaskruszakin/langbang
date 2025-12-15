@@ -12,6 +12,7 @@ final class HabitDetailViewModel: ObservableObject {
         let emoji: String
         let progress: HabitProgress
         let completed: Bool
+        let skipped: Bool
         let startAt: Date?
         let endAt: Date?
         let recurrenceDays: Set<Int>
@@ -22,6 +23,7 @@ final class HabitDetailViewModel: ObservableObject {
             self.emoji = instance.emoji
             self.progress = instance.progress
             self.completed = instance.completed
+            self.skipped = instance.skipped
             self.startAt = instance.startAt
             self.endAt = instance.endAt
             self.recurrenceDays = recurrenceDays ?? instance.recurrenceDays
@@ -41,6 +43,7 @@ final class HabitDetailViewModel: ObservableObject {
     @Published var windowEnd: String = ""
     @Published var isActive: Bool = false
     @Published var isCompleted: Bool = false
+    @Published var isSkipped: Bool = false
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
     @Published var conflictBanner: String?
@@ -56,6 +59,69 @@ final class HabitDetailViewModel: ObservableObject {
     @Published var streakCount: Int = 0
     /// Summary line like "2/2 l · daily" for the header
     @Published var summaryText: String = ""
+
+    // MARK: - Stats for new detail UI
+    /// Momentum count (consecutive day streak)
+    @Published var momentumCount: Int = 0
+    /// Total completions count (all time)
+    @Published var completionsCount: Int = 0
+    
+    /// Description text for the habit (from database)
+    @Published var habitDescription: String = ""
+    
+    // MARK: - Break/Pause State
+    /// Whether the habit is currently paused/on break
+    @Published var isPaused: Bool = false {
+        didSet { persistBreakState() }
+    }
+    /// When the break started (for calculating break duration)
+    @Published var breakStartTime: Date? {
+        didSet { persistBreakState() }
+    }
+    /// How long the user has been on break (updates every second)
+    @Published var breakDuration: TimeInterval = 0
+    
+    /// Formatted break duration as MM:SS or HH:MM:SS
+    var breakDurationText: String {
+        let seconds = Int(breakDuration)
+        let h = seconds / 3600
+        let m = (seconds % 3600) / 60
+        let s = seconds % 60
+        if h > 0 {
+            return String(format: "%02d:%02d:%02d", h, m, s)
+        }
+        return String(format: "%02d:%02d", m, s)
+    }
+    
+    // MARK: - Break State Persistence
+    
+    private var breakStateKey: String { "habitBreak_\(habitId.uuidString)" }
+    
+    private func persistBreakState() {
+        let defaults = UserDefaults.standard
+        if isPaused, let startTime = breakStartTime {
+            defaults.set(startTime.timeIntervalSince1970, forKey: breakStateKey)
+        } else {
+            defaults.removeObject(forKey: breakStateKey)
+        }
+    }
+    
+    func restoreBreakState() {
+        let defaults = UserDefaults.standard
+        if let timestamp = defaults.object(forKey: breakStateKey) as? TimeInterval {
+            let startTime = Date(timeIntervalSince1970: timestamp)
+            // Only restore if the break started today (same day as habit date)
+            let cal = Calendar.current
+            if cal.isDate(startTime, inSameDayAs: date) {
+                breakStartTime = startTime
+                isPaused = true
+                breakDuration = Date().timeIntervalSince(startTime)
+            } else {
+                // Break was from a different day, clear it
+                defaults.removeObject(forKey: breakStateKey)
+            }
+        }
+    }
 
     /// Whether the habit date is in the future (tomorrow or later)
     var isFutureDay: Bool {
@@ -134,6 +200,7 @@ final class HabitDetailViewModel: ObservableObject {
         self.title = data.title
         self.emoji = data.emoji
         self.isCompleted = data.completed
+        self.isSkipped = data.skipped
         self.recurrenceDays = data.recurrenceDays
         self.currentInstance?.recurrenceDays = data.recurrenceDays
         self.lastSeenEtag = currentInstance?.etag
@@ -157,10 +224,10 @@ final class HabitDetailViewModel: ObservableObject {
                 }
                 
                 if data.completed {
-                    self.countdownText = "Completed"
+                    self.countdownText = "00:00:00"
                     self.progressFraction = 1.0
                 } else if remaining > 0 {
-                    self.countdownText = "Ends in \(Self.hms(Int(remaining)))"
+                    self.countdownText = Self.hms(Int(remaining))
                     self.isActive = data.startAt != nil
                 } else {
                     self.countdownText = "Ready"
@@ -170,6 +237,7 @@ final class HabitDetailViewModel: ObservableObject {
         case .track:
             if case .reps(let done, let total) = data.progress {
                 self.progressFraction = total > 0 ? Double(done) / Double(total) : 0
+                self.trackGoalValue = max(self.trackGoalValue, total)
                 
                 if total > 1 {
                     // Show progress if there's a real goal (total > 1)
@@ -205,10 +273,10 @@ final class HabitDetailViewModel: ObservableObject {
                 }
                 
                 if data.completed {
-                    self.countdownText = "Completed"
+                    self.countdownText = "00:00:00"
                     self.progressFraction = 1.0
                 } else if remaining > 0 {
-                    self.countdownText = "Ends in \(Self.hms(Int(remaining)))"
+                    self.countdownText = Self.hms(Int(remaining))
                     self.isActive = data.startAt != nil
                 } else {
                     self.countdownText = "Ready"
@@ -222,7 +290,7 @@ final class HabitDetailViewModel: ObservableObject {
         guard !hasAppliedCachedInstance, initialData == nil, let cacheService else { return }
         let dayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
         guard let entry = cacheService.load(dayKey: dayKey) else { return }
-        let all = entry.bundle.now + entry.bundle.upcoming + entry.bundle.completed
+        let all = entry.bundle.now + entry.bundle.upcoming + entry.bundle.completed + entry.bundle.skipped
         guard let instance = all.first(where: { $0.id == habitId }) else { return }
         let snapshot = InitialData(from: instance)
         currentInstance = instance
@@ -256,6 +324,13 @@ final class HabitDetailViewModel: ObservableObject {
 
     func onAppear() {
         applyCachedInstanceIfAvailable()
+        
+        // Restore break state if user was on break
+        restoreBreakState()
+
+        // Always start the ticker (it may have been stopped by onDisappear)
+        startTicking()
+
         guard !hasLoadedOnce else { return }
         hasLoadedOnce = true
         
@@ -266,9 +341,11 @@ final class HabitDetailViewModel: ObservableObject {
             refreshAll()
         }
         
-        startTicking()
-        // Load streak count for completed habits
-        Task { await refreshStreakCount() }
+        // Load stats for the detail UI
+        Task {
+            await refreshStreakCount()
+            await refreshHabitStats()
+        }
     }
 
     func onDisappear() {
@@ -311,7 +388,8 @@ final class HabitDetailViewModel: ObservableObject {
     private func startTicking() {
         ticker.start(interval: .seconds(1)) { [weak self] in
             guard let self else { return }
-                    self.updateCountdown(now: Date())
+            self.updateCountdown(now: Date())
+            self.updateBreakDuration()
         }
     }
 
@@ -364,16 +442,17 @@ final class HabitDetailViewModel: ObservableObject {
         do {
             if let instance = try await progressService.loadProgressSnapshot(habitId: habitId, date: date) {
                 self.currentInstance = instance
-                // Use ONLY the instance.completed flag from the backend
+                // Use ONLY the instance flags from the backend
                 // Don't override based on which list it's in (that can be stale)
                 self.isCompleted = instance.completed
+                self.isSkipped = instance.skipped
                 self.lastSeenEtag = instance.etag
                 
                 #if DEBUG
-                print("📊 [HabitDetailVM] loadProgressSnapshot: completed=\(instance.completed), progress=\(instance.progress)")
+                print("📊 [HabitDetailVM] loadProgressSnapshot: completed=\(instance.completed), skipped=\(instance.skipped), progress=\(instance.progress)")
                 #endif
                 
-                if instance.completed {
+                if instance.completed || instance.skipped {
                     self.progressFraction = 1.0
                     #if DEBUG
                     print("📊 [HabitDetailVM] Setting progressFraction=1.0 because completed=true")
@@ -382,6 +461,7 @@ final class HabitDetailViewModel: ObservableObject {
                     // Reset progress fraction based on actual progress data
                     switch instance.progress {
                     case .reps(let done, let total):
+                        self.trackGoalValue = max(self.trackGoalValue, total)
                         self.progressFraction = total > 0 ? Double(done) / Double(total) : 0
                         self.windowStart = "\(done)"
                         self.windowEnd = "\(total)"

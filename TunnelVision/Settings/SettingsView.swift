@@ -6,6 +6,7 @@ struct SettingsView: View {
     @StateObject private var vm = SettingsViewModel()
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showSignOutAlert = false
+    @State private var showUsernameSheet = false
 
     var body: some View {
         ZStack {
@@ -15,13 +16,11 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         ProfileHeaderCard(
                             userId: vm.userId,
-                            displayName: vm.displayName,
                             username: vm.username,
                             email: vm.email,
                             avatarURL: vm.profileImageURL,
                             onPickPhoto: { vm.isPhotosPickerPresented = true },
-                            onEditName: { vm.beginEdit(.name) },
-                            onEditUsername: { vm.beginEdit(.username) }
+                            onEditUsername: { showUsernameSheet = true }
                         )
                         .padding(.top, 40)
 
@@ -44,9 +43,31 @@ struct SettingsView: View {
                                 Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
                                 SettingsRow(icon: "star", title: "Rate TUNNELVISION") {}
                                 Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "lifepreserver", title: "Help") {}
-                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
                                 SettingsRow(icon: "info.circle", title: "About") {}
+                            }
+                        }
+                        .padding(.top, 24)
+                        
+                        // SUPPORT
+                        SettingsSection(title: "SUPPORT") {
+                            VStack(spacing: 1) {
+                                SettingsRow(icon: "lightbulb", title: "Suggest Improvements") {
+                                    if let url = URL(string: "https://tunnelvision.userjot.com") {
+                                        UIApplication.shared.open(url)
+                                    }
+                                }
+                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
+                                SettingsRow(icon: "envelope", title: "Contact Us") {
+                                    if let url = URL(string: "mailto:wwwwedddd@icloud.com") {
+                                        UIApplication.shared.open(url)
+                                    }
+                                }
+                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
+                                SettingsRow(icon: "doc.text", title: "Terms of Service") {
+                                    if let url = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
+                                        UIApplication.shared.open(url)
+                                    }
+                                }
                             }
                         }
                         .padding(.top, 24)
@@ -60,12 +81,12 @@ struct SettingsView: View {
                 .scrollBounceBehavior(.basedOnSize)
             }
         }
-        .sheet(isPresented: Binding(get: { vm.activeEdit != nil }, set: { if !$0 { vm.activeEdit = nil } })) {
-            if let kind = vm.activeEdit {
-                EditTextSheet(title: kind.title, placeholder: kind.placeholder, text: $vm.editDraft) {
-                    vm.commitEdit()
-                }
-            }
+        .sheet(isPresented: $showUsernameSheet) {
+            EditUsernameSheet(
+                username: $vm.username,
+                onSave: { _ in showUsernameSheet = false },
+                onCancel: { showUsernameSheet = false }
+            )
         }
         .photosPicker(isPresented: $vm.isPhotosPickerPresented, selection: $selectedPhotoItem, matching: .images)
         .onChange(of: selectedPhotoItem) { _, newItem in vm.handlePhotoPicked(newItem) }

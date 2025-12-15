@@ -9,7 +9,7 @@ final class HabitCreationViewModel: ObservableObject {
     @Published var errorMessage: String? = nil
     @Published private var visionEmojiLocal: String?
     @Published private var visionIdLocal: UUID?
-    
+
     private let originalDraft: HabitDraft
     private let originalVisionEmoji: String?
     private let originalVisionId: UUID?
@@ -59,7 +59,7 @@ final class HabitCreationViewModel: ObservableObject {
         guard !draft.selectedDays.isEmpty else { return false }
         switch draft.type {
         case .schedule:
-            return draft.fromTime?.hour != nil && draft.toTime?.hour != nil
+            return isScheduleRangeValid
         case .track:
             if draft.goalEnabled {
                 return (draft.goalValue ?? 0) > 0 && (draft.goalUnit?.isEmpty == false)
@@ -74,7 +74,11 @@ final class HabitCreationViewModel: ObservableObject {
     @MainActor
     func save() async -> Bool {
         guard isValid else {
-            self.errorMessage = "Please complete all required fields."
+            if draft.type == .schedule && !isScheduleRangeValid {
+                self.errorMessage = "Start and end times cannot be the same."
+            } else {
+                self.errorMessage = "Please complete all required fields."
+            }
             return false
         }
         draft.ensureDefaultEmoji()
@@ -120,6 +124,23 @@ final class HabitCreationViewModel: ObservableObject {
             self.errorMessage = error.localizedDescription
             return false
         }
+    }
+}
+
+// MARK: - Helpers
+private extension HabitCreationViewModel {
+    var isScheduleRangeValid: Bool {
+        guard let startMinutes = minutes(draft.fromTime),
+              let endMinutes = minutes(draft.toTime) else { return false }
+        // Allow overnight schedules (e.g., 22:00 to 06:00) - end can be "earlier" than start
+        // Only invalid if they're exactly the same time
+        return startMinutes != endMinutes
+    }
+    
+    func minutes(_ components: DateComponents?) -> Int? {
+        guard let hour = components?.hour else { return nil }
+        let minute = components?.minute ?? 0
+        return hour * 60 + minute
     }
 }
 

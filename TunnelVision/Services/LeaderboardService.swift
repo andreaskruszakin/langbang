@@ -13,10 +13,10 @@ public final class MockLeaderboardService: LeaderboardServiceProtocol {
 
     public init() {
         self.sample = [
-            .init(username: "me", avatarURL: URL(string: "https://picsum.photos/seed/me/200"), streaks: 33, habitsDone: 120, proofsTaken: 58),
-            .init(username: "marcomargittai", avatarURL: URL(string: "https://picsum.photos/seed/a/200"), streaks: 32, habitsDone: 140, proofsTaken: 44),
-            .init(username: "mikekacson", avatarURL: URL(string: "https://picsum.photos/seed/b/200"), streaks: 24, habitsDone: 90, proofsTaken: 61),
-            .init(username: "imanali", avatarURL: URL(string: "https://picsum.photos/seed/c/200"), streaks: 21, habitsDone: 60, proofsTaken: 25)
+            .init(username: "me", avatarURL: URL(string: "https://picsum.photos/seed/me/200"), streaks: 33, habitsDone: 120),
+            .init(username: "marcomargittai", avatarURL: URL(string: "https://picsum.photos/seed/a/200"), streaks: 32, habitsDone: 140),
+            .init(username: "mikekacson", avatarURL: URL(string: "https://picsum.photos/seed/b/200"), streaks: 24, habitsDone: 90),
+            .init(username: "imanali", avatarURL: URL(string: "https://picsum.photos/seed/c/200"), streaks: 21, habitsDone: 60)
         ]
     }
 
@@ -31,7 +31,6 @@ public final class MockLeaderboardService: LeaderboardServiceProtocol {
         switch metric {
         case .streaks: return entries.sorted { $0.streaks > $1.streaks }
         case .habitsDone: return entries.sorted { $0.habitsDone > $1.habitsDone }
-        case .proofsTaken: return entries.sorted { $0.proofsTaken > $1.proofsTaken }
         }
     }
 

@@ -18,7 +18,7 @@ struct TrackEditorView: View {
         VStack(spacing: 0) {
             // Target toggle row
             HStack {
-                Text("Target")
+                Text("Daily Target")
                 Spacer()
                 Toggle("", isOn: $draft.goalEnabled.animation(.easeInOut(duration: 0.25)))
                     .labelsHidden()

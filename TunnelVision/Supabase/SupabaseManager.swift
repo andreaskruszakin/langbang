@@ -90,6 +90,30 @@ public class SupabaseManager: ObservableObject {
         authManager.sendPasswordReset(email: email, completion: completion)
     }
     
+    @discardableResult
+    func handleAuthURL(_ url: URL) async -> Bool {
+        do {
+            let isRecovery = url.absoluteString.lowercased().contains("type=recovery")
+            if isRecovery {
+                await MainActor.run {
+                    AuthFlowManager.shared.currentState = .passwordReset
+                }
+            }
+            let session = try await client.auth.session(from: url)
+            await authManager.updateAuthState(user: session.user)
+            return true
+        } catch {
+            #if DEBUG
+            print("❌ handleAuthURL failed: \(error.localizedDescription)")
+            #endif
+            return false
+        }
+    }
+    
+    func updatePassword(_ newPassword: String) async throws {
+        try await client.auth.update(user: UserAttributes(password: newPassword))
+    }
+    
     // MARK: - User Profile
     
     /// Checks if a user's profile exists AND is complete. If incomplete or missing, returns "profile_needed".
@@ -242,6 +266,11 @@ public class SupabaseManager: ObservableObject {
     /// Updates the user's username after checking availability
     func updateUsername(_ newUsername: String, completion: @escaping (Bool, String?) -> Void) {
         profileManager.updateUsername(newUsername, completion: completion)
+    }
+    
+    /// Checks if a username is available
+    func checkUsernameAvailability(_ username: String, completion: @escaping (Bool, String?) -> Void) {
+        profileManager.checkUsernameAvailability(username, completion: completion)
     }
     
     /// Updates both display name and username in a single operation

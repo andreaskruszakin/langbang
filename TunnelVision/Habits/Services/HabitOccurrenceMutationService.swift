@@ -7,6 +7,7 @@ protocol HabitOccurrenceMutationServiceType {
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
     func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
+    func skip(habitId: UUID, date: Date) async throws
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws
 }
 
@@ -122,8 +123,8 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
         // Legacy path
         let occUUID = try await ensureOccurrence(habitId: habitId, dayKey: dayKey)
         if let progId = try await fetchProgressId(occurrenceId: occUUID) {
-            struct UpdateProg: Encodable { let value: Double; let unit: String; let completed: Bool; let completed_at: String? }
-            let payload = UpdateProg(value: 0, unit: "percent", completed: false, completed_at: nil)
+            struct UpdateProg: Encodable { let value: Double; let unit: String; let completed: Bool; let is_skipped: Bool; let completed_at: String? }
+            let payload = UpdateProg(value: 0, unit: "percent", completed: false, is_skipped: false, completed_at: nil)
             _ = try await client.from("habit_progress").update(payload).eq("id", value: progId.uuidString).execute()
         }
         _ = try await client.from("habit_occurrences")
@@ -131,6 +132,52 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
             .eq("id", value: occUUID.uuidString)
             .execute()
         HabitLogger.debug("uncomplete: cleared for \(occUUID)")
+    }
+
+    // MARK: - Skip
+    
+    func skip(habitId: UUID, date: Date) async throws {
+        guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
+        let tz = try await habitTimezone(for: habitId)
+        let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
+        
+        HabitLogger.debug("skip: habitId=\(habitId), dayKey=\(dayKey)")
+        
+        // Ensure occurrence exists
+        let occId = try await ensureOccurrence(habitId: habitId, dayKey: dayKey)
+        
+        // Update or insert progress with is_skipped = true, completed = false
+        // Note: This requires the is_skipped column in habit_progress table
+        if let progId = try await fetchProgressId(occurrenceId: occId) {
+            struct UpdateProg: Encodable {
+                let completed: Bool
+                let is_skipped: Bool
+                let completed_at: String?
+            }
+            let payload = UpdateProg(completed: false, is_skipped: true, completed_at: nil)
+            _ = try await client.from("habit_progress")
+                .update(payload)
+                .eq("id", value: progId.uuidString)
+                .execute()
+        } else {
+            struct InsertProg: Encodable {
+                let occurrence_id: String
+                let value: Double
+                let unit: String
+                let completed: Bool
+                let is_skipped: Bool
+            }
+            let payload = InsertProg(
+                occurrence_id: occId.uuidString,
+                value: 0,
+                unit: "percent",
+                completed: false,
+                is_skipped: true
+            )
+            _ = try await client.from("habit_progress").insert(payload).execute()
+        }
+        
+        HabitLogger.debug("skip: marked habit \(habitId) as skipped for \(dayKey)")
     }
 
     // MARK: - Set Track Progress

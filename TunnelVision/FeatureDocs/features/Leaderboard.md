@@ -7,16 +7,15 @@
 
 ## 1. Goal / Purpose
 - Give users a friendly competitive view of their crew’s progress.
-- Motivate consistency through streaks; celebrate activity via habits done and proofs taken.
+- Motivate consistency through streaks; celebrate activity via habits done.
 - Encourage network growth with clear CTAs to add/see friends.
 
 ## 2. Behavior Overview
 - Header with orbiting avatars; slow continuous orbit respecting Reduce Motion (falls back to static radial).
 - Meta ("N Friends"), title (e.g., "The Tight Crew"), subtitle ("See your friends' results").
-- Segmented control with three metrics:
-  - Streaks (🔥 consecutive days with at least one post)
-  - Habits Done (unique (vision, day) pairs with at least one post)
-  - Proofs Taken (post count)
+- Segmented control with two metrics:
+  - Streaks (🔥 consecutive days with at least one completed habit)
+  - Habits Done (total count of completed habit instances)
 - Ranked list with badge 1–3 (gold/silver/bronze) then numeric, avatar, username (current user shows as "me"), and metric value (yellow).
 - If no friends → show fallback orbit images from asset catalog; empty state with CTA.
 - Toolbar action: "+ Add Friends".
@@ -41,8 +40,8 @@
   - Disk cache: `Utils/LeaderboardCache` for instant render after relaunch.
 - Services:
   - `Supabase/Services/LeaderboardSupabaseService` implements `LeaderboardServiceProtocol`.
-    - Reads `friends` (accepted), `user_profiles` (id, username, profile_image_url), `posts` (user_id, vision_id, created_at).
-    - Aggregates client-side (proofs, habits, streak); parallel fetch for posts+profiles; assigns ranks.
+    - Reads `friends` (accepted), `user_profiles` (id, username, profile_image_url), `v_habits_in_progress` (habit completions).
+    - Aggregates client-side (habits done, streak days); parallel fetch for profiles+habits; assigns ranks.
 - Performance & egress:
   - Avatars via `SupabaseImageURL.transformed` (width/quality) + `CachedAsyncImage` with offline fallback.
   - `ImageCache` uses SHA-256 keys; `CachedAsyncImage` pre-seeds from cache; `URLCache` configured in `SupabaseManager`.
