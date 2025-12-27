@@ -2,13 +2,18 @@ import Foundation
 import Combine
 
 /// Observable state + validation for HabitCreation and editing.
-/// Observable state + validation for HabitCreation and editing.
 final class HabitCreationViewModel: ObservableObject {
     @Published var draft: HabitDraft
     @Published var isSaving: Bool = false
     @Published var errorMessage: String? = nil
     @Published private var visionEmojiLocal: String?
     @Published private var visionIdLocal: UUID?
+    @Published private(set) var isLoadingVision: Bool = false
+
+    private let originalDraft: HabitDraft
+    private let originalVisionEmoji: String?
+    private let originalVisionId: UUID?
+    private var didLoadDefaultVision = false
 
     private let commandService: HabitCommandServiceType
     private let reminderScheduler: ReminderScheduler
@@ -27,6 +32,41 @@ final class HabitCreationViewModel: ObservableObject {
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
+        self.originalDraft = initial
+        self.originalVisionEmoji = initial.visionEmoji
+        self.originalVisionId = initial.visionId
+    }
+    
+    // MARK: - Vision Pre-population
+    
+    /// Loads the last used vision (or default "Better Me") when creating a new habit.
+    /// Call this on view appear for new habit creation only.
+    @MainActor
+    func loadDefaultVisionIfNeeded() async {
+        // Skip if editing, already has a vision, or already loaded
+        guard !isEditing,
+              visionIdLocal == nil,
+              !didLoadDefaultVision else { return }
+        
+        didLoadDefaultVision = true
+        isLoadingVision = true
+        defer { isLoadingVision = false }
+        
+        do {
+            let vision = try await SupabaseManager.shared.visionGroupsService.fetchLastUsedVision()
+            // Only update if still no vision (user might have picked one while loading)
+            if visionIdLocal == nil {
+                visionIdLocal = vision.id
+                visionEmojiLocal = vision.emoji
+                draft.visionTag = vision.name
+                draft.visionId = vision.id
+                draft.visionEmoji = vision.emoji
+            }
+        } catch {
+            #if DEBUG
+            print("[HabitCreationVM] Failed to load default vision: \(error)")
+            #endif
+        }
     }
 
     var visionEmoji: String? {
@@ -38,6 +78,13 @@ final class HabitCreationViewModel: ObservableObject {
         get { visionIdLocal }
         set { visionIdLocal = newValue }
     }
+    
+    /// True when current draft differs from the original snapshot (ignores transient id)
+    var hasUnsavedChanges: Bool {
+        !draft.isSemanticallyEqual(to: originalDraft) ||
+        visionEmojiLocal != originalVisionEmoji ||
+        visionIdLocal != originalVisionId
+    }
 
     // MARK: Validation
     var isValid: Bool {
@@ -45,7 +92,7 @@ final class HabitCreationViewModel: ObservableObject {
         guard !draft.selectedDays.isEmpty else { return false }
         switch draft.type {
         case .schedule:
-            return draft.fromTime?.hour != nil && draft.toTime?.hour != nil
+            return isScheduleRangeValid
         case .track:
             if draft.goalEnabled {
                 return (draft.goalValue ?? 0) > 0 && (draft.goalUnit?.isEmpty == false)
@@ -60,7 +107,11 @@ final class HabitCreationViewModel: ObservableObject {
     @MainActor
     func save() async -> Bool {
         guard isValid else {
-            self.errorMessage = "Please complete all required fields."
+            if draft.type == .schedule && !isScheduleRangeValid {
+                self.errorMessage = "Start and end times cannot be the same."
+            } else {
+                self.errorMessage = "Please complete all required fields."
+            }
             return false
         }
         draft.ensureDefaultEmoji()
@@ -106,6 +157,23 @@ final class HabitCreationViewModel: ObservableObject {
             self.errorMessage = error.localizedDescription
             return false
         }
+    }
+}
+
+// MARK: - Helpers
+private extension HabitCreationViewModel {
+    var isScheduleRangeValid: Bool {
+        guard let startMinutes = minutes(draft.fromTime),
+              let endMinutes = minutes(draft.toTime) else { return false }
+        // Allow overnight schedules (e.g., 22:00 to 06:00) - end can be "earlier" than start
+        // Only invalid if they're exactly the same time
+        return startMinutes != endMinutes
+    }
+    
+    func minutes(_ components: DateComponents?) -> Int? {
+        guard let hour = components?.hour else { return nil }
+        let minute = components?.minute ?? 0
+        return hour * 60 + minute
     }
 }
 

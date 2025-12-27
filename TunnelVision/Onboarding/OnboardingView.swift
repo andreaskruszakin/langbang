@@ -6,7 +6,12 @@ struct OnboardingView: View {
     @Environment(\.dismiss) private var dismiss
     var onboardingCompleted: () -> Void
     
-    @State private var showSignUpSheet = false
+    enum OnboardingModalPage {
+        case questions
+        case loginOptions
+    }
+    
+    @State private var onboardingModalPage: OnboardingModalPage?
     @State private var showLoginSheet = false
     
     private let headingGray = Color.gray
@@ -15,27 +20,37 @@ struct OnboardingView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             
-            VStack(spacing: 32) {
-                Spacer()
+            VStack(spacing: 0) {
+                // Scrolling habit pills visual
+                ScrollingHabitPillsView()
+                    .frame(maxHeight: UIScreen.main.bounds.height * 0.45)
                 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Welcome! 👋")
-                        .font(.largeTitle.weight(.semibold))
-                        .tracking(0.4)
-                        .foregroundStyle(headingGray)
+                    Text("Where flow meets focus")
+                        .font(.title.weight(.semibold))
+                        .foregroundStyle(.white)
                         .multilineTextAlignment(.leading)
                     
-                    Text("From here on, you move with clarity.")
-                        .font(.title.weight(.medium))
-                        .tracking(0.38)
-                        .foregroundColor(.white)
+                    Text("Build habits, compete with friends, and block distractions. All in one place.")
+                        .font(.body.weight(.semibold))
+                        .foregroundColor(headingGray)
                         .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                
+                .padding(.horizontal, 20)
+                .padding(.bottom, 16)
+            }
+            
+            // Title overlay that does NOT affect layout
+            VStack {
+                Text("TUNNELVISION")
+                    .font(.headline.weight(.semibold))
+                    .foregroundColor(.white)
+                    .padding(.top, 8)
                 Spacer()
             }
+            .padding(.horizontal, 16)
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) {
@@ -46,26 +61,50 @@ struct OnboardingView: View {
             .padding(.bottom, 24)
             .background(Color.black.opacity(0.001))
         }
-        .sheet(isPresented: $showSignUpSheet) {
-            AuthWelcomeView(onSwitchToLogin: {
-                showSignUpSheet = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    showLoginSheet = true
+        .fullScreenCover(isPresented: Binding(
+            get: { onboardingModalPage != nil },
+            set: { if !$0 { onboardingModalPage = nil } }
+        )) {
+            ZStack {
+                Color.black.ignoresSafeArea()
+                
+                if let page = onboardingModalPage {
+                    switch page {
+                    case .questions:
+                        OnboardingFlowView(
+                            onComplete: {
+                                withAnimation {
+                                    onboardingModalPage = .loginOptions
+                                }
+                            },
+                            onClose: {
+                                onboardingModalPage = nil
+                            }
+                        )
+                        .transition(.opacity)
+                    case .loginOptions:
+                        LoginOptionsView()
+                            .environmentObject(AuthFlowManager.shared)
+                            .transition(.opacity)
+                    }
                 }
-            })
-            .environmentObject(AuthFlowManager.shared)
-            .presentationDetents([.medium])
+            }
         }
         .sheet(isPresented: $showLoginSheet) {
             AuthLoginView(onSwitchToSignUp: {
                 showLoginSheet = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    showSignUpSheet = true
+                    onboardingModalPage = .loginOptions
                 }
             })
             .environmentObject(AuthFlowManager.shared)
             .presentationDetents([.medium])
         }
+    }
+    
+    struct OnboardingModalPageWrapper: Identifiable {
+        let page: OnboardingModalPage
+        var id: Int { page.hashValue }
     }
     
     // MARK: - Private Views
@@ -80,13 +119,13 @@ struct OnboardingView: View {
         
         return Group {
             if #available(iOS 26.0, *) {
-                Button(action: openSignUpSheet) {
+                Button(action: openQuestionFlow) {
                     label
                 }
                 .buttonStyle(.glassProminent)
                 .tint(.white)
             } else {
-                Button(action: openSignUpSheet) {
+                Button(action: openQuestionFlow) {
                     label
                         .background(
                             RoundedRectangle(cornerRadius: 1000, style: .continuous)
@@ -114,16 +153,22 @@ struct OnboardingView: View {
     
     // MARK: - Actions
     
-    private func openSignUpSheet() {
+    private func openLoginOptions() {
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
-        showSignUpSheet = true
+        onboardingModalPage = .loginOptions
     }
     
     private func openLoginSheet() {
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
         showLoginSheet = true
+    }
+    
+    private func openQuestionFlow() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
+        onboardingModalPage = .questions
     }
 }
 

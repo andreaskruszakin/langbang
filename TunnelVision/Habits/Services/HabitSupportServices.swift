@@ -28,6 +28,8 @@ protocol HabitCacheServiceType {
     func load(dayKey: String) -> HabitDayCacheEntry?
     func save(dayKey: String, bundle: HabitDayBundle, progress: [DayProgress])
     func invalidate(dayKey: String)
+    func removeHabit(_ habitId: UUID)
+    func invalidateAll()
 }
 
 final class HabitCacheService: HabitCacheServiceType {
@@ -55,7 +57,7 @@ final class HabitCacheService: HabitCacheServiceType {
             return nil
         }
         // If recurrence data is missing, treat as stale to avoid showing "Custom" then flipping.
-        let allHabits = cached.bundle.now + cached.bundle.upcoming + cached.bundle.completed
+        let allHabits = cached.bundle.now + cached.bundle.upcoming + cached.bundle.completed + cached.bundle.skipped
         let hasRecurrence = allHabits.allSatisfy { !$0.recurrenceDays.isEmpty }
         guard hasRecurrence else {
             // Invalidate the stale cache so we fetch fresh data.
@@ -80,13 +82,41 @@ final class HabitCacheService: HabitCacheServiceType {
             disk.invalidate(userId: userId, dayKey: dayKey)
         }
     }
+    
+    func removeHabit(_ habitId: UUID) {
+        // Prune from in-memory cache
+        for (key, entry) in memory {
+            let prunedBundle = HabitDayBundle(
+                dateKey: entry.bundle.dateKey,
+                now: entry.bundle.now.filter { $0.id != habitId },
+                upcoming: entry.bundle.upcoming.filter { $0.id != habitId },
+                completed: entry.bundle.completed.filter { $0.id != habitId },
+                skipped: entry.bundle.skipped.filter { $0.id != habitId },
+                windowStats: entry.bundle.windowStats
+            )
+            memory[key] = HabitDayCacheEntry(bundle: prunedBundle, progress: entry.progress, timestamp: entry.timestamp)
+        }
+        // Prune from disk
+        if let userId = getCurrentUserId()?.uuidString.lowercased() {
+            disk.pruneHabit(userId: userId, habitId: habitId)
+        }
+    }
+
+    func invalidateAll() {
+        memory.removeAll()
+        HabitLogger.debug("HabitCacheService: invalidated all in-memory caches")
+    }
 }
 
 // MARK: - Events
 
 enum HabitEvent {
     case created
-    case updated
+    case updated(UUID?)  // habitId if available
+    case started(UUID?)  // habitId if available - for starting a habit (not toggle)
+    case skipped(UUID?)  // habitId if available
+    case undone(UUID?)   // habitId if available - for undo completed/skipped
+    case progressUpdated(habitId: UUID, progress: HabitProgress, completed: Bool)
     case deleted(UUID?)
 }
 
@@ -99,10 +129,24 @@ final class HabitEventsBus: HabitEventsBusType {
 
     init(center: NotificationCenter = .default) {
         let created = center.publisher(for: .habitCreated).map { _ in HabitEvent.created }
-        let updated = center.publisher(for: .habitUpdated).map { _ in HabitEvent.updated }
+        let updated = center.publisher(for: .habitUpdated)
+            .map { note in HabitEvent.updated(note.object as? UUID) }
+        let started = center.publisher(for: .habitStarted)
+            .map { note in HabitEvent.started(note.object as? UUID) }
+        let skipped = center.publisher(for: .habitSkipped)
+            .map { note in HabitEvent.skipped(note.object as? UUID) }
+        let undone = center.publisher(for: .habitUndone)
+            .map { note in HabitEvent.undone(note.object as? UUID) }
+        let progressUpdated = center.publisher(for: .habitProgressUpdated)
+            .compactMap { note -> HabitEvent? in
+                guard let payload = note.object as? HabitProgressUpdatePayload else { return nil }
+                return HabitEvent.progressUpdated(habitId: payload.habitId, progress: payload.progress, completed: payload.completed)
+            }
         let deleted = center.publisher(for: .habitDeleted)
             .map { note in HabitEvent.deleted(note.object as? UUID) }
-        events = Publishers.Merge3(created, updated, deleted).eraseToAnyPublisher()
+        let merge1 = Publishers.Merge4(created, updated, started, skipped)
+        let merge2 = Publishers.Merge3(undone, progressUpdated, deleted)
+        events = Publishers.Merge(merge1, merge2).eraseToAnyPublisher()
     }
 }
 
@@ -144,9 +188,7 @@ final class HabitRealtimeService: HabitRealtimeServiceType {
             subscription = sub
             activeDayKey = dayKey
         } catch {
-#if DEBUG
-            print("[HabitRealtimeService] Failed to subscribe: \(error.localizedDescription)")
-#endif
+HabitLogger.error("HabitRealtimeService: failed to subscribe: \(error.localizedDescription)")
         }
     }
 

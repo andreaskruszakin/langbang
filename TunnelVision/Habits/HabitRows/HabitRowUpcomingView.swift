@@ -1,9 +1,11 @@
 import SwiftUI
+import Combine
 
 // MARK: - HabitRowUpcomingView
 // Upcoming habit row: single main card + trailing play card; no progress bar
 struct HabitRowUpcomingView: View {
     let item: HabitInstance
+    var showRecurrenceLabel: Bool = true
     var onStart: ((UUID) -> Void)? = nil
     var onOpenDetail: (() -> Void)? = nil
     var isPastDay: Bool = false
@@ -11,6 +13,10 @@ struct HabitRowUpcomingView: View {
 
     @State private var mainCardHeight: CGFloat = 72 // Default height to prevent layout jump
     @State private var mainCardWidth: CGFloat = 0
+    
+    // Timer for "Starting in" countdown
+    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    @State private var nowTick: Date = Date()
 
     /// Whether to show the trailing play/start button
     private var showPlayButton: Bool {
@@ -27,11 +33,19 @@ struct HabitRowUpcomingView: View {
             }
         }
         .frame(minHeight: 72) // Ensure stable minimum height on cold launch
-        .onPreferenceChange(MainCardSizePreferenceKey.self) { size in
-            // Only update if we get a reasonable value (prevent layout bugs on cold launch)
-            if size.height > 0 && size.height < 200 { mainCardHeight = size.height }
-            if size.width > 0 { mainCardWidth = size.width }
+        .onChange(of: item.id) { _, _ in
+            // Reset measurement when identity changes to avoid stale heights after reload/cold launch.
+            mainCardHeight = 72
+            mainCardWidth = 0
         }
+        // Ticking for "Starting in" countdown on scheduled habits (only for today, not future days)
+        .onReceive(timer) { now in
+            guard !isFutureDay else { return } // No countdown needed for future days
+            if item.type == .schedule, let startAt = item.startAt, now < startAt {
+                nowTick = now
+            }
+        }
+        .onAppear { nowTick = Date() }
         // Ensure proper rendering for context menu preview (prevents clipping)
         .compositingGroup()
     }
@@ -39,7 +53,7 @@ struct HabitRowUpcomingView: View {
     private var mainCard: some View {
         HStack(alignment: .top, spacing: 16) {
             Text(item.emoji)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(item.name).font(.headline).lineLimit(1)
                 headerLine
             }
@@ -48,12 +62,14 @@ struct HabitRowUpcomingView: View {
         .padding(.vertical, 16.0)
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading) // Ensure stable minimum height on cold launch
-        .fixedSize(horizontal: false, vertical: true) // Prevent vertical expansion
         .modifier(MainCardGlass())
         .background(
             GeometryReader { geo in
                 Color.clear
-                    .preference(key: MainCardSizePreferenceKey.self, value: geo.size)
+                    .onAppear { updateSizeIfNeeded(geo.size) }
+                    .onChange(of: geo.size) { _, newSize in
+                        updateSizeIfNeeded(newSize)
+                    }
             }
         )
         .contentShape(.rect(cornerRadius: 16))
@@ -65,19 +81,33 @@ struct HabitRowUpcomingView: View {
     }
     
     private var trailingPlayCard: some View {
-        Button(action: { onStart?(item.id) }) {
+        let cardSize: CGFloat = max(mainCardHeight, 72)
+        let symbolSize: CGFloat = 18
+        return Button(action: { onStart?(item.id) }) {
             ZStack {
                 Image(systemName: isPastDay ? "checkmark" : "play.fill")
-                    .font(.headline)
+                    .font(.system(size: symbolSize, weight: .semibold))
                     .foregroundStyle(.white)
             }
-            .frame(width: trailingCardSize, height: trailingCardSize)
+            .frame(width: cardSize, height: cardSize, alignment: .center)
             .contentShape(.rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
         .modifier(TrailingCardGlass())
     }
 
+    private func updateSizeIfNeeded(_ size: CGSize) {
+        guard size.height > 0 && size.height < 200 else { return }
+        guard size.width > 0 else { return }
+        let newHeight = size.height
+        let newWidth = size.width
+        if newHeight != mainCardHeight || newWidth != mainCardWidth {
+            DispatchQueue.main.async {
+                mainCardHeight = newHeight
+                mainCardWidth = newWidth
+            }
+        }
+    }
 }
 
 // MARK: - Header and helpers
@@ -85,34 +115,69 @@ extension HabitRowUpcomingView {
     // MARK: - Header
     private var headerLine: some View {
         HStack(spacing: 8) {
-            // Details text (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
-            Text(detailsText)
-                .foregroundStyle(.gray)
-                .font(.footnote)
+            // For scheduled habits on TODAY that haven't started yet, show "Starting in" countdown
+            // For FUTURE days, show the actual time range (e.g., "9:00 - 17:00")
+            if item.type == .schedule, let startAt = item.startAt, nowTick < startAt, !isFutureDay {
+                startingInPill(until: startAt)
+            } else {
+                // Details text (e.g., "Daily, 9:00 - 17:00" or "Daily, 4h")
+                Text(detailsText)
+                    .foregroundStyle(.gray)
+                    .font(.footnote)
+            }
         }
     }
     
-    /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
+    @ViewBuilder
+    private func startingInPill(until startAt: Date) -> some View {
+        let remaining = startAt.timeIntervalSince(nowTick)
+        let text = formatStartingIn(remaining)
+        
+        Text("Starting in \(text)")
+            .font(.footnote)
+            .foregroundStyle(.gray)
+            .contentTransition(.numericText())
+    }
+    
+    private func formatStartingIn(_ seconds: TimeInterval) -> String {
+        guard seconds > 0 else { return "0m" }
+        let t = Int(seconds)
+        let h = t / 3600
+        let m = (t % 3600) / 60
+        if h > 0 {
+            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
+        }
+        return "\(m)m"
+    }
+    
+    /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "4h" when recurrence is hidden)
     private var detailsText: String {
-        let prefix = item.frequencyLabel
+        let prefix = showRecurrenceLabel ? item.frequencyLabel : ""
         switch item.type {
         case .schedule:
             if let s = item.startAt, let e = item.endAt {
+                // Check if habit was reset - show duration instead of schedule times
+                let dayKey = Date().tv_dayKey()
+                if HabitResetStateTracker.wasResetToday(habitId: item.id, dayKey: dayKey) {
+                    let duration = e.timeIntervalSince(s)
+                    return combine(prefix, prettyHM(duration))
+                }
+                
                 let f = DateFormatter()
                 f.locale = Locale(identifier: "en_US_POSIX")
                 f.dateFormat = "H:mm"
-                return "\(prefix), \(f.string(from: s)) – \(f.string(from: e))"
+                return combine(prefix, "\(f.string(from: s)) – \(f.string(from: e))")
             }
             return prefix
         case .track:
             if case .reps(let done, let total) = item.progress, total > 1 {
                 // Only show progress if there's a real goal (total > 1)
-                return "\(prefix), \(done)/\(total)"
+                return combine(prefix, "\(done)/\(total)")
             }
             return prefix
         case .timer:
             if case .time(let total, _) = item.progress {
-                return "\(prefix), \(prettyHM(total))"
+                return combine(prefix, prettyHM(total))
             }
             return prefix
         }
@@ -126,6 +191,11 @@ extension HabitRowUpcomingView {
             return m > 0 ? "\(h)h \(m)m" : "\(h)h"
         }
         return "\(m)m"
+    }
+    
+    private func combine(_ prefix: String, _ detail: String?) -> String {
+        guard let detail, !detail.isEmpty else { return prefix }
+        return prefix.isEmpty ? detail : "\(prefix), \(detail)"
     }
 }
 

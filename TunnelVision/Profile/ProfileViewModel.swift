@@ -198,6 +198,11 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func loadMetrics() async {
+        // 1) Show cached streak immediately for instant UI
+        if let profile = manager.userProfile, let loginStreak = profile.stats.loginStreak {
+            self.streakDays = loginStreak
+        }
+        
         guard let uid = manager.currentUser?.id else {
             self.streakDays = 0
             self.habitsDone = 0
@@ -205,6 +210,7 @@ final class ProfileViewModel: ObservableObject {
         }
 
         do {
+            // 2) Fetch habits done count
             let response = try await manager.client
                 .from("v_habits_in_progress")
                 .select("day_key")
@@ -214,14 +220,29 @@ final class ProfileViewModel: ObservableObject {
 
             struct CompletionRow: Decodable { let day_key: String }
             let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
-            let uniqueDays = Set(rows.map { $0.day_key })
-            self.streakDays = uniqueDays.count
             self.habitsDone = rows.count
+            
+            // 3) Recalculate streak in background (non-blocking)
+            let currentStreak = self.streakDays
+            Task { @MainActor [weak self] in
+                do {
+                    let correctedStreak = try await LoginStreakService.shared.recalculateStreak()
+                    if currentStreak != correctedStreak {
+                        self?.streakDays = correctedStreak
+                        #if DEBUG
+                        print("🔄 [ProfileVM] Streak updated: \(correctedStreak)")
+                        #endif
+                    }
+                } catch {
+                    #if DEBUG
+                    print("⚠️ [ProfileVM] Background streak recalculation failed: \(error)")
+                    #endif
+                }
+            }
         } catch {
-#if DEBUG
+            #if DEBUG
             print("⚠️ [ProfileViewModel] loadMetrics failed: \(error.localizedDescription)")
-#endif
-            self.streakDays = 0
+            #endif
             self.habitsDone = 0
         }
     }
@@ -270,8 +291,9 @@ final class ProfileViewModel: ObservableObject {
         self.username = trimmedUsername
         self.displayName = trimmedDisplayName
         self.avatarURL = profile.profileImageUrl
-        if let streak = profile.stats.dayStreak {
-            self.streakDays = streak
+        // Use login streak (daily app usage streak)
+        if let loginStreak = profile.stats.loginStreak {
+            self.streakDays = loginStreak
         }
         if let done = profile.stats.habitsDone {
             self.habitsDone = done

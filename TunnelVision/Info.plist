@@ -7,7 +7,7 @@
 	<key>SUPABASE_ANON_KEY</key>
 	<string>eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlibG5jbWVhYXd4Ymx0YWRpYWlvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDY4MDYyNDUsImV4cCI6MjA2MjM4MjI0NX0.Ne4qPhf0JWfRW6M_U3hT1nK7XRBXSoCYIjTQ6JcdCOg</string>
 	<key>SUPABASE_RESET_REDIRECT</key>
-	<string>tunnelvision://reset</string>
+	<string>tunnelvision://auth-callback</string>
 	<key>CFBundleIdentifier</key>
 	<string></string>
 	<key>NSAppTransportSecurity</key>

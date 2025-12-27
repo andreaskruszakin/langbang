@@ -84,7 +84,7 @@ struct AuthWelcomeView: View {
         VStack(spacing: 10) {
             // Continue with Apple (primary)
             WelcomeButton(
-                title: "Continue with Apple",
+                title: "Sign in with Apple",
                 icon: "apple.logo",
                 style: .primary,
                 isLoading: vm.isLoading

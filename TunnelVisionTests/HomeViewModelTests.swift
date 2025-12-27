@@ -8,9 +8,10 @@ final class HomeViewModelTests: XCTestCase {
             let page = offset / max(1, limit)
             return page < pages.count ? pages[page] : []
         }
+        func viewerHasActiveVisions() async -> Bool { true }
     }
 
-    func testRefreshLoadsFirstPage() async {
+    @MainActor func testRefreshLoadsFirstPage() async {
         let entry = VisionFeedEntry(
             id: "u-v-d",
             user: .init(id: UUID(), username: "u", displayName: "u", avatarURL: nil),
@@ -36,7 +37,7 @@ final class HomeViewModelTests: XCTestCase {
         XCTAssertEqual(vm.entries.count, 1)
     }
 
-    func testLoadMoreAppends() async {
+    @MainActor func testLoadMoreAppends() async {
         let e1 = VisionFeedEntry(
             id: "1",
             user: .init(id: UUID(), username: "u", displayName: "u", avatarURL: nil),

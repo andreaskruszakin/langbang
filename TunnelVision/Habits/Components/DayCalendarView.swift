@@ -49,6 +49,25 @@ struct DayCalendarView: View {
                     }
                 }
             }
+            .onChange(of: weekScrollDate) { _, newWeek in
+                // When user pages horizontally, snap selectedDate to that week's start
+                guard let newWeek else { return }
+                let currentWeekStart = Self.monday(of: selectedDate)
+                if currentWeekStart != newWeek {
+                    let today = Date()
+                    let todayWeekStart = Self.monday(of: today)
+                    if newWeek == todayWeekStart {
+                        // Current week: snap to today
+                        selectedDate = today
+                    } else if newWeek < todayWeekStart {
+                        // Previous week: snap to its Sunday
+                        selectedDate = Self.sunday(of: newWeek)
+                    } else {
+                        // Next/future week: snap to its Monday
+                        selectedDate = newWeek
+                    }
+                }
+            }
         }
         .frame(height: 64)
         .padding(.vertical, 12)
@@ -61,6 +80,13 @@ struct DayCalendarView: View {
         let weekday = cal.component(.weekday, from: base)
         let mondayIndex = ((weekday + 5) % 7) + 1
         return cal.date(byAdding: .day, value: -(mondayIndex - 1), to: base) ?? base
+    }
+
+    fileprivate static func sunday(of date: Date) -> Date {
+        var cal = Date.tv_calendar
+        cal.firstWeekday = 2
+        let mon = monday(of: date)
+        return cal.date(byAdding: .day, value: 6, to: mon) ?? mon
     }
 }
 
@@ -110,12 +136,20 @@ private struct DayCellView: View, Equatable {
     }
 
     var body: some View {
-        let ratio = progressStore.fraction(for: dayKey)
         let isSelected = Date.tv_calendar.isDate(day, inSameDayAs: selectedDate)
+        let isToday = Date.tv_calendar.isDateInToday(day)
 
         VStack(spacing: 1) {
-            GaugeBar(ratio: ratio, isSelected: isSelected)
-                .frame(width: 20, height: 4)
+            if isToday && !isSelected {
+                Circle()
+                    .fill(Color.red)
+                    .frame(width: 6, height: 6)
+                    .padding(.bottom, 2)
+            } else {
+                Color.clear
+                    .frame(width: 6, height: 6)
+                    .padding(.bottom, 2)
+            }
 
             Text(DayCellFormatters.day.string(from: day))
                 .font(.title3.weight(.medium))
@@ -125,9 +159,13 @@ private struct DayCellView: View, Equatable {
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(isSelected ? .red : .gray)
                 .padding(.top, 1)
+
+            // Bottom spacer to mirror the gauge height
+            Color.clear
+                .frame(width: 20, height: 8)
         }
         .frame(width: 35)
-        .padding(.vertical, 8)
+        .padding(.vertical, 4)
         .padding(.horizontal, 8)
         .overlay {
             if isSelected {
@@ -141,26 +179,6 @@ private struct DayCellView: View, Equatable {
                 selectedDate = day
             }
         }
-    }
-}
-
-// MARK: - Gauge Bar (pure view, no state)
-
-private struct GaugeBar: View {
-    let ratio: Double
-    let isSelected: Bool
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.18))
-                Capsule()
-                    .fill(isSelected ? Color.white : Color.gray)
-                    .frame(width: max(0, min(1, ratio)) * geo.size.width)
-            }
-        }
-        .clipShape(Capsule())
-        .animation(.spring(response: 0.35, dampingFraction: 0.9), value: ratio)
     }
 }
 

@@ -19,6 +19,7 @@ struct OrbitHeaderView: View {
     let friendsCount: Int
     let title: String
     let subtitle: String
+    var animationTrigger: Int = 0 // NEW: External trigger for animation
     var onAvatarTap: ((OrbitAvatar) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,10 +49,20 @@ struct OrbitHeaderView: View {
                     .font(.title.bold())
                     .foregroundStyle(.primary)
 
+                // Animated subtitle with spring transition on metric change
                 Text(subtitle)
                     .font(.footnote)
                     .foregroundStyle(.gray)
+                    .id(animationTrigger) // Force view recreation on change
+                    .transition(
+                        .asymmetric(
+                            insertion: .scale(scale: 0.8).combined(with: .opacity).combined(with: .offset(y: 10)),
+                            removal: .scale(scale: 1.1).combined(with: .opacity).combined(with: .offset(y: -10))
+                        )
+                    )
+                    .animation(.spring(response: 0.4, dampingFraction: 0.7, blendDuration: 0.1), value: animationTrigger)
             }
+            .animation(.spring(response: 0.4, dampingFraction: 0.7), value: animationTrigger)
         }
     }
 
@@ -102,12 +113,10 @@ struct OrbitHeaderView: View {
             .opacity(0.35)
         }
         .compositingGroup()
-        // mask uses alpha already; no need for luminance conversion
     }
 
     // Black edge tint overlay (no blur) to ensure edges read as black
     private var edgeVignetteOverlay: some View {
-        // Pure black overlay masked by edgeBlackMask so edges are 100% black, center 0%
         Color.black
             .mask(edgeBlackMask)
             .allowsHitTesting(false)
@@ -169,7 +178,6 @@ struct OrbitHeaderView: View {
 
     @ViewBuilder
     private var orbitLayer: some View {
-        // If no friends, show fallback avatars from asset catalog on the sides
         if orbiting.isEmpty {
             fallbackOrbitLayer
         } else if reduceMotion {
@@ -192,7 +200,7 @@ struct OrbitHeaderView: View {
     private var animatedOrbitLayer: some View {
         TimelineView(.animation) { context in
             let t = context.date.timeIntervalSinceReferenceDate
-            let speed = 0.06 // slow
+            let speed = 0.06
             ZStack {
                 ForEach(Array(orbiting.enumerated()), id: \.element.id) { idx, avatar in
                     let base = Double(idx) / Double(max(orbiting.count, 1)) * 2 * Double.pi
@@ -217,7 +225,6 @@ struct OrbitHeaderView: View {
             .onTapGesture { onAvatarTap?(avatar) }
     }
 
-    // MARK: - Fallback orbit when there are no friends
     private var fallbackAssetNames: [String] {
         [
             "photo-1543610892-0b1f7e6d8ac1",
@@ -226,7 +233,7 @@ struct OrbitHeaderView: View {
         ]
     }
 
-    private var fallbackAngles: [Double] { [60, 180, 300] } // sides only, not centered
+    private var fallbackAngles: [Double] { [60, 180, 300] }
 
     private var fallbackOrbitLayer: some View {
         ZStack {
@@ -249,34 +256,13 @@ struct OrbitHeaderView: View {
     }
 }
 
-private struct AsyncAvatar: View {
-    let url: URL?
-    var body: some View {
-        Group {
-            if let url {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image): image.resizable().scaledToFill()
-                    case .empty: Color.gray.opacity(0.3)
-                    case .failure(_): Color.gray.opacity(0.3)
-                    @unknown default: Color.gray.opacity(0.3)
-                    }
-                }
-            } else {
-                Color.gray.opacity(0.3)
-            }
-        }
-    }
-}
-
 #Preview {
     OrbitHeaderView(
         centerAvatar: .init(userId: UUID().uuidString, fallbackURL: "https://picsum.photos/seed/me/200"),
         orbiting: (0..<5).map { _ in .init(userId: UUID().uuidString, fallbackURL: "https://picsum.photos/seed/\(Int.random(in: 1...1000))/200") },
         friendsCount: 4,
         title: "The Tight Crew",
-        subtitle: "See your friends' results",
-        onAvatarTap: { _ in }
+        subtitle: "See your friends' results"
     )
     .preferredColorScheme(.dark)
 }
@@ -284,14 +270,10 @@ private struct AsyncAvatar: View {
 #Preview("Fallback - No Friends") {
     OrbitHeaderView(
         centerAvatar: nil,
-        orbiting: [], // triggers local asset fallback for side avatars
+        orbiting: [],
         friendsCount: 0,
         title: "The Tight Crew",
-        subtitle: "See your friends' results",
-        onAvatarTap: { _ in }
+        subtitle: "See your friends' results"
     )
     .preferredColorScheme(.dark)
 }
-
-
-

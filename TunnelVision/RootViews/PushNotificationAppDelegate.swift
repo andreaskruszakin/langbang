@@ -12,10 +12,11 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
         let center = UNUserNotificationCenter.current()
         center.delegate = self
 
-        // Request authorization and register for remote notifications on first launch.
+        // ✅ Only register for remote notifications if user has ALREADY granted permission
+        // Don't request authorization here - that happens in NotificationPermissionView during onboarding
         Task {
-            let granted = await NotificationsManager.requestAuthorization()
-            if granted {
+            let settings = await center.notificationSettings()
+            if settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional {
                 await MainActor.run {
                     UIApplication.shared.registerForRemoteNotifications()
                 }

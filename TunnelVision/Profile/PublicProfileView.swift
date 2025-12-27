@@ -4,9 +4,10 @@ import SwiftUI
 struct PublicProfileView: View {
     let userId: UUID
     @StateObject private var vm: PublicProfileViewModel
-    // TEMPORARILY DISABLED: Post-related navigation
-    // @State private var selectedTab: Segment = .posts
-    // @State private var activeCommentsRoute: CommentsSheetRoute?
+    
+    /// Route for presenting habit creation sheet when copying a habit
+    @State private var copyHabitRoute: HabitCopyRoute?
+    @State private var isLoadingCopy = false
 
     init(userId: UUID, prefill: PublicProfilePrefill? = nil) {
         self.userId = userId
@@ -29,31 +30,6 @@ struct PublicProfileView: View {
 
                         ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone)
 
-                        // TEMPORARILY DISABLED: Posts/Setup picker and PostsGrid
-                        // Picker("Section", selection: $selectedTab) {
-                        //     Text("Posts").tag(Segment.posts)
-                        //     Text("Setup").tag(Segment.setup)
-                        // }
-                        // .pickerStyle(.segmented)
-
-                        // Group {
-                        //     switch selectedTab {
-                        //     case .posts:
-                        //         PostsGrid(
-                        //             posts: vm.posts,
-                        //             isOwner: false, // PublicProfileView shows other users' posts
-                        //             onTapPost: { post in
-                        //                 let entry = vm.makeEntry(for: post)
-                        //                 activeCommentsRoute = CommentsSheetRoute(entry: entry)
-                        //             }
-                        //         )
-                        //         .padding(.top, 4)
-                        //     case .setup:
-                        //         setupContent
-                        //             .padding(.top, 12)
-                        //     }
-                        // }
-                        
                         // Show setup content or placeholder based on privacy setting
                         if vm.showHabitsOnPublicProfile {
                             setupContent
@@ -71,22 +47,34 @@ struct PublicProfileView: View {
             .preferredColorScheme(.dark)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            // TEMPORARILY DISABLED: Post comments navigation
-            // .fullScreenCover(item: $activeCommentsRoute) { route in
-            //     NavigationStack {
-            //         PostCommentsView(
-            //             source: .feedEntry(route.entry)
-            //         )
-            //         .environmentObject(SupabaseManager.shared)
-            //         .navigationBarBackButtonHidden(true)
-            //     }
-            // }
+            .sheet(item: $copyHabitRoute) { route in
+                NavigationStack {
+                    HabitCreationView(viewModel: route.viewModel, autoFocusName: false)
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+            }
         }
     }
-
-    // TEMPORARILY DISABLED: Segment enum (kept for future re-enable)
-    //     // TEMPORARILY DISABLED: Segment enum (kept for future re-enable)
-    // private enum Segment { case posts, setup }
+    
+    /// Loads habit data and presents the creation view for copying
+    private func copyHabit(_ item: PublicProfileViewModel.SetupItem) {
+        guard !isLoadingCopy else { return }
+        isLoadingCopy = true
+        
+        Task {
+            do {
+                let draft = try await vm.loadHabitForCopy(habitId: item.id)
+                let viewModel = HabitCreationViewModel(initial: draft)
+                copyHabitRoute = HabitCopyRoute(viewModel: viewModel)
+            } catch {
+                #if DEBUG
+                print("❌ [PublicProfileView] Failed to load habit for copy: \(error.localizedDescription)")
+                #endif
+            }
+            isLoadingCopy = false
+        }
+    }
 
     @ViewBuilder
     private var habitPrivacyPlaceholder: some View {
@@ -131,7 +119,10 @@ struct PublicProfileView: View {
                                 HabitSetupCard(
                                     emoji: item.emoji,
                                     title: item.title,
-                                    subtitle: item.subtitle
+                                    subtitle: item.subtitle,
+                                    onAdd: {
+                                        copyHabit(item)
+                                    }
                                 )
                             }
                         }
@@ -140,6 +131,14 @@ struct PublicProfileView: View {
             }
         }
     }
+}
+
+// MARK: - Route for Habit Copy Sheet
+
+/// Route for presenting habit creation when copying from another user
+struct HabitCopyRoute: Identifiable {
+    let id = UUID()
+    let viewModel: HabitCreationViewModel
 }
 
 #Preview {

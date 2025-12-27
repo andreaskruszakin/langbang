@@ -1,0 +1,211 @@
+{
+  "" : {
+    "const-values" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/TunnelVisionPlay-primary.swiftconstvalues",
+    "dependencies" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/TunnelVisionPlay-primary.d",
+    "diagnostics" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/TunnelVisionPlay-primary.dia",
+    "emit-module-dependencies" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/TunnelVisionPlay-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/TunnelVisionPlay-primary-emit-module.dia",
+    "pch" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/TunnelVisionPlay-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/TunnelVisionPlay-primary.swiftdeps"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Assets/GeneralAsset.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/GeneralAsset.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/GeneralAsset.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/GeneralAsset.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Assets/ImageAssets.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/ImageAssets.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/ImageAssets.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/ImageAssets.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Components/AutoLayoutVertical.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/AutoLayoutVertical.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/AutoLayoutVertical.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/AutoLayoutVertical.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Components/CustomStack.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/CustomStack.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/CustomStack.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/CustomStack.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Components/FloatingFlame.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/FloatingFlame.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/FloatingFlame.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/FloatingFlame.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Components/FloatingFlame_1.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/FloatingFlame_1.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/FloatingFlame_1.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/FloatingFlame_1.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Components/Post.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Post.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Post.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Post.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Components/PostCard.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/PostCard.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/PostCard.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/PostCard.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Components/PostProfile.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/PostProfile.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/PostProfile.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/PostProfile.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Components/Property1Default.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Property1Default.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Property1Default.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Property1Default.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Components/PropertyDefault.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/PropertyDefault.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/PropertyDefault.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/PropertyDefault.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Components/Stack.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Stack.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Stack.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Stack.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Components/Tablet.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Tablet.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Tablet.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Tablet.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Core.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Core.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Core.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Core.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Foundations/Colors.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Colors.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Colors.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Colors.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Foundations/Gradients.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Gradients.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Gradients.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Gradients.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Foundations/Radius.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Radius.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Radius.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Radius.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Foundations/Spacing.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Spacing.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Spacing.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Spacing.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Foundations/Typography.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Typography.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Typography.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Typography.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Globals.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Globals.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Globals.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/Globals.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_DaysPickerSheet.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_DaysPickerSheet.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_DaysPickerSheet.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_DaysPickerSheet.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_HomeFeedPlayView.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_HomeFeedPlayView.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_HomeFeedPlayView.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_HomeFeedPlayView.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_HomeFeedView.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_HomeFeedView.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_HomeFeedView.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_HomeFeedView.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_LaunchView.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_LaunchView.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_LaunchView.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_LaunchView.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_NewVisionView.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_NewVisionView.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_NewVisionView.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_NewVisionView.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_Page2.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page2.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page2.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page2.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_Page3.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page3.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page3.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page3.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_Page4.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page4.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page4.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page4.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_Page5.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page5.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page5.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page5.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_Page6.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page6.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page6.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_Page6.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_PostDetailPlayView.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_PostDetailPlayView.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_PostDetailPlayView.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_PostDetailPlayView.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_PostDetailView.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_PostDetailView.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_PostDetailView.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_PostDetailView.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_ProfilePlayView.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_ProfilePlayView.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_ProfilePlayView.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_ProfilePlayView.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_ProfileView.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_ProfileView.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_ProfileView.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_ProfileView.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_ReminderTimePickerSheet.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_ReminderTimePickerSheet.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_ReminderTimePickerSheet.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_ReminderTimePickerSheet.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_SplashScreenView.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_SplashScreenView.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_SplashScreenView.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_SplashScreenView.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_TargetPickerSheet.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_TargetPickerSheet.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_TargetPickerSheet.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_TargetPickerSheet.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_VisionDetailView.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_VisionDetailView.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_VisionDetailView.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_VisionDetailView.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/Sources/TunnelVisionPlay/Pages/page_VisionSelectionView.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_VisionSelectionView.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_VisionSelectionView.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/page_VisionSelectionView.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/DerivedSources/resource_bundle_accessor.swift" : {
+    "index-unit-output-path" : "/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/resource_bundle_accessor.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/resource_bundle_accessor.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/LocalPackages/TunnelVisionPlay/build/TunnelVisionPlay.build/Release-iphoneos/TunnelVisionPlay.build/Objects-normal/arm64/resource_bundle_accessor.o"
+  }
+}

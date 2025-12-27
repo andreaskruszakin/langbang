@@ -159,4 +159,26 @@ extension HabitDraft {
         copy.ensureDefaultEmoji()
         return copy
     }
+
+    /// Semantic equality ignoring transient `id`
+    func isSemanticallyEqual(to other: HabitDraft) -> Bool {
+        return existingHabitId == other.existingHabitId &&
+        name == other.name &&
+        emoji == other.emoji &&
+        type == other.type &&
+        selectedDays == other.selectedDays &&
+        reminderOn == other.reminderOn &&
+        reminderAt == other.reminderAt &&
+        timezone == other.timezone &&
+        visionId == other.visionId &&
+        visionTag == other.visionTag &&
+        visionEmoji == other.visionEmoji &&
+        blockedApps == other.blockedApps &&
+        fromTime == other.fromTime &&
+        toTime == other.toTime &&
+        goalEnabled == other.goalEnabled &&
+        goalValue == other.goalValue &&
+        goalUnit == other.goalUnit &&
+        durationSeconds == other.durationSeconds
+    }
 }

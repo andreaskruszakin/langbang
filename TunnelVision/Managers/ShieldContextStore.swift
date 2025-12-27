@@ -1,0 +1,93 @@
+import Foundation
+
+/// Stores context about the active blocking session for the Shield extension to read.
+/// Uses App Group UserDefaults for cross-process communication.
+final class ShieldContextStore {
+    static let shared = ShieldContextStore()
+    
+    // MARK: - Constants
+    
+    static let appGroupId = "group.com.davidpukha.TunnelVision"
+    private static let activeHabitIdKey = "activeHabitId"
+    private static let activeHabitNameKey = "activeHabitName"
+    private static let activeHabitEmojiKey = "activeHabitEmoji"
+    private static let activeVisionKey = "activeVisionName"
+    
+    // MARK: - Private Properties
+    
+    private let defaults: UserDefaults?
+    
+    private init() {
+        defaults = UserDefaults(suiteName: Self.appGroupId)
+        #if DEBUG
+        if defaults == nil {
+            print("⚠️ [ShieldContextStore] Failed to access App Group UserDefaults")
+        }
+        #endif
+    }
+    
+    // MARK: - Public API
+    
+    /// Sets the active habit for the shield to display and for deep linking
+    func setActiveHabit(id: UUID?, name: String?, emoji: String?) {
+        defaults?.set(id?.uuidString, forKey: Self.activeHabitIdKey)
+        defaults?.set(name, forKey: Self.activeHabitNameKey)
+        defaults?.set(emoji, forKey: Self.activeHabitEmojiKey)
+        defaults?.synchronize()
+        #if DEBUG
+        print("🛡️ [ShieldContextStore] Set active habit: \(emoji ?? "") \(name ?? "nil") (id: \(id?.uuidString ?? "nil"))")
+        #endif
+    }
+    
+    /// Sets the active habit name only (legacy support)
+    func setActiveHabit(_ name: String?, emoji: String? = nil) {
+        defaults?.set(name, forKey: Self.activeHabitNameKey)
+        defaults?.set(emoji, forKey: Self.activeHabitEmojiKey)
+        defaults?.synchronize()
+        #if DEBUG
+        print("🛡️ [ShieldContextStore] Set active habit: \(emoji ?? "") \(name ?? "nil")")
+        #endif
+    }
+    
+    /// Sets the active vision name for the shield to display
+    func setActiveVision(_ name: String?) {
+        defaults?.set(name, forKey: Self.activeVisionKey)
+        defaults?.synchronize()
+        #if DEBUG
+        print("🛡️ [ShieldContextStore] Set active vision: \(name ?? "nil")")
+        #endif
+    }
+    
+    /// Clears the active session context
+    func clearContext() {
+        defaults?.removeObject(forKey: Self.activeHabitIdKey)
+        defaults?.removeObject(forKey: Self.activeHabitNameKey)
+        defaults?.removeObject(forKey: Self.activeHabitEmojiKey)
+        defaults?.removeObject(forKey: Self.activeVisionKey)
+        defaults?.synchronize()
+        #if DEBUG
+        print("🛡️ [ShieldContextStore] Cleared shield context")
+        #endif
+    }
+    
+    /// Gets the current active habit ID
+    var activeHabitId: UUID? {
+        guard let idString = defaults?.string(forKey: Self.activeHabitIdKey) else { return nil }
+        return UUID(uuidString: idString)
+    }
+    
+    /// Gets the current active habit name
+    var activeHabitName: String? {
+        defaults?.string(forKey: Self.activeHabitNameKey)
+    }
+    
+    /// Gets the current active habit emoji
+    var activeHabitEmoji: String? {
+        defaults?.string(forKey: Self.activeHabitEmojiKey)
+    }
+    
+    /// Gets the current active vision name
+    var activeVisionName: String? {
+        defaults?.string(forKey: Self.activeVisionKey)
+    }
+}

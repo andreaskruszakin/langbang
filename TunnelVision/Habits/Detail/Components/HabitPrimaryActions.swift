@@ -5,36 +5,32 @@ struct HabitPrimaryActions: View {
     let isActive: Bool
     var onStart: () -> Void
     var onComplete: () -> Void
-    var onSecondary: () -> Void
+    var onSkip: () -> Void
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 12) {
             if isActive {
-                primary("✓ Complete", action: onComplete)
-                // Secondary action hidden for now
+                // Active state: Complete button + Skip text button
+                primaryButton("Complete", icon: "checkmark.circle.fill", action: onComplete)
+                skipButton()
             } else {
-                primary("▶ Start", action: onStart)
+                // Not started: just Start button
+                primaryButton("Start", icon: "play.fill", action: onStart)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 24)
     }
 
-    private var secondaryTitle: String {
-        switch kind {
-        case .track: return "Add Progress"
-        case .timer: return "Pause"
-        case .schedule: return "Take a Break"
-        }
-    }
-
-    private func primary(_ title: String, action: @escaping () -> Void) -> some View {
+    private func primaryButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
         if #available(iOS 26.0, *) {
             return AnyView(
                 Button(action: action) {
+                    HStack(spacing: 8) {
+                        Image(systemName: icon)
+                            .font(.system(size: 16, weight: .semibold))
                     Text(title)
                         .font(.headline)
                         .fontWeight(.semibold)
+                    }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 2)
                         .foregroundStyle(.black)
@@ -46,9 +42,13 @@ struct HabitPrimaryActions: View {
         } else {
             return AnyView(
                 Button(action: action) {
+                    HStack(spacing: 8) {
+                        Image(systemName: icon)
+                            .font(.system(size: 16, weight: .semibold))
                     Text(title)
                         .font(.headline)
                         .fontWeight(.semibold)
+                    }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
                 }
@@ -60,26 +60,35 @@ struct HabitPrimaryActions: View {
         }
     }
 
-    private var secondaryIconName: String {
-        switch kind {
-        case .track: return "plus"
-        case .timer, .schedule: return "pause.fill"
+    private func skipButton() -> some View {
+        Button(action: onSkip) {
+            HStack(spacing: 6) {
+                Image(systemName: "forward.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                Text("Skip today")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+            }
+            .foregroundStyle(.white.opacity(0.7))
         }
-    }
-
-    private func secondary(title: String, icon: String) -> some View {
-        Button(action: onSecondary) {
-            Label(title, systemImage: icon)
-                .font(.headline)
-                .fontWeight(.medium)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .foregroundStyle(.white)
-        }
-        .buttonStyle(.plain) // no background or border
+        .buttonStyle(.plain)
     }
 }
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea(); HabitPrimaryActions(kind: .timer, isActive: true, onStart: {}, onComplete: {}, onSecondary: {}) }.preferredColorScheme(.dark)
+    ZStack {
+        Color.black.ignoresSafeArea()
+        VStack(spacing: 32) {
+            VStack {
+                Text("Not started").foregroundStyle(.gray)
+                HabitPrimaryActions(kind: .timer, isActive: false, onStart: {}, onComplete: {}, onSkip: {})
+            }
+            VStack {
+                Text("Active").foregroundStyle(.gray)
+                HabitPrimaryActions(kind: .timer, isActive: true, onStart: {}, onComplete: {}, onSkip: {})
+            }
+        }
+        .padding()
+    }
+    .preferredColorScheme(.dark)
 }

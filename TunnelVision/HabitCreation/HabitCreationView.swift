@@ -6,6 +6,9 @@ struct HabitCreationView: View {
     @StateObject private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var isEmojiFirstResponder = false
+    @FocusState private var isNameFocused: Bool
+    let autoFocusName: Bool
+    @State private var showDiscardDialog = false
     
     /// Optional delete action - when provided, shows a "Delete Habit" button at the bottom (for edit mode)
     var onDeleteRequest: (() -> Void)?
@@ -14,8 +17,9 @@ struct HabitCreationView: View {
     @State private var previousSelectedSegmentAttributes: [NSAttributedString.Key: Any]?
     @State private var previousNormalSegmentAttributes: [NSAttributedString.Key: Any]?
 
-    init(viewModel: HabitCreationViewModel, onDeleteRequest: (() -> Void)? = nil) {
+    init(viewModel: HabitCreationViewModel, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
         _viewModel = StateObject(wrappedValue: viewModel)
+        self.autoFocusName = autoFocusName
         self.onDeleteRequest = onDeleteRequest
     }
 
@@ -24,9 +28,6 @@ struct HabitCreationView: View {
             bodyContent
         }
         .scrollDismissesKeyboard(.immediately)
-        .onTapGesture {
-            dismissKeyboard()
-        }
         .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
         .preferredColorScheme(.dark)
         // Remove title completely
@@ -34,9 +35,24 @@ struct HabitCreationView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .fontWeight(.semibold)
+                if viewModel.hasUnsavedChanges {
+                    Button {
+                        showDiscardDialog = true
+                    } label: {
+                        Image(systemName: "xmark")
+                            .fontWeight(.semibold)
+                    }
+                    // Toolbar-anchored confirmation dialog
+                    .confirmationDialog("", isPresented: $showDiscardDialog, titleVisibility: .visible) {
+                        Button("Discard Changes", role: .destructive) { dismiss() }
+                    } message: {
+                        Text("Are you sure you want to discard your changes?")
+                    }
+                } else {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .fontWeight(.semibold)
+                    }
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
@@ -69,6 +85,10 @@ struct HabitCreationView: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .onAppear(perform: configureSegmentedControlAppearance)
         .onDisappear(perform: restoreSegmentedControlAppearance)
+        .task {
+            // Pre-populate with last used vision when creating new habit
+            await viewModel.loadDefaultVisionIfNeeded()
+        }
         .alert("Error", isPresented: .constant(viewModel.errorMessage != nil)) {
             Button("OK") { viewModel.errorMessage = nil }
         } message: {
@@ -81,27 +101,58 @@ struct HabitCreationView: View {
                 initialEmoji: viewModel.visionEmoji ?? "⛰️",
                 userId: SupabaseManager.shared.currentUser?.id,
                 service: VisionService.shared,
+                currentHabitName: viewModel.draft.name.isEmpty ? nil : viewModel.draft.name,
                 onSave: { visionId, name, emoji in
                     viewModel.draft.visionTag = name.isEmpty ? nil : name
                     viewModel.visionEmoji = emoji.isEmpty ? nil : emoji
                     viewModel.visionId = visionId
                     showVisionPicker = false
                 },
-                onDelete: {
-                    viewModel.draft.visionTag = nil
-                    viewModel.visionEmoji = nil
-                    viewModel.visionId = nil
+                onDelete: { fallback in
+                    if let fallback {
+                        // Switch to fallback vision
+                        viewModel.draft.visionTag = fallback.name
+                        viewModel.visionEmoji = fallback.emoji
+                        viewModel.visionId = fallback.id
+                    } else {
+                        // No fallback - clear vision
+                        viewModel.draft.visionTag = nil
+                        viewModel.visionEmoji = nil
+                        viewModel.visionId = nil
+                    }
                     showVisionPicker = false
                 }
             )
+        }
+        // Block system swipe when dirty; use our own drag interceptor instead
+        .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
+        // Drag-to-dismiss interceptor (grabber area). Down drag opens dialog when dirty, dismisses when clean.
+        .overlay(alignment: .top) {
+            Color.clear
+                .frame(height: 36)
+                .contentShape(Rectangle())
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 8)
+                        .onEnded { value in
+                            guard value.translation.height > 12 else { return }
+                            if viewModel.hasUnsavedChanges {
+                                showDiscardDialog = true
+                            } else {
+                                dismiss()
+                            }
+                        }
+                )
         }
     }
 
     @ViewBuilder
     private var bodyContent: some View {
         VStack(alignment: .leading, spacing: 16) {
-            typePicker
-                .padding(.top, 16)
+            // Only show type picker when creating new habit (not when editing)
+            if !viewModel.isEditing {
+                typePicker
+                    .padding(.top, 32)
+            }
 
             nameRow
             editorSection
@@ -115,7 +166,21 @@ struct HabitCreationView: View {
             }
 
             DayPickerView(selectedDays: $viewModel.draft.selectedDays)
-            VisionPickerRow(onTap: { showVisionPicker = true }, value: $viewModel.draft.visionTag.wrappedValue)
+            
+            // Vision row
+            VisionPickerRow(
+                onTap: { showVisionPicker = true },
+                value: $viewModel.draft.visionTag.wrappedValue,
+                emoji: viewModel.visionEmoji,
+                helperText: "Groups habits under a common goal",
+                showHelperIcon: false
+            )
+            
+            // Block Apps row - links to same Vision picker
+            BlockAppsPickerRow(
+                onTap: { showVisionPicker = true },
+                visionName: $viewModel.draft.visionTag.wrappedValue
+            )
             
             // Delete button (only shown in edit mode)
             if let onDelete = onDeleteRequest {
@@ -193,6 +258,7 @@ struct HabitCreationView: View {
             .foregroundStyle(.white)
             .padding()
             .frame(height: 40)
+            .focused($isNameFocused)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -200,6 +266,14 @@ struct HabitCreationView: View {
             Color.clear.glassTint()
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         )
+        .onAppear {
+            // Auto-focus the name field only when requested (e.g., new habit creation)
+            guard autoFocusName else { return }
+            DispatchQueue.main.async {
+                isNameFocused = true
+            }
+        }
+        .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
     }
 
     private func configureSegmentedControlAppearance() {
@@ -229,6 +303,7 @@ struct HabitCreationView: View {
     private func dismissKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
+
 }
 
 #Preview {

@@ -99,7 +99,7 @@ struct HabitSelectionView: View {
             initial: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type)
         )
         NavigationStack {
-            HabitCreationView(viewModel: viewModel)
+            HabitCreationView(viewModel: viewModel, autoFocusName: true)
         }
     }
 }

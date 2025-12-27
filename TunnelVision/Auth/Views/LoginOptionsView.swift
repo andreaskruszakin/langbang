@@ -27,17 +27,6 @@ struct LoginOptionsView: View {
             .authBackground()
             .navigationTitle("TUNNELVISION")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
-                }
-            }
         }
         .alert("Couldn't Sign Up", isPresented: .init(
             get: { vm.errorMessage != nil },
@@ -63,12 +52,14 @@ struct LoginOptionsView: View {
                     AuthTextField(
                         placeholder: "Your Email",
                         text: $vm.email,
-                        keyboardType: .emailAddress
+                        keyboardType: .emailAddress,
+                        textContentType: .username
                     )
 
                     AuthSecureField(
                         placeholder: "Your Password",
-                        text: $vm.password
+                        text: $vm.password,
+                        textContentType: .newPassword
                     )
                 }
 
@@ -84,11 +75,7 @@ struct LoginOptionsView: View {
             AuthDivider()
 
             VStack(spacing: 32) {
-                AuthSecondaryButton(
-                    title: "Sign Up With Apple",
-                    systemImage: "apple.logo",
-                    isLoading: vm.isLoading
-                ) {
+                AuthAppleButton(isLoading: vm.isLoading) {
                     vm.signInWithApple()
                 }
 

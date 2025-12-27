@@ -4,6 +4,7 @@ import SwiftUI
 struct AuthSecureField: View {
     let placeholder: String
     @Binding var text: String
+    var textContentType: UITextContentType? = .password
     
     var body: some View {
         SecureField(
@@ -13,6 +14,7 @@ struct AuthSecureField: View {
         )
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled(true)
+        .textContentType(textContentType)
         .foregroundStyle(.white)
         .padding()
         .frame(maxWidth: .infinity)

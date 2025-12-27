@@ -6,12 +6,18 @@ private let habitDetailBackground = Color(red: 0.10588, green: 0.10588, blue: 0.
 
 // MARK: - HabitDetailView
 
+/// Main detail view for displaying and interacting with a habit
 struct HabitDetailView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var vm: HabitDetailViewModel
+    @StateObject var vm: HabitDetailViewModel
     @State private var isEditing: Bool = false
     @State private var showDeleteConfirm: Bool = false
+    @State var showSkipConfirm: Bool = false
+    @State var showUndoConfirm: Bool = false
+    @State var showEarlyStartConfirm: Bool = false
+    @State var earlyStartMessage: String = ""
     @State private var deleteError: String?
+    @State private var hasAppearedOnce: Bool = false
 
     /// Initialize with just IDs (will fetch data)
     init(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date = Date()) {
@@ -36,73 +42,52 @@ struct HabitDetailView: View {
         ))
     }
 
+    // MARK: - Body
+    
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if vm.isCompleted {
-                        // Compact completed layout
-                        completedHeader
-                        
-                        // Full progress bar (always 100%)
-                        HabitProgressBar(
-                            progress: 1.0,
-                            startLabel: vm.windowStart,
-                            endLabel: vm.windowEnd
-                        )
-                    } else {
-                        // Normal layout
-                        header
-
-                        // Use only the native Gauge-based HabitProgressBar
-                        HabitProgressBar(
-                            progress: vm.progressFraction,
-                            startLabel: vm.windowStart,
-                            endLabel: vm.windowEnd
+                VStack(alignment: .leading, spacing: 16) {
+                    heroSection
+                    
+                    if hasProgressToShow {
+                        HabitProgressCard(
+                            progress: vm.isCompleted ? 1.0 : vm.progressFraction,
+                            progressLabel: progressLabel,
+                            kind: progressCardKind,
+                            isCompleted: vm.isCompleted,
+                            isSkipped: vm.isSkipped,
+                            isPaused: vm.isPaused,
+                            isPastUncompleted: vm.isPastUncompleted,
+                            breakDurationText: vm.breakDurationText,
+                            isMutating: vm.isMutating,
+                            onValueChanged: vm.kind == .track ? { vm.updateTrackProgress(to: $0) } : nil
                         )
                     }
+                    
+                    HabitStatsRow(momentum: vm.momentumCount, completions: vm.completionsCount)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
-                .padding(.bottom, 24) // content padding; extra bottom space so content isn't tight above the pinned actions
+                .padding(.bottom, 24)
+                .contentShape(Rectangle())
             }
             .background(habitDetailBackground.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
-            .onAppear { vm.onAppear() }
-            .onDisappear { vm.onDisappear() }
-            // Pin the primary actions to the bottom, only when not a future day
-            .safeAreaInset(edge: .bottom) {
-                if !vm.isFutureDay {
-                    VStack(spacing: 0) {
-                        if vm.isCompleted {
-                            // Undo button for completed habits
-                            undoButton
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 12)
-                        } else {
-                            // Normal start/complete actions
-                            HabitPrimaryActions(
-                                kind: vm.kind,
-                                isActive: vm.isActive,
-                                onStart: { vm.start() },
-                                onComplete: { vm.complete() },
-                                onSecondary: { vm.secondaryAction() }
-                            )
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 12)
-                        }
-                    }
-                    // Removed container background to eliminate gray strip
-                }
+            .transaction { if !hasAppearedOnce { $0.animation = nil; $0.disablesAnimations = true } }
+            .onAppear {
+                vm.onAppear()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { hasAppearedOnce = true }
             }
+            .onDisappear { vm.onDisappear() }
+            .safeAreaInset(edge: .bottom) { bottomActions }
         }
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $isEditing, onDismiss: {
-            vm.refreshAll()
-        }) {
+        .sheet(isPresented: $isEditing, onDismiss: { vm.refreshAll() }) {
             EditHabitSheet(
                 habitId: vm.habitId,
                 kind: vm.kind,
@@ -111,13 +96,8 @@ struct HabitDetailView: View {
                 recurrenceDays: vm.recurrenceDays,
                 showDeleteConfirm: $showDeleteConfirm,
                 deleteError: $deleteError,
-                onDeleted: {
-                    isEditing = false
-                    dismiss()
-                },
-                onSaved: {
-                    isEditing = false
-                }
+                onDeleted: { isEditing = false; dismiss() },
+                onSaved: { isEditing = false }
             )
         }
         .alert("Delete Failed", isPresented: Binding(
@@ -128,92 +108,164 @@ struct HabitDetailView: View {
         } message: {
             Text(deleteError ?? "Unknown error")
         }
+        .alert(vm.isPastDay ? "Skip this habit?" : "Skip this habit today?", isPresented: $showSkipConfirm) {
+            Button("Skip", role: .destructive) { vm.skip() }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Skipping won't affect your momentum streak.")
+        }
+        .alert("Undo this action?", isPresented: $showUndoConfirm) {
+            Button("Undo", role: .destructive) { vm.undo() }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text(vm.isSkipped ? "This will mark the habit as not skipped." : "This will mark the habit as not completed.")
+        }
+        .alert("Start now?", isPresented: $showEarlyStartConfirm) {
+            Button("Yes") { vm.start() }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text(earlyStartMessage)
+        }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                // Emoji
-                if !vm.emoji.isEmpty {
-                    Text(vm.emoji)
-                        .font(.title)
-                }
-                
-                // Title
-                Text(vm.title)
-                    .font(.title).bold()
-                    .lineLimit(1)
-                
-                // Streak badge (white flame)
-                if vm.streakCount > 0 {
-                    HStack(spacing: 4) {
-                        Image(systemName: "flame.fill")
-                            .font(.system(size: 14))
-                        Text("\(vm.streakCount)")
-                            .font(.system(size: 16, weight: .semibold))
-                    }
-                    .foregroundStyle(.white)
-                }
-            }
-            
-            // Summary line (e.g., "2/2 l · daily")
-            Text(vm.summaryText.isEmpty ? vm.countdownText : vm.summaryText)
-                .foregroundStyle(.gray)
-        }
-    }
+    // MARK: - Hero Section
     
-    private var completedHeader: some View {
+    private var heroSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                // Emoji
                 if !vm.emoji.isEmpty {
-                    Text(vm.emoji)
-                        .font(.title)
+                    Text(vm.emoji).font(.title)
                 }
-                
-                // Title with strikethrough in gray
                 Text(vm.title)
                     .font(.title).bold()
-                    .lineLimit(1)
-                    .strikethrough(true, color: .gray)
+                    .lineLimit(2)
+                    .strikethrough(vm.isCompleted, color: .gray)
+                    .foregroundStyle(vm.isCompleted ? .gray : .white)
+            }
+            if !vm.habitDescription.isEmpty {
+                Text(vm.habitDescription)
+                    .font(.subheadline)
                     .foregroundStyle(.gray)
-                
-                // Streak badge (white flame)
-                if vm.streakCount > 0 {
-                    HStack(spacing: 4) {
-                        Image(systemName: "flame.fill")
-                            .font(.system(size: 14))
-                        Text("\(vm.streakCount)")
-                            .font(.system(size: 16, weight: .semibold))
-                    }
-                    .foregroundStyle(.white)
-                }
+                    .lineLimit(3)
             }
-            
-            // Summary line (e.g., "2/2 l · daily")
-            Text(vm.summaryText.isEmpty ? "Completed" : vm.summaryText)
-                .foregroundStyle(.gray)
         }
     }
     
-    private var undoButton: some View {
-        Button(action: { vm.undo() }) {
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.uturn.backward")
-                    .font(.headline)
-                Text("Undo")
-                    .font(.headline)
-                    .fontWeight(.semibold)
+    // MARK: - Bottom Actions
+    
+    @ViewBuilder
+    private var bottomActions: some View {
+        if !vm.isFutureDay {
+            VStack(spacing: 0) {
+                bottomActionContent
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(Color.white.opacity(0.15))
-            .foregroundStyle(.white)
-            .clipShape(Capsule())
+            // Disable animations during initial load to prevent slide-in effect
+            .transaction { transaction in
+                if !hasAppearedOnce {
+                    transaction.animation = nil
+                    transaction.disablesAnimations = true
+                }
+            }
         }
-        .padding(.bottom, 24)
+    }
+    
+    @ViewBuilder
+    private var bottomActionContent: some View {
+        if vm.isCompleted || vm.isSkipped {
+            HabitDetailActionButtons.UndoButton(action: { showUndoConfirm = true })
+                .padding(.horizontal, 16).padding(.vertical, 12)
+        } else if vm.isPastUncompleted {
+            // Past day habit that wasn't completed: show Complete + Skip (no Start)
+            // Time window is over, so user can only confirm or skip after the fact
+            HabitDetailActionButtons.PastUncompletedActionsView(
+                onComplete: { vm.complete() },
+                onSkip: { showSkipConfirm = true }
+            )
+            .padding(.horizontal, 16).padding(.vertical, 12)
+        } else if vm.isPaused {
+            HabitDetailActionButtons.PausedActionsView(
+                onContinue: { vm.resumeFromBreak() },
+                onReset: { vm.reset() }
+            )
+            .padding(.horizontal, 16).padding(.vertical, 12)
+        } else if isScheduleOrTimerActive {
+            // Schedule/timer that HAS been started: show Pause + Reset
+            HabitDetailActionButtons.ActiveActionsView(
+                onPause: { vm.takeBreak() },
+                onReset: { vm.reset() }
+            )
+            .padding(.horizontal, 16).padding(.vertical, 12)
+        } else if isScheduleOrTimerUpcoming {
+            // Schedule/timer that has NOT been started: show Start + Skip
+            // This check MUST come before vm.isActive to prevent "Complete" flicker
+            HabitDetailActionButtons.UpcomingActionsView(
+                onStart: { handleStartTap() },
+                onSkip: { showSkipConfirm = true }
+            )
+            .padding(.horizontal, 16).padding(.vertical, 12)
+        } else if vm.isActive || vm.kind == .track {
+            // Active track habits or other active habits: show Complete + Skip
+            HabitPrimaryActions(
+                kind: vm.kind,
+                isActive: true,
+                onStart: { vm.start() },
+                onComplete: { vm.complete() },
+                onSkip: { showSkipConfirm = true }
+            )
+            .padding(.horizontal, 16).padding(.vertical, 12)
+        } else {
+            // Fallback for other upcoming habits
+            HabitDetailActionButtons.UpcomingActionsView(
+                onStart: { handleStartTap() },
+                onSkip: { showSkipConfirm = true }
+            )
+            .padding(.horizontal, 16).padding(.vertical, 12)
+        }
+    }
+    
+    // MARK: - Start Handler
+    
+    func handleStartTap() {
+        guard vm.kind == .schedule,
+              let fromTime = vm.scheduleFromTime, !fromTime.isEmpty else {
+            vm.start()
+            return
+        }
+        
+        let cal = Calendar.current
+        let now = Date()
+        let dayComponents = cal.dateComponents([.year, .month, .day], from: vm.date)
+        let parts = fromTime.split(separator: ":")
+        
+        guard parts.count >= 2,
+              let hour = Int(parts[0]),
+              let minute = Int(parts[1]) else {
+            vm.start()
+            return
+        }
+        
+        var components = dayComponents
+        components.hour = hour
+        components.minute = minute
+        components.second = 0
+        
+        guard let scheduledStart = cal.date(from: components) else {
+            vm.start()
+            return
+        }
+        
+        if now < scheduledStart {
+            let diff = scheduledStart.timeIntervalSince(now)
+            earlyStartMessage = "This habit starts in \(formatTimeUntil(diff)). Start now?"
+            showEarlyStartConfirm = true
+        } else {
+            vm.start()
+        }
     }
 
+    // MARK: - Toolbar
+    
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
@@ -222,18 +274,13 @@ struct HabitDetailView: View {
                     .font(.system(size: 12, weight: .bold))
             }
         }
-        ToolbarItem(placement: .principal) {
-            Text(vm.title)
-                .font(.headline)
-                .lineLimit(1)
-        }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button(action: { isEditing = true }) {
                 HStack(spacing: 6) {
                     Image(systemName: "pencil")
-                        .font(.system(size: 12, weight: .medium)) // smaller icon
+                        .font(.system(size: 12, weight: .medium))
                     Text("Edit  ")
-                        .font(.system(size: 14, weight: .medium))   // medium weight text
+                        .font(.system(size: 14, weight: .medium))
                 }
             }
             .accessibilityLabel("Edit")
@@ -241,135 +288,7 @@ struct HabitDetailView: View {
     }
 }
 
-// MARK: - Edit Habit Sheet
-
-/// Extracted sheet for editing a habit - loads all data from backend
-private struct EditHabitSheet: View {
-    let habitId: UUID
-    let kind: HabitDetailViewModel.HabitKind
-    let title: String
-    let emoji: String
-    let recurrenceDays: Set<Int>
-    @Binding var showDeleteConfirm: Bool
-    @Binding var deleteError: String?
-    var onDeleted: () -> Void
-    var onSaved: () -> Void
-
-    @State private var vmEdit: HabitCreationViewModel?
-    @State private var isLoading = true
-    @State private var isDeleting = false
-    @Environment(\.dismiss) private var dismiss
-    
-    private let service = HabitService(
-        client: SupabaseManager.shared.client,
-        getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-    )
-
-    var body: some View {
-        NavigationStack {
-            Group {
-                if isLoading {
-                    VStack(spacing: 16) {
-                        ProgressView()
-                        Text("Loading habit...")
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
-                } else if let vm = vmEdit {
-                    HabitCreationView(
-                        viewModel: vm,
-                        onDeleteRequest: { showDeleteConfirm = true }
-                    )
-                    .onReceive(NotificationCenter.default.publisher(for: .habitUpdated)) { _ in
-                        onSaved()
-                    }
-                } else {
-                    // Error state - show minimal edit with available data
-                    Text("Failed to load habit data")
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .navigationTitle("Edit Habit")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    if isLoading {
-                        Button { dismiss() } label: {
-                            Image(systemName: "xmark")
-                                .fontWeight(.semibold)
-                        }
-                    }
-                }
-            }
-        }
-        .task {
-            await loadHabitData()
-        }
-        .confirmationDialog("Delete this habit?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
-            Button("Delete Habit", role: .destructive) {
-                deleteHabit()
-            }
-            Button("Cancel", role: .cancel) { }
-        } message: {
-            Text("This will permanently delete this habit and all its progress. This action cannot be undone.")
-        }
-    }
-    
-    private func loadHabitData() async {
-        do {
-            let draft = try await service.loadHabitForEdit(id: habitId)
-            await MainActor.run {
-                vmEdit = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
-                isLoading = false
-            }
-        } catch {
-            #if DEBUG
-            print("❌ [EditHabitSheet] Failed to load habit: \(error.localizedDescription)")
-            #endif
-            // Fallback: create draft with available data
-            let habitType: HabitType = {
-                switch kind {
-                case .schedule: return .schedule
-                case .timer: return .timer
-                case .track: return .track
-                }
-            }()
-            let draft = HabitDraft(
-                existingHabitId: habitId,
-                name: title,
-                emoji: emoji,
-                type: habitType,
-                selectedDays: recurrenceDays,
-                reminderOn: false
-            )
-            await MainActor.run {
-                vmEdit = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
-                isLoading = false
-            }
-        }
-    }
-
-    private func deleteHabit() {
-        isDeleting = true
-        Task {
-            do {
-                try await service.deleteHabit(id: habitId)
-
-                await MainActor.run {
-                    NotificationCenter.default.post(name: .habitDeleted, object: habitId)
-                    NotificationsManager.cancelForHabit(identifier: habitId.uuidString)
-                    onDeleted()
-                }
-            } catch {
-                await MainActor.run {
-                    isDeleting = false
-                    deleteError = error.localizedDescription
-                }
-            }
-        }
-    }
-}
+// MARK: - Preview
 
 #Preview {
     HabitDetailView(habitId: UUID(), kind: .schedule)

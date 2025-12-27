@@ -17,27 +17,87 @@ struct LeaderboardView: View {
         _vm = StateObject(wrappedValue: LeaderboardViewModel(service: service))
     }
 
+    /// Current user's avatar for the center of the orbit
+    private var currentUserAvatar: OrbitHeaderView.OrbitAvatar? {
+        guard let currentUserId = SupabaseManager.shared.currentUser?.id else { return nil }
+        
+        // Try to find current user in entries
+        if let entry = vm.entries.first(where: { $0.id == currentUserId }) {
+            return OrbitHeaderView.OrbitAvatar(
+                userId: entry.id.uuidString,
+                fallbackURL: entry.avatarURL?.absoluteString
+            )
+        }
+        
+        // Fallback to profile data if not in entries
+        if let profile = SupabaseManager.shared.userProfile {
+            return OrbitHeaderView.OrbitAvatar(
+                userId: currentUserId.uuidString,
+                fallbackURL: profile.profileImageUrl
+            )
+        }
+        
+        return nil
+    }
+    
+    /// Friends (excluding current user) for orbiting avatars
+    private var orbitingAvatars: [OrbitHeaderView.OrbitAvatar] {
+        let currentUserId = SupabaseManager.shared.currentUser?.id
+        return vm.entries
+            .filter { $0.id != currentUserId }
+            .prefix(5)
+            .map { entry in
+                OrbitHeaderView.OrbitAvatar(
+                    userId: entry.id.uuidString,
+                    fallbackURL: entry.avatarURL?.absoluteString
+                )
+            }
+    }
+    
+    /// Dynamic subtitle based on selected metric
+    private var headerSubtitle: String {
+        switch vm.metric {
+        case .streaks:
+            return "See your friends' streaks"
+        case .habitsDone:
+            let totalHabits = vm.entries.reduce(0) { $0 + $1.habitsDone }
+            return "\(totalHabits) habits this week. Resets \(nextMondayString)"
+        }
+    }
+    
+    /// Formatted string for next Monday reset (e.g., "Mon at midnight")
+    private var nextMondayString: String {
+        var cal = Calendar(identifier: .iso8601)
+        cal.firstWeekday = 2 // Monday
+        
+        let today = Date()
+        guard let weekInterval = cal.dateInterval(of: .weekOfYear, for: today),
+              let nextMonday = cal.date(byAdding: .day, value: 7, to: weekInterval.start) else {
+            return "Monday"
+        }
+        
+        // Check if next Monday is tomorrow
+        if cal.isDateInTomorrow(nextMonday) {
+            return "tomorrow"
+        }
+        
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEE" // Short day name
+        return formatter.string(from: nextMonday)
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
                 ScrollView {
                     VStack(spacing: 16) {
                         OrbitHeaderView(
-                            centerAvatar: vm.entries.first.map { entry in
-                                OrbitHeaderView.OrbitAvatar(
-                                    userId: entry.id.uuidString,
-                                    fallbackURL: entry.avatarURL?.absoluteString
-                                )
-                            },
-                            orbiting: Array(vm.entries.dropFirst().prefix(5)).map { entry in
-                                OrbitHeaderView.OrbitAvatar(
-                                    userId: entry.id.uuidString,
-                                    fallbackURL: entry.avatarURL?.absoluteString
-                                )
-                            },
-                            friendsCount: vm.entries.count,
+                            centerAvatar: currentUserAvatar,
+                            orbiting: orbitingAvatars,
+                            friendsCount: max(0, vm.entries.count - 1),
                             title: "The Tight Crew",
-                            subtitle: "See your friends' results",
+                            subtitle: headerSubtitle,
+                            animationTrigger: vm.metric.hashValue, // Pass the state that changes
                             onAvatarTap: { avatar in
                                 if let entry = vm.entries.first(where: { $0.id.uuidString.lowercased() == avatar.userId.lowercased() }) {
                                     profileRouter.presentProfile(
@@ -80,7 +140,6 @@ struct LeaderboardView: View {
                             }
                             .padding(.bottom, 8)
 
-                            // CTA at the very bottom of the scrollable content (not pinned)
                             navigationCTA
                                 .padding(.horizontal, 16)
                                 .padding(.top, 16)

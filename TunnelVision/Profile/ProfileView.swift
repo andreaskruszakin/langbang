@@ -59,7 +59,6 @@ struct ProfileView: View {
         //     }
         // }
         .onAppear { vm.onAppear() }
-        .refreshable { vm.refresh() }
         .preferredColorScheme(.dark)
         .sheet(item: $editRoute) { route in
             NavigationStack {

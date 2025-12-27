@@ -3,68 +3,66 @@ import SwiftUI
 struct LeaderboardSegmentControl: View {
     let metric: LeaderboardMetric
     let onChange: (LeaderboardMetric) -> Void
-    @State private var selection: LeaderboardMetric
-    @State private var previousSelectedAttributes: [NSAttributedString.Key: Any]?
-    @State private var previousNormalAttributes: [NSAttributedString.Key: Any]?
-    @State private var previousSelectedTintColor: UIColor?
-
-    init(metric: LeaderboardMetric, onChange: @escaping (LeaderboardMetric) -> Void) {
-        self.metric = metric
-        self.onChange = onChange
-        _selection = State(initialValue: metric)
-    }
 
     var body: some View {
-        Picker("", selection: $selection) {
-            ForEach(LeaderboardMetric.allCases, id: \.self) { m in
-                Text(m.title).tag(m)
-            }
-        }
-        .pickerStyle(.segmented)
-        .tint(.white)
-        .controlSize(.large)
-        .applyGlassEffectIfAvailable()
-        .onChange(of: selection) { _, newValue in onChange(newValue) }
-        .onChange(of: metric) { _, newValue in selection = newValue }
-        .onAppear(perform: configureAppearance)
-        .onDisappear(perform: restoreAppearance)
-    }
-
-    private func configureAppearance() {
-        let appearance = UISegmentedControl.appearance()
-        previousSelectedAttributes = appearance.titleTextAttributes(for: .selected)
-        previousNormalAttributes = appearance.titleTextAttributes(for: .normal)
-        previousSelectedTintColor = appearance.selectedSegmentTintColor
-        appearance.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
-        appearance.setTitleTextAttributes([.foregroundColor: UIColor.lightGray], for: .normal)
-        appearance.selectedSegmentTintColor = UIColor(white: 1.0, alpha: 0.16)
-    }
-
-    private func restoreAppearance() {
-        let appearance = UISegmentedControl.appearance()
-        if let previousSelectedAttributes {
-            appearance.setTitleTextAttributes(previousSelectedAttributes, for: .selected)
-        } else {
-            appearance.setTitleTextAttributes(nil, for: .selected)
-        }
-        if let previousNormalAttributes {
-            appearance.setTitleTextAttributes(previousNormalAttributes, for: .normal)
-        } else {
-            appearance.setTitleTextAttributes(nil, for: .normal)
-        }
-        if let previousSelectedTintColor {
-            appearance.selectedSegmentTintColor = previousSelectedTintColor
-        }
+        LeaderboardSegmentedControlRepresentable(
+            metric: metric,
+            onChange: onChange
+        )
+        .frame(height: 44)
     }
 }
 
-private extension View {
-    @ViewBuilder
-    func applyGlassEffectIfAvailable() -> some View {
-        if #available(iOS 26.0, *) {
-            self.glassEffect()
-        } else {
-            self
+/// UIKit-backed segmented control for full styling control
+private struct LeaderboardSegmentedControlRepresentable: UIViewRepresentable {
+    let metric: LeaderboardMetric
+    let onChange: (LeaderboardMetric) -> Void
+
+    func makeUIView(context: Context) -> UISegmentedControl {
+        let control = UISegmentedControl(items: LeaderboardMetric.allCases.map { $0.title })
+        control.selectedSegmentIndex = LeaderboardMetric.allCases.firstIndex(of: metric) ?? 0
+        
+        // Style the control
+        control.backgroundColor = UIColor(white: 1.0, alpha: 0.08)
+        control.selectedSegmentTintColor = UIColor(white: 1.0, alpha: 0.16)
+        
+        // White text for selected, light gray for normal
+        control.setTitleTextAttributes([
+            .foregroundColor: UIColor.white,
+            .font: UIFont.systemFont(ofSize: 15, weight: .medium)
+        ], for: .selected)
+        control.setTitleTextAttributes([
+            .foregroundColor: UIColor.lightGray,
+            .font: UIFont.systemFont(ofSize: 15, weight: .medium)
+        ], for: .normal)
+        
+        control.addTarget(context.coordinator, action: #selector(Coordinator.valueChanged(_:)), for: .valueChanged)
+        
+        return control
+    }
+
+    func updateUIView(_ uiView: UISegmentedControl, context: Context) {
+        let index = LeaderboardMetric.allCases.firstIndex(of: metric) ?? 0
+        if uiView.selectedSegmentIndex != index {
+            uiView.selectedSegmentIndex = index
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onChange: onChange)
+    }
+
+    class Coordinator: NSObject {
+        let onChange: (LeaderboardMetric) -> Void
+
+        init(onChange: @escaping (LeaderboardMetric) -> Void) {
+            self.onChange = onChange
+        }
+
+        @objc func valueChanged(_ sender: UISegmentedControl) {
+            let allCases = LeaderboardMetric.allCases
+            guard sender.selectedSegmentIndex < allCases.count else { return }
+            onChange(allCases[sender.selectedSegmentIndex])
         }
     }
 }

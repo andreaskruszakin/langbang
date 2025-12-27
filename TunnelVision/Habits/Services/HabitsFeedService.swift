@@ -5,16 +5,39 @@ import Foundation
 protocol HabitsFeedService {
     func loadDay(date: Date) async throws -> HabitDayBundle
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
-    func start(habitId: UUID, date: Date) async throws
-    func complete(habitId: UUID, date: Date) async throws -> HabitCompletion
-    func uncomplete(habitId: UUID, date: Date) async throws
-    func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws
+    func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion
+    func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
+    func skip(habitId: UUID, on date: Date) async throws
+    func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws
 }
 
 extension HabitsFeedService {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         let bundle = try await loadDay(date: date)
         return (bundle, [])
+    }
+    
+    // Backwards-compatible helpers without etag
+    func start(habitId: UUID, date: Date) async throws {
+        try await start(habitId: habitId, date: date, ifUnchangedSince: nil)
+    }
+    
+    func complete(habitId: UUID, date: Date) async throws -> HabitCompletion {
+        try await complete(habitId: habitId, date: date, ifUnchangedSince: nil)
+    }
+    
+    func uncomplete(habitId: UUID, date: Date) async throws {
+        try await uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
+    }
+
+    func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws {
+        try await setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: nil)
+    }
+    
+    // Default implementation for skip - services can override
+    func skip(habitId: UUID, on date: Date) async throws {
+        // Default: do nothing, override in implementations
     }
 }
 
@@ -48,7 +71,7 @@ final class MockHabitsFeedService: HabitsFeedService {
         return (bundle, progresses)
     }
 
-    func start(habitId: UUID, date: Date) async throws {
+    func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
         let key = date.tv_dayKey()
         guard var bundle = store[key] else { return }
         if let idx = bundle.upcoming.firstIndex(where: { $0.id == habitId }) {
@@ -59,7 +82,7 @@ final class MockHabitsFeedService: HabitsFeedService {
         }
     }
 
-    func complete(habitId: UUID, date: Date) async throws -> HabitCompletion {
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletion {
         let key = date.tv_dayKey()
         guard var bundle = store[key] else { return HabitCompletion(id: UUID(), habitId: habitId, dateKey: key, completedAt: Date()) }
         if let idx = bundle.now.firstIndex(where: { $0.id == habitId }) {
@@ -72,7 +95,7 @@ final class MockHabitsFeedService: HabitsFeedService {
         return HabitCompletion(id: UUID(), habitId: habitId, dateKey: key, completedAt: Date())
     }
     
-    func uncomplete(habitId: UUID, date: Date) async throws {
+    func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
         let key = date.tv_dayKey()
         guard var bundle = store[key] else { return }
         if let idx = bundle.completed.firstIndex(where: { $0.id == habitId }) {
@@ -84,7 +107,7 @@ final class MockHabitsFeedService: HabitsFeedService {
         }
     }
 
-    func setTrackProgress(habitId: UUID, date: Date, ratio: Double) async throws {
+    func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date? = nil) async throws {
         let key = date.tv_dayKey()
         guard var bundle = store[key] else { return }
 

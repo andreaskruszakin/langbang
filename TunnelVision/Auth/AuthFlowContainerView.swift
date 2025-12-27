@@ -23,12 +23,43 @@ struct AuthFlowContainerView: View {
             AuthWelcomeView()
                 .environmentObject(authManager)
 
+        case .passwordReset:
+            ResetPasswordView()
+                .environmentObject(authManager)
+
         case .profileUsername:
             UsernameInputView()
                 .environmentObject(authManager)
 
         case .profileNotifications:
             NotificationPermissionView()
+                .environmentObject(authManager)
+
+        case .profileFriends:
+            FriendInviteView()
+                .environmentObject(authManager)
+
+        case .addFriends:
+            AddFriendsView()
+                .environmentObject(authManager)
+
+        case .profileGravity:
+            OnboardingGravityView()
+                .environmentObject(authManager)
+
+        case .profileScreenTime:
+            ScreenTimePermissionView(
+                onComplete: {
+                    authManager.proceedToStreakStart()
+                },
+                onSkip: {
+                    authManager.proceedToStreakStart()
+                },
+                selectedVision: authManager.selectedVision
+            )
+
+        case .profileStreak:
+            OnboardingStreakView()
                 .environmentObject(authManager)
 
         case .complete:

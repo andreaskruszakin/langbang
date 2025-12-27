@@ -428,6 +428,48 @@ $$;
 ALTER FUNCTION "public"."start_habit_occurrence"("habit_id" "uuid", "day_key" "text", "start_at" timestamp with time zone) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."start_habit_occurrence_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_start_at" timestamp with time zone, "p_if_match" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS "text"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+  dk DATE := p_day_key::date;
+  hid UUID := p_habit_id;
+  current_updated_at TIMESTAMPTZ;
+BEGIN
+  -- ownership check: only the habit owner may write
+  IF NOT EXISTS (
+    SELECT 1 FROM public.habits h
+    WHERE h.id = hid AND h.user_id = auth.uid()
+  ) THEN
+    RAISE EXCEPTION 'not allowed' USING errcode = '42501';
+  END IF;
+
+  -- If if_match provided, check for conflict
+  IF p_if_match IS NOT NULL THEN
+    SELECT updated_at INTO current_updated_at
+    FROM public.habit_occurrences
+    WHERE habit_id = hid AND day_key = dk;
+    
+    -- If row exists and updated_at is newer than if_match, it's a conflict
+    IF current_updated_at IS NOT NULL AND current_updated_at > p_if_match THEN
+      RETURN 'conflict';
+    END IF;
+  END IF;
+
+  INSERT INTO public.habit_occurrences (habit_id, day_key, start_at)
+  VALUES (hid, dk, p_start_at)
+  ON CONFLICT (habit_id, day_key)
+  DO UPDATE SET start_at = EXCLUDED.start_at;
+  
+  RETURN 'ok';
+END;
+$$;
+
+
+ALTER FUNCTION "public"."start_habit_occurrence_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_start_at" timestamp with time zone, "p_if_match" timestamp with time zone) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") RETURNS "void"
     LANGUAGE "sql" SECURITY DEFINER
     SET "search_path" TO 'pg_catalog', 'public'
@@ -439,6 +481,64 @@ $$;
 
 
 ALTER FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."uncomplete_habit_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_if_match" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS "text"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+  dk DATE := p_day_key::date;
+  hid UUID := p_habit_id;
+  occ_id UUID;
+  occ_updated_at TIMESTAMPTZ;
+  prog_updated_at TIMESTAMPTZ;
+  server_etag TIMESTAMPTZ;
+BEGIN
+  -- ownership check
+  IF NOT EXISTS (
+    SELECT 1 FROM public.habits h
+    WHERE h.id = hid AND h.user_id = auth.uid()
+  ) THEN
+    RAISE EXCEPTION 'not allowed' USING errcode = '42501';
+  END IF;
+
+  -- Get current state
+  SELECT o.id, o.updated_at, hp.updated_at
+  INTO occ_id, occ_updated_at, prog_updated_at
+  FROM public.habit_occurrences o
+  LEFT JOIN public.habit_progress hp ON hp.occurrence_id = o.id
+  WHERE o.habit_id = hid AND o.day_key = dk;
+
+  -- If if_match provided, check for conflict
+  IF p_if_match IS NOT NULL THEN
+    server_etag := GREATEST(occ_updated_at, prog_updated_at);
+    IF server_etag IS NOT NULL AND server_etag > p_if_match THEN
+      RETURN 'conflict';
+    END IF;
+  END IF;
+
+  -- If no occurrence exists, nothing to uncomplete
+  IF occ_id IS NULL THEN
+    RETURN 'ok';
+  END IF;
+
+  -- Reset progress
+  UPDATE public.habit_progress
+  SET value = 0, unit = 'percent', completed = false, completed_at = NULL
+  WHERE occurrence_id = occ_id;
+
+  -- Clear start_at
+  UPDATE public.habit_occurrences
+  SET start_at = NULL
+  WHERE id = occ_id;
+  
+  RETURN 'ok';
+END;
+$$;
+
+
+ALTER FUNCTION "public"."uncomplete_habit_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_if_match" timestamp with time zone) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) RETURNS "void"
@@ -482,6 +582,70 @@ $$;
 
 
 ALTER FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."upsert_habit_progress_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_if_match" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS "text"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+  dk DATE := p_day_key::date;
+  hid UUID := p_habit_id;
+  occ_id UUID;
+  completed_at_ts TIMESTAMPTZ := CASE WHEN p_completed THEN now() ELSE NULL END;
+  occ_updated_at TIMESTAMPTZ;
+  prog_updated_at TIMESTAMPTZ;
+  server_etag TIMESTAMPTZ;
+BEGIN
+  -- ownership check
+  IF NOT EXISTS (
+    SELECT 1 FROM public.habits h
+    WHERE h.id = hid AND h.user_id = auth.uid()
+  ) THEN
+    RAISE EXCEPTION 'not allowed' USING errcode = '42501';
+  END IF;
+
+  -- If if_match provided, compute server etag and check for conflict
+  IF p_if_match IS NOT NULL THEN
+    SELECT o.id, o.updated_at, hp.updated_at
+    INTO occ_id, occ_updated_at, prog_updated_at
+    FROM public.habit_occurrences o
+    LEFT JOIN public.habit_progress hp ON hp.occurrence_id = o.id
+    WHERE o.habit_id = hid AND o.day_key = dk;
+    
+    -- Server etag is max of occurrence and progress updated_at
+    server_etag := GREATEST(occ_updated_at, prog_updated_at);
+    
+    IF server_etag IS NOT NULL AND server_etag > p_if_match THEN
+      RETURN 'conflict';
+    END IF;
+  END IF;
+
+  -- ensure occurrence exists
+  INSERT INTO public.habit_occurrences (habit_id, day_key)
+  VALUES (hid, dk)
+  ON CONFLICT (habit_id, day_key) DO NOTHING;
+
+  SELECT id INTO occ_id
+  FROM public.habit_occurrences
+  WHERE habit_id = hid AND day_key = dk;
+
+  -- upsert progress
+  INSERT INTO public.habit_progress (occurrence_id, value, unit, completed, completed_at)
+  VALUES (occ_id, p_value, p_unit, p_completed, completed_at_ts)
+  ON CONFLICT (occurrence_id)
+  DO UPDATE SET
+    value = EXCLUDED.value,
+    unit = EXCLUDED.unit,
+    completed = EXCLUDED.completed,
+    completed_at = EXCLUDED.completed_at;
+    
+  RETURN 'ok';
+END;
+$$;
+
+
+ALTER FUNCTION "public"."upsert_habit_progress_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_if_match" timestamp with time zone) OWNER TO "postgres";
 
 SET default_tablespace = '';
 
@@ -546,7 +710,8 @@ CREATE TABLE IF NOT EXISTS "public"."habit_occurrences" (
     "habit_id" "uuid" NOT NULL,
     "day_key" "date" NOT NULL,
     "start_at" timestamp with time zone,
-    "end_at" timestamp with time zone
+    "end_at" timestamp with time zone,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
 
 
@@ -560,6 +725,8 @@ CREATE TABLE IF NOT EXISTS "public"."habit_progress" (
     "unit" "public"."progress_unit" NOT NULL,
     "completed" boolean DEFAULT false NOT NULL,
     "completed_at" timestamp with time zone,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "is_skipped" boolean DEFAULT false NOT NULL,
     CONSTRAINT "habit_progress_value_check" CHECK (("value" >= (0)::numeric))
 );
 
@@ -570,6 +737,7 @@ ALTER TABLE "public"."habit_progress" OWNER TO "postgres";
 CREATE TABLE IF NOT EXISTS "public"."habit_recurrence_days" (
     "habit_id" "uuid" NOT NULL,
     "dow" smallint NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     CONSTRAINT "habit_recurrence_days_dow_check" CHECK ((("dow" >= 1) AND ("dow" <= 7)))
 );
 
@@ -580,7 +748,8 @@ ALTER TABLE "public"."habit_recurrence_days" OWNER TO "postgres";
 CREATE TABLE IF NOT EXISTS "public"."habit_recurrences" (
     "habit_id" "uuid" NOT NULL,
     "frequency" "public"."frequency_type" NOT NULL,
-    "rules" "jsonb"
+    "rules" "jsonb",
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
 
 
@@ -641,6 +810,7 @@ CREATE TABLE IF NOT EXISTS "public"."habits" (
     "timezone" "text",
     "vision_group_id" "uuid",
     "visibility" "text" DEFAULT 'public'::"text" NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     CONSTRAINT "habits_visibility_check" CHECK (("visibility" = ANY (ARRAY['private'::"text", 'public'::"text"])))
 );
 
@@ -694,7 +864,7 @@ CREATE TABLE IF NOT EXISTS "public"."user_profiles" (
 ALTER TABLE "public"."user_profiles" OWNER TO "postgres";
 
 
-CREATE OR REPLACE VIEW "public"."v_habits_in_progress" WITH ("security_invoker"='true') AS
+CREATE OR REPLACE VIEW "public"."v_habits_in_progress" AS
  SELECT "h"."id" AS "habit_id",
     "h"."user_id",
     "h"."title",
@@ -704,9 +874,12 @@ CREATE OR REPLACE VIEW "public"."v_habits_in_progress" WITH ("security_invoker"=
     "o"."day_key",
     "o"."start_at",
     "o"."end_at",
+    "o"."updated_at",
+    "p"."updated_at" AS "progress_updated_at",
     "p"."value",
     "p"."unit",
     "p"."completed",
+    "p"."is_skipped",
     "p"."completed_at"
    FROM (("public"."habits" "h"
      JOIN "public"."habit_occurrences" "o" ON (("o"."habit_id" = "h"."id")))
@@ -747,7 +920,7 @@ CREATE TABLE IF NOT EXISTS "public"."vision_group_blocks" (
     "active" boolean DEFAULT true NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    CONSTRAINT "vision_group_blocks_item_type_check" CHECK (("item_type" = ANY (ARRAY['app'::"text", 'domain'::"text"])))
+    CONSTRAINT "vision_group_blocks_item_type_check" CHECK (("item_type" = ANY (ARRAY['app'::"text", 'domain'::"text", 'category'::"text"])))
 );
 
 
@@ -1105,6 +1278,26 @@ CREATE CONSTRAINT TRIGGER "habits_group_owner_check" AFTER INSERT OR UPDATE OF "
 
 
 CREATE OR REPLACE TRIGGER "on_boost_insert" AFTER INSERT ON "public"."boosts" FOR EACH ROW EXECUTE FUNCTION "public"."notify_boost_insert"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_occurrences" BEFORE UPDATE ON "public"."habit_occurrences" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_progress" BEFORE UPDATE ON "public"."habit_progress" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_recurrence_days" BEFORE UPDATE ON "public"."habit_recurrence_days" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_recurrences" BEFORE UPDATE ON "public"."habit_recurrences" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habits" BEFORE UPDATE ON "public"."habits" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
 
 
 
@@ -2213,15 +2406,33 @@ GRANT ALL ON FUNCTION "public"."start_habit_occurrence"("habit_id" "uuid", "day_
 
 
 
+GRANT ALL ON FUNCTION "public"."start_habit_occurrence_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_start_at" timestamp with time zone, "p_if_match" timestamp with time zone) TO "anon";
+GRANT ALL ON FUNCTION "public"."start_habit_occurrence_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_start_at" timestamp with time zone, "p_if_match" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."start_habit_occurrence_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_start_at" timestamp with time zone, "p_if_match" timestamp with time zone) TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."tap_boost"("vision_uuid" "uuid", "target_user_uuid" "uuid", "booster_uuid" "uuid") TO "service_role";
 
 
 
+GRANT ALL ON FUNCTION "public"."uncomplete_habit_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_if_match" timestamp with time zone) TO "anon";
+GRANT ALL ON FUNCTION "public"."uncomplete_habit_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_if_match" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."uncomplete_habit_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_if_match" timestamp with time zone) TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) TO "anon";
 GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_if_match" timestamp with time zone) TO "anon";
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_if_match" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_if_match" timestamp with time zone) TO "service_role";
 
 
 
@@ -2345,8 +2556,9 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 
 
 
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_in_progress" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_in_progress" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_in_progress" TO "service_role";
-GRANT SELECT ON TABLE "public"."v_habits_in_progress" TO "authenticated";
 
 
 

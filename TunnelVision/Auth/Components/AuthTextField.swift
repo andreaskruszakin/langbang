@@ -6,6 +6,7 @@ struct AuthTextField: View {
     @Binding var text: String
     var keyboardType: UIKeyboardType = .default
     var autocapitalization: TextInputAutocapitalization = .never
+    var textContentType: UITextContentType? = nil
     var isFocused: FocusState<Bool>.Binding?
     
     var body: some View {
@@ -17,6 +18,7 @@ struct AuthTextField: View {
         .keyboardType(keyboardType)
         .textInputAutocapitalization(autocapitalization)
         .autocorrectionDisabled(true)
+        .textContentType(textContentType)
         .foregroundStyle(.white)
         .padding()
         .frame(maxWidth: .infinity)

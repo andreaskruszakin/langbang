@@ -38,6 +38,7 @@ final class HabitsCache {
         let now: [CachedHabit]
         let upcoming: [CachedHabit]
         let completed: [CachedHabit]
+        let skipped: [CachedHabit]? // optional for backward compatibility
         let windowStats: [String: Double]
     }
     
@@ -54,6 +55,8 @@ final class HabitsCache {
         let progressRemaining: Double
         let progressDone: Int
         let completed: Bool
+        let skipped: Bool? // optional for backward compatibility
+        let hasBeenStarted: Bool? // optional for backward compatibility
         let recurrenceDays: [Int]? // optional for backward compatibility
         // Friends omitted for simplicity - will be empty on cache restore
     }
@@ -75,6 +78,7 @@ final class HabitsCache {
             now: bundle.now.map { toCached($0) },
             upcoming: bundle.upcoming.map { toCached($0) },
             completed: bundle.completed.map { toCached($0) },
+            skipped: bundle.skipped.map { toCached($0) },
             windowStats: bundle.windowStats
         )
         
@@ -125,6 +129,7 @@ final class HabitsCache {
             now: entry.bundle.now.map { fromCached($0) },
             upcoming: entry.bundle.upcoming.map { fromCached($0) },
             completed: entry.bundle.completed.map { fromCached($0) },
+            skipped: (entry.bundle.skipped ?? []).map { fromCached($0) },
             windowStats: entry.bundle.windowStats
         )
         
@@ -168,6 +173,31 @@ final class HabitsCache {
         }
     }
     
+    /// Remove a habit from all cached entries (memory + disk).
+    func pruneHabit(userId: String, habitId: UUID) {
+        guard let url = cacheURL else { return }
+        var entries = loadAllEntries()
+        entries = entries.map { entry in
+            let pruned = CachedBundle(
+                dateKey: entry.bundle.dateKey,
+                now: entry.bundle.now.filter { $0.id != habitId },
+                upcoming: entry.bundle.upcoming.filter { $0.id != habitId },
+                completed: entry.bundle.completed.filter { $0.id != habitId },
+                skipped: entry.bundle.skipped?.filter { $0.id != habitId },
+                windowStats: entry.bundle.windowStats
+            )
+            return CacheEntry(userId: entry.userId, dayKey: entry.dayKey, savedAt: entry.savedAt, bundle: pruned, progress: entry.progress)
+        }
+        do {
+            let data = try encoder.encode(entries)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            #if DEBUG
+            print("⚠️ [HabitsCache] Failed to prune habit \(habitId): \(error.localizedDescription)")
+            #endif
+        }
+    }
+    
     // MARK: - Private Helpers
     
     private func loadAllEntries() -> [CacheEntry] {
@@ -201,6 +231,8 @@ final class HabitsCache {
             progressRemaining: remaining,
             progressDone: done,
             completed: habit.completed,
+            skipped: habit.skipped,
+            hasBeenStarted: habit.hasBeenStarted,
             recurrenceDays: Array(habit.recurrenceDays).sorted()
         )
     }
@@ -216,7 +248,7 @@ final class HabitsCache {
         
         let type: HabitType = HabitType(rawValue: cached.type) ?? .schedule
         
-        return HabitInstance(
+        let instance = HabitInstance(
             id: cached.id,
             visionGroupId: cached.visionGroupId,
             name: cached.name,
@@ -226,9 +258,12 @@ final class HabitsCache {
             endAt: cached.endAt,
             progress: progress,
             completed: cached.completed,
+            skipped: cached.skipped ?? false,
             friends: [], // Friends not cached
+            hasBeenStarted: cached.hasBeenStarted ?? false,
             recurrenceDays: Set(cached.recurrenceDays ?? [])
         )
+        return instance
     }
 }
 

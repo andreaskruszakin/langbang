@@ -6,6 +6,7 @@ import Combine
 
 struct HabitRowNowView: View {
     let item: HabitInstance
+    var showRecurrenceLabel: Bool = true
     var showNowHeader: Bool = true
     /// Day-streak value (consecutive days with at least one completed habit)
     /// as of the currently selected date. Provided by `HabitsViewModel`.
@@ -21,56 +22,50 @@ struct HabitRowNowView: View {
     @State private var isDragging: Bool = false
     @State private var dragProgress: CGFloat? = nil
     @State private var dragStartRatio: CGFloat = 0
-    @State private var isCompleting: Bool = false
-    @State private var showStreakOverlay: Bool = false
     @Namespace private var glassNS
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     @State private var nowTick: Date = Date()
+    @State private var breakStartTime: Date? = nil
 
     var body: some View {
         ZStack {
-            if !isCompleting {
-                // Main row content (cards)
-                rowContent
-            }
-
-            if isCompleting {
-                // Unified surface aligned to row bounds
-                CompletingGlassSurface(
-                    height: mainCardHeight,
-                    glassId: "now-unified-\(item.id)",
-                    namespace: glassNS
-                )
-            }
-            
-            // Streak overlay on TOP of everything
-            // Uses frame(maxWidth/maxHeight) to fill the ZStack bounds without forcing a specific size
-            StreakCelebrationView(isPresented: showStreakOverlay, streakCount: streakCount)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .allowsHitTesting(false)
+            // Main row content (cards)
+            rowContent
         }
         // Ensure proper rendering for context menu preview (prevents clipping)
         .compositingGroup()
-        // Update state with measured size (with safety bounds to prevent layout bugs)
-        .onPreferenceChange(MainCardSizePreferenceKey.self) { size in
-            if size.height > 0 && size.height < 200 { mainCardHeight = size.height }
-            if size.width > 0 { mainCardWidth = size.width }
-        }
-        // Ticking for timer habits; keeps countdown and background progress in sync
+        // Ticking for timer/schedule habits; keeps countdown and background progress in sync
+        // SKIP timer updates for past days - state should be determined immediately
         .onReceive(timer) { now in
-            guard hasTimeCountdown, item.startAt != nil, !isCompleting else { return }
+            guard !isPastDay else { return } // No live updates for past days
+            
             nowTick = now
-            if timerRemaining(at: now) <= 0 {
-                startCompletionIfPossible()
+            
+            // Check for break state updates (live countdown in list)
+            breakStartTime = HabitBreakStateReader.breakStartTime(habitId: item.id)
+            
+            // Update for timer habits with active countdown
+            if hasTimeCountdown, item.startAt != nil {
+                if timerRemaining(at: now) <= 0 {
+                    startCompletionIfPossible()
+                }
+            }
+        }
+        .onChange(of: item.id) { _, _ in
+            // Reset measurement when identity changes to avoid stale heights after reload/cold launch.
+            mainCardHeight = 72
+            mainCardWidth = 0
+            // Re-check break state for new item (only for current day)
+            if !isPastDay {
+                breakStartTime = HabitBreakStateReader.breakStartTime(habitId: item.id)
             }
         }
         .onAppear {
             nowTick = Date()
-        }
-        .onDisappear {
-            // Ensure cleanup when the row is removed from the list
-            isCompleting = false
-            showStreakOverlay = false
+            // Only check break state for current day (not past days)
+            if !isPastDay {
+                breakStartTime = HabitBreakStateReader.breakStartTime(habitId: item.id)
+            }
         }
     }
 
@@ -92,11 +87,18 @@ struct HabitRowNowView: View {
             .fixedSize() // Trailing card should not grow beyond its intrinsic size
         }
         .frame(minHeight: 72) // Ensure stable minimum height on cold launch
-        .tv_hidden(isCompleting)
-        .allowsHitTesting(!isCompleting)
     }
 
     private var effectiveProgress: CGFloat {
+        // For past days, use final progress ratio (no live updates)
+        if isPastDay {
+            // Completed habits show 100%, others show their final recorded progress
+            if item.completed {
+                return 1.0
+            }
+            return CGFloat(item.progress.ratio)
+        }
+        
         switch item.progress {
         case .time:
             return CGFloat(timerProgress(at: nowTick))
@@ -141,7 +143,7 @@ struct HabitRowNowView: View {
     // MARK: - Timer helpers
     private func timerRemaining(at now: Date) -> TimeInterval {
         guard case .time(let total, _) = item.progress, total > 0 else { return 0 }
-        guard let start = item.startAt else { return 0 }
+        guard let start = item.startAt else { return total } // Not started = full time remaining
         let endAt = start.addingTimeInterval(total)
         return max(0, endAt.timeIntervalSince(now))
     }
@@ -214,65 +216,25 @@ struct HabitRowNowView: View {
     }
 
     // MARK: - Subviews
+    
+    /// Header view using extension helpers
     private var headerNow: some View {
-        HStack(spacing: 8) {
-            // Details text (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
-            Text(detailsText)
-                .foregroundStyle(.gray)
-                .font(.footnote)
-        }
-    }
-    
-    /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "Daily, 22:00 – 6:00")
-    private var detailsText: String {
-        let prefix = item.frequencyLabel
-        switch item.type {
-        case .schedule:
-            guard let s = item.startAt, let e = item.endAt else { return prefix }
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "en_US_POSIX")
-            f.dateFormat = "H:mm"
-            return "\(prefix), \(f.string(from: s)) – \(f.string(from: e))"
-        case .track:
-            if case .reps(let done, let total) = item.progress, total > 1 {
-                // Only show progress if there's a real goal (total > 1)
-                return "\(prefix), \(done)/\(total)"
-            }
-            return prefix
-        case .timer:
-            if case .time(let total, _) = item.progress {
-                return "\(prefix), \(prettyHM(total))"
-            }
-            return prefix
-        }
-    }
-    
-    private func prettyHM(_ seconds: TimeInterval) -> String {
-        let t = Int(seconds)
-        let h = t / 3600
-        let m = (t % 3600) / 60
-        if h > 0 {
-            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
-        }
-        return "\(m)m"
+        makeHeaderNow(
+            item: item,
+            breakStartTime: breakStartTime,
+            nowTick: nowTick,
+            showRecurrenceLabel: showRecurrenceLabel,
+            dragProgress: dragProgress
+        )
     }
 
     private func startCompletionIfPossible() {
-        guard !isCompleting else { return }
-        
         // For past days, complete immediately without celebration animation
         if isPastDay {
             onComplete?(item.id)
             return
         }
-        
-        isCompleting = true
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.9)) { showStreakOverlay = true }
-        // After display window, trigger completion but KEEP overlay and hidden cards
-        // until this view is removed from the Now list by the parent.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
-            onComplete?(item.id)
-        }
+        onComplete?(item.id)
     }
 }
 #Preview {
