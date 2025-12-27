@@ -120,16 +120,12 @@ public final class AuthFlowManager: ObservableObject {
     private func checkUserProfileStatus() {
         guard let userId = supabaseManager.currentUser?.id.description else {
             currentState = .login
+            isCheckingProfile = false
             return
         }
         
-        // ✅ If profile was previously complete, use cached state immediately
-        // (async check will update if needed)
-        if wasProfileComplete && currentState != .complete {
-            currentState = .complete
-        }
-        
-        isCheckingProfile = true
+        // ✅ Keep isCheckingProfile = true (set in handleAuthChange)
+        // Don't set currentState here - wait for async result to avoid race condition
 
         supabaseManager.checkIfUserProfileExists(userId: userId) { [weak self] success, message in
             guard let self else { return }
@@ -142,14 +138,21 @@ public final class AuthFlowManager: ObservableObject {
                 #if DEBUG
                 print("⚠️ AuthFlowManager: Profile check failed: \(message ?? "unknown")")
                 #endif
-                // If we're authenticated but profile check failed (likely offline),
-                // assume profile is complete rather than kicking user to login.
-                // They'll get proper state on next successful check.
+                // Network failed - use cached state as offline fallback
                 if self.supabaseManager.isAuthenticated {
-                    #if DEBUG
-                    print("📶 AuthFlowManager: Assuming complete (offline fallback)")
-                    #endif
-                    self.currentState = .complete
+                    if self.wasProfileComplete {
+                        // ✅ Only trust wasProfileComplete when network fails (offline fallback)
+                        #if DEBUG
+                        print("📶 AuthFlowManager: Using cached complete state (offline)")
+                        #endif
+                        self.currentState = .complete
+                    } else {
+                        // No cached state - assume profile needed to be safe
+                        #if DEBUG
+                        print("📶 AuthFlowManager: No cached state, assuming profile needed")
+                        #endif
+                        self.currentState = .profileUsername
+                    }
                 } else {
                     self.currentState = .login
                 }

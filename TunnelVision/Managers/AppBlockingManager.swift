@@ -162,8 +162,8 @@ final class AppBlockingManager: ObservableObject {
             visionId: visionId,
             startedAt: Date(),
             duration: duration,
-            appCount: appTokens.count,
-            categoryCount: categoryTokens.count
+            appTokens: appTokens,
+            categoryTokens: categoryTokens
         )
         activeSessions[visionId] = session
         isBlocking = true
@@ -192,15 +192,52 @@ final class AppBlockingManager: ObservableObject {
             return
         }
         
-        // Clear shields
-        store.shield.applications = nil
-        store.shield.applicationCategories = nil
+        // Remove this vision's session
         activeSessions.removeValue(forKey: visionId)
-        isBlocking = !activeSessions.isEmpty
         
         #if DEBUG
         print("🔓 [AppBlockingManager] Stopped blocking for vision \(visionId)")
         #endif
+        
+        // ✅ FIX: Only clear shields if no other sessions remain
+        // Otherwise, re-apply the combined shields from remaining sessions
+        if activeSessions.isEmpty {
+            store.shield.applications = nil
+            store.shield.applicationCategories = nil
+            isBlocking = false
+            #if DEBUG
+            print("   🔓 All sessions ended, shields cleared")
+            #endif
+        } else {
+            // Re-apply combined shields from remaining active sessions
+            reapplyActiveShields()
+            #if DEBUG
+            print("   🔒 \(activeSessions.count) session(s) still active, shields reapplied")
+            #endif
+        }
+    }
+    
+    /// Reapplies shields from all currently active sessions.
+    private func reapplyActiveShields() {
+        var combinedAppTokens = Set<ApplicationToken>()
+        var combinedCategoryTokens = Set<ActivityCategoryToken>()
+        
+        for session in activeSessions.values {
+            combinedAppTokens.formUnion(session.appTokens)
+            combinedCategoryTokens.formUnion(session.categoryTokens)
+        }
+        
+        if combinedAppTokens.isEmpty {
+            store.shield.applications = nil
+        } else {
+            store.shield.applications = combinedAppTokens
+        }
+        
+        if combinedCategoryTokens.isEmpty {
+            store.shield.applicationCategories = nil
+        } else {
+            store.shield.applicationCategories = .specific(combinedCategoryTokens)
+        }
     }
     
     /// Stops all active blocking sessions
@@ -236,8 +273,11 @@ final class AppBlockingManager: ObservableObject {
         let visionId: UUID
         let startedAt: Date
         let duration: TimeInterval?
-        let appCount: Int
-        let categoryCount: Int
+        let appTokens: Set<ApplicationToken>
+        let categoryTokens: Set<ActivityCategoryToken>
+        
+        var appCount: Int { appTokens.count }
+        var categoryCount: Int { categoryTokens.count }
     }
     
     private func decodeAppTokens(_ rawTokens: [Data]) -> Set<ApplicationToken> {
