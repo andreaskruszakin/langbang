@@ -53,6 +53,14 @@ struct HabitRowSkippedView: View {
         switch item.type {
         case .schedule:
             guard let s = item.startAt, let e = item.endAt else { return prefix }
+            
+            // Check if habit was reset - show duration instead of schedule times
+            let dayKey = Date().tv_dayKey()
+            if HabitResetStateTracker.wasResetToday(habitId: item.id, dayKey: dayKey) {
+                let duration = e.timeIntervalSince(s)
+                return combine(prefix, prettyHM(duration))
+            }
+            
             let f = DateFormatter()
             f.locale = Locale(identifier: "en_US_POSIX")
             f.dateFormat = "H:mm"

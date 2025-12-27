@@ -23,7 +23,7 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
         client: SupabaseClient = SupabaseManager.shared.client,
         getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id },
         recurrenceService: HabitRecurrenceMetaServiceType = HabitRecurrenceMetaService(),
-        autoStartService: HabitScheduleAutoStartServiceType = HabitScheduleAutoStartService(),
+        autoStartService: HabitScheduleAutoStartServiceType = HabitScheduleAutoStartService.shared,
         mappingService: HabitFeedMappingServiceType = HabitFeedMappingService()
     ) {
         self.client = client
@@ -134,7 +134,10 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
                 do {
                     _ = try await ensureOccurrence(habitId: habitId, dayKey: key)
                     updated.insert(habitId)
-                } catch { HabitLogger.warn("ensureOccurrence failed \(habitId)") }
+                } catch {
+                    // Silently ignore - habit may have been deleted (foreign key violation)
+                    // This is expected after habit deletion before recurrence cache refreshes
+                }
             }
             await occurrenceCache.store(updated, for: key)
         }
@@ -261,16 +264,14 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
         let inProgress = instances.filter { !$0.completed && !$0.skipped }
         
         if isToday {
-            let now = Date()
-            // Active = not completed/skipped AND (track habit OR timer/schedule that has started)
+            // Active = not completed/skipped AND (track habit OR timer/schedule that has been started)
             let active = inProgress.filter { instance in
                 switch instance.type {
                 case .track:
                     return true  // Track habits are always "now"
                 case .timer, .schedule:
-                    // Timer/schedule is "now" only if startAt is in the past (habit has started)
-                    guard let startAt = instance.startAt else { return false }
-                    return startAt <= now
+                    // Timer/schedule is "now" only if user has actually started it
+                    return instance.hasBeenStarted
                 }
             }
             let upcoming = inProgress.filter { !active.contains($0) }

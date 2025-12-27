@@ -198,6 +198,11 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func loadMetrics() async {
+        // 1) Show cached streak immediately for instant UI
+        if let profile = manager.userProfile, let loginStreak = profile.stats.loginStreak {
+            self.streakDays = loginStreak
+        }
+        
         guard let uid = manager.currentUser?.id else {
             self.streakDays = 0
             self.habitsDone = 0
@@ -205,7 +210,7 @@ final class ProfileViewModel: ObservableObject {
         }
 
         do {
-            // Fetch habits done count
+            // 2) Fetch habits done count
             let response = try await manager.client
                 .from("v_habits_in_progress")
                 .select("day_key")
@@ -217,19 +222,27 @@ final class ProfileViewModel: ObservableObject {
             let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
             self.habitsDone = rows.count
             
-            // Use login streak from profile stats (updated on app open)
-            if let profile = manager.userProfile, let loginStreak = profile.stats.loginStreak {
-                self.streakDays = loginStreak
-            } else {
-                // Fallback: fetch from service
-                let streak = try await LoginStreakService.shared.fetchCurrentStreak()
-                self.streakDays = streak
+            // 3) Recalculate streak in background (non-blocking)
+            let currentStreak = self.streakDays
+            Task { @MainActor [weak self] in
+                do {
+                    let correctedStreak = try await LoginStreakService.shared.recalculateStreak()
+                    if currentStreak != correctedStreak {
+                        self?.streakDays = correctedStreak
+                        #if DEBUG
+                        print("🔄 [ProfileVM] Streak updated: \(correctedStreak)")
+                        #endif
+                    }
+                } catch {
+                    #if DEBUG
+                    print("⚠️ [ProfileVM] Background streak recalculation failed: \(error)")
+                    #endif
+                }
             }
         } catch {
-#if DEBUG
+            #if DEBUG
             print("⚠️ [ProfileViewModel] loadMetrics failed: \(error.localizedDescription)")
-#endif
-            self.streakDays = 0
+            #endif
             self.habitsDone = 0
         }
     }

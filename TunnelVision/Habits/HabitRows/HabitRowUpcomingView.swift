@@ -38,8 +38,9 @@ struct HabitRowUpcomingView: View {
             mainCardHeight = 72
             mainCardWidth = 0
         }
-        // Ticking for "Starting in" countdown on scheduled habits
+        // Ticking for "Starting in" countdown on scheduled habits (only for today, not future days)
         .onReceive(timer) { now in
+            guard !isFutureDay else { return } // No countdown needed for future days
             if item.type == .schedule, let startAt = item.startAt, now < startAt {
                 nowTick = now
             }
@@ -114,11 +115,12 @@ extension HabitRowUpcomingView {
     // MARK: - Header
     private var headerLine: some View {
         HStack(spacing: 8) {
-            // For scheduled habits that haven't started yet, show "Starting in" pill
-            if item.type == .schedule, let startAt = item.startAt, nowTick < startAt {
+            // For scheduled habits on TODAY that haven't started yet, show "Starting in" countdown
+            // For FUTURE days, show the actual time range (e.g., "9:00 - 17:00")
+            if item.type == .schedule, let startAt = item.startAt, nowTick < startAt, !isFutureDay {
                 startingInPill(until: startAt)
             } else {
-                // Details text (e.g., "Daily, 4h" or "4h" when recurrence is hidden)
+                // Details text (e.g., "Daily, 9:00 - 17:00" or "Daily, 4h")
                 Text(detailsText)
                     .foregroundStyle(.gray)
                     .font(.footnote)
@@ -154,6 +156,13 @@ extension HabitRowUpcomingView {
         switch item.type {
         case .schedule:
             if let s = item.startAt, let e = item.endAt {
+                // Check if habit was reset - show duration instead of schedule times
+                let dayKey = Date().tv_dayKey()
+                if HabitResetStateTracker.wasResetToday(habitId: item.id, dayKey: dayKey) {
+                    let duration = e.timeIntervalSince(s)
+                    return combine(prefix, prettyHM(duration))
+                }
+                
                 let f = DateFormatter()
                 f.locale = Locale(identifier: "en_US_POSIX")
                 f.dateFormat = "H:mm"

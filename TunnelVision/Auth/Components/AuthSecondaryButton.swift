@@ -8,28 +8,51 @@ struct AuthSecondaryButton: View {
     let action: () -> Void
     
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                if isLoading {
-                    ProgressView()
-                        .progressViewStyle(.circular)
-                        .tint(.white)
-                } else if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(.system(size: 17))
-                        .foregroundStyle(.white)
-                        .frame(width: 20, height: 20)
+        if #available(iOS 26.0, *) {
+            Button(action: action) {
+                HStack(spacing: 6) {
+                    if isLoading {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .tint(.white)
+                    } else if let systemImage {
+                        Image(systemName: systemImage)
+                            .font(.system(size: 17))
+                    }
+                    Text(title)
+                        .font(AuthStyles.buttonFont)
                 }
-                Text(title)
-                    .font(AuthStyles.buttonFont)
-                    .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 40)
             }
-            .padding(.vertical, 14)
-            .frame(maxWidth: .infinity)
+            .buttonStyle(.glassProminent)
+            .tint(Color.white.opacity(0.15))
+            .foregroundStyle(.white)
+            .disabled(isLoading)
+        } else {
+            Button(action: action) {
+                HStack(spacing: 6) {
+                    if isLoading {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .tint(.white)
+                    } else if let systemImage {
+                        Image(systemName: systemImage)
+                            .font(.system(size: 17))
+                            .foregroundStyle(.white)
+                            .frame(width: 20, height: 20)
+                    }
+                    Text(title)
+                        .font(AuthStyles.buttonFont)
+                        .foregroundStyle(.white)
+                }
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity)
+            }
+            .disabled(isLoading)
+            .background(AuthStyles.darkButtonBackground)
+            .clipShape(RoundedRectangle(cornerRadius: AuthStyles.buttonCornerRadius, style: .continuous))
         }
-        .disabled(isLoading)
-        .background(AuthStyles.darkButtonBackground)
-        .clipShape(RoundedRectangle(cornerRadius: AuthStyles.buttonCornerRadius, style: .continuous))
     }
 }
 

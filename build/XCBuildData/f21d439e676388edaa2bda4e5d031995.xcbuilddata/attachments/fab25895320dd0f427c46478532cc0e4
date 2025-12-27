@@ -1,0 +1,21 @@
+{
+  "" : {
+    "const-values" : "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/TunnelVisionShield-primary.swiftconstvalues",
+    "dependencies" : "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/TunnelVisionShield-primary.d",
+    "diagnostics" : "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/TunnelVisionShield-primary.dia",
+    "emit-module-dependencies" : "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/TunnelVisionShield-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/TunnelVisionShield-primary-emit-module.dia",
+    "pch" : "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/TunnelVisionShield-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/TunnelVisionShield-primary.swiftdeps"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/TunnelVisionShield/ShieldConfigurationExtension.swift" : {
+    "index-unit-output-path" : "/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/ShieldConfigurationExtension.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/ShieldConfigurationExtension.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/ShieldConfigurationExtension.o"
+  },
+  "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/DerivedSources/GeneratedAssetSymbols.swift" : {
+    "index-unit-output-path" : "/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/GeneratedAssetSymbols.o",
+    "llvm-bc" : "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/GeneratedAssetSymbols.bc",
+    "object" : "/Users/davidpukha/Developer/TunnelVision/build/TunnelVision.build/Release-iphoneos/TunnelVisionShield.build/Objects-normal/arm64/GeneratedAssetSymbols.o"
+  }
+}

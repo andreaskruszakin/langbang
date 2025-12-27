@@ -7,6 +7,7 @@ struct MainTabView: View {
     @StateObject private var viewModel: MainTabViewModel
     @StateObject private var homeViewModel = MainTabView.makeHomeViewModel()
     @StateObject private var profileRouter = ProfileRoutingManager()
+    @StateObject private var deepLinkManager = DeepLinkManager.shared
     @StateObject private var cameraController = CameraController()
     @State private var homePostCreatedHandler: (() async -> Void)?
 
@@ -48,6 +49,7 @@ struct MainTabView: View {
         .overlay(alignment: .leading) { leadingEdgeOverlay }
         .overlay(alignment: .center) { gestureBlocker }
         .environmentObject(profileRouter)
+        .environmentObject(deepLinkManager)
         .sheet(item: $profileRouter.activeRoute) { route in
             NavigationStack {
                 PublicProfileView(userId: route.userId, prefill: route.prefill)
@@ -55,6 +57,15 @@ struct MainTabView: View {
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
+        }
+        .sheet(item: $deepLinkManager.activeHabitRoute) { route in
+            HabitDetailViewFromDeepLink(habitId: route.habitId)
+                .presentationDetents([.fraction(0.75), .large])
+                .presentationDragIndicator(.visible)
+        }
+        .onAppear {
+            // Check for pending deep links from shield extension
+            deepLinkManager.checkPendingShieldDeepLink()
         }
     }
 

@@ -16,7 +16,8 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     
     private static let appGroupId = "group.com.davidpukha.TunnelVision"
     private static let schedulesKey = "scheduledHabitBlocks"
-    private static let activeHabitKey = "activeHabitName"
+    private static let activeHabitNameKey = "activeHabitName"
+    private static let activeHabitEmojiKey = "activeHabitEmoji"
     
     private let store = ManagedSettingsStore()
     private let logger = Logger(subsystem: "com.davidpukha.TunnelVision.Monitor", category: "DeviceActivity")
@@ -76,24 +77,29 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         // Apply shields
         applyShields(from: schedule)
         
-        // Set context for shield extension
-        defaults?.set(schedule.habitName, forKey: Self.activeHabitKey)
+        // Set context for shield extension (name + emoji)
+        defaults?.set(schedule.habitName, forKey: Self.activeHabitNameKey)
+        defaults?.set(schedule.habitEmoji, forKey: Self.activeHabitEmojiKey)
         defaults?.synchronize()
         
-        writeDebugLog("SUCCESS: Shields applied for \(schedule.habitName)")
+        writeDebugLog("SUCCESS: Shields applied for \(schedule.habitEmoji) \(schedule.habitName)")
     }
     
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
         logger.info("🔴 intervalDidEnd: \(activity.rawValue)")
+        writeDebugLog("intervalDidEnd: \(activity.rawValue)")
         
         // Clear shields
         store.shield.applications = nil
         store.shield.applicationCategories = nil
         
         // Clear context
-        defaults?.removeObject(forKey: Self.activeHabitKey)
+        defaults?.removeObject(forKey: Self.activeHabitNameKey)
+        defaults?.removeObject(forKey: Self.activeHabitEmojiKey)
         defaults?.synchronize()
+        
+        writeDebugLog("SUCCESS: Shields cleared")
     }
     
     override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {
@@ -120,11 +126,12 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         // Apply shields
         applyShields(from: schedule)
         
-        // Set context for shield extension
-        defaults?.set(schedule.habitName, forKey: Self.activeHabitKey)
+        // Set context for shield extension (name + emoji)
+        defaults?.set(schedule.habitName, forKey: Self.activeHabitNameKey)
+        defaults?.set(schedule.habitEmoji, forKey: Self.activeHabitEmojiKey)
         defaults?.synchronize()
         
-        writeDebugLog("SUCCESS: Shields applied via threshold for \(schedule.habitName)")
+        writeDebugLog("SUCCESS: Shields applied via threshold for \(schedule.habitEmoji) \(schedule.habitName)")
     }
     
     override func intervalWillStartWarning(for activity: DeviceActivityName) {
@@ -199,6 +206,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
 private struct ScheduledBlockData: Codable, Identifiable {
     let id: UUID
     let habitName: String
+    let habitEmoji: String
     let visionGroupId: UUID
     let startHour: Int
     let startMinute: Int

@@ -90,11 +90,7 @@ struct SignInView: View {
             AuthDivider()
 
             VStack(spacing: 32) {
-                AuthSecondaryButton(
-                    title: "Continue With Apple",
-                    systemImage: "apple.logo",
-                    isLoading: vm.isLoading
-                ) {
+                AuthAppleButton(isLoading: vm.isLoading) {
                     vm.signInWithApple()
                 }
 

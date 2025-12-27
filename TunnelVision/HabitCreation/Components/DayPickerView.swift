@@ -16,11 +16,24 @@ struct DayPickerView: View {
             HStack(spacing: 8) {
                 ForEach(0..<7) { idx in
                     let day = idx + 1
+                    let isSelected = selectedDays.contains(day)
                     Button(action: { toggle(day) }) {
-                        Text(labels[idx]).font(.headline).foregroundStyle(selectedDays.contains(day) ? .black : .white)
+                        Text(labels[idx])
+                            .font(.headline)
+                            .foregroundStyle(isSelected ? .black : .white.opacity(0.6))
                             .frame(width: 40, height: 40)
-                            .background(selectedDays.contains(day) ? Color.white : Color.white.opacity(0.15))
+                            .background(isSelected ? Color.white : Color.clear)
                             .clipShape(Circle())
+                            .overlay(
+                                Circle()
+                                    .stroke(
+                                        style: StrokeStyle(
+                                            lineWidth: isSelected ? 0 : 2,
+                                            dash: [4, 3]
+                                        )
+                                    )
+                                    .foregroundStyle(.white.opacity(0.3))
+                            )
                     }
                 }
             }

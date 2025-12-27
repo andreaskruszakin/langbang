@@ -17,6 +17,7 @@ final class ScheduleBlockingStore {
     struct ScheduledBlock: Codable, Equatable, Identifiable {
         let id: UUID // habitId
         let habitName: String
+        let habitEmoji: String
         let visionGroupId: UUID
         let startHour: Int
         let startMinute: Int

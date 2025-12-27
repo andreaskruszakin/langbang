@@ -117,8 +117,8 @@ final class HabitBlockingService {
         
         if success {
             activeHabitBlocks[habit.id] = visionId
-            // Store habit name for shield extension display
-            ShieldContextStore.shared.setActiveHabit(habit.name)
+            // Store habit info for shield extension display and deep linking
+            ShieldContextStore.shared.setActiveHabit(id: habit.id, name: habit.name, emoji: habit.emoji)
         }
         
         return success

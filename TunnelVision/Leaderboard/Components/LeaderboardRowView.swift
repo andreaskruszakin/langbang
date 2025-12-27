@@ -7,6 +7,8 @@ struct LeaderboardRowView: View {
     let entry: LeaderboardEntry
     let metric: LeaderboardMetric
     var isCurrentUser: Bool = false
+    var isLocked: Bool = false
+    var verticalPadding: CGFloat = 16
     @EnvironmentObject private var profileRouter: ProfileRoutingManager
 
     /// Current metric value for this entry
@@ -36,21 +38,23 @@ struct LeaderboardRowView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            // Rank badge - blur when inactive
+            // Rank badge - blur only when inactive (don't blur for locked state)
             RankBadgeView(rank: entry.rank)
-                .blur(radius: isInactive ? 2 : 0)
+                .blur(radius: isInactive ? 4 : 0)
             
-            // Avatar - blur when inactive
+            // Avatar - blur when inactive or locked
             avatar
-                .blur(radius: isInactive ? 2 : 0)
+                .blur(radius: (isInactive || isLocked) ? 4 : 0)
             
             Text(isCurrentUser ? "me" : entry.username)
                 .fontWeight(.medium)
-                .foregroundStyle(isInactive ? .secondary : .primary)
+                .foregroundStyle((isInactive || isLocked) ? .secondary : .primary)
+                .blur(radius: isLocked ? 4 : 0)
+            
             Spacer()
             
             // Value indicator
-            if isInactive {
+            if isInactive && !isLocked {
                 Image(systemName: "zzz")
                     .font(.subheadline)
                     .fontWeight(.medium)
@@ -88,17 +92,19 @@ struct LeaderboardRowView: View {
                 }
             }
         }
-        .padding(.vertical, 16)
+        .padding(.vertical, verticalPadding)
         .contentShape(Rectangle())
         .onTapGesture {
-            profileRouter.presentProfile(
-                userId: entry.id,
-                prefill: PublicProfilePrefill(
-                    username: entry.username,
-                    displayName: entry.username,
-                    avatarURL: entry.avatarURL?.absoluteString
+            if !isLocked {
+                profileRouter.presentProfile(
+                    userId: entry.id,
+                    prefill: PublicProfilePrefill(
+                        username: entry.username,
+                        displayName: entry.username,
+                        avatarURL: entry.avatarURL?.absoluteString
+                    )
                 )
-            )
+            }
         }
         .background {
             if isCurrentUser {

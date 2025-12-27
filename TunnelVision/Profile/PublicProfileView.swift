@@ -4,6 +4,10 @@ import SwiftUI
 struct PublicProfileView: View {
     let userId: UUID
     @StateObject private var vm: PublicProfileViewModel
+    
+    /// Route for presenting habit creation sheet when copying a habit
+    @State private var copyHabitRoute: HabitCopyRoute?
+    @State private var isLoadingCopy = false
 
     init(userId: UUID, prefill: PublicProfilePrefill? = nil) {
         self.userId = userId
@@ -43,6 +47,32 @@ struct PublicProfileView: View {
             .preferredColorScheme(.dark)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(item: $copyHabitRoute) { route in
+                NavigationStack {
+                    HabitCreationView(viewModel: route.viewModel, autoFocusName: false)
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+            }
+        }
+    }
+    
+    /// Loads habit data and presents the creation view for copying
+    private func copyHabit(_ item: PublicProfileViewModel.SetupItem) {
+        guard !isLoadingCopy else { return }
+        isLoadingCopy = true
+        
+        Task {
+            do {
+                let draft = try await vm.loadHabitForCopy(habitId: item.id)
+                let viewModel = HabitCreationViewModel(initial: draft)
+                copyHabitRoute = HabitCopyRoute(viewModel: viewModel)
+            } catch {
+                #if DEBUG
+                print("❌ [PublicProfileView] Failed to load habit for copy: \(error.localizedDescription)")
+                #endif
+            }
+            isLoadingCopy = false
         }
     }
 
@@ -89,7 +119,10 @@ struct PublicProfileView: View {
                                 HabitSetupCard(
                                     emoji: item.emoji,
                                     title: item.title,
-                                    subtitle: item.subtitle
+                                    subtitle: item.subtitle,
+                                    onAdd: {
+                                        copyHabit(item)
+                                    }
                                 )
                             }
                         }
@@ -98,6 +131,14 @@ struct PublicProfileView: View {
             }
         }
     }
+}
+
+// MARK: - Route for Habit Copy Sheet
+
+/// Route for presenting habit creation when copying from another user
+struct HabitCopyRoute: Identifiable {
+    let id = UUID()
+    let viewModel: HabitCreationViewModel
 }
 
 #Preview {

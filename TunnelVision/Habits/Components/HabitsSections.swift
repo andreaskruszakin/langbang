@@ -54,7 +54,7 @@ struct HabitsUpcomingSection: View {
                 withAnimation(.easeInOut(duration: 0.25)) { isExpanded.toggle() }
             } label: {
                 HStack(spacing: 6) {
-                    Text("UPCOMING")
+                    Text("DURATION")
                         .font(.footnote)
                         .fontWeight(.semibold)
                         .foregroundStyle(.secondary)

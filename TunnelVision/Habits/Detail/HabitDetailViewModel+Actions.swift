@@ -1,10 +1,14 @@
 import Foundation
 
+// MARK: - Core Actions Extension
+
+/// Extension containing core habit actions: start, complete, undo, skip
 @MainActor
 extension HabitDetailViewModel {
-    // MARK: - Actions
     
-    private struct UIStateSnapshot {
+    // MARK: - UI State Snapshot
+    
+    struct UIStateSnapshot {
         let isCompleted: Bool
         let isSkipped: Bool
         let isActive: Bool
@@ -14,8 +18,8 @@ extension HabitDetailViewModel {
         let windowEnd: String
         let currentInstance: HabitInstance?
     }
-
-    private func snapshotState() -> UIStateSnapshot {
+    
+    func snapshotState() -> UIStateSnapshot {
         UIStateSnapshot(
             isCompleted: isCompleted,
             isSkipped: isSkipped,
@@ -28,7 +32,7 @@ extension HabitDetailViewModel {
         )
     }
     
-    private func restore(_ snapshot: UIStateSnapshot) {
+    func restore(_ snapshot: UIStateSnapshot) {
         isCompleted = snapshot.isCompleted
         isSkipped = snapshot.isSkipped
         isActive = snapshot.isActive
@@ -40,14 +44,26 @@ extension HabitDetailViewModel {
         updateSummaryText()
     }
     
-    private func applyOptimisticStart() {
+    // MARK: - Optimistic Updates
+    
+    func applyOptimisticStart() {
         isActive = true
         isCompleted = false
+        progressFraction = 0  // Reset progress to 0 on fresh start
         countdownText = "Starting..."
+        if var instance = currentInstance {
+            instance.hasBeenStarted = true
+            instance.startAt = Date()
+            // Reset progress to full remaining time for timer habits
+            if case .time(let total, _) = instance.progress {
+                instance.progress = .time(total: total, remaining: total)
+            }
+            currentInstance = instance
+        }
         updateSummaryText()
     }
     
-    private func applyOptimisticComplete() {
+    func applyOptimisticComplete() {
         isCompleted = true
         isActive = false
         progressFraction = 1.0
@@ -59,11 +75,43 @@ extension HabitDetailViewModel {
         updateSummaryText()
     }
     
-    private func applyOptimisticUndo() {
+    func applyOptimisticUndo() {
         isCompleted = false
         isSkipped = false
         isActive = false
-        if let instance = currentInstance {
+        
+        // For track habits, decrement progress by 1
+        if case .track = kind, var instance = currentInstance {
+            if case .reps(let done, let total) = instance.progress {
+                let newDone = max(0, done - 1)
+                instance.progress = .reps(done: newDone, total: total)
+                currentInstance = instance
+                progressFraction = total > 0 ? Double(newDone) / Double(total) : 0
+                windowStart = total > 1 ? "\(newDone)" : ""
+                windowEnd = total > 1 ? "\(total)" : ""
+                countdownText = total > 1 ? "\(newDone) of \(total)" : "Today"
+            }
+        } else if case .schedule = kind, var instance = currentInstance {
+            // For schedule habits, reset to 0% progress (will use timer mode after reset)
+            progressFraction = 0
+            instance.hasBeenStarted = false
+            instance.completed = false
+            if case .time(let total, _) = instance.progress {
+                instance.progress = .time(total: total, remaining: total)
+            }
+            currentInstance = instance
+            countdownText = "Ready"
+        } else if case .timer = kind, var instance = currentInstance {
+            // For timer habits, reset to 0% progress
+            progressFraction = 0
+            instance.hasBeenStarted = false
+            instance.completed = false
+            if case .time(let total, _) = instance.progress {
+                instance.progress = .time(total: total, remaining: total)
+            }
+            currentInstance = instance
+            countdownText = "Ready"
+        } else if let instance = currentInstance {
             recalcProgress(from: instance)
         } else {
             progressFraction = 0
@@ -72,39 +120,39 @@ extension HabitDetailViewModel {
         updateSummaryText()
     }
     
-    private func recalcProgress(from instance: HabitInstance) {
-        switch instance.progress {
-        case .reps(let done, let total):
-            progressFraction = total > 0 ? Double(done) / Double(total) : 0
-            windowStart = total > 1 ? "\(done)" : ""
-            windowEnd = total > 1 ? "\(total)" : ""
-            countdownText = instance.completed ? "Completed" : (total > 1 ? "\(done) of \(total)" : "Today")
-        case .time(let total, let remaining):
-            let elapsed = total - remaining
-            progressFraction = total > 0 ? elapsed / total : 0
-            countdownText = instance.completed ? "Completed" : (remaining > 0 ? "Ends in \(Self.hms(Int(remaining)))" : "Today")
-        }
-    }
-
+    // MARK: - Start
+    
+    /// Start the habit
     func start() {
         guard !isMutating else { return }
         isMutating = true
+        
         #if DEBUG
         print("🚀 [HabitDetailVM] start() called for habit \(habitId)")
         #endif
+        
+        let dayKey = DayKeyUtils.dayKey(date)
+        // Only clear auto-start prevention, NOT the reset tracker
+        // HabitResetStateTracker must persist so timer mode is used for late starts
+        HabitScheduleAutoStartService.shared.clearResetMark(habitId: habitId, dayKey: dayKey)
+        // Note: Do NOT clear HabitResetStateTracker here - it's needed for timer mode UI
+        
         let snapshot = snapshotState()
         applyOptimisticStart()
+        
         Task {
             do {
-                // CAS disabled for now due to timestamp precision issues
                 try await feedService.start(habitId: habitId, date: date, ifUnchangedSince: nil)
-                // Start app blocking for timer/schedule habits with vision apps
                 if let instance = currentInstance {
                     await HabitBlockingService.shared.startBlockingIfNeeded(for: instance)
                 }
-                // Notify list to refresh
-                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
-                await loadProgressSnapshot()
+                // Note: Don't post .habitUpdated here - it would trigger applyOptimisticToggle
+                // which incorrectly assumes "updated = completed". The list view will update
+                // via realtime or when navigating back. Posting .habitStarted instead for
+                // proper list handling.
+                NotificationCenter.default.post(name: .habitStarted, object: habitId)
+                // Don't reload progress after start - optimistic state is authoritative
+                // Reloading would fetch stale server data and reset our fresh start state
                 await refreshStreakCount()
             } catch ServiceError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
@@ -120,21 +168,22 @@ extension HabitDetailViewModel {
             isMutating = false
         }
     }
-
+    
+    // MARK: - Complete
+    
+    /// Complete the habit
     func complete() {
         guard !isMutating else { return }
         isMutating = true
+        
         let snapshot = snapshotState()
         applyOptimisticComplete()
-        // Invalidate stats cache so fresh values are fetched
         invalidateStatsCache()
+        
         Task {
             do {
-                // CAS disabled for now due to timestamp precision issues
                 _ = try await feedService.complete(habitId: habitId, date: date, ifUnchangedSince: nil)
-                // Stop app blocking when habit completes
                 HabitBlockingService.shared.stopBlocking(for: habitId)
-                // After complete, refresh progress and stats
                 await loadProgressSnapshot()
                 await refreshStreakCount()
                 await refreshHabitStats()
@@ -153,254 +202,99 @@ extension HabitDetailViewModel {
             isMutating = false
         }
     }
-
+    
+    // MARK: - Undo
+    
+    /// Undo the habit completion or skip
     func undo() {
         guard !isMutating else { return }
         isMutating = true
+        
         let snapshot = snapshotState()
+        
+        // Calculate new ratio for track habits
+        var newTrackRatio: Double? = nil
+        if case .track = kind, let instance = currentInstance {
+            if case .reps(let done, let total) = instance.progress, total > 0 {
+                let newDone = max(0, done - 1)
+                newTrackRatio = Double(newDone) / Double(total)
+            }
+        }
+        
         applyOptimisticUndo()
-        // Invalidate stats cache so fresh values are fetched
         invalidateStatsCache()
+        
+        // For scheduled habits, mark as reset so next start uses timer mode
+        // Also mark in auto-start service to prevent auto-completion
+        if kind == .schedule {
+            let dayKey = DayKeyUtils.dayKey(date)
+            HabitResetStateTracker.markAsReset(habitId: habitId, dayKey: dayKey)
+            HabitScheduleAutoStartService.shared.markAsReset(habitId: habitId, dayKey: dayKey)
+        }
+        
+        NotificationCenter.default.post(name: .habitUndone, object: habitId)
+        
         Task {
             do {
-                // CAS disabled for now due to timestamp precision issues
-                try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
-                await loadProgressSnapshot()
+                if let ratio = newTrackRatio {
+                    try await feedService.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: nil)
+                } else {
+                    try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
+                }
+                // Don't reload progress after undo for schedule/timer - optimistic state is authoritative
+                // Reloading might fetch stale data and re-complete the habit
+                if kind == .track {
+                    await loadProgressSnapshot()
+                }
                 await refreshStreakCount()
                 await refreshHabitStats()
-                // Notify HabitsViewModel to refresh
-                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
             } catch ServiceError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
                 restore(snapshot)
+                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
             } catch {
                 #if DEBUG
                 print("❌ [HabitDetailVM] Undo failed: \(error.localizedDescription)")
                 #endif
                 restore(snapshot)
                 errorMessage = error.localizedDescription
+                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
             }
             isMutating = false
         }
     }
+    
+    // MARK: - Skip
 
-    func secondaryAction() { /* pause/break/add-progress */ }
-
-    /// Skip today - marks the habit as skipped (no momentum change)
+    /// Skip the habit for this day
+    /// - Skipped days are neutral for momentum (no +1 bonus, but also no -1 penalty)
+    /// - This allows users to acknowledge they intentionally didn't complete a habit
+    ///   without being penalized (e.g., sick day, vacation)
     func skip() {
         guard !isMutating else { return }
         isMutating = true
-        
-        // Stop blocking if active
+
         HabitBlockingService.shared.stopBlocking(for: habitId)
-        
+
+        isSkipped = true
+        isCompleted = false
+        invalidateStatsCache() // Refresh momentum since skip changes it
+        NotificationCenter.default.post(name: .habitSkipped, object: habitId)
+
         Task { @MainActor in
             do {
-                // Mark as skipped in database
                 try await feedService.skip(habitId: habitId, on: date)
-                
-                // Update local state
-                isSkipped = true
-                isCompleted = false // Ensure not marked as completed
-                
-                // Note: Skipping does NOT affect momentum (no +1 or -1)
-                // Don't call refreshHabitStats() since momentum shouldn't change
-                
             } catch {
+                isSkipped = false
                 errorMessage = error.localizedDescription
             }
             isMutating = false
         }
     }
     
-    /// Update track habit progress to a specific value (called from draggable slider)
-    func updateTrackProgress(to newValue: Int) {
-        guard kind == .track, !isMutating else { return }
-        
-        let total = max(trackGoalValue, 1)
-        let clampedValue = max(0, min(newValue, total))
-        let ratio = Double(clampedValue) / Double(total)
-        let isComplete = clampedValue >= total
-        
-        #if DEBUG
-        print("📊 [HabitDetailVM] updateTrackProgress: \(clampedValue)/\(total), ratio=\(ratio)")
-        #endif
-        
-        // Optimistic UI update
-        progressFraction = ratio
-        windowStart = "\(clampedValue)"
-        windowEnd = "\(total)"
-        isCompleted = isComplete
-        
-        // Also update currentInstance so loadProgressSnapshot doesn't override with stale data
-        if var instance = currentInstance {
-            instance.progress = .reps(done: clampedValue, total: total)
-            instance.completed = isComplete
-            currentInstance = instance
-        }
-        
-        // Immediately notify HabitsView with progress update for optimistic UI
-        let progressPayload = HabitProgressUpdatePayload(
-            habitId: habitId,
-            progress: .reps(done: clampedValue, total: total),
-            completed: isComplete
-        )
-        #if DEBUG
-        print("📤 [HabitDetailVM] Posting habitProgressUpdated: \(habitId), \(clampedValue)/\(total)")
-        #endif
-        NotificationCenter.default.post(name: .habitProgressUpdated, object: progressPayload)
-        
-        // Update via setTrackProgress (handles completion automatically when ratio >= 1)
-        isMutating = true
-        Task {
-            do {
-                try await feedService.setTrackProgress(
-                    habitId: habitId,
-                    date: date,
-                    ratio: ratio
-                )
-                
-                // Small delay to let backend write propagate before re-fetching
-                try? await Task.sleep(nanoseconds: 200_000_000) // 200ms
-                
-                await loadProgressSnapshot()
-                await refreshHabitStats()
-            } catch {
-                #if DEBUG
-                print("❌ [HabitDetailVM] updateTrackProgress failed: \(error.localizedDescription)")
-                #endif
-                errorMessage = error.localizedDescription
-            }
-            isMutating = false
-        }
-    }
-
-    func refreshStreakCount() async {
-        streakCount = await statsService.refreshDayStreak(asOf: date)
-    }
+    // MARK: - Secondary Action
     
-    func refreshHabitStats() async {
-        let cache = HabitStatsCache.shared
-        
-        // 1. Try loading from cache first for instant display
-        if let cached = cache.load(habitId: habitId) {
-            momentumCount = cached.momentum
-            completionsCount = cached.completions
-        }
-        
-        // 2. Fetch fresh values from server
-        do {
-            async let momentumTask = dataService.loadMomentum(habitId: habitId)
-            async let completionsTask = dataService.loadCompletionsCount(habitId: habitId)
-            
-            let (momentum, completions) = try await (momentumTask, completionsTask)
-            momentumCount = momentum
-            completionsCount = completions
-            
-            // 3. Update cache with fresh values
-            cache.save(habitId: habitId, momentum: momentum, completions: completions)
-            
-            #if DEBUG
-            print("📊 [HabitDetailVM] Stats loaded: momentum=\(momentum), completions=\(completions)")
-            #endif
-        } catch {
-            #if DEBUG
-            print("❌ [HabitDetailVM] Failed to load stats: \(error.localizedDescription)")
-            #endif
-            // Non-critical, keep cached values if available
-        }
-    }
-    
-    /// Invalidate stats cache when habit is completed/updated
-    func invalidateStatsCache() {
-        HabitStatsCache.shared.invalidate(habitId: habitId)
-    }
-    
-    // MARK: - Break/Pause Actions
-    
-    /// Take a break - pauses the habit and stops app blocking
-    func takeBreak() {
-        guard !isPaused else { return }
-        
-        isPaused = true
-        breakStartTime = Date()
-        breakDuration = 0
-        
-        // Stop app blocking during break
-        HabitBlockingService.shared.stopBlocking(for: habitId)
-        
-        #if DEBUG
-        print("⏸️ [HabitDetailVM] Break started for \(title)")
-        #endif
-    }
-    
-    /// Resume from break - continues the habit and restarts app blocking
-    func resumeFromBreak() {
-        guard isPaused else { return }
-        
-        isPaused = false
-        breakStartTime = nil
-        breakDuration = 0
-        
-        // Restart app blocking
-        if let instance = currentInstance {
-            Task {
-                await HabitBlockingService.shared.startBlockingIfNeeded(for: instance)
-            }
-        }
-        
-        #if DEBUG
-        print("▶️ [HabitDetailVM] Break ended, resuming \(title)")
-        #endif
-    }
-    
-    /// Update break duration (called from ticker)
-    func updateBreakDuration() {
-        guard isPaused, let startTime = breakStartTime else { return }
-        breakDuration = Date().timeIntervalSince(startTime)
-    }
-    
-    /// Reset the habit - resets timer progress and decreases momentum by 1
-    func reset() {
-        guard !isMutating else { return }
-        isMutating = true
-        
-        // If on break, end the break first
-        if isPaused {
-            isPaused = false
-            breakStartTime = nil
-            breakDuration = 0
-        }
-        
-        // Stop blocking
-        HabitBlockingService.shared.stopBlocking(for: habitId)
-        
-        Task {
-            do {
-                // Uncomplete the habit (resets progress)
-                try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
-                
-                // Refresh data
-                await loadProgressSnapshot()
-                
-                // Invalidate stats cache (momentum will decrease on next calculation)
-                invalidateStatsCache()
-                await refreshHabitStats()
-                
-                // Notify HabitsViewModel
-                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
-                
-                #if DEBUG
-                print("🔄 [HabitDetailVM] Reset habit: \(title)")
-                #endif
-            } catch {
-                #if DEBUG
-                print("❌ [HabitDetailVM] Reset failed: \(error.localizedDescription)")
-                #endif
-                errorMessage = error.localizedDescription
-            }
-            isMutating = false
-        }
-    }
+    /// Placeholder for secondary actions
+    func secondaryAction() { }
 }

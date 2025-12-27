@@ -90,6 +90,37 @@ final class AuthSessionManager {
     func bootstrapSession() {
         Task { [weak self] in
             guard let self else { return }
+            
+            // ✅ Timeout for entire bootstrap to ensure splash never hangs forever
+            let bootstrapTimeout: UInt64 = 8_000_000_000 // 8 seconds
+            
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    await self.performBootstrap()
+                }
+                group.addTask {
+                    try? await Task.sleep(nanoseconds: bootstrapTimeout)
+                    #if DEBUG
+                    print("⚠️ SupabaseManager: Bootstrap timeout reached")
+                    #endif
+                }
+                // Wait for whichever finishes first
+                await group.next()
+                group.cancelAll()
+            }
+
+            await MainActor.run { [weak owner] in
+                owner?.isLoading = false
+                owner?.isInitialized = true
+                #if DEBUG
+                print("✅ SupabaseManager: Initialization complete (isInitialized=true)")
+                #endif
+            }
+        }
+    }
+    
+    /// Core bootstrap logic - extracted for timeout wrapper
+    private func performBootstrap() async {
             do {
                 let session: Session? = try await self.owner.client.auth.session
                 if let user = session?.user {
@@ -98,8 +129,28 @@ final class AuthSessionManager {
                     #endif
                     self.markAuthenticated(userId: user.id.uuidString)
                     await self.updateAuthState(user: user)
-                    // Proactively refresh to avoid stale tokens on launch.
-                    self.refreshSession()
+                    
+                    // ✅ Proactively refresh to ensure fresh tokens (with timeout)
+                    // Don't block initialization forever if network is slow
+                    await withTaskGroup(of: Void.self) { group in
+                        group.addTask {
+                            await withCheckedContinuation { continuation in
+                                self.refreshSession { _, _ in
+                                    continuation.resume()
+                                }
+                            }
+                        }
+                        group.addTask {
+                            // Timeout after 5 seconds - proceed anyway
+                            try? await Task.sleep(nanoseconds: 5_000_000_000)
+                        }
+                        // Wait for whichever finishes first
+                        await group.next()
+                        group.cancelAll()
+                    }
+                    #if DEBUG
+                    print("✅ SupabaseManager: Session refresh completed or timed out")
+                    #endif
                 } else {
                     #if DEBUG
                     print("❌ SupabaseManager: No user in existing session")
@@ -133,15 +184,6 @@ final class AuthSessionManager {
                 } else {
                     // Genuine auth error (invalid/expired token, etc.) — clear session
                     await self.updateAuthState(user: nil)
-                }
-            }
-
-            await MainActor.run { [weak owner] in
-                owner?.isLoading = false
-                owner?.isInitialized = true
-                #if DEBUG
-                print("✅ SupabaseManager: Initialization complete")
-                #endif
             }
         }
     }
@@ -167,7 +209,11 @@ final class AuthSessionManager {
     /// Explicitly refreshes the current session. On network failure, preserves current auth state.
     func refreshSession(completion: ((Bool, String?) -> Void)? = nil) {
         Task { [weak self, weak owner] in
-            guard let self, let owner else { return }
+            // ✅ Always call completion to avoid hanging continuations
+            guard let self, let owner else {
+                await MainActor.run { completion?(false, "Manager deallocated") }
+                return
+            }
             // If there's no authenticated user, skip refresh to avoid sessionMissing noise.
             guard owner.isAuthenticated else {
                 await MainActor.run { completion?(true, nil) }

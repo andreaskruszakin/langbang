@@ -8,10 +8,15 @@ struct HabitStatsRow: View {
     @State private var showCompletionsTooltip = false
     @State private var showMomentumTooltip = false
     
+    /// Displayed values - animate from these to target values
+    @State private var displayedMomentum: Int = 0
+    @State private var displayedCompletions: Int = 0
+    @State private var hasInitialized = false
+    
     var body: some View {
         HStack(spacing: 0) {
             statColumn(
-                value: momentum,
+                value: displayedMomentum,
                 label: "Momentum",
                 icon: "bolt.fill",
                 showTooltip: $showMomentumTooltip
@@ -29,7 +34,7 @@ struct HabitStatsRow: View {
                 .frame(height: 48)
             
             statColumn(
-                value: completions,
+                value: displayedCompletions,
                 label: "Completions",
                 icon: "sparkle",
                 showTooltip: $showCompletionsTooltip
@@ -47,6 +52,49 @@ struct HabitStatsRow: View {
         .frame(maxWidth: .infinity)
         .background(Color.white.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .onAppear {
+            initializeValues()
+        }
+        .onChange(of: momentum) { _, newValue in
+            updateMomentum(to: newValue)
+        }
+        .onChange(of: completions) { _, newValue in
+            updateCompletions(to: newValue)
+        }
+    }
+    
+    /// Initialize values - either instantly (cached) or with animation
+    private func initializeValues() {
+        guard !hasInitialized else { return }
+        hasInitialized = true
+        
+        // If values are already available (cached), set instantly
+        if momentum != 0 || completions != 0 {
+            displayedMomentum = momentum
+            displayedCompletions = completions
+        }
+    }
+    
+    /// Animate momentum changes with counting effect
+    private func updateMomentum(to newValue: Int) {
+        guard hasInitialized else {
+            displayedMomentum = newValue
+            return
+        }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+            displayedMomentum = newValue
+        }
+    }
+    
+    /// Animate completions changes with counting effect
+    private func updateCompletions(to newValue: Int) {
+        guard hasInitialized else {
+            displayedCompletions = newValue
+            return
+        }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+            displayedCompletions = newValue
+        }
     }
     
     private func statColumn(
@@ -62,6 +110,9 @@ struct HabitStatsRow: View {
                 HStack(spacing: 4) {
                     Text("\(value)")
                         .font(.system(size: 24, weight: .bold))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: value)
                     Image(systemName: icon)
                         .font(.system(size: 16, weight: .semibold))
                 }

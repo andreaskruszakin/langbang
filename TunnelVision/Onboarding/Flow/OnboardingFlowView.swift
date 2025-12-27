@@ -1,39 +1,25 @@
 import SwiftUI
 
-/// Drives the 2-question "Momentum Gap" flow for onboarding.
-/// Answers are kept in-memory only (not persisted) per product request.
+/// Drives the onboarding question flow.
+/// Answers are kept in-memory only (not persisted).
 struct OnboardingFlowView: View {
     enum Step: Int, CaseIterable {
-        case question1  // Days followed through
-        case question2  // What stops you
-        case processing
-        case results    // Stacking Bad News → Good News
-        case divergence // Compound growth visualization
+        case question1      // Routine satisfaction
+        case question2      // What gets in the way
+        case compoundGrowth // Animated growth visualization -> Consistency (internal)
     }
 
     /// Transient in-memory answers — never persisted
     struct Answers {
-        var daysFollowed: DaysFollowedThrough?
+        var routineSatisfaction: RoutineSatisfaction?
         var blocker: BlockerType?
     }
 
     var onComplete: () -> Void
     var onClose: (() -> Void)? = nil
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     @State private var step: Step = .question1
     @State private var answers = Answers()
-    @State private var processingProgress: Double = 0
-    @State private var processingRun = UUID()
-
-    /// Computed results from transient answers
-    private var results: MomentumGapResults {
-        MomentumGapResults(
-            daysFollowed: answers.daysFollowed ?? .twoToThree,
-            blocker: answers.blocker ?? .distracted
-        )
-    }
 
     private let horizontalPadding: CGFloat = 20
 
@@ -42,69 +28,52 @@ struct OnboardingFlowView: View {
             Color.black.ignoresSafeArea()
 
             content
-                .padding(.horizontal, step == .divergence ? 0 : horizontalPadding)
-                .padding(.top, step == .divergence ? 0 : 24)
+                .padding(.horizontal, shouldApplyPadding ? horizontalPadding : 0)
+                .padding(.top, shouldApplyPadding ? 24 : 0)
+            
+            Button {
+                    let generator = UIImpactFeedbackGenerator(style: .light)
+                    generator.impactOccurred()
+                    
+                    if step == .question1 || step == .question2 {
+                        withAnimation {
+                            step = .compoundGrowth
+                        }
+                    } else if step == .compoundGrowth {
+                        onComplete()
+                    }
+                } label: {
+                    Text("Skip")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(.white.opacity(0.5))
+                        .padding(16)
+                }
         }
         .preferredColorScheme(.dark)
         .animation(.easeInOut(duration: 0.25), value: step)
+    }
+    
+    private var shouldApplyPadding: Bool {
+        step == .question1 || step == .question2
     }
 
     @ViewBuilder
     private var content: some View {
         switch step {
         case .question1:
-            SelectionStepView<DaysFollowedThrough>(
-                title: "How many days this week did you do what you said you'd do?",
-                detail: "Be honest. No judgment.",
-                selectedOption: $answers.daysFollowed,
+            SelectionStepView<RoutineSatisfaction>(
+                title: "How satisfied are you with\nyour daily routines?",
+                selectedOption: $answers.routineSatisfaction,
                 onContinue: { step = .question2 }
             )
         case .question2:
             SelectionStepView<BlockerType>(
-                title: "What breaks your momentum most often?",
-                detail: "Pick the one that feels most true.",
+                title: "What usually gets in the way?",
                 selectedOption: $answers.blocker,
-                onContinue: startProcessing
+                onContinue: { step = .compoundGrowth }
             )
-        case .processing:
-            MomentumProcessingView(progress: processingProgress)
-                .id(processingRun)
-                .onAppear {
-                    if processingProgress == 0 {
-                        animateProcessing()
-                    }
-                }
-        case .results:
-            if results.isHighPerformer {
-                // High performers skip stacking, go straight to celebration
-                HighPerformerResultView(onComplete: { step = .divergence })
-            } else {
-                // Standard flow with stacking animation
-                StackingResultsView(results: results, onComplete: { step = .divergence })
-            }
-        case .divergence:
-            DivergenceView(onComplete: onComplete)
-        }
-    }
-
-    private func startProcessing() {
-        processingProgress = 0
-        processingRun = UUID()
-        step = .processing
-    }
-
-    private func animateProcessing() {
-        let duration: Double = reduceMotion ? 0.01 : 2.3
-        withAnimation(.easeInOut(duration: duration)) {
-            processingProgress = 1
-        }
-
-        let delay: Double = reduceMotion ? 0.1 : duration + 0.2
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            if step == .processing {
-                step = .results
-                processingProgress = 0
-            }
+        case .compoundGrowth:
+            CompoundGrowthView(onContinue: onComplete)
         }
     }
 }

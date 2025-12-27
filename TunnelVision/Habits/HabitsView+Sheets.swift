@@ -1,0 +1,106 @@
+import SwiftUI
+
+// MARK: - Sheet Modifiers Extension
+
+extension View {
+    /// Attaches all habit-related sheet presentations.
+    func habitsSheets(view: HabitsView) -> some View {
+        self
+            .sheet(isPresented: view.$showStreakDetail) {
+                StreakDetailSheet(streakCount: view.viewModel.loginStreak)
+            }
+            .sheet(isPresented: view.$showHabitSelection) {
+                habitSelectionSheet(view: view)
+            }
+            .sheet(isPresented: view.$showSuggestions) {
+                suggestionsSheet(view: view)
+            }
+            .sheet(item: view.$suggestionDraft) { draft in
+                habitCreationSheet(draft: draft)
+            }
+            .sheet(item: view.$detailRoute) { route in
+                habitDetailSheet(route: route)
+            }
+            .sheet(item: view.$editRoute) { route in
+                habitEditSheet(route: route)
+            }
+    }
+    
+    /// Attaches the delete confirmation alert.
+    func deleteConfirmationAlert(view: HabitsView) -> some View {
+        self.alert("Delete Habit", isPresented: .init(
+            get: { view.deleteConfirmItem != nil },
+            set: { if !$0 { view.deleteConfirmItem = nil } }
+        )) {
+            Button("Cancel", role: .cancel) { view.deleteConfirmItem = nil }
+            Button("Delete", role: .destructive) {
+                if let item = view.deleteConfirmItem {
+                    view.deleteHabit(item)
+                }
+            }
+        } message: {
+            if let item = view.deleteConfirmItem {
+                Text("Are you sure you want to delete \"\(item.name)\"? This action cannot be undone.")
+            }
+        }
+    }
+    
+    // MARK: - Individual Sheets
+    
+    private func habitSelectionSheet(view: HabitsView) -> some View {
+        HabitSelectionView(
+            onOpenSuggestions: {
+                view.showHabitSelection = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    view.showSuggestions = true
+                }
+            }
+        )
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
+    }
+    
+    private func suggestionsSheet(view: HabitsView) -> some View {
+        SuggestionsView(
+            onSelectHabit: { draft in
+                view.showSuggestions = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    view.suggestionDraft = draft
+                }
+            },
+            onBackToSelection: {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    view.showHabitSelection = true
+                }
+            }
+        )
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+    
+    private func habitCreationSheet(draft: HabitDraft) -> some View {
+        NavigationStack {
+            HabitCreationView(
+                viewModel: HabitCreationViewModel(initial: draft),
+                autoFocusName: true
+            )
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+    
+    private func habitDetailSheet(route: HabitDetailRoute) -> some View {
+        HabitDetailView(item: route.item, date: route.date)
+            .id(route.id)
+            .presentationDetents([.fraction(0.75), .large])
+            .presentationDragIndicator(.visible)
+    }
+    
+    private func habitEditSheet(route: HabitEditRoute) -> some View {
+        NavigationStack {
+            HabitCreationView(viewModel: route.viewModel)
+        }
+        .presentationDragIndicator(.visible)
+    }
+}
+

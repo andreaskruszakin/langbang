@@ -47,7 +47,7 @@ final class ScheduleBlockingManager: ObservableObject {
                     await applyShields(from: active)
                 }
                 if let first = activeSchedules.first {
-                    ShieldContextStore.shared.setActiveHabit(first.habitName)
+                    ShieldContextStore.shared.setActiveHabit(first.habitName, emoji: first.habitEmoji)
                 }
                 #if DEBUG
                 print("🛡️ [ScheduleBlockingManager] Applied shields immediately for \(activeSchedules.count) active schedule(s)")
@@ -151,7 +151,7 @@ final class ScheduleBlockingManager: ObservableObject {
             }
             
             if let first = activeSchedules.first {
-                ShieldContextStore.shared.setActiveHabit(first.habitName)
+                ShieldContextStore.shared.setActiveHabit(first.habitName, emoji: first.habitEmoji)
             }
         }
         
@@ -236,10 +236,12 @@ final class ScheduleBlockingManager: ObservableObject {
             let recurrenceDays = try await fetchRecurrenceDays(habitId: habit.id)
             
             let habitName = habit.title ?? "Focus Session"
+            let habitEmoji = habit.emoji ?? "🎯"
             
             let block = ScheduleBlockingStore.ScheduledBlock(
                 id: habit.id,
                 habitName: habitName,
+                habitEmoji: habitEmoji,
                 visionGroupId: visionGroupId,
                 startHour: window.fromHour,
                 startMinute: window.fromMinute,

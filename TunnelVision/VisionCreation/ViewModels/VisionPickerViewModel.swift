@@ -11,7 +11,7 @@ protocol VisionManaging {
 /// Sheet view model responsible for creating or editing a vision.
 @MainActor
 final class VisionPickerViewModel: ObservableObject {
-    enum Mode {
+    enum Mode: Equatable {
         case create
         case edit(id: UUID)
     }
@@ -40,6 +40,8 @@ final class VisionPickerViewModel: ObservableObject {
 
     private let service: VisionManaging
     private let defaultEmoji: String
+    private let originalName: String
+    private let originalEmoji: String
 
     var currentVisionId: UUID? {
         switch mode {
@@ -48,6 +50,11 @@ final class VisionPickerViewModel: ObservableObject {
         case .edit(let id):
             return id
         }
+    }
+    
+    /// True when name or emoji has changed from initial values
+    var hasUnsavedChanges: Bool {
+        name != originalName || emoji != originalEmoji
     }
 
     init(
@@ -60,6 +67,8 @@ final class VisionPickerViewModel: ObservableObject {
         self.mode = mode
         self.name = initialName
         self.emoji = initialEmoji
+        self.originalName = initialName
+        self.originalEmoji = initialEmoji
         switch mode {
         case .create:
             self.selectedVision = nil

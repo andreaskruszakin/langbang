@@ -85,6 +85,10 @@ struct HabitCreationView: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .onAppear(perform: configureSegmentedControlAppearance)
         .onDisappear(perform: restoreSegmentedControlAppearance)
+        .task {
+            // Pre-populate with last used vision when creating new habit
+            await viewModel.loadDefaultVisionIfNeeded()
+        }
         .alert("Error", isPresented: .constant(viewModel.errorMessage != nil)) {
             Button("OK") { viewModel.errorMessage = nil }
         } message: {
@@ -104,10 +108,18 @@ struct HabitCreationView: View {
                     viewModel.visionId = visionId
                     showVisionPicker = false
                 },
-                onDelete: {
-                    viewModel.draft.visionTag = nil
-                    viewModel.visionEmoji = nil
-                    viewModel.visionId = nil
+                onDelete: { fallback in
+                    if let fallback {
+                        // Switch to fallback vision
+                        viewModel.draft.visionTag = fallback.name
+                        viewModel.visionEmoji = fallback.emoji
+                        viewModel.visionId = fallback.id
+                    } else {
+                        // No fallback - clear vision
+                        viewModel.draft.visionTag = nil
+                        viewModel.visionEmoji = nil
+                        viewModel.visionId = nil
+                    }
                     showVisionPicker = false
                 }
             )
@@ -154,11 +166,20 @@ struct HabitCreationView: View {
             }
 
             DayPickerView(selectedDays: $viewModel.draft.selectedDays)
+            
+            // Vision row
             VisionPickerRow(
                 onTap: { showVisionPicker = true },
                 value: $viewModel.draft.visionTag.wrappedValue,
-                helperText: "Groups habits + blocks distracting apps for this goal",
+                emoji: viewModel.visionEmoji,
+                helperText: "Groups habits under a common goal",
                 showHelperIcon: false
+            )
+            
+            // Block Apps row - links to same Vision picker
+            BlockAppsPickerRow(
+                onTap: { showVisionPicker = true },
+                visionName: $viewModel.draft.visionTag.wrappedValue
             )
             
             // Delete button (only shown in edit mode)

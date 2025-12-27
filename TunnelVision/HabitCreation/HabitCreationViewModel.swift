@@ -2,17 +2,18 @@ import Foundation
 import Combine
 
 /// Observable state + validation for HabitCreation and editing.
-/// Observable state + validation for HabitCreation and editing.
 final class HabitCreationViewModel: ObservableObject {
     @Published var draft: HabitDraft
     @Published var isSaving: Bool = false
     @Published var errorMessage: String? = nil
     @Published private var visionEmojiLocal: String?
     @Published private var visionIdLocal: UUID?
+    @Published private(set) var isLoadingVision: Bool = false
 
     private let originalDraft: HabitDraft
     private let originalVisionEmoji: String?
     private let originalVisionId: UUID?
+    private var didLoadDefaultVision = false
 
     private let commandService: HabitCommandServiceType
     private let reminderScheduler: ReminderScheduler
@@ -34,6 +35,38 @@ final class HabitCreationViewModel: ObservableObject {
         self.originalDraft = initial
         self.originalVisionEmoji = initial.visionEmoji
         self.originalVisionId = initial.visionId
+    }
+    
+    // MARK: - Vision Pre-population
+    
+    /// Loads the last used vision (or default "Better Me") when creating a new habit.
+    /// Call this on view appear for new habit creation only.
+    @MainActor
+    func loadDefaultVisionIfNeeded() async {
+        // Skip if editing, already has a vision, or already loaded
+        guard !isEditing,
+              visionIdLocal == nil,
+              !didLoadDefaultVision else { return }
+        
+        didLoadDefaultVision = true
+        isLoadingVision = true
+        defer { isLoadingVision = false }
+        
+        do {
+            let vision = try await SupabaseManager.shared.visionGroupsService.fetchLastUsedVision()
+            // Only update if still no vision (user might have picked one while loading)
+            if visionIdLocal == nil {
+                visionIdLocal = vision.id
+                visionEmojiLocal = vision.emoji
+                draft.visionTag = vision.name
+                draft.visionId = vision.id
+                draft.visionEmoji = vision.emoji
+            }
+        } catch {
+            #if DEBUG
+            print("[HabitCreationVM] Failed to load default vision: \(error)")
+            #endif
+        }
     }
 
     var visionEmoji: String? {

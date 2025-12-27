@@ -482,21 +482,21 @@ final class HabitService {
     // MARK: - Helpers
     /// Applies default emoji and ensures the draft is linked to a vision group.
     /// If no `visionId` is provided, this will resolve or create the per-user
-    /// "Foundation" group and attach its id (and label/emoji) to the draft.
+    /// default "Better Me" group and attach its id (and label/emoji) to the draft.
     private func resolvedDraftWithVision(from draft: HabitDraft, userId: UUID) async throws -> HabitDraft {
         var result = draft.ensuringDefaultEmoji()
 
         guard result.visionId == nil else { return result }
 
-        // Resolve or create the per-user Foundation group via the shared manager.
-        let foundation = try await SupabaseManager.shared.visionGroupsService.ensureFoundationGroup()
-        result.visionId = foundation.id
+        // Resolve or create the per-user default vision group via the shared manager.
+        let defaultVision = try await SupabaseManager.shared.visionGroupsService.ensureDefaultVisionGroup()
+        result.visionId = defaultVision.id
 
         if (result.visionTag?.isEmpty ?? true) {
-            result.visionTag = foundation.name
+            result.visionTag = defaultVision.name
         }
         if (result.visionEmoji?.isEmpty ?? true) {
-            result.visionEmoji = foundation.emoji ?? "🪨"
+            result.visionEmoji = defaultVision.emoji ?? VisionGroupsService.defaultVisionEmoji
         }
 
         return result

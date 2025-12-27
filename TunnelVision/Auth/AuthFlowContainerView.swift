@@ -35,6 +35,33 @@ struct AuthFlowContainerView: View {
             NotificationPermissionView()
                 .environmentObject(authManager)
 
+        case .profileFriends:
+            FriendInviteView()
+                .environmentObject(authManager)
+
+        case .addFriends:
+            AddFriendsView()
+                .environmentObject(authManager)
+
+        case .profileGravity:
+            OnboardingGravityView()
+                .environmentObject(authManager)
+
+        case .profileScreenTime:
+            ScreenTimePermissionView(
+                onComplete: {
+                    authManager.proceedToStreakStart()
+                },
+                onSkip: {
+                    authManager.proceedToStreakStart()
+                },
+                selectedVision: authManager.selectedVision
+            )
+
+        case .profileStreak:
+            OnboardingStreakView()
+                .environmentObject(authManager)
+
         case .complete:
             // Transition state — TunnelVisionApp handles navigation.
             // If we ever get here unauthenticated, reset to login to avoid a blank screen.

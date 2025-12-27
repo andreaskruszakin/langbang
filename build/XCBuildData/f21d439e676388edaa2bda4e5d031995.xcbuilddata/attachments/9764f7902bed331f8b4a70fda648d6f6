@@ -1,0 +1,4 @@
+module TunnelVisionPlayMedia {
+header "TunnelVisionPlayMedia-Swift.h"
+export *
+}

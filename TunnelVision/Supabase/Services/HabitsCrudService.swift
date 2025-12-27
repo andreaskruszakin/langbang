@@ -79,6 +79,59 @@ final class HabitsCrudService {
     func delete(id: UUID) async throws {
         _ = try await client.from("habits").delete().eq("id", value: id.uuidString).execute()
     }
+    
+    // MARK: - Vision Group Operations
+    
+    /// Counts how many habits belong to a specific vision group
+    func countHabitsInVision(_ visionGroupId: UUID) async throws -> Int {
+        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        let res = try await client
+            .from("habits")
+            .select("id", head: true, count: .exact)
+            .eq("user_id", value: uid.uuidString)
+            .eq("vision_group_id", value: visionGroupId.uuidString)
+            .execute()
+        return res.count ?? 0
+    }
+    
+    /// Returns all habits that belong to a specific vision group
+    func habitsInVision(_ visionGroupId: UUID) async throws -> [DBHabit] {
+        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        let res = try await client
+            .from("habits")
+            .select("id,user_id,created_at,title,emoji,frequency_type,habit_type,timezone,vision_group_id")
+            .eq("user_id", value: uid.uuidString)
+            .eq("vision_group_id", value: visionGroupId.uuidString)
+            .execute()
+        return try JSONDecoder.tv().decode([DBHabit].self, from: res.data)
+    }
+    
+    /// Updates all habits from one vision group to another.
+    /// Used when a vision is deleted to migrate habits to a fallback vision.
+    func migrateHabitsToVision(from oldVisionId: UUID, to newVisionId: UUID) async throws -> Int {
+        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        
+        struct UpdateVision: Encodable {
+            let vision_group_id: String
+        }
+        
+        let res = try await client
+            .from("habits")
+            .update(UpdateVision(vision_group_id: newVisionId.uuidString))
+            .eq("user_id", value: uid.uuidString)
+            .eq("vision_group_id", value: oldVisionId.uuidString)
+            .select("id")
+            .execute()
+        
+        // Count affected rows
+        let affected = try JSONDecoder.tv().decode([[String: String]].self, from: res.data)
+        
+        #if DEBUG
+        print("🔄 [HabitsCrud] Migrated \(affected.count) habits from vision \(oldVisionId) to \(newVisionId)")
+        #endif
+        
+        return affected.count
+    }
 
     private func normalizedEmoji(_ emoji: String?) -> String {
         let trimmed = (emoji ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

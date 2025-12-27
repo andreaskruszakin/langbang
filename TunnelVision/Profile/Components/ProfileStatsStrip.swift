@@ -5,15 +5,24 @@ struct ProfileStatsStrip: View {
     let streakDays: Int
     let habitsDone: Int
     @State private var animate = false
+    @State private var showStreakDetail = false
 
     var body: some View {
         HStack(spacing: 0) {
-            statCard(number: streakDays, title: "DAY STREAK", color: Color(red: 1.0, green: 0.99572, blue: 0.27205))
+            Button(action: { showStreakDetail = true }) {
+                statCard(number: streakDays, title: "DAY STREAK", color: Color(red: 1.0, green: 0.99572, blue: 0.27205))
+            }
+            .buttonStyle(.plain)
+            
             Divider().background(Color.white.opacity(0.2))
+            
             statCard(number: habitsDone, title: "HABITS DONE", color: Color(red: 0.50949, green: 0.89951, blue: 1.0))
         }
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.2)))
+        .sheet(isPresented: $showStreakDetail) {
+            StreakDetailSheet(streakCount: streakDays)
+        }
     }
 
     private func statCard(number: Int, title: String, color: Color) -> some View {

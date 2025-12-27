@@ -87,7 +87,10 @@ struct CameraHost: View {
         .allowsHitTesting(true)
         .onAppear {
             controller.bind(to: cameraVM)
-            viewModel.prepareCamera(onPrepare: controller.prepareSession)
+            // ✅ REMOVED: Don't prepare camera on appear - this was triggering the permission dialog
+            // Camera will prepare when user explicitly opens it (via swipe or button)
+            // viewModel.prepareCamera(onPrepare: controller.prepareSession)
+            
             // Preload habits for PostCompletionView so they're ready when user takes a photo
             PostCompletionViewModel.preloadHabits()
         }

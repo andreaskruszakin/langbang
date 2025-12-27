@@ -94,9 +94,10 @@ struct LeaderboardView: View {
                         OrbitHeaderView(
                             centerAvatar: currentUserAvatar,
                             orbiting: orbitingAvatars,
-                            friendsCount: max(0, vm.entries.count - 1), // Exclude self from count
+                            friendsCount: max(0, vm.entries.count - 1),
                             title: "The Tight Crew",
                             subtitle: headerSubtitle,
+                            animationTrigger: vm.metric.hashValue, // Pass the state that changes
                             onAvatarTap: { avatar in
                                 if let entry = vm.entries.first(where: { $0.id.uuidString.lowercased() == avatar.userId.lowercased() }) {
                                     profileRouter.presentProfile(
@@ -139,7 +140,6 @@ struct LeaderboardView: View {
                             }
                             .padding(.bottom, 8)
 
-                            // CTA at the very bottom of the scrollable content (not pinned)
                             navigationCTA
                                 .padding(.horizontal, 16)
                                 .padding(.top, 16)

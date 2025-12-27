@@ -2,155 +2,370 @@ import SwiftUI
 import UIKit
 import Combine
 
+// MARK: - App-Level Authentication State
+
+/// ✅ Single source of truth for app-level auth state
+/// Combines Supabase initialization + authentication into one clear state
+enum AppAuthState: Equatable {
+    case loading           // Session check in progress
+    case authenticated     // User is logged in
+    case unauthenticated   // User is logged out
+    case needsOnboarding   // First launch, show onboarding
+}
+
 @main
 struct TunnelVisionApp: App {
+    // MARK: - App Delegate
     #if canImport(UIKit)
     @UIApplicationDelegateAdaptor(PushNotificationAppDelegate.self) private var pushDelegate
     #endif
+    
+    // MARK: - Environment
     @Environment(\.scenePhase) private var scenePhase
-    // Create a single instance of SupabaseManager for the entire app
+    
+    // MARK: - Core Dependencies
     @StateObject private var supabaseManager = SupabaseManager.shared
     @StateObject private var authManager = AuthFlowManager.shared
     @StateObject private var dataCache = DataCache.shared
-    @StateObject private var scheduleManager = ScheduleBlockingManager.shared
+    
+    // MARK: - App State
+    @State private var appAuthState: AppAuthState = .loading
     @State private var hasCompletedOnboarding = false
-    /// Ensures splash shows for at least a short branding duration.
-    @State private var minSplashElapsed = false
-    /// Track whether schedule sync has been done this launch
+    @State private var splashAnimationComplete = false
+    @State private var minSplashDurationPassed = false
     @State private var hasInitializedSchedules = false
-
+    @State private var scheduleManagerInitialized = false
+    
+    // MARK: - Computed: Should Show Splash
+    /// ✅ Splash stays visible until BOTH conditions met:
+    /// 1. Auth state is determined (not .loading)
+    /// 2. Minimum splash duration has passed
+    private var shouldShowSplash: Bool {
+        !splashAnimationComplete
+    }
+    
+    /// ✅ Ready to dismiss splash when auth is determined AND min duration passed
+    private var readyToDismissSplash: Bool {
+        appAuthState != .loading && minSplashDurationPassed
+    }
+    
+    // MARK: - Init
     init() {
-        // One-time cache clear on next launch to avoid cached 403 bodies from prior render URLs
-        let key = "didClearImageDiskCacheOnce"
-        let defaults = UserDefaults.standard
-        if !defaults.bool(forKey: key) {
-            URLCache.shared.removeAllCachedResponses()
-            // Also clear our custom ImageCache disk folder if needed
-            if let cacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
-                let diskDir = cacheDir.appendingPathComponent("ImageCache")
-                try? FileManager.default.removeItem(at: diskDir)
-                try? FileManager.default.createDirectory(at: diskDir, withIntermediateDirectories: true)
-            }
-            defaults.set(true, forKey: key)
-        }
+        // ✅ Keep init() empty - no blocking work
     }
 
     var body: some Scene {
         WindowGroup {
-            Group {
-                // 1️⃣ Show splash until auth state is determined AND minimum branding time has passed.
-                //    This prevents flicker where OnboardingView briefly appears before MainTabView.
-                if !supabaseManager.isInitialized || !minSplashElapsed {
-                    WelcomeView(onboardingCompleted: {
-                        hasCompletedOnboarding = true
-                    })
-                    .onAppear {
-                        // Minimum splash duration for branding (2 seconds)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                            minSplashElapsed = true
-                        }
-                    }
+            ZStack {
+                // ✅ Main content ONLY renders when auth state is known
+                // This prevents the login flash
+                if appAuthState != .loading {
+                    mainContent
+                        .transition(.opacity)
                 }
-                // 2️⃣ Auth check complete — route based on actual authentication state.
-                else if supabaseManager.isAuthenticated {
-                    // Authenticated: route based on profile completion
-                    if authManager.currentState == .complete {
-                        MainTabView()
-                            .onAppear { print("🚀 Authenticated existing user → Home") }
-                    } else {
-                        AuthFlowContainerView()
-                            .onAppear { print("🧩 Authenticated new user → Onboarding") }
-                    }
-                }
-                // 3️⃣ Not authenticated — show onboarding or login flow.
-                else if hasCompletedOnboarding {
-                    // Onboarding complete but not authenticated: go to auth flow
-                    AuthFlowContainerView()
-                        .onAppear {
-                            print("🔐 Showing AuthFlowContainerView after onboarding completion (not authenticated)")
-                        }
-                } else {
-                    // Default entry: Welcome screen for new users
-                    WelcomeView(onboardingCompleted: {
-                        hasCompletedOnboarding = true
-                        print("✅ Onboarding completed, proceeding to auth flow")
-                    })
-                    .onAppear {
-                        print("🚀 App launching WelcomeView for non-authenticated user")
-                    }
+                
+                // ✅ Splash overlay - stays on top until ready
+                if shouldShowSplash {
+                    WelcomeView(
+                        onAnimationComplete: {
+                            splashAnimationComplete = true
+                            performDeferredSetup()
+                        },
+                        // ✅ Animation starts when ready to dismiss
+                        readyToAnimate: readyToDismissSplash
+                    )
+                    .zIndex(1) // ✅ Ensure splash renders on top
                 }
             }
-            .appSpinnerStyle() // global ProgressView style
+            .appSpinnerStyle()
             .environmentObject(supabaseManager)
             .environmentObject(authManager)
             .environmentObject(dataCache)
+            .onAppear {
+                startMinSplashTimer()
+            }
+            // ✅ Listen to Supabase auth state changes
+            .onReceive(supabaseManager.$isInitialized) { isInitialized in
+                #if DEBUG
+                print("📡 [App] isInitialized changed to: \(isInitialized)")
+                #endif
+                if isInitialized {
+                    // ✅ Pass true explicitly to avoid race condition
+                    // (the property may not be updated yet when onReceive fires)
+                    updateAppAuthState(forceInitialized: true)
+                }
+            }
+            .onReceive(supabaseManager.$isAuthenticated) { _ in
+                if supabaseManager.isInitialized {
+                    updateAppAuthState(forceInitialized: true)
+                }
+            }
             .onChange(of: scenePhase) { _, newPhase in
-                if newPhase == .active {
-                    supabaseManager.refreshSessionWithRetry(retries: 1, delay: 2) { success, error in
-                        if !success {
-                            print("❌ Auth refresh failed on foreground: \(error ?? "unknown")")
-                        }
-                    }
-                    // Reconcile schedule blocking on foreground
-                    Task { @MainActor in
-                        await scheduleManager.reconcileOnLaunch()
-                    }
-                    // Update login streak when app becomes active
-                    if supabaseManager.isAuthenticated {
-                        Task {
-                            do {
-                                try await LoginStreakService.shared.recordAppOpen()
-                            } catch {
-                                #if DEBUG
-                                print("⚠️ [LoginStreak] Failed to record app open: \(error)")
-                                #endif
-                            }
-                        }
-                    }
-                }
+                handleScenePhaseChange(newPhase)
             }
-            // Sync schedules when user becomes authenticated
             .onChange(of: supabaseManager.isAuthenticated) { _, isAuthenticated in
-                if isAuthenticated && !hasInitializedSchedules {
-                    hasInitializedSchedules = true
-                    Task { @MainActor in
-                        await scheduleManager.syncSchedules()
-                    }
-                }
+                handleAuthenticationChange(isAuthenticated)
             }
-            // Re-sync schedules when habits change
-            .onReceive(NotificationCenter.default.publisher(for: .habitCreated).merge(with: NotificationCenter.default.publisher(for: .habitUpdated)).merge(with: NotificationCenter.default.publisher(for: .habitDeleted))) { _ in
-                Task { @MainActor in
-                    await scheduleManager.syncSchedules()
-                }
+            .onReceive(habitChangePublisher) { _ in
+                syncSchedulesIfNeeded()
             }
             .onOpenURL { url in
-                Task {
-                    _ = await supabaseManager.handleAuthURL(url)
+                handleDeepLink(url)
+            }
+        }
+    }
+    
+    // MARK: - Auth State Updates
+    
+    /// ✅ Single function to determine app auth state
+    /// - Parameter forceInitialized: Pass `true` when called from `.onReceive` to avoid race condition
+    ///   where the property hasn't updated yet when the publisher fires
+    private func updateAppAuthState(forceInitialized: Bool = false) {
+        let isInitialized = forceInitialized || supabaseManager.isInitialized
+        guard isInitialized else {
+            appAuthState = .loading
+            #if DEBUG
+            print("🔐 [AppAuthState] Not initialized yet, staying .loading")
+            #endif
+            return
+        }
+        
+        #if DEBUG
+        print("🔐 [AppAuthState] Updating: isAuth=\(supabaseManager.isAuthenticated), minSplash=\(minSplashDurationPassed)")
+        #endif
+        
+        if supabaseManager.isAuthenticated {
+            appAuthState = .authenticated
+            #if DEBUG
+            print("🔐 [AppAuthState] → .authenticated")
+            #endif
+        } else if hasCompletedOnboarding {
+            appAuthState = .unauthenticated
+            #if DEBUG
+            print("🔐 [AppAuthState] → .unauthenticated (post-onboarding)")
+            #endif
+        } else {
+            appAuthState = .needsOnboarding
+            #if DEBUG
+            print("🔐 [AppAuthState] → .needsOnboarding")
+            #endif
+        }
+    }
+    
+    // MARK: - Splash Timer
+    
+    /// ✅ Minimum splash duration (prevents jarring flash)
+    private func startMinSplashTimer() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            minSplashDurationPassed = true
+            #if DEBUG
+            print("⏱️ [Splash] Minimum duration passed")
+            #endif
+        }
+    }
+    
+    // MARK: - Main Content
+    
+    @ViewBuilder
+    private var mainContent: some View {
+        // ✅ Switch on single auth state - no multiple conditionals
+        switch appAuthState {
+        case .loading:
+            // Should not render (guarded above), but fallback
+            Color.black.ignoresSafeArea()
+            
+        case .authenticated:
+            // ✅ Show MainTabView ONLY if profile is confirmed complete
+            if authManager.currentState == .complete {
+                MainTabView()
+                    .onAppear {
+                        #if DEBUG
+                        print("🚀 Showing MainTabView (authenticated)")
+                        #endif
+                    }
+            } else if authManager.currentState.isProfileCreation {
+                // Show profile flow if explicitly in profile creation state
+                AuthFlowContainerView()
+                    .onAppear {
+                        #if DEBUG
+                        print("🧩 Showing AuthFlowContainerView (profile setup)")
+                        #endif
+                    }
+            } else if authManager.isCheckingProfile {
+                // ✅ While checking profile, show placeholder (splash is likely still visible)
+                Color.black.ignoresSafeArea()
+                    .onAppear {
+                        #if DEBUG
+                        print("⏳ Waiting for profile check...")
+                        #endif
+                    }
+            } else {
+                // ✅ Authenticated but currentState == .login means new user needs profile setup
+                // Show AuthFlowContainerView to start onboarding (NOT MainTabView)
+                AuthFlowContainerView()
+                    .onAppear {
+                        #if DEBUG
+                        print("🧩 Showing AuthFlowContainerView (new user)")
+                        #endif
+                    }
+            }
+            
+        case .unauthenticated:
+            AuthFlowContainerView()
+                .onAppear {
+                    #if DEBUG
+                    print("🔐 Showing AuthFlowContainerView (login)")
+                    #endif
+                }
+            
+        case .needsOnboarding:
+            OnboardingView(onboardingCompleted: {
+                hasCompletedOnboarding = true
+                updateAppAuthState()
+                #if DEBUG
+                print("✅ Onboarding completed")
+                #endif
+            })
+            .onAppear {
+                #if DEBUG
+                print("🚀 Showing OnboardingView")
+                #endif
+            }
+        }
+    }
+    
+    // MARK: - Deferred Setup
+    
+    private func performDeferredSetup() {
+        DispatchQueue.global(qos: .utility).async {
+            performOneTimeCacheClear()
+        }
+        
+        if !scheduleManagerInitialized {
+            scheduleManagerInitialized = true
+            Task { @MainActor in
+                await ScheduleBlockingManager.shared.reconcileOnLaunch()
+            }
+        }
+    }
+    
+    // MARK: - Scene Phase Handling
+    
+    private func handleScenePhaseChange(_ newPhase: ScenePhase) {
+        guard newPhase == .active else { return }
+        
+        supabaseManager.refreshSessionWithRetry(retries: 1, delay: 2) { success, error in
+            if !success {
+                #if DEBUG
+                print("❌ Auth refresh failed: \(error ?? "unknown")")
+                #endif
+            }
+        }
+        
+        Task { @MainActor in
+            await ScheduleBlockingManager.shared.reconcileOnLaunch()
+        }
+        
+        // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
+        if supabaseManager.isAuthenticated {
+            Task {
+                // Reset the session flag so it runs every time app becomes active
+                ScheduleRetroactiveCompletionService.shared.reset()
+                await ScheduleRetroactiveCompletionService.shared.completeMissedScheduleHabits()
+                
+                // Notify HabitsView to refresh after auto-completion
+                await MainActor.run {
+                    NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
+                }
+                
+                do {
+                    try await LoginStreakService.shared.recordAppOpen()
+                } catch {
+                    #if DEBUG
+                    print("⚠️ [LoginStreak] Failed: \(error)")
+                    #endif
                 }
             }
         }
     }
+    
+    // MARK: - Authentication Change
+    
+    private func handleAuthenticationChange(_ isAuthenticated: Bool) {
+        guard isAuthenticated, !hasInitializedSchedules else { return }
+        hasInitializedSchedules = true
+        
+        Task { @MainActor in
+            await ScheduleBlockingManager.shared.syncSchedules()
+        }
+    }
+    
+    // MARK: - Habit Changes
+    
+    private var habitChangePublisher: AnyPublisher<Notification, Never> {
+        NotificationCenter.default.publisher(for: .habitCreated)
+            .merge(with: NotificationCenter.default.publisher(for: .habitUpdated))
+            .merge(with: NotificationCenter.default.publisher(for: .habitDeleted))
+            .eraseToAnyPublisher()
+    }
+    
+    private func syncSchedulesIfNeeded() {
+        Task { @MainActor in
+            await ScheduleBlockingManager.shared.syncSchedules()
+        }
+    }
+    
+    // MARK: - Deep Links
+    
+    private func handleDeepLink(_ url: URL) {
+        if DeepLinkManager.shared.handleURL(url) {
+            return
+        }
+        Task {
+            _ = await supabaseManager.handleAuthURL(url)
+        }
+    }
 }
 
-// Simple loading view to show while checking authentication
+// MARK: - Deferred Utilities
+
+private func performOneTimeCacheClear() {
+    let key = "didClearImageDiskCacheOnce_v2"
+    let defaults = UserDefaults.standard
+    
+    guard !defaults.bool(forKey: key) else { return }
+    
+    URLCache.shared.removeAllCachedResponses()
+    
+    if let cacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
+        let diskDir = cacheDir.appendingPathComponent("ImageCache")
+        try? FileManager.default.removeItem(at: diskDir)
+        try? FileManager.default.createDirectory(at: diskDir, withIntermediateDirectories: true)
+    }
+    
+    defaults.set(true, forKey: key)
+    
+    #if DEBUG
+    print("✅ [ColdLaunch] Cache cleared")
+    #endif
+}
+
+// MARK: - Loading View
+
 struct LoadingView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            
             VStack(spacing: 16) {
                 Image("logo")
                     .resizable()
                     .scaledToFit()
                     .frame(width: 100, height: 100)
                     .foregroundColor(.white)
-                
                 Text("TUNNELVISION")
                     .font(.title)
                     .fontWeight(.bold)
                     .foregroundColor(.white)
-                
                 ProgressView()
                     .progressViewStyle(CircularProgressViewStyle(tint: .white))
                     .scaleEffect(1.5)

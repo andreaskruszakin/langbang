@@ -47,7 +47,7 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
         try await mutationService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
     }
-    
+
     func skip(habitId: UUID, on date: Date) async throws {
         try await mutationService.skip(habitId: habitId, date: date)
     }

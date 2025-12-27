@@ -50,13 +50,22 @@ struct HabitsEmptyView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 48))
-                .foregroundStyle(.yellow)
+            Group {
+                if #available(iOS 26, *) {
+                    Image(systemName: "environments.fill")
+                        .font(.system(size: 48))
+                        .foregroundStyle(.white)
+                        .symbolEffect(.bounce.up.byLayer, options: .nonRepeating)
+                } else {
+                    Image(systemName: "environments.fill")
+                        .font(.system(size: 48))
+                        .foregroundStyle(.white)
+                }
+            }
             Text("No habits yet")
                 .font(.title2)
                 .fontWeight(.semibold)
-            Text("Create your first habit to start tracking your progress")
+            Text("Add your first habit to achieve your vision.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -90,3 +99,4 @@ struct HabitsEmptyView: View {
     }
     .preferredColorScheme(.dark)
 }
+

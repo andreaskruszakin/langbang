@@ -143,6 +143,28 @@ extension VisionService: VisionManaging {
 
     func deleteVision(id: UUID) async throws {
         let client = SupabaseManager.shared.client
+        
+        // First, migrate all habits from the deleted vision to the default vision
+        // This ensures no habits are left with orphaned vision_group_id
+        let fallbackVision = try await SupabaseManager.shared.visionGroupsService.ensureDefaultVisionGroup()
+        if fallbackVision.id != id {
+            let migratedCount = try await SupabaseManager.shared.habitsCrudService.migrateHabitsToVision(
+                from: id,
+                to: fallbackVision.id
+            )
+            #if DEBUG
+            print("🔄 [VisionService] Migrated \(migratedCount) habits to fallback vision before deletion")
+            #endif
+            
+            // Notify that habits were updated so views can refresh
+            if migratedCount > 0 {
+                await MainActor.run {
+                    NotificationCenter.default.post(name: .habitUpdated, object: nil)
+                }
+            }
+        }
+        
+        // Now delete the vision
         _ = try await client
             .from("vision_groups")
             .delete()

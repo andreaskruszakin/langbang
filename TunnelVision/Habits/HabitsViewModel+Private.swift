@@ -7,6 +7,11 @@ extension HabitsViewModel {
     func invalidateCacheForCurrentDay() {
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
         cacheService.invalidate(dayKey: dayKey)
+        hasValidCache = false // ✅ Mark cache as invalid
+        
+        #if DEBUG
+        print("🗑️ [HabitsVM] Cache invalidated for \(dayKey)")
+        #endif
     }
 
     /// Instantly toggle a habit between completed/non-completed in local state.
@@ -25,14 +30,39 @@ extension HabitsViewModel {
             // Was in now → move to completed (complete)
             var habit = nowItems.remove(at: idx)
             habit.completed = true
+            
+            // For track habits, set progress to max when completing
+            if habit.type == .track {
+                if case .reps(_, let total) = habit.progress {
+                    habit.progress = .reps(done: total, total: total)
+                }
+            }
+            
             completedItems.append(habit) // keep insertion order; no resort
             updateProgressStoreAfterOptimistic()
             return
         }
         if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
-            // Upcoming started → move to now
-            let habit = upcomingItems.remove(at: idx)
-            nowItems.append(habit) // append to end to match "latest start at bottom"
+            // Check if this is a past day - if so, complete directly (no intermediate active state)
+            let isPastDay = !Calendar.current.isDateInToday(selectedDate) &&
+                            selectedDate < Calendar.current.startOfDay(for: Date())
+            
+            var habit = upcomingItems.remove(at: idx)
+            
+            if isPastDay {
+                // ✅ Past habits go directly to completed - no intermediate "now" state
+                habit.completed = true
+                // For track habits, set progress to max when completing
+                if habit.type == .track {
+                    if case .reps(_, let total) = habit.progress {
+                        habit.progress = .reps(done: total, total: total)
+                    }
+                }
+                completedItems.append(habit)
+            } else {
+                // Today's upcoming → move to now (start)
+                nowItems.append(habit)
+            }
             updateProgressStoreAfterOptimistic()
             return
         }
@@ -42,10 +72,70 @@ extension HabitsViewModel {
     /// Moves from upcoming to the bottom of now list.
     func applyOptimisticStart(habitId: UUID) {
         guard let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) else { return }
-        let habit = upcomingItems.remove(at: idx)
+        var habit = upcomingItems.remove(at: idx)
+        // Mark as started
+        habit.hasBeenStarted = true
+        habit.startAt = Date() // Set actual start time
         // Append to end - newest starts at bottom
         nowItems.append(habit)
         updateProgressStoreAfterOptimistic()
+    }
+    
+    /// Optimistic update for completing a habit directly.
+    /// Always moves to completed section - no intermediate "now" state.
+    /// Use this for past habits or explicit complete actions.
+    func applyOptimisticComplete(habitId: UUID) {
+        // Check nowItems
+        if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = nowItems.remove(at: idx)
+            habit.completed = true
+            if habit.type == .track {
+                if case .reps(_, let total) = habit.progress {
+                    habit.progress = .reps(done: total, total: total)
+                }
+            }
+            completedItems.append(habit)
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+        
+        // Check upcomingItems - directly complete without going through "now"
+        if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = upcomingItems.remove(at: idx)
+            habit.completed = true
+            if habit.type == .track {
+                if case .reps(_, let total) = habit.progress {
+                    habit.progress = .reps(done: total, total: total)
+                }
+            }
+            completedItems.append(habit)
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+        
+        // Check skippedItems - can complete skipped habits
+        if let idx = skippedItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = skippedItems.remove(at: idx)
+            habit.completed = true
+            habit.skipped = false
+            if habit.type == .track {
+                if case .reps(_, let total) = habit.progress {
+                    habit.progress = .reps(done: total, total: total)
+                }
+            }
+            completedItems.append(habit)
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+        
+        // Already completed - no action needed
+        if completedItems.contains(where: { $0.id == habitId }) {
+            return
+        }
+        
+        #if DEBUG
+        print("⚠️ [HabitsVM] applyOptimisticComplete: habit \(habitId) not found")
+        #endif
     }
 
     private func updateProgressStoreAfterOptimistic() {
@@ -74,6 +164,101 @@ extension HabitsViewModel {
             updateProgressStoreAfterOptimistic()
             return
         }
+    }
+    
+    /// Optimistic update for undoing/resetting a habit.
+    /// Moves from completed/skipped/now back to now or upcoming.
+    /// For track habits from completed, decrements progress by 1.
+    /// For schedule/timer habits being reset (from now), clears startAt and moves to upcoming.
+    func applyOptimisticUndo(habitId: UUID) {
+        // Check completed items
+        if let idx = completedItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = completedItems.remove(at: idx)
+            habit.completed = false
+            habit.skipped = false
+            
+            // For track habits, decrement progress by 1
+            if habit.type == .track {
+                if case .reps(let done, let total) = habit.progress {
+                    let newDone = max(0, done - 1)
+                    habit.progress = .reps(done: newDone, total: total)
+                }
+            }
+            
+            // For schedule/timer, clear hasBeenStarted (full reset)
+            if habit.type == .schedule || habit.type == .timer {
+                habit.hasBeenStarted = false
+                // Reset progress to full remaining
+                if case .time(let total, _) = habit.progress {
+                    habit.progress = .time(total: total, remaining: total)
+                }
+            }
+            
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                // Schedule/timer habits go to upcoming if not started
+                if (habit.type == .schedule || habit.type == .timer) && !habit.hasBeenStarted {
+                    upcomingItems.append(habit)
+                } else {
+                    nowItems.append(habit)
+                }
+            }
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+        
+        // Check skipped items
+        if let idx = skippedItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = skippedItems.remove(at: idx)
+            habit.completed = false
+            habit.skipped = false
+            
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                // Schedule/timer habits go to upcoming if not started
+                if (habit.type == .schedule || habit.type == .timer) && !habit.hasBeenStarted {
+                    upcomingItems.append(habit)
+                } else {
+                    nowItems.append(habit)
+                }
+            }
+            updateProgressStoreAfterOptimistic()
+            return
+        }
+        
+        // Check nowItems (for reset of active schedule/timer habits)
+        if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = nowItems[idx]
+            
+            // For schedule/timer habits being reset, clear hasBeenStarted and move to upcoming
+            if habit.type == .schedule || habit.type == .timer {
+                habit.hasBeenStarted = false
+                // Reset progress to full remaining
+                if case .time(let total, _) = habit.progress {
+                    habit.progress = .time(total: total, remaining: total)
+                }
+                
+                // After reset, schedule/timer habits go to upcoming
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                    nowItems.remove(at: idx)
+                    upcomingItems.append(habit)
+                }
+                updateProgressStoreAfterOptimistic()
+                return
+            }
+            
+            // Update in place if staying in nowItems (track habits)
+            nowItems[idx] = habit
+            updateProgressStoreAfterOptimistic()
+        }
+    }
+    
+    /// Get the scheduled start time for a schedule habit based on recurrence data.
+    /// Returns nil if unable to determine.
+    private func getScheduledStartTime(for habit: HabitInstance) -> Date? {
+        // For schedule habits, the startAt in the instance represents the scheduled start
+        // when the habit hasn't been manually started yet. We need to check schedule metadata.
+        // This is a simplified check - the actual schedule times are in the database.
+        // For now, return nil and let the view model handle precise scheduling.
+        return nil
     }
     
     /// Optimistic update for track habit progress.
@@ -243,19 +428,31 @@ extension HabitsViewModel {
         dayStreak = value
     }
 
-    /// Refreshes the login streak (consecutive days app was opened).
-    /// This matches the streak shown in ProfileView and LeaderboardView.
+    /// Refreshes the login streak (consecutive days with activity).
+    /// Shows cached value immediately, then recalculates in background.
     func refreshLoginStreak() async {
-        // First try from cached user profile
-        if let streak = SupabaseManager.shared.userProfile?.stats.loginStreak {
-            loginStreak = streak
-        } else {
-            // Fallback: fetch from service
+        // 1) Show cached value immediately for instant UI
+        if let cachedStreak = SupabaseManager.shared.userProfile?.stats.loginStreak {
+            loginStreak = cachedStreak
+            #if DEBUG
+            print("🔥 [HabitsVM] Login streak from cache: \(cachedStreak)")
+            #endif
+        }
+        
+        // 2) Recalculate in background (non-blocking)
+        let currentStreak = loginStreak
+        Task { @MainActor [weak self] in
             do {
-                loginStreak = try await LoginStreakService.shared.fetchCurrentStreak()
+                let correctedStreak = try await LoginStreakService.shared.recalculateStreak()
+                if currentStreak != correctedStreak {
+                    self?.loginStreak = correctedStreak
+                    #if DEBUG
+                    print("🔄 [HabitsVM] Login streak updated: \(correctedStreak)")
+                    #endif
+                }
             } catch {
                 #if DEBUG
-                print("⚠️ [HabitsVM] Failed to fetch login streak: \(error)")
+                print("⚠️ [HabitsVM] Background streak recalculation failed: \(error)")
                 #endif
             }
         }

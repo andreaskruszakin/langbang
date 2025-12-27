@@ -3,28 +3,58 @@ import SwiftUI
 /// Primary white CTA button for auth screens.
 struct AuthPrimaryButton: View {
     let title: String
+    var systemImage: String? = nil // Optional SF Symbol name
     var isLoading: Bool = false
     var isDisabled: Bool = false
     let action: () -> Void
     
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                if isLoading {
-                    ProgressView()
-                        .progressViewStyle(.circular)
-                        .tint(.black)
+        if #available(iOS 26.0, *) {
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    if isLoading {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .tint(.black)
+                    }
+                    if let systemImage {
+                        Image(systemName: systemImage)
+                            .fontWeight(.semibold)
+                    }
+                    Text(title)
+                        .font(AuthStyles.buttonFont)
                 }
-                Text(title)
-                    .font(AuthStyles.buttonFont)
-                    .foregroundStyle(.black)
+                .frame(maxWidth: .infinity)
+                .frame(height: 40)
             }
-            .padding(.vertical, 14)
-            .frame(maxWidth: .infinity)
+            .buttonStyle(.glassProminent)
+            .tint(isLoading || isDisabled ? .white.opacity(0.5) : .white)
+            .foregroundStyle(.black)
+            .disabled(isLoading || isDisabled)
+        } else {
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    if isLoading {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .tint(.black)
+                    }
+                    if let systemImage {
+                        Image(systemName: systemImage)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.black)
+                    }
+                    Text(title)
+                        .font(AuthStyles.buttonFont)
+                        .foregroundStyle(.black)
+                }
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity)
+            }
+            .disabled(isLoading || isDisabled)
+            .background(Color.white.opacity(isLoading || isDisabled ? 0.5 : 1))
+            .clipShape(RoundedRectangle(cornerRadius: AuthStyles.buttonCornerRadius, style: .continuous))
         }
-        .disabled(isLoading || isDisabled)
-        .background(Color.white.opacity(isLoading || isDisabled ? 0.5 : 1))
-        .clipShape(RoundedRectangle(cornerRadius: AuthStyles.buttonCornerRadius, style: .continuous))
     }
 }
 

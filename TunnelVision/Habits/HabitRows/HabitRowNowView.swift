@@ -25,6 +25,7 @@ struct HabitRowNowView: View {
     @Namespace private var glassNS
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     @State private var nowTick: Date = Date()
+    @State private var breakStartTime: Date? = nil
 
     var body: some View {
         ZStack {
@@ -34,26 +35,37 @@ struct HabitRowNowView: View {
         // Ensure proper rendering for context menu preview (prevents clipping)
         .compositingGroup()
         // Ticking for timer/schedule habits; keeps countdown and background progress in sync
+        // SKIP timer updates for past days - state should be determined immediately
         .onReceive(timer) { now in
+            guard !isPastDay else { return } // No live updates for past days
+            
+            nowTick = now
+            
+            // Check for break state updates (live countdown in list)
+            breakStartTime = HabitBreakStateReader.breakStartTime(habitId: item.id)
+            
             // Update for timer habits with active countdown
             if hasTimeCountdown, item.startAt != nil {
-                nowTick = now
                 if timerRemaining(at: now) <= 0 {
                     startCompletionIfPossible()
                 }
-            }
-            // Update for scheduled habits showing "Starting in" countdown
-            else if item.type == .schedule, let startAt = item.startAt, now < startAt {
-                nowTick = now
             }
         }
         .onChange(of: item.id) { _, _ in
             // Reset measurement when identity changes to avoid stale heights after reload/cold launch.
             mainCardHeight = 72
             mainCardWidth = 0
+            // Re-check break state for new item (only for current day)
+            if !isPastDay {
+                breakStartTime = HabitBreakStateReader.breakStartTime(habitId: item.id)
+            }
         }
         .onAppear {
             nowTick = Date()
+            // Only check break state for current day (not past days)
+            if !isPastDay {
+                breakStartTime = HabitBreakStateReader.breakStartTime(habitId: item.id)
+            }
         }
     }
 
@@ -78,6 +90,15 @@ struct HabitRowNowView: View {
     }
 
     private var effectiveProgress: CGFloat {
+        // For past days, use final progress ratio (no live updates)
+        if isPastDay {
+            // Completed habits show 100%, others show their final recorded progress
+            if item.completed {
+                return 1.0
+            }
+            return CGFloat(item.progress.ratio)
+        }
+        
         switch item.progress {
         case .time:
             return CGFloat(timerProgress(at: nowTick))
@@ -195,81 +216,16 @@ struct HabitRowNowView: View {
     }
 
     // MARK: - Subviews
+    
+    /// Header view using extension helpers
     private var headerNow: some View {
-        HStack(spacing: 8) {
-            // For scheduled habits that haven't started yet, show "Starting in" pill
-            if item.type == .schedule, let startAt = item.startAt, nowTick < startAt {
-                startingInPill(until: startAt)
-            } else {
-                // Details text (e.g., "Daily, 4h" or "4h" when recurrence is hidden)
-                Text(detailsText)
-                    .foregroundStyle(.gray)
-                    .font(.footnote)
-            }
-        }
-    }
-    
-    @ViewBuilder
-    private func startingInPill(until startAt: Date) -> some View {
-        let remaining = startAt.timeIntervalSince(nowTick)
-        let text = formatStartingIn(remaining)
-        
-        Text("Starting in \(text)")
-            .font(.footnote)
-            .foregroundStyle(.gray)
-            .contentTransition(.numericText())
-    }
-    
-    private func formatStartingIn(_ seconds: TimeInterval) -> String {
-        guard seconds > 0 else { return "0m" }
-        let t = Int(seconds)
-        let h = t / 3600
-        let m = (t % 3600) / 60
-        if h > 0 {
-            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
-        }
-        return "\(m)m"
-    }
-    
-    /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "4h" when recurrence is hidden)
-    private var detailsText: String {
-        let prefix = showRecurrenceLabel ? item.frequencyLabel : ""
-        switch item.type {
-        case .schedule:
-            guard let s = item.startAt, let e = item.endAt else { return prefix }
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "en_US_POSIX")
-            f.dateFormat = "H:mm"
-            return combine(prefix, "\(f.string(from: s)) – \(f.string(from: e))")
-        case .track:
-            if case .reps(_, let total) = item.progress, total > 1 {
-                // Use live drag progress for instant feedback (avoids waiting on reload)
-                let ratio = dragProgress ?? CGFloat(item.progress.ratio)
-                let liveDone = max(0, min(total, Int(round(ratio * CGFloat(total)))))
-                return combine(prefix, "\(liveDone)/\(total)")
-            }
-            return prefix
-        case .timer:
-            if case .time(let total, _) = item.progress {
-                return combine(prefix, prettyHM(total))
-            }
-            return prefix
-        }
-    }
-    
-    private func prettyHM(_ seconds: TimeInterval) -> String {
-        let t = Int(seconds)
-        let h = t / 3600
-        let m = (t % 3600) / 60
-        if h > 0 {
-            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
-        }
-        return "\(m)m"
-    }
-    
-    private func combine(_ prefix: String, _ detail: String?) -> String {
-        guard let detail, !detail.isEmpty else { return prefix }
-        return prefix.isEmpty ? detail : "\(prefix), \(detail)"
+        makeHeaderNow(
+            item: item,
+            breakStartTime: breakStartTime,
+            nowTick: nowTick,
+            showRecurrenceLabel: showRecurrenceLabel,
+            dragProgress: dragProgress
+        )
     }
 
     private func startCompletionIfPossible() {

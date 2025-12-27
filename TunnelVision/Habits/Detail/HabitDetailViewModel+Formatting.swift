@@ -32,29 +32,51 @@ extension HabitDetailViewModel {
             return cal.date(from: c)
         }
 
-        guard let start = makeDate(f, dayOffset: 0) else { return }
+        guard let scheduledStart = makeDate(f, dayOffset: 0) else { return }
         let endSameDay = makeDate(t, dayOffset: 0)
         let endNextDay = makeDate(t, dayOffset: 1)
-        let end = (endSameDay ?? now) <= start ? (endNextDay ?? now) : (endSameDay ?? now)
+        let end = (endSameDay ?? now) <= scheduledStart ? (endNextDay ?? now) : (endSameDay ?? now)
 
-        // For schedule: show time range (e.g., "9:00" → "21:00")
-        windowStart = Self.hm(f)
+        // Check if habit was started early (before scheduled start)
+        // If so, use actual start time for calculations
+        let actualStart: Date
+        let wasStartedEarly: Bool
+        if let instanceStart = currentInstance?.startAt, instanceStart < scheduledStart {
+            actualStart = instanceStart
+            wasStartedEarly = true
+        } else {
+            actualStart = scheduledStart
+            wasStartedEarly = false
+        }
+
+        // For schedule: show time range
+        // If started early, show actual start time → scheduled end time
+        if wasStartedEarly {
+            windowStart = Self.formatTime(actualStart)
+        } else {
+            windowStart = Self.hm(f)
+        }
         windowEnd = Self.hm(t)
 
-        if now < start {
-            // Before schedule starts: show countdown to start
-            let diff = Int(start.timeIntervalSince(now))
+        // For schedule habits, isActive should only be true if actually started (has startAt)
+        let hasBeenStarted = currentInstance?.startAt != nil
+        
+        if now < actualStart {
+            // Before start: show countdown to start
+            let diff = Int(actualStart.timeIntervalSince(now))
             countdownText = Self.hms(diff)
             isActive = false
             progressFraction = 0
         } else if now <= end {
-            // During schedule: show remaining time
+            // During schedule window: show remaining time to end
             let diff = Int(end.timeIntervalSince(now))
             countdownText = Self.hms(diff)
-            isActive = true
-            let total = end.timeIntervalSince(start)
-            let elapsed = now.timeIntervalSince(start)
-            progressFraction = max(0, min(1, elapsed / total))
+            // Only mark as active if habit was actually started
+            isActive = hasBeenStarted
+            // Progress: elapsed / total (from actual start to scheduled end)
+            let total = end.timeIntervalSince(actualStart)
+            let elapsed = now.timeIntervalSince(actualStart)
+            progressFraction = hasBeenStarted ? max(0, min(1, elapsed / total)) : 0
         } else {
             // After schedule ended
             countdownText = "00:00:00"

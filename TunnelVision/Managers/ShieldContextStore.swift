@@ -7,8 +7,10 @@ final class ShieldContextStore {
     
     // MARK: - Constants
     
-    private static let appGroupId = "group.com.davidpukha.TunnelVision"
-    private static let activeHabitKey = "activeHabitName"
+    static let appGroupId = "group.com.davidpukha.TunnelVision"
+    private static let activeHabitIdKey = "activeHabitId"
+    private static let activeHabitNameKey = "activeHabitName"
+    private static let activeHabitEmojiKey = "activeHabitEmoji"
     private static let activeVisionKey = "activeVisionName"
     
     // MARK: - Private Properties
@@ -26,12 +28,24 @@ final class ShieldContextStore {
     
     // MARK: - Public API
     
-    /// Sets the active habit name for the shield to display
-    func setActiveHabit(_ name: String?) {
-        defaults?.set(name, forKey: Self.activeHabitKey)
+    /// Sets the active habit for the shield to display and for deep linking
+    func setActiveHabit(id: UUID?, name: String?, emoji: String?) {
+        defaults?.set(id?.uuidString, forKey: Self.activeHabitIdKey)
+        defaults?.set(name, forKey: Self.activeHabitNameKey)
+        defaults?.set(emoji, forKey: Self.activeHabitEmojiKey)
         defaults?.synchronize()
         #if DEBUG
-        print("🛡️ [ShieldContextStore] Set active habit: \(name ?? "nil")")
+        print("🛡️ [ShieldContextStore] Set active habit: \(emoji ?? "") \(name ?? "nil") (id: \(id?.uuidString ?? "nil"))")
+        #endif
+    }
+    
+    /// Sets the active habit name only (legacy support)
+    func setActiveHabit(_ name: String?, emoji: String? = nil) {
+        defaults?.set(name, forKey: Self.activeHabitNameKey)
+        defaults?.set(emoji, forKey: Self.activeHabitEmojiKey)
+        defaults?.synchronize()
+        #if DEBUG
+        print("🛡️ [ShieldContextStore] Set active habit: \(emoji ?? "") \(name ?? "nil")")
         #endif
     }
     
@@ -46,7 +60,9 @@ final class ShieldContextStore {
     
     /// Clears the active session context
     func clearContext() {
-        defaults?.removeObject(forKey: Self.activeHabitKey)
+        defaults?.removeObject(forKey: Self.activeHabitIdKey)
+        defaults?.removeObject(forKey: Self.activeHabitNameKey)
+        defaults?.removeObject(forKey: Self.activeHabitEmojiKey)
         defaults?.removeObject(forKey: Self.activeVisionKey)
         defaults?.synchronize()
         #if DEBUG
@@ -54,12 +70,23 @@ final class ShieldContextStore {
         #endif
     }
     
-    /// Gets the current active habit name (for debugging)
-    var activeHabitName: String? {
-        defaults?.string(forKey: Self.activeHabitKey)
+    /// Gets the current active habit ID
+    var activeHabitId: UUID? {
+        guard let idString = defaults?.string(forKey: Self.activeHabitIdKey) else { return nil }
+        return UUID(uuidString: idString)
     }
     
-    /// Gets the current active vision name (for debugging)
+    /// Gets the current active habit name
+    var activeHabitName: String? {
+        defaults?.string(forKey: Self.activeHabitNameKey)
+    }
+    
+    /// Gets the current active habit emoji
+    var activeHabitEmoji: String? {
+        defaults?.string(forKey: Self.activeHabitEmojiKey)
+    }
+    
+    /// Gets the current active vision name
     var activeVisionName: String? {
         defaults?.string(forKey: Self.activeVisionKey)
     }

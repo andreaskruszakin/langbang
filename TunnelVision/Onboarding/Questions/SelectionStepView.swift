@@ -1,23 +1,24 @@
 import SwiftUI
 
-/// Generic single-choice selection screen that works with any Identifiable type.
-/// Replaces QuestionStepView with type-safe generics for the Momentum Gap flow.
+/// Generic single-choice selection screen for onboarding questions.
 struct SelectionStepView<T: Identifiable & Equatable>: View {
     let title: String
-    let detail: String?
     let options: [T]
     let optionTitle: (T) -> String
     @Binding var selectedOption: T?
-    let progressLabel: String?
     var onContinue: () -> Void
     
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            header
+            // Title
+            Text(title)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.leading)
             
+            // Options
             VStack(spacing: 12) {
                 ForEach(options) { option in
                     optionRow(option)
@@ -26,29 +27,8 @@ struct SelectionStepView<T: Identifiable & Equatable>: View {
             
             Spacer()
             
+            // Continue button
             primaryCTA
-        }
-        .foregroundStyle(.white)
-    }
-    
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let progressLabel {
-                Text(progressLabel)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.gray)
-            }
-            
-            VStack(alignment: .leading, spacing: 8) {
-                Text(title)
-                    .font(.title2.weight(.semibold))
-                    .multilineTextAlignment(.leading)
-                if let detail {
-                    Text(detail)
-                        .font(.callout)
-                        .foregroundStyle(.gray)
-                }
-            }
         }
     }
     
@@ -66,8 +46,9 @@ struct SelectionStepView<T: Identifiable & Equatable>: View {
                 .foregroundStyle(.white)
                 .background {
                     Capsule(style: .continuous)
-                        .fill(isSelected ? Color.accentColor : Color.white.opacity(0.08))
+                        .fill(isSelected ? Color.blue : Color.white.opacity(0.08))
                 }
+                .foregroundStyle(isSelected ? .black : .white)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(optionTitle(option))
@@ -75,25 +56,27 @@ struct SelectionStepView<T: Identifiable & Equatable>: View {
     }
     
     private var primaryCTA: some View {
-        let label = Text("Continue")
-            .font(.headline.weight(.semibold))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
         let isEnabled = selectedOption != nil
         
         return Group {
             if #available(iOS 26.0, *) {
                 Button(action: onContinue) {
-                    label
-                        .foregroundStyle(isEnabled ? Color.black : Color.gray)
+                    Text("Continue")
+                        .font(.headline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .foregroundStyle(isEnabled ? .black : .gray)
                 }
                 .tint(isEnabled ? .white : .white.opacity(0.45))
                 .buttonStyle(.glassProminent)
                 .disabled(!isEnabled)
             } else {
                 Button(action: onContinue) {
-                    label
-                        .foregroundStyle(isEnabled ? Color.black : Color.gray)
+                    Text("Continue")
+                        .font(.headline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .foregroundStyle(isEnabled ? .black : .gray)
                         .background(
                             Capsule(style: .continuous)
                                 .fill(Color.white.opacity(isEnabled ? 1 : 0.2))
@@ -103,26 +86,22 @@ struct SelectionStepView<T: Identifiable & Equatable>: View {
                 .disabled(!isEnabled)
             }
         }
-        .accessibilityLabel("Continue to next step")
+        .padding(.bottom, 24)
     }
 }
 
 // MARK: - Convenience Initializers
 
-extension SelectionStepView where T == DaysFollowedThrough {
+extension SelectionStepView where T == RoutineSatisfaction {
     init(
         title: String,
-        detail: String? = nil,
         selectedOption: Binding<T?>,
-        progressLabel: String? = nil,
         onContinue: @escaping () -> Void
     ) {
         self.title = title
-        self.detail = detail
-        self.options = DaysFollowedThrough.allCases
+        self.options = RoutineSatisfaction.allCases
         self.optionTitle = { $0.title }
         self._selectedOption = selectedOption
-        self.progressLabel = progressLabel
         self.onContinue = onContinue
     }
 }
@@ -130,29 +109,25 @@ extension SelectionStepView where T == DaysFollowedThrough {
 extension SelectionStepView where T == BlockerType {
     init(
         title: String,
-        detail: String? = nil,
         selectedOption: Binding<T?>,
-        progressLabel: String? = nil,
         onContinue: @escaping () -> Void
     ) {
         self.title = title
-        self.detail = detail
         self.options = BlockerType.allCases
         self.optionTitle = { $0.title }
         self._selectedOption = selectedOption
-        self.progressLabel = progressLabel
         self.onContinue = onContinue
     }
 }
 
 // MARK: - Previews
 
-#Preview("Days Followed") {
+#Preview("Routine Satisfaction") {
     ZStack {
         Color.black.ignoresSafeArea()
-        SelectionStepView<DaysFollowedThrough>(
-            title: "How many days this week did you do what you said you'd do?",
-            selectedOption: .constant(.twoToThree),
+        SelectionStepView<RoutineSatisfaction>(
+            title: "How satisfied are you with\nyour daily routines?",
+            selectedOption: .constant(.inconsistent),
             onContinue: {}
         )
         .padding()
@@ -164,8 +139,8 @@ extension SelectionStepView where T == BlockerType {
     ZStack {
         Color.black.ignoresSafeArea()
         SelectionStepView<BlockerType>(
-            title: "What stops you most often?",
-            selectedOption: .constant(.distracted),
+            title: "What usually\ngets in the way?",
+            selectedOption: .constant(.scrolling),
             onContinue: {}
         )
         .padding()

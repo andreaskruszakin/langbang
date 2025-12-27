@@ -428,6 +428,140 @@ final class PublicProfileViewModel: ObservableObject {
         }
         return "\(minutes)m"
     }
+    
+    // MARK: - Copy Habit
+    
+    /// Loads full habit data for copying to the current user's account.
+    /// Returns a HabitDraft without existingHabitId so it creates a new habit.
+    func loadHabitForCopy(habitId: UUID) async throws -> HabitDraft {
+        let client = manager.client
+        let habitIdStr = habitId.uuidString.lowercased()
+        
+        // Fetch all data in parallel
+        async let habitResult = client.from("habits")
+            .select("id,title,emoji,habit_type,timezone")
+            .eq("id", value: habitIdStr)
+            .single()
+            .execute()
+        
+        async let scheduleResult = client.from("habit_schedule")
+            .select("from_time,to_time")
+            .eq("habit_id", value: habitIdStr)
+            .limit(1)
+            .execute()
+        
+        async let timerResult = client.from("habit_timer")
+            .select("duration_seconds")
+            .eq("habit_id", value: habitIdStr)
+            .limit(1)
+            .execute()
+        
+        async let trackResult = client.from("habit_track_goal")
+            .select("goal_value,goal_unit")
+            .eq("habit_id", value: habitIdStr)
+            .limit(1)
+            .execute()
+        
+        async let recurrenceResult = client.from("habit_recurrence_days")
+            .select("dow")
+            .eq("habit_id", value: habitIdStr)
+            .execute()
+        
+        let (habitRes, scheduleRes, timerRes, trackRes, recurrenceRes) = try await (
+            habitResult, scheduleResult, timerResult, trackResult, recurrenceResult
+        )
+        
+        // Parse habit base data
+        guard let habitDict = try JSONSerialization.jsonObject(with: habitRes.data) as? [String: Any] else {
+            throw ServiceError.invalidPayload
+        }
+        
+        let title = habitDict["title"] as? String ?? ""
+        let emoji = habitDict["emoji"] as? String
+        let habitTypeStr = habitDict["habit_type"] as? String ?? "schedule"
+        let timezone = habitDict["timezone"] as? String
+        
+        let habitType: HabitType = {
+            switch habitTypeStr {
+            case "track": return .track
+            case "timer": return .timer
+            default: return .schedule
+            }
+        }()
+        
+        // Parse schedule data
+        var fromTime: DateComponents?
+        var toTime: DateComponents?
+        if let scheduleArr = try? JSONSerialization.jsonObject(with: scheduleRes.data) as? [[String: Any]],
+           let schedule = scheduleArr.first {
+            fromTime = parseTimeString(schedule["from_time"] as? String)
+            toTime = parseTimeString(schedule["to_time"] as? String)
+        }
+        
+        // Parse timer data
+        var durationSeconds: Int?
+        if let timerArr = try? JSONSerialization.jsonObject(with: timerRes.data) as? [[String: Any]],
+           let timer = timerArr.first {
+            durationSeconds = timer["duration_seconds"] as? Int
+        }
+        
+        // Parse track goal data
+        var goalEnabled = false
+        var goalValue: Int?
+        var goalUnit: String?
+        if let trackArr = try? JSONSerialization.jsonObject(with: trackRes.data) as? [[String: Any]],
+           let track = trackArr.first {
+            goalValue = track["goal_value"] as? Int
+            goalUnit = track["goal_unit"] as? String
+            goalEnabled = (goalValue ?? 1) > 1 || (goalUnit != nil && goalUnit != "times")
+        }
+        
+        // Parse recurrence days
+        var selectedDays: Set<Int> = []
+        if let daysArr = try? JSONSerialization.jsonObject(with: recurrenceRes.data) as? [[String: Any]] {
+            for dayRow in daysArr {
+                if let dow = dayRow["dow"] as? Int {
+                    selectedDays.insert(dow)
+                } else if let dow = dayRow["dow"] as? Int16 {
+                    selectedDays.insert(Int(dow))
+                }
+            }
+        }
+        if selectedDays.isEmpty {
+            selectedDays = Set(1...7)
+        }
+        
+        // Create draft WITHOUT existingHabitId so it creates a new habit
+        // Also don't copy visionId - user will select their own vision
+        return HabitDraft(
+            existingHabitId: nil, // This makes it create a new habit
+            name: title,
+            emoji: emoji,
+            type: habitType,
+            selectedDays: selectedDays,
+            reminderOn: false, // Don't copy reminder settings
+            reminderAt: nil,
+            timezone: timezone ?? TimeZone.current.identifier,
+            visionId: nil, // User will select their own vision
+            visionTag: nil,
+            visionEmoji: nil,
+            fromTime: fromTime,
+            toTime: toTime,
+            goalEnabled: goalEnabled,
+            goalValue: goalValue,
+            goalUnit: goalUnit,
+            durationSeconds: durationSeconds
+        )
+    }
+    
+    private func parseTimeString(_ timeStr: String?) -> DateComponents? {
+        guard let timeStr = timeStr else { return nil }
+        let parts = timeStr.split(separator: ":")
+        guard parts.count >= 2,
+              let hour = Int(parts[0]),
+              let minute = Int(parts[1]) else { return nil }
+        return DateComponents(hour: hour, minute: minute)
+    }
 }
 
 

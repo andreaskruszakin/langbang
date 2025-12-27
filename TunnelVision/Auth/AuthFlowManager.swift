@@ -7,10 +7,15 @@ public enum AuthState: Equatable {
     case passwordReset      // Reset password after recovery link
     case profileUsername    // Profile creation: username input
     case profileNotifications // Notification permission step
+    case profileFriends     // Friend invite / Leaderboard mock step
+    case addFriends         // Real contact integration step
+    case profileGravity     // Focus scenario selection (falling chips)
+    case profileScreenTime  // Screen Time permission step
+    case profileStreak      // Final streak start animation screen
     case complete           // Auth flow complete
 
     public var isProfileCreation: Bool {
-        self == .profileUsername || self == .profileNotifications
+        self == .profileUsername || self == .profileNotifications || self == .profileFriends || self == .addFriends || self == .profileGravity || self == .profileScreenTime || self == .profileStreak
     }
 }
 
@@ -19,6 +24,11 @@ public final class AuthFlowManager: ObservableObject {
     // MARK: - Singleton
 
     public static let shared = AuthFlowManager()
+    
+    // MARK: - Persistence Keys
+    
+    private static let currentStateKey = "AuthFlowManager.currentState"
+    private static let isProfileCompleteKey = "AuthFlowManager.isProfileComplete"
 
     // MARK: - Published State
 
@@ -27,21 +37,51 @@ public final class AuthFlowManager: ObservableObject {
             #if DEBUG
             print("🔄 AuthFlowManager: \(oldValue) → \(currentState)")
             #endif
+            // Persist completed state for cold launch
+            if currentState == .complete {
+                UserDefaults.standard.set(true, forKey: Self.isProfileCompleteKey)
+            }
         }
     }
+    
+    /// True while checking profile status (prevents showing wrong UI)
+    @Published public var isCheckingProfile: Bool = false
 
     /// User's display name (collected during profile creation)
     @Published public var username: String?
+    
+    /// User's selected vision/goal from gravity chips (e.g. "Get Fit", "Build Wealth")
+    @Published public var selectedVision: String?
+    
+    /// User's selected vision emoji from gravity chips (e.g. "💪", "💰")
+    @Published public var selectedVisionEmoji: String?
 
     // MARK: - Private
 
     private let supabaseManager = SupabaseManager.shared
     private var cancellables = Set<AnyCancellable>()
+    
+    /// Returns true if profile was previously completed (offline fallback)
+    private var wasProfileComplete: Bool {
+        UserDefaults.standard.bool(forKey: Self.isProfileCompleteKey)
+    }
 
     // MARK: - Init
 
     private init() {
+        // ✅ Restore state from persistence on cold launch
+        if wasProfileComplete {
+            currentState = .complete
+            #if DEBUG
+            print("🔄 AuthFlowManager: Restored .complete from persistence")
+            #endif
+        }
         observeAuthState()
+    }
+    
+    /// Clears persisted state (call on sign out)
+    public func clearPersistedState() {
+        UserDefaults.standard.removeObject(forKey: Self.isProfileCompleteKey)
     }
 
     // MARK: - Auth State Observation
@@ -59,7 +99,14 @@ public final class AuthFlowManager: ObservableObject {
         // If we're in the middle of password reset, don't auto-redirect
         if currentState == .passwordReset { return }
         
+        // ✅ If already in profile creation flow, don't interrupt it
+        // (profile exists but user hasn't completed onboarding yet)
+        if currentState.isProfileCreation { return }
+        
         if isAuthenticated {
+            // ✅ Set isCheckingProfile immediately to prevent UI flash
+            // This ensures TunnelVisionApp shows placeholder while we check
+            isCheckingProfile = true
             checkUserProfileStatus()
             return
         }
@@ -75,9 +122,19 @@ public final class AuthFlowManager: ObservableObject {
             currentState = .login
             return
         }
+        
+        // ✅ If profile was previously complete, use cached state immediately
+        // (async check will update if needed)
+        if wasProfileComplete && currentState != .complete {
+            currentState = .complete
+        }
+        
+        isCheckingProfile = true
 
         supabaseManager.checkIfUserProfileExists(userId: userId) { [weak self] success, message in
             guard let self else { return }
+            
+            self.isCheckingProfile = false
 
             if success {
                 self.currentState = (message == "profile_needed") ? .profileUsername : .complete
@@ -107,9 +164,49 @@ public final class AuthFlowManager: ObservableObject {
         self.username = username
         currentState = .profileNotifications
     }
+    
+    /// Advance to friend invite step.
+    func proceedToFriendInvite() {
+        currentState = .profileFriends
+    }
+
+    /// Advance to add friends (contacts) step.
+    func proceedToAddFriends() {
+        currentState = .addFriends
+    }
+
+    /// Advance to gravity chips (focus scenario) step.
+    func proceedToGravity() {
+        currentState = .profileGravity
+    }
+
+    /// Advance to Screen Time permission step.
+    func proceedToScreenTime() {
+        currentState = .profileScreenTime
+    }
+    
+    /// Advance to Streak Start screen.
+    func proceedToStreakStart() {
+        currentState = .profileStreak
+    }
 
     /// Complete the entire auth/onboarding flow.
     func completeProfileCreation() {
+        // ✅ Pass the user's vision selection to VisionGroupsService
+        // This will be used when creating their first vision (instead of default "Better Me")
+        SupabaseManager.shared.visionGroupsService.setOnboardingVision(
+            name: selectedVision,
+            emoji: selectedVisionEmoji
+        )
+        
+        #if DEBUG
+        if let name = selectedVision, let emoji = selectedVisionEmoji {
+            print("🎯 [AuthFlow] Completing with selected vision: \(emoji) \(name)")
+        } else {
+            print("🎯 [AuthFlow] Completing with default vision (Better Me)")
+        }
+        #endif
+        
         currentState = .complete
     }
 
@@ -117,6 +214,9 @@ public final class AuthFlowManager: ObservableObject {
     func reset() {
         currentState = .login
         username = nil
+        selectedVision = nil
+        selectedVisionEmoji = nil
+        clearPersistedState()
     }
 }
 

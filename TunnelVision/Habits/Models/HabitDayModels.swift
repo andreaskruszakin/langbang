@@ -33,12 +33,16 @@ struct HabitInstance: Identifiable, Codable, Equatable {
     let name: String
     let emoji: String
     let type: HabitType
-    var startAt: Date?  // Mutable for undo operations
+    var startAt: Date?  // Scheduled start time (for display); mutable for undo operations
     let endAt: Date?
     var progress: HabitProgress
     var completed: Bool
     var skipped: Bool = false
     var friends: [HabitFriend]
+    /// Whether the user has actually started this habit (pressed Start button).
+    /// Distinct from `startAt` which holds the scheduled start time.
+    /// For schedule/timer habits: true = show Pause/Reset, false = show Start/Skip.
+    var hasBeenStarted: Bool = false
     /// Recurrence days (1=Mon … 7=Sun) used for frequency labels in list rows.
     /// Defaults to empty and is populated by `SupabaseHabitsFeedService`.
     var recurrenceDays: Set<Int> = []

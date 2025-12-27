@@ -3,6 +3,7 @@ import SwiftUI
 struct VisionPickerRow: View {
     var onTap: () -> Void
     var value: String?
+    var emoji: String?
     // Optional custom helper copy; when nil, uses VisionHelperText default
     var helperText: String? = nil
     // Control whether the helper shows the SF Symbol icon (default true to preserve existing behavior)
@@ -15,7 +16,18 @@ struct VisionPickerRow: View {
                     Text("Vision").font(.system(.title3))
                     Spacer()
                     HStack(spacing: 4) {
-                        Text(value ?? "None").font(.system(.callout)).foregroundStyle(.gray)
+                        if let value, !value.isEmpty {
+                            if let emoji, !emoji.isEmpty {
+                                Text(emoji)
+                            }
+                            Text(value)
+                                .font(.system(.callout))
+                                .foregroundStyle(.gray)
+                        } else {
+                            Text("None")
+                                .font(.system(.callout))
+                                .foregroundStyle(.gray)
+                        }
                         Image(systemName: "chevron.right").foregroundStyle(.gray)
                     }
                 }

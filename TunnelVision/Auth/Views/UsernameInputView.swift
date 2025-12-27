@@ -24,7 +24,12 @@ struct UsernameInputView: View {
         .safeAreaInset(edge: .bottom) {
             continueButton
         }
-        .onAppear { isFocused = true }
+        .onAppear { 
+            isFocused = true 
+            if vm.username.isEmpty {
+                vm.username = "Visionary" + String(Int.random(in: 1000...9999))
+            }
+        }
     }
 
     // MARK: - Form

@@ -32,9 +32,13 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
         guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
-        let startAt = HabitDateFormatter.iso8601.string(from: Date())
+        let now = Date()
+        let startAt = HabitDateFormatter.iso8601.string(from: now)
+        
+        // For schedule habits, calculate end_at based on scheduled end time
+        let endAt = await calculateScheduledEndTime(habitId: habitId, date: date, timezone: tz)
 
-        HabitLogger.debug("start: habitId=\(habitId), dayKey=\(dayKey)")
+        HabitLogger.debug("start: habitId=\(habitId), dayKey=\(dayKey), endAt=\(endAt ?? "nil")")
 
         // Use atomic CAS RPC if etag provided, fall back to legacy on failure
         if let etag = ifUnchangedSince {
@@ -42,6 +46,10 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
                 let result = try await callStartCAS(habitId: habitId, dayKey: dayKey, startAt: startAt, ifMatch: etag)
                 HabitLogger.debug("start CAS result: \(result)")
                 if result == "conflict" { throw ServiceError.conflict }
+                // Also set end_at if available (CAS doesn't handle this yet)
+                if let endAt = endAt {
+                    try await updateOccurrenceEndAt(habitId: habitId, dayKey: dayKey, endAt: endAt)
+                }
                 return
             } catch ServiceError.conflict {
                 throw ServiceError.conflict
@@ -54,7 +62,7 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
         // Legacy path without CAS
         // The old RPC has an ambiguous habit_id reference; go straight to fallback to avoid noisy warnings.
         do {
-            try await startFallback(habitId: habitId, dayKey: dayKey, startAt: startAt)
+            try await startFallback(habitId: habitId, dayKey: dayKey, startAt: startAt, endAt: endAt)
         } catch {
             HabitLogger.error("start fallback failed: \(error.localizedDescription)")
             throw error
@@ -106,12 +114,13 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
 
         // Use atomic CAS RPC if etag provided, fall back to legacy on failure
+        var usedCAS = false
         if let etag = ifUnchangedSince {
             do {
                 let result = try await callUncompleteCAS(habitId: habitId, dayKey: dayKey, ifMatch: etag)
                 HabitLogger.debug("uncomplete CAS result: \(result)")
                 if result == "conflict" { throw ServiceError.conflict }
-                return
+                usedCAS = true
             } catch ServiceError.conflict {
                 throw ServiceError.conflict
             } catch {
@@ -120,15 +129,26 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
             }
         }
 
-        // Legacy path
+        // Get occurrence ID for clearing start_at/end_at
         let occUUID = try await ensureOccurrence(habitId: habitId, dayKey: dayKey)
-        if let progId = try await fetchProgressId(occurrenceId: occUUID) {
-            struct UpdateProg: Encodable { let value: Double; let unit: String; let completed: Bool; let is_skipped: Bool; let completed_at: String? }
-            let payload = UpdateProg(value: 0, unit: "percent", completed: false, is_skipped: false, completed_at: nil)
-            _ = try await client.from("habit_progress").update(payload).eq("id", value: progId.uuidString).execute()
+        
+        // If CAS wasn't used, also reset progress via legacy path
+        if !usedCAS {
+            if let progId = try await fetchProgressId(occurrenceId: occUUID) {
+                struct UpdateProg: Encodable { let value: Double; let unit: String; let completed: Bool; let is_skipped: Bool; let completed_at: String? }
+                let payload = UpdateProg(value: 0, unit: "percent", completed: false, is_skipped: false, completed_at: nil)
+                _ = try await client.from("habit_progress").update(payload).eq("id", value: progId.uuidString).execute()
+            }
+        }
+        
+        // ALWAYS clear both start_at and end_at to fully reset the occurrence
+        // This is needed for schedule/timer habits to properly reset their state
+        struct ClearOccurrence: Encodable {
+            let start_at: AnyJSON
+            let end_at: AnyJSON
         }
         _ = try await client.from("habit_occurrences")
-            .update(["start_at": AnyJSON.null])
+            .update(ClearOccurrence(start_at: .null, end_at: .null))
             .eq("id", value: occUUID.uuidString)
             .execute()
         HabitLogger.debug("uncomplete: cleared for \(occUUID)")
@@ -198,6 +218,8 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
                 )
                 HabitLogger.debug("setTrackProgress CAS result: \(result)")
                 if result == "conflict" { throw ServiceError.conflict }
+                // CAS doesn't clear is_skipped, so we must do it via direct update
+                try await clearSkippedFlag(habitId: habitId, dayKey: dayKey)
                 return
             } catch ServiceError.conflict {
                 throw ServiceError.conflict
@@ -207,14 +229,29 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
             }
         }
 
-        // Legacy path
+        // Legacy path - always clears is_skipped when setting progress
         do {
             struct UpsertProgParams: Encodable { let habit_id: String; let day_key: String; let value: Double; let unit: String; let completed: Bool }
             let params = UpsertProgParams(habit_id: habitId.uuidString, day_key: dayKey, value: Double(done), unit: "reps", completed: isComplete)
             _ = try await client.rpc("upsert_habit_progress", params: params).execute()
+            // RPC might not clear is_skipped, so clear it explicitly
+            try await clearSkippedFlag(habitId: habitId, dayKey: dayKey)
         } catch {
             try await setTrackProgressFallback(habitId: habitId, dayKey: dayKey, done: done, isComplete: isComplete)
         }
+    }
+    
+    /// Clears the is_skipped flag for an occurrence's progress
+    private func clearSkippedFlag(habitId: UUID, dayKey: String) async throws {
+        guard let occId = try await fetchOccurrenceId(habitId: habitId, dayKey: dayKey),
+              let progId = try await fetchProgressId(occurrenceId: occId) else { return }
+        
+        struct ClearSkipped: Encodable { let is_skipped: Bool }
+        _ = try await client.from("habit_progress")
+            .update(ClearSkipped(is_skipped: false))
+            .eq("id", value: progId.uuidString)
+            .execute()
+        HabitLogger.debug("setTrackProgress: cleared is_skipped flag for habit \(habitId)")
     }
 
     // MARK: - CAS RPC calls
@@ -282,18 +319,50 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
 
     // MARK: - Fallback helpers
 
-    private func startFallback(habitId: UUID, dayKey: String, startAt: String) async throws {
+    private func startFallback(habitId: UUID, dayKey: String, startAt: String, endAt: String?) async throws {
         let occId = try await fetchOccurrenceId(habitId: habitId, dayKey: dayKey)
         if let id = occId {
-            _ = try await client.from("habit_occurrences")
-                .update(["start_at": startAt])
-                .eq("id", value: id.uuidString)
-                .execute()
+            // Update with both start_at and end_at if available
+            if let endAt = endAt {
+                struct UpdateOcc: Encodable { let start_at: String; let end_at: String }
+                _ = try await client.from("habit_occurrences")
+                    .update(UpdateOcc(start_at: startAt, end_at: endAt))
+                    .eq("id", value: id.uuidString)
+                    .execute()
+            } else {
+                _ = try await client.from("habit_occurrences")
+                    .update(["start_at": startAt])
+                    .eq("id", value: id.uuidString)
+                    .execute()
+            }
+            
+            // CRITICAL: Also reset progress to clear any stale completed state
+            // This ensures starting after undo doesn't see completed=true from previous session
+            if let progId = try await fetchProgressId(occurrenceId: id) {
+                struct ResetProgress: Encodable {
+                    let completed: Bool
+                    let is_skipped: Bool
+                    let completed_at: AnyJSON
+                }
+                let payload = ResetProgress(completed: false, is_skipped: false, completed_at: .null)
+                _ = try await client.from("habit_progress")
+                    .update(payload)
+                    .eq("id", value: progId.uuidString)
+                    .execute()
+                HabitLogger.debug("start: reset progress completed=false for occurrence \(id)")
+            }
         } else {
-            struct InsertOcc: Encodable { let habit_id: String; let day_key: String; let start_at: String }
-            _ = try await client.from("habit_occurrences")
-                .insert(InsertOcc(habit_id: habitId.uuidString, day_key: dayKey, start_at: startAt))
-                .execute()
+            if let endAt = endAt {
+                struct InsertOcc: Encodable { let habit_id: String; let day_key: String; let start_at: String; let end_at: String }
+                _ = try await client.from("habit_occurrences")
+                    .insert(InsertOcc(habit_id: habitId.uuidString, day_key: dayKey, start_at: startAt, end_at: endAt))
+                    .execute()
+            } else {
+                struct InsertOcc: Encodable { let habit_id: String; let day_key: String; let start_at: String }
+                _ = try await client.from("habit_occurrences")
+                    .insert(InsertOcc(habit_id: habitId.uuidString, day_key: dayKey, start_at: startAt))
+                    .execute()
+            }
         }
     }
 
@@ -313,14 +382,15 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     private func setTrackProgressFallback(habitId: UUID, dayKey: String, done: Int, isComplete: Bool) async throws {
         let occId = try await ensureOccurrence(habitId: habitId, dayKey: dayKey)
         if let progId = try await fetchProgressId(occurrenceId: occId) {
-            struct UpdateProg: Encodable { let value: Double?; let unit: String?; let completed: Bool?; let completed_at: String? }
+            // IMPORTANT: Also clear is_skipped when setting progress (handles undo of skipped habits)
+            struct UpdateProg: Encodable { let value: Double?; let unit: String?; let completed: Bool?; let is_skipped: Bool; let completed_at: String? }
             let completedAt = isComplete ? HabitDateFormatter.iso8601.string(from: Date()) : nil
-            let payload = UpdateProg(value: Double(done), unit: "reps", completed: isComplete, completed_at: completedAt)
+            let payload = UpdateProg(value: Double(done), unit: "reps", completed: isComplete, is_skipped: false, completed_at: completedAt)
             _ = try await client.from("habit_progress").update(payload).eq("id", value: progId.uuidString).execute()
         } else {
-            struct InsertProg: Encodable { let occurrence_id: String; let value: Double; let unit: String; let completed: Bool; let completed_at: String? }
+            struct InsertProg: Encodable { let occurrence_id: String; let value: Double; let unit: String; let completed: Bool; let is_skipped: Bool; let completed_at: String? }
             let completedAt = isComplete ? HabitDateFormatter.iso8601.string(from: Date()) : nil
-            let payload = InsertProg(occurrence_id: occId.uuidString, value: Double(done), unit: "reps", completed: isComplete, completed_at: completedAt)
+            let payload = InsertProg(occurrence_id: occId.uuidString, value: Double(done), unit: "reps", completed: isComplete, is_skipped: false, completed_at: completedAt)
             _ = try await client.from("habit_progress").insert(payload).execute()
         }
     }
@@ -369,5 +439,85 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
         let res = try await client.from("habit_track_goal").select("goal_value").eq("habit_id", value: habitId.uuidString).limit(1).execute()
         struct Row: Decodable { let goal_value: Int }
         return try? JSONDecoder.tv().decode([Row].self, from: res.data).first?.goal_value
+    }
+    
+    // MARK: - Schedule End Time Calculation
+    
+    /// Fetches the habit's schedule and calculates the end_at time for the given date.
+    /// For late starts (after scheduled end time), returns actual_start + planned_duration
+    /// to support make-up sessions. Returns nil if the habit doesn't have a schedule.
+    private func calculateScheduledEndTime(habitId: UUID, date: Date, timezone: TimeZone) async -> String? {
+        // Fetch habit type and schedule
+        struct HabitRow: Decodable {
+            let habit_type: String?
+        }
+        
+        guard let habitType = try? await client
+            .from("habits")
+            .select("habit_type")
+            .eq("id", value: habitId.uuidString)
+            .single()
+            .execute(),
+              let row = try? JSONDecoder.tv().decode(HabitRow.self, from: habitType.data),
+              row.habit_type == "schedule" else {
+            return nil
+        }
+        
+        // Fetch schedule times
+        struct ScheduleRow: Decodable { let from_time: String; let to_time: String }
+        guard let schedRes = try? await client
+            .from("habit_schedule")
+            .select("from_time,to_time")
+            .eq("habit_id", value: habitId.uuidString)
+            .limit(1)
+            .execute(),
+              let schedule = try? JSONDecoder.tv().decode([ScheduleRow].self, from: schedRes.data).first else {
+            return nil
+        }
+        
+        // Calculate scheduled times
+        guard let fromSeconds = HabitDateFormatter.secondsSinceMidnight(schedule.from_time),
+              let toSeconds = HabitDateFormatter.secondsSinceMidnight(schedule.to_time) else {
+            return nil
+        }
+        
+        // Get midnight of the given date in the habit's timezone
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timezone
+        let dayStart = calendar.startOfDay(for: date)
+        
+        // Calculate scheduled start and end times
+        let scheduledStartDate = dayStart.addingTimeInterval(TimeInterval(fromSeconds))
+        var scheduledEndDate = dayStart.addingTimeInterval(TimeInterval(toSeconds))
+        
+        // Handle overnight schedules (e.g., 22:00 - 06:00)
+        if toSeconds <= fromSeconds {
+            scheduledEndDate = scheduledEndDate.addingTimeInterval(86400) // Add 24 hours
+        }
+        
+        // Calculate planned duration
+        let plannedDuration = scheduledEndDate.timeIntervalSince(scheduledStartDate)
+        
+        let now = Date()
+        
+        // If starting after the scheduled window, use actual start + planned duration
+        // This supports make-up sessions for undone/reset habits
+        if now > scheduledEndDate {
+            let lateEndDate = now.addingTimeInterval(plannedDuration)
+            HabitLogger.debug("Late start detected: using planned duration \(plannedDuration)s, end=\(lateEndDate)")
+            return HabitDateFormatter.iso8601.string(from: lateEndDate)
+        }
+        
+        // Normal case: use scheduled end time
+        return HabitDateFormatter.iso8601.string(from: scheduledEndDate)
+    }
+    
+    /// Updates the end_at field for an existing occurrence.
+    private func updateOccurrenceEndAt(habitId: UUID, dayKey: String, endAt: String) async throws {
+        guard let occId = try await fetchOccurrenceId(habitId: habitId, dayKey: dayKey) else { return }
+        _ = try await client.from("habit_occurrences")
+            .update(["end_at": endAt])
+            .eq("id", value: occId.uuidString)
+            .execute()
     }
 }

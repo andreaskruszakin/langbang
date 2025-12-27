@@ -67,6 +67,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
             let timezone = TimeZone(identifier: r.timezone ?? "") ?? TimeZone.current
             var startAt = r.start_at
             var endAt = r.end_at
+            var hasBeenStarted = false
             let isCompleted = r.completed ?? false
             let isSkipped = r.is_skipped ?? false
             let dayStart = HabitDateFormatter.localDayStart(for: selectedDate, timezone: timezone)
@@ -83,6 +84,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
                 isViewingToday: isViewingToday,
                 startAt: &startAt,
                 endAt: &endAt,
+                hasBeenStarted: &hasBeenStarted,
                 autoStartRequests: &autoStartRequests
             )
 
@@ -99,6 +101,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
                 completed: isCompleted,
                 skipped: isSkipped,
                 friends: [],
+                hasBeenStarted: hasBeenStarted,
                 recurrenceDays: recurrence
             )
             instance.occurrenceUpdatedAt = r.updated_at
@@ -106,10 +109,19 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
             return instance
         }.sorted { (a, b) in
             switch (a.startAt, b.startAt) {
-            case let (x?, y?): return x < y
+            case let (x?, y?):
+                // Primary sort by start time
+                if x != y { return x < y }
+                // Secondary sort by name for stable ordering when times are equal
+                if a.name != b.name { return a.name < b.name }
+                // Tertiary sort by ID as final tiebreaker
+                return a.id.uuidString < b.id.uuidString
             case (_?, nil): return true
             case (nil, _?): return false
-            default: return a.name < b.name
+            default:
+                // Both nil - sort by name, then ID
+                if a.name != b.name { return a.name < b.name }
+                return a.id.uuidString < b.id.uuidString
             }
         }
 
@@ -137,6 +149,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         isViewingToday: Bool,
         startAt: inout Date?,
         endAt: inout Date?,
+        hasBeenStarted: inout Bool,
         autoStartRequests: inout [ScheduleAutoStartRequest]
     ) -> HabitProgress {
         switch type {
@@ -154,40 +167,86 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
                 progressed = Int(rawValue.rounded())
             }
             let remaining = max(0, total - progressed)
+            // Timer is started if start_at is set in the occurrence
+            hasBeenStarted = row.start_at != nil
             return .time(total: TimeInterval(total), remaining: TimeInterval(remaining))
         case .schedule:
             guard let window = schedules[row.habit_id], let dayMidnight = dayStart else {
                 let done = isCompleted ? 1 : 0
                 return .reps(done: done, total: 1)
             }
-            let startDate = dayMidnight.addingTimeInterval(TimeInterval(window.fromSeconds))
-            var endDate = dayMidnight.addingTimeInterval(TimeInterval(window.toSeconds))
+            let scheduledStartDate = dayMidnight.addingTimeInterval(TimeInterval(window.fromSeconds))
+            var scheduledEndDate = dayMidnight.addingTimeInterval(TimeInterval(window.toSeconds))
             // If end time is before start time, it spans midnight → add 24 hours
-            if endDate <= startDate {
-                endDate = endDate.addingTimeInterval(86400) // 24 hours
+            if scheduledEndDate <= scheduledStartDate {
+                scheduledEndDate = scheduledEndDate.addingTimeInterval(86400) // 24 hours
             }
+            let plannedDuration = scheduledEndDate.timeIntervalSince(scheduledStartDate)
             
-            // Always set startAt to the scheduled start time for schedule habits
-            // This allows upcoming view to show "Starting in X"
-            if startAt == nil {
-                startAt = startDate
+            // Check if habit was started early (before scheduled start)
+            // If so, use the actual start time for duration calculation
+            let actualStartDate: Date
+            let wasActuallyStarted: Bool
+            let isLateStart: Bool
+            if let occurrenceStart = row.start_at, occurrenceStart < scheduledStartDate {
+                // Early start: use actual start time, extend total duration
+                actualStartDate = occurrenceStart
+                startAt = occurrenceStart
+                wasActuallyStarted = true
+                isLateStart = false
+            } else if let occurrenceStart = row.start_at, occurrenceStart > scheduledEndDate {
+                // LATE START (after schedule ended): use occurrence start + planned duration
+                // This supports make-up sessions for undone/reset habits
+                actualStartDate = occurrenceStart
+                startAt = occurrenceStart
+                wasActuallyStarted = true
+                isLateStart = true
+            } else if let occurrenceStart = row.start_at {
+                // Normal start (within schedule window): use occurrence start time
+                actualStartDate = occurrenceStart
+                startAt = occurrenceStart
+                wasActuallyStarted = true
+                isLateStart = false
+            } else {
+                // Not started yet: use scheduled start time for duration calculation
+                // Set startAt to scheduled time for display purposes (countdown, time range)
+                actualStartDate = scheduledStartDate
+                if startAt == nil {
+                    startAt = scheduledStartDate
+                }
+                wasActuallyStarted = false
+                isLateStart = false
+            }
+            hasBeenStarted = wasActuallyStarted
+            
+            // Determine effective end date
+            // For late starts, use actualStart + planned duration (not scheduled end)
+            // For normal/early starts, use scheduled end (extended if early)
+            let effectiveEndDate: Date
+            if isLateStart {
+                // Late start: end = actual start + planned duration
+                effectiveEndDate = actualStartDate.addingTimeInterval(plannedDuration)
+            } else {
+                // Normal/early: use scheduled end
+                effectiveEndDate = scheduledEndDate
             }
             
             // Auto-start the occurrence if we're within the schedule window
-            if isViewingToday && !isCompleted {
+            if isViewingToday && !isCompleted && row.start_at == nil {
                 let now = Date()
-                if now >= startDate && now < endDate {
-                    autoStartRequests.append(.init(habitId: row.habit_id, dayKey: row.day_key, startAt: startDate))
+                if now >= scheduledStartDate && now < scheduledEndDate {
+                    autoStartRequests.append(.init(habitId: row.habit_id, dayKey: row.day_key, startAt: scheduledStartDate))
                 }
             }
             
-            let total = endDate.timeIntervalSince(startDate)
+            // Total duration: from actual start to effective end
+            let total = effectiveEndDate.timeIntervalSince(actualStartDate)
             let now = Date()
             let remaining: TimeInterval
-            if now < startDate { remaining = total }
-            else if now >= endDate { remaining = 0 }
-            else { remaining = endDate.timeIntervalSince(now) }
-            if endAt == nil { endAt = endDate }
+            if now < actualStartDate { remaining = total }
+            else if now >= effectiveEndDate { remaining = 0 }
+            else { remaining = effectiveEndDate.timeIntervalSince(now) }
+            if endAt == nil { endAt = effectiveEndDate }
             return .time(total: total, remaining: remaining)
         }
     }

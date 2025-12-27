@@ -5,6 +5,8 @@ import Supabase
 
 protocol HabitScheduleAutoStartServiceType {
     func scheduleAutoStart(_ requests: [ScheduleAutoStartRequest]) async
+    func markAsReset(habitId: UUID, dayKey: String)
+    func clearResetMark(habitId: UUID, dayKey: String)
 }
 
 // MARK: - Data types
@@ -18,8 +20,12 @@ struct ScheduleAutoStartRequest {
 // MARK: - Implementation
 
 final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
+    static let shared = HabitScheduleAutoStartService()
+    
     private let client: SupabaseClient
     private let buffer = ScheduleAutoActionBuffer()
+    /// Tracks habits that were manually reset - prevents auto-start until user manually starts
+    private let resetTracker = ResetCooldownTracker()
 
     init(client: SupabaseClient = SupabaseManager.shared.client) {
         self.client = client
@@ -28,6 +34,13 @@ final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
     func scheduleAutoStart(_ requests: [ScheduleAutoStartRequest]) async {
         guard !requests.isEmpty else { return }
         for req in requests {
+            // Skip if habit was recently reset by user
+            let isReset = await resetTracker.isReset(habitId: req.habitId, dayKey: req.dayKey)
+            if isReset {
+                HabitLogger.debug("auto-start skipped (user reset): habitId=\(req.habitId)")
+                continue
+            }
+            
             let key = "\(req.habitId.uuidString)|\(req.dayKey)"
             let allowed = await buffer.begin(key: key)
             guard allowed else { continue }
@@ -37,6 +50,20 @@ final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
                 HabitLogger.debug("auto-start failed habitId=\(req.habitId) error=\(error)")
             }
             await buffer.finish(key: key)
+        }
+    }
+    
+    /// Mark a habit as reset by user - prevents auto-start until clearResetMark is called
+    func markAsReset(habitId: UUID, dayKey: String) {
+        Task {
+            await resetTracker.markReset(habitId: habitId, dayKey: dayKey)
+        }
+    }
+    
+    /// Clear the reset mark - allows auto-start again (called when user manually starts)
+    func clearResetMark(habitId: UUID, dayKey: String) {
+        Task {
+            await resetTracker.clearReset(habitId: habitId, dayKey: dayKey)
         }
     }
 
@@ -98,5 +125,40 @@ private actor ScheduleAutoActionBuffer {
 
     func finish(key: String) {
         inFlight.remove(key)
+    }
+}
+
+// MARK: - Reset cooldown tracker
+
+/// Tracks habits that were manually reset by the user.
+/// Prevents auto-start until the user manually starts the habit again.
+private actor ResetCooldownTracker {
+    /// Keys are "habitId|dayKey"
+    private var resetHabits: Set<String> = []
+    
+    func markReset(habitId: UUID, dayKey: String) {
+        let key = "\(habitId.uuidString)|\(dayKey)"
+        resetHabits.insert(key)
+        #if DEBUG
+        print("🚫 [AutoStart] Marked as reset: \(key)")
+        #endif
+    }
+    
+    func clearReset(habitId: UUID, dayKey: String) {
+        let key = "\(habitId.uuidString)|\(dayKey)"
+        resetHabits.remove(key)
+        #if DEBUG
+        print("✅ [AutoStart] Cleared reset mark: \(key)")
+        #endif
+    }
+    
+    func isReset(habitId: UUID, dayKey: String) -> Bool {
+        let key = "\(habitId.uuidString)|\(dayKey)"
+        return resetHabits.contains(key)
+    }
+    
+    /// Clear all reset marks (e.g., on new day)
+    func clearAll() {
+        resetHabits.removeAll()
     }
 }
