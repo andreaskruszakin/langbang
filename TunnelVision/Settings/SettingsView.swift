@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import SuperwallKit
 
 // MARK: - Settings Container View
 struct SettingsView: View {
@@ -35,6 +36,16 @@ struct SettingsView: View {
                             onToggle: { vm.updateShowHabitsOnPublicProfile($0) }
                         )
                         .padding(.top, 16)
+
+                        // PREMIUM
+                        SettingsSection(title: "SUBSCRIPTION") {
+                            VStack(spacing: 1) {
+                                SettingsRow(icon: "crown.fill", title: "Get Premium") {
+                                    Superwall.shared.register(placement: "settings_premium")
+                                }
+                            }
+                        }
+                        .padding(.top, 24)
 
                         // ABOUT
                         SettingsSection(title: "ABOUT") {

@@ -8,13 +8,13 @@
 
 /* Begin PBXBuildFile section */
 		2F08391C2E9D33C000288155 /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 2F08391B2E9D33C000288155 /* RiveRuntime */; };
+		2F4731CC2F01ED6C009B63C4 /* SuperwallKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2F4731CB2F01ED6C009B63C4 /* SuperwallKit */; };
 		2F640D492EE98D27009E4B55 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F640D482EE98D27009E4B55 /* DeviceActivity.framework */; };
 		2F640D4B2EE98D27009E4B55 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */; };
 		2F640D512EE98D27009E4B55 /* TunnelVisionMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2F640D472EE98D27009E4B55 /* TunnelVisionMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2F64FC772EE8855A009E4B55 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */; };
 		2F64FC792EE8855A009E4B55 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC782EE8855A009E4B55 /* ManagedSettingsUI.framework */; };
 		2F64FC812EE8855A009E4B55 /* TunnelVisionShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2F64FC752EE8855A009E4B55 /* TunnelVisionShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		2F8664DE2E49D26800EF2673 /* TunnelVisionPlay in Frameworks */ = {isa = PBXBuildFile; productRef = A3JZ3EEYCVRFOCA470R50J6O /* TunnelVisionPlay */; };
 		2FF6B4512E478CA7001FE196 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 2FF6B4502E478CA7001FE196 /* Supabase */; };
 /* End PBXBuildFile section */
 
@@ -159,9 +159,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				2F8664DE2E49D26800EF2673 /* TunnelVisionPlay in Frameworks */,
 				2FF6B4512E478CA7001FE196 /* Supabase in Frameworks */,
 				2F08391C2E9D33C000288155 /* RiveRuntime in Frameworks */,
+				2F4731CC2F01ED6C009B63C4 /* SuperwallKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -277,8 +277,8 @@
 			name = TunnelVision;
 			packageProductDependencies = (
 				2FF6B4502E478CA7001FE196 /* Supabase */,
-				A3JZ3EEYCVRFOCA470R50J6O /* TunnelVisionPlay */,
 				2F08391B2E9D33C000288155 /* RiveRuntime */,
+				2F4731CB2F01ED6C009B63C4 /* SuperwallKit */,
 			);
 			productName = TunnelVision;
 			productReference = 2F7633242DCA1B97006A5124 /* TunnelVision.app */;
@@ -370,8 +370,8 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				2FF6B44F2E478CA7001FE196 /* XCRemoteSwiftPackageReference "supabase-swift" */,
-				9C5TPP8JK7HLUUA0NBYGN1JZ /* XCLocalSwiftPackageReference "LocalPackages/TunnelVisionPlay" */,
 				2F08391A2E9D33C000288155 /* XCRemoteSwiftPackageReference "rive-ios" */,
+				2F4731CA2F01ED6C009B63C4 /* XCRemoteSwiftPackageReference "Superwall-iOS" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2F7632792DC63C42006A5124;
@@ -504,7 +504,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.2.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionMonitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -534,7 +534,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.2.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionMonitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -564,7 +564,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.2.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionShield;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -594,7 +594,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.2.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionShield;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -757,7 +757,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.2.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -793,7 +793,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.2.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -933,13 +933,6 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		9C5TPP8JK7HLUUA0NBYGN1JZ /* XCLocalSwiftPackageReference "LocalPackages/TunnelVisionPlay" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = LocalPackages/TunnelVisionPlay;
-		};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCRemoteSwiftPackageReference section */
 		2F08391A2E9D33C000288155 /* XCRemoteSwiftPackageReference "rive-ios" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -947,6 +940,14 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 6.12.0;
+			};
+		};
+		2F4731CA2F01ED6C009B63C4 /* XCRemoteSwiftPackageReference "Superwall-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/superwall/Superwall-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.11.2;
 			};
 		};
 		2FF6B44F2E478CA7001FE196 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
@@ -965,14 +966,15 @@
 			package = 2F08391A2E9D33C000288155 /* XCRemoteSwiftPackageReference "rive-ios" */;
 			productName = RiveRuntime;
 		};
+		2F4731CB2F01ED6C009B63C4 /* SuperwallKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2F4731CA2F01ED6C009B63C4 /* XCRemoteSwiftPackageReference "Superwall-iOS" */;
+			productName = SuperwallKit;
+		};
 		2FF6B4502E478CA7001FE196 /* Supabase */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 2FF6B44F2E478CA7001FE196 /* XCRemoteSwiftPackageReference "supabase-swift" */;
 			productName = Supabase;
-		};
-		A3JZ3EEYCVRFOCA470R50J6O /* TunnelVisionPlay */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = TunnelVisionPlay;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

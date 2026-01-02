@@ -1,10 +1,12 @@
 import SwiftUI
+import FamilyControls
 
 /// Container for creating a habit with segmented editors (Schedule/Track/Timer).
 struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
+    @State private var showAppBlockingPicker: Bool = false
     @State private var isEmojiFirstResponder = false
     @FocusState private var isNameFocused: Bool
     let autoFocusName: Bool
@@ -88,6 +90,10 @@ struct HabitCreationView: View {
         .task {
             // Pre-populate with last used vision when creating new habit
             await viewModel.loadDefaultVisionIfNeeded()
+            // Load existing app blocks when editing
+            if viewModel.isEditing {
+                await viewModel.loadExistingBlocks()
+            }
         }
         .alert("Error", isPresented: .constant(viewModel.errorMessage != nil)) {
             Button("OK") { viewModel.errorMessage = nil }
@@ -122,6 +128,14 @@ struct HabitCreationView: View {
                     }
                     showVisionPicker = false
                 }
+            )
+        }
+        .sheet(isPresented: $showAppBlockingPicker) {
+            HabitAppPickerSheet(
+                selection: $viewModel.appSelection,
+                habitName: viewModel.draft.name.isEmpty ? "this habit" : viewModel.draft.name,
+                habitId: viewModel.draft.existingHabitId,
+                onSave: { /* Selection is already bound */ }
             )
         }
         // Block system swipe when dirty; use our own drag interceptor instead
@@ -176,11 +190,14 @@ struct HabitCreationView: View {
                 showHelperIcon: false
             )
             
-            // Block Apps row - links to same Vision picker
-            BlockAppsPickerRow(
-                onTap: { showVisionPicker = true },
-                visionName: $viewModel.draft.visionTag.wrappedValue
-            )
+            // Block Apps row - only for Schedule and Timer habits (not Track)
+            if viewModel.draft.type == .schedule || viewModel.draft.type == .timer {
+                BlockAppsPickerRow(
+                    onTap: { showAppBlockingPicker = true },
+                    selectedAppCount: viewModel.selectedAppCount,
+                    isLoading: viewModel.isLoadingBlocks
+                )
+            }
             
             // Delete button (only shown in edit mode)
             if let onDelete = onDeleteRequest {

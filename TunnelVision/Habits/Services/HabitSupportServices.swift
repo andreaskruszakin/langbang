@@ -37,23 +37,32 @@ final class HabitCacheService: HabitCacheServiceType {
     private let ttl: TimeInterval
     private let disk: HabitsCache
     private let getCurrentUserId: () -> UUID?
+    private let getFallbackUserId: () -> UUID?
 
     init(
         ttl: TimeInterval = 120,
         disk: HabitsCache = .shared,
-        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
+        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id },
+        getFallbackUserId: @escaping () -> UUID? = { AuthSessionManager.lastAuthenticatedUserId() }
     ) {
         self.ttl = ttl
         self.disk = disk
         self.getCurrentUserId = getCurrentUserId
+        self.getFallbackUserId = getFallbackUserId
     }
 
     func load(dayKey: String) -> HabitDayCacheEntry? {
         if let entry = memory[dayKey], Date().timeIntervalSince(entry.timestamp) < ttl {
             return entry
         }
-        guard let userId = getCurrentUserId()?.uuidString.lowercased(),
+        guard let userId = (getCurrentUserId() ?? getFallbackUserId())?.uuidString.lowercased(),
               let cached = disk.load(userId: userId, dayKey: dayKey) else {
+            #if DEBUG
+            let currentId = getCurrentUserId()
+            let fallbackId = getFallbackUserId()
+            let reason = currentId == nil && fallbackId == nil ? "missing user id" : "no cache entry"
+            HabitLogger.debug("HabitCacheService: cache miss for \(dayKey) (\(reason))")
+            #endif
             return nil
         }
         // If recurrence data is missing, treat as stale to avoid showing "Custom" then flipping.

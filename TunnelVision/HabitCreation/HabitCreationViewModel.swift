@@ -1,7 +1,11 @@
 import Foundation
 import Combine
+import FamilyControls
+import ManagedSettings
+import SuperwallKit
 
 /// Observable state + validation for HabitCreation and editing.
+@MainActor
 final class HabitCreationViewModel: ObservableObject {
     @Published var draft: HabitDraft
     @Published var isSaving: Bool = false
@@ -9,6 +13,11 @@ final class HabitCreationViewModel: ObservableObject {
     @Published private var visionEmojiLocal: String?
     @Published private var visionIdLocal: UUID?
     @Published private(set) var isLoadingVision: Bool = false
+    
+    // MARK: - App Blocking
+    @Published var appSelection = FamilyActivitySelection()
+    @Published private(set) var isLoadingBlocks: Bool = false
+    private var initialAppSelection = FamilyActivitySelection()
 
     private let originalDraft: HabitDraft
     private let originalVisionEmoji: String?
@@ -17,6 +26,7 @@ final class HabitCreationViewModel: ObservableObject {
 
     private let commandService: HabitCommandServiceType
     private let reminderScheduler: ReminderScheduler
+    private let blockConfigService = HabitBlockConfigService.shared
     private var cancellables: Set<AnyCancellable> = []
 
     /// True when editing an existing habit (vs creating new)
@@ -41,7 +51,6 @@ final class HabitCreationViewModel: ObservableObject {
     
     /// Loads the last used vision (or default "Better Me") when creating a new habit.
     /// Call this on view appear for new habit creation only.
-    @MainActor
     func loadDefaultVisionIfNeeded() async {
         // Skip if editing, already has a vision, or already loaded
         guard !isEditing,
@@ -68,6 +77,63 @@ final class HabitCreationViewModel: ObservableObject {
             #endif
         }
     }
+    
+    // MARK: - App Blocking
+    
+    /// Loads existing app blocks when editing a habit.
+    func loadExistingBlocks() async {
+        guard let habitId = draft.existingHabitId else { return }
+        
+        isLoadingBlocks = true
+        defer { isLoadingBlocks = false }
+        
+        do {
+            let payloads = try await blockConfigService.fetchBlocks(for: habitId)
+            
+            // Decode payloads back into FamilyActivitySelection
+            let appTokens = FamilyActivityEncoder.decodeAppTokens(from: payloads)
+            let categoryTokens = FamilyActivityEncoder.decodeCategoryTokens(from: payloads)
+            
+            var selection = FamilyActivitySelection()
+            for data in appTokens {
+                if let token = try? JSONDecoder().decode(ApplicationToken.self, from: data) {
+                    selection.applicationTokens.insert(token)
+                }
+            }
+            for data in categoryTokens {
+                if let token = try? JSONDecoder().decode(ActivityCategoryToken.self, from: data) {
+                    selection.categoryTokens.insert(token)
+                }
+            }
+            
+            appSelection = selection
+            initialAppSelection = selection
+            
+            #if DEBUG
+            print("[HabitCreationVM] Loaded \(selection.applicationTokens.count) apps, \(selection.categoryTokens.count) categories")
+            #endif
+        } catch {
+            #if DEBUG
+            print("[HabitCreationVM] Failed to load existing blocks: \(error)")
+            #endif
+        }
+    }
+    
+    /// Returns true if app selection has changed from initial state
+    var hasAppBlockingChanges: Bool {
+        appSelection.applicationTokens != initialAppSelection.applicationTokens ||
+        appSelection.categoryTokens != initialAppSelection.categoryTokens
+    }
+    
+    /// Returns count of selected apps + categories
+    var selectedAppCount: Int {
+        appSelection.applicationTokens.count + appSelection.categoryTokens.count
+    }
+    
+    /// Returns true if any apps are selected for blocking
+    var hasSelectedApps: Bool {
+        !appSelection.applicationTokens.isEmpty || !appSelection.categoryTokens.isEmpty
+    }
 
     var visionEmoji: String? {
         get { visionEmojiLocal }
@@ -83,7 +149,8 @@ final class HabitCreationViewModel: ObservableObject {
     var hasUnsavedChanges: Bool {
         !draft.isSemanticallyEqual(to: originalDraft) ||
         visionEmojiLocal != originalVisionEmoji ||
-        visionIdLocal != originalVisionId
+        visionIdLocal != originalVisionId ||
+        hasAppBlockingChanges
     }
 
     // MARK: Validation
@@ -104,7 +171,6 @@ final class HabitCreationViewModel: ObservableObject {
     }
 
     // MARK: Actions
-    @MainActor
     func save() async -> Bool {
         guard isValid else {
             if draft.type == .schedule && !isScheduleRangeValid {
@@ -134,6 +200,18 @@ final class HabitCreationViewModel: ObservableObject {
                 let created = try await commandService.createHabit(from: draft)
                 habitId = created.id
                 NotificationCenter.default.post(name: .habitCreated, object: habitId)
+            }
+            
+            // Save app blocks if any selected or if changed (to clear them)
+            if hasSelectedApps || hasAppBlockingChanges {
+                let payloads = FamilyActivityEncoder.encodeForHabit(
+                    selection: appSelection,
+                    habitId: habitId
+                )
+                try await blockConfigService.replaceBlocks(for: habitId, payloads: payloads)
+                #if DEBUG
+                print("[HabitCreationVM] Saved \(payloads.count) block payload(s) for habit \(habitId)")
+                #endif
             }
 
             // Handle local notification reminders
@@ -176,5 +254,3 @@ private extension HabitCreationViewModel {
         return hour * 60 + minute
     }
 }
-
-

@@ -44,10 +44,22 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         guard let userId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
 
+        #if DEBUG
+        let t0 = CFAbsoluteTimeGetCurrent()
+        #endif
         let weekWindow = computeWeekWindow(for: date)
+        #if DEBUG
+        let tWindow = CFAbsoluteTimeGetCurrent()
+        #endif
         try await ensureOccurrences(userId: userId, dayKeys: weekWindow.dayKeys)
+        #if DEBUG
+        let tEnsure = CFAbsoluteTimeGetCurrent()
+        #endif
 
         var rows = try await queryInProgressRows(userId: userId, fromDayKey: weekWindow.fromKey, toDayKey: weekWindow.toKey)
+        #if DEBUG
+        let tQuery = CFAbsoluteTimeGetCurrent()
+        #endif
         HabitLogger.debug("queryInProgressRows: \(rows.count) rows")
 
         rows = deduplicateRows(rows)
@@ -56,8 +68,14 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
             HabitLogger.debug("No rows - fallback to direct habit fetch")
             rows = try await fetchHabitsAsFallback(userId: userId, selectedDate: date)
         }
+        #if DEBUG
+        let tFallback = CFAbsoluteTimeGetCurrent()
+        #endif
 
         let recurrenceData = try await recurrenceService.getOrFetch(userId: userId)
+        #if DEBUG
+        let tRecurrence = CFAbsoluteTimeGetCurrent()
+        #endif
         rows = filterRowsByRecurrence(rows, recurrenceData: recurrenceData)
 
         let dayProgress = mapDayProgress(rows: rows, dayKeys: weekWindow.dayKeys)
@@ -75,11 +93,23 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
                 await autoStartService.scheduleAutoStart(reqs)
             }
         )
+        #if DEBUG
+        let tMap = CFAbsoluteTimeGetCurrent()
+        #endif
 
         let isToday = Date.tv_calendar.isDateInToday(date)
         let (now, upcoming, completed, skipped) = classifyInstances(instances, isToday: isToday)
 
         let bundle = HabitDayBundle(dateKey: selectedKey, now: now, upcoming: upcoming, completed: completed, skipped: skipped, windowStats: window)
+        #if DEBUG
+        let tEnd = CFAbsoluteTimeGetCurrent()
+        let fmt = { (t: Double) in String(format: "%.2fms", t * 1000) }
+        HabitLogger.debug(
+            "HabitFeedQueryService timings: window=\(fmt(tWindow - t0)) ensure=\(fmt(tEnsure - tWindow)) " +
+            "query=\(fmt(tQuery - tEnsure)) fallback=\(fmt(tFallback - tQuery)) " +
+            "recurrence=\(fmt(tRecurrence - tFallback)) map=\(fmt(tMap - tRecurrence)) total=\(fmt(tEnd - t0))"
+        )
+        #endif
         return (bundle, dayProgress)
     }
 

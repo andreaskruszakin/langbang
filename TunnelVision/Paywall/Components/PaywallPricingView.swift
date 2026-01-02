@@ -1,0 +1,225 @@
+import SwiftUI
+
+// MARK: - Paywall Pricing View
+
+struct PaywallPricingView: View {
+    
+    // MARK: - Properties
+    
+    @ObservedObject var viewModel: PaywallViewModel
+    @Binding var selectedPlan: PaywallViewModel.PricingPlan
+    let onContinue: () -> Void
+    let onDismiss: (() -> Void)?
+    
+    init(
+        viewModel: PaywallViewModel,
+        selectedPlan: Binding<PaywallViewModel.PricingPlan>,
+        onContinue: @escaping () -> Void,
+        onDismiss: (() -> Void)? = nil
+    ) {
+        self.viewModel = viewModel
+        self._selectedPlan = selectedPlan
+        self.onContinue = onContinue
+        self.onDismiss = onDismiss
+    }
+    
+    // MARK: - Body
+    
+    var body: some View {
+        VStack(spacing: 16) {
+            // Header Info
+            headerSection
+            
+            // Loading State - show shimmer only on initial load
+            if viewModel.isLoading && !viewModel.productsLoaded {
+                loadingSection
+            } else {
+                // Always show pricing options (with placeholders if needed)
+                pricingOptionsSection
+            }
+            
+            // CTA Button
+            ctaButton
+            
+            // Error message (if any) - subtle, below button
+            if let error = viewModel.errorMessage {
+                Text(error)
+                    .font(.caption)
+                    .foregroundColor(.orange)
+                    .multilineTextAlignment(.center)
+            }
+            
+            // Footer
+            footerSection
+        }
+        .padding([.horizontal, .vertical])
+        .frame(maxWidth: .infinity)
+        .background(Color(red: 0.10588, green: 0.10588, blue: 0.1106))
+        .cornerRadius(32, corners: [.topLeft, .topRight])
+        .alert("Purchase Successful!", isPresented: $viewModel.purchaseSuccess) {
+            Button("OK") {
+                onDismiss?()
+            }
+        } message: {
+            Text("Thank you for subscribing to TunnelVision Premium!")
+        }
+    }
+    
+    // MARK: - Sections
+    
+    private var headerSection: some View {
+        VStack(spacing: 4) {
+            Text("Try Free For 7 Days")
+                .font(.headline)
+                .foregroundColor(.white)
+            
+            Text(pricePerDayText)
+                .font(.subheadline)
+                .foregroundColor(.gray)
+            
+            Text("+ share with up to 5 family members")
+                .font(.caption)
+                .foregroundColor(.gray)
+        }
+        .padding(.bottom, 8)
+    }
+    
+    private var loadingSection: some View {
+        VStack(spacing: 12) {
+            ProgressView()
+                .tint(.white)
+            Text("Loading prices...")
+                .font(.subheadline)
+                .foregroundColor(.gray)
+        }
+        .frame(height: 160)
+    }
+    
+    
+    private var pricingOptionsSection: some View {
+        VStack(spacing: 12) {
+            PricingOptionRow(
+                viewModel: viewModel,
+                plan: .yearly,
+                isSelected: selectedPlan == .yearly,
+                isPopular: true,
+                action: { selectedPlan = .yearly }
+            )
+            
+            PricingOptionRow(
+                viewModel: viewModel,
+                plan: .monthly,
+                isSelected: selectedPlan == .monthly,
+                isPopular: false,
+                action: { selectedPlan = .monthly }
+            )
+        }
+    }
+    
+    private var ctaButton: some View {
+        AuthPrimaryButton(
+            title: "Try for €0.00",
+            tintColor: .blue,
+            foregroundColor: .white,
+            isLoading: viewModel.isPurchasing,
+            isDisabled: viewModel.isPurchasing,
+            action: onContinue
+        )
+        .padding(.top, 8)
+    }
+    
+    private var footerSection: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "checkmark")
+                .font(.caption)
+            Text("No payment due now!")
+                .font(.caption)
+        }
+        .foregroundColor(.gray)
+    }
+    
+    // MARK: - Computed
+    
+    private var pricePerDayText: String {
+        let monthlyPrice = viewModel.pricePerMonth(for: selectedPlan)
+        // pricePerMonth already returns formatted price without "/month", so add it here
+        return "(\(monthlyPrice)/month)"
+    }
+}
+
+// MARK: - Pricing Option Row
+
+private struct PricingOptionRow: View {
+    @ObservedObject var viewModel: PaywallViewModel
+    let plan: PaywallViewModel.PricingPlan
+    let isSelected: Bool
+    let isPopular: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: .topTrailing) {
+                // Main Box
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(plan.title)
+                            .font(.headline)
+                            .foregroundColor(.white)
+                        
+                        Text(viewModel.periodText(for: plan))
+                            .font(.subheadline)
+                            .foregroundColor(.gray)
+                    }
+                    
+                    Spacer()
+                    
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(viewModel.pricePerMonth(for: plan))
+                            .font(.headline)
+                            .foregroundColor(.white)
+                        
+                        Text(plan.trialText)
+                            .font(.subheadline)
+                            .foregroundColor(.gray)
+                    }
+                }
+                .padding()
+                .frame(height: 72)
+                .background(Color.white.opacity(0.05))
+                .cornerRadius(16)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(isSelected ? Color.white : Color.clear, lineWidth: 2)
+                )
+                
+                // Popular Badge
+                if isPopular {
+                    Text("MOST POPULAR")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(.black)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.white)
+                        .cornerRadius(8)
+                        .offset(x: -12, y: -10)
+                }
+            }
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+}
+
+// MARK: - Preview
+
+struct PaywallPricingView_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            Color.black.edgesIgnoringSafeArea(.all)
+            PaywallPricingView(
+                viewModel: PaywallViewModel(),
+                selectedPlan: .constant(.yearly),
+                onContinue: {}
+            )
+        }
+    }
+}

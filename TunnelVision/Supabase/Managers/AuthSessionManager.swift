@@ -79,6 +79,14 @@ final class AuthSessionManager {
         UserDefaults.standard.bool(forKey: Self.wasAuthenticatedKey)
     }
 
+    static func lastAuthenticatedUserId() -> UUID? {
+        guard let raw = UserDefaults.standard.string(forKey: Self.lastUserIdKey),
+              let id = UUID(uuidString: raw) else {
+            return nil
+        }
+        return id
+    }
+
     func clearAppleCoordinator() {
         appleSignInCoordinator = nil
     }
@@ -130,27 +138,20 @@ final class AuthSessionManager {
                     self.markAuthenticated(userId: user.id.uuidString)
                     await self.updateAuthState(user: user)
                     
-                    // ✅ Proactively refresh to ensure fresh tokens (with timeout)
-                    // Don't block initialization forever if network is slow
-                    await withTaskGroup(of: Void.self) { group in
-                        group.addTask {
-                            await withCheckedContinuation { continuation in
-                                self.refreshSession { _, _ in
-                                    continuation.resume()
-                                }
+                    // ✅ FIRE AND FORGET: Refresh session in background
+                    // Don't block app initialization - user can see cached data immediately
+                    // If refresh fails, we'll handle it on the next API call
+                    Task.detached(priority: .utility) { [weak self] in
+                        self?.refreshSession { success, error in
+                            #if DEBUG
+                            if success {
+                                print("✅ SupabaseManager: Background session refresh succeeded")
+                            } else {
+                                print("⚠️ SupabaseManager: Background session refresh failed: \(error ?? "unknown")")
                             }
+                            #endif
                         }
-                        group.addTask {
-                            // Timeout after 5 seconds - proceed anyway
-                            try? await Task.sleep(nanoseconds: 5_000_000_000)
-                        }
-                        // Wait for whichever finishes first
-                        await group.next()
-                        group.cancelAll()
                     }
-                    #if DEBUG
-                    print("✅ SupabaseManager: Session refresh completed or timed out")
-                    #endif
                 } else {
                     #if DEBUG
                     print("❌ SupabaseManager: No user in existing session")
@@ -444,4 +445,3 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
         manager?.clearAppleCoordinator()
     }
 }
-

@@ -1,16 +1,16 @@
 import Foundation
 
-/// Coordinates app blocking for timer/schedule habits linked to visions.
-/// Integrates with AppBlockingManager and VisionService.
+/// Coordinates app blocking for timer/schedule habits.
+/// Integrates with AppBlockingManager and HabitBlockConfigService.
 @MainActor
 final class HabitBlockingService {
     static let shared = HabitBlockingService()
     
     private let blockingManager = AppBlockingManager.shared
-    private let visionService = VisionService.shared
+    private let blockConfigService = HabitBlockConfigService.shared
     
-    /// Tracks which habits have active blocking
-    private var activeHabitBlocks: [UUID: UUID] = [:] // habitId -> visionId
+    /// Tracks which habits have active blocking (habitId set)
+    private var activeHabitBlocks: Set<UUID> = []
     
     private init() {}
     
@@ -18,7 +18,7 @@ final class HabitBlockingService {
     
     /// Starts app blocking for a habit if it meets criteria:
     /// - Type is timer or schedule (not track)
-    /// - Has a linked vision with selected apps
+    /// - Has app blocks configured
     /// - Parameters:
     ///   - habit: The habit instance being started
     ///   - duration: Optional duration (for timer habits)
@@ -40,33 +40,16 @@ final class HabitBlockingService {
             return true
         }
         
-        // Try to get visionId from habit, otherwise fetch from database
-        var visionId = habit.visionGroupId
-        if visionId == nil {
-            #if DEBUG
-            print("🔍 [HabitBlockingService] visionGroupId nil in memory, fetching from database...")
-            #endif
-            visionId = await fetchVisionGroupId(for: habit.id)
-        }
-        
-        // Must have a vision linked
-        guard let visionId else {
-            #if DEBUG
-            print("⏭️ [HabitBlockingService] No vision linked to habit: \(habit.name)")
-            #endif
-            return true
-        }
-        
         #if DEBUG
-        print("🔍 [HabitBlockingService] Fetching blocks for vision: \(visionId)")
+        print("🔍 [HabitBlockingService] Fetching blocks for habit: \(habit.id)")
         #endif
         
-        // Fetch vision blocks
-        let payloads: [VisionBlockPayload]
+        // Fetch habit-level blocks
+        let payloads: [HabitBlockPayload]
         do {
-            payloads = try await visionService.fetchBlocks(for: visionId)
+            payloads = try await blockConfigService.fetchBlocks(for: habit.id)
             #if DEBUG
-            print("📦 [HabitBlockingService] Fetched \(payloads.count) payload(s) for vision \(visionId)")
+            print("📦 [HabitBlockingService] Fetched \(payloads.count) payload(s) for habit \(habit.id)")
             for (i, p) in payloads.enumerated() {
                 print("   [\(i)] type=\(p.itemType) identifiers=\(p.identifiers.count)")
             }
@@ -81,7 +64,7 @@ final class HabitBlockingService {
         // Skip if no apps configured
         guard !payloads.isEmpty else {
             #if DEBUG
-            print("⏭️ [HabitBlockingService] No apps configured for vision \(visionId)")
+            print("⏭️ [HabitBlockingService] No apps configured for habit \(habit.id)")
             #endif
             return true
         }
@@ -106,7 +89,7 @@ final class HabitBlockingService {
         #endif
         
         let success = await blockingManager.startBlocking(
-            visionId: visionId,
+            habitId: habit.id,
             payloads: payloads,
             duration: blockDuration
         )
@@ -116,7 +99,7 @@ final class HabitBlockingService {
         #endif
         
         if success {
-            activeHabitBlocks[habit.id] = visionId
+            activeHabitBlocks.insert(habit.id)
             // Store habit info for shield extension display and deep linking
             ShieldContextStore.shared.setActiveHabit(id: habit.id, name: habit.name, emoji: habit.emoji)
         }
@@ -151,7 +134,7 @@ final class HabitBlockingService {
     
     /// Stops app blocking for a habit when it completes or is stopped.
     func stopBlocking(for habitId: UUID) {
-        guard let visionId = activeHabitBlocks[habitId] else {
+        guard activeHabitBlocks.contains(habitId) else {
             #if DEBUG
             print("⏭️ [HabitBlockingService] No active block for habit \(habitId)")
             #endif
@@ -162,8 +145,8 @@ final class HabitBlockingService {
         print("🔓 [HabitBlockingService] Stopping blocking for habit \(habitId)")
         #endif
         
-        blockingManager.stopBlocking(visionId: visionId)
-        activeHabitBlocks.removeValue(forKey: habitId)
+        blockingManager.stopBlocking(habitId: habitId)
+        activeHabitBlocks.remove(habitId)
         
         // Clear shield context when no more active blocks
         if activeHabitBlocks.isEmpty {
@@ -173,7 +156,7 @@ final class HabitBlockingService {
     
     /// Checks if blocking is currently active for a habit
     func isBlockingActive(for habitId: UUID) -> Bool {
-        activeHabitBlocks[habitId] != nil
+        activeHabitBlocks.contains(habitId)
     }
     
     /// Returns the authorization status of the blocking manager
@@ -184,34 +167,5 @@ final class HabitBlockingService {
     /// Requests authorization proactively (e.g., from settings)
     func requestAuthorization() async -> Bool {
         await blockingManager.requestAuthorization()
-    }
-    
-    // MARK: - Private Helpers
-    
-    /// Fetches the vision_group_id directly from the habits table
-    /// Used when the in-memory HabitInstance doesn't have it (e.g., after recent edit)
-    private func fetchVisionGroupId(for habitId: UUID) async -> UUID? {
-        do {
-            let client = SupabaseManager.shared.client
-            let response = try await client.from("habits")
-                .select("vision_group_id")
-                .eq("id", value: habitId.uuidString.lowercased())
-                .single()
-                .execute()
-            
-            struct Row: Decodable { let vision_group_id: UUID? }
-            let row = try JSONDecoder().decode(Row.self, from: response.data)
-            
-            #if DEBUG
-            print("🔍 [HabitBlockingService] Fetched vision_group_id from DB: \(row.vision_group_id?.uuidString ?? "nil")")
-            #endif
-            
-            return row.vision_group_id
-        } catch {
-            #if DEBUG
-            print("⚠️ [HabitBlockingService] Failed to fetch vision_group_id: \(error)")
-            #endif
-            return nil
-        }
     }
 }
