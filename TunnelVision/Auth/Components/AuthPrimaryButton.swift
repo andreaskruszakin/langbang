@@ -4,6 +4,8 @@ import SwiftUI
 struct AuthPrimaryButton: View {
     let title: String
     var systemImage: String? = nil // Optional SF Symbol name
+    var tintColor: Color = .white
+    var foregroundColor: Color = .black
     var isLoading: Bool = false
     var isDisabled: Bool = false
     let action: () -> Void
@@ -15,7 +17,7 @@ struct AuthPrimaryButton: View {
                     if isLoading {
                         ProgressView()
                             .progressViewStyle(.circular)
-                            .tint(.black)
+                            .tint(foregroundColor)
                     }
                     if let systemImage {
                         Image(systemName: systemImage)
@@ -28,8 +30,8 @@ struct AuthPrimaryButton: View {
                 .frame(height: 40)
             }
             .buttonStyle(.glassProminent)
-            .tint(isLoading || isDisabled ? .white.opacity(0.5) : .white)
-            .foregroundStyle(.black)
+            .tint(isLoading || isDisabled ? tintColor.opacity(0.5) : tintColor)
+            .foregroundStyle(foregroundColor)
             .disabled(isLoading || isDisabled)
         } else {
             Button(action: action) {
@@ -37,22 +39,22 @@ struct AuthPrimaryButton: View {
                     if isLoading {
                         ProgressView()
                             .progressViewStyle(.circular)
-                            .tint(.black)
+                            .tint(foregroundColor)
                     }
                     if let systemImage {
                         Image(systemName: systemImage)
                             .fontWeight(.semibold)
-                            .foregroundStyle(.black)
+                            .foregroundStyle(foregroundColor)
                     }
                     Text(title)
                         .font(AuthStyles.buttonFont)
-                        .foregroundStyle(.black)
+                        .foregroundStyle(foregroundColor)
                 }
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity)
             }
             .disabled(isLoading || isDisabled)
-            .background(Color.white.opacity(isLoading || isDisabled ? 0.5 : 1))
+            .background(tintColor.opacity(isLoading || isDisabled ? 0.5 : 1))
             .clipShape(RoundedRectangle(cornerRadius: AuthStyles.buttonCornerRadius, style: .continuous))
         }
     }

@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import Combine
+import SuperwallKit
 
 // MARK: - App-Level Authentication State
 
@@ -50,8 +51,21 @@ struct TunnelVisionApp: App {
     }
     
     // MARK: - Init
+    
+    /// Set to `false` to skip Superwall (and avoid Apple ID sign-in prompt) during development
+    private static let enableSuperwallInDebug = true
+    
     init() {
-        // ✅ Keep init() empty - no blocking work
+        // ✅ Configure Superwall SDK
+        // Note: Superwall checks StoreKit on configure, which may show Apple ID sign-in on real devices
+        // For testing without prompts: Use a StoreKit Configuration File or sign in with Sandbox Account
+        #if DEBUG
+        if Self.enableSuperwallInDebug {
+            Superwall.configure(apiKey: "pk_ITn6UUmTbvzasIXi71hzx")
+        }
+        #else
+        Superwall.configure(apiKey: "pk_ITn6UUmTbvzasIXi71hzx")
+        #endif
     }
 
     var body: some Scene {
@@ -318,6 +332,11 @@ struct TunnelVisionApp: App {
     // MARK: - Deep Links
     
     private func handleDeepLink(_ url: URL) {
+        // ✅ Handle Superwall deep links first (for paywall previews)
+        if Superwall.handleDeepLink(url) {
+            return
+        }
+        
         if DeepLinkManager.shared.handleURL(url) {
             return
         }

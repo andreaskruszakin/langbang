@@ -1,4 +1,5 @@
 import SwiftUI
+import SuperwallKit
 
 /// Rounded menu for selecting an existing vision or starting a new one.
 struct VisionPickerMenu: View {
@@ -40,7 +41,7 @@ private extension VisionPickerMenu {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
             }
         } else if visions.isEmpty {
-            Button(action: onCreateNewVision) {
+            Button(action: { handleNewVisionTap() }) {
                 Label("New Vision", systemImage: "plus")
             }
         } else {
@@ -64,9 +65,17 @@ private extension VisionPickerMenu {
 
             Divider()
 
-            Button(action: onCreateNewVision) {
+            Button(action: { handleNewVisionTap() }) {
                 Label("New Vision", systemImage: "plus")
             }
+        }
+    }
+    
+    /// Handles "New Vision" tap with paywall gating.
+    func handleNewVisionTap() {
+        let currentCount = visions.count
+        SubscriptionManager.shared.registerVisionCreation(currentCount: currentCount) {
+            onCreateNewVision()
         }
     }
 

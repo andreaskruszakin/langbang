@@ -18,7 +18,8 @@ final class ScheduleBlockingStore {
         let id: UUID // habitId
         let habitName: String
         let habitEmoji: String
-        let visionGroupId: UUID
+        /// Vision group ID (optional, kept for informational purposes)
+        let visionGroupId: UUID?
         let startHour: Int
         let startMinute: Int
         let endHour: Int

@@ -3,8 +3,8 @@ import FamilyControls
 import ManagedSettings
 import DeviceActivity
 
-/// Manager for vision-linked app blocking using FamilyControls (iOS 16+).
-/// Blocks apps associated with a Vision when timer/schedule habits start.
+/// Manager for habit-level app blocking using FamilyControls (iOS 16+).
+/// Blocks apps associated with a Habit when timer/schedule habits start.
 @MainActor
 final class AppBlockingManager: ObservableObject {
     static let shared = AppBlockingManager()
@@ -13,7 +13,7 @@ final class AppBlockingManager: ObservableObject {
     @Published private(set) var isBlocking = false
     @Published var authorizationError: Error?
     
-    /// Currently active blocking sessions keyed by vision ID
+    /// Currently active blocking sessions keyed by habit ID
     private var activeSessions: [UUID: BlockingSession] = [:]
     private let store = ManagedSettingsStore()
     
@@ -66,28 +66,28 @@ final class AppBlockingManager: ObservableObject {
         authorizationStatus == .approved
     }
     
-    // MARK: - Blocking Control
+    // MARK: - Blocking Control (Habit-Level)
     
-    /// Starts blocking apps for a vision. Call when a timer/schedule habit starts.
+    /// Starts blocking apps for a habit. Call when a timer/schedule habit starts.
     /// - Parameters:
-    ///   - visionId: The vision group ID
-    ///   - payloads: VisionBlockPayloads from the database
+    ///   - habitId: The habit's UUID
+    ///   - payloads: HabitBlockPayloads from the database
     ///   - duration: Optional duration for automatic stop (for timer habits)
     /// - Returns: True if blocking started successfully
     @discardableResult
     func startBlocking(
-        visionId: UUID,
-        payloads: [VisionBlockPayload],
+        habitId: UUID,
+        payloads: [HabitBlockPayload],
         duration: TimeInterval? = nil
     ) async -> Bool {
         #if DEBUG
-        print("🔒 [AppBlockingManager] startBlocking called for vision: \(visionId)")
+        print("🔒 [AppBlockingManager] startBlocking called for habit: \(habitId)")
         print("   📋 Payloads: \(payloads.count)")
         print("   ⏱️ Duration: \(duration.map { "\($0)s" } ?? "none")")
         print("   🔐 Auth status: \(authorizationStatus)")
         #endif
         
-        // Extract token data
+        // Extract token data from habit payloads
         let appTokenData = FamilyActivityEncoder.decodeAppTokens(from: payloads)
         let categoryTokenData = FamilyActivityEncoder.decodeCategoryTokens(from: payloads)
         
@@ -159,22 +159,22 @@ final class AppBlockingManager: ObservableObject {
         }
         
         let session = BlockingSession(
-            visionId: visionId,
+            habitId: habitId,
             startedAt: Date(),
             duration: duration,
             appTokens: appTokens,
             categoryTokens: categoryTokens
         )
-        activeSessions[visionId] = session
+        activeSessions[habitId] = session
         isBlocking = true
         
         #if DEBUG
-        print("🔒 [AppBlockingManager] ✅ BLOCKING ACTIVE: \(appTokens.count) apps, \(categoryTokens.count) categories for vision \(visionId)")
+        print("🔒 [AppBlockingManager] ✅ BLOCKING ACTIVE: \(appTokens.count) apps, \(categoryTokens.count) categories for habit \(habitId)")
         #endif
         
         // Schedule auto-stop if duration provided
         if let duration {
-            scheduleAutoStop(visionId: visionId, after: duration)
+            scheduleAutoStop(habitId: habitId, after: duration)
             #if DEBUG
             print("   ⏰ Auto-stop scheduled in \(duration)s")
             #endif
@@ -183,23 +183,23 @@ final class AppBlockingManager: ObservableObject {
         return true
     }
     
-    /// Stops blocking apps for a vision. Call when habit completes or stops.
-    func stopBlocking(visionId: UUID) {
-        guard activeSessions[visionId] != nil else {
+    /// Stops blocking apps for a habit. Call when habit completes or stops.
+    func stopBlocking(habitId: UUID) {
+        guard activeSessions[habitId] != nil else {
             #if DEBUG
-            print("⏭️ [AppBlockingManager] No active session for vision \(visionId)")
+            print("⏭️ [AppBlockingManager] No active session for habit \(habitId)")
             #endif
             return
         }
         
-        // Remove this vision's session
-        activeSessions.removeValue(forKey: visionId)
+        // Remove this habit's session
+        activeSessions.removeValue(forKey: habitId)
         
         #if DEBUG
-        print("🔓 [AppBlockingManager] Stopped blocking for vision \(visionId)")
+        print("🔓 [AppBlockingManager] Stopped blocking for habit \(habitId)")
         #endif
         
-        // ✅ FIX: Only clear shields if no other sessions remain
+        // Only clear shields if no other sessions remain
         // Otherwise, re-apply the combined shields from remaining sessions
         if activeSessions.isEmpty {
             store.shield.applications = nil
@@ -257,9 +257,9 @@ final class AppBlockingManager: ObservableObject {
     
     // MARK: - Session Info
     
-    /// Returns true if blocking is active for a specific vision
-    func isBlockingActive(for visionId: UUID) -> Bool {
-        activeSessions[visionId] != nil
+    /// Returns true if blocking is active for a specific habit
+    func isBlockingActive(for habitId: UUID) -> Bool {
+        activeSessions[habitId] != nil
     }
     
     /// Returns the count of currently blocked apps
@@ -270,7 +270,7 @@ final class AppBlockingManager: ObservableObject {
     // MARK: - Private Helpers
     
     private struct BlockingSession {
-        let visionId: UUID
+        let habitId: UUID
         let startedAt: Date
         let duration: TimeInterval?
         let appTokens: Set<ApplicationToken>
@@ -300,12 +300,12 @@ final class AppBlockingManager: ObservableObject {
         return tokens
     }
     
-    private func scheduleAutoStop(visionId: UUID, after duration: TimeInterval) {
+    private func scheduleAutoStop(habitId: UUID, after duration: TimeInterval) {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(duration))
-            // Only stop if session is still active for this vision
-            if activeSessions[visionId] != nil {
-                stopBlocking(visionId: visionId)
+            // Only stop if session is still active for this habit
+            if activeSessions[habitId] != nil {
+                stopBlocking(habitId: habitId)
             }
         }
     }

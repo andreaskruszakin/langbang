@@ -1,4 +1,5 @@
 import SwiftUI
+import SuperwallKit
 
 // MARK: - Habits Screen
 
@@ -103,8 +104,21 @@ struct HabitsView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-            Button(action: { showHabitSelection = true }) {
+            Button(action: { handleAddHabitTap() }) {
                 Image(systemName: "plus").fontWeight(.semibold)
+            }
+        }
+    }
+    
+    // MARK: - Paywall Gated Actions
+    
+    private func handleAddHabitTap() {
+        Task {
+            let habitCount = await SubscriptionManager.shared.fetchHabitCount()
+            await MainActor.run {
+                SubscriptionManager.shared.registerHabitCreation(currentCount: habitCount) {
+                    showHabitSelection = true
+                }
             }
         }
     }

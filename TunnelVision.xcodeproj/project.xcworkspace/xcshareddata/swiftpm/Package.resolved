@@ -1,15 +1,6 @@
 {
-  "originHash" : "7241faa0de1aa5aecd615a1e13a130390f79f0de1563fbc11289056137dcec63",
+  "originHash" : "16492bfdb27976c27409f7c5578061f3d4f5ef2b3f875ce7136f98e1b03a20d1",
   "pins" : [
-    {
-      "identity" : "playsdk",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/CreateWithPlayApp/PlaySDK.git",
-      "state" : {
-        "revision" : "b19f25f4612defb98d1b279e46641ab1d29d0e50",
-        "version" : "0.8.0-beta"
-      }
-    },
     {
       "identity" : "rive-ios",
       "kind" : "remoteSourceControl",
@@ -26,6 +17,24 @@
       "state" : {
         "revision" : "fecbbc8071a2416e215703d108b5020159217f2d",
         "version" : "2.31.2"
+      }
+    },
+    {
+      "identity" : "superscript-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/superwall/Superscript-iOS",
+      "state" : {
+        "revision" : "bde42f1c7652a69a469677978ed97cba92c4dd2c",
+        "version" : "1.0.10"
+      }
+    },
+    {
+      "identity" : "superwall-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/superwall/Superwall-iOS",
+      "state" : {
+        "revision" : "741e4c5ce6970499fe59896f23945c1ad9c9f118",
+        "version" : "4.11.2"
       }
     },
     {

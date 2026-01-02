@@ -1,10 +1,17 @@
 import SwiftUI
 
 /// Row for selecting apps to block during this habit.
-/// Links to VisionPickerSheet since app blocking is configured per-vision.
+/// Now links directly to habit-level app picker (not vision).
 struct BlockAppsPickerRow: View {
     var onTap: () -> Void
-    var visionName: String?
+    var selectedAppCount: Int
+    var isLoading: Bool
+    
+    init(onTap: @escaping () -> Void, selectedAppCount: Int = 0, isLoading: Bool = false) {
+        self.onTap = onTap
+        self.selectedAppCount = selectedAppCount
+        self.isLoading = isLoading
+    }
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -13,9 +20,16 @@ struct BlockAppsPickerRow: View {
                     Text("Block Apps").font(.system(.title3))
                     Spacer()
                     HStack(spacing: 4) {
-                        Text(statusText)
-                            .font(.system(.callout))
-                            .foregroundStyle(.gray)
+                        if isLoading {
+                            ProgressView()
+                                .progressViewStyle(.circular)
+                                .scaleEffect(0.8)
+                                .tint(.gray)
+                        } else {
+                            Text(statusText)
+                                .font(.system(.callout))
+                                .foregroundStyle(.gray)
+                        }
                         Image(systemName: "chevron.right").foregroundStyle(.gray)
                     }
                 }
@@ -30,7 +44,7 @@ struct BlockAppsPickerRow: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Image(systemName: "hand.raised.fill")
                     .font(.system(size: 12, weight: .semibold))
-                Text("Only these apps will be blocked during sessions")
+                Text("Selected apps will be blocked during this habit")
                     .font(.footnote)
                     .fontWeight(.medium)
             }
@@ -39,8 +53,8 @@ struct BlockAppsPickerRow: View {
     }
     
     private var statusText: String {
-        if let vision = visionName, !vision.isEmpty {
-            return "Via \(vision)"
+        if selectedAppCount > 0 {
+            return "\(selectedAppCount) app\(selectedAppCount == 1 ? "" : "s")"
         }
         return "None"
     }
@@ -48,11 +62,12 @@ struct BlockAppsPickerRow: View {
 
 #Preview {
     VStack(spacing: 16) {
-        BlockAppsPickerRow(onTap: {}, visionName: nil)
-        BlockAppsPickerRow(onTap: {}, visionName: "Fitness")
+        BlockAppsPickerRow(onTap: {}, selectedAppCount: 0)
+        BlockAppsPickerRow(onTap: {}, selectedAppCount: 1)
+        BlockAppsPickerRow(onTap: {}, selectedAppCount: 5)
+        BlockAppsPickerRow(onTap: {}, selectedAppCount: 0, isLoading: true)
     }
     .padding()
     .background(Color.black)
     .preferredColorScheme(.dark)
 }
-

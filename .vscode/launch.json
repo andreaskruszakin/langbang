@@ -1,0 +1,22 @@
+{
+    "configurations": [
+        {
+            "type": "lldb",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:TunnelVision}",
+            "name": "Debug TunnelVision",
+            "program": "${workspaceFolder:TunnelVision}/.build/debug/TunnelVision",
+            "preLaunchTask": "swift: Build Debug TunnelVision"
+        },
+        {
+            "type": "lldb",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:TunnelVision}",
+            "name": "Release TunnelVision",
+            "program": "${workspaceFolder:TunnelVision}/.build/release/TunnelVision",
+            "preLaunchTask": "swift: Build Release TunnelVision"
+        }
+    ]
+}

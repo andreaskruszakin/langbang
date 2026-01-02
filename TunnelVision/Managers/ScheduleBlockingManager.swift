@@ -16,7 +16,7 @@ final class ScheduleBlockingManager: ObservableObject {
     
     private let center = DeviceActivityCenter()
     private let store = ScheduleBlockingStore.shared
-    private let visionService = VisionService.shared
+    private let blockConfigService = HabitBlockConfigService.shared
     private let managedStore = ManagedSettingsStore()
     private let notificationCenter = UNUserNotificationCenter.current()
     
@@ -196,16 +196,8 @@ final class ScheduleBlockingManager: ObservableObject {
         
         for habit in habits {
             #if DEBUG
-            print("   📋 Processing: \(habit.title ?? "Untitled") (vision: \(habit.vision_group_id?.uuidString ?? "none"))")
+            print("   📋 Processing: \(habit.title ?? "Untitled") (id: \(habit.id))")
             #endif
-            
-            // Only process habits with a vision linked
-            guard let visionGroupId = habit.vision_group_id else {
-                #if DEBUG
-                print("      ⏭️ Skipped: no vision linked")
-                #endif
-                continue
-            }
             
             // Fetch schedule window
             guard let window = try? await fetchScheduleWindow(habitId: habit.id) else {
@@ -215,8 +207,8 @@ final class ScheduleBlockingManager: ObservableObject {
                 continue
             }
             
-            // Fetch vision blocks (apps to block)
-            let payloads = try await visionService.fetchBlocks(for: visionGroupId)
+            // Fetch habit-level blocks (apps to block)
+            let payloads = try await blockConfigService.fetchBlocks(for: habit.id)
             guard !payloads.isEmpty else {
                 #if DEBUG
                 print("      ⏭️ Skipped: no blocks configured")
@@ -242,7 +234,7 @@ final class ScheduleBlockingManager: ObservableObject {
                 id: habit.id,
                 habitName: habitName,
                 habitEmoji: habitEmoji,
-                visionGroupId: visionGroupId,
+                visionGroupId: habit.vision_group_id,
                 startHour: window.fromHour,
                 startMinute: window.fromMinute,
                 endHour: window.toHour,

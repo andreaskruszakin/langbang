@@ -7,6 +7,7 @@ struct ProfileView: View {
     @State private var editRoute: HabitEditRoute?
     @State private var deleteConfirmItem: ProfileViewModel.SetupItem?
     @State private var isDeleting = false
+    @State private var showEditDeleteConfirm = false  // For delete from edit sheet
     // TEMPORARILY DISABLED: Post-related navigation
     // @State private var activeCommentsRoute: CommentsSheetRoute?
     // @State private var deleteConfirmPost: ProfileViewModel.PostItem?
@@ -60,14 +61,36 @@ struct ProfileView: View {
         // }
         .onAppear { vm.onAppear() }
         .preferredColorScheme(.dark)
+        // Listen for habit updates to refresh the list
+        .onReceive(NotificationCenter.default.publisher(for: .habitUpdated)) { _ in
+            vm.refresh()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .habitCreated)) { _ in
+            vm.refresh()
+        }
         .sheet(item: $editRoute) { route in
             NavigationStack {
-                HabitCreationView(viewModel: route.viewModel)
-                    .navigationTitle("Edit Habit")
-                    .navigationBarTitleDisplayMode(.inline)
+                HabitCreationView(
+                    viewModel: route.viewModel,
+                    onDeleteRequest: {
+                        showEditDeleteConfirm = true
+                    }
+                )
+                .navigationTitle("Edit Habit")
+                .navigationBarTitleDisplayMode(.inline)
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
+            .confirmationDialog("Delete this habit?", isPresented: $showEditDeleteConfirm, titleVisibility: .visible) {
+                Button("Delete Habit", role: .destructive) {
+                    if let route = editRoute {
+                        deleteHabitFromEdit(id: route.id)
+                    }
+                }
+                Button("Cancel", role: .cancel) { }
+            } message: {
+                Text("This will permanently delete this habit and all its progress. This action cannot be undone.")
+            }
         }
         .alert("Delete Habit", isPresented: .init(
             get: { deleteConfirmItem != nil },
@@ -271,6 +294,32 @@ struct ProfileView: View {
                 await MainActor.run {
                     isDeleting = false
                     deleteConfirmItem = nil
+                    vm.errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+    
+    /// Delete habit when triggered from the edit sheet
+    private func deleteHabitFromEdit(id: UUID) {
+        isDeleting = true
+        Task {
+            do {
+                try await HabitService(
+                    client: SupabaseManager.shared.client,
+                    getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
+                ).deleteHabit(id: id)
+                
+                await MainActor.run {
+                    NotificationCenter.default.post(name: .habitDeleted, object: id)
+                    NotificationsManager.cancelForHabit(identifier: id.uuidString)
+                    editRoute = nil  // Dismiss the edit sheet
+                    isDeleting = false
+                    vm.refresh()
+                }
+            } catch {
+                await MainActor.run {
+                    isDeleting = false
                     vm.errorMessage = error.localizedDescription
                 }
             }
