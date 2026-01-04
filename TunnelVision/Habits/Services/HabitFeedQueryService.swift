@@ -307,7 +307,34 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
             let upcoming = inProgress.filter { !active.contains($0) }
             return (active, upcoming, completed, skipped)
         } else {
-            return ([], inProgress, completed, skipped)
+            // Keep carryover sessions (started timer/schedule that still have time remaining).
+            let now = Date()
+            let carryover = inProgress.filter { isActiveCarryover($0, now: now) }
+            if carryover.isEmpty {
+                return ([], inProgress, completed, skipped)
+            }
+            let upcoming = inProgress.filter { !carryover.contains($0) }
+            return (carryover, upcoming, completed, skipped)
+        }
+    }
+
+    private func isActiveCarryover(_ instance: HabitInstance, now: Date) -> Bool {
+        guard instance.hasBeenStarted else { return false }
+        switch instance.type {
+        case .schedule:
+            if let endAt = instance.endAt { return endAt > now }
+            if let startAt = instance.startAt, case .time(let total, _) = instance.progress {
+                return startAt.addingTimeInterval(total) > now
+            }
+            return false
+        case .timer:
+            guard let startAt = instance.startAt else { return false }
+            if case .time(let total, _) = instance.progress {
+                return startAt.addingTimeInterval(total) > now
+            }
+            return false
+        case .track:
+            return false
         }
     }
 }

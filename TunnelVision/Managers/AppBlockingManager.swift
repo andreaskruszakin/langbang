@@ -15,7 +15,10 @@ final class AppBlockingManager: ObservableObject {
     
     /// Currently active blocking sessions keyed by habit ID
     private var activeSessions: [UUID: BlockingSession] = [:]
+    /// ✅ Use DEFAULT store (not named) - shields persist when app is killed
+    /// Named stores don't persist shields across app death!
     private let store = ManagedSettingsStore()
+    private var autoStopTasks: [UUID: Task<Void, Never>] = [:]
     
     private init() {
         updateAuthorizationStatus()
@@ -80,6 +83,7 @@ final class AppBlockingManager: ObservableObject {
         payloads: [HabitBlockPayload],
         duration: TimeInterval? = nil
     ) async -> Bool {
+        cancelAutoStop(for: habitId)
         #if DEBUG
         print("🔒 [AppBlockingManager] startBlocking called for habit: \(habitId)")
         print("   📋 Payloads: \(payloads.count)")
@@ -185,18 +189,19 @@ final class AppBlockingManager: ObservableObject {
     
     /// Stops blocking apps for a habit. Call when habit completes or stops.
     func stopBlocking(habitId: UUID) {
-        guard activeSessions[habitId] != nil else {
-            #if DEBUG
-            print("⏭️ [AppBlockingManager] No active session for habit \(habitId)")
-            #endif
-            return
-        }
+        cancelAutoStop(for: habitId)
         
-        // Remove this habit's session
+        let hadSession = activeSessions[habitId] != nil
+        
+        // Remove this habit's session (if exists)
         activeSessions.removeValue(forKey: habitId)
         
         #if DEBUG
-        print("🔓 [AppBlockingManager] Stopped blocking for habit \(habitId)")
+        if hadSession {
+            print("🔓 [AppBlockingManager] Stopped blocking for habit \(habitId)")
+        } else {
+            print("🔓 [AppBlockingManager] stopBlocking called for habit \(habitId) (no active session, cleanup mode)")
+        }
         #endif
         
         // Only clear shields if no other sessions remain
@@ -242,6 +247,7 @@ final class AppBlockingManager: ObservableObject {
     
     /// Stops all active blocking sessions
     func stopAllBlocking() {
+        cancelAllAutoStops()
         store.shield.applications = nil
         store.shield.applicationCategories = nil
         activeSessions.removeAll()
@@ -266,6 +272,31 @@ final class AppBlockingManager: ObservableObject {
     var blockedAppCount: Int {
         activeSessions.values.reduce(0) { $0 + $1.appCount }
     }
+    
+    /// Returns the count of active blocking sessions
+    var activeSessionCount: Int {
+        activeSessions.count
+    }
+    
+    /// Returns all active habit IDs (for reconciliation)
+    var activeHabitIds: Set<UUID> {
+        Set(activeSessions.keys)
+    }
+    
+    #if DEBUG
+    /// Debug: prints current blocking state
+    func debugPrintState() {
+        print("🔍 [AppBlockingManager] Current state:")
+        print("   isBlocking: \(isBlocking)")
+        print("   activeSessions: \(activeSessions.count)")
+        for (habitId, session) in activeSessions {
+            let elapsed = Date().timeIntervalSince(session.startedAt)
+            print("     → \(habitId): \(session.appCount) apps, \(session.categoryCount) categories")
+            print("       started \(Int(elapsed))s ago, duration: \(session.duration.map { "\(Int($0))s" } ?? "indefinite")")
+        }
+        print("   autoStopTasks: \(autoStopTasks.count)")
+    }
+    #endif
     
     // MARK: - Private Helpers
     
@@ -301,12 +332,49 @@ final class AppBlockingManager: ObservableObject {
     }
     
     private func scheduleAutoStop(habitId: UUID, after duration: TimeInterval) {
-        Task { @MainActor in
-            try? await Task.sleep(for: .seconds(duration))
-            // Only stop if session is still active for this habit
-            if activeSessions[habitId] != nil {
-                stopBlocking(habitId: habitId)
+        cancelAutoStop(for: habitId)
+        
+        // Capture the session start time to verify we're stopping the correct session
+        let sessionStartTime = activeSessions[habitId]?.startedAt ?? Date()
+        
+        autoStopTasks[habitId] = Task { @MainActor in
+            if duration > 0 {
+                try? await Task.sleep(for: .seconds(duration))
             }
+            
+            // Verify this is still the same session before stopping
+            // (prevents stale tasks from stopping newly started sessions)
+            guard let currentSession = activeSessions[habitId],
+                  currentSession.startedAt == sessionStartTime else {
+                #if DEBUG
+                print("⏭️ [AppBlockingManager] Auto-stop skipped: session changed for habit \(habitId)")
+                #endif
+                autoStopTasks[habitId] = nil
+                return
+            }
+            
+            autoStopTasks[habitId] = nil
+            stopBlocking(habitId: habitId)
+            
+            #if DEBUG
+            print("⏰ [AppBlockingManager] Auto-stopped blocking for habit \(habitId)")
+            #endif
         }
     }
+    
+    private func cancelAutoStop(for habitId: UUID) {
+        if let task = autoStopTasks[habitId] {
+            task.cancel()
+            autoStopTasks[habitId] = nil
+        }
+    }
+    
+    private func cancelAllAutoStops() {
+        for (_, task) in autoStopTasks {
+            task.cancel()
+        }
+        autoStopTasks.removeAll()
+    }
 }
+
+// ✅ Removed named store - using default store for shield persistence across app death

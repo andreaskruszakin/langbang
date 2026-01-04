@@ -53,7 +53,11 @@ extension HabitDetailViewModel {
         countdownText = "Starting..."
         if var instance = currentInstance {
             instance.hasBeenStarted = true
-            instance.startAt = Date()
+            if kind == .schedule {
+                if instance.startAt == nil { instance.startAt = Date() }
+            } else {
+                instance.startAt = Date()
+            }
             // Reset progress to full remaining time for timer habits
             if case .time(let total, _) = instance.progress {
                 instance.progress = .time(total: total, remaining: total)

@@ -40,6 +40,14 @@ extension HabitDetailViewModel {
         }
     }
     
+    /// Force refresh after editing - always reloads meta (title, emoji, etc.)
+    func refreshAfterEdit() {
+        // Force meta and recurrence reload
+        shouldLoadMeta = true
+        shouldLoadRecurrence = true
+        refreshAll()
+    }
+    
     // MARK: - Load Detail Data
     
     /// Load habit metadata, schedule, and track goal from backend

@@ -13,6 +13,9 @@ final class ShieldContextStore {
     private static let activeHabitEmojiKey = "activeHabitEmoji"
     private static let activeVisionKey = "activeVisionName"
     
+    // Timer persistence keys (for cold launch recovery)
+    private static let activeTimersKey = "activeTimers"
+    
     // MARK: - Private Properties
     
     private let defaults: UserDefaults?
@@ -89,5 +92,77 @@ final class ShieldContextStore {
     /// Gets the current active vision name
     var activeVisionName: String? {
         defaults?.string(forKey: Self.activeVisionKey)
+    }
+    
+    // MARK: - Active Timer Persistence (Cold Launch Recovery)
+    
+    /// Data structure for persisted timer state
+    struct PersistedTimer: Codable {
+        let habitId: String
+        let habitName: String
+        let habitEmoji: String
+        let startAt: Date
+        let durationSeconds: Int
+    }
+    
+    /// Saves an active timer for cold launch recovery
+    func saveActiveTimer(_ timer: PersistedTimer) {
+        var timers = getActiveTimers()
+        timers.removeAll { $0.habitId == timer.habitId }
+        timers.append(timer)
+        
+        if let data = try? JSONEncoder().encode(timers) {
+            defaults?.set(data, forKey: Self.activeTimersKey)
+            defaults?.synchronize()
+        }
+    }
+    
+    /// Removes an active timer when it completes or is stopped
+    func removeActiveTimer(habitId: UUID) {
+        var timers = getActiveTimers()
+        let habitIdString = habitId.uuidString.lowercased()
+        timers.removeAll { $0.habitId.lowercased() == habitIdString }
+        
+        if let data = try? JSONEncoder().encode(timers) {
+            defaults?.set(data, forKey: Self.activeTimersKey)
+            defaults?.synchronize()
+            #if DEBUG
+            print("🗑️ [ShieldContextStore] Removed active timer: \(habitId)")
+            #endif
+        }
+    }
+    
+    /// Gets all persisted active timers (for cold launch recovery)
+    func getActiveTimers() -> [PersistedTimer] {
+        guard let data = defaults?.data(forKey: Self.activeTimersKey) else {
+            return []
+        }
+        
+        do {
+            return try JSONDecoder().decode([PersistedTimer].self, from: data)
+        } catch {
+            #if DEBUG
+            print("💾 [ShieldContextStore] getActiveTimers decode failed: \(error)")
+            #endif
+            return []
+        }
+    }
+    
+    /// Gets active timers that haven't expired yet
+    func getValidActiveTimers() -> [PersistedTimer] {
+        let now = Date()
+        return getActiveTimers().filter { timer in
+            let endAt = timer.startAt.addingTimeInterval(TimeInterval(timer.durationSeconds))
+            return endAt > now
+        }
+    }
+    
+    /// Clears all persisted active timers
+    func clearAllActiveTimers() {
+        defaults?.removeObject(forKey: Self.activeTimersKey)
+        defaults?.synchronize()
+        #if DEBUG
+        print("🗑️ [ShieldContextStore] Cleared all active timers")
+        #endif
     }
 }

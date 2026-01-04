@@ -78,6 +78,7 @@ extension HabitDetailViewModel {
     /// Refresh momentum and completions count from server
     func refreshHabitStats() async {
         let cache = HabitStatsCache.shared
+        let previousMomentum = momentumCount
         
         // 1. Try loading from cache first for instant display
         if let cached = cache.load(habitId: habitId) {
@@ -97,6 +98,9 @@ extension HabitDetailViewModel {
             // 3. Update cache with fresh values
             cache.save(habitId: habitId, momentum: momentum, completions: completions)
             
+            // 4. Refresh notifications on streak milestones
+            await refreshNotificationsOnMilestone(previousStreak: previousMomentum, newStreak: momentum)
+            
             #if DEBUG
             print("📊 [HabitDetailVM] Stats loaded: momentum=\(momentum), completions=\(completions)")
             #endif
@@ -105,6 +109,55 @@ extension HabitDetailViewModel {
             print("❌ [HabitDetailVM] Failed to load stats: \(error.localizedDescription)")
             #endif
         }
+    }
+    
+    /// Refresh notifications when streak hits a milestone (7, 14, 21, 30, 60, 100)
+    private func refreshNotificationsOnMilestone(previousStreak: Int, newStreak: Int) async {
+        let milestones = [7, 14, 21, 30, 60, 100]
+        
+        // Check if we just crossed a milestone
+        guard milestones.contains(newStreak) && previousStreak != newStreak else { return }
+        
+        #if DEBUG
+        print("🎯 [HabitDetailVM] Streak milestone reached: \(newStreak) days! Refreshing notifications...")
+        #endif
+        
+        // Load habit reminder settings and reschedule with updated streak
+        await refreshHabitNotifications(currentStreak: newStreak)
+    }
+    
+    /// Refresh notification for this habit with updated context
+    private func refreshHabitNotifications(currentStreak: Int) async {
+        // Load reminder settings from HabitService
+        let habitService = SupabaseManager.shared.habitsService
+        guard let draft = try? await habitService.loadHabitForEdit(id: habitId),
+              draft.reminderOn,
+              let reminderTime = draft.reminderAt else {
+            return
+        }
+        
+        // Build goal text if applicable
+        var goalText: String?
+        if draft.type == .track, draft.goalEnabled,
+           let value = draft.goalValue, let unit = draft.goalUnit {
+            goalText = "\(value) \(unit)"
+        }
+        
+        await NotificationsManager.scheduleHabitReminder(
+            identifier: habitId.uuidString,
+            habitName: draft.name,
+            emoji: draft.emoji,
+            days: draft.selectedDays,
+            time: reminderTime,
+            habitType: draft.type,
+            currentStreak: currentStreak,
+            goal: goalText,
+            visionTag: draft.visionTag
+        )
+        
+        #if DEBUG
+        print("📅 [HabitDetailVM] Notifications refreshed with streak \(currentStreak)")
+        #endif
     }
     
     // MARK: - Invalidate Stats Cache

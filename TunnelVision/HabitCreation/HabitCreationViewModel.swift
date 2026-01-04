@@ -214,18 +214,38 @@ final class HabitCreationViewModel: ObservableObject {
                 #endif
             }
 
-            // Handle local notification reminders
+            // Handle local notification reminders with personalized copy
             if draft.reminderOn {
                 // For schedule, default to fromTime; else reminderAt; fallback 9:00
                 let defaultTime = DateComponents(hour: 9, minute: 0)
                 let time = draft.reminderAt ?? draft.fromTime ?? defaultTime
+                
+                // Get cached momentum/streak for personalized notifications
+                let cachedStats = HabitStatsCache.shared.load(habitId: habitId)
+                let streak = cachedStats?.momentum ?? 0
+                
+                // Build goal text for track habits
+                var goalText: String?
+                if draft.type == .track, draft.goalEnabled,
+                   let value = draft.goalValue, let unit = draft.goalUnit {
+                    goalText = "\(value) \(unit)"
+                }
+                
+                // Enable pre-reminders (15 min heads up) for schedule habits
+                let enablePreReminder = draft.type == .schedule
+                
                 await reminderScheduler.schedule(
                     id: habitId,
                     name: draft.name,
-                        emoji: draft.emoji,
-                        days: draft.selectedDays,
-                    time: time
-                    )
+                    emoji: draft.emoji,
+                    days: draft.selectedDays,
+                    time: time,
+                    habitType: draft.type,
+                    currentStreak: streak,
+                    goal: goalText,
+                    visionTag: draft.visionTag,
+                    enablePreReminder: enablePreReminder
+                )
             } else {
                 // Remove reminder if turned off (both for new and edited habits)
                 await reminderScheduler.cancel(id: habitId)

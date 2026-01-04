@@ -70,7 +70,7 @@ struct HabitDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
-                .padding(.bottom, 24)
+                .padding(.bottom, 100) // Extra padding for bottom action buttons
                 .contentShape(Rectangle())
             }
             .background(habitDetailBackground.ignoresSafeArea())
@@ -87,7 +87,7 @@ struct HabitDetailView: View {
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $isEditing, onDismiss: { vm.refreshAll() }) {
+        .sheet(isPresented: $isEditing, onDismiss: { vm.refreshAfterEdit() }) {
             EditHabitSheet(
                 habitId: vm.habitId,
                 kind: vm.kind,
@@ -157,7 +157,16 @@ struct HabitDetailView: View {
     private var bottomActions: some View {
         if !vm.isFutureDay {
             VStack(spacing: 0) {
+                // Top fade gradient for smooth blend
+                LinearGradient(
+                    colors: [habitDetailBackground.opacity(0), habitDetailBackground],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 20)
+                
                 bottomActionContent
+                    .background(habitDetailBackground)
             }
             .frame(maxWidth: .infinity)
             // Disable animations during initial load to prevent slide-in effect

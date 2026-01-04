@@ -26,9 +26,9 @@ struct BlockAppsPickerRow: View {
                                 .scaleEffect(0.8)
                                 .tint(.gray)
                         } else {
-                            Text(statusText)
-                                .font(.system(.callout))
-                                .foregroundStyle(.gray)
+                        Text(statusText)
+                            .font(.system(.callout))
+                            .foregroundStyle(.gray)
                         }
                         Image(systemName: "chevron.right").foregroundStyle(.gray)
                     }

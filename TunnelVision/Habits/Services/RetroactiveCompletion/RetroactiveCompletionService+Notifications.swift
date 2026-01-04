@@ -2,33 +2,20 @@ import Foundation
 import UserNotifications
 
 /// Notification handling for RetroactiveCompletionService.
+/// NOTE: Auto-completion notifications are disabled to avoid spamming users.
+/// The UI already reflects completed habits, making these notifications redundant.
 extension RetroactiveCompletionService {
     
-    // MARK: - Send Notification
+    // MARK: - Send Notification (Disabled)
     
-    /// Sends a local notification for an auto-completed habit.
+    /// Previously sent local notifications for auto-completed habits.
+    /// Now disabled to avoid notification spam - users see completed habits in the UI.
     func sendCompletionNotification(habitName: String, dayKey: String) async {
-        let content = UNMutableNotificationContent()
-        content.title = "✅ Habit Auto-Completed"
-        content.body = "\(habitName) was automatically completed for \(formatDayKey(dayKey))"
-        content.sound = .default
-        
-        let request = UNNotificationRequest(
-            identifier: "retro-complete-\(dayKey)-\(habitName.hashValue)",
-            content: content,
-            trigger: nil
-        )
-        
-        do {
-            try await UNUserNotificationCenter.current().add(request)
-            #if DEBUG
-            print("📬 [RetroComplete] Sent notification for \(habitName) on \(dayKey)")
-            #endif
-        } catch {
-            #if DEBUG
-            print("❌ [RetroComplete] Notification failed: \(error.localizedDescription)")
-            #endif
-        }
+        // DISABLED: These notifications were spammy and didn't add value.
+        // The habit list UI already shows completed habits clearly.
+        #if DEBUG
+        print("📬 [RetroComplete] Auto-completed: \(habitName) for \(formatDayKey(dayKey)) (notification suppressed)")
+        #endif
     }
     
     // MARK: - Format Day Key

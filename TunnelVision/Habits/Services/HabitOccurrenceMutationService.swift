@@ -95,10 +95,10 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
 
         // Legacy path
         struct UpsertProgParams: Encodable {
-            let habit_id: String; let day_key: String; let value: Double; let unit: String; let completed: Bool
+            let p_habit_id: String; let p_day_key: String; let p_value: Double; let p_unit: String; let p_completed: Bool
         }
         do {
-            let params = UpsertProgParams(habit_id: habitId.uuidString, day_key: dayKey, value: 100, unit: "percent", completed: true)
+            let params = UpsertProgParams(p_habit_id: habitId.uuidString.lowercased(), p_day_key: dayKey, p_value: 100, p_unit: "percent", p_completed: true)
             _ = try await client.rpc("upsert_habit_progress", params: params).execute()
         } catch {
             try await completeFallback(habitId: habitId, dayKey: dayKey)
@@ -231,8 +231,8 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
 
         // Legacy path - always clears is_skipped when setting progress
         do {
-            struct UpsertProgParams: Encodable { let habit_id: String; let day_key: String; let value: Double; let unit: String; let completed: Bool }
-            let params = UpsertProgParams(habit_id: habitId.uuidString, day_key: dayKey, value: Double(done), unit: "reps", completed: isComplete)
+            struct UpsertProgParams: Encodable { let p_habit_id: String; let p_day_key: String; let p_value: Double; let p_unit: String; let p_completed: Bool }
+            let params = UpsertProgParams(p_habit_id: habitId.uuidString.lowercased(), p_day_key: dayKey, p_value: Double(done), p_unit: "reps", p_completed: isComplete)
             _ = try await client.rpc("upsert_habit_progress", params: params).execute()
             // RPC might not clear is_skipped, so clear it explicitly
             try await clearSkippedFlag(habitId: habitId, dayKey: dayKey)

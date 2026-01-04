@@ -32,10 +32,11 @@ final class HabitBlockConfigService {
     func fetchBlocks(for habitId: UUID) async throws -> [HabitBlockPayload] {
         let client = SupabaseManager.shared.client
         
+        // ✅ CRITICAL: Use lowercased UUID string - database stores lowercase UUIDs
         let response = try await client
             .from("habit_blocks")
             .select("habit_id,item_type,identifiers,active")
-            .eq("habit_id", value: habitId.uuidString)
+            .eq("habit_id", value: habitId.uuidString.lowercased())
             .eq("active", value: true)
             .execute()
         
@@ -61,12 +62,13 @@ final class HabitBlockConfigService {
     ///   - payloads: New block payloads to insert
     func replaceBlocks(for habitId: UUID, payloads: [HabitBlockPayload]) async throws {
         let client = SupabaseManager.shared.client
+        let habitIdLower = habitId.uuidString.lowercased()
         
         // Delete existing blocks for this habit
         _ = try await client
             .from("habit_blocks")
             .delete()
-            .eq("habit_id", value: habitId.uuidString)
+            .eq("habit_id", value: habitIdLower)
             .execute()
         
         #if DEBUG
@@ -83,7 +85,7 @@ final class HabitBlockConfigService {
         
         let inserts = payloads.map { payload in
             HabitBlockInsert(
-                habit_id: habitId.uuidString,
+                habit_id: habitIdLower,
                 item_type: payload.itemType.rawValue,
                 identifiers: payload.identifiers,
                 active: true
@@ -108,7 +110,7 @@ final class HabitBlockConfigService {
         _ = try await client
             .from("habit_blocks")
             .delete()
-            .eq("habit_id", value: habitId.uuidString)
+            .eq("habit_id", value: habitId.uuidString.lowercased())
             .execute()
         
         #if DEBUG

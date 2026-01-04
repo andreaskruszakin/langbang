@@ -34,12 +34,11 @@ extension RetroactiveCompletionService {
                 habit_id,
                 day_key,
                 start_at,
-                habits!inner(title,habit_type,timer_duration),
+                habits!inner(title,habit_type,habit_timer(duration_seconds)),
                 habit_progress(completed,is_skipped)
             """)
             .eq("habits.user_id", value: userId.uuidString.lowercased())
             .eq("habits.habit_type", value: "timer")
-            .eq("habits.is_archived", value: false)
             .not("start_at", operator: .is, value: "null")
             .execute()
         
@@ -57,7 +56,7 @@ extension RetroactiveCompletionService {
         
         // Check if timer duration has elapsed
         guard let startAt = row.start_at,
-              let durationSeconds = row.habits.timer_duration else {
+              let durationSeconds = row.habits.habit_timer?.duration_seconds else {
             return nil
         }
         
@@ -90,7 +89,11 @@ extension RetroactiveCompletionService {
         struct HabitInfo: Decodable {
             let title: String?
             let habit_type: String
-            let timer_duration: Int?
+            let habit_timer: HabitTimerInfo?
+        }
+        
+        struct HabitTimerInfo: Decodable {
+            let duration_seconds: Int
         }
         
         struct ProgressInfo: Decodable {

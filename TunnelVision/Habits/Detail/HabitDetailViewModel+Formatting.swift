@@ -18,7 +18,7 @@ extension HabitDetailViewModel {
         guard let f = fromTime, let t = toTime else { return }
 
         let cal = Calendar(identifier: .gregorian)
-        let components = cal.dateComponents([.year, .month, .day], from: now)
+        let components = cal.dateComponents([.year, .month, .day], from: date)
 
         func makeDate(_ hm: String, dayOffset: Int) -> Date? {
             let parts = hm.split(separator: ":")
