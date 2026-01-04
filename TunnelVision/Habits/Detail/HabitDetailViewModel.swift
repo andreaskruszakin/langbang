@@ -123,7 +123,8 @@ final class HabitDetailViewModel: ObservableObject {
     }
     
     var isPastDay: Bool {
-        Date.tv_calendar.compare(date, to: Date(), toGranularity: .day) == .orderedAscending
+        if isActiveCarryover { return false }
+        return Date.tv_calendar.compare(date, to: Date(), toGranularity: .day) == .orderedAscending
     }
     
     /// True if this is a past day's habit that was not completed (review state)
@@ -133,6 +134,29 @@ final class HabitDetailViewModel: ObservableObject {
     
     var frequencyLabel: String {
         RecurrenceLabelFormatter.label(for: recurrenceDays)
+    }
+
+    private var isActiveCarryover: Bool {
+        guard kind == .schedule || kind == .timer else { return false }
+        let instance = currentInstance ?? initialData?.instance
+        guard let instance, instance.hasBeenStarted else { return false }
+        let now = Date()
+        switch kind {
+        case .schedule:
+            if let endAt = instance.endAt { return endAt > now }
+            if let startAt = instance.startAt, case .time(let total, _) = instance.progress {
+                return startAt.addingTimeInterval(total) > now
+            }
+            return false
+        case .timer:
+            guard let startAt = instance.startAt else { return false }
+            if case .time(let total, _) = instance.progress {
+                return startAt.addingTimeInterval(total) > now
+            }
+            return false
+        case .track:
+            return false
+        }
     }
     
     // MARK: - Init

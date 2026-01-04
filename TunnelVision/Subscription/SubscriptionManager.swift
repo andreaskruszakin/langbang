@@ -39,7 +39,6 @@ final class SubscriptionManager: ObservableObject {
                 .from("habits")
                 .select("id", head: true, count: .exact)
                 .eq("user_id", value: userId.uuidString.lowercased())
-                .eq("is_archived", value: false)
                 .execute()
             return response.count ?? 0
         } catch {

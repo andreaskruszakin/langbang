@@ -15,7 +15,9 @@ final class RetroactiveCompletionService {
     
     init(
         client: SupabaseClient = SupabaseManager.shared.client,
-        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
+        getCurrentUserId: @escaping () -> UUID? = {
+            SupabaseManager.shared.client.auth.currentUser?.id ?? SupabaseManager.shared.currentUser?.id
+        }
     ) {
         self.client = client
         self.getCurrentUserId = getCurrentUserId

@@ -188,25 +188,26 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
             let actualStartDate: Date
             let wasActuallyStarted: Bool
             let isLateStart: Bool
-            if let occurrenceStart = row.start_at, occurrenceStart < scheduledStartDate {
-                // Early start: use actual start time, extend total duration
-                actualStartDate = occurrenceStart
-                startAt = occurrenceStart
+            if let occurrenceStart = row.start_at {
                 wasActuallyStarted = true
-                isLateStart = false
-            } else if let occurrenceStart = row.start_at, occurrenceStart > scheduledEndDate {
-                // LATE START (after schedule ended): use occurrence start + planned duration
-                // This supports make-up sessions for undone/reset habits
-                actualStartDate = occurrenceStart
-                startAt = occurrenceStart
-                wasActuallyStarted = true
-                isLateStart = true
-            } else if let occurrenceStart = row.start_at {
-                // Normal start (within schedule window): use occurrence start time
-                actualStartDate = occurrenceStart
-                startAt = occurrenceStart
-                wasActuallyStarted = true
-                isLateStart = false
+                if occurrenceStart < scheduledStartDate {
+                    // Early start: use actual start time, extend total duration
+                    actualStartDate = occurrenceStart
+                    startAt = occurrenceStart
+                    isLateStart = false
+                } else if occurrenceStart > scheduledEndDate {
+                    // LATE START (after schedule ended): use occurrence start + planned duration
+                    // This supports make-up sessions for undone/reset habits
+                    actualStartDate = occurrenceStart
+                    startAt = occurrenceStart
+                    isLateStart = true
+                } else {
+                    // Started within schedule window: anchor to scheduled start time
+                    // This keeps the window fixed even if the user starts late.
+                    actualStartDate = scheduledStartDate
+                    startAt = scheduledStartDate
+                    isLateStart = false
+                }
             } else {
                 // Not started yet: use scheduled start time for duration calculation
                 // Set startAt to scheduled time for display purposes (countdown, time range)

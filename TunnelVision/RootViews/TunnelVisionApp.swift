@@ -36,6 +36,7 @@ struct TunnelVisionApp: App {
     @State private var minSplashDurationPassed = false
     @State private var hasInitializedSchedules = false
     @State private var scheduleManagerInitialized = false
+    @State private var hasReconciledTimerBlocks = false
     
     // MARK: - Computed: Should Show Splash
     /// ✅ Splash stays visible until BOTH conditions met:
@@ -119,6 +120,13 @@ struct TunnelVisionApp: App {
             }
             .onChange(of: supabaseManager.isAuthenticated) { _, isAuthenticated in
                 handleAuthenticationChange(isAuthenticated)
+            }
+            // ✅ CRITICAL: Also use onReceive to catch initial authenticated state
+            // (onChange doesn't fire for initial value, but onReceive does)
+            .onReceive(supabaseManager.$isAuthenticated.first()) { isAuthenticated in
+                if isAuthenticated && supabaseManager.isInitialized {
+                    reconcileTimerBlockingIfAuthenticated()
+                }
             }
             .onReceive(habitChangePublisher) { _ in
                 syncSchedulesIfNeeded()
@@ -266,39 +274,65 @@ struct TunnelVisionApp: App {
     // MARK: - Scene Phase Handling
     
     private func handleScenePhaseChange(_ newPhase: ScenePhase) {
-        guard newPhase == .active else { return }
-        
-        supabaseManager.refreshSessionWithRetry(retries: 1, delay: 2) { success, error in
-            if !success {
-                #if DEBUG
-                print("❌ Auth refresh failed: \(error ?? "unknown")")
-                #endif
-            }
-        }
-        
-        Task { @MainActor in
-            await ScheduleBlockingManager.shared.reconcileOnLaunch()
-        }
-        
-        // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
-        if supabaseManager.isAuthenticated {
-            Task {
-                // Reset the session flag so it runs every time app becomes active
-                ScheduleRetroactiveCompletionService.shared.reset()
-                await ScheduleRetroactiveCompletionService.shared.completeMissedScheduleHabits()
-                
-                // Notify HabitsView to refresh after auto-completion
-                await MainActor.run {
-                    NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
-                }
-                
-                do {
-                    try await LoginStreakService.shared.recordAppOpen()
-                } catch {
+        switch newPhase {
+        case .active:
+            supabaseManager.refreshSessionWithRetry(retries: 1, delay: 2) { success, error in
+                if !success {
                     #if DEBUG
-                    print("⚠️ [LoginStreak] Failed: \(error)")
+                    print("❌ Auth refresh failed: \(error ?? "unknown")")
                     #endif
                 }
+            }
+            
+            Task { @MainActor in
+                await ScheduleBlockingManager.shared.reconcileOnLaunch()
+            }
+            
+            // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
+            // ✅ And reconcile timer blocking (critical for cold launch)
+            reconcileTimerBlockingIfAuthenticated()
+        case .inactive, .background:
+            // Allow reconciliation to run again when returning to active.
+            hasReconciledTimerBlocks = false
+        @unknown default:
+            break
+        }
+    }
+    
+    /// Ensures timer blocking is reconciled when app becomes active AND user is authenticated.
+    /// Uses a flag to prevent duplicate reconciliation within the same session.
+    private func reconcileTimerBlockingIfAuthenticated() {
+        // ⛔ Prevent duplicate calls
+        guard !hasReconciledTimerBlocks else { return }
+        guard supabaseManager.isAuthenticated else { return }
+        let userId = supabaseManager.currentUser?.id ?? supabaseManager.client.auth.currentUser?.id
+        if userId == nil {
+            #if DEBUG
+            print("⚠️ [Habits] No user id yet; running local timer recovery only")
+            #endif
+            Task {
+                await HabitBlockingService.shared.reconcileActiveTimerBlocks()
+            }
+            return
+        }
+        
+        // Set flag FIRST to prevent concurrent calls
+        hasReconciledTimerBlocks = true
+        
+        Task {
+            await ScheduleRetroactiveCompletionService.shared.completeMissedScheduleHabits()
+            await HabitBlockingService.shared.reconcileActiveTimerBlocks()
+            
+            await MainActor.run {
+                NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
+            }
+            
+            do {
+                try await LoginStreakService.shared.recordAppOpen()
+            } catch {
+                #if DEBUG
+                print("⚠️ [LoginStreak] Failed: \(error)")
+                #endif
             }
         }
     }
@@ -306,7 +340,13 @@ struct TunnelVisionApp: App {
     // MARK: - Authentication Change
     
     private func handleAuthenticationChange(_ isAuthenticated: Bool) {
-        guard isAuthenticated, !hasInitializedSchedules else { return }
+        guard isAuthenticated else { return }
+        
+        // ✅ Reconcile timer blocking when auth changes to true
+        // This catches the case where scene became active before auth was ready
+        reconcileTimerBlockingIfAuthenticated()
+        
+        guard !hasInitializedSchedules else { return }
         hasInitializedSchedules = true
         
         Task { @MainActor in

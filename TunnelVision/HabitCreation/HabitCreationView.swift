@@ -192,11 +192,11 @@ struct HabitCreationView: View {
             
             // Block Apps row - only for Schedule and Timer habits (not Track)
             if viewModel.draft.type == .schedule || viewModel.draft.type == .timer {
-                BlockAppsPickerRow(
+            BlockAppsPickerRow(
                     onTap: { showAppBlockingPicker = true },
                     selectedAppCount: viewModel.selectedAppCount,
                     isLoading: viewModel.isLoadingBlocks
-                )
+            )
             }
             
             // Delete button (only shown in edit mode)

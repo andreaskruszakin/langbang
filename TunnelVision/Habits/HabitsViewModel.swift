@@ -81,14 +81,17 @@ final class HabitsViewModel: ObservableObject {
                     self.hasNoHabits = false
                     switch event {
                     case .updated(let habitId):
-                        // Only apply optimistic toggle if we're NOT already mutating this habit locally
-                        // This prevents double-toggle when event comes from our own mutation
-                        if let id = habitId, !self.mutatingHabits.contains(id) {
-                            self.applyOptimisticToggle(habitId: id)
-                        }
-                        // Just invalidate cache - skip full reload to prevent flickering
-                        // Optimistic update is already applied; server state is already synced
+                        // Habit metadata was updated (name, emoji, schedule, etc.)
+                        // Do NOT call applyOptimisticToggle - that's for completion toggling only!
+                        // Instead, invalidate cache and reload to get fresh habit data
                         self.invalidateCacheForCurrentDay()
+                        await self.queryService.clearCaches()
+                        await self.load(force: true)
+                        #if DEBUG
+                        if let id = habitId {
+                            print("📝 [HabitsVM] Habit \(id) updated - reloading data")
+                        }
+                        #endif
                     case .skipped(let habitId):
                         // Apply optimistic skip immediately for instant UI feedback
                         if let id = habitId {

@@ -114,12 +114,15 @@ final class ScheduleBlockingManager: ObservableObject {
         store.clearAll()
         registeredSchedules = 0
         
-        // Also clear any active shields
-        managedStore.shield.applications = nil
-        managedStore.shield.applicationCategories = nil
+        // ⚠️ Only clear shields if no timer blocking is active
+        let hasActiveTimers = !ShieldContextStore.shared.getValidActiveTimers().isEmpty
+        if !hasActiveTimers {
+            managedStore.shield.applications = nil
+            managedStore.shield.applicationCategories = nil
+        }
         
         #if DEBUG
-        print("📅 [ScheduleBlockingManager] Cleared all schedules")
+        print("📅 [ScheduleBlockingManager] Cleared all schedules (preserved timer shields: \(hasActiveTimers))")
         #endif
     }
     
@@ -139,11 +142,26 @@ final class ScheduleBlockingManager: ObservableObject {
         
         let activeSchedules = store.getActiveSchedules()
         
+        // ✅ Check if there are any persisted active timers BEFORE clearing shields
+        let hasActiveTimers = !ShieldContextStore.shared.getValidActiveTimers().isEmpty
+        
         if activeSchedules.isEmpty {
-            // No active windows - ensure shields are cleared
-            managedStore.shield.applications = nil
-            managedStore.shield.applicationCategories = nil
-            ShieldContextStore.shared.clearContext()
+            // No active schedule windows
+            // ⚠️ CRITICAL: Only clear shields if NO timer blocking is active!
+            // Timer and schedule blocking now share the same DEFAULT store
+            if !hasActiveTimers {
+                managedStore.shield.applications = nil
+                managedStore.shield.applicationCategories = nil
+                ShieldContextStore.shared.clearContext()
+                
+                #if DEBUG
+                print("📅 [ScheduleBlockingManager] No active schedules or timers, cleared all shields")
+                #endif
+            } else {
+                #if DEBUG
+                print("📅 [ScheduleBlockingManager] No active schedules, but timer blocking is active - preserving shields")
+                #endif
+            }
         } else {
             // Active window(s) - apply shields
             for schedule in activeSchedules {
@@ -156,7 +174,7 @@ final class ScheduleBlockingManager: ObservableObject {
         }
         
         #if DEBUG
-        print("📅 [ScheduleBlockingManager] Reconciled on launch: \(activeSchedules.count) active")
+        print("📅 [ScheduleBlockingManager] Reconciled on launch: \(activeSchedules.count) active schedules, hasActiveTimers=\(hasActiveTimers)")
         #endif
     }
     

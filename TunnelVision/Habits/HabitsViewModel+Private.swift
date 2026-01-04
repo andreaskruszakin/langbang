@@ -75,7 +75,12 @@ extension HabitsViewModel {
         var habit = upcomingItems.remove(at: idx)
         // Mark as started
         habit.hasBeenStarted = true
-        habit.startAt = Date() // Set actual start time
+        if habit.type == .schedule {
+            // Preserve scheduled start for schedule habits when available.
+            if habit.startAt == nil { habit.startAt = Date() }
+        } else {
+            habit.startAt = Date()
+        }
         // Append to end - newest starts at bottom
         nowItems.append(habit)
         updateProgressStoreAfterOptimistic()

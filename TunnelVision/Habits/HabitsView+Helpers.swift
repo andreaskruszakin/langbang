@@ -37,11 +37,35 @@ extension HabitsView {
     var dayContext: (isPast: Bool, isFuture: Bool, isToday: Bool) {
         let cal = Date.tv_calendar
         let comparison = cal.compare(viewModel.selectedDate, to: Date(), toGranularity: .day)
+        let hasCarryover = hasActiveCarryover
         return (
-            comparison == .orderedAscending,
+            comparison == .orderedAscending && !hasCarryover,
             comparison == .orderedDescending,
-            comparison == .orderedSame
+            comparison == .orderedSame || hasCarryover
         )
+    }
+
+    private var hasActiveCarryover: Bool {
+        let now = Date()
+        return viewModel.nowItems.contains { item in
+            guard item.hasBeenStarted else { return false }
+            switch item.type {
+            case .schedule:
+                if let endAt = item.endAt { return endAt > now }
+                if let startAt = item.startAt, case .time(let total, _) = item.progress {
+                    return startAt.addingTimeInterval(total) > now
+                }
+                return false
+            case .timer:
+                guard let startAt = item.startAt else { return false }
+                if case .time(let total, _) = item.progress {
+                    return startAt.addingTimeInterval(total) > now
+                }
+                return false
+            case .track:
+                return false
+            }
+        }
     }
     
     // MARK: - Formatting
@@ -70,4 +94,3 @@ extension HabitsView {
         return cal.date(byAdding: .day, value: -daysSinceMonday, to: base) ?? base
     }
 }
-
