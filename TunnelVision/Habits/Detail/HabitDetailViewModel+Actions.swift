@@ -192,6 +192,11 @@ extension HabitDetailViewModel {
                 await refreshStreakCount()
                 await refreshHabitStats()
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+                
+                // Trigger Early Member offer check on first habit completion
+                await MainActor.run {
+                    GiftCardOfferManager.shared.onFirstHabitCompleted()
+                }
             } catch ServiceError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()

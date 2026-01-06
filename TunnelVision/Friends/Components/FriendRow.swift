@@ -16,9 +16,15 @@ struct FriendsListRow: View {
                         accessibilityLabel: friend.displayName
                     )
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(friend.displayName)
-                            .font(.body.weight(.regular))
-                            .foregroundStyle(.primary)
+                        HStack(spacing: 6) {
+                            Text(friend.displayName)
+                                .font(.body.weight(.regular))
+                                .foregroundStyle(.primary)
+                            
+                            if friend.isPremium {
+                                UserProBadge()
+                            }
+                        }
                         Text(friend.username) // show username without "@"
                             .font(.footnote)
                             .foregroundStyle(.gray)

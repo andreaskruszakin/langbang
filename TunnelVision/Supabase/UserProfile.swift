@@ -10,6 +10,8 @@ public struct UserStats: Codable, Equatable {
     public let loginStreak: Int?
     /// Last date the user opened the app (ISO format: yyyy-MM-dd)
     public let lastLoginDate: String?
+    /// Cached percentile rank (Top X%) - nil means not enough data
+    public let percentileRank: Int?
 
     public init(
         activeVisions: Int = 0,
@@ -17,7 +19,8 @@ public struct UserStats: Codable, Equatable {
         dayStreak: Int? = nil,
         habitsDone: Int? = nil,
         loginStreak: Int? = nil,
-        lastLoginDate: String? = nil
+        lastLoginDate: String? = nil,
+        percentileRank: Int? = nil
     ) {
         self.activeVisions = activeVisions
         self.identities = identities
@@ -25,6 +28,7 @@ public struct UserStats: Codable, Equatable {
         self.habitsDone = habitsDone
         self.loginStreak = loginStreak
         self.lastLoginDate = lastLoginDate
+        self.percentileRank = percentileRank
     }
 
     public init(from decoder: Decoder) throws {
@@ -53,6 +57,7 @@ public struct UserStats: Codable, Equatable {
         self.habitsDone = decodeInt(for: ["habitsDone", "habits_done"])
         self.loginStreak = decodeInt(for: ["loginStreak", "login_streak"])
         self.lastLoginDate = decodeString(for: ["lastLoginDate", "last_login_date"])
+        self.percentileRank = decodeInt(for: ["percentileRank", "percentile_rank"])
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -71,6 +76,9 @@ public struct UserStats: Codable, Equatable {
         if let lastLoginDate {
             try container.encode(lastLoginDate, forKey: DynamicCodingKeys(stringValue: "lastLoginDate")!)
         }
+        if let percentileRank {
+            try container.encode(percentileRank, forKey: DynamicCodingKeys(stringValue: "percentileRank")!)
+        }
     }
 }
 
@@ -88,6 +96,7 @@ public struct UserProfile: Codable, Equatable {
     public let createdAt: Date
     public let stats: UserStats
     public let showHabitsOnPublicProfile: Bool
+    public let isPremium: Bool
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -96,15 +105,28 @@ public struct UserProfile: Codable, Equatable {
         case createdAt
         case stats
         case showHabitsOnPublicProfile = "show_habits_on_public_profile"
+        case isPremium = "is_premium"
     }
 
-    public init(id: String, username: String, displayName: String? = nil, profileImageUrl: String?, createdAt: Date, stats: UserStats, showHabitsOnPublicProfile: Bool = true) {
+    public init(id: String, username: String, displayName: String? = nil, profileImageUrl: String?, createdAt: Date, stats: UserStats, showHabitsOnPublicProfile: Bool = true, isPremium: Bool = false) {
         self.id = id
         self.username = username
         self.profileImageUrl = profileImageUrl
         self.createdAt = createdAt
         self.stats = stats
         self.showHabitsOnPublicProfile = showHabitsOnPublicProfile
+        self.isPremium = isPremium
+    }
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        username = try container.decode(String.self, forKey: .username)
+        profileImageUrl = try container.decodeIfPresent(String.self, forKey: .profileImageUrl)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        stats = try container.decode(UserStats.self, forKey: .stats)
+        showHabitsOnPublicProfile = try container.decodeIfPresent(Bool.self, forKey: .showHabitsOnPublicProfile) ?? true
+        isPremium = try container.decodeIfPresent(Bool.self, forKey: .isPremium) ?? false
     }
 
     public var displayName: String {

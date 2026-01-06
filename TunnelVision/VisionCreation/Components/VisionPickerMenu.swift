@@ -1,5 +1,4 @@
 import SwiftUI
-import SuperwallKit
 
 /// Rounded menu for selecting an existing vision or starting a new one.
 struct VisionPickerMenu: View {
@@ -7,6 +6,7 @@ struct VisionPickerMenu: View {
     var placeholderText: String = "Switch"
     var onSelectVision: ((VisionGroup) -> Void)?
     var onCreateNewVision: () -> Void
+    var onShowPaywall: (() -> Void)?
 
     @State private var visions: [VisionGroup] = []
     @State private var isLoading = false
@@ -74,8 +74,10 @@ private extension VisionPickerMenu {
     /// Handles "New Vision" tap with paywall gating.
     func handleNewVisionTap() {
         let currentCount = visions.count
-        SubscriptionManager.shared.registerVisionCreation(currentCount: currentCount) {
+        if SubscriptionManager.shared.canCreateVision(currentCount: currentCount) {
             onCreateNewVision()
+        } else {
+            onShowPaywall?()
         }
     }
 

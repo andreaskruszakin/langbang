@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showSignOutAlert = false
     @State private var showUsernameSheet = false
+    @State private var showPaywall = false
 
     var body: some View {
         ZStack {
@@ -15,6 +16,20 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
+                        // Premium Status or Upgrade Banner
+                        if SubscriptionManager.shared.isPremium {
+                            SettingsPremiumStatusCard()
+                                .padding(.top, 16)
+                        } else {
+                            SettingsUpgradeBanner(
+                                priceText: "€0.00",
+                                onUpgrade: {
+                                    showPaywall = true
+                                }
+                            )
+                            .padding(.top, 16)
+                        }
+                        
                         ProfileHeaderCard(
                             userId: vm.userId,
                             username: vm.username,
@@ -23,7 +38,7 @@ struct SettingsView: View {
                             onPickPhoto: { vm.isPhotosPickerPresented = true },
                             onEditUsername: { showUsernameSheet = true }
                         )
-                        .padding(.top, 40)
+                        .padding(.top, 24)
 
                         NotificationsToggleRow(
                             isOn: $vm.notificationsEnabled,
@@ -37,15 +52,6 @@ struct SettingsView: View {
                         )
                         .padding(.top, 16)
 
-                        // PREMIUM
-                        SettingsSection(title: "SUBSCRIPTION") {
-                            VStack(spacing: 1) {
-                                SettingsRow(icon: "crown.fill", title: "Get Premium") {
-                                    Superwall.shared.register(placement: "settings_premium")
-                                }
-                            }
-                        }
-                        .padding(.top, 24)
 
                         // ABOUT
                         SettingsSection(title: "ABOUT") {
@@ -107,6 +113,9 @@ struct SettingsView: View {
         } message: { Text("Are you sure you want to log out?") }
         .onAppear { vm.onAppear() }
         .navigationBarHidden(true)
+        .fullScreenCover(isPresented: $showPaywall) {
+            PaywallView(context: .generic)
+        }
     }
 }
 

@@ -325,8 +325,8 @@ final class HabitBlockingService {
             print("❌ [HabitBlockingService] reconcileActiveTimerBlocks FAILED: \(error)")
             #endif
         }
-    }
-    
+        }
+        
     /// Stops app blocking for a habit when it completes or is stopped.
     func stopBlocking(for habitId: UUID) {
         #if DEBUG

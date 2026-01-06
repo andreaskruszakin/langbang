@@ -9,6 +9,8 @@ struct MainTabView: View {
     @StateObject private var profileRouter = ProfileRoutingManager()
     @StateObject private var deepLinkManager = DeepLinkManager.shared
     @StateObject private var cameraController = CameraController()
+    @StateObject private var giftCardManager = GiftCardOfferManager.shared
+    @State private var showGiftCardOffer: GiftCardOfferType?
     @State private var homePostCreatedHandler: (() async -> Void)?
 
     init() {
@@ -66,6 +68,33 @@ struct MainTabView: View {
         .onAppear {
             // Check for pending deep links from shield extension
             deepLinkManager.checkPendingShieldDeepLink()
+        }
+        // Gift Card Offer observers
+        .onReceive(giftCardManager.$shouldShowEarlyMemberOffer) { shouldShow in
+            if shouldShow && showGiftCardOffer == nil {
+                showGiftCardOffer = .earlyMember
+            }
+        }
+        .onReceive(giftCardManager.$shouldShowLimitedOffer) { shouldShow in
+            if shouldShow && showGiftCardOffer == nil {
+                showGiftCardOffer = .limitedOffer
+            }
+        }
+        // Gift Card Offer popup overlay (covers entire screen including tab bar)
+        .overlay {
+            if let offerType = showGiftCardOffer {
+                GiftCardOfferSheet(
+                    offerType: offerType,
+                    onDismiss: {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                            showGiftCardOffer = nil
+                        }
+                    }
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                .animation(.spring(response: 0.35, dampingFraction: 0.85), value: showGiftCardOffer)
+                .zIndex(100)
+            }
         }
     }
 

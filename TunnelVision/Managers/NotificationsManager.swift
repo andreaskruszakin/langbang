@@ -14,7 +14,7 @@ enum NotificationsManager {
             }
         }
     }
-    
+
     // MARK: - Main Scheduling
     
     /// Schedule a habit reminder with dynamic copy based on user context
@@ -31,7 +31,7 @@ enum NotificationsManager {
     ) async {
         let center = UNUserNotificationCenter.current()
         cancelForHabit(identifier: identifier)
-        
+
         let sendCount = getSendCount(for: identifier)
         let variant = NotificationCopyBank.selectVariant(
             currentStreak: currentStreak,
@@ -83,11 +83,11 @@ enum NotificationsManager {
         
         for day in days {
             await schedulePreReminderForDay(center: center, identifier: identifier, day: day, hour: preHour, minute: preMinute, content: content, habitName: habitName)
-        }
+    }
     }
     
     // MARK: - Cancellation
-    
+
     /// Cancel all notifications for a habit (main + pre-reminders + snooze)
     static func cancelForHabit(identifier: String) {
         let mainIds = (1...7).map { "\(identifier)-\($0)" }
@@ -101,7 +101,7 @@ enum NotificationsManager {
         print("🗑️ Cancelled reminders for habit \(identifier)")
         #endif
     }
-    
+
     static func cancelPreReminders(identifier: String) {
         let ids = (1...7).map { "\(identifier)-pre-\($0)" }
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)

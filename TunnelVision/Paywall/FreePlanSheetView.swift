@@ -22,7 +22,7 @@ struct FreePlanSheetView: View {
             ctaButton
         }
         .padding(.horizontal, 24)
-        .padding(.top, 32)
+        .padding(.top, 48)
         .padding(.bottom, 24)
     }
     
@@ -35,7 +35,7 @@ struct FreePlanSheetView: View {
                 .foregroundStyle(.white)
             
             HStack(spacing: 4) {
-                Text("Upgrade to unlock flow with")
+                Text("Upgrade to enter flow with")
                     .foregroundStyle(.white)
                 Image(systemName: "bolt.fill")
                     .foregroundStyle(.white)
@@ -55,7 +55,7 @@ struct FreePlanSheetView: View {
             FreePlanFeatureRow(title: "Unlimited Habits & Visions")
             
             FreePlanFeatureRow(
-                title: "Scheduled Flow Sessions",
+                title: "Scheduled Focus Blocks",
                 description: "Automated Deep Work Blocks that Get you in the Zone"
             )
             
@@ -72,6 +72,8 @@ struct FreePlanSheetView: View {
             Text("Thank you for joining our mission to help people move from noise to focus to flow.")
                 .font(.subheadline)
                 .foregroundStyle(.gray)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.trailing, 40)
             
             HStack(spacing: 4) {
                 Text("❤️")
@@ -152,6 +154,7 @@ private struct FreePlanFeatureRow: View {
                     Text(description)
                         .font(.subheadline)
                         .foregroundStyle(.gray)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -167,3 +170,4 @@ private struct FreePlanFeatureRow: View {
     )
     .preferredColorScheme(.dark)
 }
+

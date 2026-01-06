@@ -1,5 +1,4 @@
 import SwiftUI
-import SuperwallKit
 
 /// Fallback vision info passed when a vision is deleted
 struct VisionFallback {
@@ -20,6 +19,7 @@ struct VisionPickerSheet: View {
     @State private var isEmojiFirstResponder = false
     @State private var showDiscardDialog = false
     @State private var showDeleteAlert = false
+    @State private var showPaywall = false
     @State private var fallbackVision: (id: UUID, name: String, emoji: String)? = nil
     @State private var otherHabitsInVisionCount: Int = 0
     @FocusState private var nameFieldFocus: Bool
@@ -148,6 +148,9 @@ struct VisionPickerSheet: View {
         }
         // Block system swipe when dirty
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
+        .fullScreenCover(isPresented: $showPaywall) {
+            PaywallView(context: .visionLimit)
+        }
         // Drag-to-dismiss interceptor (grabber area)
         .overlay(alignment: .top) {
             Color.clear
@@ -194,7 +197,8 @@ struct VisionPickerSheet: View {
                 selectedVision: $viewModel.selectedVision,
                 placeholderText: "Switch",
                 onSelectVision: { _ in },
-                onCreateNewVision: { viewModel.beginCreateNewVision() }
+                onCreateNewVision: { viewModel.beginCreateNewVision() },
+                onShowPaywall: { showPaywall = true }
             )
         }
     }

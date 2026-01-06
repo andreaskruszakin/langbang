@@ -17,9 +17,15 @@ struct RequestCell: View {
                     accessibilityLabel: user.displayName
                 )
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(user.displayName)
-                        .font(.body.weight(.regular))
-                        .foregroundStyle(.white)
+                    HStack(spacing: 6) {
+                        Text(user.displayName)
+                            .font(.body.weight(.regular))
+                            .foregroundStyle(.white)
+                        
+                        if user.isPremium {
+                            UserProBadge()
+                        }
+                    }
                     Text(user.username)
                         .font(.footnote)
                         .foregroundStyle(.gray)

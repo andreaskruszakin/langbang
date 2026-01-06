@@ -6,129 +6,325 @@ alwaysApply: false
 
 ## Project Management Requirements (PMR) — TunnelVision
 
-### 🎯 Project Overview
+### 🎯 Project Context
 
-**Goal:** Build a scalable, intuitive, and inspiring habit-tracking ecosystem that blends social accountability (friends, boosts, shared progress) with personal evolution (visions, focus, mastery). Users can track habits, capture proof with photos, and connect with others doing the same challenges — fostering motivation and consistency.
+**Mission:** Social habit-tracking app with accountability (friends, boosts) and personal evolution (visions, focus). SwiftUI + Supabase backend + Superwall monetization.
 
-**Core Stack:** SwiftUI (frontend), Supabase (backend), Apple HealthKit (optional sync), Swift Package Manager (dependencies).
+**Stack:** SwiftUI, Supabase (auth/DB/storage), Superwall, HealthKit (optional), SPM.
 
-**Development Environment:** Xcode, Cursor, GitHub, Play, TestFlight.
+**Development:** Xcode 26.2+, Cursor IDE, GitHub, TestFlight.
+
+**Target:** iOS 26+ (minimum iOS 18.0), iPhone-first, dark mode only.
+---
+
+### 🤖 AI Assistant Guidelines
+
+**Core behaviors:**
+- **Implement, don't suggest**: Take action by default. Read files before editing—never speculate.
+- **Use parallel operations**: Execute independent tasks simultaneously for speed.
+- **Avoid over-engineering**: Only solve the immediate problem. No unnecessary refactoring.
+- **Track state in files**: Use `progress.md`, `TODO.md`, `tests.json` for multi-session work.
+
+**Communication:**
+- Be concise. Summarize: what changed, files affected, what works now.
+- Provide complete code, not placeholders or TODOs.
+- Reference examples explicitly for consistency.
 
 ---
 
-### 🧩 Project Rules
+### 🔌 MCP Servers (Model Context Protocol)
 
-#### 🧠 Testing & QA Strategy
+**Available MCPs - Use when appropriate:**
 
-* Add **unit tests** for all major managers and services (e.g., `SupabaseManager`, `VisionManager`).
-* Use **SwiftUI Previews** to validate UI, animations, and dark-mode design.
-* Conduct **TestFlight QA testing** on multiple devices before each release.
-* Track edge cases and perform regression tests after code merges.
+**Supabase MCP**
+- Database schema queries (`list_tables`, `search_docs`)
+- SQL execution and migrations (`execute_sql`, `apply_migration`)
+- Edge function management (`list_edge_functions`, `deploy_edge_function`)
+- Project configuration (`get_project_url`, `get_publishable_keys`)
+- Branch management for database changes
 
-#### 🏗️ Architecture
+**Superwall MCP**
+- Paywall documentation lookup (`docs_search`)
+- Integration examples and best practices
+- Troubleshooting subscription issues
 
-* Apply **MVVM architecture** with modular file organization (Views, ViewModels, Managers, Models).
-* Limit files to **300 LOC max** and functions to **40 LOC max**.
-* Use managers for logic-heavy areas (e.g., `AuthManager`, `CameraManager`).
-* No network or database logic directly in Views.
-
-#### 🧱 Naming & Structure
-
-* Follow clear naming (`ProfileView`, `HabitCardView`, `VisionManager`).
-* Use `// MARK:` for clean visual file structure.
-* Group files logically: `Views/`, `ViewModels/`, `Managers/`, `Models/`, `Services/`.
-
-#### 💬 Documentation & Comments
-
-* Add 1-line summaries for each class, struct, or view.
-* Document non-trivial code or decisions inline with `//`.
-
-#### 🎨 Design & UI
-
-* Follow **Apple Human Interface Guidelines** strictly.
-* Use **SF Symbols** and Apple-native components first.
-* Integrate **Liquid Glass design style** from modern iOS design.
-* Support **dark mode only** for brand consistency.
-* Include haptics and fluid `.animation()` transitions.
-* All views must include `PreviewProvider` examples.
-
-#### 🔒 Security & Data Handling
-
-* No hardcoded secrets or keys.
-* Store credentials in **environment variables**.
-* Validate all Supabase responses and handle gracefully.
-* Respect Apple Health data consent at all times.
-
-#### 🔁 Code Review & Quality
-
-* Major merges require peer review or reflection (via Cursor analysis).
-* Refactor any file exceeding LOC limits.
-
-#### 🌿 Feature Branch Workflow
-
-* Branching model: `main` → stable, `develop` → active, `feature/*` → new features, `hotfix/*` → urgent patches.
-* Merge flow: `feature/*` → `develop` → `main`.
+**Figma MCP**
 
 ---
 
-### 📦 Feature Scope
 
-**Performance Goals**
+### 🏗️ Architecture (MVVM + Services)
 
-* App launch under **2 seconds**.
-* 60fps scrolling.
-* Local caching to minimize Supabase load.
+```
 
-**Core Features**
+Views/         \# UI only, observe ViewModels
+ViewModels/    \# @Published state, coordinate services
+Managers/      \# App-wide singletons (Auth, Realtime, Paywall)
+Services/      \# Async Supabase calls, throw errors
+Models/        \# Codable structs
 
-* **Auth:** Apple + Email/Password (Supabase Auth).
-* **Profiles:** Unique `visionname`, avatar, and personal info.
-* **Camera:** Custom capture with **One Side / Both Sides** option; optional selfie.
-* **Posts:** Daily habit posts with boosts, comments, and pinning.
-* **Habits:** 3 types (Schedule, Timer, Track). Swipe to complete.
-* **Progress:** Day streak, habit completion %, per-vision gauge.
-* **Social:** Follow friends, “Also doing this”, Boosts (bolt icon).
-* **Health (optional):** Apple Health integration (workouts, hydration, etc.).
-* **Notifications:** Daily reminders + habit reminders.
-* **Settings:** Edit profile, privacy, delete account.
+```
 
-**Storage/CDN**
+**Rules:**
+- Views: No network/DB logic. Observe ViewModels only.
+- Services ≤300 LOC, Methods ≤40 LOC, Views ≤250 LOC.
+- Inject dependencies via initializers (testability).
+- Services throw errors, ViewModels catch and publish error state.
+- Keep `body` computation lightweight—move heavy logic to ViewModels.
 
-* Supabase Storage with caching.
-* Monthly cleanup of unpinned posts.
+**Example:**
+```swift
+class HabitsViewModel: ObservableObject {
+    private let habitsService: HabitService
+    @Published var habits: [Habit] = []
+    @Published var errorMessage: String?
+    
+    init(habitsService: HabitService = SupabaseManager.shared.habitsService) {
+        self.habitsService = habitsService
+    }
+    
+    func loadHabits() async {
+        do {
+            habits = try await habitsService.listHabits()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+```
 
----
-
-### 🔐 Authentication & Account Logic
-
-* **Apple + Email/Password Auth** (Supabase)
-* Enforce unique usernames.
-* Auto-refresh sessions on launch.
-* **Profile bootstrap**: Upsert `public.profiles` on first login.
-* **Password reset:** SMTP link + deep link to app.
-* **Account deletion:** Cascade delete user data + images.
-
-**Database Security (RLS)**
-
-* Users modify only their data (posts, likes, profiles).
-* Prevent duplicate likes via unique index `(post_id, user_id)`.
-
----
-
-### ✅ Success Criteria
-
-* Clean, modular architecture.
-* No runtime crashes in TestFlight.
-* Core flows (auth, posting, habits, boosts) 100% functional.
-* Accessible UI (Dynamic Type, VoiceOver).
-* High performance + smooth animations.
-* 100% dark mode compliance.
 
 ---
 
-### 📘 References
+### 💰 Paywall (Superwall)
 
-* [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)
-* [Supabase Docs](https://supabase.com/docs)
-* [SwiftUI Documentation](https://developer.apple.com/documentation/swiftui)
-* [Cursor Rules Reference](https://cursor.com/docs/context/rules#project-rules)
+**Free tier limits:**
+
+- Habits: Max 3 (paywall on 4th)
+- Visions: Max 1 (paywall on 2nd)
+- App Blocking: Timer habits only (Schedule requires premium)
+
+**Check before creation:**
+
+```swift
+func createHabit() async {
+    if habits.count >= 3 && !PaywallManager.shared.isPremium {
+        PaywallManager.shared.presentPaywall(trigger: .habitLimit)
+        return
+    }
+    // Proceed with creation
+}
+```
+
+
+---
+
+### 🎨 Design Standards (iOS 26)
+
+**Liquid Glass Material:**
+
+- Use `.glassEffect()` modifier for custom components—this is iOS 26's signature material[web:48][page:3].
+- Standard controls (buttons, toolbars, sheets) get Liquid Glass automatically when built with iOS 26 SDK[web:48].
+- For custom views: `.glassEffect(.regular.interactive())` enables touch reactions[page:3].
+- Group multiple glass elements in `GlassEffectContainer` for performance and morphing animations[page:3].
+
+```swift
+// Custom badge with Liquid Glass
+Text("3")
+    .padding(8)
+    .glassEffect(.regular.tint(.orange).interactive(), in: .capsule)
+
+// Multiple glass elements (recommended for performance)
+GlassEffectContainer(spacing: 40) {
+    HStack(spacing: 40) {
+        Button("Edit") { }
+            .glassEffect()
+        Button("Delete") { }
+            .glassEffect()
+    }
+}
+
+// Tab bars shrink on scroll automatically (iOS 26 behavior)
+TabView {
+    HabitsView()
+        .tabItem { Label("Habits", systemImage: "checkmark.circle") }
+}
+```
+
+**Visual Design:**
+
+- **Dark mode only** (brand consistency)
+- **SF Symbols** for icons
+- **Native components first**: `NavigationStack`, `TabView`, `Sheet`[web:48]
+- **Spring animations**: `.animation(.spring(response: 0.3, dampingFraction: 0.8))`
+- **Accessibility**: Dynamic Type, VoiceOver labels, 4.5:1 contrast
+
+**Every view needs `#Preview`:**
+
+```swift
+#Preview("Default") {
+    HabitCardView(habit: .mockDaily)
+}
+
+#Preview("Empty") {
+    HabitsListView(habits: [])
+}
+```
+
+
+---
+
+### 🔐 Supabase
+
+**Key managers:** `SupabaseManager`, `AuthSessionManager`, `ProfileManager`, `RealtimeHub`
+
+**Services:** `AuthService`, `ProfileService`, `HabitService`, `PostsService`, `CommentsService`, `FriendsService`
+
+**Realtime:**
+
+- Use `RealtimeHub.registry.makeSubscription(...)`—never direct channel calls.
+- Hold subscription reference, call `cancel(reason:)` on view dismiss.
+- Document in `Docs/RealtimeChecklist.md`.
+
+**Conventions:**
+
+- Use `JSONDecoder.tv()` everywhere.
+- Respect RLS policies.
+- No hardcoded secrets (use `Info.plist`).
+
+---
+
+### 🧪 Testing \& Quality
+
+**Before committing:**
+
+- ✅ Zero warnings
+- ✅ Previews render
+- ✅ File size limits respected
+- ✅ Paywall limits enforced
+- ✅ No console spam
+
+**Tests:**
+
+- Unit tests for services/managers.
+- Use stable IDs in `ForEach` for performance.
+- TestFlight QA before release.
+
+**Performance (iOS 26):**
+
+- Use `LazyVStack`/`LazyHStack` for large lists.
+- Minimize view recomputation—extract static subviews.
+- Use `.redraw(in:)` to limit redraw regions.
+
+---
+
+### 📝 Code Style
+
+**Naming:** `HabitCardView`, `HabitsViewModel`, `HabitService`, `AuthSessionManager`
+
+**File structure (`// MARK:`):**
+
+```swift
+// MARK: - Properties
+// MARK: - Lifecycle
+// MARK: - Public Methods
+// MARK: - Private Helpers
+```
+
+**Doc comments for public APIs:**
+
+```swift
+/// Fetches all habits for current user.
+/// - Throws: `ServiceError` if request fails.
+func listHabits() async throws -> [Habit]
+```
+
+
+---
+
+### 📦 Active Features
+
+**Core (MVP):**
+
+1. Auth (Apple + Email/Password)
+2. Profiles (visionname, avatar, bio, premium status)
+3. **Habits** (Schedule/Timer/Track, swipe-to-complete) — Free: 3 max
+4. **Visions** (evolution tracking) — Free: 1 max
+5. **App Blocking** (Timer only free, Schedule premium)
+6. Posts (photos, boosts, comments, pinning)
+7. Social (follow, boosts, discovery)
+8. Progress (streaks, completion %, gauges)
+9. Notifications (daily + habit reminders)
+10. Paywall (Superwall integration)
+11. Settings (edit profile, restore purchases, delete account)
+
+**Frozen (do not touch):**
+
+- Camera features (custom capture flow)
+- HomeView (hidden/inactive)
+
+---
+
+### 🌿 Git Workflow
+
+- `main` → Production
+- `develop` → Active development (default)
+- `feature/*` → New features
+- `hotfix/*` → Urgent fixes
+
+**Commits:** `feat(habits): add swipe gesture`, `fix(auth): session refresh crash`
+
+---
+
+### ✅ Definition of Done
+
+1. Builds with zero warnings
+2. Manually tested (free + premium states)
+3. Unit tests for critical logic
+4. Previews render correctly
+5. Paywall limits enforced
+6. File size limits respected
+7. Liquid Glass effects optimized (use containers when needed)
+8. Merged to `develop`
+
+---
+
+### 🚀 Performance Targets
+
+- Launch: <2s
+- Scrolling: 60fps
+- Images: Progressive loading with cache
+- Paywall: <500ms to present
+- Memory: <150MB during normal use
+
+---
+
+### 📚 Key References
+
+**Apple:**
+
+- [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/)
+- [SwiftUI Docs](https://developer.apple.com/documentation/swiftui)
+- [Liquid Glass Guide](https://developer.apple.com/documentation/SwiftUI/Applying-Liquid-Glass-to-custom-views)
+- [Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)
+- [iOS 26 Features](https://www.apple.com/os/ios/)
+
+**Project:**
+
+- [Supabase README](./TunnelVision/Supabase/READMESUPABASE.md)
+- [Feature Docs](./TunnelVision/FeatureDocs/README.md)
+- [Superwall Docs](https://docs.superwall.com/)
+
+---
+
+### 🎯 Success Metrics
+
+**Code:** MVVM maintained, file limits respected, 90%+ test coverage
+
+**UX:** <2s launch, 60fps scrolling, Liquid Glass effects, accessibility
+
+**Velocity:** 2-week sprints, <5% hotfixes, 80%+ AI code works first try
+
+---
+
+**Last Updated:** January 6, 2026 | **Version:** 3.0 | **iOS:** 26.0+ | **Xcode:** 16.2+

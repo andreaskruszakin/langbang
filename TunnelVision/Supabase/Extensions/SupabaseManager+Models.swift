@@ -68,6 +68,7 @@ extension SupabaseManager {
         var username: String
         var displayName: String
         var profile_image_url: String?
+        var isPremium: Bool
         
         var friendRequestStatus: FriendRequestStatus?
         
@@ -80,6 +81,7 @@ extension SupabaseManager {
         
         enum CodingKeys: String, CodingKey {
             case id, username, displayName, profile_image_url
+            case isPremium = "is_premium"
         }
         
         init(from decoder: Decoder) throws {
@@ -88,6 +90,7 @@ extension SupabaseManager {
             username = try container.decode(String.self, forKey: .username)
             displayName = try container.decode(String.self, forKey: .displayName)
             profile_image_url = try container.decodeIfPresent(String.self, forKey: .profile_image_url)
+            isPremium = try container.decodeIfPresent(Bool.self, forKey: .isPremium) ?? false
             friendRequestStatus = .some(.none)
         }
         
@@ -97,6 +100,7 @@ extension SupabaseManager {
             try container.encode(username, forKey: .username)
             try container.encode(displayName, forKey: .displayName)
             try container.encodeIfPresent(profile_image_url, forKey: .profile_image_url)
+            try container.encode(isPremium, forKey: .isPremium)
         }
     }
 }

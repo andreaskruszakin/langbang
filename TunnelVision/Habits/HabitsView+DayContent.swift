@@ -30,7 +30,7 @@ extension HabitsView {
         } else if let error = viewModel.error, inProgressItems.isEmpty && viewModel.completedItems.isEmpty {
             HabitsErrorView(message: error) { viewModel.refresh() }
         } else if viewModel.hasNoHabits {
-            HabitsEmptyView { showHabitSelection = true }
+            HabitsEmptyView { handleAddHabitTap() }
         } else {
             habitSections
             staleRefreshHint

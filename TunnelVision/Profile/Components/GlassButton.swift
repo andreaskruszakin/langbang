@@ -6,34 +6,34 @@ struct GlassButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .labelStyle(.titleAndIcon)
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .foregroundStyle(.primary)
-                .contentShape(Capsule())
-        }
-        .modifier(GlassButtonStyleModifier())
-        .padding(.vertical, 4)
-    }
-}
-
-private struct GlassButtonStyleModifier: ViewModifier {
-    func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            // Use the system Liquid Glass prominent button style on iOS 26+
-            content
-                .buttonStyle(.glass)
-                // Ensure the style reads the intended shape
-                .contentShape(Capsule())
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    Image(systemName: systemImage)
+                        .fontWeight(.semibold)
+                    Text(title)
+                        .font(.system(.body, weight: .medium))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+            }
+            .buttonStyle(.glass)
+            .foregroundStyle(.white)
         } else {
-            // Fallback for older OS versions
-            content
-                .buttonStyle(.plain)
-                .background(.regularMaterial, in: Capsule())
-                .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
-                .contentShape(Capsule())
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    Image(systemName: systemImage)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.white)
+                    Text(title)
+                        .font(.system(.body, weight: .medium))
+                        .foregroundStyle(.white)
+                }
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity)
+            }
+            .background(.regularMaterial)
+            .clipShape(Capsule())
         }
     }
 }

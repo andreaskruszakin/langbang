@@ -201,7 +201,7 @@ final class HabitCreationViewModel: ObservableObject {
                 habitId = created.id
                 NotificationCenter.default.post(name: .habitCreated, object: habitId)
             }
-            
+
             // Save app blocks if any selected or if changed (to clear them)
             if hasSelectedApps || hasAppBlockingChanges {
                 let payloads = FamilyActivityEncoder.encodeForHabit(
@@ -237,15 +237,15 @@ final class HabitCreationViewModel: ObservableObject {
                 await reminderScheduler.schedule(
                     id: habitId,
                     name: draft.name,
-                    emoji: draft.emoji,
-                    days: draft.selectedDays,
+                        emoji: draft.emoji,
+                        days: draft.selectedDays,
                     time: time,
                     habitType: draft.type,
                     currentStreak: streak,
                     goal: goalText,
                     visionTag: draft.visionTag,
                     enablePreReminder: enablePreReminder
-                )
+                    )
             } else {
                 // Remove reminder if turned off (both for new and edited habits)
                 await reminderScheduler.cancel(id: habitId)

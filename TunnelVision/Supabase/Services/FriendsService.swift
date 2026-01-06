@@ -12,7 +12,7 @@ final class FriendsService {
 
     func searchUsers(query: String) async throws -> [SupabaseManager.UserSearchResult] {
         let response = try await client.from("user_profiles")
-            .select("id, username, displayName, profile_image_url")
+            .select("id, username, displayName, profile_image_url, is_premium")
             .ilike("username", pattern: "%\(query)%")
             .limit(20)
             .execute()
@@ -82,7 +82,7 @@ final class FriendsService {
         }
         if friendIds.isEmpty { return [] }
         let profiles = try await client.from("user_profiles")
-            .select("id, username, displayName, profile_image_url")
+            .select("id, username, displayName, profile_image_url, is_premium")
             .in("id", values: friendIds)
             .execute()
         var users = try decoder.decode([SupabaseManager.UserSearchResult].self, from: profiles.data)
@@ -104,7 +104,7 @@ final class FriendsService {
         if requests.isEmpty { return [] }
         let requesterIds = requests.map { $0.requester_id.uuidString }
         let usersResponse = try await client.from("user_profiles")
-            .select("id, username, displayName, profile_image_url")
+            .select("id, username, displayName, profile_image_url, is_premium")
             .in("id", values: requesterIds)
             .execute()
         let users = try decoder.decode([SupabaseManager.UserSearchResult].self, from: usersResponse.data)

@@ -8,6 +8,7 @@ struct PublicProfileView: View {
     /// Route for presenting habit creation sheet when copying a habit
     @State private var copyHabitRoute: HabitCopyRoute?
     @State private var isLoadingCopy = false
+    @State private var showPaywall = false
 
     init(userId: UUID, prefill: PublicProfilePrefill? = nil) {
         self.userId = userId
@@ -25,7 +26,8 @@ struct PublicProfileView: View {
                             displayName: vm.displayName.isEmpty ? vm.username : vm.displayName,
                             username: vm.username,
                             avatarURL: vm.avatarURL,
-                            isNameLoaded: vm.isNameLoaded
+                            isNameLoaded: vm.isNameLoaded,
+                            isPremium: vm.isPremium
                         )
 
                         ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone)
@@ -54,25 +56,43 @@ struct PublicProfileView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             }
+            .fullScreenCover(isPresented: $showPaywall) {
+                PaywallView(context: .habitLimit)
+            }
         }
     }
     
-    /// Loads habit data and presents the creation view for copying
+    /// Loads habit data and presents the creation view for copying (with paywall check)
     private func copyHabit(_ item: PublicProfileViewModel.SetupItem) {
         guard !isLoadingCopy else { return }
         isLoadingCopy = true
         
         Task {
+            // Check habit limit before allowing copy
+            let habitCount = await SubscriptionManager.shared.fetchHabitCount()
+            
+            guard SubscriptionManager.shared.canCreateHabit(currentCount: habitCount) else {
+                await MainActor.run {
+                    isLoadingCopy = false
+                    showPaywall = true
+                }
+                return
+            }
+            
             do {
                 let draft = try await vm.loadHabitForCopy(habitId: item.id)
                 let viewModel = HabitCreationViewModel(initial: draft)
+                await MainActor.run {
                 copyHabitRoute = HabitCopyRoute(viewModel: viewModel)
+                }
             } catch {
                 #if DEBUG
                 print("❌ [PublicProfileView] Failed to load habit for copy: \(error.localizedDescription)")
                 #endif
             }
+            await MainActor.run {
             isLoadingCopy = false
+            }
         }
     }
 

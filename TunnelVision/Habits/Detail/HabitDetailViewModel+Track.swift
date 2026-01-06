@@ -56,6 +56,11 @@ extension HabitDetailViewModel {
                 
                 await loadProgressSnapshot()
                 await refreshHabitStats()
+                
+                // Trigger Early Member offer check on first habit completion
+                if isComplete {
+                    GiftCardOfferManager.shared.onFirstHabitCompleted()
+                }
             } catch {
                 #if DEBUG
                 print("❌ [HabitDetailVM] updateTrackProgress failed: \(error.localizedDescription)")
