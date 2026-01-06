@@ -46,10 +46,16 @@ struct LeaderboardRowView: View {
             avatar
                 .blur(radius: (isInactive || isLocked) ? 4 : 0)
             
-            Text(isCurrentUser ? "me" : entry.username)
-                .fontWeight(.medium)
-                .foregroundStyle((isInactive || isLocked) ? .secondary : .primary)
-                .blur(radius: isLocked ? 4 : 0)
+            HStack(spacing: 6) {
+                Text(isCurrentUser ? "me" : entry.username)
+                    .fontWeight(.medium)
+                    .foregroundStyle((isInactive || isLocked) ? .secondary : .primary)
+                    .blur(radius: isLocked ? 4 : 0)
+                
+                if entry.isPremium && !isLocked {
+                    UserProBadge()
+                }
+            }
             
             Spacer()
             

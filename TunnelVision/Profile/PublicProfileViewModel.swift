@@ -36,6 +36,7 @@ final class PublicProfileViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var isNameLoaded: Bool = false
     @Published var showHabitsOnPublicProfile: Bool = true
+    @Published var isPremium: Bool = false
 
     private let manager = SupabaseManager.shared
     private let analytics: AnalyticsServiceProtocol
@@ -142,6 +143,7 @@ final class PublicProfileViewModel: ObservableObject {
             self.displayName = displayName
             self.avatarURL = profile.profileImageUrl
             self.showHabitsOnPublicProfile = profile.showHabitsOnPublicProfile
+            self.isPremium = profile.isPremium
             let hasName = !(username.isEmpty && displayName.isEmpty)
             withAnimation(.easeInOut(duration: 0.2)) {
                 self.isNameLoaded = hasName || self.isNameLoaded

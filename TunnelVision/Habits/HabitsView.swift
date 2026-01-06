@@ -1,5 +1,4 @@
 import SwiftUI
-import SuperwallKit
 
 // MARK: - Habits Screen
 
@@ -17,6 +16,7 @@ struct HabitsView: View {
     @State var deleteConfirmItem: HabitInstance?
     @State var isDeleting: Bool = false
     @State var showStreakDetail: Bool = false
+    @State var showPaywall: Bool = false
     
     // MARK: - Section Expansion States
     @AppStorage("HabitsView.isCompletedExpanded") var isCompletedExpanded: Bool = true
@@ -112,12 +112,15 @@ struct HabitsView: View {
     
     // MARK: - Paywall Gated Actions
     
-    private func handleAddHabitTap() {
+    /// Handles add habit tap with paywall check. Accessible to extensions.
+    func handleAddHabitTap() {
         Task {
             let habitCount = await SubscriptionManager.shared.fetchHabitCount()
             await MainActor.run {
-                SubscriptionManager.shared.registerHabitCreation(currentCount: habitCount) {
+                if SubscriptionManager.shared.canCreateHabit(currentCount: habitCount) {
                     showHabitSelection = true
+                } else {
+                    showPaywall = true
                 }
             }
         }

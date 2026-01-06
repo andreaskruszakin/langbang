@@ -1,7 +1,8 @@
 import Foundation
 import SuperwallKit
 
-/// Centralized subscription status manager using Superwall.
+/// Centralized subscription status manager.
+/// Uses custom PaywallView for paywall presentation instead of Superwall placements.
 @MainActor
 final class SubscriptionManager: ObservableObject {
     static let shared = SubscriptionManager()
@@ -27,6 +28,12 @@ final class SubscriptionManager: ObservableObject {
     /// Check if user can create more visions (within free limit or premium).
     func canCreateVision(currentCount: Int) -> Bool {
         isPremium || currentCount < Self.freeVisionLimit
+    }
+    
+    /// Check if user can use app blocking for schedule habits (premium only).
+    /// Timer habits always have app blocking access.
+    var canUseScheduleAppBlocking: Bool {
+        isPremium
     }
     
     // MARK: - Count Fetching
@@ -67,37 +74,27 @@ final class SubscriptionManager: ObservableObject {
         }
     }
     
-    // MARK: - Paywall Triggers
+    // MARK: - Premium Status Sync
     
-    /// Register paywall placement for habit limit.
-    /// - Parameter feature: Code to execute if user has access (premium or within limit).
-    func registerHabitCreation(currentCount: Int, feature: @escaping () -> Void) {
-        if canCreateHabit(currentCount: currentCount) {
-            feature()
-        } else {
-            Superwall.shared.register(
-                placement: "habit_limit_reached",
-                params: ["current_count": currentCount, "limit": Self.freeHabitLimit]
-            ) {
-                // Feature executes after successful purchase
-                feature()
-            }
-        }
-    }
-    
-    /// Register paywall placement for vision limit.
-    /// - Parameter feature: Code to execute if user has access (premium or within limit).
-    func registerVisionCreation(currentCount: Int, feature: @escaping () -> Void) {
-        if canCreateVision(currentCount: currentCount) {
-            feature()
-        } else {
-            Superwall.shared.register(
-                placement: "vision_limit_reached",
-                params: ["current_count": currentCount, "limit": Self.freeVisionLimit]
-            ) {
-                // Feature executes after successful purchase
-                feature()
-            }
+    /// Sync premium status to the database so other users can see the PRO badge.
+    /// Call this after purchase success or on app launch when subscription is active.
+    func syncPremiumStatusToDatabase() async {
+        guard let userId = SupabaseManager.shared.currentUser?.id else { return }
+        
+        do {
+            try await SupabaseManager.shared.client
+                .from("user_profiles")
+                .update(["is_premium": isPremium])
+                .eq("id", value: userId.uuidString.lowercased())
+                .execute()
+            
+            #if DEBUG
+            print("[SubscriptionManager] Synced premium status: \(isPremium)")
+            #endif
+        } catch {
+            #if DEBUG
+            print("[SubscriptionManager] Failed to sync premium status: \(error)")
+            #endif
         }
     }
 }

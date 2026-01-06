@@ -73,7 +73,7 @@ struct PaywallPricingView: View {
                 .font(.headline)
                 .foregroundColor(.white)
             
-            Text(pricePerDayText)
+            Text(viewModel.priceHeaderText(for: selectedPlan))
                 .font(.subheadline)
                 .foregroundColor(.gray)
             
@@ -118,7 +118,7 @@ struct PaywallPricingView: View {
     
     private var ctaButton: some View {
         AuthPrimaryButton(
-            title: "Try for €0.00",
+            title: ctaButtonTitle,
             tintColor: .blue,
             foregroundColor: .white,
             isLoading: viewModel.isPurchasing,
@@ -126,6 +126,12 @@ struct PaywallPricingView: View {
             action: onContinue
         )
         .padding(.top, 8)
+    }
+    
+    /// Dynamic CTA button title based on trial availability
+    private var ctaButtonTitle: String {
+        // Free trial messaging
+        "Start Free Trial"
     }
     
     private var footerSection: some View {
@@ -138,13 +144,6 @@ struct PaywallPricingView: View {
         .foregroundColor(.gray)
     }
     
-    // MARK: - Computed
-    
-    private var pricePerDayText: String {
-        let monthlyPrice = viewModel.pricePerMonth(for: selectedPlan)
-        // pricePerMonth already returns formatted price without "/month", so add it here
-        return "(\(monthlyPrice)/month)"
-    }
 }
 
 // MARK: - Pricing Option Row
@@ -156,26 +155,36 @@ private struct PricingOptionRow: View {
     let isPopular: Bool
     let action: () -> Void
     
+    /// Right side price text with "/month" suffix
+    private var rightPriceText: String {
+        "\(viewModel.pricePerMonth(for: plan))/month"
+    }
+    
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .topTrailing) {
                 // Main Box
                 HStack {
+                    // Left side: Title + period (only for yearly)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(plan.title)
                             .font(.headline)
                             .foregroundColor(.white)
                         
+                        // Only show period text for yearly plan
+                        if plan == .yearly {
                         Text(viewModel.periodText(for: plan))
                             .font(.subheadline)
                             .foregroundColor(.gray)
+                        }
                     }
                     
                     Spacer()
                     
+                    // Right side: Price/month + trial text
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text(viewModel.pricePerMonth(for: plan))
-                            .font(.headline)
+                        Text(rightPriceText)
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundColor(.white)
                         
                         Text(plan.trialText)

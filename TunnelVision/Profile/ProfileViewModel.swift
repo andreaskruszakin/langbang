@@ -67,6 +67,10 @@ final class ProfileViewModel: ObservableObject {
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
     @Published var isNameLoaded: Bool = false
+    /// Bucketed percentile rank (1, 5, 10, 25, 50) or nil if bottom 50%
+    @Published var percentileRank: Int?
+    /// User's account creation date (for "member since" display)
+    @Published var memberSinceDate: Date = Date()
 
     private let manager = SupabaseManager.shared
     private var cancellables: Set<AnyCancellable> = []
@@ -91,6 +95,7 @@ final class ProfileViewModel: ObservableObject {
             group.addTask { await self.loadPosts() }
             group.addTask { await self.loadMetrics() }
             group.addTask { await self.loadSetupGroups() }
+            group.addTask { await self.loadPercentileRank() }
         }
     }
 
@@ -291,12 +296,17 @@ final class ProfileViewModel: ObservableObject {
         self.username = trimmedUsername
         self.displayName = trimmedDisplayName
         self.avatarURL = profile.profileImageUrl
+        self.memberSinceDate = profile.createdAt
         // Use login streak (daily app usage streak)
         if let loginStreak = profile.stats.loginStreak {
             self.streakDays = loginStreak
         }
         if let done = profile.stats.habitsDone {
             self.habitsDone = done
+        }
+        // Apply cached percentile from profile stats (bucketed)
+        if let rawRank = profile.stats.percentileRank {
+            self.percentileRank = Self.bucketPercentile(rawRank)
         }
         let hasName = !(trimmedUsername.isEmpty && trimmedDisplayName.isEmpty)
         withAnimation(.easeInOut(duration: 0.2)) {
@@ -658,6 +668,69 @@ final class ProfileViewModel: ObservableObject {
             return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
         }
         return "\(minutes)m"
+    }
+    
+    // MARK: - Percentile Rank
+    
+    private func loadPercentileRank() async {
+        guard let uid = manager.currentUser?.id else {
+            self.percentileRank = nil
+            return
+        }
+        
+        do {
+            // Call the RPC function to get percentile (uses caching)
+            let response = try await manager.client
+                .rpc("get_user_percentile", params: ["p_user_id": uid.uuidString.lowercased()])
+                .execute()
+            
+            struct PercentileResponse: Decodable {
+                let percentileRank: Int?
+                
+                enum CodingKeys: String, CodingKey {
+                    case percentileRank = "percentileRank"
+                }
+            }
+            
+            let result = try JSONDecoder().decode(PercentileResponse.self, from: response.data)
+            
+            if let rawRank = result.percentileRank {
+                self.percentileRank = Self.bucketPercentile(rawRank)
+            } else {
+                self.percentileRank = nil
+            }
+        } catch {
+            #if DEBUG
+            print("⚠️ [ProfileViewModel] loadPercentileRank failed: \(error.localizedDescription)")
+            #endif
+            // Fallback to cached value from profile stats if available
+            if let rawRank = manager.userProfile?.stats.percentileRank {
+                self.percentileRank = Self.bucketPercentile(rawRank)
+            }
+        }
+    }
+    
+    /// Buckets raw percentile into display tiers (1, 5, 10, 25, 50)
+    /// Returns nil for bottom 50% (51-100)
+    static func bucketPercentile(_ raw: Int) -> Int? {
+        // Bottom 50% (rank > 50) = nil (show placeholder)
+        guard raw <= 50 else { return nil }
+        
+        // Bucket into meaningful display tiers
+        switch raw {
+        case 1:
+            return 1      // Top 1%
+        case 2...5:
+            return 5      // Top 5%
+        case 6...10:
+            return 10     // Top 10%
+        case 11...25:
+            return 25     // Top 25%
+        case 26...50:
+            return 50     // Top 50%
+        default:
+            return nil
+        }
     }
 }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import SuperwallKit
 
 struct ProfileView: View {
     @StateObject private var vm = ProfileViewModel()
@@ -8,6 +9,11 @@ struct ProfileView: View {
     @State private var deleteConfirmItem: ProfileViewModel.SetupItem?
     @State private var isDeleting = false
     @State private var showEditDeleteConfirm = false  // For delete from edit sheet
+    
+    // MARK: - Paywall Navigation
+    @State private var showFreePlanSheet = false
+    @State private var showPaywall = false
+    
     // TEMPORARILY DISABLED: Post-related navigation
     // @State private var activeCommentsRoute: CommentsSheetRoute?
     // @State private var deleteConfirmPost: ProfileViewModel.PostItem?
@@ -27,6 +33,29 @@ struct ProfileView: View {
                         }
                         .controlSize(.large)
                         .accessibilityLabel("Friends")
+                    }
+                    // Only show premium badge if user is not already premium
+                    if !SubscriptionManager.shared.isPremium {
+                        if #available(iOS 26.0, *) {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button {
+                                    showFreePlanSheet = true
+                                } label: {
+                                    PremiumBadge()
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .sharedBackgroundVisibility(.hidden)
+                        } else {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                                    showFreePlanSheet = true
+                        } label: {
+                            PremiumBadge()
+                        }
+                        .buttonStyle(.plain)
+                            }
+                        }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { showSettings = true } label: {
@@ -48,6 +77,25 @@ struct ProfileView: View {
             SettingsView()
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+        }
+        // MARK: - Paywall Flow
+        .sheet(isPresented: $showFreePlanSheet) {
+            FreePlanSheetView(
+                memberSinceDate: vm.memberSinceDate,
+                onTryForFree: {
+                    showFreePlanSheet = false
+                    // Small delay to allow sheet dismissal animation
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        showPaywall = true
+                    }
+                }
+            )
+            .presentationDetents([.fraction(0.8)])
+            .presentationDragIndicator(.visible)
+            .presentationBackground(.clear)
+        }
+        .fullScreenCover(isPresented: $showPaywall) {
+            PaywallView(context: .generic)
         }
         // TEMPORARILY DISABLED: Post-related navigation
         // .fullScreenCover(item: $activeCommentsRoute) { route in
@@ -138,7 +186,9 @@ struct ProfileView: View {
                         displayName: vm.displayName,
                         username: vm.username,
                         avatarURL: vm.avatarURL,
-                        isNameLoaded: vm.isNameLoaded
+                        isNameLoaded: vm.isNameLoaded,
+                        percentileRank: vm.percentileRank,
+                        isPremium: SubscriptionManager.shared.isPremium
                     )
 
                     GlassButton(title: "Share Profile", systemImage: "square.and.arrow.up.fill", action: shareProfile)

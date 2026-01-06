@@ -24,6 +24,9 @@ extension View {
             .sheet(item: view.$editRoute) { route in
                 habitEditSheet(route: route)
             }
+            .fullScreenCover(isPresented: view.$showPaywall) {
+                PaywallView(context: .habitLimit)
+            }
     }
     
     /// Attaches the delete confirmation alert.

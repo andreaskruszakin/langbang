@@ -11,11 +11,12 @@ public enum AuthState: Equatable {
     case addFriends         // Real contact integration step
     case profileGravity     // Focus scenario selection (falling chips)
     case profileScreenTime  // Screen Time permission step
+    case profilePaywall     // Premium offer before streak
     case profileStreak      // Final streak start animation screen
     case complete           // Auth flow complete
 
     public var isProfileCreation: Bool {
-        self == .profileUsername || self == .profileNotifications || self == .profileFriends || self == .addFriends || self == .profileGravity || self == .profileScreenTime || self == .profileStreak
+        self == .profileUsername || self == .profileNotifications || self == .profileFriends || self == .addFriends || self == .profileGravity || self == .profileScreenTime || self == .profilePaywall || self == .profileStreak
     }
 }
 
@@ -186,6 +187,11 @@ public final class AuthFlowManager: ObservableObject {
     /// Advance to Screen Time permission step.
     func proceedToScreenTime() {
         currentState = .profileScreenTime
+    }
+    
+    /// Advance to Paywall step.
+    func proceedToPaywall() {
+        currentState = .profilePaywall
     }
     
     /// Advance to Streak Start screen.

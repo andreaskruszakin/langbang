@@ -13,9 +13,9 @@ extension RetroactiveCompletionService {
     func sendCompletionNotification(habitName: String, dayKey: String) async {
         // DISABLED: These notifications were spammy and didn't add value.
         // The habit list UI already shows completed habits clearly.
-        #if DEBUG
+            #if DEBUG
         print("📬 [RetroComplete] Auto-completed: \(habitName) for \(formatDayKey(dayKey)) (notification suppressed)")
-        #endif
+            #endif
     }
     
     // MARK: - Format Day Key

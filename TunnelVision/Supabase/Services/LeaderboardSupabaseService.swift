@@ -37,9 +37,9 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
             .lte("day_key", value: weekEnd)
             .execute()
         
-        // Fetch profiles with stats (contains loginStreak)
+        // Fetch profiles with stats (contains loginStreak) and premium status
         async let profilesResponseTask = client.from("user_profiles")
-            .select("id, username, profile_image_url, stats")
+            .select("id, username, profile_image_url, stats, is_premium")
             .in("id", values: userIdStrings)
             .execute()
 
@@ -64,6 +64,7 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
             let username: String
             let profile_image_url: String?
             let stats: UserStats?
+            let is_premium: Bool?
         }
         let profiles = try decoder.decode([ProfileRow].self, from: profilesResponse.data)
         var userIdToProfile: [UUID: ProfileRow] = [:]
@@ -81,8 +82,9 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
             let habits = habitsDoneByUser[uid] ?? 0
             // Use login streak from stats (daily app usage streak)
             let streak = profile?.stats?.loginStreak ?? 0
+            let isPremium = profile?.is_premium ?? false
             
-            let e = LeaderboardEntry(id: uid, username: username, avatarURL: avatarURL, streaks: streak, habitsDone: habits)
+            let e = LeaderboardEntry(id: uid, username: username, avatarURL: avatarURL, streaks: streak, habitsDone: habits, isPremium: isPremium)
             entries.append(e)
         }
 

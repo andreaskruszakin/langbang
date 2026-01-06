@@ -400,6 +400,9 @@ final class HabitsViewModel: ObservableObject {
                 invalidateCacheForCurrentDay()
                 await refreshDayStreak(asOf: selectedDate)
                 // Login streak is updated on app open, not habit completion
+                
+                // Trigger Early Member offer check on first habit completion
+                GiftCardOfferManager.shared.onFirstHabitCompleted()
             } catch {
                 self.error = error.localizedDescription
                 // Roll back to server truth on failure

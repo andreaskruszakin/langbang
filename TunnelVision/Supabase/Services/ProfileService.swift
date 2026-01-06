@@ -27,7 +27,7 @@ final class ProfileService {
         let trimmed = idStrings.map { $0.lowercased() }.filter { !$0.isEmpty }
         guard !trimmed.isEmpty else { return [] }
         let res = try await client.from("user_profiles")
-            .select("id,username,displayName,profile_image_url,createdAt,stats,show_habits_on_public_profile")
+            .select("id,username,displayName,profile_image_url,createdAt,stats,show_habits_on_public_profile,is_premium")
             .in("id", values: trimmed)
             .execute()
 #if DEBUG
@@ -206,6 +206,7 @@ private extension ProfileService {
         let createdAt: Date?
         let stats: UserStats?
         let show_habits_on_public_profile: Bool?
+        let is_premium: Bool?
 
         func toUserProfile() -> UserProfile {
             return UserProfile(
@@ -215,7 +216,8 @@ private extension ProfileService {
                 profileImageUrl: profile_image_url,
                 createdAt: createdAt ?? Date(),
                 stats: stats ?? UserStats(),
-                showHabitsOnPublicProfile: show_habits_on_public_profile ?? true // Default to true for backward compatibility
+                showHabitsOnPublicProfile: show_habits_on_public_profile ?? true,
+                isPremium: is_premium ?? false
             )
         }
     }

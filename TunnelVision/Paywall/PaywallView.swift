@@ -1,13 +1,54 @@
 import SwiftUI
 
+// MARK: - Paywall Context
+
+/// Context for why the paywall was triggered - enables context-aware messaging
+enum PaywallContext {
+    case habitLimit
+    case visionLimit
+    case scheduleAppBlocking
+    case generic
+    
+    var headline: String {
+        switch self {
+        case .habitLimit:
+            return "You've reached your\n3 habit limit"
+        case .visionLimit:
+            return "You've reached your\n1 vision limit"
+        case .scheduleAppBlocking:
+            return "Scheduled app blocking requires Premium"
+        case .generic:
+            return "Start Free and achieve your\ngoals 3.2x faster"
+        }
+    }
+    
+    var subtitle: String {
+        switch self {
+        case .habitLimit:
+            return "Start your free trial for unlimited habits."
+        case .visionLimit:
+            return "Start your free trial for unlimited visions and goals."
+        case .scheduleAppBlocking:
+            return "Start your free trial to automate focus sessions with app blocking."
+        case .generic:
+            return "Unlock premium features to supercharge your habit journey."
+        }
+    }
+}
+
 // MARK: - Paywall View
 
 struct PaywallView: View {
     
     // MARK: - Properties
     
+    let context: PaywallContext
     @StateObject private var viewModel = PaywallViewModel()
     @Environment(\.dismiss) private var dismiss
+    
+    init(context: PaywallContext = .generic) {
+        self.context = context
+    }
     
     // MARK: - Body
     
@@ -19,7 +60,7 @@ struct PaywallView: View {
                 VStack(spacing: 0) {
                     // Timeline
                     ScrollView {
-                        PaywallTimelineView()
+                        PaywallTimelineView(context: context)
                             .padding(.top, 8)
                         
                         PaywallSocialProofView()
@@ -79,6 +120,15 @@ struct PaywallView: View {
 
 struct PaywallView_Previews: PreviewProvider {
     static var previews: some View {
-        PaywallView()
+        Group {
+            PaywallView(context: .habitLimit)
+                .previewDisplayName("Habit Limit")
+            
+            PaywallView(context: .scheduleAppBlocking)
+                .previewDisplayName("Schedule App Blocking")
+            
+            PaywallView(context: .generic)
+                .previewDisplayName("Generic")
+        }
     }
 }

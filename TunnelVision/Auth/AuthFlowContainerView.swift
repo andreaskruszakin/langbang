@@ -50,13 +50,17 @@ struct AuthFlowContainerView: View {
         case .profileScreenTime:
             ScreenTimePermissionView(
                 onComplete: {
-                    authManager.proceedToStreakStart()
+                    authManager.proceedToPaywall()
                 },
                 onSkip: {
-                    authManager.proceedToStreakStart()
+                    authManager.proceedToPaywall()
                 },
                 selectedVision: authManager.selectedVision
             )
+
+        case .profilePaywall:
+            OnboardingPaywallView()
+                .environmentObject(authManager)
 
         case .profileStreak:
             OnboardingStreakView()

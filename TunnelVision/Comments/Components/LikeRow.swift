@@ -75,11 +75,12 @@ private let previewLikes: [SupabaseManager.UserSearchResult] = [
 
 // Convenience init for previews since the model has a custom Decodable init
 extension SupabaseManager.UserSearchResult {
-    init(previewId: String, username: String, displayName: String, avatar: String? = nil) {
+    init(previewId: String, username: String, displayName: String, avatar: String? = nil, isPremium: Bool = false) {
         self.id = previewId
         self.username = username
         self.displayName = displayName
         self.profile_image_url = avatar
+        self.isPremium = isPremium
         self.friendRequestStatus = SupabaseManager.UserSearchResult.FriendRequestStatus.none
     }
 }

@@ -15,9 +15,11 @@ enum PaywallProductIds {
 // MARK: - Placeholder Prices (shown before products load)
 
 enum PaywallPlaceholderPrices {
-    static let yearly = "$49.99"
-    static let monthly = "$9.99"
-    static let yearlyPerMonth = "$4.17"
+    static let yearly = "€99.99"
+    static let monthly = "€17.99"
+    static let yearlyPerMonth = "€8.33"
+    static let yearlyPerDay = "€0.27"
+    static let monthlyPerDay = "€0.60"
 }
 
 // MARK: - Paywall View Model
@@ -224,6 +226,9 @@ final class PaywallViewModel: ObservableObject {
         let premiumEntitlement = Entitlement(id: "premium")
         Superwall.shared.subscriptionStatus = .active(Set([premiumEntitlement]))
         
+        // Sync premium status to database so other users can see the PRO badge
+        await SubscriptionManager.shared.syncPremiumStatusToDatabase()
+        
         #if DEBUG
         print("[PaywallVM] Updated Superwall status to active")
         #endif
@@ -291,15 +296,38 @@ extension PaywallViewModel {
         case .yearly:
             if let product = yearlyProduct {
                 let monthly = product.price / 12
-                let formatter = NumberFormatter()
-                formatter.numberStyle = .currency
-                formatter.locale = product.priceFormatStyle.locale
-                return formatter.string(from: monthly as NSDecimalNumber) ?? PaywallPlaceholderPrices.yearlyPerMonth
+                return formatPrice(monthly, locale: product.priceFormatStyle.locale)
             }
             return PaywallPlaceholderPrices.yearlyPerMonth
         case .monthly:
             return monthlyProduct?.displayPrice ?? PaywallPlaceholderPrices.monthly
         }
+    }
+    
+    /// Get price per day for the selected plan
+    func pricePerDay(for plan: PricingPlan) -> String {
+        switch plan {
+        case .yearly:
+            if let product = yearlyProduct {
+                let daily = product.price / 365
+                return formatPrice(daily, locale: product.priceFormatStyle.locale)
+            }
+            return PaywallPlaceholderPrices.yearlyPerDay
+        case .monthly:
+            if let product = monthlyProduct {
+                let daily = product.price / 30
+                return formatPrice(daily, locale: product.priceFormatStyle.locale)
+            }
+            return PaywallPlaceholderPrices.monthlyPerDay
+        }
+    }
+    
+    /// Format price header text: "X/day (Y/year)" or "X/day (Y/month)"
+    func priceHeaderText(for plan: PricingPlan) -> String {
+        let perDay = pricePerDay(for: plan)
+        let total = displayPrice(for: plan)
+        let period = plan == .yearly ? "year" : "month"
+        return "\(perDay)/day (\(total)/\(period))"
     }
     
     /// Get subscription period text (price + period suffix)
@@ -316,5 +344,16 @@ extension PaywallViewModel {
             }
             return "\(PaywallPlaceholderPrices.monthly)/month"
         }
+    }
+    
+    /// Helper to format decimal price with locale (matches StoreKit's displayPrice format)
+    private func formatPrice(_ amount: Decimal, locale: Locale) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.locale = locale
+        // Use ISO currency code (e.g., "USD", "EUR") instead of symbol (e.g., "US$", "€")
+        // This matches StoreKit's displayPrice format
+        formatter.currencySymbol = formatter.currencyCode
+        return formatter.string(from: amount as NSDecimalNumber) ?? "--"
     }
 }

@@ -3,18 +3,31 @@ import SwiftUI
 // MARK: - Paywall Timeline View
 
 struct PaywallTimelineView: View {
+    let context: PaywallContext
+    
+    init(context: PaywallContext = .generic) {
+        self.context = context
+    }
     
     // MARK: - Body
     
     var body: some View {
         VStack(spacing: 0) {
-            // Title
-            Text("Start Free and achieve your \ngoals 3.2x faster")
+            // Context-aware headline
+            Text(context.headline)
                 .font(.title2)
                 .fontWeight(.bold)
                 .multilineTextAlignment(.center)
                 .foregroundColor(.white)
                 .padding(.top, 16)
+                .padding(.bottom, 8)
+            
+            // Context-aware subtitle
+            Text(context.subtitle)
+                .font(.subheadline)
+                .multilineTextAlignment(.center)
+                .foregroundColor(.gray)
+                .padding(.horizontal, 32)
                 .padding(.bottom, 24)
 
             // Timeline with continuous line
@@ -155,9 +168,24 @@ private struct TimelineText: View {
 
 struct PaywallTimelineView_Previews: PreviewProvider {
     static var previews: some View {
+        Group {
+            ZStack {
+                Color.black.edgesIgnoringSafeArea(.all)
+                PaywallTimelineView(context: .habitLimit)
+            }
+            .previewDisplayName("Habit Limit")
+            
+            ZStack {
+                Color.black.edgesIgnoringSafeArea(.all)
+                PaywallTimelineView(context: .scheduleAppBlocking)
+            }
+            .previewDisplayName("Schedule App Blocking")
+            
         ZStack {
             Color.black.edgesIgnoringSafeArea(.all)
-            PaywallTimelineView()
+                PaywallTimelineView(context: .generic)
+            }
+            .previewDisplayName("Generic")
         }
     }
 }

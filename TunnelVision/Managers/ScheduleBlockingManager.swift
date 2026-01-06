@@ -117,8 +117,8 @@ final class ScheduleBlockingManager: ObservableObject {
         // ⚠️ Only clear shields if no timer blocking is active
         let hasActiveTimers = !ShieldContextStore.shared.getValidActiveTimers().isEmpty
         if !hasActiveTimers {
-            managedStore.shield.applications = nil
-            managedStore.shield.applicationCategories = nil
+        managedStore.shield.applications = nil
+        managedStore.shield.applicationCategories = nil
         }
         
         #if DEBUG
@@ -150,9 +150,9 @@ final class ScheduleBlockingManager: ObservableObject {
             // ⚠️ CRITICAL: Only clear shields if NO timer blocking is active!
             // Timer and schedule blocking now share the same DEFAULT store
             if !hasActiveTimers {
-                managedStore.shield.applications = nil
-                managedStore.shield.applicationCategories = nil
-                ShieldContextStore.shared.clearContext()
+            managedStore.shield.applications = nil
+            managedStore.shield.applicationCategories = nil
+            ShieldContextStore.shared.clearContext()
                 
                 #if DEBUG
                 print("📅 [ScheduleBlockingManager] No active schedules or timers, cleared all shields")

@@ -7,7 +7,7 @@
 		<key>TunnelVision.xcscheme_^#shared#^_</key>
 		<dict>
 			<key>orderHint</key>
-			<integer>3</integer>
+			<integer>2</integer>
 		</dict>
 		<key>TunnelVisionMonitor.xcscheme_^#shared#^_</key>
 		<dict>
@@ -33,6 +33,11 @@
 			<true/>
 		</dict>
 		<key>2F64FC742EE8855A009E4B55</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>2F7632812DC63C42006A5124</key>
 		<dict>
 			<key>primary</key>
 			<true/>

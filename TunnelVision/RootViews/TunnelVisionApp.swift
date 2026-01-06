@@ -276,19 +276,19 @@ struct TunnelVisionApp: App {
     private func handleScenePhaseChange(_ newPhase: ScenePhase) {
         switch newPhase {
         case .active:
-            supabaseManager.refreshSessionWithRetry(retries: 1, delay: 2) { success, error in
-                if !success {
-                    #if DEBUG
-                    print("❌ Auth refresh failed: \(error ?? "unknown")")
-                    #endif
-                }
+        supabaseManager.refreshSessionWithRetry(retries: 1, delay: 2) { success, error in
+            if !success {
+                #if DEBUG
+                print("❌ Auth refresh failed: \(error ?? "unknown")")
+                #endif
             }
-            
-            Task { @MainActor in
-                await ScheduleBlockingManager.shared.reconcileOnLaunch()
-            }
-            
-            // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
+        }
+        
+        Task { @MainActor in
+            await ScheduleBlockingManager.shared.reconcileOnLaunch()
+        }
+        
+        // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
             // ✅ And reconcile timer blocking (critical for cold launch)
             reconcileTimerBlockingIfAuthenticated()
         case .inactive, .background:
@@ -320,19 +320,19 @@ struct TunnelVisionApp: App {
         hasReconciledTimerBlocks = true
         
         Task {
-            await ScheduleRetroactiveCompletionService.shared.completeMissedScheduleHabits()
+                await ScheduleRetroactiveCompletionService.shared.completeMissedScheduleHabits()
             await HabitBlockingService.shared.reconcileActiveTimerBlocks()
-            
-            await MainActor.run {
-                NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
-            }
-            
-            do {
-                try await LoginStreakService.shared.recordAppOpen()
-            } catch {
-                #if DEBUG
-                print("⚠️ [LoginStreak] Failed: \(error)")
-                #endif
+                
+                await MainActor.run {
+                    NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
+                }
+                
+                do {
+                    try await LoginStreakService.shared.recordAppOpen()
+                } catch {
+                    #if DEBUG
+                    print("⚠️ [LoginStreak] Failed: \(error)")
+                    #endif
             }
         }
     }
@@ -345,6 +345,13 @@ struct TunnelVisionApp: App {
         // ✅ Reconcile timer blocking when auth changes to true
         // This catches the case where scene became active before auth was ready
         reconcileTimerBlockingIfAuthenticated()
+        
+        // ✅ Track trial status and check for gift card offers
+        // ✅ Sync premium status to database (for PRO badge visibility to friends)
+        Task {
+            await GiftCardOfferManager.shared.trackTrialStatus()
+            await SubscriptionManager.shared.syncPremiumStatusToDatabase()
+        }
         
         guard !hasInitializedSchedules else { return }
         hasInitializedSchedules = true

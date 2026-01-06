@@ -339,7 +339,7 @@ final class AppBlockingManager: ObservableObject {
         
         autoStopTasks[habitId] = Task { @MainActor in
             if duration > 0 {
-                try? await Task.sleep(for: .seconds(duration))
+            try? await Task.sleep(for: .seconds(duration))
             }
             
             // Verify this is still the same session before stopping
@@ -366,8 +366,8 @@ final class AppBlockingManager: ObservableObject {
         if let task = autoStopTasks[habitId] {
             task.cancel()
             autoStopTasks[habitId] = nil
+            }
         }
-    }
     
     private func cancelAllAutoStops() {
         for (_, task) in autoStopTasks {

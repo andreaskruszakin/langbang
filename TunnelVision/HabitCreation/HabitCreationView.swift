@@ -7,6 +7,7 @@ struct HabitCreationView: View {
     @StateObject private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var showAppBlockingPicker: Bool = false
+    @State private var showPaywall: Bool = false
     @State private var isEmojiFirstResponder = false
     @FocusState private var isNameFocused: Bool
     let autoFocusName: Bool
@@ -138,6 +139,9 @@ struct HabitCreationView: View {
                 onSave: { /* Selection is already bound */ }
             )
         }
+        .fullScreenCover(isPresented: $showPaywall) {
+            PaywallView(context: .scheduleAppBlocking)
+        }
         // Block system swipe when dirty; use our own drag interceptor instead
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
         // Drag-to-dismiss interceptor (grabber area). Down drag opens dialog when dirty, dismisses when clean.
@@ -191,9 +195,16 @@ struct HabitCreationView: View {
             )
             
             // Block Apps row - only for Schedule and Timer habits (not Track)
+            // Schedule habits require premium for app blocking; timer habits always have access
             if viewModel.draft.type == .schedule || viewModel.draft.type == .timer {
             BlockAppsPickerRow(
-                    onTap: { showAppBlockingPicker = true },
+                    onTap: {
+                        if viewModel.draft.type == .schedule && !SubscriptionManager.shared.canUseScheduleAppBlocking {
+                            showPaywall = true
+                        } else {
+                            showAppBlockingPicker = true
+                        }
+                    },
                     selectedAppCount: viewModel.selectedAppCount,
                     isLoading: viewModel.isLoadingBlocks
             )
