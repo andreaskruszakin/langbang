@@ -58,7 +58,8 @@ final class CameraViewModel: NSObject, ObservableObject {
     // Since CameraSession runs on a background queue, we poll to detect when session is ready
     private func startSessionReadyPolling() {
         stopSessionReadyPolling()
-        sessionCheckTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] timer in
+        // Poll at 0.2s instead of 0.05s - still responsive, but 4x less CPU
+        sessionCheckTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] timer in
             Task { @MainActor [weak self] in
                 guard let self else {
                     timer.invalidate()

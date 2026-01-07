@@ -10,6 +10,8 @@ typealias SKProduct = StoreKit.Product
 enum PaywallProductIds {
     static let yearly = "com.davidpukha.TunnelVision.premium.annual"
     static let monthly = "com.davidpukha.TunnelVision.premium.monthly"
+    /// Yearly product with introductory offer - used ONLY in GiftCardOfferSheet
+    static let yearlyIntro = "com.davidpukha.TunnelVision.premium.annual.intro"
 }
 
 // MARK: - Placeholder Prices (shown before products load)
@@ -196,7 +198,8 @@ final class PaywallViewModel: ObservableObject {
                     #endif
                     
                     if transaction.productID == PaywallProductIds.yearly ||
-                       transaction.productID == PaywallProductIds.monthly {
+                       transaction.productID == PaywallProductIds.monthly ||
+                       transaction.productID == PaywallProductIds.yearlyIntro {
                         purchaseSuccess = true
                         await updateSuperwallStatus()
                         break
@@ -351,9 +354,7 @@ extension PaywallViewModel {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.locale = locale
-        // Use ISO currency code (e.g., "USD", "EUR") instead of symbol (e.g., "US$", "€")
-        // This matches StoreKit's displayPrice format
-        formatter.currencySymbol = formatter.currencyCode
+        // Use the locale's native currency symbol (€) to match StoreKit's displayPrice
         return formatter.string(from: amount as NSDecimalNumber) ?? "--"
     }
 }
