@@ -320,19 +320,19 @@ struct TunnelVisionApp: App {
         hasReconciledTimerBlocks = true
         
         Task {
-                await ScheduleRetroactiveCompletionService.shared.completeMissedScheduleHabits()
+            await ScheduleRetroactiveCompletionService.shared.completeMissedScheduleHabits()
             await HabitBlockingService.shared.reconcileActiveTimerBlocks()
-                
-                await MainActor.run {
-                    NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
-                }
-                
-                do {
-                    try await LoginStreakService.shared.recordAppOpen()
-                } catch {
-                    #if DEBUG
-                    print("⚠️ [LoginStreak] Failed: \(error)")
-                    #endif
+            
+            await MainActor.run {
+                NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
+            }
+            
+            do {
+                try await LoginStreakService.shared.recordAppOpen()
+            } catch {
+                #if DEBUG
+                print("⚠️ [LoginStreak] Failed: \(error)")
+                #endif
             }
         }
     }

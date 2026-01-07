@@ -8,7 +8,7 @@ struct OnboardingPaywallView: View {
     var body: some View {
         NavigationView {
             ZStack {
-                Color.black.edgesIgnoringSafeArea(.all)
+                Color.black.ignoresSafeArea()
                 
                 VStack(spacing: 0) {
                     // Timeline with generic onboarding context

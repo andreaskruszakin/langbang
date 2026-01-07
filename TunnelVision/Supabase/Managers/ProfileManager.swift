@@ -58,11 +58,11 @@ final class ProfileManager {
                     let updated = UserProfile(
                         id: profile.id,
                         username: profile.username,
-                        displayName: newDisplayName,
                         profileImageUrl: profile.profileImageUrl,
                         createdAt: profile.createdAt,
                         stats: profile.stats,
-                        showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile
+                        showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile,
+                        isPremium: profile.isPremium
                     )
                     owner.userProfile = updated
                     AvatarStore.shared.upsert(
@@ -207,11 +207,11 @@ final class ProfileManager {
                     let updated = UserProfile(
                         id: profile.id,
                         username: profile.username,
-                        displayName: profile.displayName,
                         profileImageUrl: profile.profileImageUrl,
                         createdAt: profile.createdAt,
                         stats: profile.stats,
-                        showHabitsOnPublicProfile: show
+                        showHabitsOnPublicProfile: show,
+                        isPremium: profile.isPremium
                     )
                     owner.userProfile = updated
                     owner.isLoading = false
@@ -275,10 +275,11 @@ final class ProfileManager {
                     let updated = UserProfile(
                         id: profile.id,
                         username: newUsername,
-                        displayName: profile.displayName,
                         profileImageUrl: profile.profileImageUrl,
                         createdAt: profile.createdAt,
-                        stats: profile.stats
+                        stats: profile.stats,
+                        showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile,
+                        isPremium: profile.isPremium
                     )
                     owner.userProfile = updated
                     AvatarStore.shared.upsert(
@@ -310,11 +311,11 @@ final class ProfileManager {
                     let updated = UserProfile(
                         id: profile.id,
                         username: username,
-                        displayName: displayName,
                         profileImageUrl: profile.profileImageUrl,
                         createdAt: profile.createdAt,
                         stats: profile.stats,
-                        showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile
+                        showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile,
+                        isPremium: profile.isPremium
                     )
                     owner.userProfile = updated
                     AvatarStore.shared.upsert(
@@ -341,11 +342,11 @@ final class ProfileManager {
             let updated = UserProfile(
                 id: profile.id,
                 username: profile.username,
-                displayName: profile.displayName,
                 profileImageUrl: url,
                 createdAt: profile.createdAt,
                 stats: profile.stats,
-                showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile
+                showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile,
+                isPremium: profile.isPremium
             )
             owner.userProfile = updated
             AvatarStore.shared.upsert(
@@ -358,11 +359,11 @@ final class ProfileManager {
             let fallback = UserProfile(
                 id: fallbackUserId,
                 username: "",
-                displayName: "",
                 profileImageUrl: url,
                 createdAt: Date(),
                 stats: UserStats(activeVisions: 0, identities: 0),
-                showHabitsOnPublicProfile: true
+                showHabitsOnPublicProfile: true,
+                isPremium: false
             )
             owner.userProfile = fallback
             AvatarStore.shared.upsert(

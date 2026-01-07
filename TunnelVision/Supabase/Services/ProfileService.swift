@@ -109,11 +109,11 @@ final class ProfileService {
         return UserProfile(
             id: userId,
             username: username,
-            displayName: displayName,
             profileImageUrl: nil,
             createdAt: Date(),
             stats: UserStats(activeVisions: 0, identities: 0),
-            showHabitsOnPublicProfile: true
+            showHabitsOnPublicProfile: true,
+            isPremium: false
         )
     }
 
@@ -212,7 +212,6 @@ private extension ProfileService {
             return UserProfile(
                 id: id,
                 username: username.trimmingCharacters(in: .whitespacesAndNewlines),
-                displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
                 profileImageUrl: profile_image_url,
                 createdAt: createdAt ?? Date(),
                 stats: stats ?? UserStats(),
