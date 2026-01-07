@@ -9,7 +9,7 @@ enum AppShareHelper {
     static let appStoreURL = "https://apps.apple.com/app/tunnelvision/id6504266638"
     
     /// TestFlight URL (use during beta testing)
-    static let testFlightURL = "https://testflight.apple.com/join/YOUR_CODE"
+    static let testFlightURL = "https://testflight.apple.com/join/KUgfJ753"
     
     /// Current share URL - change this when transitioning from TestFlight to App Store
     static var shareURL: String {

@@ -23,6 +23,8 @@ struct OrbitHeaderView: View {
     var onAvatarTap: ((OrbitAvatar) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var isAnimating = true
 
     var body: some View {
         VStack(spacing: 16) {
@@ -63,6 +65,10 @@ struct OrbitHeaderView: View {
                     .animation(.spring(response: 0.4, dampingFraction: 0.7, blendDuration: 0.1), value: animationTrigger)
             }
             .animation(.spring(response: 0.4, dampingFraction: 0.7), value: animationTrigger)
+        }
+        // Pause animation when app goes to background to save CPU/battery
+        .onChange(of: scenePhase) { _, newPhase in
+            isAnimating = (newPhase == .active)
         }
     }
 
@@ -180,7 +186,8 @@ struct OrbitHeaderView: View {
     private var orbitLayer: some View {
         if orbiting.isEmpty {
             fallbackOrbitLayer
-        } else if reduceMotion {
+        } else if reduceMotion || !isAnimating {
+            // Show static layout when reduce motion is on OR app is not active
             staticOrbitLayer
         } else {
             animatedOrbitLayer
@@ -198,7 +205,9 @@ struct OrbitHeaderView: View {
     }
 
     private var animatedOrbitLayer: some View {
-        TimelineView(.animation) { context in
+        // Use periodic schedule (every 0.1s = 10 FPS) instead of .animation (60 FPS)
+        // This provides smooth enough animation while using 6x less CPU
+        TimelineView(.periodic(from: .now, by: 0.1)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let speed = 0.06
             ZStack {

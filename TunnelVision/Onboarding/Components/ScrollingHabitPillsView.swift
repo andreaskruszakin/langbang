@@ -92,7 +92,18 @@ private struct InfiniteScrollRow: View {
     enum Direction { case left, right }
     
     @State private var offset: CGFloat = 0
-    private let timer = Timer.publish(every: 0.03, on: .main, in: .common).autoconnect()
+    @State private var isAnimating = false
+    
+    private var rowWidth: CGFloat {
+        let pillWidth: CGFloat = 130
+        return CGFloat(pills.count) * pillWidth
+    }
+    
+    /// Duration for one full cycle (adjusts based on speed)
+    private var animationDuration: Double {
+        // Higher speed = faster animation
+        Double(rowWidth) / Double(speed * 60) // ~60 "frames" worth of movement
+    }
     
     var body: some View {
         GeometryReader { geo in
@@ -106,32 +117,29 @@ private struct InfiniteScrollRow: View {
             }
             .offset(x: offset)
             .onAppear {
-                offset = direction == .left ? 0 : -calculateRowWidth()
+                // Set initial offset
+                offset = direction == .left ? 0 : -rowWidth
+                
+                // Start continuous animation after brief delay
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    startContinuousAnimation()
+                }
             }
         }
         .frame(height: 44)
         .clipped()
-        .onReceive(timer) { _ in
-            let rowWidth = calculateRowWidth()
-            
-            switch direction {
-            case .left:
-                offset -= speed
-                if offset <= -rowWidth {
-                    offset += rowWidth
-                }
-            case .right:
-                offset += speed
-                if offset >= 0 {
-                    offset -= rowWidth
-                }
-            }
-        }
     }
     
-    private func calculateRowWidth() -> CGFloat {
-        let pillWidth: CGFloat = 130
-        return CGFloat(pills.count) * pillWidth
+    private func startContinuousAnimation() {
+        guard !isAnimating else { return }
+        isAnimating = true
+        
+        // Calculate target offset for one full cycle
+        let targetOffset: CGFloat = direction == .left ? -rowWidth : 0
+        
+        withAnimation(.linear(duration: animationDuration).repeatForever(autoreverses: false)) {
+            offset = targetOffset
+        }
     }
 }
 
