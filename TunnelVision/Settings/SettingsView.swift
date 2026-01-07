@@ -56,9 +56,15 @@ struct SettingsView: View {
                         // ABOUT
                         SettingsSection(title: "ABOUT") {
                             VStack(spacing: 1) {
-                                SettingsRow(icon: "square.and.arrow.up", title: "Share TUNNELVISION") {}
+                                SettingsRow(icon: "square.and.arrow.up", title: "Share TUNNELVISION") {
+                                    AppShareHelper.shareApp()
+                                }
                                 Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "star", title: "Rate TUNNELVISION") {}
+                                SettingsRow(icon: "star", title: "Rate TUNNELVISION") {
+                                    if let url = URL(string: AppShareHelper.appStoreURL) {
+                                        UIApplication.shared.open(url)
+                                    }
+                                }
                                 Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
                                 SettingsRow(icon: "info.circle", title: "About") {}
                             }

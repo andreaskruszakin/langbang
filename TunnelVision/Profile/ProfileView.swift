@@ -47,13 +47,13 @@ struct ProfileView: View {
                             }
                             .sharedBackgroundVisibility(.hidden)
                         } else {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button {
                                     showFreePlanSheet = true
-                        } label: {
-                            PremiumBadge()
-                        }
-                        .buttonStyle(.plain)
+                                } label: {
+                                    PremiumBadge()
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -265,10 +265,7 @@ struct ProfileView: View {
 
     @MainActor
     private func shareProfile() {
-        let shareText = "@" + vm.username
-        let activityVC = UIActivityViewController(activityItems: [shareText], applicationActivities: nil)
-        guard let controller = KeyWindowProvider.keyWindow()?.rootViewController else { return }
-        controller.present(activityVC, animated: true)
+        AppShareHelper.shareProfile(username: vm.username)
     }
     
     // MARK: - Habit Edit & Context Menu

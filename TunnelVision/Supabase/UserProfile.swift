@@ -108,7 +108,7 @@ public struct UserProfile: Codable, Equatable {
         case isPremium = "is_premium"
     }
 
-    public init(id: String, username: String, displayName: String? = nil, profileImageUrl: String?, createdAt: Date, stats: UserStats, showHabitsOnPublicProfile: Bool = true, isPremium: Bool = false) {
+    public init(id: String, username: String, profileImageUrl: String?, createdAt: Date, stats: UserStats, showHabitsOnPublicProfile: Bool = true, isPremium: Bool = false) {
         self.id = id
         self.username = username
         self.profileImageUrl = profileImageUrl
