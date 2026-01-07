@@ -65,6 +65,87 @@ final class FriendsService {
             .or("and(requester_id.eq.\(currentUserIdString),addressee_id.eq.\(friendUserIdString)),and(requester_id.eq.\(friendUserIdString),addressee_id.eq.\(currentUserIdString))")
             .execute()
     }
+    
+    // MARK: - Block User
+    
+    /// Blocks a user. This updates any existing friendship to "blocked" status
+    /// or creates a new blocked relationship.
+    func blockUser(_ blockedUserId: UUID) async throws {
+        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        let currentUserIdString = currentUserId.uuidString.lowercased()
+        let blockedUserIdString = blockedUserId.uuidString.lowercased()
+        
+        // Check if there's an existing relationship
+        let existing = try await client.from("friends")
+            .select("id")
+            .or("and(requester_id.eq.\(currentUserIdString),addressee_id.eq.\(blockedUserIdString)),and(requester_id.eq.\(blockedUserIdString),addressee_id.eq.\(currentUserIdString))")
+            .execute()
+        
+        if let arr = try? JSONSerialization.jsonObject(with: existing.data) as? [[String: Any]],
+           let first = arr.first,
+           let existingId = first["id"] as? String {
+            // Update existing relationship to blocked
+            _ = try await client.from("friends")
+                .update(["status": "blocked", "requester_id": currentUserIdString, "addressee_id": blockedUserIdString])
+                .eq("id", value: existingId)
+                .execute()
+        } else {
+            // Create new blocked relationship
+            let blocked = SupabaseManager.FriendRequest(
+                id: nil,
+                requester_id: currentUserId,
+                addressee_id: blockedUserId,
+                status: "blocked",
+                created_at: nil
+            )
+            _ = try await client.from("friends").insert(blocked).execute()
+        }
+    }
+    
+    // MARK: - Report User
+    
+    /// Reports a user for abusive behavior
+    func reportUser(_ reportedUserId: UUID, reason: String, details: String? = nil) async throws {
+        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        
+        struct ReportPayload: Encodable {
+            let reporter_id: String
+            let reported_user_id: String
+            let reason: String
+            let details: String?
+        }
+        
+        let payload = ReportPayload(
+            reporter_id: currentUserId.uuidString.lowercased(),
+            reported_user_id: reportedUserId.uuidString.lowercased(),
+            reason: reason,
+            details: details
+        )
+        
+        _ = try await client.from("user_reports").insert(payload).execute()
+    }
+    
+    // MARK: - Check Friendship Status
+    
+    /// Returns the friendship status with a user (nil if no relationship)
+    func getFriendshipStatus(with userId: UUID) async throws -> String? {
+        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        let currentUserIdString = currentUserId.uuidString.lowercased()
+        let userIdString = userId.uuidString.lowercased()
+        
+        let response = try await client.from("friends")
+            .select("status")
+            .or("and(requester_id.eq.\(currentUserIdString),addressee_id.eq.\(userIdString)),and(requester_id.eq.\(userIdString),addressee_id.eq.\(currentUserIdString))")
+            .limit(1)
+            .execute()
+        
+        if let arr = try? JSONSerialization.jsonObject(with: response.data) as? [[String: Any]],
+           let first = arr.first,
+           let status = first["status"] as? String {
+            return status
+        }
+        return nil
+    }
 
     func fetchFriends() async throws -> [SupabaseManager.UserSearchResult] {
         guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
