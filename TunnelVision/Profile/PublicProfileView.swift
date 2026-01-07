@@ -4,11 +4,18 @@ import SwiftUI
 struct PublicProfileView: View {
     let userId: UUID
     @StateObject private var vm: PublicProfileViewModel
+    @Environment(\.dismiss) private var dismiss
     
     /// Route for presenting habit creation sheet when copying a habit
     @State private var copyHabitRoute: HabitCopyRoute?
     @State private var isLoadingCopy = false
     @State private var showPaywall = false
+    
+    // MARK: - Moderation States
+    @State private var showRemoveFriendConfirm = false
+    @State private var showBlockConfirm = false
+    @State private var showReportSheet = false
+    @State private var isPerformingAction = false
 
     init(userId: UUID, prefill: PublicProfilePrefill? = nil) {
         self.userId = userId
@@ -45,10 +52,35 @@ struct PublicProfileView: View {
                     .padding(.top, 24)
                 }
             }
-            .task(id: userId) { await vm.load(userId: userId, force: true) }
+            .task(id: userId) {
+                await vm.load(userId: userId, force: true)
+                await vm.checkFriendshipStatus()
+            }
             .preferredColorScheme(.dark)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button(role: .destructive) {
+                            showBlockConfirm = true
+                        } label: {
+                            Label("Block User", systemImage: "hand.raised.fill")
+                        }
+                        
+                        Button(role: .destructive) {
+                            showReportSheet = true
+                        } label: {
+                            Label("Report User", systemImage: "exclamationmark.triangle.fill")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 32, height: 32)
+                    }
+                }
+            }
             .sheet(item: $copyHabitRoute) { route in
                 NavigationStack {
                     HabitCreationView(viewModel: route.viewModel, autoFocusName: false)
@@ -58,6 +90,93 @@ struct PublicProfileView: View {
             }
             .fullScreenCover(isPresented: $showPaywall) {
                 PaywallView(context: .habitLimit)
+            }
+            // MARK: - Confirmation Dialogs
+            .confirmationDialog("Remove Friend", isPresented: $showRemoveFriendConfirm, titleVisibility: .visible) {
+                Button("Remove Friend", role: .destructive) {
+                    performRemoveFriend()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Are you sure you want to remove \(vm.displayName.isEmpty ? vm.username : vm.displayName) from your friends?")
+            }
+            .confirmationDialog("Block User", isPresented: $showBlockConfirm, titleVisibility: .visible) {
+                Button("Block", role: .destructive) {
+                    performBlockUser()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Blocking this user will remove them from your friends and prevent them from seeing your profile or sending you friend requests.")
+            }
+            .sheet(isPresented: $showReportSheet) {
+                ReportUserSheet(
+                    username: vm.username,
+                    onReport: { reason, details in
+                        performReportUser(reason: reason, details: details)
+                    }
+                )
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+            }
+        }
+    }
+    
+    // MARK: - Moderation Actions
+    
+    private func performRemoveFriend() {
+        guard !isPerformingAction else { return }
+        isPerformingAction = true
+        
+        Task {
+            do {
+                try await vm.removeFriend()
+            } catch {
+                #if DEBUG
+                print("❌ [PublicProfileView] Failed to remove friend: \(error)")
+                #endif
+            }
+            await MainActor.run {
+                isPerformingAction = false
+            }
+        }
+    }
+    
+    private func performBlockUser() {
+        guard !isPerformingAction else { return }
+        isPerformingAction = true
+        
+        Task {
+            do {
+                try await vm.blockUser()
+                await MainActor.run {
+                    dismiss() // Leave the profile after blocking
+                }
+            } catch {
+                #if DEBUG
+                print("❌ [PublicProfileView] Failed to block user: \(error)")
+                #endif
+            }
+            await MainActor.run {
+                isPerformingAction = false
+            }
+        }
+    }
+    
+    private func performReportUser(reason: String, details: String?) {
+        guard !isPerformingAction else { return }
+        isPerformingAction = true
+        
+        Task {
+            do {
+                try await vm.reportUser(reason: reason, details: details)
+            } catch {
+                #if DEBUG
+                print("❌ [PublicProfileView] Failed to report user: \(error)")
+                #endif
+            }
+            await MainActor.run {
+                isPerformingAction = false
+                showReportSheet = false
             }
         }
     }
@@ -111,18 +230,23 @@ struct PublicProfileView: View {
 
     @ViewBuilder
     private var setupContent: some View {
-        if vm.setupGroups.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("No habit stacks shared yet")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundColor(.white)
-                Text("This creator hasn’t published their daily systems.")
-                    .font(.system(size: 15, weight: .regular))
-                    .foregroundColor(.gray)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 16) {
+            // "Their Setup" header
+            Text("Their Setup")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundColor(.white)
+            
+            if vm.setupGroups.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("No habit stacks shared yet")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(.white)
+                    Text("This creator hasn't published their daily systems.")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.gray)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
                 ForEach(vm.setupGroups) { group in
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(spacing: 8) {
@@ -149,7 +273,116 @@ struct PublicProfileView: View {
                     }
                 }
             }
+            
+            // Remove Friend button (only show if they are friends)
+            if vm.isFriend {
+                Button {
+                    showRemoveFriendConfirm = true
+                } label: {
+                    Text("Remove friend")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(.red)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 16)
+            }
         }
+    }
+}
+
+// MARK: - Report User Sheet
+
+struct ReportUserSheet: View {
+    let username: String
+    let onReport: (String, String?) -> Void
+    @Environment(\.dismiss) private var dismiss
+    
+    @State private var selectedReason: String = ""
+    @State private var additionalDetails: String = ""
+    
+    private let reportReasons = [
+        "Spam or fake account",
+        "Harassment or bullying",
+        "Inappropriate content",
+        "Impersonation",
+        "Other"
+    ]
+    
+    var body: some View {
+        NavigationView {
+            ZStack {
+                Color(red: 0.10588, green: 0.10588, blue: 0.1106).ignoresSafeArea()
+                
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("Why are you reporting @\(username)?")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                    
+                    VStack(spacing: 12) {
+                        ForEach(reportReasons, id: \.self) { reason in
+                            Button {
+                                selectedReason = reason
+                            } label: {
+                                HStack {
+                                    Text(reason)
+                                        .foregroundColor(.white)
+                                    Spacer()
+                                    if selectedReason == reason {
+                                        Image(systemName: "checkmark")
+                                            .foregroundColor(.blue)
+                                    }
+                                }
+                                .padding()
+                                .background(Color.white.opacity(0.08))
+                                .cornerRadius(12)
+                            }
+                        }
+                    }
+                    
+                    if !selectedReason.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Additional details (optional)")
+                                .font(.subheadline)
+                                .foregroundColor(.gray)
+                            
+                            TextField("Tell us more...", text: $additionalDetails, axis: .vertical)
+                                .textFieldStyle(.plain)
+                                .padding()
+                                .background(Color.white.opacity(0.08))
+                                .cornerRadius(12)
+                                .lineLimit(3...5)
+                        }
+                    }
+                    
+                    Spacer()
+                    
+                    Button {
+                        onReport(selectedReason, additionalDetails.isEmpty ? nil : additionalDetails)
+                    } label: {
+                        Text("Submit Report")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(selectedReason.isEmpty ? Color.gray : Color.red)
+                            .cornerRadius(12)
+                    }
+                    .disabled(selectedReason.isEmpty)
+                }
+                .padding()
+            }
+            .navigationTitle("Report User")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                    .foregroundColor(.gray)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
     }
 }
 

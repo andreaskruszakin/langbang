@@ -37,8 +37,16 @@ final class PublicProfileViewModel: ObservableObject {
     @Published var isNameLoaded: Bool = false
     @Published var showHabitsOnPublicProfile: Bool = true
     @Published var isPremium: Bool = false
+    @Published var isFriend: Bool = false
+    @Published var isBlocked: Bool = false
 
     private let manager = SupabaseManager.shared
+    private lazy var friendsService = FriendsService(
+        client: manager.client,
+        getCurrentUserId: { [weak self] in
+            SupabaseManager.shared.currentUser?.id
+        }
+    )
     private let analytics: AnalyticsServiceProtocol
     private let avatarStore: AvatarStore
 
@@ -563,6 +571,39 @@ final class PublicProfileViewModel: ObservableObject {
               let hour = Int(parts[0]),
               let minute = Int(parts[1]) else { return nil }
         return DateComponents(hour: hour, minute: minute)
+    }
+    
+    // MARK: - Friend/Block/Report Actions
+    
+    /// Check and update friendship status with this user
+    func checkFriendshipStatus() async {
+        do {
+            let status = try await friendsService.getFriendshipStatus(with: userId)
+            self.isFriend = (status == "accepted")
+            self.isBlocked = (status == "blocked")
+        } catch {
+            #if DEBUG
+            print("⚠️ [PublicProfileVM] checkFriendshipStatus failed: \(error)")
+            #endif
+        }
+    }
+    
+    /// Remove this user as a friend
+    func removeFriend() async throws {
+        try await friendsService.remove(friendUserId: userId)
+        self.isFriend = false
+    }
+    
+    /// Block this user
+    func blockUser() async throws {
+        try await friendsService.blockUser(userId)
+        self.isBlocked = true
+        self.isFriend = false
+    }
+    
+    /// Report this user for abusive behavior
+    func reportUser(reason: String, details: String? = nil) async throws {
+        try await friendsService.reportUser(userId, reason: reason, details: details)
     }
 }
 
