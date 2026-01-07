@@ -9,6 +9,13 @@ struct SettingsView: View {
     @State private var showSignOutAlert = false
     @State private var showUsernameSheet = false
     @State private var showPaywall = false
+    
+    /// App version string from bundle info
+    private var appVersion: String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        return "v\(version) (\(build))"
+    }
 
     var body: some View {
         ZStack {
@@ -66,7 +73,7 @@ struct SettingsView: View {
                                     }
                                 }
                                 Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "info.circle", title: "About") {}
+                                SettingsRow(icon: "info.circle", title: "About", value: appVersion) {}
                             }
                         }
                         .padding(.top, 24)
@@ -88,6 +95,12 @@ struct SettingsView: View {
                                 Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
                                 SettingsRow(icon: "doc.text", title: "Terms of Service") {
                                     if let url = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
+                                        UIApplication.shared.open(url)
+                                    }
+                                }
+                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
+                                SettingsRow(icon: "hand.raised", title: "Privacy Policy") {
+                                    if let url = URL(string: "https://tunnelvision-one.notion.site/privacy") {
                                         UIApplication.shared.open(url)
                                     }
                                 }

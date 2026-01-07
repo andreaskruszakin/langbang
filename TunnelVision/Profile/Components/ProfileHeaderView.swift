@@ -45,15 +45,15 @@ struct ProfileHeaderView: View {
                 Group {
                     if isNameLoaded {
                         HStack(spacing: 6) {
-                            Text(displayName.isEmpty ? username : displayName)
-                                .font(.system(.title2, weight: .semibold))
-                                .foregroundColor(.white)
+                        Text(displayName.isEmpty ? username : displayName)
+                            .font(.system(.title2, weight: .semibold))
+                            .foregroundColor(.white)
                             
                             if isPremium {
                                 UserProBadge()
                             }
                         }
-                        .transition(.blurFadeCombined)
+                            .transition(.blurFadeCombined)
                     }
                 }
                 .animation(.easeInOut(duration: 0.24), value: isNameLoaded)

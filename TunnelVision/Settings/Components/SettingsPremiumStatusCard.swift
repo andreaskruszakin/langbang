@@ -61,7 +61,8 @@ final class PremiumStatusViewModel: ObservableObject {
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result {
                 // Determine plan type
-                if transaction.productID == PaywallProductIds.yearly {
+                if transaction.productID == PaywallProductIds.yearly ||
+                   transaction.productID == PaywallProductIds.yearlyIntro {
                     planName = "Yearly Plan"
                 } else if transaction.productID == PaywallProductIds.monthly {
                     planName = "Monthly Plan"

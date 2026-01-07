@@ -297,7 +297,7 @@ final class GiftCardOfferViewModel: ObservableObject {
         
         Task {
             do {
-                let products = try await StoreKit.Product.products(for: [PaywallProductIds.yearly])
+                let products = try await StoreKit.Product.products(for: [PaywallProductIds.yearlyIntro])
                 product = products.first
                 
                 #if DEBUG
@@ -429,7 +429,8 @@ final class GiftCardOfferManager: ObservableObject {
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result {
                 if transaction.productID == PaywallProductIds.yearly ||
-                   transaction.productID == PaywallProductIds.monthly {
+                   transaction.productID == PaywallProductIds.monthly ||
+                   transaction.productID == PaywallProductIds.yearlyIntro {
                     // User has active subscription - mark as was in trial if in trial period
                     if let expirationDate = transaction.expirationDate,
                        expirationDate > Date() {

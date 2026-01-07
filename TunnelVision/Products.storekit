@@ -80,13 +80,7 @@
           "familyShareable" : true,
           "groupNumber" : 1,
           "internalID" : "6738474291",
-          "introductoryOffer" : {
-            "displayPrice" : "39.99",
-            "internalID" : "INTRO_50_OFF",
-            "numberOfPeriods" : 1,
-            "paymentMode" : "payAsYouGo",
-            "subscriptionPeriod" : "P1Y"
-          },
+          "introductoryOffer" : null,
           "localizations" : [
             {
               "description" : "Full access to all premium features for a year",
@@ -97,6 +91,40 @@
           "productID" : "com.davidpukha.TunnelVision.premium.annual",
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "Premium Yearly",
+          "subscriptionGroupID" : "21542842",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "79.99",
+          "familyShareable" : true,
+          "groupNumber" : 1,
+          "internalID" : "6738474293",
+          "introductoryOffer" : {
+            "displayPrice" : "39.99",
+            "internalID" : "INTRO_50_OFF_GIFT",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "payAsYouGo",
+            "subscriptionPeriod" : "P1Y"
+          },
+          "localizations" : [
+            {
+              "description" : "Full access to all premium features for a year - 50% off first year",
+              "displayName" : "Premium Yearly (Intro Offer)",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.davidpukha.TunnelVision.premium.annual.intro",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Premium Yearly (Intro Offer)",
           "subscriptionGroupID" : "21542842",
           "type" : "RecurringSubscription",
           "winbackOffers" : [
