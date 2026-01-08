@@ -90,10 +90,10 @@
 			);
 			target = 2F64FC742EE8855A009E4B55 /* TunnelVisionShield */;
 		};
-		2F7632852DC63C42006A5124 /* Exceptions for "TunnelVision" folder in "TunnelVision" target */ = {
+		2F7632852DC63C42006A5124 /* Exceptions for "TunnelVision/Resources" folder in "TunnelVision" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Resources/Info.plist,
+				Info.plist,
 			);
 			target = 2F7632812DC63C42006A5124 /* TunnelVision */;
 		};
@@ -116,12 +116,32 @@
 			path = TunnelVisionShield;
 			sourceTree = "<group>";
 		};
-		2F7632842DC63C42006A5124 /* TunnelVision */ = {
+		2F76328A2DC63C42006A5124 /* TunnelVision/App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TunnelVision/App;
+			sourceTree = "<group>";
+		};
+		2F76328B2DC63C42006A5124 /* TunnelVision/Core */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TunnelVision/Core;
+			sourceTree = "<group>";
+		};
+		2F76328C2DC63C42006A5124 /* TunnelVision/DesignSystem */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TunnelVision/DesignSystem;
+			sourceTree = "<group>";
+		};
+		2F76328D2DC63C42006A5124 /* TunnelVision/Features */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TunnelVision/Features;
+			sourceTree = "<group>";
+		};
+		2F76328E2DC63C42006A5124 /* TunnelVision/Resources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				2F7632852DC63C42006A5124 /* Exceptions for "TunnelVision" folder in "TunnelVision" target */,
+				2F7632852DC63C42006A5124 /* Exceptions for "TunnelVision/Resources" folder in "TunnelVision" target */,
 			);
-			path = TunnelVision;
+			path = TunnelVision/Resources;
 			sourceTree = "<group>";
 		};
 		2F7632922DC63C43006A5124 /* TunnelVisionTests */ = {
@@ -185,7 +205,11 @@
 		2F7632792DC63C42006A5124 = {
 			isa = PBXGroup;
 			children = (
-				2F7632842DC63C42006A5124 /* TunnelVision */,
+				2F76328A2DC63C42006A5124 /* TunnelVision/App */,
+				2F76328B2DC63C42006A5124 /* TunnelVision/Core */,
+				2F76328C2DC63C42006A5124 /* TunnelVision/DesignSystem */,
+				2F76328D2DC63C42006A5124 /* TunnelVision/Features */,
+				2F76328E2DC63C42006A5124 /* TunnelVision/Resources */,
 				2F7632922DC63C43006A5124 /* TunnelVisionTests */,
 				2F76329C2DC63C43006A5124 /* TunnelVisionUITests */,
 				2F7633242DCA1B97006A5124 /* TunnelVision.app */,
@@ -272,7 +296,11 @@
 				2F640D502EE98D27009E4B55 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				2F7632842DC63C42006A5124 /* TunnelVision */,
+				2F76328A2DC63C42006A5124 /* TunnelVision/App */,
+				2F76328B2DC63C42006A5124 /* TunnelVision/Core */,
+				2F76328C2DC63C42006A5124 /* TunnelVision/DesignSystem */,
+				2F76328D2DC63C42006A5124 /* TunnelVision/Features */,
+				2F76328E2DC63C42006A5124 /* TunnelVision/Resources */,
 			);
 			name = TunnelVision;
 			packageProductDependencies = (
