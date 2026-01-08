@@ -1,4 +1,0 @@
-module PlaySDKWrapper {
-header "PlaySDKWrapper-Swift.h"
-export *
-}
