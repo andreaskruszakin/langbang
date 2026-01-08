@@ -90,10 +90,10 @@
 			);
 			target = 2F64FC742EE8855A009E4B55 /* TunnelVisionShield */;
 		};
-		2F7633262DCA1B97006A5124 /* Exceptions for "TunnelVision" folder in "TunnelVision" target */ = {
+		2F7632852DC63C42006A5124 /* Exceptions for "TunnelVision" folder in "TunnelVision" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Info.plist,
+				Resources/Info.plist,
 			);
 			target = 2F7632812DC63C42006A5124 /* TunnelVision */;
 		};
@@ -119,7 +119,7 @@
 		2F7632842DC63C42006A5124 /* TunnelVision */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				2F7633262DCA1B97006A5124 /* Exceptions for "TunnelVision" folder in "TunnelVision" target */,
+				2F7632852DC63C42006A5124 /* Exceptions for "TunnelVision" folder in "TunnelVision" target */,
 			);
 			path = TunnelVision;
 			sourceTree = "<group>";
@@ -735,13 +735,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "Tunnelvision App Icon";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = TunnelVision/TunnelVision.entitlements;
+				CODE_SIGN_ENTITLEMENTS = TunnelVision/Resources/TunnelVision.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 65FW8ZLXPG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = TunnelVision/Info.plist;
+				INFOPLIST_FILE = TunnelVision/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Tunnelvision;
 				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to capture photos for your posts.";
 				INFOPLIST_KEY_NSContactsUsageDescription = "We use your contacts to help you invite friends to TunnelVision.";
@@ -773,13 +773,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "Tunnelvision App Icon";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = TunnelVision/TunnelVision.entitlements;
+				CODE_SIGN_ENTITLEMENTS = TunnelVision/Resources/TunnelVision.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 65FW8ZLXPG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = TunnelVision/Info.plist;
+				INFOPLIST_FILE = TunnelVision/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Tunnelvision;
 				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to capture photos for your posts.";
 				INFOPLIST_KEY_NSContactsUsageDescription = "We use your contacts to help you invite friends to TunnelVision.";
