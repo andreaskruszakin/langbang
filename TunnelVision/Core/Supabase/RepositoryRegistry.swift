@@ -9,10 +9,12 @@ public final class RepositoryRegistry {
     private let client: SupabaseClient
     
     // MARK: - Repositories
-    
-    public lazy var repository: RepositoryProtocol = Repository(client: client)
-    public lazy var secondaryRepository: SecondaryRepositoryProtocol = SecondaryRepository(client: client)
-    
+    public lazy var habitRepository: HabitRepositoryProtocol = HabitRepository(client: client)
+    public lazy var socialRepository: SocialRepositoryProtocol = SocialRepository(client: client)
+    public lazy var profileRepository: ProfileRepositoryProtocol = ProfileRepository(client: client)
+    public lazy var visionRepository: VisionRepositoryProtocol = VisionRepository(client: client)
+    public lazy var edgeRepository: EdgeRepositoryProtocol = EdgeRepository(client: client)
+
     // MARK: - Init
     
     public init(client: SupabaseClient) {

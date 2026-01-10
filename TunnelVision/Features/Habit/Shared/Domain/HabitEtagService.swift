@@ -11,14 +11,14 @@ protocol HabitEtagServiceType {
 // MARK: - Implementation
 
 final class HabitEtagService: HabitEtagServiceType {
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
 
-    init(repository: RepositoryProtocol = SupabaseManager.shared.repository) {
-        self.repository = repository
+    init(habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository) {
+        self.habitRepository = habitRepository
     }
 
     func fetchServerEtag(habitId: UUID, dayKey: String) async throws -> Date? {
-        try await repository.fetchHabitOccurrenceEtag(
+        try await habitRepository.fetchHabitOccurrenceEtag(
             habitId: habitId,
             dayKey: DayKeyUtils.sanitize(dayKey)
         )

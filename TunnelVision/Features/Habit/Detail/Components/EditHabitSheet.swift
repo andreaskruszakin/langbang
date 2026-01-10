@@ -19,10 +19,7 @@ struct EditHabitSheet: View {
     @State private var isDeleting = false
     @Environment(\.dismiss) private var dismiss
     
-    private let service = HabitService(
-        client: SupabaseManager.shared.client,
-        getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-    )
+    private let service = HabitService()
 
     // MARK: - Body
     

@@ -4,15 +4,13 @@ import UIKit
 import Realtime
 
 final class CommentsService {
-    private let repository: RepositoryProtocol
-    private let client: SupabaseClient
+    private let socialRepository: SocialRepositoryProtocol
     private let getCurrentUserId: () -> UUID?
     private var commentsSubscription: RealtimeSubscription?
     private var commentsChannelKey: String?
 
-    init(repository: RepositoryProtocol, client: SupabaseClient, getCurrentUserId: @escaping () -> UUID?) {
-        self.repository = repository
-        self.client = client
+    init(socialRepository: SocialRepositoryProtocol, getCurrentUserId: @escaping () -> UUID?) {
+        self.socialRepository = socialRepository
         self.getCurrentUserId = getCurrentUserId
     }
 
@@ -22,7 +20,7 @@ final class CommentsService {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw ServiceError.invalidPayload }
 
-        let row = try await repository.insertComment(
+        let row = try await self.socialRepository.insertComment(
             postId: postId,
             userId: userId,
             text: trimmed,
@@ -45,7 +43,7 @@ final class CommentsService {
 
     /// Paged fetch supporting "before created_at" cursor. Newest → oldest ordering.
     func fetchComments(postId: UUID, visionCaptureId: UUID? = nil, beforeCreatedAtISO: String?, limit: Int = 50) async throws -> [SupabaseManager.CommentModel] {
-        let results = try await repository.fetchComments(
+        let results = try await self.socialRepository.fetchComments(
             postId: postId,
             visionCaptureId: visionCaptureId,
             beforeCreatedAtISO: beforeCreatedAtISO,
@@ -88,12 +86,12 @@ final class CommentsService {
 
     // Count
     func countComments(postId: UUID, visionCaptureId: UUID? = nil) async throws -> Int {
-        try await repository.countComments(postId: postId, visionCaptureId: visionCaptureId)
+        try await self.socialRepository.countComments(postId: postId, visionCaptureId: visionCaptureId)
     }
 
     // Delete own comment
     func deleteComment(commentId: UUID, userId: UUID) async throws {
-        try await repository.deleteComment(commentId: commentId, userId: userId)
+        try await self.socialRepository.deleteComment(commentId: commentId, userId: userId)
     }
 
     // MARK: - Realtime (subscribe to new comments for a post)

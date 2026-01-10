@@ -5,9 +5,7 @@ import Supabase
 /// Handles both schedule and timer habits on app launch or return from background.
 final class RetroactiveCompletionService {
     static let shared = RetroactiveCompletionService()
-    
-    private let repository: RepositoryProtocol
-    private let client: SupabaseClient
+
     let getCurrentUserId: () -> UUID?
     
     private var isRunning = false
@@ -15,14 +13,10 @@ final class RetroactiveCompletionService {
     private let minimumInterval: TimeInterval = 1.0
     
     init(
-        client: SupabaseClient = SupabaseManager.shared.client,
-        repository: RepositoryProtocol = SupabaseManager.shared.repository,
         getCurrentUserId: @escaping () -> UUID? = {
             SupabaseManager.shared.client.auth.currentUser?.id ?? SupabaseManager.shared.currentUser?.id
         }
     ) {
-        self.client = client
-        self.repository = repository
         self.getCurrentUserId = getCurrentUserId
     }
     

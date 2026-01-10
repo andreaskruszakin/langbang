@@ -4,42 +4,37 @@ import UIKit
 import Realtime
 
 final class PostsService {
-    private let client: SupabaseClient
-    private let repository: RepositoryProtocol
+    private let socialRepository: SocialRepositoryProtocol
     private let getCurrentUser: () -> (id: UUID, profileId: UUID)?
     private let storageService: PostStorageService
     private let likesRealtimeService: LikesRealtimeService
-    private let visionCaptureService: VisionCaptureService?
     private var likesSubscription: RealtimeSubscription?
     private var likesChannelPostId: UUID?
 
     init(
-        client: SupabaseClient,
-        repository: RepositoryProtocol,
+        socialRepository: SocialRepositoryProtocol,
         realtimeRegistry: RealtimeRegistry,
         getCurrentUser: @escaping () -> (id: UUID, profileId: UUID)?,
         visionCaptureService: VisionCaptureService? = nil
     ) {
-        self.client = client
-        self.repository = repository
+        self.socialRepository = socialRepository
         self.getCurrentUser = getCurrentUser
-        self.storageService = PostStorageService(repository: repository)
+        self.storageService = PostStorageService(socialRepository: socialRepository)
         self.likesRealtimeService = LikesRealtimeService(registry: realtimeRegistry)
-        self.visionCaptureService = visionCaptureService
     }
 
     func likePost(postId: UUID, visionCaptureId: UUID? = nil) async throws {
         guard let user = getCurrentUser() else { throw ServiceError.notAuthenticated }
 
         // Enforce uniqueness at the capture level when possible, falling back to post-based checks.
-        let exists = try await repository.checkLikeExists(
+        let exists = try await self.socialRepository.checkLikeExists(
             postId: postId,
             visionCaptureId: visionCaptureId,
             userId: user.id
         )
         if exists { return }
 
-        try await repository.insertLike(
+        try await self.socialRepository.insertLike(
             postId: postId,
             userId: user.id,
             visionCaptureId: visionCaptureId
@@ -48,7 +43,7 @@ final class PostsService {
     
     func unlikePost(postId: UUID, visionCaptureId: UUID? = nil) async throws {
         guard let user = getCurrentUser() else { throw ServiceError.notAuthenticated }
-        try await repository.deleteLike(
+        try await self.socialRepository.deleteLike(
             postId: postId,
             visionCaptureId: visionCaptureId,
             userId: user.id
@@ -56,7 +51,7 @@ final class PostsService {
     }
     
     func fetchLikeInfo(postId: UUID, userId: UUID, visionCaptureId: UUID? = nil) async throws -> SupabaseManager.PostLikeInfo {
-        let res = try await repository.fetchLikeInfo(
+        let res = try await self.socialRepository.fetchLikeInfo(
             postId: postId,
             visionCaptureId: visionCaptureId,
             userId: userId
@@ -68,139 +63,139 @@ final class PostsService {
     }
 
     // MARK: - Create Post
-    func createPost(
-        backImageData: Data,
-        frontImageData: Data?,
-        visionId: UUID,
-        visionCaptureId: UUID?
-    ) async throws {
-        guard let user = getCurrentUser() else { throw ServiceError.notAuthenticated }
-        let postId = UUID().uuidString.lowercased()
-        let uploaded = try await storageService.uploadImages(
-            backImageData: backImageData,
-            frontImageData: frontImageData,
-            userId: user.id,
-            postId: postId
-        )
+    // func createPost(
+    //     backImageData: Data,
+    //     frontImageData: Data?,
+    //     visionId: UUID,
+    //     visionCaptureId: UUID?
+    // ) async throws {
+    //     guard let user = getCurrentUser() else { throw ServiceError.notAuthenticated }
+    //     let postId = UUID().uuidString.lowercased()
+    //     let uploaded = try await storageService.uploadImages(
+    //         backImageData: backImageData,
+    //         frontImageData: frontImageData,
+    //         userId: user.id,
+    //         postId: postId
+    //     )
 
-        let expiry = Date(timeIntervalSinceNow: 30 * 24 * 60 * 60)
-        let iso = ISO8601DateFormatter().string(from: expiry)
+    //     let expiry = Date(timeIntervalSinceNow: 30 * 24 * 60 * 60)
+    //     let iso = ISO8601DateFormatter().string(from: expiry)
 
-        try await repository.insertPost(
-            userId: user.id,
-            visionId: visionId,
-            backURL: uploaded.backURL.absoluteString,
-            frontURL: uploaded.frontURL?.absoluteString,
-            expiresAt: iso,
-            visionCaptureId: visionCaptureId
-        )
-    }
+    //     try await self.socialRepository.insertPost(
+    //         userId: user.id,
+    //         visionId: visionId,
+    //         backURL: uploaded.backURL.absoluteString,
+    //         frontURL: uploaded.frontURL?.absoluteString,
+    //         expiresAt: iso,
+    //         visionCaptureId: visionCaptureId
+    //     )
+    // }
 
     // MARK: - Lists
-    func fetchFriendsPosts(limit: Int = 50, offset: Int = 0) async throws -> [SupabaseManager.PostModel] {
-        let rows = try await repository.fetchPosts(
-            visionId: nil,
-            userId: nil,
-            userIds: nil,
-            startAt: nil,
-            endAt: nil,
-            limit: limit,
-            offset: offset
-        )
-        return rows.map { row in
-            SupabaseManager.PostModel(
-                id: row.id,
-                user_id: row.user_id,
-                vision_id: row.vision_id,
-                image_url_back: row.image_url_back,
-                image_url_front: row.image_url_front,
-                created_at: row.created_at,
-                vision_capture_id: row.vision_capture_id
-            )
-        }
-    }
+    // func fetchFriendsPosts(limit: Int = 50, offset: Int = 0) async throws -> [SupabaseManager.PostModel] {
+    //     let rows = try await self.socialRepository.fetchPosts(
+    //         visionId: nil,
+    //         userId: nil,
+    //         userIds: nil,
+    //         startAt: nil,
+    //         endAt: nil,
+    //         limit: limit,
+    //         offset: offset
+    //     )
+    //     return rows.map { row in
+    //         SupabaseManager.PostModel(
+    //             id: row.id,
+    //             user_id: row.user_id,
+    //             vision_id: row.vision_id,
+    //             image_url_back: row.image_url_back,
+    //             image_url_front: row.image_url_front,
+    //             created_at: row.created_at,
+    //             vision_capture_id: row.vision_capture_id
+    //         )
+    //     }
+    // }
 
-    func fetchAllPosts(limit: Int = 50) async throws -> [SupabaseManager.PostModel] {
-        let rows = try await repository.fetchPosts(
-            visionId: nil,
-            userId: nil,
-            userIds: nil,
-            startAt: nil,
-            endAt: nil,
-            limit: limit,
-            offset: 0
-        )
-        return rows.map { row in
-            SupabaseManager.PostModel(
-                id: row.id,
-                user_id: row.user_id,
-                vision_id: row.vision_id,
-                image_url_back: row.image_url_back,
-                image_url_front: row.image_url_front,
-                created_at: row.created_at,
-                vision_capture_id: row.vision_capture_id
-            )
-        }
-    }
+    // func fetchAllPosts(limit: Int = 50) async throws -> [SupabaseManager.PostModel] {
+    //     let rows = try await self.socialRepository.fetchPosts(
+    //         visionId: nil,
+    //         userId: nil,
+    //         userIds: nil,
+    //         startAt: nil,
+    //         endAt: nil,
+    //         limit: limit,
+    //         offset: 0
+    //     )
+    //     return rows.map { row in
+    //         SupabaseManager.PostModel(
+    //             id: row.id,
+    //             user_id: row.user_id,
+    //             vision_id: row.vision_id,
+    //             image_url_back: row.image_url_back,
+    //             image_url_front: row.image_url_front,
+    //             created_at: row.created_at,
+    //             vision_capture_id: row.vision_capture_id
+    //         )
+    //     }
+    // }
 
-    func fetchTodaysPosts(for visionId: UUID, userId: UUID, limit: Int = 50, offset: Int = 0) async throws -> [SupabaseManager.PostModel] {
-        let calendar = Calendar.current
-        let startOfDay = calendar.startOfDay(for: Date())
-        let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
+    // func fetchTodaysPosts(for visionId: UUID, userId: UUID, limit: Int = 50, offset: Int = 0) async throws -> [SupabaseManager.PostModel] {
+    //     let calendar = Calendar.current
+    //     let startOfDay = calendar.startOfDay(for: Date())
+    //     let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
         
-        let rows = try await repository.fetchPosts(
-            visionId: visionId,
-            userId: userId,
-            userIds: nil,
-            startAt: startOfDay,
-            endAt: endOfDay,
-            limit: limit,
-            offset: offset
-        )
-        return rows.map { row in
-            SupabaseManager.PostModel(
-                id: row.id,
-                user_id: row.user_id,
-                vision_id: row.vision_id,
-                image_url_back: row.image_url_back,
-                image_url_front: row.image_url_front,
-                created_at: row.created_at,
-                vision_capture_id: row.vision_capture_id
-            )
-        }
-    }
+    //     let rows = try await self.socialRepository.fetchPosts(
+    //         visionId: visionId,
+    //         userId: userId,
+    //         userIds: nil,
+    //         startAt: startOfDay,
+    //         endAt: endOfDay,
+    //         limit: limit,
+    //         offset: offset
+    //     )
+    //     return rows.map { row in
+    //         SupabaseManager.PostModel(
+    //             id: row.id,
+    //             user_id: row.user_id,
+    //             vision_id: row.vision_id,
+    //             image_url_back: row.image_url_back,
+    //             image_url_front: row.image_url_front,
+    //             created_at: row.created_at,
+    //             vision_capture_id: row.vision_capture_id
+    //         )
+    //     }
+    // }
 
     // Fetch today's posts for a habit limited to a set of users (e.g., current user + friends)
-    func fetchTodaysPostsForUsers(visionId: UUID, userIds: [UUID], limit: Int = 50, offset: Int = 0) async throws -> [SupabaseManager.PostModel] {
-        guard !userIds.isEmpty else { return [] }
-        let calendar = Calendar.current
-        let startOfDay = calendar.startOfDay(for: Date())
-        let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
+    // func fetchTodaysPostsForUsers(visionId: UUID, userIds: [UUID], limit: Int = 50, offset: Int = 0) async throws -> [SupabaseManager.PostModel] {
+    //     guard !userIds.isEmpty else { return [] }
+    //     let calendar = Calendar.current
+    //     let startOfDay = calendar.startOfDay(for: Date())
+    //     let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
         
-        let rows = try await repository.fetchPosts(
-            visionId: visionId,
-            userId: nil,
-            userIds: userIds,
-            startAt: startOfDay,
-            endAt: endOfDay,
-            limit: limit,
-            offset: offset
-        )
-        return rows.map { row in
-            SupabaseManager.PostModel(
-                id: row.id,
-                user_id: row.user_id,
-                vision_id: row.vision_id,
-                image_url_back: row.image_url_back,
-                image_url_front: row.image_url_front,
-                created_at: row.created_at,
-                vision_capture_id: row.vision_capture_id
-            )
-        }
-    }
+    //     let rows = try await self.socialRepository.fetchPosts(
+    //         visionId: visionId,
+    //         userId: nil,
+    //         userIds: userIds,
+    //         startAt: startOfDay,
+    //         endAt: endOfDay,
+    //         limit: limit,
+    //         offset: offset
+    //     )
+    //     return rows.map { row in
+    //         SupabaseManager.PostModel(
+    //             id: row.id,
+    //             user_id: row.user_id,
+    //             vision_id: row.vision_id,
+    //             image_url_back: row.image_url_back,
+    //             image_url_front: row.image_url_front,
+    //             created_at: row.created_at,
+    //             vision_capture_id: row.vision_capture_id
+    //         )
+    //     }
+    // }
 
     func fetchUserPosts(userId: UUID, limit: Int = 50) async throws -> [SupabaseManager.PostModel] {
-        let rows = try await repository.fetchPosts(
+        let rows = try await self.socialRepository.fetchPosts(
             visionId: nil,
             userId: userId,
             userIds: nil,
@@ -223,7 +218,7 @@ final class PostsService {
     }
 
     func fetchMostRecentPost(visionId: UUID, userId: UUID) async throws -> SupabaseManager.PostModel? {
-        let rows = try await repository.fetchPosts(
+        let rows = try await self.socialRepository.fetchPosts(
             visionId: visionId,
             userId: userId,
             userIds: nil,
@@ -246,7 +241,7 @@ final class PostsService {
     }
 
     func fetchVisionPosts(visionId: UUID, userId: UUID, limit: Int = 50) async throws -> [SupabaseManager.PostModel] {
-        let rows = try await repository.fetchPosts(
+        let rows = try await self.socialRepository.fetchPosts(
             visionId: visionId,
             userId: userId,
             userIds: nil,
@@ -305,7 +300,7 @@ final class PostsService {
 
     // MARK: - Likers list
     func fetchPostLikers(postId: UUID, visionCaptureId: UUID? = nil, limit: Int = 30) async throws -> [SupabaseManager.UserSearchResult] {
-        let rows = try await repository.fetchPostLikers(
+        let rows = try await self.socialRepository.fetchPostLikers(
             postId: postId,
             visionCaptureId: visionCaptureId,
             limit: limit
@@ -317,7 +312,7 @@ final class PostsService {
                 username: row.username,
                 displayName: row.displayName,
                 profile_image_url: row.profile_image_url,
-                isPremium: false // Default to false if not provided by this row
+                isPremium: row.is_premium ?? false
             )
         }
 
@@ -339,14 +334,14 @@ final class PostsService {
         guard let _ = getCurrentUser() else { throw ServiceError.notAuthenticated }
         guard let postId = post.id else { throw NSError(domain: "PostsService", code: -1, userInfo: [NSLocalizedDescriptionKey: "Missing post id"]) }
 
-        try await repository.deletePost(postId: postId)
+        try await self.socialRepository.deletePost(postId: postId)
 
         var pathsToRemove: [String] = []
         if let path = extractStoragePath(from: post.image_url_back, bucket: "posts") { pathsToRemove.append(path) }
         if let front = post.image_url_front, let path = extractStoragePath(from: front, bucket: "posts") { pathsToRemove.append(path) }
         
         for path in pathsToRemove {
-            _ = try? await repository.deletePostImage(path: path)
+            _ = try? await self.socialRepository.deletePostImage(path: path)
         }
     }
 

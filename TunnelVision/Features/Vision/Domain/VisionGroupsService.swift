@@ -20,8 +20,7 @@ private actor DefaultVisionCache {
 
 /// CRUD service for `public.vision_groups`
 final class VisionGroupsService {
-    private let client: SupabaseClient
-    private let repository: RepositoryProtocol
+    private let visionRepository: VisionRepositoryProtocol
     private let getCurrentUserId: () -> UUID?
 
     /// Default vision name and emoji for new users (fallback if no selection during onboarding)
@@ -46,35 +45,33 @@ final class VisionGroupsService {
     private let cache = DefaultVisionCache()
 
     init(
-        client: SupabaseClient,
-        repository: RepositoryProtocol = SupabaseManager.shared.repository,
+        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
         getCurrentUserId: @escaping () -> UUID?
     ) {
-        self.client = client
-        self.repository = repository
+        self.visionRepository = visionRepository
         self.getCurrentUserId = getCurrentUserId
     }
 
     func listMine(limit: Int = 100) async throws -> [DBVisionGroup] {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        return try await repository.fetchVisionGroups(userId: uid, limit: limit)
+        return try await self.visionRepository.fetchVisionGroups(userId: uid, limit: limit)
     }
 
     func listVisionGroupMetas(userId: UUID) async throws -> [VisionGroupMetaRow] {
-        try await repository.fetchVisionGroupMetas(userId: userId)
+        try await self.visionRepository.fetchVisionGroupMetas(userId: userId)
     }
 
     func create(name: String, emoji: String?) async throws -> DBVisionGroup {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        return try await repository.insertVisionGroup(userId: uid, name: name, emoji: emoji)
+        return try await self.visionRepository.insertVisionGroup(userId: uid, name: name, emoji: emoji)
     }
 
     func rename(id: UUID, name: String, emoji: String?) async throws -> DBVisionGroup {
-        try await repository.updateVisionGroup(id: id, name: name, emoji: emoji)
+        try await self.visionRepository.updateVisionGroup(id: id, name: name, emoji: emoji)
     }
 
     func delete(id: UUID) async throws {
-        try await repository.deleteVisionGroup(id: id)
+        try await self.visionRepository.deleteVisionGroup(id: id)
     }
 
     /// Clears the default vision group cache (call after user logout)
@@ -109,7 +106,7 @@ final class VisionGroupsService {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
         
         // Get the most recent vision (by created_at)
-        let groups = try await repository.fetchVisionGroups(userId: uid, limit: 1)
+        let groups = try await self.visionRepository.fetchVisionGroups(userId: uid, limit: 1)
         
         if let group = groups.first {
             return group
@@ -127,7 +124,7 @@ final class VisionGroupsService {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
         
         // Get the most recent vision excluding the specified one
-        let groups = try await repository.fetchVisionGroups(userId: uid, excludingId: excludingId, limit: 1)
+        let groups = try await self.visionRepository.fetchVisionGroups(userId: uid, excludingId: excludingId, limit: 1)
         
         if let group = groups.first {
             return group
@@ -139,7 +136,7 @@ final class VisionGroupsService {
 
     private func findOrCreateDefaultVisionGroup(userId: UUID) async throws -> DBVisionGroup {
         // First, check if user has ANY existing visions
-        let groups = try await repository.fetchVisionGroups(userId: userId, limit: 1)
+        let groups = try await self.visionRepository.fetchVisionGroups(userId: userId, limit: 1)
         
         if let existing = groups.first {
             // User already has at least one vision - return it
@@ -147,7 +144,7 @@ final class VisionGroupsService {
         }
         
         // Check for legacy "Foundation" group and migrate it
-        let foundationGroups = try await repository.fetchVisionGroups(userId: userId, nameILike: Self.legacyVisionName, limit: 1)
+        let foundationGroups = try await self.visionRepository.fetchVisionGroups(userId: userId, nameILike: Self.legacyVisionName, limit: 1)
 
         if let legacyGroup = foundationGroups.first {
             // Migrate: rename "Foundation" to "Better Me" with new emoji

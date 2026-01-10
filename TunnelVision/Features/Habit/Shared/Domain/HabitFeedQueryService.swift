@@ -11,9 +11,7 @@ protocol HabitFeedQueryServiceType {
 // MARK: - Implementation
 
 final class HabitFeedQueryService: HabitFeedQueryServiceType {
-    private let repository: RepositoryProtocol
-    private let SecondaryRepository: SecondaryRepositoryProtocol
-    private let secondaryRepository: SecondaryRepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
     private let getCurrentUserId: () -> UUID?
     private let calendar = Date.tv_calendar
     private let recurrenceService: HabitRecurrenceMetaServiceType
@@ -22,17 +20,14 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
     private let occurrenceCache = OccurrenceCache()
 
     init(
-        repository: RepositoryProtocol,
-        secondaryRepository: SecondaryRepositoryProtocol,
+        habitRepository: HabitRepositoryProtocol,
         getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id },
-        recurrenceService: HabitRecurrenceMetaServiceType = HabitRecurrenceMetaService(),
         autoStartService: HabitScheduleAutoStartServiceType = HabitScheduleAutoStartService.shared,
         mappingService: HabitFeedMappingServiceType = HabitFeedMappingService()
     ) {
-        self.repository = repository
-        self.secondaryRepository = secondaryRepository
+        self.habitRepository = habitRepository
         self.getCurrentUserId = getCurrentUserId
-        self.recurrenceService = recurrenceService
+        self.recurrenceService = HabitRecurrenceMetaService(habitRepository: habitRepository)
         self.autoStartService = autoStartService
         self.mappingService = mappingService
     }
@@ -178,13 +173,13 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
     }
 
     private func ensureOccurrence(habitId: UUID, dayKey: String) async throws -> UUID {
-        try await secondaryRepository.ensureOccurrence(habitId: habitId, dayKey: dayKey)
+        try await self.habitRepository.ensureOccurrence(habitId: habitId, dayKey: dayKey)
     }
 
     // MARK: - Querying
 
     private func queryInProgressRows(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [InProgressRow] {
-        let occRows = try await secondaryRepository.queryInProgressRows(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
+        let occRows = try await self.habitRepository.queryInProgressRows(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
         return occRows.compactMap { occ -> InProgressRow? in
             guard let habit = occ.habits else { return nil }
             let progress = occ.habit_progress.first
@@ -196,7 +191,7 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
     }
 
     private func fetchHabitsAsFallback(userId: UUID, selectedDate: Date) async throws -> [InProgressRow] {
-        let habits = try await repository.fetchHabitsAsFallback(userId: userId)
+        let habits = try await self.habitRepository.fetchHabitsAsFallback(userId: userId)
         let dayKey = DayKeyUtils.dayKey(selectedDate)
         return habits.map { h in
             InProgressRow(

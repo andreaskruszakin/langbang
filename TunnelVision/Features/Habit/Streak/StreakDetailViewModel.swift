@@ -11,6 +11,14 @@ final class StreakDetailViewModel: ObservableObject {
     @Published var currentMonth: Date
     @Published var isLoading: Bool = false
     
+    var monthYearString: String {
+        Self.monthYearFormatter.string(from: currentMonth)
+    }
+    
+    var calendarRows: [[CalendarDay]] {
+        generateCalendarRows()
+    }
+    
     /// Set of date keys (yyyy-MM-dd) representing ALL days with activity (habit completions)
     @Published private(set) var activityDays: Set<String> = []
     
@@ -19,7 +27,7 @@ final class StreakDetailViewModel: ObservableObject {
     
     // MARK: - Private Properties
     
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
     
     private static let monthYearFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -36,10 +44,10 @@ final class StreakDetailViewModel: ObservableObject {
     
     // MARK: - Init
     
-    init(streakCount: Int, repository: RepositoryProtocol = SupabaseManager.shared.repository) {
+    init(streakCount: Int, habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository) {
         self.streakCount = streakCount
         self.currentMonth = Date()
-        self.repository = repository
+        self.habitRepository = habitRepository
         calculateCurrentStreakDays()
         loadActivityDays()
         recalculateStreakIfNeeded()
@@ -150,7 +158,7 @@ final class StreakDetailViewModel: ObservableObject {
         let fromDateKey = Self.dayKeyFormatter.string(from: sixMonthsAgo)
         let toDateKey = Self.dayKeyFormatter.string(from: today)
         
-        let rows = try await repository.fetchHabitStatuses(
+        let rows = try await self.habitRepository.fetchHabitStatuses(
             userIds: [userId],
             completed: true,
             startDate: fromDateKey,

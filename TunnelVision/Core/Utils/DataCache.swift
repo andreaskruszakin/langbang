@@ -156,31 +156,31 @@ class DataCache: ObservableObject {
 // MARK: - Cache-Aware Data Loading Extensions
 extension DataCache {
     /// Load friends' posts with intelligent caching
-    func loadFriendsPosts(
-        supabaseManager: SupabaseManager,
-        forceRefresh: Bool = false,
-        completion: @escaping ([SupabaseManager.PostModel]?, Error?) -> Void
-    ) {
-        // Check cache first
-        if !forceRefresh, let cachedPosts = getCachedFriendsPosts() {
-            print("📦 DataCache: Using cached friends' posts (\(cachedPosts.count) items)")
-            completion(cachedPosts, nil)
-            return
-        }
+    // func loadFriendsPosts(
+    //     supabaseManager: SupabaseManager,
+    //     forceRefresh: Bool = false,
+    //     completion: @escaping ([SupabaseManager.PostModel]?, Error?) -> Void
+    // ) {
+    //     // Check cache first
+    //     if !forceRefresh, let cachedPosts = getCachedFriendsPosts() {
+    //         print("📦 DataCache: Using cached friends' posts (\(cachedPosts.count) items)")
+    //         completion(cachedPosts, nil)
+    //         return
+    //     }
         
-        // Fetch from API
-        print("🌐 DataCache: Fetching friends' posts from API")
-        supabaseManager.fetchFriendsPosts { [weak self] (posts: [SupabaseManager.PostModel]?, errorString: String?) in
-            if let posts = posts {
-                self?.cacheFriendsPosts(posts)
-                print("💾 DataCache: Cached \(posts.count) friends' posts")
-            }
+    //     // Fetch from API
+    //     print("🌐 DataCache: Fetching friends' posts from API")
+    //     supabaseManager.fetchFriendsPosts { [weak self] (posts: [SupabaseManager.PostModel]?, errorString: String?) in
+    //         if let posts = posts {
+    //             self?.cacheFriendsPosts(posts)
+    //             print("💾 DataCache: Cached \(posts.count) friends' posts")
+    //         }
             
-            // Convert string error to Error if needed
-            let error: Error? = errorString.map { NSError(domain: "SupabaseError", code: 0, userInfo: [NSLocalizedDescriptionKey: $0]) }
-            completion(posts, error)
-        }
-    }
+    //         // Convert string error to Error if needed
+    //         let error: Error? = errorString.map { NSError(domain: "SupabaseError", code: 0, userInfo: [NSLocalizedDescriptionKey: $0]) }
+    //         completion(posts, error)
+    //     }
+    // }
     
     /// Load user visions with intelligent caching
     func loadUserVisions(
@@ -203,17 +203,30 @@ extension DataCache {
                     VisionModel(
                         id: r.id,
                         user_id: r.user_id,
-                        created_at: r.created_at,
-                        identity: r.identity,
-                        action: r.action,
-                        days: r.days,
-                        reminder_on: r.reminder_on,
-                        reminder_at: r.reminder_at,
+                        created_at: nil, 
+                        identity: r.title ?? "",
+                        action: r.title ?? "",
+                        days: nil,
+                        reminder_on: false,
+                        reminder_at: nil,
                         title: r.title,
                         emoji: r.emoji,
-                        goal_value: r.goal_value,
-                        goal_unit: r.goal_unit,
-                        frequency_type: r.frequency_type
+                        goal_value: nil,
+                        goal_unit: nil,
+                        frequency_type: nil
+//                        id: r.id,
+//                        user_id: r.user_id,
+//                        created_at: r.created_at,
+//                        identity: r.identity,
+//                        action: r.action,
+//                        days: r.days,
+//                        reminder_on: r.reminder_on,
+//                        reminder_at: r.reminder_at,
+//                        title: r.title,
+//                        emoji: r.emoji,
+//                        goal_value: r.goal_value,
+//                        goal_unit: r.goal_unit,
+//                        frequency_type: r.frequency_type
                     )
                 }
                 await MainActor.run {

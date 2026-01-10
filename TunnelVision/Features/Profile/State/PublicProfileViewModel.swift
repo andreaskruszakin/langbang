@@ -41,25 +41,33 @@ final class PublicProfileViewModel: ObservableObject {
     @Published var isBlocked: Bool = false
 
     private let manager = SupabaseManager.shared
-    private let repository: RepositoryProtocol
+    
     private lazy var friendsService = FriendsService(
-        repository: repository,
+        socialRepository: manager.repositoryRegistry.socialRepository,
+        profileRepository: manager.repositoryRegistry.profileRepository,
         getCurrentUserId: { [weak self] in
             SupabaseManager.shared.currentUser?.id
         }
     )
     private let analytics: AnalyticsServiceProtocol
     private let avatarStore: AvatarStore
+    private let habitRepository: HabitRepositoryProtocol
+    private let profileRepository: ProfileRepositoryProtocol
+    private let visionRepository: VisionRepositoryProtocol
 
     init(
         userId: UUID,
-        repository: RepositoryProtocol = SupabaseManager.shared.repository,
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
+        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
+        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
         analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
         avatarStore: AvatarStore,
         prefill: PublicProfilePrefill? = nil
     ) {
         self.userId = userId
-        self.repository = repository
+        self.habitRepository = habitRepository
+        self.profileRepository = profileRepository
+        self.visionRepository = visionRepository
         self.analytics = analytics
         self.avatarStore = avatarStore
         applyPrefill(prefill)
@@ -68,11 +76,13 @@ final class PublicProfileViewModel: ObservableObject {
 
     convenience init(
         userId: UUID,
-        repository: RepositoryProtocol = SupabaseManager.shared.repository,
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
+        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
+        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
         analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
         prefill: PublicProfilePrefill? = nil
     ) {
-        self.init(userId: userId, repository: repository, analytics: analytics, avatarStore: .shared, prefill: prefill)
+        self.init(userId: userId, habitRepository: habitRepository, profileRepository: profileRepository, visionRepository: visionRepository, analytics: analytics, avatarStore: .shared, prefill: prefill)
     }
 
     func load(userId: UUID? = nil, force: Bool = false) async {
@@ -189,8 +199,8 @@ final class PublicProfileViewModel: ObservableObject {
     // MARK: - Metrics helpers
     private func fetchMetricsFromView() async throws {
         // Run both queries in parallel
-        async let habitsRows = repository.fetchAllCompletedHabits(userId: userId)
-        async let stats = repository.fetchUserStats(userId: userId)
+        async let habitsRows = self.habitRepository.fetchAllCompletedHabits(userId: userId)
+        async let stats = self.profileRepository.fetchUserStats(userId: userId)
         
         // Await both results
         let (rows, userStats) = try await (habitsRows, stats)
@@ -202,8 +212,8 @@ final class PublicProfileViewModel: ObservableObject {
     // MARK: - Setup Groups
     private func loadSetupGroups() async {
         do {
-            async let groupsTask = repository.fetchVisionGroups(userId: userId, orderDescending: true)
-            async let habitsTask = repository.fetchPublicHabits(userId: userId)
+            async let groupsTask = self.visionRepository.fetchVisionGroups(userId: userId, orderDescending: true)
+            async let habitsTask = self.habitRepository.fetchPublicHabits(userId: userId)
 
             let (groups, habits) = try await (groupsTask, habitsTask)
             
@@ -219,11 +229,11 @@ final class PublicProfileViewModel: ObservableObject {
             var daysByHabit: [UUID: [Int16]] = [:]
 
             if !habitIds.isEmpty {
-                async let schedRes = repository.fetchHabitSchedules(habitIds: habitIds)
-                async let timerRes = repository.fetchHabitTimers(habitIds: habitIds)
-                async let trackRes = repository.fetchHabitTrackGoals(habitIds: habitIds)
-                async let recurrenceRes = repository.fetchHabitRecurrences(habitIds: habitIds)
-                async let daysRes = repository.fetchHabitRecurrenceDays(habitIds: habitIds)
+                async let schedRes = self.habitRepository.fetchHabitSchedules(habitIds: habitIds)
+                async let timerRes = self.habitRepository.fetchHabitTimers(habitIds: habitIds)
+                async let trackRes = self.habitRepository.fetchHabitTrackGoals(habitIds: habitIds)
+                async let recurrenceRes = self.habitRepository.fetchHabitRecurrences(habitIds: habitIds)
+                async let daysRes = self.habitRepository.fetchHabitRecurrenceDays(habitIds: habitIds)
 
                 let (schedules, timers, tracks, recurrences, dayRows) = try await (schedRes, timerRes, trackRes, recurrenceRes, daysRes)
 
@@ -393,11 +403,11 @@ final class PublicProfileViewModel: ObservableObject {
     /// Returns a HabitDraft without existingHabitId so it creates a new habit.
     func loadHabitForCopy(habitId: UUID) async throws -> HabitDraft {
         // Fetch all data in parallel
-        async let habitResult = repository.fetchHabit(id: habitId)
-        async let scheduleResult = repository.fetchHabitSchedule(habitId: habitId)
-        async let timerResult = repository.fetchHabitTimer(habitId: habitId)
-        async let trackResult = repository.fetchHabitTrackGoal(habitId: habitId)
-        async let recurrenceResult = repository.fetchHabitRecurrenceDays(habitIds: [habitId.uuidString.lowercased()])
+        async let habitResult = self.habitRepository.fetchHabit(id: habitId)
+        async let scheduleResult = self.habitRepository.fetchHabitSchedule(habitId: habitId)
+        async let timerResult = self.habitRepository.fetchHabitTimer(habitId: habitId)
+        async let trackResult = self.habitRepository.fetchHabitTrackGoal(habitId: habitId)
+        async let recurrenceResult = self.habitRepository.fetchHabitRecurrenceDays(habitIds: [habitId.uuidString.lowercased()])
         
         let (habitRes, scheduleRes, timerRes, trackRes, recurrenceRes) = try await (
             habitResult, scheduleResult, timerResult, trackResult, recurrenceResult

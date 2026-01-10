@@ -25,9 +25,9 @@ public final class SupabaseManager: ObservableObject {
     
     public lazy var repositoryRegistry = RepositoryRegistry(client: client)
     
-    public var repository: RepositoryProtocol {
-        repositoryRegistry.repository
-    }
+//    public var repository: RepositoryProtocol {
+//        repositoryRegistry.repository
+//    }
     
     // MARK: - Managers (Lazy)
     
@@ -99,97 +99,80 @@ public final class SupabaseManager: ObservableObject {
     }()
     
     lazy var profileService: ProfileService = {
-        ProfileService(
-            repository: repositoryRegistry.repository
-        ) { [weak self] in self?.currentUser?.id }
-    }()
+            ProfileService(
+                profileRepository: repositoryRegistry.profileRepository,
+                habitRepository: repositoryRegistry.habitRepository,
+                getCurrentUserId: { [weak self] in self?.currentUser?.id }
+            )
+        }()
     
-    lazy var postsService: PostsService = {
-        PostsService(
-            client: client,
-            repository: repositoryRegistry.repository,
-            realtimeRegistry: realtimeRegistry,
-            getCurrentUser: { [weak self] in
-                guard let id = self?.currentUser?.id else { return nil }
-                return (id: id, profileId: id)
-            },
-            visionCaptureService: visionCaptureService
-        )
-    }()
-    
-    lazy var friendsService: FriendsService = {
-        FriendsService(
-            repository: repository,
-            getCurrentUserId: { [weak self] in self?.currentUser?.id }
-        )
-    }()
-    
-    lazy var commentsService: CommentsService = {
-        CommentsService(
-            repository: repositoryRegistry.repository,
-            client: client,
-            getCurrentUserId: { [weak self] in self?.currentUser?.id }
-        )
-    }()
-    
-    lazy var likesService: LikesService = {
-        LikesService(
-            client: client,
-            repository: repositoryRegistry.repository,
-            getCurrentUserId: { [weak self] in self?.currentUser?.id }
-        )
-    }()
-    
-    lazy var visionCaptureService: VisionCaptureService = {
-        VisionCaptureService(
-            repository: repository,
-            getCurrentUser: { [weak self] in self?.currentUser?.id }
-        )
-    }()
     
     lazy var habitsService: HabitService = {
-        HabitService(repository: repository) { [weak self] in self?.currentUser?.id }
-    }()
-    
-    lazy var boostsService: BoostsService = {
-        BoostsService(
-            client: client,
-            repository: repository,
-            getCurrentUser: { [weak self] in self?.currentUser?.id }
+        HabitService(
+            habitRepository: repositoryRegistry.habitRepository,
+            visionRepository: repositoryRegistry.visionRepository,
+            getCurrentUserId: { [weak self] in self?.currentUser?.id }
         )
     }()
+    
     
     lazy var visionGroupsService: VisionGroupsService = {
         VisionGroupsService(
-            client: client,
-            repository: repository,
+            visionRepository: repositoryRegistry.visionRepository,
             getCurrentUserId: { [weak self] in self?.currentUser?.id }
         )
     }()
     
     lazy var habitsCrudService: HabitsCrudService = {
-        HabitsCrudService(repository: repository) { [weak self] in self?.currentUser?.id }
-    }()
-
-    lazy var habitFeedQueryService: HabitFeedQueryService = {
-        HabitFeedQueryService(
-            repository: repository,
+        HabitsCrudService(
+            habitRepository: repositoryRegistry.habitRepository,
             getCurrentUserId: { [weak self] in self?.currentUser?.id }
         )
     }()
+    
+    lazy var commentsService: CommentsService = {
+            CommentsService(
+                socialRepository: repositoryRegistry.socialRepository,
+                getCurrentUserId: { [weak self] in self?.currentUser?.id }
+            )
+        }()
+    
+    lazy var postsService: PostsService = {
+            PostsService(
+                socialRepository: repositoryRegistry.socialRepository,
+                realtimeRegistry: realtimeRegistry,
+                getCurrentUser: { [weak self] in
+                    guard let id = self?.currentUser?.id else { return nil }
+                    return (id: id, profileId: id)
+                },
+            )
+        }()
+        
+        lazy var friendsService: FriendsService = {
+            FriendsService(
+                socialRepository: repositoryRegistry.socialRepository,
+                profileRepository: repositoryRegistry.profileRepository,
+                getCurrentUserId: { [weak self] in self?.currentUser?.id }
+            )
+        }()
 
-    lazy var habitRecurrenceMetaService: HabitRecurrenceMetaService = {
-        HabitRecurrenceMetaService(repository: repository)
-    }()
-
-    lazy var habitOccurrenceMutationService: HabitOccurrenceMutationService = {
-        HabitOccurrenceMutationService(
-            repository: repository,
-            getCurrentUserId: { [weak self] in self?.currentUser?.id }
+    lazy var visionCaptureService: VisionCaptureService = {
+        VisionCaptureService(
+            visionRepository: repositoryRegistry.visionRepository,
+            getCurrentUser: { [weak self] in self?.currentUser?.id }
         )
     }()
 
-    lazy var habitScheduleAutoStartService: HabitScheduleAutoStartService = {
-        HabitScheduleAutoStartService(repository: repository)
+    lazy var visionFeedService: VisionFeedServiceProtocol = {
+        VisionFeedService(
+            client: client,
+            habitRepository: repositoryRegistry.habitRepository,
+            visionRepository: repositoryRegistry.visionRepository,
+            profileRepository: repositoryRegistry.profileRepository,
+            socialRepository: repositoryRegistry.socialRepository,
+            getCurrentUser: { [weak self] in self?.currentUser?.id }
+        )
     }()
+
+
 }

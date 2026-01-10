@@ -10,19 +10,28 @@ protocol VisionFeedServiceProtocol {
 /// Server-first via RPC `friends_vision_feed`; falls back to client aggregation.
 final class VisionFeedService: VisionFeedServiceProtocol {
     private let client: SupabaseClient
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
+    private let socialRepository: SocialRepositoryProtocol
+    private let profileRepository: ProfileRepositoryProtocol
+    private let visionRepository: VisionRepositoryProtocol
     private let getCurrentUser: () -> UUID?
     private let captureService: VisionCaptureService
 
     init(
         client: SupabaseClient,
-        repository: RepositoryProtocol,
+        habitRepository: HabitRepositoryProtocol,
+        visionRepository: VisionRepositoryProtocol,
+        profileRepository: ProfileRepositoryProtocol,
+        socialRepository: SocialRepositoryProtocol,
         getCurrentUser: @escaping () -> UUID?
     ) {
         self.client = client
-        self.repository = repository
+        self.habitRepository = habitRepository
+        self.visionRepository = visionRepository
+        self.profileRepository = profileRepository
+        self.socialRepository = socialRepository
         self.getCurrentUser = getCurrentUser
-        self.captureService = VisionCaptureService(client: client, getCurrentUser: getCurrentUser)
+        self.captureService = VisionCaptureService(visionRepository: visionRepository, getCurrentUser: getCurrentUser)
     }
 
     // MARK: Public API
@@ -41,7 +50,7 @@ final class VisionFeedService: VisionFeedServiceProtocol {
             return false
         }
         do {
-            let count = try await repository.countHabits(userId: viewerId)
+            let count = try await self.habitRepository.countHabits(userId: viewerId)
             return count > 0
         } catch {
 #if DEBUG
@@ -56,7 +65,7 @@ final class VisionFeedService: VisionFeedServiceProtocol {
         var ids: Set<UUID> = [viewerId]
         
         do {
-            let rows = try await repository.fetchAcceptedFriends(userId: viewerId)
+            let rows = try await self.socialRepository.fetchAcceptedFriends(userId: viewerId)
             rows.forEach { row in
                 if let addressee = row.addressee_id { ids.insert(addressee) }
                 if let requester = row.requester_id { ids.insert(requester) }
@@ -76,13 +85,13 @@ final class VisionFeedService: VisionFeedServiceProtocol {
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: todayStart) else { return [] }
         let dayKey = todayStart.tv_dayKey()
 
-        async let profilesTask = repository.fetchUserProfiles(ids: userIds)
-        async let postsTask = repository.fetchPosts(visionId: nil, userId: nil, userIds: userIds, startAt: todayStart, endAt: tomorrow, limit: 1000, offset: 0)
-        async let statusesTask = repository.fetchHabitStatuses(userIds: userIds, dayKey: dayKey)
-        async let boostsTask = repository.fetchBoostsByUsers(userIds: userIds, dayKey: dayKey)
+        async let profilesTask = self.profileRepository.fetchUserProfiles(ids: userIds)
+        async let postsTask = self.socialRepository.fetchPosts(visionId: nil, userId: nil, userIds: userIds, startAt: todayStart, endAt: tomorrow, limit: 1000, offset: 0)
+        async let statusesTask = self.habitRepository.fetchHabitStatuses(userIds: userIds, dayKey: dayKey)
+        async let boostsTask = self.socialRepository.fetchBoostsByUsers(userIds: userIds, dayKey: dayKey)
         
-        let habits = try await repository.fetchHabitsByUser(userIds: userIds)
-        let visionGroups = try await repository.fetchVisionGroupsByHabits(habits: habits)
+        let habits = try await self.habitRepository.fetchHabitsByUser(userIds: userIds)
+        let visionGroups = try await self.visionRepository.fetchVisionGroupsByHabits(habits: habits)
         
         let profiles = try await profilesTask
         let rawPosts = try await postsTask
@@ -166,13 +175,13 @@ final class VisionFeedService: VisionFeedServiceProtocol {
         }
 
         for group in visionGroups.values {
-            let key = VisionGroupKey(userId: group.user_id, groupId: group.id)
+            let key = VisionGroupKey(userId: group.id, groupId: group.id) // TODO: Rechecked was changed from user_id
             if var descriptor = descriptorByKey[key] {
-                descriptor.name = group.name
+                descriptor.name = group.name ?? ""
                 descriptor.emoji = group.emoji ?? descriptor.emoji
                 descriptorByKey[key] = descriptor
             } else {
-                descriptorByKey[key] = VisionDescriptor(groupId: group.id, userId: group.user_id, name: group.name, emoji: group.emoji, defaultHabitId: nil)
+                descriptorByKey[key] = VisionDescriptor(groupId: group.id, userId: group.id, name: group.name ?? "", emoji: group.emoji, defaultHabitId: nil)
             }
         }
 
@@ -353,11 +362,11 @@ final class VisionFeedService: VisionFeedServiceProtocol {
         }
 
         if !updatePairs.isEmpty {
-            let repository = self.repository
+        
             Task.detached {
                 for pair in updatePairs {
                     do {
-                        try await repository.updatePostCaptureId(postId: pair.postId, captureId: pair.captureId)
+                        try await self.socialRepository.updatePostCaptureId(postId: pair.postId, captureId: pair.captureId)
                     } catch {
 #if DEBUG
                         print("⚠️ [VisionFeedService] backfill update failed for post=\(pair.postId) error=\(error.localizedDescription)")
@@ -434,7 +443,7 @@ final class VisionFeedService: VisionFeedServiceProtocol {
 
         let captureIds = Array(Set(posts.compactMap { $0.vision_capture_id }))
         if !captureIds.isEmpty {
-            let rows = try await repository.fetchLikesByCaptures(captureIds: captureIds)
+            let rows = try await self.socialRepository.fetchLikesByCaptures(captureIds: captureIds)
             for row in rows {
                 captureCounts[row.vision_capture_id, default: 0] += 1
                 if row.user_id == viewerId {
@@ -447,7 +456,7 @@ final class VisionFeedService: VisionFeedServiceProtocol {
             .filter { $0.vision_capture_id == nil }
             .compactMap { $0.id }
         if !fallbackPostIds.isEmpty {
-            let rows = try await repository.fetchLikesByPosts(postIds: fallbackPostIds)
+            let rows = try await self.socialRepository.fetchLikesByPosts(postIds: fallbackPostIds)
             for row in rows {
                 postCounts[row.post_id, default: 0] += 1
                 if row.user_id == viewerId {

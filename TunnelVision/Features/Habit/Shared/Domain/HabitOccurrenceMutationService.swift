@@ -13,26 +13,22 @@ protocol HabitOccurrenceMutationServiceType {
 
 // MARK: - Implementation
 
-final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
-    private let repository: RepositoryProtocol
-    private let secondaryRepository: SecondaryRepositoryProtocol
-    private let getCurrentUserId: () -> UUID?
-    private var timezoneCache: [UUID: TimeZone] = [:]
+struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
+    private let habitRepository: HabitRepositoryProtocol
+    private let edgeRepository: EdgeRepositoryProtocol
 
     init(
-        repository: RepositoryProtocol,
-        secondaryRepository: SecondaryRepositoryProtocol,
-        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
+        habitRepository: HabitRepositoryProtocol,
+        edgeRepository: EdgeRepositoryProtocol
     ) {
-        self.repository = repository
-        self.secondaryRepository = secondaryRepository
-        self.getCurrentUserId = getCurrentUserId
+        self.habitRepository = habitRepository
+        self.edgeRepository = edgeRepository
     }
 
     // MARK: - Start
 
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
+        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
         let now = Date()
@@ -75,7 +71,7 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     // MARK: - Complete
 
     func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletion {
-        guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
+        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
 
@@ -98,8 +94,8 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
 
         // Legacy path
         do {
-            let params = UpsertProgParams(habit_id: habitId.uuidString.lowercased(), p_day_key: dayKey, p_value: 100, p_unit: "percent", p_completed: true)
-            try await repository.upsertHabitProgressParams(params: params)
+            let params = UpsertProgParams(p_habit_id: habitId.uuidString.lowercased(), p_day_key: dayKey, p_value: 100, p_unit: "percent", p_completed: true)
+            try await self.habitRepository.upsertHabitProgressParams(params: params)
         } catch {
             try await completeFallback(habitId: habitId, dayKey: dayKey)
         }
@@ -109,7 +105,7 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     // MARK: - Uncomplete
 
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
+        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
 
@@ -135,21 +131,21 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
         // If CAS wasn't used, also reset progress via legacy path
         if !usedCAS {
             if let progId = try await fetchProgressId(occurrenceId: occUUID) {
-                let payload = HabitProgressUpdatePayload(value: 0, unit: "percent", completed: false, is_skipped: false, completed_at: nil)
-                try await repository.updateHabitProgress(id: progId, payload: payload)
+//                let payload = HabitProgressUpdatePayload(value: 0, unit: "percent", completed: false, is_skipped: false, completed_at: nil)
+                try await self.habitRepository.updateHabitProgressExtended(id: progId, value: 0, unit: "percent", completed: false, isSkipped: false, completedAt: nil)
             }
         }
         
         // ALWAYS clear both start_at and end_at to fully reset the occurrence
         // This is needed for schedule/timer habits to properly reset their state
-        try await repository.clearHabitOccurrence(id: occUUID)
+        try await self.habitRepository.clearHabitOccurrence(id: occUUID)
         HabitLogger.debug("uncomplete: cleared for \(occUUID)")
     }
 
     // MARK: - Skip
     
     func skip(habitId: UUID, date: Date) async throws {
-        guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
+        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
         
@@ -162,7 +158,7 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
         // Note: This requires the is_skipped column in habit_progress table
         if let progId = try await fetchProgressId(occurrenceId: occId) {
             let payload = UpdateSkipProg(completed: false, is_skipped: true, completed_at: nil)
-            try await repository.updateSkipHabitProgress(id: progId, payload: payload)
+            try await self.habitRepository.updateSkipHabitProgress(id: progId, payload: payload)
         } else {
             let payload = InsertSkipProg(
                 occurrence_id: occId.uuidString,
@@ -171,7 +167,7 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
                 completed: false,
                 is_skipped: true
             )
-            try await repository.insertSkipHabitProgress(payload: payload)
+            try await self.habitRepository.insertSkipHabitProgress(payload: payload)
         }
         
         HabitLogger.debug("skip: marked habit \(habitId) as skipped for \(dayKey)")
@@ -209,7 +205,7 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
         // Legacy path - always clears is_skipped when setting progress
         do {
             let params = UpsertProgParams(p_habit_id: habitId.uuidString.lowercased(), p_day_key: dayKey, p_value: Double(done), p_unit: "reps", p_completed: isComplete)
-            try await repository.upsertHabitProgressParams(params: params)
+            try await self.habitRepository.upsertHabitProgressParams(params: params)
             // RPC might not clear is_skipped, so clear it explicitly
             try await clearSkippedFlag(habitId: habitId, dayKey: dayKey)
         } catch {
@@ -222,22 +218,22 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
         guard let occId = try await fetchOccurrenceId(habitId: habitId, dayKey: dayKey),
               let progId = try await fetchProgressId(occurrenceId: occId) else { return }
         
-        try await repository.clearSkippedFlag(id: progId)
+        try await self.habitRepository.clearSkippedFlag(id: progId)
         HabitLogger.debug("setTrackProgress: cleared is_skipped flag for habit \(habitId)")
     }
 
     // MARK: - CAS RPC calls
 
     private func callStartCAS(habitId: UUID, dayKey: String, startAt: String, ifMatch: Date) async throws -> String {
-        try await repository.callStartCAS(habitId: habitId, dayKey: dayKey, startAt: startAt, ifMatch: ifMatch)
+        try await self.edgeRepository.callStartCAS(habitId: habitId, dayKey: dayKey, startAt: startAt, ifMatch: ifMatch)
     }
 
     private func callProgressCAS(habitId: UUID, dayKey: String, value: Double, unit: String, completed: Bool, ifMatch: Date) async throws -> String {
-        try await repository.callProgressCAS(habitId: habitId, dayKey: dayKey, value: value, unit: unit, completed: completed, ifMatch: ifMatch)
+        try await self.edgeRepository.callProgressCAS(habitId: habitId, dayKey: dayKey, value: value, unit: unit, completed: completed, ifMatch: ifMatch)
     }
 
     private func callUncompleteCAS(habitId: UUID, dayKey: String, ifMatch: Date) async throws -> String {
-        try await repository.callUncompleteCAS(habitId: habitId, dayKey: dayKey, ifMatch: ifMatch)
+        try await self.edgeRepository.callUncompleteCAS(habitId: habitId, dayKey: dayKey, ifMatch: ifMatch)
     }
 
 
@@ -250,21 +246,21 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
             // Update with both start_at and end_at if available
             if let endAt = endAt {
                 let payload = UpdateOcc(start_at: startAt, end_at: endAt)
-                try await repository.updateHabitOccurrence(id: id, payload: payload)
+                try await self.habitRepository.updateHabitOccurrence(id: id, payload: payload)
             } else {
-                try await repository.updateHabitOccurrence(id: id, startAt: startAt)
+                try await self.habitRepository.updateHabitOccurrence(id: id, startAt: startAt)
             }
             
             // CRITICAL: Also reset progress to clear any stale completed state
             // This ensures starting after undo doesn't see completed=true from previous session
             if let progId = try await fetchProgressId(occurrenceId: id) {
                 let payload = ResetProgress(completed: false, is_skipped: false, completed_at: .null)
-                try await repository.resetHabitProgress(id: progId, payload: payload)
+                try await self.habitRepository.resetHabitProgress(id: progId, payload: payload)
                 HabitLogger.debug("start: reset progress completed=false for occurrence \(id)")
             }
         } else {
             let payload = InsertOcc(habit_id: habitId.uuidString, day_key: dayKey, start_at: startAt, end_at: endAt)
-            try await repository.insertHabitOccurrence(payload: payload)
+            try await self.habitRepository.insertHabitOccurrence(payload: payload)
         }
     }
 
@@ -272,10 +268,10 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
         let occUUID = try await ensureOccurrence(habitId: habitId, dayKey: dayKey)
         if let existing = try await fetchProgressId(occurrenceId: occUUID) {
             let payload = UpdateCompleteProg(value: 100, unit: "percent", completed: true, completed_at: HabitDateFormatter.iso8601.string(from: Date()))
-            try await repository.updateCompleteHabitProgress(id: existing, payload: payload)
+            try await self.habitRepository.updateCompleteHabitProgress(id: existing, payload: payload)
         } else {
             let payload = InsertCompleteProg(occurrence_id: occUUID.uuidString, value: 100, unit: "percent", completed: true, completed_at: HabitDateFormatter.iso8601.string(from: Date()))
-            try await repository.insertCompleteHabitProgress(payload: payload)
+            try await self.habitRepository.insertCompleteHabitProgress(payload: payload)
         }
     }
 
@@ -285,39 +281,36 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
             // IMPORTANT: Also clear is_skipped when setting progress (handles undo of skipped habits)
             let completedAt = isComplete ? HabitDateFormatter.iso8601.string(from: Date()) : nil
             let payload = UpdateTrackProg(value: Double(done), unit: "reps", completed: isComplete, is_skipped: false, completed_at: completedAt)
-            try await repository.updateTrackHabitProgress(id: progId, payload: payload)
+            try await self.habitRepository.updateTrackHabitProgress(id: progId, payload: payload)
         } else {
             let completedAt = isComplete ? HabitDateFormatter.iso8601.string(from: Date()) : nil
             let payload = InsertTrackProg(occurrence_id: occId.uuidString, value: Double(done), unit: "reps", completed: isComplete, is_skipped: false, completed_at: completedAt)
-            try await repository.insertTrackHabitProgress(payload: payload)
+            try await self.habitRepository.insertTrackHabitProgress(payload: payload)
         }
     }
 
     // MARK: - Private helpers
 
     private func habitTimezone(for habitId: UUID) async throws -> TimeZone {
-        if let cached = timezoneCache[habitId] { return cached }
-        let timezoneString = try await repository.fetchHabitTimezone(id: habitId)
-        let tz = TimeZone(identifier: timezoneString ?? "") ?? TimeZone.current
-        timezoneCache[habitId] = tz
-        return tz
+        let timezoneString = try await self.habitRepository.fetchHabitTimezone(id: habitId)
+        return TimeZone(identifier: timezoneString ?? "") ?? TimeZone.current
     }
 
     private func fetchOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID? {
-        try await repository.fetchOccurrenceId(habitId: habitId, dayKey: dayKey)
+        try await self.habitRepository.fetchOccurrenceId(habitId: habitId, dayKey: dayKey)
     }
 
     private func ensureOccurrence(habitId: UUID, dayKey: String) async throws -> UUID {
         let normalizedKey = DayKeyUtils.sanitize(dayKey)
-        return try await repository.upsertHabitOccurrenceLite(habitId: habitId, dayKey: normalizedKey)
+        return try await self.habitRepository.upsertHabitOccurrenceLite(habitId: habitId, dayKey: normalizedKey)
     }
 
     private func fetchProgressId(occurrenceId: UUID) async throws -> UUID? {
-        try await repository.fetchProgressId(occurrenceId: occurrenceId)
+        try await self.habitRepository.fetchProgressId(occurrenceId: occurrenceId)
     }
 
     private func fetchTrackGoalTotal(habitId: UUID) async throws -> Int? {
-        try await repository.fetchTrackGoalValue(habitId: habitId)
+        try await self.habitRepository.fetchTrackGoalValue(habitId: habitId)
     }
     
     // MARK: - Schedule End Time Calculation
@@ -327,13 +320,13 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     /// to support make-up sessions. Returns nil if the habit doesn't have a schedule.
     private func calculateScheduledEndTime(habitId: UUID, date: Date, timezone: TimeZone) async -> String? {
         // Fetch habit type and schedule
-        guard let habitType = try? await repository.fetchHabitType(id: habitId),
+        guard let habitType = try? await self.habitRepository.fetchHabitType(id: habitId),
               habitType == "schedule" else {
             return nil
         }
         
         // Fetch schedule times
-        guard let schedule = try? await repository.fetchHabitSchedule(habitId: habitId) else {
+        guard let schedule = try? await self.habitRepository.fetchHabitSchedule(habitId: habitId) else {
             return nil
         }
         
@@ -376,7 +369,7 @@ final class HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     
     /// Updates the end_at field for an existing occurrence.
     private func updateOccurrenceEndAt(habitId: UUID, dayKey: String, endAt: String) async throws {
-        guard let occId = try await repository.fetchOccurrenceId(habitId: habitId, dayKey: dayKey) else { return }
-        try await repository.updateOccurrenceEndAt(id: occId, endAt: endAt)
+        guard let occId = try await self.habitRepository.fetchOccurrenceId(habitId: habitId, dayKey: dayKey) else { return }
+        try await self.habitRepository.updateOccurrenceEndAt(id: occId, endAt: endAt)
     }
 }

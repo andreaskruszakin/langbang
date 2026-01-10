@@ -22,13 +22,13 @@ struct ScheduleAutoStartRequest {
 final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
     static let shared = HabitScheduleAutoStartService()
     
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
     private let buffer = ScheduleAutoActionBuffer()
     /// Tracks habits that were manually reset - prevents auto-start until user manually starts
     private let resetTracker = ResetCooldownTracker()
 
-    init(repository: RepositoryProtocol = SupabaseManager.shared.repository) {
-        self.repository = repository
+    init(habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository) {
+        self.habitRepository = habitRepository
     }
 
     func scheduleAutoStart(_ requests: [ScheduleAutoStartRequest]) async {
@@ -72,22 +72,22 @@ final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
     private func persistStart(for request: ScheduleAutoStartRequest) async throws {
         let normalizedKey = DayKeyUtils.sanitize(request.dayKey)
         do {
-            try await repository.startHabitOccurrence(
+            try await self.habitRepository.startHabitOccurrence(
                 habitId: request.habitId,
                 dayKey: normalizedKey,
                 startAt: request.startAt
             )
         } catch {
             // fallback to direct update/insertion
-            let occId = try await repository.fetchHabitOccurrenceId(habitId: request.habitId, dayKey: normalizedKey)
+            let occId = try await self.habitRepository.fetchHabitOccurrenceId(habitId: request.habitId, dayKey: normalizedKey)
             if let existingId = occId {
-                _ = try await repository.updateHabitOccurrenceTimes(
+                _ = try await self.habitRepository.updateHabitOccurrenceTimes(
                     id: existingId,
                     startAt: request.startAt,
                     endAt: nil
                 )
             } else {
-                _ = try await repository.upsertHabitOccurrence(
+                _ = try await self.habitRepository.upsertHabitOccurrence(
                     habitId: request.habitId,
                     dayKey: normalizedKey,
                     startAt: request.startAt

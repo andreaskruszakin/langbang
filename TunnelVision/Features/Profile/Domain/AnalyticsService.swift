@@ -12,15 +12,15 @@ protocol AnalyticsServiceProtocol {
 final class AnalyticsService: AnalyticsServiceProtocol {
     static let shared = AnalyticsService()
     
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
 
-    private init(repository: RepositoryProtocol = SupabaseManager.shared.repository) {
-        self.repository = repository
+    private init(habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository) {
+        self.habitRepository = habitRepository
     }
 
     func dayStreak(for userId: UUID, asOf: Date) async throws -> Int {
         let dayKey = asOf.tv_dayKey()
-        let completedDaysList = try await repository.fetchCompletedDayKeys(userId: userId, upToDayKey: dayKey)
+        let completedDaysList = try await self.habitRepository.fetchCompletedDayKeys(userId: userId, upToDayKey: dayKey)
         let completedDays = Set(completedDaysList)
 
         // Walk backwards from `asOf` counting consecutive days with completions.
@@ -41,7 +41,7 @@ final class AnalyticsService: AnalyticsServiceProtocol {
     }
 
     func habitsDoneToday(for userId: UUID) async throws -> Int {
-        try await repository.fetchHabitsDoneToday(userId: userId)
+        try await self.habitRepository.fetchHabitsDoneToday(userId: userId)
     }
 }
 

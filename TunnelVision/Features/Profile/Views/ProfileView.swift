@@ -290,10 +290,7 @@ struct ProfileView: View {
     private func openEdit(for item: ProfileViewModel.SetupItem) {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
-            let service = HabitService(
-                client: SupabaseManager.shared.client,
-                getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-            )
+            let service = HabitService()
             
             do {
                 // Use the comprehensive loadHabitForEdit that fetches everything
@@ -325,8 +322,7 @@ struct ProfileView: View {
         Task {
             do {
                 try await HabitService(
-                    client: SupabaseManager.shared.client,
-                    getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
+                    //getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
                 ).deleteHabit(id: item.id)
                 
                 await MainActor.run {
@@ -352,10 +348,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                try await HabitService(
-                    client: SupabaseManager.shared.client,
-                    getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-                ).deleteHabit(id: id)
+                try await HabitService().deleteHabit(id: id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: id)

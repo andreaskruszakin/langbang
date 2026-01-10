@@ -11,10 +11,19 @@ final class SubscriptionManager: ObservableObject {
     static let freeHabitLimit = 3
     static let freeVisionLimit = 1
     
-    private let repository: RepositoryProtocol
+    private let visionRepository: VisionRepositoryProtocol
+    private let profileRepository: ProfileRepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
     
-    private init(repository: RepositoryProtocol = SupabaseManager.shared.repository) {
-        self.repository = repository
+    private init(
+        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
+        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
+    ) {
+        self.visionRepository = visionRepository
+        self.profileRepository = profileRepository
+        self.habitRepository = habitRepository
+    
     }
     
     // MARK: - Subscription Status
@@ -46,7 +55,7 @@ final class SubscriptionManager: ObservableObject {
     func fetchHabitCount() async -> Int {
         guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
         do {
-            return try await repository.countHabits(userId: userId)
+            return try await self.habitRepository.countHabits(userId: userId)
         } catch {
             #if DEBUG
             print("[SubscriptionManager] Failed to fetch habit count: \(error)")
@@ -59,7 +68,7 @@ final class SubscriptionManager: ObservableObject {
     func fetchVisionCount() async -> Int {
         guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
         do {
-            return try await repository.countVisions(userId: userId)
+            return try await self.visionRepository.countVisions(userId: userId)
         } catch {
             #if DEBUG
             print("[SubscriptionManager] Failed to fetch vision count: \(error)")
@@ -76,7 +85,7 @@ final class SubscriptionManager: ObservableObject {
         guard let userId = SupabaseManager.shared.currentUser?.id else { return }
         
         do {
-            try await repository.updatePremiumStatus(userId: userId, isPremium: isPremium)
+            try await self.profileRepository.updatePremiumStatus(userId: userId, isPremium: isPremium)
             
             #if DEBUG
             print("[SubscriptionManager] Synced premium status: \(isPremium)")

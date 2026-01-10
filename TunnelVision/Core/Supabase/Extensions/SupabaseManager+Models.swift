@@ -91,7 +91,16 @@ extension SupabaseManager {
             displayName = try container.decode(String.self, forKey: .displayName)
             profile_image_url = try container.decodeIfPresent(String.self, forKey: .profile_image_url)
             isPremium = try container.decodeIfPresent(Bool.self, forKey: .isPremium) ?? false
-            friendRequestStatus = .some(.none)
+            friendRequestStatus = nil
+        }
+        
+        init(id: String, username: String, displayName: String, profile_image_url: String?, isPremium: Bool) {
+            self.id = id
+            self.username = username
+            self.displayName = displayName
+            self.profile_image_url = profile_image_url
+            self.isPremium = isPremium
+            self.friendRequestStatus = nil
         }
         
         func encode(to encoder: Encoder) throws {

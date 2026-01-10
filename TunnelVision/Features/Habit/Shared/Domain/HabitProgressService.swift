@@ -3,20 +3,17 @@ import Supabase
 
 /// CRUD helpers for `habit_progress`.
 final class HabitProgressService {
-    private let client: SupabaseClient
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
 
     init(
-        client: SupabaseClient,
-        repository: RepositoryProtocol = SupabaseManager.shared.repositoryRegistry.repository
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
     ) {
-        self.client = client
-        self.repository = repository
+        self.habitRepository = habitRepository
     }
 
     /// Returns progress rows for an occurrence.
     func list(occurrenceId: UUID) async throws -> [DBHabitProgress] {
-        try await repository.fetchHabitProgressList(occurrenceId: occurrenceId)
+        try await habitRepository.fetchHabitProgressList(occurrenceId: occurrenceId)
     }
 
     /// Upserts a progress row for an occurrence.
@@ -25,7 +22,7 @@ final class HabitProgressService {
         let completedAt = completed ? iso.string(from: Date()) : nil
         
         if let existingId = try? await currentId(occurrenceId: occurrenceId) {
-            return try await repository.updateHabitProgress(
+            return try await habitRepository.updateHabitProgress(
                 id: existingId,
                 value: value,
                 unit: unit.rawValue,
@@ -34,7 +31,7 @@ final class HabitProgressService {
             )
         }
         
-        return try await repository.insertHabitProgress(
+        return try await habitRepository.insertHabitProgress(
             occurrenceId: occurrenceId,
             value: value,
             unit: unit.rawValue,
@@ -44,11 +41,11 @@ final class HabitProgressService {
     }
 
     func delete(occurrenceId: UUID) async throws {
-        try await repository.deleteHabitProgress(occurrenceId: occurrenceId)
+        try await habitRepository.deleteHabitProgress(occurrenceId: occurrenceId)
     }
 
     private func currentId(occurrenceId: UUID) async throws -> UUID? {
-        try await repository.fetchHabitProgressId(occurrenceId: occurrenceId)
+        try await habitRepository.fetchHabitProgressId(occurrenceId: occurrenceId)
     }
 }
 

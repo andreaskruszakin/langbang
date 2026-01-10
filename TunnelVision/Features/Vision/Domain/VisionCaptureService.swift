@@ -1,12 +1,14 @@
+import Foundation
+
 final class VisionCaptureService {
-    private let repository: RepositoryProtocol
+    private let visionRepository: VisionRepositoryProtocol
     private let getCurrentUser: () -> UUID?
 
     init(
-        repository: RepositoryProtocol = SupabaseManager.shared.repository,
+        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
         getCurrentUser: @escaping () -> UUID?
     ) {
-        self.repository = repository
+        self.visionRepository = visionRepository
         self.getCurrentUser = getCurrentUser
     }
 
@@ -19,7 +21,7 @@ final class VisionCaptureService {
         visionGroupId: UUID,
         dayKey: String
     ) async throws -> VisionCaptureModel {
-        if let existingRow = try await repository.fetchVisionCapture(
+        if let existingRow = try await self.visionRepository.fetchVisionCapture(
             userId: userId,
             visionGroupId: visionGroupId,
             dayKey: dayKey
@@ -30,7 +32,7 @@ final class VisionCaptureService {
             return existingRow.asModel
         }
 
-        let newRow = try await repository.upsertVisionCapture(
+        let newRow = try await self.visionRepository.upsertVisionCapture(
             userId: userId,
             visionGroupId: visionGroupId,
             dayKey: dayKey
@@ -54,7 +56,7 @@ final class VisionCaptureService {
     /// Fetches existing captures for a set of ids and returns them as a dictionary.
     func fetchCapturesByIds(_ ids: [UUID]) async throws -> [UUID: VisionCaptureModel] {
         guard !ids.isEmpty else { return [:] }
-        let rows = try await repository.fetchVisionCaptures(ids: ids)
+        let rows = try await self.visionRepository.fetchVisionCaptures(ids: ids)
         return Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.asModel) })
     }
 }

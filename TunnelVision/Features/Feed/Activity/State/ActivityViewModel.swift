@@ -38,15 +38,15 @@ final class ActivityViewModel: ObservableObject {
 
     // MARK: - Private
     private let supabase: SupabaseManager
-    private let repository: RepositoryProtocol
+    private let socialRepository: SocialRepositoryProtocol
     private let calendar = Calendar.current
 
     init(
         supabase: SupabaseManager = .shared,
-        repository: RepositoryProtocol = SupabaseManager.shared.repository
+        socialRepository: SocialRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.socialRepository
     ) {
         self.supabase = supabase
-        self.repository = repository
+        self.socialRepository = socialRepository
     }
 
     // MARK: - Lifecycle
@@ -126,7 +126,7 @@ final class ActivityViewModel: ObservableObject {
 
     // MARK: - Queries
     private func fetchRecentLikes(forOwner ownerId: UUID, since: Date) async throws -> [ActivityItem] {
-        let rows = try await repository.fetchRecentLikes(ownerId: ownerId, since: since)
+        let rows = try await self.socialRepository.fetchRecentLikes(ownerId: ownerId, since: since)
         let mine = rows.filter { $0.posts.user_id == ownerId }
         
         var items: [ActivityItem] = []
@@ -150,7 +150,7 @@ final class ActivityViewModel: ObservableObject {
     }
 
     private func fetchRecentComments(forOwner ownerId: UUID, since: Date) async throws -> [ActivityItem] {
-        let rows = try await repository.fetchRecentComments(ownerId: ownerId, since: since)
+        let rows = try await self.socialRepository.fetchRecentComments(ownerId: ownerId, since: since)
         let mine = rows.filter { $0.posts.user_id == ownerId }
         
         let items: [ActivityItem] = mine.map { row in
@@ -173,7 +173,7 @@ final class ActivityViewModel: ObservableObject {
     }
 
     private func fetchRecentBoosts(forOwner ownerId: UUID, since: Date) async throws -> [ActivityItem] {
-        let rows = try await repository.fetchRecentBoosts(ownerId: ownerId, since: since)
+        let rows = try await self.socialRepository.fetchRecentBoosts(ownerId: ownerId, since: since)
         
         let mapped: [(Actor, Date)] = rows.map { row in
             let actor = Actor(

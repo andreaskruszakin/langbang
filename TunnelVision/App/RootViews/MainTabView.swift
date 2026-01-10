@@ -164,12 +164,9 @@ extension MainTabView {
     private static func makeHomeViewModel() -> HomeViewModel {
         let supabase = SupabaseManager.shared
         return HomeViewModel(
-            feedService: VisionFeedService(
-                client: supabase.client,
-                repository: supabase.repositoryRegistry.repository
-            ) { SupabaseManager.shared.currentUser?.id },
+            feedService: supabase.visionFeedService,
             postsService: supabase.postsService,
-            boostsService: BoostsService(client: supabase.client) { SupabaseManager.shared.currentUser?.id }
+            boostsService: BoostsService(habitRepository: supabase.repositoryRegistry.habitRepository, socialRepository: supabase.repositoryRegistry.socialRepository) { SupabaseManager.shared.currentUser?.id }
         )
     }
 }

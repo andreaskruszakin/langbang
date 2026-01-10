@@ -15,16 +15,19 @@ final class CommentsViewModel: ObservableObject {
     // Services
     private let supabase: SupabaseManager = .shared
     private lazy var commentsService = CommentsService(
-        repository: supabase.repositoryRegistry.repository,
-        client: supabase.client,
+        socialRepository: supabase.repositoryRegistry.socialRepository,
         getCurrentUserId: { self.supabase.currentUser?.id }
     )
     private lazy var postsService = PostsService(
-        client: supabase.client,
+        socialRepository: supabase.repositoryRegistry.socialRepository,
         realtimeRegistry: supabase.realtimeRegistry,
         getCurrentUser: { self.supabase.currentUser.flatMap { ($0.id, $0.id) } }
     )
-    private lazy var friendsService = FriendsService(client: supabase.client, getCurrentUserId: { self.supabase.currentUser?.id })
+    private lazy var friendsService = FriendsService(
+        socialRepository: supabase.repositoryRegistry.socialRepository,
+        profileRepository: supabase.repositoryRegistry.profileRepository,
+        getCurrentUserId: { self.supabase.currentUser?.id }
+    )
 
     // Header
     @Published var postHeader: VisionFeedEntry?
@@ -108,14 +111,14 @@ final class CommentsViewModel: ObservableObject {
     private func loadHeader(for pid: UUID) async {
         do {
             // Fetch minimal post info to build a lightweight VisionFeedEntry for the header
-            let row = try await supabase.repositoryRegistry.repository.fetchPost(id: pid)
+            let row = try await supabase.repositoryRegistry.socialRepository.fetchPost(id: pid)
             
             let userUUID = row.user_id
             let userIdStr = userUUID.uuidString
             let visionIdStr = row.vision_id.uuidString
-            let createdAt = row.created_at
+            let createdAt = row.created_at ?? .now
             
-            let backURL = row.image_url_back ?? ""
+            let backURL = row.image_url_back
             let frontURL = row.image_url_front
             let captureId = row.vision_capture_id
             
@@ -125,12 +128,12 @@ final class CommentsViewModel: ObservableObject {
             // User profile (fallback to current user profile if lookup fails)
             var user: VisionFeedEntry.User
             do {
-                let row = try await supabase.repository.fetchUserProfile(id: userUUID)
+                let profileRow = try await supabase.repositoryRegistry.profileRepository.fetchUserProfile(id: userUUID)
                 user = VisionFeedEntry.User(
                     id: userUUID,
-                    username: row.username,
-                    displayName: row.displayName,
-                    avatarURL: row.profile_image_url
+                    username: profileRow.username,
+                    displayName: profileRow.displayName,
+                    avatarURL: profileRow.profile_image_url
                 )
             } catch {
 #if DEBUG
@@ -151,7 +154,7 @@ final class CommentsViewModel: ObservableObject {
             var visionGroupId = UUID(uuidString: visionIdStr) ?? UUID()
 
             do {
-                let rows = try await supabase.repository.fetchHabitsHeader(ids: [UUID(uuidString: visionIdStr)].compactMap { $0 })
+                let rows = try await supabase.repositoryRegistry.habitRepository.fetchHabitsHeader(ids: Set([UUID(uuidString: visionIdStr)].compactMap { $0 }))
                 if let v = rows.first {
                     let rawTitle = (v.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                     if !rawTitle.isEmpty { visionName = rawTitle }
@@ -309,13 +312,13 @@ final class CommentsViewModel: ObservableObject {
     }
 
     private func fetchPosts(userId: UUID, captureId: UUID) async throws -> [SupabaseManager.PostModel] {
-        let rows = try await supabase.repositoryRegistry.repository.fetchPosts(userId: userId, captureId: captureId)
+        let rows = try await supabase.repositoryRegistry.socialRepository.fetchPosts(userId: userId, captureId: captureId)
         return rows.map { row in
             SupabaseManager.PostModel(
                 id: row.id,
                 user_id: row.user_id,
                 vision_id: row.vision_id,
-                image_url_back: row.image_url_back ?? "",
+                image_url_back: row.image_url_back,
                 image_url_front: row.image_url_front,
                 created_at: row.created_at,
                 vision_capture_id: row.vision_capture_id
@@ -325,12 +328,12 @@ final class CommentsViewModel: ObservableObject {
 
     private func fetchHabitHeaderMeta(for habitIds: Set<UUID>) async throws -> [UUID: HabitHeaderRow] {
         guard !habitIds.isEmpty else { return [:] }
-        let rows = try await supabase.repository.fetchHabitsHeader(ids: habitIds)
+        let rows = try await supabase.repositoryRegistry.habitRepository.fetchHabitsHeader(ids: habitIds)
         return rows.reduce(into: [UUID: HabitHeaderRow]()) { acc, row in acc[row.id] = row }
     }
 
     private func fetchVisionGroupMeta(id: UUID) async throws -> VisionGroupMetaRow? {
-        try await supabase.repository.fetchVisionGroupMeta(id: id)
+        try await supabase.repositoryRegistry.visionRepository.fetchVisionGroupMeta(id: id)
     }
 
     private func buildPanels(

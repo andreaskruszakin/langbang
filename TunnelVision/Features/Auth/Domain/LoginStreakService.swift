@@ -7,24 +7,17 @@ import Supabase
 final class LoginStreakService {
     static let shared = LoginStreakService()
     
-    private let client: SupabaseClient
-    private let repository: RepositoryProtocol
+    public let habitRepository: HabitRepositoryProtocol
+    private let profileRepository: ProfileRepositoryProtocol
     private let getCurrentUserId: () -> UUID?
     
-    private init(
-        client: SupabaseClient = SupabaseManager.shared.client,
-        repository: RepositoryProtocol = SupabaseManager.shared.repositoryRegistry.repository,
+    init(
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
+        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
         getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
     ) {
-        self.client = client
-        self.repository = repository
-        self.getCurrentUserId = getCurrentUserId
-    }
-    
-    // For testing
-    init(client: SupabaseClient, repository: RepositoryProtocol, getCurrentUserId: @escaping () -> UUID?) {
-        self.client = client
-        self.repository = repository
+        self.habitRepository = habitRepository
+        self.profileRepository = profileRepository
         self.getCurrentUserId = getCurrentUserId
     }
 
@@ -132,7 +125,7 @@ final class LoginStreakService {
     // MARK: - Private Helpers
     
     private func fetchCurrentStats(userId: UUID) async throws -> UserStats {
-        let stats = try await repository.fetchUserStats(userId: userId)
+        let stats = try await self.profileRepository.fetchUserStats(userId: userId)
         return stats ?? UserStats()
     }
     
@@ -146,7 +139,7 @@ final class LoginStreakService {
             lastLoginDate: today
         )
         
-        try await repository.updateUserStats(userId: userId, stats: updatedStats)
+        try await self.profileRepository.updateUserStats(userId: userId, stats: updatedStats)
         
         // Update local profile cache
         await MainActor.run {

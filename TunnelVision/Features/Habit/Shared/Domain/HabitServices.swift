@@ -49,10 +49,15 @@ final class SupabaseHabitCommandService: HabitCommandServiceType {
     private let habitService: HabitService
 
     init(
-        client: SupabaseClient = SupabaseManager.shared.client,
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
+        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
         getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
     ) {
-        self.habitService = HabitService(client: client, getCurrentUserId: getCurrentUserId)
+        self.habitService = HabitService(
+            habitRepository: habitRepository,
+            visionRepository: visionRepository,
+            getCurrentUserId: getCurrentUserId
+        )
     }
 
     func createHabit(from draft: HabitDraft) async throws -> DBHabit {
@@ -75,14 +80,14 @@ final class SupabaseHabitCommandService: HabitCommandServiceType {
 /// Adapter around SupabaseHabitsFeedService and Analytics for reads.
 final class SupabaseHabitQueryService: HabitQueryServiceType {
     private let feed: SupabaseHabitsFeedService
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
 
     init(
         feed: SupabaseHabitsFeedService = .shared,
-        repository: RepositoryProtocol = SupabaseManager.shared.repository
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
     ) {
         self.feed = feed
-        self.repository = repository
+        self.habitRepository = habitRepository
     }
 
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
@@ -96,7 +101,7 @@ final class SupabaseHabitQueryService: HabitQueryServiceType {
 
     func refreshTotalCompletedDays() async throws -> Int {
         guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
-        let rows = try await repository.fetchAllCompletedHabits(userId: userId)
+        let rows = try await habitRepository.fetchAllCompletedHabits(userId: userId)
         return Set(rows.map { $0.day_key }).count
     }
 

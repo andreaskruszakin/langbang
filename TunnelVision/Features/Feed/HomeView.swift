@@ -55,7 +55,7 @@ struct HomeView: View {
                             HomeSegmentControl(
                                 segment: $vm.segment,
                                 onTakeProof: {
-                                    onRequestOpenCamera?()
+                                    //onRequestOpenCamera?()
                                 },
                                 onMyFriends: {
                                     vm.segment = .feed
@@ -107,43 +107,7 @@ struct HomeView: View {
                                         ProgressView().padding()
                                     }
                                     ForEach(vm.entries, id: \.id) { entry in
-                                        VisionPostRow(
-                                            entry: entry,
-                                            onOpenComments: {
-                                                if let captureId = entry.captureId {
-                                                    activeCommentsRoute = CommentsRoute(
-                                                        entryId: entry.id,
-                                                        captureId: captureId,
-                                                        postId: entry.latestPostId
-                                                    )
-                                                } else if let pid = entry.latestPostId {
-                                                    activeCommentsRoute = CommentsRoute(
-                                                        entryId: nil,
-                                                        captureId: nil,
-                                                        postId: pid
-                                                    )
-                                                }
-                                            },
-                                            onShare: { shareRoute = ShareRoute(id: entry.id) },
-                                            onProfileTap: { user in
-                                                profileRouter.presentProfile(
-                                                    userId: user.id,
-                                                    prefill: PublicProfilePrefill(
-                                                        username: user.username,
-                                                        displayName: user.displayName,
-                                                        avatarURL: user.avatarURL
-                                                    )
-                                                )
-                                            },
-                                            onBoost: { Task { await vm.boost(entry: entry) } },
-                                            onToggleLike: { tappedEntry in Task { await vm.toggleLike(entry: tappedEntry) } },
-                                            onDeletePanel: { panel in
-                                                deletePanelConfirm = (entry, panel)
-                                            }
-                                        )
-                                        .onAppear { if let pid = entry.latestPostId { vm.startLikesStream(entryId: entry.id, postId: pid) } }
-                                        .onDisappear { vm.stopLikesStream(entryId: entry.id) }
-                                        .task { await vm.loadMoreIfNeeded(currentId: entry.id) }
+                                        makePostRow(for: entry)
                                     }
                                 }
                                 .padding(.top, 8)
@@ -247,6 +211,47 @@ struct HomeView: View {
 }
 
 private extension HomeView {
+    @ViewBuilder
+    func makePostRow(for entry: VisionFeedEntry) -> some View {
+        VisionPostRow(
+            entry: entry,
+            onOpenComments: {
+                if let captureId = entry.captureId {
+                    activeCommentsRoute = CommentsRoute(
+                        entryId: entry.id,
+                        captureId: captureId,
+                        postId: entry.latestPostId
+                    )
+                } else if let pid = entry.latestPostId {
+                    activeCommentsRoute = CommentsRoute(
+                        entryId: nil,
+                        captureId: nil,
+                        postId: pid
+                    )
+                }
+            },
+            onShare: { shareRoute = ShareRoute(id: entry.id) },
+            onProfileTap: { user in
+                profileRouter.presentProfile(
+                    userId: user.id,
+                    prefill: PublicProfilePrefill(
+                        username: user.username,
+                        displayName: user.displayName,
+                        avatarURL: user.avatarURL
+                    )
+                )
+            },
+            onBoost: { Task { await vm.boost(entry: entry) } },
+            onToggleLike: { tappedEntry in Task { await vm.toggleLike(entry: tappedEntry) } },
+            onDeletePanel: { panel in
+                deletePanelConfirm = (entry, panel)
+            }
+        )
+        .onAppear { if let pid = entry.latestPostId { vm.startLikesStream(entryId: entry.id, postId: pid) } }
+        .onDisappear { vm.stopLikesStream(entryId: entry.id) }
+        .task { await vm.loadMoreIfNeeded(currentId: entry.id) }
+    }
+
     func entry(for id: String) -> VisionFeedEntry? {
         vm.entries.first { $0.id == id }
     }

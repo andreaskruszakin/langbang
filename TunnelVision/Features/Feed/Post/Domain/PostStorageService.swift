@@ -8,11 +8,11 @@ struct UploadedPostImages {
 
 /// Handles uploading post media to Supabase Storage.
 final class PostStorageService {
-    private let repository: RepositoryProtocol
+    private let socialRepository: SocialRepositoryProtocol
     private let cacheControl = "public, max-age=604800, s-maxage=604800, immutable"
 
-    init(repository: RepositoryProtocol) {
-        self.repository = repository
+    init(socialRepository: SocialRepositoryProtocol) {
+        self.socialRepository = socialRepository
     }
 
     func uploadImages(backImageData: Data, frontImageData: Data?, userId: UUID, postId: String) async throws -> UploadedPostImages {
@@ -25,7 +25,7 @@ final class PostStorageService {
             // Both images - upload in parallel using TaskGroup
             try await withThrowingTaskGroup(of: Void.self) { group in
                 group.addTask {
-                    try await self.repository.uploadPostImage(
+                    try await self.socialRepository.uploadPostImage(
                         path: backFileName,
                         data: backImageData,
                         contentType: "image/jpeg",
@@ -33,7 +33,7 @@ final class PostStorageService {
                     )
                 }
                 group.addTask {
-                    try await self.repository.uploadPostImage(
+                    try await self.socialRepository.uploadPostImage(
                         path: frontFileName,
                         data: frontImageData,
                         contentType: "image/jpeg",
@@ -44,20 +44,20 @@ final class PostStorageService {
                 try await group.waitForAll()
             }
             
-            let backURL = try repository.getPostImageURL(path: backFileName)
-            let frontURL = try repository.getPostImageURL(path: frontFileName)
+            let backURL = try self.socialRepository.getPostImageURL(path: backFileName)
+            let frontURL = try self.socialRepository.getPostImageURL(path: frontFileName)
             
             return UploadedPostImages(backURL: backURL, frontURL: frontURL)
         } else {
             // Only back image
-            try await repository.uploadPostImage(
+            try await self.socialRepository.uploadPostImage(
                 path: backFileName,
                 data: backImageData,
                 contentType: "image/jpeg",
                 cacheControl: cacheControl
             )
             
-            let backURL = try repository.getPostImageURL(path: backFileName)
+            let backURL = try self.socialRepository.getPostImageURL(path: backFileName)
             return UploadedPostImages(backURL: backURL, frontURL: nil)
         }
     }

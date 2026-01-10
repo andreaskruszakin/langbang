@@ -6,7 +6,7 @@ extension LoginStreakService {
     
     /// Calculates streak considering habit completions on "missed" app-open days.
     /// If user didn't open the app but completed a habit, the streak continues.
-    func calculateStreakWithHabitActivity(
+func calculateStreakWithHabitActivity(
         userId: UUID,
         today: String,
         lastActivityDate: String?,
@@ -92,20 +92,12 @@ extension LoginStreakService {
     /// Fetches dates where user completed at least one habit.
     func fetchCompletedHabitDates(userId: UUID, fromDate: String, toDate: String) async -> Set<String> {
         do {
-            let response = try await client
-                .from("v_habits_in_progress")
-                .select("day_key")
-                .eq("user_id", value: userId.uuidString.lowercased())
-                .eq("completed", value: true)
-                .gte("day_key", value: fromDate)
-                .lte("day_key", value: toDate)
-                .execute()
-            
-            struct CompletionRow: Decodable {
-                let day_key: String
-            }
-            
-            let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
+            let rows = try await self.habitRepository.fetchHabitStatuses(
+            userIds: [userId],
+            completed: true,
+            startDate: fromDate,
+            endDate: toDate
+            )
             return Set(rows.map { $0.day_key })
         } catch {
             #if DEBUG

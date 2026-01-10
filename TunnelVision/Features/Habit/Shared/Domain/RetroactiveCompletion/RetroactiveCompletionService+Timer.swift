@@ -9,7 +9,7 @@ extension RetroactiveCompletionService {
     func findAndCompleteExpiredTimerHabits(userId: UUID) async throws -> CompletionResults {
         var results = CompletionResults()
         
-        let rows = try await repository.fetchActiveTimerOccurrences(userId: userId)
+        let rows = try await SupabaseManager.shared.repositoryRegistry.habitRepository.fetchActiveTimerOccurrences(userId: userId)
         
         #if DEBUG
         print("⏰ [RetroComplete] Found \(rows.count) timer occurrence(s) to check")

@@ -2,17 +2,17 @@ import Foundation
 import Supabase
 
 final class BoostsService {
-    private let client: SupabaseClient
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
+    private let socialRepository: SocialRepositoryProtocol
     private let getCurrentUser: () -> UUID?
 
     init(
-        client: SupabaseClient,
-        repository: RepositoryProtocol = SupabaseManager.shared.repository,
-        getCurrentUser: @escaping () -> UUID?
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
+        socialRepository: SocialRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.socialRepository,
+        getCurrentUser: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
     ) {
-        self.client = client
-        self.repository = repository
+        self.habitRepository = habitRepository
+        self.socialRepository = socialRepository
         self.getCurrentUser = getCurrentUser
     }
 
@@ -46,7 +46,7 @@ final class BoostsService {
         )
         let canonicalHabitId = habitIds.first ?? fallbackHabitId
 
-        try await repository.tapBoost(
+        try await socialRepository.tapBoost(
             visionId: canonicalHabitId,
             targetUserId: targetUserId,
             boosterId: boosterId
@@ -65,13 +65,13 @@ final class BoostsService {
 
     /// Returns whether the target user has any incomplete habits for the given vision today.
     func hasIncompleteHabits(visionId: UUID, targetUserId: UUID, date: Date = Date()) async throws -> Bool {
-        try await repository.hasIncompleteHabits(visionId: visionId, targetUserId: targetUserId)
+        try await self.habitRepository.hasIncompleteHabits(visionId: visionId, targetUserId: targetUserId)
     }
 }
 
 private extension BoostsService {
     func fetchHabitIds(visionGroupId: UUID, targetUserId: UUID, fallbackHabitId: UUID) async throws -> [UUID] {
-        let rows = try await repository.fetchHabitsPartial(targetUserId: targetUserId)
+        let rows = try await self.habitRepository.fetchHabitsPartial(targetUserId: targetUserId)
         let matches = rows.filter { ($0.vision_group_id ?? $0.id) == visionGroupId }
         if matches.isEmpty {
             if let fallback = rows.first(where: { $0.id == fallbackHabitId }) {
@@ -84,7 +84,7 @@ private extension BoostsService {
 
     func fetchUniqueBoostCount(habitIds: [UUID], targetUserId: UUID, dayKey: String) async throws -> Int {
         guard !habitIds.isEmpty else { return 0 }
-        let rows = try await repository.fetchBoosts(
+        let rows = try await self.socialRepository.fetchBoosts(
             targetUserId: targetUserId,
             dayKey: dayKey,
             habitIds: habitIds

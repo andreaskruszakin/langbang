@@ -7,8 +7,12 @@ struct LeaderboardView: View {
 
     // Default initializer uses Supabase-backed service
     init() {
-        let supa = SupabaseManager.shared
-        let svc = SupabaseLeaderboardService(client: supa.client) { supa.currentUser?.id }
+        let svc = SupabaseLeaderboardService(
+            socialRepository: SupabaseManager.shared.repositoryRegistry.socialRepository,
+            profileRepository: SupabaseManager.shared.repositoryRegistry.profileRepository,
+            habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
+            getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
+        )
         _vm = StateObject(wrappedValue: LeaderboardViewModel(service: svc))
     }
 

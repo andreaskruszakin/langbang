@@ -55,9 +55,9 @@ struct HabitDetailViewFromDeepLink: View {
         defer { isLoading = false }
         
         do {
-            let repository = SupabaseManager.shared.repository
+            let habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
             
-            guard let row = try await repository.fetchHabit(id: habitId) else {
+            guard let row = try await habitRepository.fetchHabit(id: habitId) else {
                 self.error = "Habit not found"
                 return
             }

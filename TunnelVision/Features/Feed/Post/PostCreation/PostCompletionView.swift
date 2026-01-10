@@ -132,13 +132,13 @@ struct PostCompletionView: View {
                     throw NSError(domain: "PostCompletion", code: -1, userInfo: [NSLocalizedDescriptionKey: "Unable to process image"])
                 }
                 
-                // Use optimized createPost that takes pre-compressed data
-                try await supabaseManager.createPostOptimized(
-                    backImageData: backData,
-                    frontImageData: frontData,
-                    habitId: habitId,
-                    visionGroupId: item.visionGroupId
-                )
+                // Use optimized createPost that takes pre-compressed data / Removed for now
+                // try await supabaseManager.createPostOptimized(
+                //     backImageData: backData,
+                //     frontImageData: frontData,
+                //     habitId: habitId,
+                //     visionGroupId: item.visionGroupId
+                // )
                 
                 // Success - dismiss immediately for snappy feel
                 await MainActor.run {

@@ -8,7 +8,7 @@ extension RetroactiveCompletionService {
     /// Find and complete schedule habits that ended while app was closed.
     func findAndCompleteMissedScheduleHabits(userId: UUID) async throws -> CompletionResults {
         var results = CompletionResults()
-        let scheduleHabits = try await repository.fetchScheduleHabits(userId: userId)
+        let scheduleHabits = try await SupabaseManager.shared.repositoryRegistry.habitRepository.fetchScheduleHabits(userId: userId)
         guard !scheduleHabits.isEmpty else { return results }
         
         #if DEBUG
@@ -102,7 +102,7 @@ extension RetroactiveCompletionService {
     }
     
     func checkIfHabitWasStarted(habitId: UUID, dayKey: String) async throws -> Bool {
-        let rows = try await repository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
+        let rows = try await SupabaseManager.shared.repositoryRegistry.habitRepository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
         return rows.first?.start_at != nil
     }
     
@@ -143,7 +143,7 @@ extension RetroactiveCompletionService {
         guard endDate <= Date() else { return false }
         
         // Check existing occurrence
-        let occurrences = try await repository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
+        let occurrences = try await SupabaseManager.shared.repositoryRegistry.habitRepository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
         
         guard let occ = occurrences.first else {
             #if DEBUG
@@ -153,10 +153,10 @@ extension RetroactiveCompletionService {
         }
         
         // Check if already completed/skipped
-        let progress = try await repository.fetchHabitProgressList(occurrenceId: occ.id)
-        if let firstProg = progress.first, (firstProg.completed == true || firstProg.is_skipped == true) {
+        let progress = try await SupabaseManager.shared.repositoryRegistry.habitRepository.fetchHabitProgressList(occurrenceId: occ.id)
+        if let firstProg = progress.first, (firstProg.completed == true) { // TODO: Verify and add back if false || firstProg.is_skipped == true
             #if DEBUG
-            print("⏰ [RetroComplete] \(habitId.uuidString.prefix(8)): Already completed=\(firstProg.completed) skipped=\(firstProg.is_skipped)")
+            print("⏰ [RetroComplete] \(habitId.uuidString.prefix(8)): Already completed=\(firstProg.completed)") //skipped=\(firstProg.is_skipped)")
             #endif
             return false
         }
@@ -186,7 +186,7 @@ extension RetroactiveCompletionService {
     // MARK: - Complete Habit
     
     func completeHabitForDay(habitId: UUID, dayKey: String) async throws {
-        try await repository.upsertHabitProgress(
+        try await SupabaseManager.shared.repositoryRegistry.habitRepository.upsertHabitProgress(
             habitId: habitId,
             dayKey: dayKey,
             value: 100,

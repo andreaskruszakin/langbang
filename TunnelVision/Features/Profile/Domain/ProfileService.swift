@@ -4,14 +4,17 @@ import UIKit
 import CryptoKit
 
 final class ProfileService {
-    private let repository: RepositoryProtocol
+    private let profileRepository: ProfileRepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
     private let getCurrentUserId: () -> UUID?
 
     init(
-        repository: RepositoryProtocol = SupabaseManager.shared.repositoryRegistry.repository,
+        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
         getCurrentUserId: @escaping () -> UUID?
     ) {
-        self.repository = repository
+        self.profileRepository = profileRepository
+        self.habitRepository = habitRepository
         self.getCurrentUserId = getCurrentUserId
     }
 
@@ -23,7 +26,7 @@ final class ProfileService {
     }
 
     func fetchProfiles(ids: [UUID]) async throws -> [UserProfile] {
-        let rows = try await repository.fetchProfilesExtended(ids: ids)
+        let rows = try await self.profileRepository.fetchProfilesExtended(ids: ids)
         return rows.map { row in
             UserProfile(
                 id: row.id.uuidString.lowercased(),
@@ -39,22 +42,22 @@ final class ProfileService {
 
     func updateDisplayName(_ newDisplayName: String) async throws {
         guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        try await repository.updateProfileDisplayName(userId: id, displayName: newDisplayName)
+        try await self.profileRepository.updateProfileDisplayName(userId: id, displayName: newDisplayName)
     }
 
     func updateUsername(_ newUsername: String) async throws {
         guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        try await repository.updateProfileUsername(userId: id, username: newUsername)
+        try await self.profileRepository.updateProfileUsername(userId: id, username: newUsername)
     }
 
     func updateProfile(username: String, displayName: String) async throws {
         guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        try await repository.updateProfileInfo(userId: id, username: username, displayName: displayName)
+        try await self.profileRepository.updateProfileInfo(userId: id, username: username, displayName: displayName)
     }
     
     func updateShowHabitsOnPublicProfile(_ show: Bool) async throws {
         guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        try await repository.updateProfileShowHabits(userId: id, show: show)
+        try await self.profileRepository.updateProfileShowHabits(userId: id, show: show)
     }
 
     func upsertProfile(username: String, displayName: String) async throws -> UserProfile {
@@ -62,12 +65,12 @@ final class ProfileService {
             throw ServiceError.notAuthenticated
         }
 
-        let exists = try await repository.checkProfileExists(userId: uid)
+        let exists = try await self.profileRepository.checkProfileExists(userId: uid)
 
         if exists {
-            try await repository.updateProfileInfo(userId: uid, username: username, displayName: displayName)
+            try await self.profileRepository.updateProfileInfo(userId: uid, username: username, displayName: displayName)
         } else {
-            try await repository.insertProfile(userId: uid, username: username, displayName: displayName)
+            try await self.profileRepository.insertProfile(userId: uid, username: username, displayName: displayName)
         }
 
         return UserProfile(
@@ -92,13 +95,13 @@ final class ProfileService {
             versionedPath = filePath
         }
         let cacheControl = "public, max-age=31536000, s-maxage=31536000, immutable"
-        try await repository.uploadProfileImage(
+        try await self.profileRepository.uploadProfileImage(
             path: versionedPath,
             data: imageData,
             contentType: "image/jpeg",
             cacheControl: cacheControl
         )
-        return try await repository.getProfileImageURL(path: versionedPath)
+        return try await self.profileRepository.getProfileImageURL(path: versionedPath)
     }
 
     func updateProfileImageURL(_ url: String) async throws {
@@ -106,30 +109,25 @@ final class ProfileService {
         #if DEBUG
         print("[ProfileService] updateProfileImageURL id=\(id.uuidString.lowercased()) url=\(url)")
         #endif
-        try await repository.updateProfileImageURL(userId: id, url: url)
+        try await self.profileRepository.updateProfileImageUrl(userId: id, url: url)
     }
 
     // MARK: Username availability
     func isUsernameAvailable(_ username: String) async throws -> Bool {
-        try await repository.checkUsernameAvailable(username: username)
+        try await self.profileRepository.checkUsernameAvailable(username: username)
     }
 
     // MARK: - Metrics
     func fetchHabitCompletionCount(userId: UUID) async throws -> Int {
-        let rows = try await repository.fetchHabitCompletionDays(userId: userId)
+        let rows = try await self.habitRepository.fetchAllCompletedHabits(userId: userId)
         return rows.count
     }
-
-    func fetchUserStats(userId: UUID) async throws -> UserStats? {
-        let row = try await repository.fetchUserStats(userId: userId)
-        return row?.stats
-    }
-
+    
     // MARK: Profile status
     enum ProfileStatus { case complete, needsInfo }
 
     func profileStatus(for id: UUID) async throws -> ProfileStatus {
-        let rows = try await repository.fetchProfilesExtended(ids: [id])
+        let rows = try await self.profileRepository.fetchProfilesExtended(ids: [id])
         guard let row = rows.first else {
             return .needsInfo
         }

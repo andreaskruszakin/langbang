@@ -5,15 +5,12 @@ import Supabase
 
 /// Service for calculating habit momentum (consecutive day streak with penalties)
 final class HabitMomentumService {
-    private let client: SupabaseClient
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
     
     init(
-        client: SupabaseClient = SupabaseManager.shared.client,
-        repository: RepositoryProtocol = SupabaseManager.shared.repository
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
     ) {
-        self.client = client
-        self.repository = repository
+        self.habitRepository = habitRepository
     }
     
     // MARK: - Load Momentum
@@ -26,10 +23,10 @@ final class HabitMomentumService {
         let habitIdStr = habitId.uuidString.lowercased()
         
         // Fetch required data in parallel using repository
-        async let habitTask = repository.fetchHabitForMomentum(id: habitId)
-        async let recurrenceTask = repository.fetchHabitRecurrenceDays(habitIds: [habitIdStr])
-        async let completedTask = repository.fetchCompletedDayKeysByHabit(habitId: habitId)
-        async let skippedTask = repository.fetchSkippedDayKeys(habitId: habitId)
+        async let habitTask = self.habitRepository.fetchHabitForMomentum(id: habitId)
+        async let recurrenceTask = self.habitRepository.fetchHabitRecurrenceDays(habitIds: [habitIdStr])
+        async let completedTask = self.habitRepository.fetchCompletedDayKeysByHabit(habitId: habitId)
+        async let skippedTask = self.habitRepository.fetchSkippedDayKeys(habitId: habitId)
         
         let (habit, recurrenceRows, completedDayKeys, skippedDayKeys) = try await (habitTask, recurrenceTask, completedTask, skippedTask)
         

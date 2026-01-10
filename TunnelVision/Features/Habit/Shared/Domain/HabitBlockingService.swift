@@ -186,8 +186,8 @@ final class HabitBlockingService {
             let todayKey = Date().tv_dayKey(timeZone: nil)
             
             do {
-                let repository = SupabaseManager.shared.repository
-                let rows = try await repository.fetchHabitBlockingReconciliationRows(userId: userId, todayKey: todayKey)
+                let habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
+                let rows = try await habitRepository.fetchHabitBlockingReconciliationRows(userId: userId, todayKey: todayKey)
                 
                 guard !rows.isEmpty else { return }
                 

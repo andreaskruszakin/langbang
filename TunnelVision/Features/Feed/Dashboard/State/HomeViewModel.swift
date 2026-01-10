@@ -46,7 +46,9 @@ final class HomeViewModel: ObservableObject {
     private var likesStreams: [String: UUID] = [:]
     private var feedReloadTask: Task<Void, Never>?
 
-    init(feedService: VisionFeedServiceProtocol, postsService: PostsService, boostsService: BoostsService) {
+    init(
+        feedService: VisionFeedServiceProtocol,
+        postsService: PostsService, boostsService: BoostsService) {
         self.feedService = feedService
         self.postsService = postsService
         self.boostsService = boostsService
@@ -235,9 +237,9 @@ extension HomeViewModel {
     static func preview() -> HomeViewModel {
         let supabase = SupabaseManager.shared
         return HomeViewModel(
-            feedService: MockService(),
+            feedService: supabase.visionFeedService,
             postsService: supabase.postsService,
-            boostsService: BoostsService(client: supabase.client) { supabase.currentUser?.id }
+            boostsService: BoostsService()
         )
     }
 }

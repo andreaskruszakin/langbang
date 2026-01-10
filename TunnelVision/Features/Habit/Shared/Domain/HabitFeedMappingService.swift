@@ -36,16 +36,13 @@ struct HabitFeedRow {
 // MARK: - Implementation
 
 final class HabitFeedMappingService: HabitFeedMappingServiceType {
-    private let client: SupabaseClient
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
     private let cache = MappingLookupCache()
 
     init(
-        client: SupabaseClient = SupabaseManager.shared.client,
-        repository: RepositoryProtocol = SupabaseManager.shared.repositoryRegistry.repository
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
     ) {
-        self.client = client
-        self.repository = repository
+        self.habitRepository = habitRepository
     }
 
     func mapRowsToInstances(
@@ -270,7 +267,8 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let rows = try await repository.fetchHabitTrackGoals(habitIds: missing)
+        let stringIds = missing.map { $0.uuidString.lowercased() }
+        let rows = try await self.habitRepository.fetchHabitTrackGoals(habitIds: stringIds)
         for row in rows {
             result[row.habit_id] = row.goal_value
             await cache.setGoal(row.goal_value, for: row.habit_id)
@@ -288,7 +286,8 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let rows = try await repository.fetchHabitTimers(habitIds: missing)
+        let stringIds = missing.map { $0.uuidString.lowercased() }
+        let rows = try await self.habitRepository.fetchHabitTimers(habitIds: stringIds)
         for row in rows {
             result[row.habit_id] = row.duration_seconds
             await cache.setTimer(row.duration_seconds, for: row.habit_id)
@@ -306,7 +305,8 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let rows = try await repository.fetchHabitSchedules(habitIds: missing)
+        let stringIds = missing.map { $0.uuidString.lowercased() }
+        let rows = try await self.habitRepository.fetchHabitSchedules(habitIds: stringIds)
         for row in rows {
             guard let from = HabitDateFormatter.secondsSinceMidnight(row.from_time),
                   let to = HabitDateFormatter.secondsSinceMidnight(row.to_time) else { continue }
@@ -327,7 +327,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let rows = try await repository.fetchHabitVisionGroups(habitIds: missing)
+        let rows = try await self.habitRepository.fetchHabitVisionGroups(habitIds: missing)
         for row in rows {
             result[row.id] = row.vision_group_id
             await cache.setVisionGroup(row.vision_group_id, for: row.id)

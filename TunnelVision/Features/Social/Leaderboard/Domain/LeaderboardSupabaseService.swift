@@ -4,14 +4,20 @@ import Supabase
 // Supabase-backed implementation of LeaderboardServiceProtocol
 // Fetches login streaks and habits done for the current user and accepted friends
 final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
-    private let repository: RepositoryProtocol
+    private let socialRepository: SocialRepositoryProtocol
+    private let profileRepository: ProfileRepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
     private let getCurrentUserId: () -> UUID?
 
     init(
-        repository: RepositoryProtocol = SupabaseManager.shared.repository,
+        socialRepository: SocialRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.socialRepository,
+        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
         getCurrentUserId: @escaping () -> UUID?
     ) {
-        self.repository = repository
+        self.socialRepository = socialRepository
+        self.profileRepository = profileRepository
+        self.habitRepository = habitRepository
         self.getCurrentUserId = getCurrentUserId
     }
 
@@ -19,7 +25,7 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
 
         // 1) Get accepted friends (ids)
-        let friendsService = FriendsService(repository: repository, getCurrentUserId: getCurrentUserId)
+        let friendsService = FriendsService(socialRepository: socialRepository, profileRepository: profileRepository, getCurrentUserId: getCurrentUserId)
         let friends = try await friendsService.fetchFriends()
         let friendIds: [UUID] = friends.compactMap { UUID(uuidString: $0.id) }
         let allUserIds: [UUID] = [currentUserId] + friendIds
@@ -29,15 +35,15 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         let (weekStart, weekEnd) = Self.currentWeekBounds()
         
         // 3) Fetch profiles (with stats for login streak) and habit completions in parallel
-        async let habitsTask = repository.fetchWeeklyHabitProgress(userIds: allUserIds, startKey: weekStart, endKey: weekEnd)
-        async let profilesTask = repository.fetchLeaderboardProfiles(userIds: allUserIds)
+        async let habitsTask = self.habitRepository.fetchWeeklyHabitProgress(userIds: allUserIds, startKey: weekStart, endKey: weekEnd)
+        async let profilesTask = self.profileRepository.fetchLeaderboardProfiles(userIds: allUserIds)
 
         let (habitRows, profiles) = try await (habitsTask, profilesTask)
 
         // 3) Count habits done per user
         var habitsDoneByUser: [UUID: Int] = [:]
         for row in habitRows {
-            habitsDoneByUser[row.user_id, default: 0] += 1
+            habitsDoneByUser[row.id, default: 0] += 1
         }
 
         var userIdToProfile: [UUID: LeaderboardProfileRow] = [:]

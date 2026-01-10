@@ -10,10 +10,18 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
 
     private let queryService: HabitFeedQueryServiceType
     private let mutationService: HabitOccurrenceMutationServiceType
+    
+    
 
     init(
-        queryService: HabitFeedQueryServiceType = HabitFeedQueryService(),
-        mutationService: HabitOccurrenceMutationServiceType = HabitOccurrenceMutationService()
+        queryService: HabitFeedQueryServiceType = HabitFeedQueryService(
+            habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
+            getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
+        ),
+        mutationService: HabitOccurrenceMutationServiceType = HabitOccurrenceMutationService(
+            habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
+            edgeRepository: SupabaseManager.shared.repositoryRegistry.edgeRepository
+        )
     ) {
         self.queryService = queryService
         self.mutationService = mutationService

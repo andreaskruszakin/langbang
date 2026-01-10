@@ -32,20 +32,6 @@ public struct BoostFullRow: Codable {
     }
 }
 
-public struct VisionGroupRow: Codable {
-    public let id: UUID
-    public let user_id: UUID
-    public let name: String
-    public let emoji: String?
-    
-    public init(id: UUID, user_id: UUID, name: String, emoji: String?) {
-        self.id = id
-        self.user_id = user_id
-        self.name = name
-        self.emoji = emoji
-    }
-}
-
 public struct CaptureLikeRow: Codable {
     public let vision_capture_id: UUID
     public let user_id: UUID

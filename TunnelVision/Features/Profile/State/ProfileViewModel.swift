@@ -73,12 +73,20 @@ final class ProfileViewModel: ObservableObject {
     @Published var memberSinceDate: Date = Date()
 
     private let manager = SupabaseManager.shared
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
+    private let visionRepository: VisionRepositoryProtocol
+    private let edgeRepository: EdgeRepositoryProtocol
     private var cancellables: Set<AnyCancellable> = []
     private var habitMetaById: [UUID: HabitMeta] = [:]
 
-    init(repository: RepositoryProtocol = SupabaseManager.shared.repository) {
-        self.repository = repository
+    init(
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
+        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
+        edgeRepository: EdgeRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.edgeRepository
+    ) {
+        self.habitRepository = habitRepository
+        self.visionRepository = visionRepository
+        self.edgeRepository = edgeRepository
         bindProfileUpdates()
     }
 
@@ -122,9 +130,9 @@ final class ProfileViewModel: ObservableObject {
             return
         }
         do {
-            async let groupsRows = repository.fetchVisionGroups(userId: uid)
-            async let habitsRows = repository.fetchHabitsByUser(userIds: [uid])
-            async let statusesRows = repository.fetchHabitStatuses(userIds: [uid], dayKey: Date().tv_dayKey())
+            async let groupsRows = self.visionRepository.fetchVisionGroups(userId: uid)
+            async let habitsRows = self.habitRepository.fetchHabitsByUser(userIds: [uid])
+            async let statusesRows = self.habitRepository.fetchHabitStatuses(userIds: [uid], dayKey: Date().tv_dayKey())
 
             let (groups, habits, statuses) = try await (groupsRows, habitsRows, statusesRows)
 
@@ -185,7 +193,7 @@ final class ProfileViewModel: ObservableObject {
 
         do {
             // 2) Fetch habits done count
-            let rows = try await repository.fetchAllCompletedHabits(userId: uid)
+            let rows = try await self.habitRepository.fetchAllCompletedHabits(userId: uid)
             self.habitsDone = rows.count
             
             // 3) Recalculate streak in background (non-blocking)
@@ -288,13 +296,12 @@ final class ProfileViewModel: ObservableObject {
 
     private func fetchHabitMeta(for ownerId: UUID) async -> [UUID: HabitMeta] {
         do {
-            let habits = try await repository.fetchHabitsHeader(ids: []) // Wait, I need by user
-            let habitsFixed = try await repository.fetchHabitsByUser(userIds: [ownerId])
+            let habitsFixed = try await self.habitRepository.fetchHabitsByUser(userIds: [ownerId])
             
             let groupIds = Array(Set(habitsFixed.compactMap { $0.vision_group_id }))
             var groupsById: [UUID: VisionGroupMetaRow] = [:]
             if !groupIds.isEmpty {
-                let groupRows = try await repository.fetchVisionGroupsByHabits(habits: habitsFixed)
+                let groupRows = try await self.visionRepository.fetchVisionGroupsByHabits(habits: habitsFixed)
                 groupsById = Dictionary(uniqueKeysWithValues: groupRows.map { ($0.id, $0) })
             }
 
@@ -408,8 +415,8 @@ final class ProfileViewModel: ObservableObject {
         }
         
         do {
-            async let groupsTask = repository.fetchVisionGroups(userId: uid, orderDescending: true)
-            async let habitsTask = repository.fetchPublicHabits(userId: uid)
+            async let groupsTask = self.visionRepository.fetchVisionGroups(userId: uid, orderDescending: true)
+            async let habitsTask = self.habitRepository.fetchPublicHabits(userId: uid)
 
             let (groups, habits) = try await (groupsTask, habitsTask)
 
@@ -423,11 +430,11 @@ final class ProfileViewModel: ObservableObject {
             var daysByHabit: [UUID: [Int16]] = [:]
 
             if !habitIds.isEmpty {
-                async let schedRes = repository.fetchHabitSchedules(habitIds: habitIds)
-                async let timerRes = repository.fetchHabitTimers(habitIds: habitIds)
-                async let trackRes = repository.fetchHabitTrackGoals(habitIds: habitIds)
-                async let recurrenceRes = repository.fetchHabitRecurrences(habitIds: habitIds)
-                async let daysRes = repository.fetchHabitRecurrenceDays(habitIds: habitIds)
+                async let schedRes = self.habitRepository.fetchHabitSchedules(habitIds: habitIds)
+                async let timerRes = self.habitRepository.fetchHabitTimers(habitIds: habitIds)
+                async let trackRes = self.habitRepository.fetchHabitTrackGoals(habitIds: habitIds)
+                async let recurrenceRes = self.habitRepository.fetchHabitRecurrences(habitIds: habitIds)
+                async let daysRes = self.habitRepository.fetchHabitRecurrenceDays(habitIds: habitIds)
 
                 let (schedules, timers, tracks, recurrences, dayRows) = try await (schedRes, timerRes, trackRes, recurrenceRes, daysRes)
 
@@ -583,7 +590,7 @@ final class ProfileViewModel: ObservableObject {
         }
         
         do {
-            if let rawRank = try await repository.fetchPercentileRank(userId: uid) {
+            if let rawRank = try await self.edgeRepository.fetchPercentileRank(userId: uid) {
                 self.percentileRank = Self.bucketPercentile(rawRank)
             } else {
                 self.percentileRank = nil

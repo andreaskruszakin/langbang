@@ -5,27 +5,37 @@ import Supabase
 /// in the existing `public.habits` table. This keeps habit creation
 /// logic out of views and allows unit testing in isolation.
 final class HabitService {
-    private let client: SupabaseClient
-    private let repository: RepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
+    private let visionRepository: VisionRepositoryProtocol
     private let getCurrentUserId: () -> UUID?
     
     /// Simple in-memory cache for habit drafts (keyed by habit ID)
-...
-    init(client: SupabaseClient = SupabaseManager.shared.client, repository: RepositoryProtocol = SupabaseManager.shared.repository, getCurrentUserId: @escaping () -> UUID?) {
-        self.client = client
-        self.repository = repository
+    private static var draftCache: [UUID: (draft: HabitDraft, timestamp: Date)] = [:]
+    private static let cacheTTL: TimeInterval = 300 // 5 minutes
+    
+    static func invalidateCache(for id: UUID) {
+        draftCache.removeValue(forKey: id)
+    }
+
+    init(
+        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
+        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
+        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
+    ) {
+        self.habitRepository = habitRepository
+        self.visionRepository = visionRepository
         self.getCurrentUserId = getCurrentUserId
     }
 
     // MARK: List
     func listHabits() async throws -> [HabitRow] {
         guard let userId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        return try await repository.fetchHabits(userId: userId)
+        return try await self.habitRepository.fetchHabits(userId: userId)
     }
 
     // MARK: Read
     func readHabit(id: UUID) async throws -> HabitRow? {
-        return try await repository.fetchHabit(id: id)
+        return try await self.habitRepository.fetchHabit(id: id)
     }
     
     // MARK: - Load for Edit
@@ -43,12 +53,12 @@ final class HabitService {
         }
         
         // Fetch all data in parallel for speed
-        async let habitResult = repository.fetchHabit(id: id)
-        async let scheduleResult = repository.fetchHabitSchedule(habitId: id)
-        async let timerResult = repository.fetchHabitTimer(habitId: id)
-        async let trackResult = repository.fetchHabitTrackGoal(habitId: id)
-        async let recurrenceResult = repository.fetchHabitRecurrenceDays(habitId: id)
-        async let reminderResult = repository.fetchHabitReminder(habitId: id)
+        async let habitResult = self.habitRepository.fetchHabit(id: id)
+        async let scheduleResult = self.habitRepository.fetchHabitSchedule(habitId: id)
+        async let timerResult = self.habitRepository.fetchHabitTimer(habitId: id)
+        async let trackResult = self.habitRepository.fetchHabitTrackGoal(habitId: id)
+        async let recurrenceResult = self.habitRepository.fetchHabitRecurrenceDays(habitId: id)
+        async let reminderResult = self.habitRepository.fetchHabitReminder(habitId: id)
         
         // Await all results
         let (habitRow, scheduleRow, timerRow, trackRow, dayRows, reminderRow) = try await (
@@ -125,7 +135,7 @@ final class HabitService {
             visionId = vgId
             
             // Fetch vision group details
-            if let group = try? await repository.fetchVisionGroupMeta(id: vgId) {
+            if let group = try? await self.visionRepository.fetchVisionGroupMeta(id: vgId) {
                 visionTag = group.name
                 visionEmoji = group.emoji
             }
@@ -197,7 +207,7 @@ final class HabitService {
             "vision_group_id": AnyCodable(payload.vision_group_id as Any)
         ]
 
-        let created = try await repository.insertHabit(payload: habitPayload)
+        let created = try await self.habitRepository.insertHabit(payload: habitPayload)
 
         // Run auxiliary operations in parallel for speed
         // These are independent and can execute concurrently
@@ -245,7 +255,7 @@ final class HabitService {
             // Step 1: Clear habit_type to NULL
             try await clearHabitType(id: id)
             // Step 2: Delete old auxiliary row
-            try await repository.deleteAuxiliaryRows(habitId: id, type: old.rawValue)
+            try await self.habitRepository.deleteAuxiliaryRows(habitId: id, type: old.rawValue)
         }
         
         // Update the habit row (without changing habit_type - that's done by persistHabitType later)
@@ -260,7 +270,7 @@ final class HabitService {
             "vision_group_id": AnyCodable(payload.vision_group_id as Any)
         ]
 
-        let updated = try await repository.updateHabit(id: id, payload: habitPayload)
+        let updated = try await self.habitRepository.updateHabit(id: id, payload: habitPayload)
 
         // Run auxiliary operations in parallel
         // Note: upsertAuxiliaryRows will create the child row THEN call persistHabitType
@@ -285,7 +295,7 @@ final class HabitService {
     
     /// Fetches the current habit type from the database
     private func fetchCurrentHabitType(id: UUID) async throws -> HabitType? {
-        if let row = try await repository.fetchHabit(id: id), let rawType = row.habit_type {
+        if let row = try await self.habitRepository.fetchHabit(id: id), let rawType = row.habit_type {
             return HabitType(rawValue: rawType)
         }
         return nil
@@ -293,7 +303,7 @@ final class HabitService {
     
     /// Clears the habit_type to NULL (used during type changes)
     private func clearHabitType(id: UUID) async throws {
-        _ = try await repository.updateHabit(id: id, payload: ["habit_type": AnyCodable(NSNull())])
+        _ = try await self.habitRepository.updateHabit(id: id, payload: ["habit_type": AnyCodable(NSNull())])
     }
 
     // MARK: DTO (existing insert/update payloads)
@@ -410,11 +420,11 @@ final class HabitService {
               let to = HabitInsertPayload.timeString(from: draft.toTime) else {
             throw ServiceError.invalidPayload
         }
-        try await repository.upsertHabitSchedule(habitId: habitId, fromTime: from, toTime: to)
+        try await self.habitRepository.upsertHabitSchedule(habitId: habitId, fromTime: from, toTime: to)
     }
 
     private func upsertTimer(habitId: UUID, seconds: Int) async throws {
-        try await repository.upsertHabitTimer(habitId: habitId, seconds: seconds)
+        try await self.habitRepository.upsertHabitTimer(habitId: habitId, seconds: seconds)
     }
 
     private func upsertTrackGoal(habitId: UUID, draft: HabitDraft) async throws {
@@ -434,13 +444,13 @@ final class HabitService {
             unit = defaultUnit
         }
 
-        try await repository.upsertHabitTrackGoal(habitId: habitId, goalValue: goalValue, goalUnit: unit)
+        try await self.habitRepository.upsertHabitTrackGoal(habitId: habitId, goalValue: goalValue, goalUnit: unit)
     }
 
     private func persistHabitType(_ type: HabitType, habitId: UUID) async throws {
-        _ = try await repository.updateHabit(id: habitId, payload: ["habit_type": AnyCodable(type.rawValue)])
+        _ = try await self.habitRepository.updateHabit(id: habitId, payload: ["habit_type": AnyCodable(type.rawValue)])
 #if DEBUG
-        let verify = try await repository.fetchHabit(id: habitId)
+        let verify = try await self.habitRepository.fetchHabit(id: habitId)
         if let raw = verify?.habit_type, raw != type.rawValue {
             assertionFailure("Habit type persistence mismatch: expected \(type.rawValue) got \(raw)")
         }
@@ -448,7 +458,7 @@ final class HabitService {
     }
 
     private func ensureTrackGoalExists(habitId: UUID) async throws {
-        let result = try await repository.fetchHabitTrackGoal(habitId: habitId)
+        let result = try await self.habitRepository.fetchHabitTrackGoal(habitId: habitId)
 #if DEBUG
         if result == nil {
             assertionFailure("Missing habit_track_goal row for habit \(habitId)")
@@ -470,7 +480,7 @@ final class HabitService {
         // The days table has a FK to habit_id, not to habit_recurrences, so these can run concurrently
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {
-                try await self.repository.upsertHabitRecurrence(habitId: habitId, frequency: frequency)
+                try await self.habitRepository.upsertHabitRecurrence(habitId: habitId, frequency: frequency)
             }
 
             group.addTask {
@@ -484,17 +494,14 @@ final class HabitService {
     private func replaceRecurrenceDays(for habitId: UUID, with days: Set<Int>) async throws {
         let normalized = days.sorted()
         let dows = normalized.count > 0 && normalized.count < 7 ? normalized.map { Int16($0) } : []
-        try await repository.replaceHabitRecurrenceDays(habitId: habitId, dows: dows)
+        try await self.habitRepository.replaceHabitRecurrenceDays(habitId: habitId, dows: dows)
     }
 
     /// Upserts or deletes the reminder for a habit based on the draft settings.
     private func upsertReminder(for habitId: UUID, with draft: HabitDraft) async throws {
-        // Use lowercase UUID to match PostgreSQL's normalization
-        let habitIdStr = habitId.uuidString.lowercased()
-
         // If reminder is off, delete any existing reminder
         guard draft.reminderOn else {
-            try await repository.deleteHabitReminder(habitId: habitId)
+            try await self.habitRepository.deleteHabitReminder(habitId: habitId)
             #if DEBUG
             print("🗑️ [HabitService] Deleted reminder for habit \(habitId)")
             #endif
@@ -520,7 +527,7 @@ final class HabitService {
             return
         }
 
-        try await repository.upsertHabitReminder(habitId: habitId, atTime: atTime, enabled: true)
+        try await self.habitRepository.upsertHabitReminder(habitId: habitId, atTime: atTime, enabled: true)
         #if DEBUG
         print("📅 [HabitService] Upserted reminder for habit \(habitId): at_time=\(atTime)")
         #endif
@@ -532,7 +539,7 @@ final class HabitService {
     /// Relies on FK cascade for occurrences → progress; removes other children explicitly.
     func deleteHabit(id: UUID) async throws {
         guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
-        try await repository.deleteHabit(id: id)
+        try await self.habitRepository.deleteHabit(id: id)
 #if DEBUG
         print("✅ [HabitService] Deleted habit \(id) and all related data")
 #endif
