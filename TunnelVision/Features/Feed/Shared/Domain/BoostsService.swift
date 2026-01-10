@@ -3,10 +3,16 @@ import Supabase
 
 final class BoostsService {
     private let client: SupabaseClient
+    private let repository: RepositoryProtocol
     private let getCurrentUser: () -> UUID?
 
-    init(client: SupabaseClient, getCurrentUser: @escaping () -> UUID?) {
+    init(
+        client: SupabaseClient,
+        repository: RepositoryProtocol = SupabaseManager.shared.repository,
+        getCurrentUser: @escaping () -> UUID?
+    ) {
         self.client = client
+        self.repository = repository
         self.getCurrentUser = getCurrentUser
     }
 
@@ -40,19 +46,11 @@ final class BoostsService {
         )
         let canonicalHabitId = habitIds.first ?? fallbackHabitId
 
-        struct TapParams: Encodable {
-            let vision_uuid: String
-            let target_user_uuid: String
-            let booster_uuid: String
-        }
-
-        let params = TapParams(
-            vision_uuid: canonicalHabitId.uuidString,
-            target_user_uuid: targetUserId.uuidString,
-            booster_uuid: boosterId.uuidString
+        try await repository.tapBoost(
+            visionId: canonicalHabitId,
+            targetUserId: targetUserId,
+            boosterId: boosterId
         )
-
-        _ = try await client.rpc("tap_boost", params: params).execute()
 
         // After the tap (which may be a no-op if a row already exists for this
         // (vision,user,booster,day) tuple), compute the number of distinct
@@ -67,32 +65,13 @@ final class BoostsService {
 
     /// Returns whether the target user has any incomplete habits for the given vision today.
     func hasIncompleteHabits(visionId: UUID, targetUserId: UUID, date: Date = Date()) async throws -> Bool {
-        // Try RPC if present, otherwise return true (conservative, show Boost panel)
-        struct IncompleteParams: Encodable { let vision_uuid: String; let user_uuid: String }
-        if let res = try? await client
-            .rpc("vision_has_incomplete_today", params: IncompleteParams(vision_uuid: visionId.uuidString, user_uuid: targetUserId.uuidString))
-            .execute() {
-            // Expecting { "has_incomplete": true/false }
-            if let obj = try? JSONSerialization.jsonObject(with: res.data) as? [[String: Any]],
-               let first = obj.first,
-               let val = first.values.first as? Bool {
-                return val
-            }
-        }
-        return true
+        try await repository.hasIncompleteHabits(visionId: visionId, targetUserId: targetUserId)
     }
 }
 
 private extension BoostsService {
-    struct HabitGroupRow: Decodable { let id: UUID; let vision_group_id: UUID? }
-
     func fetchHabitIds(visionGroupId: UUID, targetUserId: UUID, fallbackHabitId: UUID) async throws -> [UUID] {
-        let res = try await client
-            .from("habits")
-            .select("id,vision_group_id")
-            .eq("user_id", value: targetUserId.uuidString)
-            .execute()
-        let rows = try JSONDecoder.tv().decode([HabitGroupRow].self, from: res.data)
+        let rows = try await repository.fetchHabitsPartial(targetUserId: targetUserId)
         let matches = rows.filter { ($0.vision_group_id ?? $0.id) == visionGroupId }
         if matches.isEmpty {
             if let fallback = rows.first(where: { $0.id == fallbackHabitId }) {
@@ -105,15 +84,11 @@ private extension BoostsService {
 
     func fetchUniqueBoostCount(habitIds: [UUID], targetUserId: UUID, dayKey: String) async throws -> Int {
         guard !habitIds.isEmpty else { return 0 }
-        let res = try await client
-            .from("boosts")
-            .select("booster_id")
-            .eq("user_id", value: targetUserId.uuidString)
-            .eq("day_key", value: dayKey)
-            .in("vision_id", values: habitIds.map { $0.uuidString })
-            .execute()
-        struct Row: Decodable { let booster_id: UUID }
-        let rows = try JSONDecoder.tv().decode([Row].self, from: res.data)
+        let rows = try await repository.fetchBoosts(
+            targetUserId: targetUserId,
+            dayKey: dayKey,
+            habitIds: habitIds
+        )
         return Set(rows.map(\.booster_id)).count
     }
 

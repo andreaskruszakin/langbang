@@ -35,7 +35,7 @@ extension HabitDetailViewModel {
         }
         
         // Notify HabitsView for optimistic UI
-        let progressPayload = HabitProgressUpdatePayload(
+        let progressPayload = HabitProgressUpdatePayloadNotification( // Was HabitProgressUpdatePayload
             habitId: habitId,
             progress: .reps(done: clampedValue, total: total),
             completed: isComplete

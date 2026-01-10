@@ -27,12 +27,12 @@ struct RecurrenceData {
 // MARK: - Implementation
 
 final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
-    private let client: SupabaseClient
+    private let repository: any RepositoryProtocol
     private let cache = RecurrenceCache()
     private let calendar = Date.tv_calendar
 
-    init(client: SupabaseClient = SupabaseManager.shared.client) {
-        self.client = client
+    init(repository: any RepositoryProtocol) {
+        self.repository = repository
     }
 
     func getOrFetch(userId: UUID) async throws -> RecurrenceData {
@@ -82,18 +82,7 @@ final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
     // MARK: - Private
 
     private func fetchMetas(userId: UUID) async throws -> [HabitRecurrenceMeta] {
-        let res = try await client
-            .from("habits")
-            .select("id,frequency_type,created_at")
-            .eq("user_id", value: userId.uuidString)
-            .execute()
-        struct Row: Decodable {
-            let id: UUID
-            let frequency_type: DBFrequencyType
-            let created_at: Date?
-        }
-        let dec = JSONDecoder.tv()
-        let arr = try dec.decode([Row].self, from: res.data)
+        let arr = try await repository.fetchHabitRecurrenceMeta(userId: userId)
         return arr.map { row in
             let firstKey = row.created_at.map { $0.tv_dayKey() }
             return HabitRecurrenceMeta(id: row.id, frequency: row.frequency_type, firstDayKey: firstKey)
@@ -102,13 +91,7 @@ final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
 
     private func fetchRecurrenceDaysMap(habitIds: [UUID]) async throws -> [UUID: [Int16]] {
         guard !habitIds.isEmpty else { return [:] }
-        let res = try await client
-            .from("habit_recurrence_days")
-            .select("habit_id,dow")
-            .in("habit_id", values: habitIds.map { $0.uuidString })
-            .execute()
-        struct Row: Decodable { let habit_id: UUID; let dow: Int16 }
-        let arr = try JSONDecoder.tv().decode([Row].self, from: res.data)
+        let arr = try await repository.fetchHabitRecurrenceDays(habitIds: habitIds)
         var map: [UUID: [Int16]] = [:]
         for row in arr { map[row.habit_id, default: []].append(row.dow) }
         return map

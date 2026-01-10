@@ -84,7 +84,7 @@ public struct DBHabitTrackGoal: Codable, Identifiable {
     public let goal_unit: String
 }
 
-public struct DBHabitOccurrence: Codable, Identifiable {
+public struct HabitOccurrenceRow: Codable, Identifiable {
     public let id: UUID
     public let habit_id: UUID
     public let day_key: String // yyyy-MM-dd
@@ -135,6 +135,11 @@ public struct DBFriend: Codable, Identifiable {
     public let addressee_id: UUID
     public let status: DBFriendStatus
     public let created_at: Date?
+}
+
+public struct FriendshipRow: Codable {
+    public let addressee_id: UUID?
+    public let requester_id: UUID?
 }
 
 public struct DBBoost: Codable, Identifiable {

@@ -8,11 +8,11 @@ struct UploadedPostImages {
 
 /// Handles uploading post media to Supabase Storage.
 final class PostStorageService {
-    private let client: SupabaseClient
+    private let repository: RepositoryProtocol
     private let cacheControl = "public, max-age=604800, s-maxage=604800, immutable"
 
-    init(client: SupabaseClient) {
-        self.client = client
+    init(repository: RepositoryProtocol) {
+        self.repository = repository
     }
 
     func uploadImages(backImageData: Data, frontImageData: Data?, userId: UUID, postId: String) async throws -> UploadedPostImages {
@@ -25,36 +25,39 @@ final class PostStorageService {
             // Both images - upload in parallel using TaskGroup
             try await withThrowingTaskGroup(of: Void.self) { group in
                 group.addTask {
-                    _ = try await self.client.storage.from("posts").upload(
-                        backFileName,
+                    try await self.repository.uploadPostImage(
+                        path: backFileName,
                         data: backImageData,
-                        options: .init(cacheControl: self.cacheControl, contentType: "image/jpeg", upsert: true)
+                        contentType: "image/jpeg",
+                        cacheControl: self.cacheControl
                     )
                 }
                 group.addTask {
-                    _ = try await self.client.storage.from("posts").upload(
-                        frontFileName,
+                    try await self.repository.uploadPostImage(
+                        path: frontFileName,
                         data: frontImageData,
-                        options: .init(cacheControl: self.cacheControl, contentType: "image/jpeg", upsert: true)
+                        contentType: "image/jpeg",
+                        cacheControl: self.cacheControl
                     )
                 }
                 // Wait for both uploads to complete
                 try await group.waitForAll()
             }
             
-            let backURL = try client.storage.from("posts").getPublicURL(path: backFileName)
-            let frontURL = try client.storage.from("posts").getPublicURL(path: frontFileName)
+            let backURL = try repository.getPostImageURL(path: backFileName)
+            let frontURL = try repository.getPostImageURL(path: frontFileName)
             
             return UploadedPostImages(backURL: backURL, frontURL: frontURL)
         } else {
             // Only back image
-            _ = try await client.storage.from("posts").upload(
-                backFileName,
+            try await repository.uploadPostImage(
+                path: backFileName,
                 data: backImageData,
-                options: .init(cacheControl: cacheControl, contentType: "image/jpeg", upsert: true)
+                contentType: "image/jpeg",
+                cacheControl: cacheControl
             )
             
-            let backURL = try client.storage.from("posts").getPublicURL(path: backFileName)
+            let backURL = try repository.getPostImageURL(path: backFileName)
             return UploadedPostImages(backURL: backURL, frontURL: nil)
         }
     }

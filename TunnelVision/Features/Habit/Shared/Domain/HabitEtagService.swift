@@ -11,37 +11,17 @@ protocol HabitEtagServiceType {
 // MARK: - Implementation
 
 final class HabitEtagService: HabitEtagServiceType {
-    private let client: SupabaseClient
+    private let repository: RepositoryProtocol
 
-    init(client: SupabaseClient = SupabaseManager.shared.client) {
-        self.client = client
+    init(repository: RepositoryProtocol = SupabaseManager.shared.repository) {
+        self.repository = repository
     }
 
     func fetchServerEtag(habitId: UUID, dayKey: String) async throws -> Date? {
-        struct ProgressNested: Decodable { let updated_at: Date? }
-        struct EtagRow: Decodable {
-            let updated_at: Date?
-            let habit_progress: [ProgressNested]?
-        }
-        let res = try await client
-            .from("habit_occurrences")
-            .select("""
-                updated_at,
-                habit_progress:habit_progress (
-                    updated_at
-                )
-            """)
-            .eq("habit_id", value: habitId.uuidString.lowercased())
-            .eq("day_key", value: DayKeyUtils.sanitize(dayKey))
-            .limit(1)
-            .execute()
-        let dec = JSONDecoder.tv()
-        dec.dateDecodingStrategy = .tv_iso8601Compatible
-        let rows = try dec.decode([EtagRow].self, from: res.data)
-        guard let row = rows.first else { return nil }
-        let progressEtag = row.habit_progress?.compactMap { $0.updated_at }.max()
-        let candidates = [row.updated_at, progressEtag].compactMap { $0 }
-        return candidates.max()
+        try await repository.fetchHabitOccurrenceEtag(
+            habitId: habitId,
+            dayKey: DayKeyUtils.sanitize(dayKey)
+        )
     }
 
     func assertNotConflicted(habitId: UUID, dayKey: String, clientEtag: Date?) async throws {

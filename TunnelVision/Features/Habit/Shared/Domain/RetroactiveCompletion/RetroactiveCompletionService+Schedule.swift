@@ -8,7 +8,7 @@ extension RetroactiveCompletionService {
     /// Find and complete schedule habits that ended while app was closed.
     func findAndCompleteMissedScheduleHabits(userId: UUID) async throws -> CompletionResults {
         var results = CompletionResults()
-        let scheduleHabits = try await fetchScheduleHabits(userId: userId)
+        let scheduleHabits = try await repository.fetchScheduleHabits(userId: userId)
         guard !scheduleHabits.isEmpty else { return results }
         
         #if DEBUG
@@ -86,23 +86,6 @@ extension RetroactiveCompletionService {
     
     // MARK: - Fetch & Check
     
-    private func fetchScheduleHabits(userId: UUID) async throws -> [ScheduleHabitRow] {
-        let res = try await client
-            .from("habits")
-            .select("id,title,frequency_type,timezone,habit_schedule(from_time,to_time),habit_recurrence_days(dow)")
-            .eq("user_id", value: userId.uuidString.lowercased())
-            .eq("habit_type", value: "schedule")
-            .execute()
-        
-        #if DEBUG
-        if let jsonString = String(data: res.data, encoding: .utf8) {
-            print("⏰ [RetroComplete] Raw schedule habits response: \(jsonString.prefix(500))")
-        }
-        #endif
-        
-        return try JSONDecoder.tv().decode([ScheduleHabitRow].self, from: res.data)
-    }
-    
     private func isHabitScheduledFor(habit: ScheduleHabitRow, date: Date, timeZone: TimeZone) -> Bool {
         if habit.frequency_type == "daily" { return true }
         
@@ -119,17 +102,7 @@ extension RetroactiveCompletionService {
     }
     
     func checkIfHabitWasStarted(habitId: UUID, dayKey: String) async throws -> Bool {
-        struct OccRow: Decodable { let start_at: Date? }
-        
-        let res = try await client
-            .from("habit_occurrences")
-            .select("start_at")
-            .eq("habit_id", value: habitId.uuidString.lowercased())
-            .eq("day_key", value: dayKey)
-            .limit(1)
-            .execute()
-        
-        let rows = try JSONDecoder.tv().decode([OccRow].self, from: res.data)
+        let rows = try await repository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
         return rows.first?.start_at != nil
     }
     
@@ -170,18 +143,7 @@ extension RetroactiveCompletionService {
         guard endDate <= Date() else { return false }
         
         // Check existing occurrence
-        struct OccRow: Decodable { let id: UUID; let start_at: Date?; let end_at: Date? }
-        struct ProgRow: Decodable { let completed: Bool?; let is_skipped: Bool? }
-        
-        let occRes = try await client
-            .from("habit_occurrences")
-            .select("id,start_at,end_at")
-            .eq("habit_id", value: habitId.uuidString.lowercased())
-            .eq("day_key", value: dayKey)
-            .limit(1)
-            .execute()
-        
-        let occurrences = try JSONDecoder.tv().decode([OccRow].self, from: occRes.data)
+        let occurrences = try await repository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
         
         guard let occ = occurrences.first else {
             #if DEBUG
@@ -191,17 +153,10 @@ extension RetroactiveCompletionService {
         }
         
         // Check if already completed/skipped
-        let progRes = try await client
-            .from("habit_progress")
-            .select("completed,is_skipped")
-            .eq("occurrence_id", value: occ.id.uuidString.lowercased())
-            .limit(1)
-            .execute()
-        
-        let progRows = try JSONDecoder.tv().decode([ProgRow].self, from: progRes.data)
-        if let prog = progRows.first, (prog.completed == true || prog.is_skipped == true) {
+        let progress = try await repository.fetchHabitProgressList(occurrenceId: occ.id)
+        if let firstProg = progress.first, (firstProg.completed == true || firstProg.is_skipped == true) {
             #if DEBUG
-            print("⏰ [RetroComplete] \(habitId.uuidString.prefix(8)): Already completed=\(prog.completed ?? false) skipped=\(prog.is_skipped ?? false)")
+            print("⏰ [RetroComplete] \(habitId.uuidString.prefix(8)): Already completed=\(firstProg.completed) skipped=\(firstProg.is_skipped)")
             #endif
             return false
         }
@@ -231,23 +186,13 @@ extension RetroactiveCompletionService {
     // MARK: - Complete Habit
     
     func completeHabitForDay(habitId: UUID, dayKey: String) async throws {
-        struct Params: Encodable {
-            let p_habit_id: String
-            let p_day_key: String
-            let p_value: Double
-            let p_unit: String
-            let p_completed: Bool
-        }
-        
-        let params = Params(
-            p_habit_id: habitId.uuidString.lowercased(),
-            p_day_key: dayKey,
-            p_value: 100,
-            p_unit: "percent",
-            p_completed: true
+        try await repository.upsertHabitProgress(
+            habitId: habitId,
+            dayKey: dayKey,
+            value: 100,
+            unit: "percent",
+            completed: true
         )
-        
-        _ = try await client.rpc("upsert_habit_progress", params: params).execute()
     }
     
     // MARK: - Date Helpers
@@ -274,68 +219,5 @@ extension RetroactiveCompletionService {
         }
         
         return scheduledEnd
-    }
-}
-
-// MARK: - Schedule Habit Model
-
-extension RetroactiveCompletionService {
-    /// Model for schedule habit data from Supabase.
-    struct ScheduleHabitRow: Decodable {
-        let id: UUID
-        let title: String?
-        let frequency_type: String?
-        let timezone: String?
-        let fromTime: String?
-        let toTime: String?
-        let recurrenceDays: [Int]
-        
-        enum CodingKeys: String, CodingKey {
-            case id, title, frequency_type, timezone
-            case schedule = "habit_schedule"
-            case recurrence = "habit_recurrence_days"
-        }
-        
-        /// Nested schedule model matching Supabase embedded select format
-        struct ScheduleEntry: Decodable {
-            let from_time: String
-            let to_time: String
-        }
-        
-        init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            id = try container.decode(UUID.self, forKey: .id)
-            title = try container.decodeIfPresent(String.self, forKey: .title)
-            frequency_type = try container.decodeIfPresent(String.self, forKey: .frequency_type)
-            timezone = try container.decodeIfPresent(String.self, forKey: .timezone)
-            
-            // Try array of typed schedule entries (Supabase embedded select format)
-            if let scheduleArray = try? container.decode([ScheduleEntry].self, forKey: .schedule),
-               let first = scheduleArray.first {
-                fromTime = first.from_time
-                toTime = first.to_time
-            }
-            // Try single object (one-to-one relationship)
-            else if let schedule = try? container.decode(ScheduleEntry.self, forKey: .schedule) {
-                fromTime = schedule.from_time
-                toTime = schedule.to_time
-            }
-            // Fallback: try dictionary format
-            else if let scheduleArray = try? container.decode([[String: String]].self, forKey: .schedule),
-               let first = scheduleArray.first {
-                fromTime = first["from_time"]
-                toTime = first["to_time"]
-            } else {
-                fromTime = nil
-                toTime = nil
-            }
-            
-            struct RecurrenceRow: Decodable { let dow: Int }
-            if let recurrenceArray = try? container.decode([RecurrenceRow].self, forKey: .recurrence) {
-                recurrenceDays = recurrenceArray.map { $0.dow }
-            } else {
-                recurrenceDays = []
-            }
-        }
     }
 }

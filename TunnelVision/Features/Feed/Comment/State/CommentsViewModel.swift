@@ -14,7 +14,11 @@ final class CommentsViewModel: ObservableObject {
 
     // Services
     private let supabase: SupabaseManager = .shared
-    private lazy var commentsService = CommentsService(client: supabase.client, getCurrentUserId: { self.supabase.currentUser?.id })
+    private lazy var commentsService = CommentsService(
+        repository: supabase.repositoryRegistry.repository,
+        client: supabase.client,
+        getCurrentUserId: { self.supabase.currentUser?.id }
+    )
     private lazy var postsService = PostsService(
         client: supabase.client,
         realtimeRegistry: supabase.realtimeRegistry,
@@ -104,48 +108,29 @@ final class CommentsViewModel: ObservableObject {
     private func loadHeader(for pid: UUID) async {
         do {
             // Fetch minimal post info to build a lightweight VisionFeedEntry for the header
-            let res = try await supabase.client
-                .from("posts")
-                .select("id,user_id,vision_id,image_url_back,image_url_front,created_at,vision_capture_id")
-                .eq("id", value: pid.uuidString)
-                .single()
-                .execute()
-
-        guard let dict = try JSONSerialization.jsonObject(with: res.data) as? [String: Any],
-              let userIdStr = dict["user_id"] as? String,
-              let userUUID = UUID(uuidString: userIdStr),
-              let visionIdStr = dict["vision_id"] as? String,
-              let createdAtStr = dict["created_at"] as? String,
-              let createdAt = ISO8601DateFormatter().date(from: createdAtStr) else {
-#if DEBUG
-            let payload = String(data: res.data, encoding: .utf8) ?? "<nil>"
-            print("⚠️ [CommentsViewModel] loadHeader missing or invalid user_id/vision_id for post=\(pid). payload=\(payload)")
-#endif
-            return
-        }
-
-            let backURL = (dict["image_url_back"] as? String) ?? ""
-            let frontURL = dict["image_url_front"] as? String
-            let captureId = (dict["vision_capture_id"] as? String).flatMap(UUID.init(uuidString:))
+            let row = try await supabase.repositoryRegistry.repository.fetchPost(id: pid)
+            
+            let userUUID = row.user_id
+            let userIdStr = userUUID.uuidString
+            let visionIdStr = row.vision_id.uuidString
+            let createdAt = row.created_at
+            
+            let backURL = row.image_url_back ?? ""
+            let frontURL = row.image_url_front
+            let captureId = row.vision_capture_id
+            
             self.visionCaptureId = captureId
             self.minimalShareURLs = (URL(string: backURL), frontURL.flatMap { URL(string: $0) })
 
             // User profile (fallback to current user profile if lookup fails)
             var user: VisionFeedEntry.User
             do {
-                let ures = try await supabase.client
-                    .from("user_profiles")
-                    .select("id,username,displayName,profile_image_url")
-                    .eq("id", value: userIdStr.lowercased())
-                    .limit(1)
-                    .execute()
-                let userArr = try JSONSerialization.jsonObject(with: ures.data) as? [[String: Any]]
-                let u = userArr?.first
+                let row = try await supabase.repository.fetchUserProfile(id: userUUID)
                 user = VisionFeedEntry.User(
                     id: userUUID,
-                    username: (u?["username"] as? String) ?? "",
-                    displayName: (u?["displayName"] as? String) ?? "",
-                    avatarURL: u?["profile_image_url"] as? String
+                    username: row.username,
+                    displayName: row.displayName,
+                    avatarURL: row.profile_image_url
                 )
             } catch {
 #if DEBUG
@@ -166,19 +151,12 @@ final class CommentsViewModel: ObservableObject {
             var visionGroupId = UUID(uuidString: visionIdStr) ?? UUID()
 
             do {
-                let vres = try await supabase.client
-                    .from("habits")
-                    .select("id,title,emoji,vision_group_id")
-                    .eq("id", value: visionIdStr)
-                    .limit(1)
-                    .execute()
-                if let vArr = try JSONSerialization.jsonObject(with: vres.data) as? [[String: Any]],
-                   let v = vArr.first {
-                    let rawTitle = (v["title"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let rows = try await supabase.repository.fetchHabitsHeader(ids: [UUID(uuidString: visionIdStr)].compactMap { $0 })
+                if let v = rows.first {
+                    let rawTitle = (v.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                     if !rawTitle.isEmpty { visionName = rawTitle }
-                    visionEmoji = v["emoji"] as? String
-                    if let gidStr = v["vision_group_id"] as? String,
-                       let gid = UUID(uuidString: gidStr) {
+                    visionEmoji = v.emoji
+                    if let gid = v.vision_group_id {
                         visionGroupId = gid
                     }
                 }
@@ -331,41 +309,28 @@ final class CommentsViewModel: ObservableObject {
     }
 
     private func fetchPosts(userId: UUID, captureId: UUID) async throws -> [SupabaseManager.PostModel] {
-        let response = try await supabase.client
-            .from("posts")
-            .select("id,user_id,vision_id,image_url_back,image_url_front,created_at,vision_capture_id")
-            .eq("user_id", value: userId.uuidString.lowercased())
-            .eq("vision_capture_id", value: captureId.uuidString.lowercased())
-            .order("created_at", ascending: false)
-            .execute()
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        return try decoder.decode([SupabaseManager.PostModel].self, from: response.data)
+        let rows = try await supabase.repositoryRegistry.repository.fetchPosts(userId: userId, captureId: captureId)
+        return rows.map { row in
+            SupabaseManager.PostModel(
+                id: row.id,
+                user_id: row.user_id,
+                vision_id: row.vision_id,
+                image_url_back: row.image_url_back ?? "",
+                image_url_front: row.image_url_front,
+                created_at: row.created_at,
+                vision_capture_id: row.vision_capture_id
+            )
+        }
     }
 
     private func fetchHabitHeaderMeta(for habitIds: Set<UUID>) async throws -> [UUID: HabitHeaderRow] {
         guard !habitIds.isEmpty else { return [:] }
-        let response = try await supabase.client
-            .from("habits")
-            .select("id,title,emoji,vision_group_id")
-            .in("id", values: habitIds.map { $0.uuidString.lowercased() })
-            .execute()
-        let decoder = JSONDecoder.tv()
-        return try decoder.decode([HabitHeaderRow].self, from: response.data)
-            .reduce(into: [UUID: HabitHeaderRow]()) { acc, row in acc[row.id] = row }
+        let rows = try await supabase.repository.fetchHabitsHeader(ids: habitIds)
+        return rows.reduce(into: [UUID: HabitHeaderRow]()) { acc, row in acc[row.id] = row }
     }
 
-    private func fetchVisionGroupMeta(id: UUID) async throws -> VisionGroupMeta? {
-        let response = try await supabase.client
-            .from("vision_groups")
-            .select("id,name,emoji")
-            .eq("id", value: id.uuidString.lowercased())
-            .limit(1)
-            .execute()
-        guard !response.data.isEmpty else { return nil }
-        let decoder = JSONDecoder.tv()
-        let rows = try decoder.decode([VisionGroupMeta].self, from: response.data)
-        return rows.first
+    private func fetchVisionGroupMeta(id: UUID) async throws -> VisionGroupMetaRow? {
+        try await supabase.repository.fetchVisionGroupMeta(id: id)
     }
 
     private func buildPanels(
@@ -394,19 +359,6 @@ final class CommentsViewModel: ObservableObject {
     private func normalizedTitle(_ raw: String?, fallback: String) -> String {
         let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return trimmed.isEmpty ? fallback : trimmed
-    }
-
-    private struct HabitHeaderRow: Decodable {
-        let id: UUID
-        let title: String?
-        let emoji: String?
-        let vision_group_id: UUID?
-    }
-
-    private struct VisionGroupMeta: Decodable {
-        let id: UUID
-        let name: String?
-        let emoji: String?
     }
 
     private func loadInitial() async {
@@ -523,7 +475,7 @@ final class CommentsViewModel: ObservableObject {
         stopRealtimeStreams(reason: "restart")
         let token = UUID()
         realtimeToken = token
-        commentsService.startCommentsStream(postId: pid, visionCaptureId: visionCaptureId) { [weak self] cm in
+        commentsService.startCommentsStream(postId: pid, visionCaptureId: visionCaptureId) { [weak self] (cm: SupabaseManager.CommentModel) in
             Task { @MainActor in
                 guard let self, self.realtimeToken == token else { return }
                 let enriched = self.enrichedComment(cm)

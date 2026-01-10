@@ -11,7 +11,11 @@ final class SubscriptionManager: ObservableObject {
     static let freeHabitLimit = 3
     static let freeVisionLimit = 1
     
-    private init() {}
+    private let repository: RepositoryProtocol
+    
+    private init(repository: RepositoryProtocol = SupabaseManager.shared.repository) {
+        self.repository = repository
+    }
     
     // MARK: - Subscription Status
     
@@ -42,12 +46,7 @@ final class SubscriptionManager: ObservableObject {
     func fetchHabitCount() async -> Int {
         guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
         do {
-            let response = try await SupabaseManager.shared.client
-                .from("habits")
-                .select("id", head: true, count: .exact)
-                .eq("user_id", value: userId.uuidString.lowercased())
-                .execute()
-            return response.count ?? 0
+            return try await repository.countHabits(userId: userId)
         } catch {
             #if DEBUG
             print("[SubscriptionManager] Failed to fetch habit count: \(error)")
@@ -60,12 +59,7 @@ final class SubscriptionManager: ObservableObject {
     func fetchVisionCount() async -> Int {
         guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
         do {
-            let response = try await SupabaseManager.shared.client
-                .from("vision_groups")
-                .select("id", head: true, count: .exact)
-                .eq("user_id", value: userId.uuidString.lowercased())
-                .execute()
-            return response.count ?? 0
+            return try await repository.countVisions(userId: userId)
         } catch {
             #if DEBUG
             print("[SubscriptionManager] Failed to fetch vision count: \(error)")
@@ -82,11 +76,7 @@ final class SubscriptionManager: ObservableObject {
         guard let userId = SupabaseManager.shared.currentUser?.id else { return }
         
         do {
-            try await SupabaseManager.shared.client
-                .from("user_profiles")
-                .update(["is_premium": isPremium])
-                .eq("id", value: userId.uuidString.lowercased())
-                .execute()
+            try await repository.updatePremiumStatus(userId: userId, isPremium: isPremium)
             
             #if DEBUG
             print("[SubscriptionManager] Synced premium status: \(isPremium)")

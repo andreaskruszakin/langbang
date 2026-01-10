@@ -21,6 +21,7 @@ private actor DefaultVisionCache {
 /// CRUD service for `public.vision_groups`
 final class VisionGroupsService {
     private let client: SupabaseClient
+    private let repository: RepositoryProtocol
     private let getCurrentUserId: () -> UUID?
 
     /// Default vision name and emoji for new users (fallback if no selection during onboarding)
@@ -44,39 +45,36 @@ final class VisionGroupsService {
     /// In-memory cache for the default vision group to avoid repeated network calls
     private let cache = DefaultVisionCache()
 
-    init(client: SupabaseClient, getCurrentUserId: @escaping () -> UUID?) {
+    init(
+        client: SupabaseClient,
+        repository: RepositoryProtocol = SupabaseManager.shared.repository,
+        getCurrentUserId: @escaping () -> UUID?
+    ) {
         self.client = client
+        self.repository = repository
         self.getCurrentUserId = getCurrentUserId
     }
 
     func listMine(limit: Int = 100) async throws -> [DBVisionGroup] {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let res = try await client
-            .from("vision_groups")
-            .select()
-            .eq("user_id", value: uid.uuidString)
-            .order("created_at", ascending: false)
-            .limit(limit)
-            .execute()
-        return try JSONDecoder.tv().decode([DBVisionGroup].self, from: res.data)
+        return try await repository.fetchVisionGroups(userId: uid, limit: limit)
+    }
+
+    func listVisionGroupMetas(userId: UUID) async throws -> [VisionGroupMetaRow] {
+        try await repository.fetchVisionGroupMetas(userId: userId)
     }
 
     func create(name: String, emoji: String?) async throws -> DBVisionGroup {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        struct Insert: Encodable { let user_id: String; let name: String; let emoji: String? }
-        let res = try await client
-            .from("vision_groups").insert(Insert(user_id: uid.uuidString, name: name, emoji: emoji)).select().single().execute()
-        return try JSONDecoder.tv().decode(DBVisionGroup.self, from: res.data)
+        return try await repository.insertVisionGroup(userId: uid, name: name, emoji: emoji)
     }
 
     func rename(id: UUID, name: String, emoji: String?) async throws -> DBVisionGroup {
-        struct Update: Encodable { let name: String; let emoji: String? }
-        let res = try await client.from("vision_groups").update(Update(name: name, emoji: emoji)).eq("id", value: id.uuidString).select().single().execute()
-        return try JSONDecoder.tv().decode(DBVisionGroup.self, from: res.data)
+        try await repository.updateVisionGroup(id: id, name: name, emoji: emoji)
     }
 
     func delete(id: UUID) async throws {
-        _ = try await client.from("vision_groups").delete().eq("id", value: id.uuidString).execute()
+        try await repository.deleteVisionGroup(id: id)
     }
 
     /// Clears the default vision group cache (call after user logout)
@@ -111,15 +109,9 @@ final class VisionGroupsService {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
         
         // Get the most recent vision (by created_at)
-        let res = try await client
-            .from("vision_groups")
-            .select()
-            .eq("user_id", value: uid.uuidString)
-            .order("created_at", ascending: false)
-            .limit(1)
-            .execute()
+        let groups = try await repository.fetchVisionGroups(userId: uid, limit: 1)
         
-        if let group = try? JSONDecoder.tv().decode([DBVisionGroup].self, from: res.data).first {
+        if let group = groups.first {
             return group
         }
         
@@ -135,16 +127,9 @@ final class VisionGroupsService {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
         
         // Get the most recent vision excluding the specified one
-        let res = try await client
-            .from("vision_groups")
-            .select()
-            .eq("user_id", value: uid.uuidString)
-            .neq("id", value: excludingId.uuidString)
-            .order("created_at", ascending: false)
-            .limit(1)
-            .execute()
+        let groups = try await repository.fetchVisionGroups(userId: uid, excludingId: excludingId, limit: 1)
         
-        if let group = try? JSONDecoder.tv().decode([DBVisionGroup].self, from: res.data).first {
+        if let group = groups.first {
             return group
         }
         
@@ -154,28 +139,17 @@ final class VisionGroupsService {
 
     private func findOrCreateDefaultVisionGroup(userId: UUID) async throws -> DBVisionGroup {
         // First, check if user has ANY existing visions
-        let existingRes = try await client
-            .from("vision_groups")
-            .select()
-            .eq("user_id", value: userId.uuidString)
-            .limit(1)
-            .execute()
+        let groups = try await repository.fetchVisionGroups(userId: userId, limit: 1)
         
-        if let existing = try? JSONDecoder.tv().decode([DBVisionGroup].self, from: existingRes.data).first {
+        if let existing = groups.first {
             // User already has at least one vision - return it
             return existing
         }
         
         // Check for legacy "Foundation" group and migrate it
-        let foundationRes = try await client
-            .from("vision_groups")
-            .select()
-            .eq("user_id", value: userId.uuidString)
-            .ilike("name", pattern: Self.legacyVisionName)
-            .limit(1)
-            .execute()
+        let foundationGroups = try await repository.fetchVisionGroups(userId: userId, nameILike: Self.legacyVisionName, limit: 1)
 
-        if let legacyGroup = try? JSONDecoder.tv().decode([DBVisionGroup].self, from: foundationRes.data).first {
+        if let legacyGroup = foundationGroups.first {
             // Migrate: rename "Foundation" to "Better Me" with new emoji
             return try await rename(id: legacyGroup.id, name: Self.defaultVisionName, emoji: Self.defaultVisionEmoji)
         }

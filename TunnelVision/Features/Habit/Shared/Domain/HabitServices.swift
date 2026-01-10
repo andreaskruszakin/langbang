@@ -75,9 +75,14 @@ final class SupabaseHabitCommandService: HabitCommandServiceType {
 /// Adapter around SupabaseHabitsFeedService and Analytics for reads.
 final class SupabaseHabitQueryService: HabitQueryServiceType {
     private let feed: SupabaseHabitsFeedService
+    private let repository: RepositoryProtocol
 
-    init(feed: SupabaseHabitsFeedService = .shared) {
+    init(
+        feed: SupabaseHabitsFeedService = .shared,
+        repository: RepositoryProtocol = SupabaseManager.shared.repository
+    ) {
         self.feed = feed
+        self.repository = repository
     }
 
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
@@ -91,14 +96,7 @@ final class SupabaseHabitQueryService: HabitQueryServiceType {
 
     func refreshTotalCompletedDays() async throws -> Int {
         guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
-        let response = try await SupabaseManager.shared.client
-            .from("v_habits_in_progress")
-            .select("day_key")
-            .eq("user_id", value: userId.uuidString.lowercased())
-            .eq("completed", value: true)
-            .execute()
-        struct CompletionRow: Decodable { let day_key: String }
-        let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
+        let rows = try await repository.fetchAllCompletedHabits(userId: userId)
         return Set(rows.map { $0.day_key }).count
     }
 

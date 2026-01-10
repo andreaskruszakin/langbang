@@ -4,22 +4,16 @@ import UIKit
 import Realtime
 
 final class CommentsService {
+    private let repository: RepositoryProtocol
     private let client: SupabaseClient
     private let getCurrentUserId: () -> UUID?
     private var commentsSubscription: RealtimeSubscription?
     private var commentsChannelKey: String?
 
-    init(client: SupabaseClient, getCurrentUserId: @escaping () -> UUID?) {
+    init(repository: RepositoryProtocol, client: SupabaseClient, getCurrentUserId: @escaping () -> UUID?) {
+        self.repository = repository
         self.client = client
         self.getCurrentUserId = getCurrentUserId
-    }
-
-    struct InsertedCommentRow: Decodable {
-        let id: UUID
-        let post_id: UUID
-        let user_id: UUID
-        let comment_text: String
-        let created_at: Date?
     }
 
     // Add a comment
@@ -28,21 +22,13 @@ final class CommentsService {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw ServiceError.invalidPayload }
 
-        let response = try await client
-            .from("comments")
-            .insert([
-                "post_id": postId.uuidString,
-                "user_id": userId.uuidString.lowercased(),
-                "comment_text": trimmed,
-                "vision_capture_id": visionCaptureId?.uuidString.lowercased()
-            ])
-            .select("id, post_id, user_id, comment_text, created_at")
-            .single()
-            .execute()
+        let row = try await repository.insertComment(
+            postId: postId,
+            userId: userId,
+            text: trimmed,
+            visionCaptureId: visionCaptureId
+        )
 
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        let row = try decoder.decode(InsertedCommentRow.self, from: response.data)
         return SupabaseManager.CommentModel(
             id: row.id,
             post_id: row.post_id,
@@ -59,29 +45,28 @@ final class CommentsService {
 
     /// Paged fetch supporting "before created_at" cursor. Newest → oldest ordering.
     func fetchComments(postId: UUID, visionCaptureId: UUID? = nil, beforeCreatedAtISO: String?, limit: Int = 50) async throws -> [SupabaseManager.CommentModel] {
-        let results: [SupabaseManager.CommentModel]
+        let results = try await repository.fetchComments(
+            postId: postId,
+            visionCaptureId: visionCaptureId,
+            beforeCreatedAtISO: beforeCreatedAtISO,
+            limit: limit
+        )
 
-        if let captureId = visionCaptureId {
-            let captureValue = captureId.uuidString.lowercased()
-            let postValue = postId.uuidString.lowercased()
-            let legacyClause = "and(vision_capture_id.is.null,post_id.eq.\(postValue))"
-            let filter = "vision_capture_id.eq.\(captureValue),\(legacyClause)"
-            results = try await runCommentsQuery(
-                postId: postId,
-                configure: { $0.or(filter) },
-                beforeCreatedAtISO: beforeCreatedAtISO,
-                limit: limit
+        let models = results.map { row in
+            var model = SupabaseManager.CommentModel(
+                id: row.id,
+                post_id: row.post_id,
+                user_id: row.user_id,
+                comment_text: row.comment_text,
+                created_at: row.created_at
             )
-        } else {
-            results = try await runCommentsQuery(
-                postId: postId,
-                configure: { $0.eq("post_id", value: postId.uuidString.lowercased()) },
-                beforeCreatedAtISO: beforeCreatedAtISO,
-                limit: limit
-            )
+            model.displayName = row.user_profiles?.displayName
+            model.username = row.user_profiles?.username
+            model.profileImageUrl = row.user_profiles?.profile_image_url
+            return model
         }
 
-        let sorted = results.sorted { ($0.created_at ?? .distantPast) > ($1.created_at ?? .distantPast) }
+        let sorted = models.sorted { ($0.created_at ?? .distantPast) > ($1.created_at ?? .distantPast) }
         let limited = Array(sorted.prefix(limit))
 
         #if DEBUG
@@ -103,25 +88,12 @@ final class CommentsService {
 
     // Count
     func countComments(postId: UUID, visionCaptureId: UUID? = nil) async throws -> Int {
-        if let captureId = visionCaptureId {
-            let captureValue = captureId.uuidString.lowercased()
-            let postValue = postId.uuidString.lowercased()
-            let legacyClause = "and(vision_capture_id.is.null,post_id.eq.\(postValue))"
-            let filter = "vision_capture_id.eq.\(captureValue),\(legacyClause)"
-            return try await countQuery { $0.or(filter) }
-        } else {
-            return try await countQuery { $0.eq("post_id", value: postId.uuidString.lowercased()) }
-        }
+        try await repository.countComments(postId: postId, visionCaptureId: visionCaptureId)
     }
 
     // Delete own comment
     func deleteComment(commentId: UUID, userId: UUID) async throws {
-        let _ = try await client
-            .from("comments")
-            .delete()
-            .eq("id", value: commentId.uuidString)
-            .eq("user_id", value: userId.uuidString.lowercased())
-            .execute()
+        try await repository.deleteComment(commentId: commentId, userId: userId)
     }
 
     // MARK: - Realtime (subscribe to new comments for a post)
@@ -186,72 +158,6 @@ final class CommentsService {
             commentsChannelKey = nil
             await subscription.cancel(reason: reason)
         }
-    }
-
-    // MARK: - Private helpers
-    private func runCommentsQuery(
-        postId: UUID,
-        configure: (PostgrestFilterBuilder) -> PostgrestFilterBuilder,
-        beforeCreatedAtISO: String?,
-        limit: Int
-    ) async throws -> [SupabaseManager.CommentModel] {
-        struct CommentWithProfile: Decodable {
-            let id: String
-            let post_id: String
-            let user_id: String
-            let comment_text: String
-            let created_at: String?
-            let user_profiles: Profile?
-            struct Profile: Decodable { let displayName: String?; let username: String?; let profile_image_url: String? }
-        }
-
-        var query = client
-            .from("comments")
-            .select("""
-                id, post_id, user_id, comment_text, created_at,
-                user_profiles!inner(displayName, username, profile_image_url)
-            """)
-        query = configure(query)
-        if let before = beforeCreatedAtISO {
-            query = query.lt("created_at", value: before)
-        }
-        let response = try await query
-            .order("created_at", ascending: false)
-            .limit(limit)
-            .execute()
-        let decoder = JSONDecoder.tv()
-        let arr = try decoder.decode([CommentWithProfile].self, from: response.data)
-        #if DEBUG
-        arr.prefix(3).forEach { row in
-            print("   • row id=\(row.id) post=\(row.post_id) created=\(row.created_at ?? "nil") user=\(row.user_id)")
-        }
-        #endif
-        let iso = ISO8601DateFormatter()
-        return arr.compactMap { c in
-            guard let cid = UUID(uuidString: c.id),
-                  let pid = UUID(uuidString: c.post_id),
-                  let uid = UUID(uuidString: c.user_id) else { return nil }
-            var model = SupabaseManager.CommentModel(
-                id: cid,
-                post_id: pid,
-                user_id: uid,
-                comment_text: c.comment_text,
-                created_at: c.created_at.flatMap { iso.date(from: $0) }
-            )
-            model.displayName = c.user_profiles?.displayName
-            model.username = c.user_profiles?.username
-            model.profileImageUrl = c.user_profiles?.profile_image_url
-            return model
-        }
-    }
-
-    private func countQuery(_ configure: (PostgrestFilterBuilder) -> PostgrestFilterBuilder) async throws -> Int {
-        var query = client
-            .from("comments")
-            .select("id", head: true, count: .exact)
-        query = configure(query)
-        let response = try await query.execute()
-        return response.count ?? 0
     }
 
 #if DEBUG

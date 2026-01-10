@@ -1,6 +1,7 @@
 import Foundation
 
-struct HabitRow: Codable, Identifiable {
+// Was HabitRow 
+struct HabitRowFull: Codable, Identifiable {
     var id: UUID?
     var user_id: UUID
     var created_at: Date?

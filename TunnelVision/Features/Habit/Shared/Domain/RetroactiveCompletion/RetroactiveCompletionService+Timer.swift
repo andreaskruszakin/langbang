@@ -9,7 +9,7 @@ extension RetroactiveCompletionService {
     func findAndCompleteExpiredTimerHabits(userId: UUID) async throws -> CompletionResults {
         var results = CompletionResults()
         
-        let rows = try await fetchActiveTimerOccurrences(userId: userId)
+        let rows = try await repository.fetchActiveTimerOccurrences(userId: userId)
         
         #if DEBUG
         print("⏰ [RetroComplete] Found \(rows.count) timer occurrence(s) to check")
@@ -22,27 +22,6 @@ extension RetroactiveCompletionService {
         }
         
         return results
-    }
-    
-    // MARK: - Fetch Timer Occurrences
-    
-    private func fetchActiveTimerOccurrences(userId: UUID) async throws -> [TimerOccurrenceRow] {
-        let res = try await client
-            .from("habit_occurrences")
-            .select("""
-                id,
-                habit_id,
-                day_key,
-                start_at,
-                habits!inner(title,habit_type,habit_timer(duration_seconds)),
-                habit_progress(completed,is_skipped)
-            """)
-            .eq("habits.user_id", value: userId.uuidString.lowercased())
-            .eq("habits.habit_type", value: "timer")
-            .not("start_at", operator: .is, value: "null")
-            .execute()
-        
-        return try JSONDecoder.tv().decode([TimerOccurrenceRow].self, from: res.data)
     }
     
     // MARK: - Process Single Occurrence
@@ -71,34 +50,5 @@ extension RetroactiveCompletionService {
         
         try await completeHabitForDay(habitId: row.habit_id, dayKey: row.day_key)
         return (habitName, row.day_key)
-    }
-}
-
-// MARK: - Timer Models
-
-extension RetroactiveCompletionService {
-    /// Model for timer occurrence data from Supabase.
-    struct TimerOccurrenceRow: Decodable {
-        let id: UUID
-        let habit_id: UUID
-        let day_key: String
-        let start_at: Date?
-        let habits: HabitInfo
-        let habit_progress: [ProgressInfo]?
-        
-        struct HabitInfo: Decodable {
-            let title: String?
-            let habit_type: String
-            let habit_timer: HabitTimerInfo?
-        }
-        
-        struct HabitTimerInfo: Decodable {
-            let duration_seconds: Int
-        }
-        
-        struct ProgressInfo: Decodable {
-            let completed: Bool?
-            let is_skipped: Bool?
-        }
     }
 }

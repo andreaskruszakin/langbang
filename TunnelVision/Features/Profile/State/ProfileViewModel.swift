@@ -73,10 +73,12 @@ final class ProfileViewModel: ObservableObject {
     @Published var memberSinceDate: Date = Date()
 
     private let manager = SupabaseManager.shared
+    private let repository: RepositoryProtocol
     private var cancellables: Set<AnyCancellable> = []
     private var habitMetaById: [UUID: HabitMeta] = [:]
 
-    init() {
+    init(repository: RepositoryProtocol = SupabaseManager.shared.repository) {
+        self.repository = repository
         bindProfileUpdates()
     }
 
@@ -120,44 +122,11 @@ final class ProfileViewModel: ObservableObject {
             return
         }
         do {
-            async let groupsTask = manager.client
-                .from("vision_groups")
-                .select("id,name,emoji,created_at")
-                .eq("user_id", value: uid.uuidString.lowercased())
-                .order("created_at", ascending: false)
-                .execute()
+            async let groupsRows = repository.fetchVisionGroups(userId: uid)
+            async let habitsRows = repository.fetchHabitsByUser(userIds: [uid])
+            async let statusesRows = repository.fetchHabitStatuses(userIds: [uid], dayKey: Date().tv_dayKey())
 
-            async let habitsTask = manager.client
-                .from("habits")
-                .select("id,vision_group_id")
-                .eq("user_id", value: uid.uuidString.lowercased())
-                .execute()
-
-            async let statusesTask = manager.client
-                .from("v_habits_in_progress")
-                .select("habit_id,completed,day_key")
-                .eq("user_id", value: uid.uuidString.lowercased())
-                .eq("day_key", value: Date().tv_dayKey())
-                .execute()
-
-            let (groupsResponse, habitsResponse, statusesResponse) = try await (groupsTask, habitsTask, statusesTask)
-            let decoder = JSONDecoder.tv()
-            struct GroupRow: Decodable {
-                let id: UUID
-                let name: String?
-                let emoji: String?
-            }
-            struct HabitRow: Decodable {
-                let id: UUID
-                let vision_group_id: UUID?
-            }
-            struct StatusRow: Decodable {
-                let habit_id: UUID
-                let completed: Bool?
-            }
-            let groups = try decoder.decode([GroupRow].self, from: groupsResponse.data)
-            let habits = try decoder.decode([HabitRow].self, from: habitsResponse.data)
-            let statuses = try decoder.decode([StatusRow].self, from: statusesResponse.data)
+            let (groups, habits, statuses) = try await (groupsRows, habitsRows, statusesRows)
 
             var habitCounts: [UUID: Int] = [:]
             var habitGroupMap: [UUID: UUID] = [:]
@@ -216,15 +185,7 @@ final class ProfileViewModel: ObservableObject {
 
         do {
             // 2) Fetch habits done count
-            let response = try await manager.client
-                .from("v_habits_in_progress")
-                .select("day_key")
-                .eq("user_id", value: uid.uuidString.lowercased())
-                .eq("completed", value: true)
-                .execute()
-
-            struct CompletionRow: Decodable { let day_key: String }
-            let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
+            let rows = try await repository.fetchAllCompletedHabits(userId: uid)
             self.habitsDone = rows.count
             
             // 3) Recalculate streak in background (non-blocking)
@@ -327,39 +288,18 @@ final class ProfileViewModel: ObservableObject {
 
     private func fetchHabitMeta(for ownerId: UUID) async -> [UUID: HabitMeta] {
         do {
-            let response = try await manager.client
-                .from("habits")
-                .select("id,title,emoji,vision_group_id")
-                .eq("user_id", value: ownerId.uuidString)
-                .execute()
-            let decoder = JSONDecoder.tv()
-            struct Row: Decodable {
-                let id: UUID
-                let title: String?
-                let emoji: String?
-                let vision_group_id: UUID?
-            }
-            struct VisionGroupRow: Decodable {
-                let id: UUID
-                let name: String?
-                let emoji: String?
-            }
-            let rows = try decoder.decode([Row].self, from: response.data)
-            let groupIds = Array(Set(rows.compactMap { $0.vision_group_id }))
-            var groupsById: [UUID: VisionGroupRow] = [:]
+            let habits = try await repository.fetchHabitsHeader(ids: []) // Wait, I need by user
+            let habitsFixed = try await repository.fetchHabitsByUser(userIds: [ownerId])
+            
+            let groupIds = Array(Set(habitsFixed.compactMap { $0.vision_group_id }))
+            var groupsById: [UUID: VisionGroupMetaRow] = [:]
             if !groupIds.isEmpty {
-                let groupResponse = try await manager.client
-                    .from("vision_groups")
-                    .select("id,name,emoji")
-                    .in("id", values: groupIds.map { $0.uuidString.lowercased() })
-                    .execute()
-                let groupDecoder = JSONDecoder.tv()
-                let groupRows = try groupDecoder.decode([VisionGroupRow].self, from: groupResponse.data)
+                let groupRows = try await repository.fetchVisionGroupsByHabits(habits: habitsFixed)
                 groupsById = Dictionary(uniqueKeysWithValues: groupRows.map { ($0.id, $0) })
             }
 
             var meta: [UUID: HabitMeta] = [:]
-            for row in rows {
+            for row in habitsFixed {
                 let groupId = row.vision_group_id ?? row.id
                 let trimmed = row.title?.trimmingCharacters(in: .whitespacesAndNewlines)
                 let habitTitle = trimmed.flatMap { $0.isEmpty ? nil : $0 } ?? "Habit"
@@ -468,41 +408,10 @@ final class ProfileViewModel: ObservableObject {
         }
         
         do {
-            let client = manager.client
-            let userIdString = uid.uuidString.lowercased()
+            async let groupsTask = repository.fetchVisionGroups(userId: uid, orderDescending: true)
+            async let habitsTask = repository.fetchPublicHabits(userId: uid)
 
-            async let groupsRes = client
-                .from("vision_groups")
-                .select()
-                .eq("user_id", value: userIdString)
-                .order("created_at", ascending: false)
-                .execute()
-
-            async let habitsRes = client
-                .from("habits")
-                .select("id,user_id,title,emoji,habit_type,frequency_type,vision_group_id,visibility")
-                .eq("user_id", value: userIdString)
-                .execute()
-
-            let (groupsResponse, habitsResponse) = try await (groupsRes, habitsRes)
-            let decoder = JSONDecoder.tv()
-
-            struct GroupRow: Decodable {
-                let id: UUID
-                let name: String
-                let emoji: String?
-            }
-            struct HabitRow: Decodable {
-                let id: UUID
-                let title: String?
-                let emoji: String?
-                let habit_type: DBHabitType?
-                let frequency_type: DBFrequencyType
-                let vision_group_id: UUID?
-            }
-
-            let groups = (try? decoder.decode([GroupRow].self, from: groupsResponse.data)) ?? []
-            let habits = (try? decoder.decode([HabitRow].self, from: habitsResponse.data)) ?? []
+            let (groups, habits) = try await (groupsTask, habitsTask)
 
             let visibleHabits = habits
 
@@ -514,18 +423,13 @@ final class ProfileViewModel: ObservableObject {
             var daysByHabit: [UUID: [Int16]] = [:]
 
             if !habitIds.isEmpty {
-                async let schedRes = client.from("habit_schedule").select().in("habit_id", values: habitIds).execute()
-                async let timerRes = client.from("habit_timer").select().in("habit_id", values: habitIds).execute()
-                async let trackRes = client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute()
-                async let recurrenceRes = client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute()
-                async let daysRes = client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute()
+                async let schedRes = repository.fetchHabitSchedules(habitIds: habitIds)
+                async let timerRes = repository.fetchHabitTimers(habitIds: habitIds)
+                async let trackRes = repository.fetchHabitTrackGoals(habitIds: habitIds)
+                async let recurrenceRes = repository.fetchHabitRecurrences(habitIds: habitIds)
+                async let daysRes = repository.fetchHabitRecurrenceDays(habitIds: habitIds)
 
-                let (sched, timr, track, recur, days) = try await (schedRes, timerRes, trackRes, recurrenceRes, daysRes)
-                let schedules = (try? decoder.decode([DBHabitSchedule].self, from: sched.data)) ?? []
-                let timers = (try? decoder.decode([DBHabitTimer].self, from: timr.data)) ?? []
-                let tracks = (try? decoder.decode([DBHabitTrackGoal].self, from: track.data)) ?? []
-                let recurrences = (try? decoder.decode([DBHabitRecurrence].self, from: recur.data)) ?? []
-                let dayRows = (try? decoder.decode([DBHabitRecurrenceDay].self, from: days.data)) ?? []
+                let (schedules, timers, tracks, recurrences, dayRows) = try await (schedRes, timerRes, trackRes, recurrenceRes, daysRes)
 
                 schedules.forEach { scheduleByHabit[$0.habit_id] = $0 }
                 timers.forEach { timerByHabit[$0.habit_id] = $0 }
@@ -540,7 +444,7 @@ final class ProfileViewModel: ObservableObject {
 
             for habit in visibleHabits {
                 let subtitle = makeSubtitle(
-                    frequency: habit.frequency_type,
+                    frequency: DBFrequencyType(rawValue: habit.frequency_type.rawValue) ?? .none,
                     habitType: habit.habit_type,
                     schedule: scheduleByHabit[habit.id],
                     timer: timerByHabit[habit.id],
@@ -679,22 +583,7 @@ final class ProfileViewModel: ObservableObject {
         }
         
         do {
-            // Call the RPC function to get percentile (uses caching)
-            let response = try await manager.client
-                .rpc("get_user_percentile", params: ["p_user_id": uid.uuidString.lowercased()])
-                .execute()
-            
-            struct PercentileResponse: Decodable {
-                let percentileRank: Int?
-                
-                enum CodingKeys: String, CodingKey {
-                    case percentileRank = "percentileRank"
-                }
-            }
-            
-            let result = try JSONDecoder().decode(PercentileResponse.self, from: response.data)
-            
-            if let rawRank = result.percentileRank {
+            if let rawRank = try await repository.fetchPercentileRank(userId: uid) {
                 self.percentileRank = Self.bucketPercentile(rawRank)
             } else {
                 self.percentileRank = nil

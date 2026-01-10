@@ -148,7 +148,7 @@ final class HabitEventsBus: HabitEventsBusType {
             .map { note in HabitEvent.undone(note.object as? UUID) }
         let progressUpdated = center.publisher(for: .habitProgressUpdated)
             .compactMap { note -> HabitEvent? in
-                guard let payload = note.object as? HabitProgressUpdatePayload else { return nil }
+                guard let payload = note.object as? HabitProgressUpdatePayloadNotification else { return nil } // Was HabitProgressUpdatePayload
                 return HabitEvent.progressUpdated(habitId: payload.habitId, progress: payload.progress, completed: payload.completed)
             }
         let deleted = center.publisher(for: .habitDeleted)

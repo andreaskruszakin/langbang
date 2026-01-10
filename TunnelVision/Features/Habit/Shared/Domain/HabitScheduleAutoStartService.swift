@@ -22,13 +22,13 @@ struct ScheduleAutoStartRequest {
 final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
     static let shared = HabitScheduleAutoStartService()
     
-    private let client: SupabaseClient
+    private let repository: RepositoryProtocol
     private let buffer = ScheduleAutoActionBuffer()
     /// Tracks habits that were manually reset - prevents auto-start until user manually starts
     private let resetTracker = ResetCooldownTracker()
 
-    init(client: SupabaseClient = SupabaseManager.shared.client) {
-        self.client = client
+    init(repository: RepositoryProtocol = SupabaseManager.shared.repository) {
+        self.repository = repository
     }
 
     func scheduleAutoStart(_ requests: [ScheduleAutoStartRequest]) async {
@@ -70,45 +70,30 @@ final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
     // MARK: - Private
 
     private func persistStart(for request: ScheduleAutoStartRequest) async throws {
-        struct StartOccParams: Encodable {
-            let habit_id: String
-            let day_key: String
-            let start_at: String
-        }
         let normalizedKey = DayKeyUtils.sanitize(request.dayKey)
-        let params = StartOccParams(
-            habit_id: request.habitId.uuidString,
-            day_key: normalizedKey,
-            start_at: HabitDateFormatter.iso8601.string(from: request.startAt)
-        )
         do {
-            _ = try await client.rpc("start_habit_occurrence", params: params).execute()
+            try await repository.startHabitOccurrence(
+                habitId: request.habitId,
+                dayKey: normalizedKey,
+                startAt: request.startAt
+            )
         } catch {
             // fallback to direct update/insertion
-            let occId = try await fetchOccurrenceId(habitId: request.habitId, dayKey: normalizedKey)
+            let occId = try await repository.fetchHabitOccurrenceId(habitId: request.habitId, dayKey: normalizedKey)
             if let existingId = occId {
-                _ = try await client.from("habit_occurrences")
-                    .update(["start_at": params.start_at])
-                    .eq("id", value: existingId.uuidString)
-                    .execute()
+                _ = try await repository.updateHabitOccurrenceTimes(
+                    id: existingId,
+                    startAt: request.startAt,
+                    endAt: nil
+                )
             } else {
-                struct InsertOcc: Encodable { let habit_id: String; let day_key: String; let start_at: String }
-                _ = try await client.from("habit_occurrences")
-                    .insert(InsertOcc(habit_id: request.habitId.uuidString, day_key: normalizedKey, start_at: params.start_at))
-                    .execute()
+                _ = try await repository.upsertHabitOccurrence(
+                    habitId: request.habitId,
+                    dayKey: normalizedKey,
+                    startAt: request.startAt
+                )
             }
         }
-    }
-
-    private func fetchOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID? {
-        let res = try await client.from("habit_occurrences")
-            .select("id")
-            .eq("habit_id", value: habitId.uuidString)
-            .eq("day_key", value: dayKey)
-            .limit(1)
-            .execute()
-        struct Row: Decodable { let id: UUID }
-        return try? JSONDecoder.tv().decode([Row].self, from: res.data).first?.id
     }
 }
 

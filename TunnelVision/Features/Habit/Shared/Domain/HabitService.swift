@@ -6,50 +6,26 @@ import Supabase
 /// logic out of views and allows unit testing in isolation.
 final class HabitService {
     private let client: SupabaseClient
+    private let repository: RepositoryProtocol
     private let getCurrentUserId: () -> UUID?
     
     /// Simple in-memory cache for habit drafts (keyed by habit ID)
-    /// Entries expire after 60 seconds to ensure fresh data
-    private static var draftCache: [UUID: (draft: HabitDraft, timestamp: Date)] = [:]
-    private static let cacheTTL: TimeInterval = 60 // 1 minute
-    
-    /// Clears the cached draft for a habit (call after updates)
-    static func invalidateCache(for habitId: UUID) {
-        draftCache.removeValue(forKey: habitId)
-    }
-    
-    /// Clears all cached drafts
-    static func clearCache() {
-        draftCache.removeAll()
-    }
-
-    init(client: SupabaseClient, getCurrentUserId: @escaping () -> UUID?) {
+...
+    init(client: SupabaseClient = SupabaseManager.shared.client, repository: RepositoryProtocol = SupabaseManager.shared.repository, getCurrentUserId: @escaping () -> UUID?) {
         self.client = client
+        self.repository = repository
         self.getCurrentUserId = getCurrentUserId
     }
 
     // MARK: List
     func listHabits() async throws -> [HabitRow] {
         guard let userId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let res = try await client.from("habits")
-            .select()
-            .eq("user_id", value: userId.uuidString)
-            .order("created_at", ascending: false)
-            .execute()
-        let decoder = JSONDecoder.tv()
-        return try decoder.decode([HabitRow].self, from: res.data)
+        return try await repository.fetchHabits(userId: userId)
     }
 
     // MARK: Read
     func readHabit(id: UUID) async throws -> HabitRow? {
-        let res = try await client.from("habits")
-            .select()
-            .eq("id", value: id.uuidString)
-            .limit(1)
-            .single()
-            .execute()
-        let decoder = JSONDecoder.tv()
-        return try decoder.decode(HabitRow?.self, from: res.data)
+        return try await repository.fetchHabit(id: id)
     }
     
     // MARK: - Load for Edit
@@ -66,60 +42,27 @@ final class HabitService {
             return cached.draft
         }
         
-        // Use lowercase UUID to match PostgreSQL's normalization
-        let habitIdStr = id.uuidString.lowercased()
-        
         // Fetch all data in parallel for speed
-        async let habitResult = client.from("habits")
-            .select("id,title,emoji,habit_type,timezone,vision_group_id")
-            .eq("id", value: habitIdStr)
-            .single()
-            .execute()
-        
-        async let scheduleResult = client.from("habit_schedule")
-            .select("from_time,to_time")
-            .eq("habit_id", value: habitIdStr)
-            .limit(1)
-            .execute()
-        
-        async let timerResult = client.from("habit_timer")
-            .select("duration_seconds")
-            .eq("habit_id", value: habitIdStr)
-            .limit(1)
-            .execute()
-        
-        async let trackResult = client.from("habit_track_goal")
-            .select("goal_value,goal_unit")
-            .eq("habit_id", value: habitIdStr)
-            .limit(1)
-            .execute()
-        
-        async let recurrenceResult = client.from("habit_recurrence_days")
-            .select("dow")
-            .eq("habit_id", value: habitIdStr)
-            .execute()
-        
-        async let reminderResult = client.from("habit_reminders")
-            .select("at_time,enabled")
-            .eq("habit_id", value: habitIdStr)
-            .limit(1)
-            .execute()
+        async let habitResult = repository.fetchHabit(id: id)
+        async let scheduleResult = repository.fetchHabitSchedule(habitId: id)
+        async let timerResult = repository.fetchHabitTimer(habitId: id)
+        async let trackResult = repository.fetchHabitTrackGoal(habitId: id)
+        async let recurrenceResult = repository.fetchHabitRecurrenceDays(habitId: id)
+        async let reminderResult = repository.fetchHabitReminder(habitId: id)
         
         // Await all results
-        let (habitRes, scheduleRes, timerRes, trackRes, recurrenceRes, reminderRes) = try await (
+        let (habitRow, scheduleRow, timerRow, trackRow, dayRows, reminderRow) = try await (
             habitResult, scheduleResult, timerResult, trackResult, recurrenceResult, reminderResult
         )
         
-        // Parse habit base data
-        guard let habitDict = try JSONSerialization.jsonObject(with: habitRes.data) as? [String: Any] else {
+        guard let habit = habitRow else {
             throw ServiceError.invalidPayload
         }
         
-        let title = habitDict["title"] as? String ?? ""
-        let emoji = habitDict["emoji"] as? String
-        let habitTypeStr = habitDict["habit_type"] as? String ?? "schedule"
-        let timezone = habitDict["timezone"] as? String
-        let visionGroupIdStr = habitDict["vision_group_id"] as? String
+        let title = habit.title ?? ""
+        let emoji = habit.emoji
+        let habitTypeStr = habit.habit_type ?? "schedule"
+        let timezone = habit.timezone
         
         let habitType: HabitType = {
             switch habitTypeStr {
@@ -132,78 +75,44 @@ final class HabitService {
         // Parse schedule data
         var fromTime: DateComponents?
         var toTime: DateComponents?
-        if let scheduleArr = try? JSONSerialization.jsonObject(with: scheduleRes.data) as? [[String: Any]],
-           let schedule = scheduleArr.first {
-            fromTime = parseTimeString(schedule["from_time"] as? String)
-            toTime = parseTimeString(schedule["to_time"] as? String)
+        if let schedule = scheduleRow {
+            fromTime = parseTimeString(schedule.from_time)
+            toTime = parseTimeString(schedule.to_time)
         }
         
         // Parse timer data
         var durationSeconds: Int?
-        if let timerArr = try? JSONSerialization.jsonObject(with: timerRes.data) as? [[String: Any]],
-           let timer = timerArr.first {
-            durationSeconds = timer["duration_seconds"] as? Int
+        if let timer = timerRow {
+            durationSeconds = timer.duration_seconds
         }
         
         // Parse track goal data
         var goalEnabled = false
         var goalValue: Int?
         var goalUnit: String?
-        if let trackArr = try? JSONSerialization.jsonObject(with: trackRes.data) as? [[String: Any]],
-           let track = trackArr.first {
-            goalValue = track["goal_value"] as? Int
-            goalUnit = track["goal_unit"] as? String
+        if let track = trackRow {
+            goalValue = track.goal_value
+            goalUnit = track.goal_unit
             // Consider goal enabled if value > 1 or unit is not "times"
             goalEnabled = (goalValue ?? 1) > 1 || (goalUnit != nil && goalUnit != "times")
         }
         
         // Parse recurrence days
-        var selectedDays: Set<Int> = []
-        if let daysArr = try? JSONSerialization.jsonObject(with: recurrenceRes.data) as? [[String: Any]] {
-            for dayRow in daysArr {
-                if let dow = dayRow["dow"] as? Int {
-                    selectedDays.insert(dow)
-                } else if let dow = dayRow["dow"] as? Int16 {
-                    selectedDays.insert(Int(dow))
-                }
-            }
-        }
+        var selectedDays: Set<Int> = Set(dayRows.map { Int($0.dow) })
         // If no specific days, default to all days (daily)
         if selectedDays.isEmpty {
             selectedDays = Set(1...7)
         }
         
         // Parse reminder data
-        // Note: If a reminder row exists, the reminder is ON (we delete the row when turning off)
         var reminderOn = false
         var reminderAt: DateComponents?
-        if let reminderArr = try? JSONSerialization.jsonObject(with: reminderRes.data) as? [[String: Any]],
-           let reminder = reminderArr.first {
-            // If a reminder row exists, consider it ON
-            // The `enabled` field might be Bool, Int, or NSNumber depending on the database
-            if let enabledBool = reminder["enabled"] as? Bool {
-                reminderOn = enabledBool
-            } else if let enabledInt = reminder["enabled"] as? Int {
-                reminderOn = enabledInt != 0
-            } else if let enabledNum = reminder["enabled"] as? NSNumber {
-                reminderOn = enabledNum.boolValue
-            } else {
-                // Row exists but no enabled field - assume it's on
-                reminderOn = true
-            }
-            reminderAt = parseTimeString(reminder["at_time"] as? String)
+        if let reminder = reminderRow {
+            reminderOn = reminder.enabled
+            reminderAt = parseTimeString(reminder.at_time)
             
             #if DEBUG
-            print("📅 [HabitService] Loaded reminder: enabled=\(reminderOn), at_time=\(reminder["at_time"] ?? "nil"), raw=\(reminder)")
-            #endif
-        } else {
-            #if DEBUG
-            // Log the raw data to debug
-            if let rawStr = String(data: reminderRes.data, encoding: .utf8) {
-                print("📅 [HabitService] No reminder found for habit, raw response: \(rawStr)")
-            } else {
-                print("📅 [HabitService] No reminder found for habit")
-            }
+            print("📅 [HabitService] Loaded reminder: enabled=\(reminderOn), at_time=\(reminder.at_time)")
             #endif
         }
         
@@ -212,25 +121,13 @@ final class HabitService {
         var visionTag: String?
         var visionEmoji: String?
         
-        if let vgIdStr = visionGroupIdStr, let vgId = UUID(uuidString: vgIdStr) {
+        if let vgId = habit.vision_group_id {
             visionId = vgId
             
             // Fetch vision group details
-            do {
-                let groupRes = try await client.from("vision_groups")
-                    .select("id,name,emoji")
-                    .eq("id", value: vgId.uuidString.lowercased())
-                    .single()
-                    .execute()
-                
-                if let groupDict = try JSONSerialization.jsonObject(with: groupRes.data) as? [String: Any] {
-                    visionTag = groupDict["name"] as? String
-                    visionEmoji = groupDict["emoji"] as? String
-                }
-            } catch {
-                #if DEBUG
-                print("⚠️ [HabitService] Failed to load vision group: \(error.localizedDescription)")
-                #endif
+            if let group = try? await repository.fetchVisionGroupMeta(id: vgId) {
+                visionTag = group.name
+                visionEmoji = group.emoji
             }
         }
         
@@ -290,14 +187,17 @@ final class HabitService {
             payload.habit_type = nil
         }
 
-        let response = try await client
-            .from("habits")
-            .insert(payload)
-            .select()
-            .single()
-            .execute()
+        let habitPayload: [String: AnyCodable] = [
+            "user_id": AnyCodable(payload.user_id),
+            "title": AnyCodable(payload.title as Any),
+            "emoji": AnyCodable(payload.emoji as Any),
+            "frequency_type": AnyCodable(payload.frequency_type as Any),
+            "habit_type": AnyCodable(payload.habit_type as Any),
+            "timezone": AnyCodable(payload.timezone as Any),
+            "vision_group_id": AnyCodable(payload.vision_group_id as Any)
+        ]
 
-        let created = try JSONDecoder.tv().decode(DBHabit.self, from: response.data)
+        let created = try await repository.insertHabit(payload: habitPayload)
 
         // Run auxiliary operations in parallel for speed
         // These are independent and can execute concurrently
@@ -345,21 +245,22 @@ final class HabitService {
             // Step 1: Clear habit_type to NULL
             try await clearHabitType(id: id)
             // Step 2: Delete old auxiliary row
-            try await deleteAuxiliaryRows(for: id, type: old)
+            try await repository.deleteAuxiliaryRows(habitId: id, type: old.rawValue)
         }
         
         // Update the habit row (without changing habit_type - that's done by persistHabitType later)
         let payload = HabitUpdatePayload(draft: sanitizedDraft, clearHabitType: true)
+        
+        let habitPayload: [String: AnyCodable] = [
+            "title": AnyCodable(payload.title as Any),
+            "emoji": AnyCodable(payload.emoji as Any),
+            "frequency_type": AnyCodable(payload.frequency_type as Any),
+            "habit_type": AnyCodable(payload.habit_type as Any),
+            "timezone": AnyCodable(payload.timezone as Any),
+            "vision_group_id": AnyCodable(payload.vision_group_id as Any)
+        ]
 
-        let response = try await client
-            .from("habits")
-            .update(payload)
-            .eq("id", value: id.uuidString)
-            .select()
-            .single()
-            .execute()
-
-        let updated = try JSONDecoder.tv().decode(DBHabit.self, from: response.data)
+        let updated = try await repository.updateHabit(id: id, payload: habitPayload)
 
         // Run auxiliary operations in parallel
         // Note: upsertAuxiliaryRows will create the child row THEN call persistHabitType
@@ -384,41 +285,15 @@ final class HabitService {
     
     /// Fetches the current habit type from the database
     private func fetchCurrentHabitType(id: UUID) async throws -> HabitType? {
-        struct HabitTypeRow: Decodable { let habit_type: String? }
-        let response = try await client
-            .from("habits")
-            .select("habit_type")
-            .eq("id", value: id.uuidString)
-            .single()
-            .execute()
-        let row = try JSONDecoder.tv().decode(HabitTypeRow.self, from: response.data)
-        guard let rawType = row.habit_type else { return nil }
-        return HabitType(rawValue: rawType)
+        if let row = try await repository.fetchHabit(id: id), let rawType = row.habit_type {
+            return HabitType(rawValue: rawType)
+        }
+        return nil
     }
     
     /// Clears the habit_type to NULL (used during type changes)
     private func clearHabitType(id: UUID) async throws {
-        struct ClearType: Encodable { let habit_type: String? }
-        try await client
-            .from("habits")
-            .update(ClearType(habit_type: nil))
-            .eq("id", value: id.uuidString)
-            .execute()
-    }
-    
-    /// Deletes auxiliary rows for a given habit type (used when changing types)
-    private func deleteAuxiliaryRows(for habitId: UUID, type: HabitType) async throws {
-        let table: String
-        switch type {
-        case .timer: table = "habit_timer"
-        case .schedule: table = "habit_schedule"
-        case .track: table = "habit_track_goals"
-        }
-        try await client
-            .from(table)
-            .delete()
-            .eq("habit_id", value: habitId.uuidString)
-            .execute()
+        _ = try await repository.updateHabit(id: id, payload: ["habit_type": AnyCodable(NSNull())])
     }
 
     // MARK: DTO (existing insert/update payloads)
@@ -535,17 +410,11 @@ final class HabitService {
               let to = HabitInsertPayload.timeString(from: draft.toTime) else {
             throw ServiceError.invalidPayload
         }
-        struct Payload: Encodable { let habit_id: String; let from_time: String; let to_time: String }
-        try await client.from("habit_schedule")
-            .upsert(Payload(habit_id: habitId.uuidString, from_time: from, to_time: to), onConflict: "habit_id")
-            .execute()
+        try await repository.upsertHabitSchedule(habitId: habitId, fromTime: from, toTime: to)
     }
 
     private func upsertTimer(habitId: UUID, seconds: Int) async throws {
-        struct Payload: Encodable { let habit_id: String; let duration_seconds: Int }
-        _ = try await client.from("habit_timer")
-            .upsert(Payload(habit_id: habitId.uuidString, duration_seconds: seconds), onConflict: "habit_id")
-            .execute()
+        try await repository.upsertHabitTimer(habitId: habitId, seconds: seconds)
     }
 
     private func upsertTrackGoal(habitId: UUID, draft: HabitDraft) async throws {
@@ -565,40 +434,23 @@ final class HabitService {
             unit = defaultUnit
         }
 
-        struct Payload: Encodable { let habit_id: String; let goal_value: Int; let goal_unit: String }
-        try await client.from("habit_track_goal")
-            .upsert(Payload(habit_id: habitId.uuidString, goal_value: goalValue, goal_unit: unit), onConflict: "habit_id")
-            .execute()
+        try await repository.upsertHabitTrackGoal(habitId: habitId, goalValue: goalValue, goalUnit: unit)
     }
 
     private func persistHabitType(_ type: HabitType, habitId: UUID) async throws {
-        struct UpdateType: Encodable { let habit_type: String }
-        try await client.from("habits")
-            .update(UpdateType(habit_type: type.rawValue))
-            .eq("id", value: habitId.uuidString)
-            .execute()
+        _ = try await repository.updateHabit(id: habitId, payload: ["habit_type": AnyCodable(type.rawValue)])
 #if DEBUG
-        let verify = try await client.from("habits")
-            .select("habit_type")
-            .eq("id", value: habitId.uuidString)
-            .single()
-            .execute()
-        if let dict = try? JSONSerialization.jsonObject(with: verify.data) as? [String: Any],
-           let raw = dict["habit_type"] as? String,
-           raw != type.rawValue {
+        let verify = try await repository.fetchHabit(id: habitId)
+        if let raw = verify?.habit_type, raw != type.rawValue {
             assertionFailure("Habit type persistence mismatch: expected \(type.rawValue) got \(raw)")
         }
 #endif
     }
 
     private func ensureTrackGoalExists(habitId: UUID) async throws {
-        let result = try await client.from("habit_track_goal")
-            .select("habit_id")
-            .eq("habit_id", value: habitId.uuidString)
-            .limit(1)
-            .execute()
+        let result = try await repository.fetchHabitTrackGoal(habitId: habitId)
 #if DEBUG
-        if let arr = try? JSONSerialization.jsonObject(with: result.data) as? [[String: Any]], arr.isEmpty {
+        if result == nil {
             assertionFailure("Missing habit_track_goal row for habit \(habitId)")
         }
 #endif
@@ -618,10 +470,7 @@ final class HabitService {
         // The days table has a FK to habit_id, not to habit_recurrences, so these can run concurrently
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {
-        struct Recurrence: Encodable { let habit_id: String; let frequency: String }
-                try await self.client.from("habit_recurrences")
-            .upsert(Recurrence(habit_id: habitId.uuidString, frequency: frequency), onConflict: "habit_id")
-            .execute()
+                try await self.repository.upsertHabitRecurrence(habitId: habitId, frequency: frequency)
             }
 
             group.addTask {
@@ -633,16 +482,9 @@ final class HabitService {
     }
 
     private func replaceRecurrenceDays(for habitId: UUID, with days: Set<Int>) async throws {
-        _ = try await client.from("habit_recurrence_days")
-            .delete()
-            .eq("habit_id", value: habitId.uuidString)
-            .execute()
-
         let normalized = days.sorted()
-        guard normalized.count > 0 && normalized.count < 7 else { return }
-        struct Day: Encodable { let habit_id: String; let dow: Int16 }
-        let rows = normalized.map { Day(habit_id: habitId.uuidString, dow: Int16($0)) }
-        try await client.from("habit_recurrence_days").insert(rows).execute()
+        let dows = normalized.count > 0 && normalized.count < 7 ? normalized.map { Int16($0) } : []
+        try await repository.replaceHabitRecurrenceDays(habitId: habitId, dows: dows)
     }
 
     /// Upserts or deletes the reminder for a habit based on the draft settings.
@@ -652,10 +494,7 @@ final class HabitService {
 
         // If reminder is off, delete any existing reminder
         guard draft.reminderOn else {
-            _ = try? await client.from("habit_reminders")
-                .delete()
-                .eq("habit_id", value: habitIdStr)
-                .execute()
+            try await repository.deleteHabitReminder(habitId: habitId)
             #if DEBUG
             print("🗑️ [HabitService] Deleted reminder for habit \(habitId)")
             #endif
@@ -681,55 +520,10 @@ final class HabitService {
             return
         }
 
-        struct ReminderInsert: Encodable {
-            let habit_id: String
-            let at_time: String
-            let enabled: Bool
-        }
-        
-        struct ReminderUpdate: Encodable {
-            let at_time: String
-            let enabled: Bool
-        }
-
-        do {
-            // First check if a reminder already exists
-            let existingRes = try await client.from("habit_reminders")
-                .select("habit_id")
-                .eq("habit_id", value: habitIdStr)
-                .limit(1)
-                .execute()
-            
-            let existingArr = try? JSONSerialization.jsonObject(with: existingRes.data) as? [[String: Any]]
-            let reminderExists = !(existingArr?.isEmpty ?? true)
-            
-            if reminderExists {
-                // Update existing reminder
-                _ = try await client.from("habit_reminders")
-                    .update(ReminderUpdate(at_time: atTime, enabled: true))
-                    .eq("habit_id", value: habitIdStr)
-                    .execute()
-                
-                #if DEBUG
-                print("📅 [HabitService] Updated reminder for habit \(habitId): at_time=\(atTime)")
-                #endif
-            } else {
-                // Insert new reminder
-                _ = try await client.from("habit_reminders")
-                    .insert(ReminderInsert(habit_id: habitIdStr, at_time: atTime, enabled: true))
-                    .execute()
-                
-                #if DEBUG
-                print("📅 [HabitService] Inserted reminder for habit \(habitId): at_time=\(atTime)")
-                #endif
-            }
-        } catch {
-            #if DEBUG
-            print("❌ [HabitService] Failed to save reminder for habit \(habitId): \(error)")
-            #endif
-            // Re-throw the error so it surfaces properly
-            throw error
-        }
+        try await repository.upsertHabitReminder(habitId: habitId, atTime: atTime, enabled: true)
+        #if DEBUG
+        print("📅 [HabitService] Upserted reminder for habit \(habitId): at_time=\(atTime)")
+        #endif
     }
 
     // MARK: - Delete
@@ -738,59 +532,7 @@ final class HabitService {
     /// Relies on FK cascade for occurrences → progress; removes other children explicitly.
     func deleteHabit(id: UUID) async throws {
         guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
-
-        let habitIdStr = id.uuidString
-
-        // Delete child tables in order (most dependent first)
-        // These may fail silently if no rows exist, which is fine.
-        // Progress is deleted via ON DELETE CASCADE from habit_occurrences → habit_progress.
-
-        // 1. Delete occurrences (will cascade progress)
-        _ = try? await client.from("habit_occurrences")
-            .delete()
-            .eq("habit_id", value: habitIdStr)
-            .execute()
-
-        // 3. Delete recurrence days
-        _ = try? await client.from("habit_recurrence_days")
-            .delete()
-            .eq("habit_id", value: habitIdStr)
-            .execute()
-
-        // 4. Delete recurrence
-        _ = try? await client.from("habit_recurrences")
-            .delete()
-            .eq("habit_id", value: habitIdStr)
-            .execute()
-
-        // 5. Delete type-specific tables
-        _ = try? await client.from("habit_schedule")
-            .delete()
-            .eq("habit_id", value: habitIdStr)
-            .execute()
-
-        _ = try? await client.from("habit_timer")
-            .delete()
-            .eq("habit_id", value: habitIdStr)
-            .execute()
-
-        _ = try? await client.from("habit_track_goal")
-            .delete()
-            .eq("habit_id", value: habitIdStr)
-            .execute()
-
-        // 6. Delete reminders
-        _ = try? await client.from("habit_reminders")
-            .delete()
-            .eq("habit_id", value: habitIdStr)
-            .execute()
-
-        // 7. Finally, delete the habit itself (this one must succeed)
-        try await client.from("habits")
-            .delete()
-            .eq("id", value: habitIdStr)
-            .execute()
-
+        try await repository.deleteHabit(id: id)
 #if DEBUG
         print("✅ [HabitService] Deleted habit \(id) and all related data")
 #endif

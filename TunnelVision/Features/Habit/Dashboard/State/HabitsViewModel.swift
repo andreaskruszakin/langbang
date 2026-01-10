@@ -596,7 +596,7 @@ extension Notification.Name {
 }
 
 /// Payload for progress update notifications
-struct HabitProgressUpdatePayload {
+struct HabitProgressUpdatePayloadNotification {
     let habitId: UUID
     let progress: HabitProgress
     let completed: Bool

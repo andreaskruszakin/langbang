@@ -55,22 +55,15 @@ struct HabitDetailViewFromDeepLink: View {
         defer { isLoading = false }
         
         do {
-            let client = SupabaseManager.shared.client
+            let repository = SupabaseManager.shared.repository
             
-            struct HabitRow: Decodable {
-                let type: String
+            guard let row = try await repository.fetchHabit(id: habitId) else {
+                self.error = "Habit not found"
+                return
             }
             
-            let response = try await client.from("habits")
-                .select("type")
-                .eq("id", value: habitId.uuidString.lowercased())
-                .single()
-                .execute()
-            
-            let row = try JSONDecoder().decode(HabitRow.self, from: response.data)
-            
             // Map to HabitKind
-            switch row.type {
+            switch row.habit_type {
             case "timer":
                 habitKind = .timer
             case "schedule":

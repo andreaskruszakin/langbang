@@ -7,20 +7,27 @@ import Supabase
 final class LoginStreakService {
     static let shared = LoginStreakService()
     
-    let client: SupabaseClient
-    let getCurrentUserId: () -> UUID?
+    private let client: SupabaseClient
+    private let repository: RepositoryProtocol
+    private let getCurrentUserId: () -> UUID?
     
-    private init() {
-        self.client = SupabaseManager.shared.client
-        self.getCurrentUserId = { SupabaseManager.shared.currentUser?.id }
-    }
-    
-    // For testing
-    init(client: SupabaseClient, getCurrentUserId: @escaping () -> UUID?) {
+    private init(
+        client: SupabaseClient = SupabaseManager.shared.client,
+        repository: RepositoryProtocol = SupabaseManager.shared.repositoryRegistry.repository,
+        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
+    ) {
         self.client = client
+        self.repository = repository
         self.getCurrentUserId = getCurrentUserId
     }
     
+    // For testing
+    init(client: SupabaseClient, repository: RepositoryProtocol, getCurrentUserId: @escaping () -> UUID?) {
+        self.client = client
+        self.repository = repository
+        self.getCurrentUserId = getCurrentUserId
+    }
+
     // MARK: - Public API
     
     /// Call this when the app opens to update the streak.
@@ -105,7 +112,9 @@ final class LoginStreakService {
         
         while allActivityDates.contains(checkDate) {
             streak += 1
-            guard let previousDate = previousDateKey(before: checkDate) else { break }
+            guard let previousDate = previousDateKey(before: checkDate) else {
+                break
+            }
             checkDate = previousDate
         }
         
@@ -123,20 +132,8 @@ final class LoginStreakService {
     // MARK: - Private Helpers
     
     private func fetchCurrentStats(userId: UUID) async throws -> UserStats {
-        let response = try await client
-            .from("user_profiles")
-            .select("stats")
-            .eq("id", value: userId.uuidString.lowercased())
-            .single()
-            .execute()
-        
-        struct StatsRow: Decodable {
-            let stats: UserStats?
-        }
-        
-        let decoder = JSONDecoder.tv()
-        let row = try decoder.decode(StatsRow.self, from: response.data)
-        return row.stats ?? UserStats()
+        let stats = try await repository.fetchUserStats(userId: userId)
+        return stats ?? UserStats()
     }
     
     private func updateStats(userId: UUID, currentStats: UserStats, newStreak: Int, today: String) async throws {
@@ -149,15 +146,7 @@ final class LoginStreakService {
             lastLoginDate: today
         )
         
-        struct UpdatePayload: Encodable {
-            let stats: UserStats
-        }
-        
-        try await client
-            .from("user_profiles")
-            .update(UpdatePayload(stats: updatedStats))
-            .eq("id", value: userId.uuidString.lowercased())
-            .execute()
+        try await repository.updateUserStats(userId: userId, stats: updatedStats)
         
         // Update local profile cache
         await MainActor.run {

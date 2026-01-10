@@ -4,11 +4,14 @@ import Supabase
 // Supabase-backed implementation of LeaderboardServiceProtocol
 // Fetches login streaks and habits done for the current user and accepted friends
 final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
-    private let client: SupabaseClient
+    private let repository: RepositoryProtocol
     private let getCurrentUserId: () -> UUID?
 
-    init(client: SupabaseClient, getCurrentUserId: @escaping () -> UUID?) {
-        self.client = client
+    init(
+        repository: RepositoryProtocol = SupabaseManager.shared.repository,
+        getCurrentUserId: @escaping () -> UUID?
+    ) {
+        self.repository = repository
         self.getCurrentUserId = getCurrentUserId
     }
 
@@ -16,7 +19,7 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
 
         // 1) Get accepted friends (ids)
-        let friendsService = FriendsService(client: client, getCurrentUserId: getCurrentUserId)
+        let friendsService = FriendsService(repository: repository, getCurrentUserId: getCurrentUserId)
         let friends = try await friendsService.fetchFriends()
         let friendIds: [UUID] = friends.compactMap { UUID(uuidString: $0.id) }
         let allUserIds: [UUID] = [currentUserId] + friendIds
@@ -26,31 +29,10 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         let (weekStart, weekEnd) = Self.currentWeekBounds()
         
         // 3) Fetch profiles (with stats for login streak) and habit completions in parallel
-        let userIdStrings = allUserIds.map { $0.uuidString.lowercased() }
-        
-        // Fetch habit completions for habitsDone count - filtered to current week
-        async let habitsResponseTask = client.from("v_habits_in_progress")
-            .select("user_id, completed, day_key")
-            .in("user_id", values: userIdStrings)
-            .eq("completed", value: true)
-            .gte("day_key", value: weekStart)
-            .lte("day_key", value: weekEnd)
-            .execute()
-        
-        // Fetch profiles with stats (contains loginStreak) and premium status
-        async let profilesResponseTask = client.from("user_profiles")
-            .select("id, username, profile_image_url, stats, is_premium")
-            .in("id", values: userIdStrings)
-            .execute()
+        async let habitsTask = repository.fetchWeeklyHabitProgress(userIds: allUserIds, startKey: weekStart, endKey: weekEnd)
+        async let profilesTask = repository.fetchLeaderboardProfiles(userIds: allUserIds)
 
-        let (habitsResponse, profilesResponse) = try await (habitsResponseTask, profilesResponseTask)
-        let decoder = JSONDecoder.tv()
-        
-        struct HabitProgressRow: Decodable {
-            let user_id: UUID
-            let completed: Bool
-        }
-        let habitRows = try decoder.decode([HabitProgressRow].self, from: habitsResponse.data)
+        let (habitRows, profiles) = try await (habitsTask, profilesTask)
 
         // 3) Count habits done per user
         var habitsDoneByUser: [UUID: Int] = [:]
@@ -58,18 +40,9 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
             habitsDoneByUser[row.user_id, default: 0] += 1
         }
 
-        // 4) Parse profiles with stats
-        struct ProfileRow: Decodable {
-            let id: String
-            let username: String
-            let profile_image_url: String?
-            let stats: UserStats?
-            let is_premium: Bool?
-        }
-        let profiles = try decoder.decode([ProfileRow].self, from: profilesResponse.data)
-        var userIdToProfile: [UUID: ProfileRow] = [:]
+        var userIdToProfile: [UUID: LeaderboardProfileRow] = [:]
         for p in profiles {
-            if let id = UUID(uuidString: p.id) { userIdToProfile[id] = p }
+            userIdToProfile[p.id] = p
         }
 
         // 5) Build entries using login streak from stats

@@ -11,7 +11,9 @@ protocol HabitFeedQueryServiceType {
 // MARK: - Implementation
 
 final class HabitFeedQueryService: HabitFeedQueryServiceType {
-    private let client: SupabaseClient
+    private let repository: RepositoryProtocol
+    private let SecondaryRepository: SecondaryRepositoryProtocol
+    private let secondaryRepository: SecondaryRepositoryProtocol
     private let getCurrentUserId: () -> UUID?
     private let calendar = Date.tv_calendar
     private let recurrenceService: HabitRecurrenceMetaServiceType
@@ -20,13 +22,15 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
     private let occurrenceCache = OccurrenceCache()
 
     init(
-        client: SupabaseClient = SupabaseManager.shared.client,
+        repository: RepositoryProtocol,
+        secondaryRepository: SecondaryRepositoryProtocol,
         getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id },
         recurrenceService: HabitRecurrenceMetaServiceType = HabitRecurrenceMetaService(),
         autoStartService: HabitScheduleAutoStartServiceType = HabitScheduleAutoStartService.shared,
         mappingService: HabitFeedMappingServiceType = HabitFeedMappingService()
     ) {
-        self.client = client
+        self.repository = repository
+        self.secondaryRepository = secondaryRepository
         self.getCurrentUserId = getCurrentUserId
         self.recurrenceService = recurrenceService
         self.autoStartService = autoStartService
@@ -174,56 +178,13 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
     }
 
     private func ensureOccurrence(habitId: UUID, dayKey: String) async throws -> UUID {
-        let normalizedKey = DayKeyUtils.sanitize(dayKey)
-        if let id = try await fetchOccurrenceId(habitId: habitId, dayKey: normalizedKey) { return id }
-        struct InsertOcc: Encodable { let habit_id: String; let day_key: String }
-        let payload = InsertOcc(habit_id: habitId.uuidString, day_key: normalizedKey)
-        do {
-            let res = try await client.from("habit_occurrences")
-                .upsert(payload, onConflict: "habit_id,day_key").select("id").single().execute()
-            struct Row: Decodable { let id: UUID }
-            return try JSONDecoder.tv().decode(Row.self, from: res.data).id
-        } catch {
-            if let id = try await fetchOccurrenceId(habitId: habitId, dayKey: normalizedKey) { return id }
-            throw error
-        }
-    }
-
-    private func fetchOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID? {
-        let res = try await client.from("habit_occurrences").select("id")
-            .eq("habit_id", value: habitId.uuidString).eq("day_key", value: dayKey).limit(1).execute()
-        struct Row: Decodable { let id: UUID }
-        return try? JSONDecoder.tv().decode([Row].self, from: res.data).first?.id
+        try await secondaryRepository.ensureOccurrence(habitId: habitId, dayKey: dayKey)
     }
 
     // MARK: - Querying
 
-    private struct InProgressRow: Decodable {
-        let habit_id: UUID; let user_id: UUID; let title: String?; let emoji: String?; let habit_type: String?; let timezone: String?
-        let day_key: String; let start_at: Date?; let end_at: Date?; let updated_at: Date?; let progress_updated_at: Date?
-        let value: Double?; let unit: String?; let completed: Bool?; let is_skipped: Bool?; let completed_at: Date?
-    }
-
-    private struct OccurrenceRow: Decodable {
-        struct HabitNested: Decodable { let id: UUID; let user_id: UUID; let title: String?; let emoji: String?; let habit_type: String?; let timezone: String?; let updated_at: Date? }
-        struct ProgressNested: Decodable { let value: Double?; let unit: String?; let completed: Bool?; let is_skipped: Bool?; let completed_at: Date?; let updated_at: Date? }
-        let habit_id: UUID; let day_key: String; let start_at: Date?; let end_at: Date?; let updated_at: Date?
-        let habits: HabitNested?; let habit_progress: [ProgressNested]
-    }
-
     private func queryInProgressRows(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [InProgressRow] {
-        let res = try await client.from("habit_occurrences")
-            .select("""
-                habit_id,day_key,start_at,end_at,updated_at,
-                habits:habits(id,user_id,title,emoji,habit_type,timezone,updated_at),
-                habit_progress:habit_progress(value,unit,completed,is_skipped,completed_at,updated_at)
-            """)
-            .gte("day_key", value: fromDayKey).lte("day_key", value: toDayKey)
-            .eq("habits.user_id", value: userId.uuidString.lowercased())
-            .order("day_key", ascending: true).order("start_at", ascending: true, nullsFirst: true)
-            .execute()
-        let dec = JSONDecoder.tv(); dec.dateDecodingStrategy = .tv_iso8601Compatible
-        let occRows = try dec.decode([OccurrenceRow].self, from: res.data)
+        let occRows = try await secondaryRepository.queryInProgressRows(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
         return occRows.compactMap { occ -> InProgressRow? in
             guard let habit = occ.habits else { return nil }
             let progress = occ.habit_progress.first
@@ -235,11 +196,28 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
     }
 
     private func fetchHabitsAsFallback(userId: UUID, selectedDate: Date) async throws -> [InProgressRow] {
-        let res = try await client.from("habits").select("id,user_id,title,emoji,habit_type,timezone").eq("user_id", value: userId.uuidString).execute()
-        struct HabitRow: Decodable { let id: UUID; let user_id: UUID; let title: String?; let emoji: String?; let habit_type: String?; let timezone: String? }
-        let habits = try JSONDecoder.tv().decode([HabitRow].self, from: res.data)
+        let habits = try await repository.fetchHabitsAsFallback(userId: userId)
         let dayKey = DayKeyUtils.dayKey(selectedDate)
-        return habits.map { h in InProgressRow(habit_id: h.id, user_id: h.user_id, title: h.title, emoji: h.emoji, habit_type: h.habit_type, timezone: h.timezone, day_key: dayKey, start_at: nil, end_at: nil, updated_at: nil, progress_updated_at: nil, value: nil, unit: nil, completed: false, is_skipped: false, completed_at: nil) }
+        return habits.map { h in
+            InProgressRow(
+                habit_id: h.id,
+                user_id: h.user_id,
+                title: h.title,
+                emoji: h.emoji,
+                habit_type: h.habit_type,
+                timezone: h.timezone,
+                day_key: dayKey,
+                start_at: nil,
+                end_at: nil,
+                updated_at: nil,
+                progress_updated_at: nil,
+                value: nil,
+                unit: nil,
+                completed: false,
+                is_skipped: false,
+                completed_at: nil
+            )
+        }
     }
 
     // MARK: - Deduplication & filtering

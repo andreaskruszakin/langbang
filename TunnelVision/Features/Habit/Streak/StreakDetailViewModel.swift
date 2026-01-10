@@ -17,19 +17,9 @@ final class StreakDetailViewModel: ObservableObject {
     /// Set of date keys for the current consecutive streak (for highlighting differently if needed)
     @Published private(set) var currentStreakDays: Set<String> = []
     
-    // MARK: - Computed Properties
-    
-    /// Formatted month and year string (e.g., "December, 2025")
-    var monthYearString: String {
-        Self.monthYearFormatter.string(from: currentMonth)
-    }
-    
-    /// Calendar days organized into rows (weeks) for display
-    var calendarRows: [[CalendarDay]] {
-        generateCalendarRows()
-    }
-    
     // MARK: - Private Properties
+    
+    private let repository: RepositoryProtocol
     
     private static let monthYearFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -46,9 +36,10 @@ final class StreakDetailViewModel: ObservableObject {
     
     // MARK: - Init
     
-    init(streakCount: Int) {
+    init(streakCount: Int, repository: RepositoryProtocol = SupabaseManager.shared.repository) {
         self.streakCount = streakCount
         self.currentMonth = Date()
+        self.repository = repository
         calculateCurrentStreakDays()
         loadActivityDays()
         recalculateStreakIfNeeded()
@@ -159,20 +150,12 @@ final class StreakDetailViewModel: ObservableObject {
         let fromDateKey = Self.dayKeyFormatter.string(from: sixMonthsAgo)
         let toDateKey = Self.dayKeyFormatter.string(from: today)
         
-        let response = try await SupabaseManager.shared.client
-            .from("v_habits_in_progress")
-            .select("day_key")
-            .eq("user_id", value: userId.uuidString.lowercased())
-            .eq("completed", value: true)
-            .gte("day_key", value: fromDateKey)
-            .lte("day_key", value: toDateKey)
-            .execute()
-        
-        struct CompletionRow: Decodable {
-            let day_key: String
-        }
-        
-        let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
+        let rows = try await repository.fetchHabitStatuses(
+            userIds: [userId],
+            completed: true,
+            startDate: fromDateKey,
+            endDate: toDateKey
+        )
         
         #if DEBUG
         print("📅 [StreakDetailVM] Loaded \(rows.count) activity days from \(fromDateKey) to \(toDateKey)")

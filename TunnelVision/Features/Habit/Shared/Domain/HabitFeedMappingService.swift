@@ -37,10 +37,15 @@ struct HabitFeedRow {
 
 final class HabitFeedMappingService: HabitFeedMappingServiceType {
     private let client: SupabaseClient
+    private let repository: RepositoryProtocol
     private let cache = MappingLookupCache()
 
-    init(client: SupabaseClient = SupabaseManager.shared.client) {
+    init(
+        client: SupabaseClient = SupabaseManager.shared.client,
+        repository: RepositoryProtocol = SupabaseManager.shared.repositoryRegistry.repository
+    ) {
         self.client = client
+        self.repository = repository
     }
 
     func mapRowsToInstances(
@@ -265,13 +270,8 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let res = try await client.from("habit_track_goal")
-            .select("habit_id,goal_value")
-            .in("habit_id", values: missing.map { $0.uuidString })
-            .execute()
-        struct Row: Decodable { let habit_id: UUID; let goal_value: Int }
-        let arr = try JSONDecoder.tv().decode([Row].self, from: res.data)
-        for row in arr {
+        let rows = try await repository.fetchHabitTrackGoals(habitIds: missing)
+        for row in rows {
             result[row.habit_id] = row.goal_value
             await cache.setGoal(row.goal_value, for: row.habit_id)
         }
@@ -288,13 +288,8 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let res = try await client.from("habit_timer")
-            .select("habit_id,duration_seconds")
-            .in("habit_id", values: missing.map { $0.uuidString })
-            .execute()
-        struct Row: Decodable { let habit_id: UUID; let duration_seconds: Int }
-        let arr = try JSONDecoder.tv().decode([Row].self, from: res.data)
-        for row in arr {
+        let rows = try await repository.fetchHabitTimers(habitIds: missing)
+        for row in rows {
             result[row.habit_id] = row.duration_seconds
             await cache.setTimer(row.duration_seconds, for: row.habit_id)
         }
@@ -311,13 +306,8 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let res = try await client.from("habit_schedule")
-            .select("habit_id,from_time,to_time")
-            .in("habit_id", values: missing.map { $0.uuidString })
-            .execute()
-        struct Row: Decodable { let habit_id: UUID; let from_time: String; let to_time: String }
-        let arr = try JSONDecoder.tv().decode([Row].self, from: res.data)
-        for row in arr {
+        let rows = try await repository.fetchHabitSchedules(habitIds: missing)
+        for row in rows {
             guard let from = HabitDateFormatter.secondsSinceMidnight(row.from_time),
                   let to = HabitDateFormatter.secondsSinceMidnight(row.to_time) else { continue }
             let window = ScheduleWindow(fromSeconds: from, toSeconds: to)
@@ -337,19 +327,15 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let res = try await client.from("habits")
-            .select("id,vision_group_id")
-            .in("id", values: missing.map { $0.uuidString })
-            .execute()
-        struct Row: Decodable { let id: UUID; let vision_group_id: UUID? }
-        let arr = try JSONDecoder.tv().decode([Row].self, from: res.data)
-        for row in arr {
+        let rows = try await repository.fetchHabitVisionGroups(habitIds: missing)
+        for row in rows {
             result[row.id] = row.vision_group_id
             await cache.setVisionGroup(row.vision_group_id, for: row.id)
         }
         return result
     }
 }
+
 
 // MARK: - Mapping Lookup Cache
 

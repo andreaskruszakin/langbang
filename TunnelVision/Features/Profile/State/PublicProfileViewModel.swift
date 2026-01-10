@@ -41,8 +41,9 @@ final class PublicProfileViewModel: ObservableObject {
     @Published var isBlocked: Bool = false
 
     private let manager = SupabaseManager.shared
+    private let repository: RepositoryProtocol
     private lazy var friendsService = FriendsService(
-        client: manager.client,
+        repository: repository,
         getCurrentUserId: { [weak self] in
             SupabaseManager.shared.currentUser?.id
         }
@@ -52,11 +53,13 @@ final class PublicProfileViewModel: ObservableObject {
 
     init(
         userId: UUID,
+        repository: RepositoryProtocol = SupabaseManager.shared.repository,
         analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
         avatarStore: AvatarStore,
         prefill: PublicProfilePrefill? = nil
     ) {
         self.userId = userId
+        self.repository = repository
         self.analytics = analytics
         self.avatarStore = avatarStore
         applyPrefill(prefill)
@@ -65,10 +68,11 @@ final class PublicProfileViewModel: ObservableObject {
 
     convenience init(
         userId: UUID,
+        repository: RepositoryProtocol = SupabaseManager.shared.repository,
         analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
         prefill: PublicProfilePrefill? = nil
     ) {
-        self.init(userId: userId, analytics: analytics, avatarStore: .shared, prefill: prefill)
+        self.init(userId: userId, repository: repository, analytics: analytics, avatarStore: .shared, prefill: prefill)
     }
 
     func load(userId: UUID? = nil, force: Bool = false) async {
@@ -184,76 +188,25 @@ final class PublicProfileViewModel: ObservableObject {
 
     // MARK: - Metrics helpers
     private func fetchMetricsFromView() async throws {
-        struct CompletionRow: Decodable { let day_key: String }
-        struct ProfileRow: Decodable { let stats: UserStats? }
-        
-        let userIdString = userId.uuidString.lowercased()
-        
         // Run both queries in parallel
-        async let habitsResponse = manager.client
-            .from("v_habits_in_progress")
-            .select("day_key")
-            .eq("user_id", value: userIdString)
-            .eq("completed", value: true)
-            .execute()
-        
-        async let profileResponse = manager.client
-            .from("user_profiles")
-            .select("stats")
-            .eq("id", value: userIdString)
-            .single()
-            .execute()
+        async let habitsRows = repository.fetchAllCompletedHabits(userId: userId)
+        async let stats = repository.fetchUserStats(userId: userId)
         
         // Await both results
-        let (habits, profile) = try await (habitsResponse, profileResponse)
+        let (rows, userStats) = try await (habitsRows, stats)
         
-        let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: habits.data)
         self.habitsDone = rows.count
-        
-        let profileData = try JSONDecoder.tv().decode(ProfileRow.self, from: profile.data)
-        self.streakDays = profileData.stats?.loginStreak ?? 0
+        self.streakDays = userStats?.loginStreak ?? 0
     }
 
     // MARK: - Setup Groups
     private func loadSetupGroups() async {
         do {
-            let client = manager.client
-            let userIdString = userId.uuidString.lowercased()
+            async let groupsTask = repository.fetchVisionGroups(userId: userId, orderDescending: true)
+            async let habitsTask = repository.fetchPublicHabits(userId: userId)
 
-            async let groupsRes = client
-                .from("vision_groups")
-                .select()
-                .eq("user_id", value: userIdString)
-                .order("created_at", ascending: false)
-                .execute()
-
-            async let habitsRes = client
-                .from("habits")
-                .select("id,user_id,title,emoji,habit_type,frequency_type,vision_group_id,visibility")
-                .eq("user_id", value: userIdString)
-                .execute()
-
-            let (groupsResponse, habitsResponse) = try await (groupsRes, habitsRes)
-            let decoder = JSONDecoder.tv()
-
-            // Decode minimal shapes needed for setup to avoid tight coupling to DB models
-            struct GroupRow: Decodable {
-                let id: UUID
-                let name: String
-                let emoji: String?
-            }
-            struct HabitRow: Decodable {
-                let id: UUID
-                let title: String?
-                let emoji: String?
-                let habit_type: DBHabitType?
-                let frequency_type: DBFrequencyType
-                let vision_group_id: UUID?
-            }
-
-            let groups = (try? decoder.decode([GroupRow].self, from: groupsResponse.data)) ?? []
-            let habits = (try? decoder.decode([HabitRow].self, from: habitsResponse.data)) ?? []
-
+            let (groups, habits) = try await (groupsTask, habitsTask)
+            
             // Rely on RLS/visibility policies at the database level – this list
             // already reflects what the viewer is allowed to see.
             let visibleHabits = habits
@@ -266,18 +219,13 @@ final class PublicProfileViewModel: ObservableObject {
             var daysByHabit: [UUID: [Int16]] = [:]
 
             if !habitIds.isEmpty {
-                async let schedRes = client.from("habit_schedule").select().in("habit_id", values: habitIds).execute()
-                async let timerRes = client.from("habit_timer").select().in("habit_id", values: habitIds).execute()
-                async let trackRes = client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute()
-                async let recurrenceRes = client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute()
-                async let daysRes = client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute()
+                async let schedRes = repository.fetchHabitSchedules(habitIds: habitIds)
+                async let timerRes = repository.fetchHabitTimers(habitIds: habitIds)
+                async let trackRes = repository.fetchHabitTrackGoals(habitIds: habitIds)
+                async let recurrenceRes = repository.fetchHabitRecurrences(habitIds: habitIds)
+                async let daysRes = repository.fetchHabitRecurrenceDays(habitIds: habitIds)
 
-                let (sched, timr, track, recur, days) = try await (schedRes, timerRes, trackRes, recurrenceRes, daysRes)
-                let schedules = (try? decoder.decode([DBHabitSchedule].self, from: sched.data)) ?? []
-                let timers = (try? decoder.decode([DBHabitTimer].self, from: timr.data)) ?? []
-                let tracks = (try? decoder.decode([DBHabitTrackGoal].self, from: track.data)) ?? []
-                let recurrences = (try? decoder.decode([DBHabitRecurrence].self, from: recur.data)) ?? []
-                let dayRows = (try? decoder.decode([DBHabitRecurrenceDay].self, from: days.data)) ?? []
+                let (schedules, timers, tracks, recurrences, dayRows) = try await (schedRes, timerRes, trackRes, recurrenceRes, daysRes)
 
                 schedules.forEach { scheduleByHabit[$0.habit_id] = $0 }
                 timers.forEach { timerByHabit[$0.habit_id] = $0 }
@@ -444,52 +392,26 @@ final class PublicProfileViewModel: ObservableObject {
     /// Loads full habit data for copying to the current user's account.
     /// Returns a HabitDraft without existingHabitId so it creates a new habit.
     func loadHabitForCopy(habitId: UUID) async throws -> HabitDraft {
-        let client = manager.client
-        let habitIdStr = habitId.uuidString.lowercased()
-        
         // Fetch all data in parallel
-        async let habitResult = client.from("habits")
-            .select("id,title,emoji,habit_type,timezone")
-            .eq("id", value: habitIdStr)
-            .single()
-            .execute()
-        
-        async let scheduleResult = client.from("habit_schedule")
-            .select("from_time,to_time")
-            .eq("habit_id", value: habitIdStr)
-            .limit(1)
-            .execute()
-        
-        async let timerResult = client.from("habit_timer")
-            .select("duration_seconds")
-            .eq("habit_id", value: habitIdStr)
-            .limit(1)
-            .execute()
-        
-        async let trackResult = client.from("habit_track_goal")
-            .select("goal_value,goal_unit")
-            .eq("habit_id", value: habitIdStr)
-            .limit(1)
-            .execute()
-        
-        async let recurrenceResult = client.from("habit_recurrence_days")
-            .select("dow")
-            .eq("habit_id", value: habitIdStr)
-            .execute()
+        async let habitResult = repository.fetchHabit(id: habitId)
+        async let scheduleResult = repository.fetchHabitSchedule(habitId: habitId)
+        async let timerResult = repository.fetchHabitTimer(habitId: habitId)
+        async let trackResult = repository.fetchHabitTrackGoal(habitId: habitId)
+        async let recurrenceResult = repository.fetchHabitRecurrenceDays(habitIds: [habitId.uuidString.lowercased()])
         
         let (habitRes, scheduleRes, timerRes, trackRes, recurrenceRes) = try await (
             habitResult, scheduleResult, timerResult, trackResult, recurrenceResult
         )
         
         // Parse habit base data
-        guard let habitDict = try JSONSerialization.jsonObject(with: habitRes.data) as? [String: Any] else {
+        guard let habit = habitRes else {
             throw ServiceError.invalidPayload
         }
         
-        let title = habitDict["title"] as? String ?? ""
-        let emoji = habitDict["emoji"] as? String
-        let habitTypeStr = habitDict["habit_type"] as? String ?? "schedule"
-        let timezone = habitDict["timezone"] as? String
+        let title = habit.title ?? ""
+        let emoji = habit.emoji
+        let habitTypeStr = habit.habit_type ?? "schedule"
+        let timezone = habit.timezone
         
         let habitType: HabitType = {
             switch habitTypeStr {
@@ -502,40 +424,31 @@ final class PublicProfileViewModel: ObservableObject {
         // Parse schedule data
         var fromTime: DateComponents?
         var toTime: DateComponents?
-        if let scheduleArr = try? JSONSerialization.jsonObject(with: scheduleRes.data) as? [[String: Any]],
-           let schedule = scheduleArr.first {
-            fromTime = parseTimeString(schedule["from_time"] as? String)
-            toTime = parseTimeString(schedule["to_time"] as? String)
+        if let schedule = scheduleRes {
+            fromTime = parseTimeString(schedule.from_time)
+            toTime = parseTimeString(schedule.to_time)
         }
         
         // Parse timer data
         var durationSeconds: Int?
-        if let timerArr = try? JSONSerialization.jsonObject(with: timerRes.data) as? [[String: Any]],
-           let timer = timerArr.first {
-            durationSeconds = timer["duration_seconds"] as? Int
+        if let timer = timerRes {
+            durationSeconds = timer.duration_seconds
         }
         
         // Parse track goal data
         var goalEnabled = false
         var goalValue: Int?
         var goalUnit: String?
-        if let trackArr = try? JSONSerialization.jsonObject(with: trackRes.data) as? [[String: Any]],
-           let track = trackArr.first {
-            goalValue = track["goal_value"] as? Int
-            goalUnit = track["goal_unit"] as? String
+        if let track = trackRes {
+            goalValue = track.goal_value
+            goalUnit = track.goal_unit
             goalEnabled = (goalValue ?? 1) > 1 || (goalUnit != nil && goalUnit != "times")
         }
         
         // Parse recurrence days
         var selectedDays: Set<Int> = []
-        if let daysArr = try? JSONSerialization.jsonObject(with: recurrenceRes.data) as? [[String: Any]] {
-            for dayRow in daysArr {
-                if let dow = dayRow["dow"] as? Int {
-                    selectedDays.insert(dow)
-                } else if let dow = dayRow["dow"] as? Int16 {
-                    selectedDays.insert(Int(dow))
-                }
-            }
+        for dayRow in recurrenceRes {
+            selectedDays.insert(Int(dayRow.dow))
         }
         if selectedDays.isEmpty {
             selectedDays = Set(1...7)

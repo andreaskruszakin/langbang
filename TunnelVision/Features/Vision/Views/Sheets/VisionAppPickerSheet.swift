@@ -17,17 +17,21 @@ struct VisionAppPickerSheet: View {
     @State private var linkedHabits: [String] = []
     @State private var isLoadingHabits = false
     
+    private let repository: RepositoryProtocol
+    
     init(
         selection: Binding<FamilyActivitySelection>,
         visionName: String,
         visionId: UUID? = nil,
         currentHabitName: String? = nil,
+        repository: RepositoryProtocol = SupabaseManager.shared.repositoryRegistry.repository,
         onSave: @escaping () -> Void
     ) {
         self._selection = selection
         self.visionName = visionName
         self.visionId = visionId
         self.currentHabitName = currentHabitName
+        self.repository = repository
         self.onSave = onSave
     }
     
@@ -189,20 +193,8 @@ struct VisionAppPickerSheet: View {
     }
     
     private func fetchLinkedHabits(for visionId: UUID) async throws -> [String] {
-        struct HabitRow: Decodable {
-            let title: String?
-        }
-        
         guard let userId = SupabaseManager.shared.currentUser?.id else { return [] }
-        
-        let response = try await SupabaseManager.shared.client
-            .from("habits")
-            .select("title")
-            .eq("user_id", value: userId.uuidString)
-            .eq("vision_group_id", value: visionId.uuidString)
-            .execute()
-        
-        let rows = try JSONDecoder.tv().decode([HabitRow].self, from: response.data)
+        let rows = try await repository.fetchHabitTitles(userId: userId, visionGroupId: visionId)
         return rows.compactMap { $0.title }
     }
     

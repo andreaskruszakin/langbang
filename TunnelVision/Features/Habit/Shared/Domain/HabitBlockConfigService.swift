@@ -10,37 +10,14 @@ final class HabitBlockConfigService {
     
     // MARK: - Types
     
-    private struct HabitBlockRow: Decodable {
-        let habit_id: String
-        let item_type: String
-        let identifiers: [String]
-        let active: Bool?
-    }
-    
-    private struct HabitBlockInsert: Encodable {
-        let habit_id: String
-        let item_type: String
-        let identifiers: [String]
-        let active: Bool
-    }
-    
     // MARK: - Public API
     
     /// Fetches all active blocks for a habit
     /// - Parameter habitId: The habit's UUID
     /// - Returns: Array of HabitBlockPayload for the habit
     func fetchBlocks(for habitId: UUID) async throws -> [HabitBlockPayload] {
-        let client = SupabaseManager.shared.client
-        
-        // ✅ CRITICAL: Use lowercased UUID string - database stores lowercase UUIDs
-        let response = try await client
-            .from("habit_blocks")
-            .select("habit_id,item_type,identifiers,active")
-            .eq("habit_id", value: habitId.uuidString.lowercased())
-            .eq("active", value: true)
-            .execute()
-        
-        let rows = try JSONDecoder.tv().decode([HabitBlockRow].self, from: response.data)
+        let repository = SupabaseManager.shared.repository
+        let rows = try await repository.fetchHabitBlockConfigs(habitId: habitId, active: true)
         
         #if DEBUG
         print("[HabitBlockConfigService] fetchBlocks habitId=\(habitId) rows=\(rows.count)")
@@ -61,15 +38,11 @@ final class HabitBlockConfigService {
     ///   - habitId: The habit's UUID
     ///   - payloads: New block payloads to insert
     func replaceBlocks(for habitId: UUID, payloads: [HabitBlockPayload]) async throws {
-        let client = SupabaseManager.shared.client
+        let repository = SupabaseManager.shared.repository
         let habitIdLower = habitId.uuidString.lowercased()
-        
+
         // Delete existing blocks for this habit
-        _ = try await client
-            .from("habit_blocks")
-            .delete()
-            .eq("habit_id", value: habitIdLower)
-            .execute()
+        try await repository.deleteHabitBlockConfigs(for: habitId)
         
         #if DEBUG
         print("[HabitBlockConfigService] Deleted existing blocks for habit \(habitId)")
@@ -83,19 +56,15 @@ final class HabitBlockConfigService {
             return
         }
         
-        let inserts = payloads.map { payload in
-            HabitBlockInsert(
-                habit_id: habitIdLower,
+        let rowsToInsert = payloads.map { payload in
+            HabitBlockConfigRow(
+                habit_id: habitId,
                 item_type: payload.itemType.rawValue,
                 identifiers: payload.identifiers,
                 active: true
             )
         }
-        
-        _ = try await client
-            .from("habit_blocks")
-            .insert(inserts)
-            .execute()
+        try await repository.insertHabitBlockConfigs(rows: rowsToInsert)
         
         #if DEBUG
         print("[HabitBlockConfigService] Inserted \(inserts.count) block(s) for habit \(habitId)")
@@ -105,13 +74,8 @@ final class HabitBlockConfigService {
     /// Deletes all blocks for a habit
     /// - Parameter habitId: The habit's UUID
     func deleteBlocks(for habitId: UUID) async throws {
-        let client = SupabaseManager.shared.client
-        
-        _ = try await client
-            .from("habit_blocks")
-            .delete()
-            .eq("habit_id", value: habitId.uuidString.lowercased())
-            .execute()
+        let repository = SupabaseManager.shared.repository
+        try await repository.deleteHabitBlockConfigs(for: habitId)
         
         #if DEBUG
         print("[HabitBlockConfigService] Deleted all blocks for habit \(habitId)")

@@ -4,80 +4,59 @@ import Supabase
 /// Lightweight CRUD around `public.habits` using strongly typed models.
 /// Use alongside the existing `HabitService` (which handles creation from HabitDraft).
 final class HabitsCrudService {
-    private let client: SupabaseClient
+    private let repository: RepositoryProtocol
     private let getCurrentUserId: () -> UUID?
 
-    init(client: SupabaseClient, getCurrentUserId: @escaping () -> UUID?) {
-        self.client = client
+    init(repository: RepositoryProtocol = SupabaseManager.shared.repository, getCurrentUserId: @escaping () -> UUID?) {
+        self.repository = repository
         self.getCurrentUserId = getCurrentUserId
     }
 
     /// Returns current user's habits ordered by creation date desc.
     func listMine(limit: Int = 100) async throws -> [DBHabit] {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let res = try await client.from("habits")
-            .select("id,user_id,created_at,title,emoji,frequency_type,habit_type,timezone")
-            .eq("user_id", value: uid.uuidString)
-            .order("created_at", ascending: false)
-            .limit(limit)
-            .execute()
-        return try JSONDecoder.tv().decode([DBHabit].self, from: res.data)
+        return try await repository.fetchDBHabits(userId: uid, limit: limit)
     }
 
     /// Reads one habit by id (if visible to caller by RLS).
     func read(id: UUID) async throws -> DBHabit? {
-        let res = try await client.from("habits")
-            .select("id,user_id,created_at,title,emoji,frequency_type,habit_type,timezone")
-            .eq("id", value: id.uuidString)
-            .limit(1)
-            .execute()
-        return try JSONDecoder.tv().decode([DBHabit].self, from: res.data).first
+        return try await repository.fetchDBHabit(id: id)
     }
 
     /// Inserts a basic habit row; for richer creation prefer `HabitService.createHabit(from:)`.
     func insert(title: String?, emoji: String?, frequency: DBFrequencyType, type: DBHabitType?, timezone: String?, visibility: DBVisibility? = nil, visionGroupId: UUID? = nil) async throws -> DBHabit {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        struct Insert: Encodable { let user_id: String; let title: String?; let emoji: String?; let frequency_type: String; let habit_type: String?; let timezone: String?; let visibility: String?; let vision_group_id: String? }
-        let payload = Insert(
-            user_id: uid.uuidString,
-            title: title,
-            emoji: normalizedEmoji(emoji),
-            frequency_type: frequency.rawValue,
-            habit_type: type?.rawValue,
-            timezone: timezone,
-            visibility: visibility?.rawValue,
-            vision_group_id: visionGroupId?.uuidString
-        )
-        let res = try await client.from("habits").insert(payload).select().single().execute()
-        return try JSONDecoder.tv().decode(DBHabit.self, from: res.data)
+        let payload: [String: AnyCodable] = [
+            "user_id": AnyCodable(uid.uuidString),
+            "title": AnyCodable(title as Any),
+            "emoji": AnyCodable(normalizedEmoji(emoji) as Any),
+            "frequency_type": AnyCodable(frequency.rawValue),
+            "habit_type": AnyCodable(type?.rawValue as Any),
+            "timezone": AnyCodable(timezone as Any),
+            "visibility": AnyCodable(visibility?.rawValue as Any),
+            "vision_group_id": AnyCodable(visionGroupId?.uuidString as Any)
+        ]
+        return try await repository.insertHabit(payload: payload)
     }
 
     /// Updates mutable fields for a habit the caller owns.
     func update(id: UUID, title: String?, emoji: String?, frequency: DBFrequencyType?, type: DBHabitType?, timezone: String?, visibility: DBVisibility? = nil, visionGroupId: UUID? = nil) async throws -> DBHabit {
-        struct Update: Encodable { let title: String?; let emoji: String?; let frequency_type: String?; let habit_type: String?; let timezone: String? }
-        struct UpdateExt: Encodable { let title: String?; let emoji: String?; let frequency_type: String?; let habit_type: String?; let timezone: String?; let visibility: String?; let vision_group_id: String? }
-        let payload = UpdateExt(
-            title: title,
-            emoji: normalizedEmoji(emoji),
-            frequency_type: frequency?.rawValue,
-            habit_type: type?.rawValue,
-            timezone: timezone,
-            visibility: visibility?.rawValue,
-            vision_group_id: visionGroupId?.uuidString
-        )
-        let res = try await client
-            .from("habits")
-            .update(payload)
-            .eq("id", value: id.uuidString)
-            .select()
-            .single()
-            .execute()
-        return try JSONDecoder.tv().decode(DBHabit.self, from: res.data)
+        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        let payload: [String: AnyCodable] = [
+            "title": AnyCodable(title as Any),
+            "emoji": AnyCodable(normalizedEmoji(emoji) as Any),
+            "frequency_type": AnyCodable(frequency?.rawValue as Any),
+            "habit_type": AnyCodable(type?.rawValue as Any),
+            "timezone": AnyCodable(timezone as Any),
+            "visibility": AnyCodable(visibility?.rawValue as Any),
+            "vision_group_id": AnyCodable(visionGroupId?.uuidString as Any)
+        ]
+        return try await repository.updateHabit(id: id, payload: payload)
     }
 
     /// Deletes a habit the caller owns. Child rows may cascade depending on FK setup.
     func delete(id: UUID) async throws {
-        _ = try await client.from("habits").delete().eq("id", value: id.uuidString).execute()
+        try await repository.deleteHabit(id: id)
     }
     
     // MARK: - Vision Group Operations
@@ -85,52 +64,20 @@ final class HabitsCrudService {
     /// Counts how many habits belong to a specific vision group
     func countHabitsInVision(_ visionGroupId: UUID) async throws -> Int {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let res = try await client
-            .from("habits")
-            .select("id", head: true, count: .exact)
-            .eq("user_id", value: uid.uuidString)
-            .eq("vision_group_id", value: visionGroupId.uuidString)
-            .execute()
-        return res.count ?? 0
+        return try await repository.countHabitsInVision(userId: uid, visionGroupId: visionGroupId)
     }
     
     /// Returns all habits that belong to a specific vision group
     func habitsInVision(_ visionGroupId: UUID) async throws -> [DBHabit] {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let res = try await client
-            .from("habits")
-            .select("id,user_id,created_at,title,emoji,frequency_type,habit_type,timezone,vision_group_id")
-            .eq("user_id", value: uid.uuidString)
-            .eq("vision_group_id", value: visionGroupId.uuidString)
-            .execute()
-        return try JSONDecoder.tv().decode([DBHabit].self, from: res.data)
+        return try await repository.fetchHabitsInVision(userId: uid, visionGroupId: visionGroupId)
     }
     
     /// Updates all habits from one vision group to another.
     /// Used when a vision is deleted to migrate habits to a fallback vision.
     func migrateHabitsToVision(from oldVisionId: UUID, to newVisionId: UUID) async throws -> Int {
         guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        
-        struct UpdateVision: Encodable {
-            let vision_group_id: String
-        }
-        
-        let res = try await client
-            .from("habits")
-            .update(UpdateVision(vision_group_id: newVisionId.uuidString))
-            .eq("user_id", value: uid.uuidString)
-            .eq("vision_group_id", value: oldVisionId.uuidString)
-            .select("id")
-            .execute()
-        
-        // Count affected rows
-        let affected = try JSONDecoder.tv().decode([[String: String]].self, from: res.data)
-        
-        #if DEBUG
-        print("🔄 [HabitsCrud] Migrated \(affected.count) habits from vision \(oldVisionId) to \(newVisionId)")
-        #endif
-        
-        return affected.count
+        return try await repository.migrateHabitsToVision(userId: uid, fromOldVisionId: oldVisionId, toNewVisionId: newVisionId)
     }
 
     private func normalizedEmoji(_ emoji: String?) -> String {
@@ -138,5 +85,3 @@ final class HabitsCrudService {
         return trimmed.isEmpty ? HabitDraft.defaultEmoji : trimmed
     }
 }
-
-
