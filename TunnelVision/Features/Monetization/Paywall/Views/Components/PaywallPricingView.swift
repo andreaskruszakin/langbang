@@ -1,5 +1,12 @@
 import SwiftUI
 
+// MARK: - Legal Links
+
+private enum PaywallLegalLinks {
+    static let termsOfUse = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+    static let privacyPolicy = URL(string: "https://tunnelvision-one.notion.site/privacy")!
+}
+
 // MARK: - Paywall Pricing View
 
 struct PaywallPricingView: View {
@@ -51,6 +58,9 @@ struct PaywallPricingView: View {
             
             // Footer
             footerSection
+            
+            // Legal links (required by App Store)
+            legalLinksView
         }
         .padding([.horizontal, .vertical])
         .frame(maxWidth: .infinity)
@@ -142,6 +152,27 @@ struct PaywallPricingView: View {
                 .font(.caption)
         }
         .foregroundColor(.gray)
+    }
+    
+    private var legalLinksView: some View {
+        VStack(spacing: 2) {
+            Text("By continuing, you agree to")
+                .foregroundColor(.white)
+            
+            HStack(spacing: 4) {
+                Link("Terms of Use", destination: PaywallLegalLinks.termsOfUse)
+                
+                Text("and")
+                    .foregroundColor(.white)
+                
+                Link("Privacy Policy", destination: PaywallLegalLinks.privacyPolicy)
+            }
+            .tint(.gray)
+        }
+        .font(.caption)
+        .multilineTextAlignment(.center)
+        .padding(.top, 2)
+        .padding(.bottom, 12)
     }
     
 }
