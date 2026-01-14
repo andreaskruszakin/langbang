@@ -55,25 +55,6 @@ extension VisionService: VisionManaging {
         try await self.visionRepository.upsertVisionGroup(id: visionId, userId: userId, name: name, emoji: emoji)
     }
 
-    func replaceBlocks(for visionId: UUID, payloads: [VisionBlockPayload]) async throws {
-        let blocks = payloads.map { (itemType: $0.itemType.rawValue, identifiers: $0.identifiers) }
-        try await self.visionRepository.replaceVisionGroupBlocks(visionGroupId: visionId, blocks: blocks)
-    }
-
-    func fetchBlocks(for visionId: UUID) async throws -> [VisionBlockPayload] {
-        let rows = try await self.visionRepository.fetchVisionGroupBlocks(visionGroupId: visionId)
-        #if DEBUG
-        print("[VisionService] fetchBlocks visionId=\(visionId) rows=\(rows.count)")
-        #endif
-        return rows.map { row in
-            VisionBlockPayload(
-                visionGroupId: row.vision_group_id,
-                itemType: VisionBlockItemType(rawValue: row.item_type) ?? .app,
-                identifiers: row.identifiers
-            )
-        }
-    }
-
     func deleteVision(id: UUID) async throws {
         // First, migrate all habits from the deleted vision to the default vision
         // This ensures no habits are left with orphaned vision_group_id

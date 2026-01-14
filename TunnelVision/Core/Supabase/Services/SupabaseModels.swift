@@ -101,34 +101,6 @@ public struct DBHabitProgress: Codable, Identifiable {
     public let completed_at: Date?
 }
 
-public struct DBPost: Codable, Identifiable {
-    public let id: UUID?
-    public let user_id: UUID
-    public let vision_id: UUID
-    public let created_at: Date?
-    public let image_url_back: String
-    public let image_url_front: String?
-    public let expires_at: Date?
-    public let vision_capture_id: UUID?
-}
-
-public struct DBComment: Codable, Identifiable {
-    public let id: UUID?
-    public let post_id: UUID
-    public let user_id: UUID
-    public let comment_text: String
-    public let created_at: Date?
-    public let vision_capture_id: UUID?
-}
-
-public struct DBLike: Codable, Identifiable {
-    public let id: UUID?
-    public let post_id: UUID
-    public let user_id: UUID
-    public let created_at: Date?
-    public let vision_capture_id: UUID?
-}
-
 public struct DBFriend: Codable, Identifiable {
     public let id: UUID?
     public let requester_id: UUID
@@ -140,15 +112,6 @@ public struct DBFriend: Codable, Identifiable {
 public struct FriendshipRow: Codable {
     public let addressee_id: UUID?
     public let requester_id: UUID?
-}
-
-public struct DBBoost: Codable, Identifiable {
-    public let id: UUID?
-    public let vision_id: UUID
-    public let user_id: UUID
-    public let booster_id: UUID
-    public let created_at: Date?
-    public let day_key: String
 }
 
 public struct DBVisionCapture: Codable, Identifiable {

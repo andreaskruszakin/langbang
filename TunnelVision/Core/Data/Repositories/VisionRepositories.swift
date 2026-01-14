@@ -1,13 +1,6 @@
 import Supabase
 import Foundation
 
-private struct VisionGroupBlockInsert: Encodable {
-    let vision_group_id: String
-    let item_type: String
-    let identifiers: [String]
-    let active: Bool
-}
-
 public final class VisionRepository: VisionRepositoryProtocol {
     private let client: SupabaseClient
     
@@ -84,40 +77,6 @@ public final class VisionRepository: VisionRepositoryProtocol {
                 .execute()
             return newId
         }
-    }
-
-    public func replaceVisionGroupBlocks(visionGroupId: UUID, blocks: [(itemType: String, identifiers: [String])]) async throws {
-        _ = try await client
-            .from("vision_group_blocks")
-            .delete()
-            .eq("vision_group_id", value: visionGroupId.uuidString)
-            .execute()
-
-        guard !blocks.isEmpty else { return }
-
-        let inserts = blocks.map { block in
-            VisionGroupBlockInsert(
-                vision_group_id: visionGroupId.uuidString,
-                item_type: block.itemType,
-                identifiers: block.identifiers,
-                active: true
-            )
-        }
-
-        _ = try await client
-            .from("vision_group_blocks")
-            .insert(inserts)
-            .execute()
-    }
-
-    public func fetchVisionGroupBlocks(visionGroupId: UUID) async throws -> [VisionGroupBlockRow] {
-        let res = try await client
-            .from("vision_group_blocks")
-            .select("vision_group_id,item_type,identifiers,active")
-            .eq("vision_group_id", value: visionGroupId.uuidString)
-            .execute()
-            
-        return try JSONDecoder.tv().decode([VisionGroupBlockRow].self, from: res.data)
     }
 
     public func deleteVisionGroup(id: UUID) async throws {

@@ -367,6 +367,4 @@ struct NoopVisionService: VisionManaging {
     func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String) async throws -> UUID {
         visionId ?? UUID()
     }
-    func replaceBlocks(for visionId: UUID, payloads: [VisionBlockPayload]) async throws {}
-    func fetchBlocks(for visionId: UUID) async throws -> [VisionBlockPayload] { [] }
 }
