@@ -27,7 +27,6 @@ struct TunnelVisionApp: App {
     // MARK: - Core Dependencies
     @StateObject private var supabaseManager = SupabaseManager.shared
     @StateObject private var authManager = AuthFlowManager.shared
-    @StateObject private var dataCache = DataCache.shared
     
     // MARK: - App State
     @State private var appAuthState: AppAuthState = .loading
@@ -95,7 +94,6 @@ struct TunnelVisionApp: App {
             .appSpinnerStyle()
             .environmentObject(supabaseManager)
             .environmentObject(authManager)
-            .environmentObject(dataCache)
             .onAppear {
                 startMinSplashTimer()
             }

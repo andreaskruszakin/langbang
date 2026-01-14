@@ -814,9 +814,15 @@ public final class HabitRepository: HabitRepositoryProtocol {
 
     public func upsertHabitReminder(habitId: UUID, atTime: String, enabled: Bool) async throws {
         let habitIdStr = habitId.uuidString.lowercased()
+        // Delete existing reminder first (habit_reminders has no unique constraint on habit_id)
+        try await client.from("habit_reminders")
+            .delete()
+            .eq("habit_id", value: habitIdStr)
+            .execute()
+        // Insert new reminder
         struct Payload: Encodable { let habit_id: String; let at_time: String; let enabled: Bool }
         try await client.from("habit_reminders")
-            .upsert(Payload(habit_id: habitIdStr, at_time: atTime, enabled: enabled), onConflict: "habit_id")
+            .insert(Payload(habit_id: habitIdStr, at_time: atTime, enabled: enabled))
             .execute()
     }
 

@@ -1,55 +1,8 @@
 import Foundation
 
-/// Model type definitions for SupabaseManager (backwards compatibility).
+/// Model type definitions for SupabaseManager.
 /// These nested types are used throughout the codebase.
 extension SupabaseManager {
-    
-    // MARK: - Post Models
-    
-    /// Model for posts matching Supabase table structure.
-    struct PostModel: Codable, Identifiable {
-        var id: UUID?
-        var user_id: UUID
-        var vision_id: UUID
-        var image_url_back: String
-        var image_url_front: String?
-        var created_at: Date?
-        var vision_capture_id: UUID?
-    }
-    
-    /// Model for likes/reactions on posts.
-    struct LikeModel: Codable, Identifiable {
-        var id: UUID?
-        var post_id: UUID
-        var user_id: UUID
-        var created_at: Date?
-    }
-    
-    /// Model for comments on posts.
-    struct CommentModel: Codable, Identifiable {
-        var id: UUID?
-        var post_id: UUID
-        var user_id: UUID
-        var comment_text: String
-        var created_at: Date?
-        
-        // Display properties (populated from joins)
-        var displayName: String?
-        var username: String?
-        var profileImageUrl: String?
-    }
-    
-    /// Model for like counts and user's like status.
-    struct PostLikeInfo {
-        let likeCount: Int
-        let isLikedByCurrentUser: Bool
-    }
-    
-    /// Model for comment info.
-    struct PostCommentInfo {
-        let commentCount: Int
-        let recentComments: [CommentModel]
-    }
     
     // MARK: - Friend Models
     
