@@ -108,11 +108,21 @@ final class FriendsService {
     func fetchFriends() async throws -> [SupabaseManager.UserSearchResult] {
         guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
         let list = try await self.socialRepository.fetchAcceptedFriends(userId: currentUserId)
+        
+        #if DEBUG
+        print("👥 [FriendsService] fetchFriends: got \(list.count) friendship rows, currentUserId=\(currentUserId)")
+        #endif
+        
         let friendIds: [UUID] = list.compactMap { fr in
             if fr.requester_id == currentUserId { return fr.addressee_id }
             if fr.addressee_id == currentUserId { return fr.requester_id }
             return nil
         }
+        
+        #if DEBUG
+        print("👥 [FriendsService] Extracted \(friendIds.count) friend IDs: \(friendIds.map { $0.uuidString })")
+        #endif
+        
         if friendIds.isEmpty { return [] }
         let rows = try await self.profileRepository.fetchProfilesExtended(ids: friendIds)
         var users = rows.map { $0.asUserSearchResult }

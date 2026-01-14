@@ -55,7 +55,7 @@ struct PaywallPricingView: View {
         .padding([.horizontal, .vertical])
         .frame(maxWidth: .infinity)
         .background(Color(red: 0.10588, green: 0.10588, blue: 0.1106))
-        .cornerRadius(32, corners: [.topLeft, .topRight])
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32))
         .alert("Purchase Successful!", isPresented: $viewModel.purchaseSuccess) {
             Button("OK") {
                 onDismiss?()

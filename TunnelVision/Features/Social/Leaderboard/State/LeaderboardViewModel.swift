@@ -31,11 +31,17 @@ final class LeaderboardViewModel: ObservableObject {
         errorMessage = nil
         do {
             let result = try await service.fetchLeaderboard(metric: metric)
+            #if DEBUG
+            print("🏆 [LeaderboardVM] Received \(result.count) entries from service")
+            #endif
             entries = result
             cache[metric] = (date: Date(), data: result)
             LeaderboardCache.shared.save(result, metric: metric)
             isLoading = false
         } catch {
+            #if DEBUG
+            print("🏆 [LeaderboardVM] ERROR: \(error)")
+            #endif
             errorMessage = "Failed to load leaderboard"
             isLoading = false
         }

@@ -592,8 +592,9 @@ public final class HabitRepository: HabitRepositoryProtocol {
             .eq("occurrence_id", value: occurrenceId.uuidString.lowercased())
             .limit(1)
             .execute()
-            
-        let rows = try JSONDecoder.tv().decode([HabitProgressRow].self, from: response.data)
+        
+        struct IdRow: Decodable { let id: UUID }
+        let rows = try JSONDecoder.tv().decode([IdRow].self, from: response.data)
         return rows.first?.id
     }
 
@@ -869,16 +870,42 @@ public final class HabitRepository: HabitRepositoryProtocol {
     }
 
     public func queryInProgressRows(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [OccurrenceRow] {
+        print("🔍 [HabitRepo] queryInProgressRows CALLED for user=\(userId) from=\(fromDayKey) to=\(toDayKey)")
+        
+        // First, get this user's habit IDs
+        let habitsRes = try await client.from("habits")
+            .select("id")
+            .eq("user_id", value: userId.uuidString.lowercased())
+            .execute()
+        
+        struct HabitIdRow: Decodable { let id: UUID }
+        let habitIds = try JSONDecoder.tv().decode([HabitIdRow].self, from: habitsRes.data).map(\.id)
+        
+        guard !habitIds.isEmpty else {
+            return []
+        }
+        
+        // Then query occurrences for those habit IDs only
+        let habitIdStrings = habitIds.map { $0.uuidString.lowercased() }
         let res = try await client.from("habit_occurrences")
             .select("""
                 habit_id,day_key,start_at,end_at,updated_at,
-                habits:habits(id,user_id,title,emoji,habit_type,timezone,updated_at),
-                habit_progress:habit_progress(value,unit,completed,is_skipped,completed_at,updated_at)
+                habits(id,user_id,title,emoji,habit_type,timezone,updated_at),
+                habit_progress(value,unit,completed,is_skipped,completed_at,updated_at)
             """)
-            .gte("day_key", value: fromDayKey).lte("day_key", value: toDayKey)
-            .eq("habits.user_id", value: userId.uuidString.lowercased())
-            .order("day_key", ascending: true).order("start_at", ascending: true, nullsFirst: true)
+            .gte("day_key", value: fromDayKey)
+            .lte("day_key", value: toDayKey)
+            .in("habit_id", values: habitIdStrings)
+            .order("day_key", ascending: true)
+            .order("start_at", ascending: true, nullsFirst: true)
             .execute()
+        
+        #if DEBUG
+        if let jsonString = String(data: res.data, encoding: .utf8) {
+            print("🔍 [HabitRepo] queryInProgressRows raw JSON (first 2000 chars): \(String(jsonString.prefix(2000)))")
+        }
+        #endif
+        
         let dec = JSONDecoder.tv(); dec.dateDecodingStrategy = .tv_iso8601Compatible
         return try dec.decode([OccurrenceRow].self, from: res.data)
     }

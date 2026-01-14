@@ -1,9 +1,11 @@
 import Foundation
 
 public struct HabitProgressRow: Codable {
-    public let id: UUID
-    
-    public init(id: UUID) {
-        self.id = id
+    public let user_id: UUID
+    public let completed: Bool
+
+    public init(user_id: UUID, completed: Bool) {
+        self.user_id = user_id
+        self.completed = completed
     }
 }

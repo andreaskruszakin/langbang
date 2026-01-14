@@ -27,23 +27,47 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         // 1) Get accepted friends (ids)
         let friendsService = FriendsService(socialRepository: socialRepository, profileRepository: profileRepository, getCurrentUserId: getCurrentUserId)
         let friends = try await friendsService.fetchFriends()
+        
+        #if DEBUG
+        print("🏆 [Leaderboard] fetchFriends returned \(friends.count) friends")
+        for f in friends {
+            print("   → friend id=\(f.id) username=\(f.username)")
+        }
+        #endif
+        
         let friendIds: [UUID] = friends.compactMap { UUID(uuidString: $0.id) }
+        
+        #if DEBUG
+        print("🏆 [Leaderboard] Converted to \(friendIds.count) UUIDs")
+        #endif
+        
         let allUserIds: [UUID] = [currentUserId] + friendIds
         if allUserIds.isEmpty { return [] }
 
         // 2) Calculate current week bounds (Monday to Sunday)
         let (weekStart, weekEnd) = Self.currentWeekBounds()
         
+        #if DEBUG
+        print("🏆 [Leaderboard] Fetching profiles & habits for \(allUserIds.count) users, week=\(weekStart)-\(weekEnd)")
+        #endif
+        
         // 3) Fetch profiles (with stats for login streak) and habit completions in parallel
         async let habitsTask = self.habitRepository.fetchWeeklyHabitProgress(userIds: allUserIds, startKey: weekStart, endKey: weekEnd)
         async let profilesTask = self.profileRepository.fetchLeaderboardProfiles(userIds: allUserIds)
 
         let (habitRows, profiles) = try await (habitsTask, profilesTask)
+        
+        #if DEBUG
+        print("🏆 [Leaderboard] Got \(habitRows.count) habit rows, \(profiles.count) profiles")
+        for p in profiles {
+            print("   → profile id=\(p.id) username=\(p.username)")
+        }
+        #endif
 
         // 3) Count habits done per user
         var habitsDoneByUser: [UUID: Int] = [:]
         for row in habitRows {
-            habitsDoneByUser[row.id, default: 0] += 1
+            habitsDoneByUser[row.user_id, default: 0] += 1
         }
 
         var userIdToProfile: [UUID: LeaderboardProfileRow] = [:]
@@ -67,6 +91,13 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
             entries.append(e)
         }
 
+        #if DEBUG
+        print("🏆 [Leaderboard] Built \(entries.count) entries")
+        for e in entries {
+            print("   → entry id=\(e.id) username=\(e.username) streaks=\(e.streaks) habits=\(e.habitsDone)")
+        }
+        #endif
+        
         // 6) Sort and assign ranks according to requested metric
         let sorted: [LeaderboardEntry]
         switch metric {

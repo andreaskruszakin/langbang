@@ -13,18 +13,18 @@ public final class SocialRepository: SocialRepositoryProtocol {
     public func fetchAcceptedFriends(userId: UUID) async throws -> [FriendshipRow] {
         let userIdStr = userId.uuidString.lowercased()
         
-        // Outgoing: viewer is requester
+        // Outgoing: viewer is requester - select both IDs so logic in FriendsService works
         let outgoing = try await client
             .from("friends")
-            .select("addressee_id")
+            .select("requester_id,addressee_id")
             .eq("requester_id", value: userIdStr)
             .eq("status", value: "accepted")
             .execute()
         
-        // Incoming: viewer is addressee
+        // Incoming: viewer is addressee - select both IDs so logic in FriendsService works
         let incoming = try await client
             .from("friends")
-            .select("requester_id")
+            .select("requester_id,addressee_id")
             .eq("addressee_id", value: userIdStr)
             .eq("status", value: "accepted")
             .execute()
@@ -32,6 +32,14 @@ public final class SocialRepository: SocialRepositoryProtocol {
         let decoder = JSONDecoder.tv()
         let outRows = try decoder.decode([FriendshipRow].self, from: outgoing.data)
         let inRows = try decoder.decode([FriendshipRow].self, from: incoming.data)
+        
+        #if DEBUG
+        print("👥 [SocialRepo] fetchAcceptedFriends for \(userIdStr)")
+        print("   → outgoing: \(outRows.count) rows")
+        for r in outRows { print("      req=\(r.requester_id?.uuidString ?? "nil") addr=\(r.addressee_id?.uuidString ?? "nil")") }
+        print("   → incoming: \(inRows.count) rows")
+        for r in inRows { print("      req=\(r.requester_id?.uuidString ?? "nil") addr=\(r.addressee_id?.uuidString ?? "nil")") }
+        #endif
         
         return outRows + inRows
     }
