@@ -1,3 +1,23 @@
+// ============================================================================
+// SupabaseTypes.swift — Auto-generated DTOs for Supabase public schema
+// ============================================================================
+//
+// REGENERATE: supabase gen types --lang=swift --project-id yblncmeaawxbltadiaio > SupabaseTypes.swift
+//             Then comment out VRlsStatusSelect (uses unsupported NameSelect type).
+//
+// DATE PARSING: All String dates (created_at, updated_at, etc.) are ISO8601.
+//               Use ISO8601DateFormatter with .withFractionalSeconds for decoding.
+//
+// JSONB FIELDS: stats, identifiers, rules use AnyJSON (Supabase SDK type).
+//               Cast to [String: Any] or decode to typed structs in Mappers.
+//
+// ENUMS: FrequencyType, HabitType, ProgressUnit, FriendStatus can be reused
+//        directly in Domain layer—no mapping needed.
+//
+// CAMELCASE COLUMNS: user_profiles has displayName, phoneNumber, createdAt in DB.
+//                    CodingKeys handle the mapping automatically.
+// ============================================================================
+
 import Foundation
 import Supabase
 

@@ -177,10 +177,10 @@ public final class HabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabitBlockConfigs(habitId: UUID, active: Bool) async throws -> [HabitBlockConfigRow] {
         let response = try await client
-            .from("habit_block_config") // Assuming table name is habit_block_config
+            .from("habit_blocks")
             .select("habit_id,item_type,identifiers,active")
             .eq("habit_id", value: habitId.uuidString.lowercased())
-            .eq("active", value: active) // Add active filter
+            .eq("active", value: active)
             .execute()
             
         let decoder = JSONDecoder.tv()
@@ -190,7 +190,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
 
     public func deleteHabitBlockConfigs(for habitId: UUID) async throws {
         _ = try await client
-            .from("habit_block_config")
+            .from("habit_blocks")
             .delete()
             .eq("habit_id", value: habitId.uuidString.lowercased())
             .execute()
@@ -207,7 +207,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
             ]
         }
         _ = try await client
-            .from("habit_block_config")
+            .from("habit_blocks")
             .insert(inserts)
             .execute()
     }

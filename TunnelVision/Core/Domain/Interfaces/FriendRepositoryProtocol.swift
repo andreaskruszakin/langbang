@@ -1,0 +1,23 @@
+//
+//  FriendRepositoryProtocol.swift
+//  TunnelVision
+//
+//  Domain interface defining friend/social data operations.
+//  Implemented by SupabaseFriendRepository in the Data layer.
+//
+
+import Foundation
+
+protocol FriendRepositoryProtocol {
+    // MARK: - Fetch
+    func fetchFriends(userId: UUID) async throws -> [Friend]
+    func fetchPendingRequests(userId: UUID) async throws -> [Friend]
+    func fetchFriendship(userId: UUID, otherUserId: UUID) async throws -> Friend?
+
+    // MARK: - Mutate
+    func sendFriendRequest(from requesterId: UUID, to addresseeId: UUID) async throws -> Friend
+    func acceptFriendRequest(friendId: UUID) async throws -> Friend
+    func declineFriendRequest(friendId: UUID) async throws
+    func removeFriend(friendId: UUID) async throws
+    func blockUser(friendId: UUID) async throws
+}
