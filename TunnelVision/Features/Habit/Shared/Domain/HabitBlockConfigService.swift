@@ -1,7 +1,7 @@
 import Foundation
 
 /// Service for managing per-habit app blocking configuration.
-/// Handles CRUD operations on the habit_blocks table.
+/// Handles CRUD operations on the `habit_blocks` table.
 @MainActor
 final class HabitBlockConfigService {
     static let shared = HabitBlockConfigService()
