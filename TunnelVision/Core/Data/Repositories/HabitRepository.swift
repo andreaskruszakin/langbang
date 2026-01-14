@@ -3,6 +3,7 @@ import Foundation
 
 public final class HabitRepository: HabitRepositoryProtocol {
     private let client: SupabaseClient
+    private static let iso8601Formatter = ISO8601DateFormatter()
     
     public init(client: SupabaseClient) {
         self.client = client
@@ -366,7 +367,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
         startAt: Date?
     ) async throws -> HabitOccurrenceRow {
         struct Insert: Encodable { let habit_id: String; let day_key: String; let start_at: String? }
-        let start = startAt.map { ISO8601DateFormatter().string(from: $0) }
+        let start = startAt.map { Self.iso8601Formatter.string(from: $0) }
         let payload = Insert(habit_id: habitId.uuidString, day_key: dayKey, start_at: start)
         
         _ = try? await client.from("habit_occurrences").insert(payload).execute()
@@ -409,11 +410,10 @@ public final class HabitRepository: HabitRepositoryProtocol {
         startAt: Date?,
         endAt: Date?
     ) async throws -> HabitOccurrenceRow {
-        let iso = ISO8601DateFormatter()
         struct Update: Encodable { let start_at: String?; let end_at: String? }
         let payload = Update(
-            start_at: startAt.map { iso.string(from: $0) },
-            end_at: endAt.map { iso.string(from: $0) }
+            start_at: startAt.map { Self.iso8601Formatter.string(from: $0) },
+            end_at: endAt.map { Self.iso8601Formatter.string(from: $0) }
         )
         
         let response = try await client

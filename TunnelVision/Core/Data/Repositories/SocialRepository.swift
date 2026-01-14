@@ -4,6 +4,7 @@ import Foundation
 
 public final class SocialRepository: SocialRepositoryProtocol {
     private let client: SupabaseClient
+    private static let iso8601Formatter = ISO8601DateFormatter()
     
     public init(client: SupabaseClient) {
         self.client = client
@@ -131,10 +132,10 @@ public final class SocialRepository: SocialRepositoryProtocol {
             query = query.in("user_id", values: uids.map { $0.uuidString })
         }
         if let start = startAt {
-            query = query.gte("created_at", value: ISO8601DateFormatter().string(from: start))
+            query = query.gte("created_at", value: Self.iso8601Formatter.string(from: start))
         }
         if let end = endAt {
-            query = query.lt("created_at", value: ISO8601DateFormatter().string(from: end))
+            query = query.lt("created_at", value: Self.iso8601Formatter.string(from: end))
         }
 
         let response = try await query
@@ -188,8 +189,8 @@ public final class SocialRepository: SocialRepositoryProtocol {
             .from("posts")
             .select("vision_id,created_at")
             .eq("user_id", value: userId.uuidString)
-            .gte("created_at", value: ISO8601DateFormatter().string(from: startAt))
-            .lt("created_at", value: ISO8601DateFormatter().string(from: endAt))
+            .gte("created_at", value: Self.iso8601Formatter.string(from: startAt))
+            .lt("created_at", value: Self.iso8601Formatter.string(from: endAt))
             .execute()
             
         let decoder = JSONDecoder.tv()
@@ -329,7 +330,7 @@ public final class SocialRepository: SocialRepositoryProtocol {
 
     // MARK: - Activity/Notifications
     public func fetchRecentLikes(ownerId: UUID, since: Date) async throws -> [ActivityLikeRow] {
-        let iso = ISO8601DateFormatter().string(from: since)
+        let iso = Self.iso8601Formatter.string(from: since)
         let response = try await client
             .from("likes")
             .select("user_id, created_at, post_id, posts!inner(user_id), user_profiles!inner(username,displayName,profile_image_url)")
@@ -342,7 +343,7 @@ public final class SocialRepository: SocialRepositoryProtocol {
     }
 
     public func fetchRecentComments(ownerId: UUID, since: Date) async throws -> [ActivityCommentRow] {
-        let iso = ISO8601DateFormatter().string(from: since)
+        let iso = Self.iso8601Formatter.string(from: since)
         let response = try await client
             .from("comments")
             .select("comment_text, created_at, user_id, post_id, posts!inner(user_id), user_profiles!inner(username,displayName,profile_image_url)")
@@ -356,7 +357,7 @@ public final class SocialRepository: SocialRepositoryProtocol {
     }
 
     public func fetchRecentBoosts(ownerId: UUID, since: Date) async throws -> [ActivityBoostRow] {
-        let iso = ISO8601DateFormatter().string(from: since)
+        let iso = Self.iso8601Formatter.string(from: since)
         let response = try await client
             .from("boosts")
             .select("booster_id, created_at, user_id, user_profiles!inner(id,username,displayName,profile_image_url)")
