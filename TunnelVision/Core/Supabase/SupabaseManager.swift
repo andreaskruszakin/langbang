@@ -130,25 +130,7 @@ public final class SupabaseManager: ObservableObject {
         )
     }()
     
-    lazy var commentsService: CommentsService = {
-            CommentsService(
-                socialRepository: repositoryRegistry.socialRepository,
-                getCurrentUserId: { [weak self] in self?.currentUser?.id }
-            )
-        }()
-    
-    lazy var postsService: PostsService = {
-            PostsService(
-                socialRepository: repositoryRegistry.socialRepository,
-                realtimeRegistry: realtimeRegistry,
-                getCurrentUser: { [weak self] in
-                    guard let id = self?.currentUser?.id else { return nil }
-                    return (id: id, profileId: id)
-                },
-            )
-        }()
-        
-        lazy var friendsService: FriendsService = {
+    lazy var friendsService: FriendsService = {
             FriendsService(
                 socialRepository: repositoryRegistry.socialRepository,
                 profileRepository: repositoryRegistry.profileRepository,
@@ -162,17 +144,4 @@ public final class SupabaseManager: ObservableObject {
             getCurrentUser: { [weak self] in self?.currentUser?.id }
         )
     }()
-
-    lazy var visionFeedService: VisionFeedServiceProtocol = {
-        VisionFeedService(
-            client: client,
-            habitRepository: repositoryRegistry.habitRepository,
-            visionRepository: repositoryRegistry.visionRepository,
-            profileRepository: repositoryRegistry.profileRepository,
-            socialRepository: repositoryRegistry.socialRepository,
-            getCurrentUser: { [weak self] in self?.currentUser?.id }
-        )
-    }()
-
-
 }

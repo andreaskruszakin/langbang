@@ -94,7 +94,7 @@ private extension View {
 #Preview {
     ZStack { Color.black.ignoresSafeArea()
         RequestCell(
-            user: .init(previewId: UUID().uuidString, username: "lisa", displayName: "Lisa Simpson", avatar: nil),
+            user: .init(id: UUID().uuidString, username: "lisa", displayName: "Lisa Simpson", profile_image_url: nil, isPremium: false),
             onAccept: {},
             onDecline: {},
             onProfileTap: {}
