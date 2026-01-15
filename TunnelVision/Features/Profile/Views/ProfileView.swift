@@ -142,13 +142,19 @@ struct ProfileView: View {
         }
         .alert("Delete Habit", isPresented: .init(
             get: { deleteConfirmItem != nil },
-            set: { if !$0 { deleteConfirmItem = nil } }
-        )) {
-            Button("Cancel", role: .cancel) { deleteConfirmItem = nil }
-            Button("Delete", role: .destructive) {
-                if let item = deleteConfirmItem {
-                    deleteHabit(item)
+            set: { newValue in
+                // Only clear when SwiftUI dismisses (sets to false)
+                // Don't redundantly clear - prevents animator crash
+                if !newValue && deleteConfirmItem != nil {
+                    deleteConfirmItem = nil
                 }
+            }
+        )) {
+            Button("Cancel", role: .cancel) { }
+            Button("Delete", role: .destructive) {
+                // Capture item before alert dismisses
+                guard let item = deleteConfirmItem else { return }
+                deleteHabit(item)
             }
         } message: {
             Text("Are you sure you want to delete this habit? This action cannot be undone.")
@@ -291,7 +297,7 @@ struct ProfileView: View {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
             let supabase = SupabaseManager.shared
-            let service = HabitService(
+            let habitService = HabitService(
                 habitRepository: supabase.repositoryRegistry.habitRepository,
                 visionRepository: supabase.repositoryRegistry.visionRepository,
                 sessionProvider: supabase.authStore
@@ -299,13 +305,9 @@ struct ProfileView: View {
             
             do {
                 // Use the comprehensive loadHabitForEdit that fetches everything
-                let draft = try await service.loadHabitForEdit(id: item.id)
+                let draft = try await habitService.loadHabitForEdit(id: item.id)
                 let viewModel = HabitCreationViewModel(
-                    commandService: SupabaseHabitCommandService(
-                        habitRepository: supabase.repositoryRegistry.habitRepository,
-                        visionRepository: supabase.repositoryRegistry.visionRepository,
-                        sessionProvider: supabase.authStore
-                    ),
+                    habitService: habitService,
                     initial: draft
                 )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
@@ -324,11 +326,7 @@ struct ProfileView: View {
                     reminderOn: false
                 )
                 let viewModel = HabitCreationViewModel(
-                    commandService: SupabaseHabitCommandService(
-                        habitRepository: supabase.repositoryRegistry.habitRepository,
-                        visionRepository: supabase.repositoryRegistry.visionRepository,
-                        sessionProvider: supabase.authStore
-                    ),
+                    habitService: habitService,
                     initial: draft
                 )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
@@ -337,6 +335,9 @@ struct ProfileView: View {
     }
     
     private func deleteHabit(_ item: ProfileViewModel.SetupItem) {
+        // Clear confirmItem first to let SwiftUI dismiss alert before async work
+        // This prevents "release paused property animator" crash from double-dismissal
+        deleteConfirmItem = nil
         isDeleting = true
         Task {
             do {
@@ -350,7 +351,6 @@ struct ProfileView: View {
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: item.id)
                     NotificationsManager.cancelForHabit(identifier: item.id.uuidString)
-                    deleteConfirmItem = nil
                     isDeleting = false
                     // Refresh to update the list
                     vm.refresh()
@@ -358,7 +358,6 @@ struct ProfileView: View {
             } catch {
                 await MainActor.run {
                     isDeleting = false
-                    deleteConfirmItem = nil
                     vm.errorMessage = error.localizedDescription
                 }
             }

@@ -518,9 +518,11 @@ private final class CountingOccurrenceService: OccurrenceServiceType {
         if shouldFail { throw failError }
         startCallCount += 1
     }
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
+    @discardableResult
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion {
         if shouldFail { throw failError }
         completeCallCount += 1
+        return HabitCompletion(id: UUID(), habitId: habitId, dateKey: date.tv_dayKey(), completedAt: Date())
     }
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
         if shouldFail { throw failError }
@@ -536,7 +538,8 @@ private final class FailingOccurrenceService: OccurrenceServiceType {
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
         throw URLError(.notConnectedToInternet)
     }
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
+    @discardableResult
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion {
         throw URLError(.notConnectedToInternet)
     }
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {

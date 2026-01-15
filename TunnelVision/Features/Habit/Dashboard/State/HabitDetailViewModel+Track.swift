@@ -73,9 +73,9 @@ extension HabitDetailViewModel {
     
     // MARK: - Refresh Streak Count
     
-    /// Refresh the day streak count from the stats service
+    /// Refresh the day streak count from the query service
     func refreshStreakCount() async {
-        streakCount = await statsService.refreshDayStreak(asOf: date)
+        streakCount = await queryService.dayStreak(asOf: date)
     }
     
     // MARK: - Refresh Habit Stats

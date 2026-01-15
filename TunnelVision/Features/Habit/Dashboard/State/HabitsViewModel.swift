@@ -26,15 +26,14 @@ final class HabitsViewModel: ObservableObject {
     @Published var hasNoHabits: Bool = false
     @Published var visionInsights: [VisionInsightsService.Insight] = []
 
-    let queryService: HabitQueryServiceType
+    let queryService: SupabaseHabitQueryService
     let occurrenceService: OccurrenceServiceType
-    let commandService: HabitCommandServiceType
+    let habitService: HabitService
     let cacheService: HabitCacheServiceType
     let realtimeService: HabitRealtimeServiceType
     let eventsBus: HabitEventsBusType
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
-    let statsService: HabitStatsServiceType
     let visionInsightsService = VisionInsightsService()
     @StateObject private var giftCardManager = GiftCardOfferManager.shared
     private let reminderScheduler: ReminderScheduler
@@ -52,27 +51,32 @@ final class HabitsViewModel: ObservableObject {
     private let supabase = SupabaseManager.shared
 
     init(
-        queryService: HabitQueryServiceType? = nil,
+        queryService: SupabaseHabitQueryService? = nil,
         occurrenceService: OccurrenceServiceType? = nil,
-        commandService: HabitCommandServiceType? = nil,
+        habitService: HabitService? = nil,
         cacheService: HabitCacheServiceType? = nil,
         realtimeService: HabitRealtimeServiceType? = nil,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
-        statsService: HabitStatsServiceType? = nil,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler()
     ) {
         let supabase = SupabaseManager.shared
         let authStore = supabase.authStore
         
-        let resolvedQuery = queryService ?? SupabaseHabitQueryService.shared
-        self.queryService = resolvedQuery
+        self.queryService = queryService ?? SupabaseHabitQueryService.shared
         self.occurrenceService = occurrenceService ?? QueuedOccurrenceService(
-            base: SupabaseOccurrenceService.shared,
+            base: HabitOccurrenceMutationService(
+                habitRepository: supabase.repositoryRegistry.habitRepository,
+                edgeRepository: supabase.repositoryRegistry.edgeRepository
+            ),
             queue: .shared
         )
-        self.commandService = commandService ?? SupabaseHabitCommandService.shared
+        self.habitService = habitService ?? HabitService(
+            habitRepository: supabase.repositoryRegistry.habitRepository,
+            visionRepository: supabase.repositoryRegistry.visionRepository,
+            sessionProvider: authStore
+        )
         self.cacheService = cacheService ?? HabitCacheService(
             disk: .shared,
             sessionProvider: authStore,
@@ -82,7 +86,6 @@ final class HabitsViewModel: ObservableObject {
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
-        self.statsService = statsService ?? HabitStatsService(queryService: resolvedQuery)
         self.reminderScheduler = reminderScheduler
 
         // Refresh list when habits are created, updated, or deleted
@@ -443,7 +446,7 @@ final class HabitsViewModel: ObservableObject {
         applyOptimisticDelete(habitId: habitId)
         
         // 2. Delete from backend
-        try await commandService.deleteHabit(id: habitId)
+        try await habitService.deleteHabit(id: habitId)
         
         // 3. Cancel any local notifications for this habit
         await reminderScheduler.cancel(id: habitId)

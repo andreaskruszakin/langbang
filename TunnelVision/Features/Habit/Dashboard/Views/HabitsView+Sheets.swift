@@ -33,13 +33,19 @@ extension View {
     func deleteConfirmationAlert(view: HabitsView) -> some View {
         self.alert("Delete Habit", isPresented: .init(
             get: { view.deleteConfirmItem != nil },
-            set: { if !$0 { view.deleteConfirmItem = nil } }
-        )) {
-            Button("Cancel", role: .cancel) { view.deleteConfirmItem = nil }
-            Button("Delete", role: .destructive) {
-                if let item = view.deleteConfirmItem {
-                    view.deleteHabit(item)
+            set: { newValue in
+                // Only clear when SwiftUI dismisses (sets to false)
+                // Don't redundantly clear - prevents animator crash
+                if !newValue && view.deleteConfirmItem != nil {
+                    view.deleteConfirmItem = nil
                 }
+            }
+        )) {
+            Button("Cancel", role: .cancel) { }
+            Button("Delete", role: .destructive) {
+                // Capture item before alert dismisses
+                guard let item = view.deleteConfirmItem else { return }
+                view.deleteHabit(item)
             }
         } message: {
             if let item = view.deleteConfirmItem {
@@ -84,14 +90,14 @@ extension View {
     private func habitCreationSheet(draft: HabitDraft) -> some View {
         let supabase = SupabaseManager.shared
         let authStore = supabase.authStore
-        let commandService = SupabaseHabitCommandService(
+        let habitService = HabitService(
             habitRepository: supabase.repositoryRegistry.habitRepository,
             visionRepository: supabase.repositoryRegistry.visionRepository,
             sessionProvider: authStore
         )
         return NavigationStack {
             HabitCreationView(
-                viewModel: HabitCreationViewModel(commandService: commandService, initial: draft),
+                viewModel: HabitCreationViewModel(habitService: habitService, initial: draft),
                 autoFocusName: true
             )
         }

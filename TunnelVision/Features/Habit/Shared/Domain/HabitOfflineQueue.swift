@@ -90,7 +90,7 @@ final class OfflineMutationQueue: ObservableObject {
                 case .start:
                     try await service.start(habitId: mutation.habitId, date: mutation.date)
                 case .complete:
-                    try await service.complete(habitId: mutation.habitId, date: mutation.date)
+                    _ = try await service.complete(habitId: mutation.habitId, date: mutation.date)
                 case .uncomplete:
                     try await service.uncomplete(habitId: mutation.habitId, date: mutation.date)
                 case .setProgress(let ratio):
@@ -147,7 +147,11 @@ final class OfflineMutationQueue: ObservableObject {
         flushTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s debounce
             guard let self, !Task.isCancelled else { return }
-            let service = SupabaseOccurrenceService(feed: SupabaseHabitsFeedService.shared)
+            let supabase = SupabaseManager.shared
+            let service = HabitOccurrenceMutationService(
+                habitRepository: supabase.repositoryRegistry.habitRepository,
+                edgeRepository: supabase.repositoryRegistry.edgeRepository
+            )
             await self.flush(using: service)
         }
     }
@@ -234,9 +238,10 @@ final class QueuedOccurrenceService: OccurrenceServiceType {
         }
     }
 
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
+    @discardableResult
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletion {
         do {
-            try await base.complete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
+            return try await base.complete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
         } catch {
             if isNetworkError(error) {
                 await queue.enqueue(.init(habitId: habitId, date: date, type: .complete))

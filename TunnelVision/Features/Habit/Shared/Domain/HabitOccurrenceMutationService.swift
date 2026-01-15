@@ -13,7 +13,7 @@ protocol HabitOccurrenceMutationServiceType {
 
 // MARK: - Implementation
 
-struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
+struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, OccurrenceServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let edgeRepository: EdgeRepositoryProtocol
 

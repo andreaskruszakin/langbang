@@ -3,14 +3,6 @@ import Supabase
 
 // MARK: - Protocols
 
-/// Commands for creating, updating, deleting habits and loading drafts for edit.
-protocol HabitCommandServiceType {
-    func createHabit(from draft: HabitDraft) async throws -> DBHabit
-    func updateHabit(id: UUID, from draft: HabitDraft) async throws -> DBHabit
-    func deleteHabit(id: UUID) async throws
-    func loadHabitForEdit(id: UUID) async throws -> HabitDraft
-}
-
 /// Queries for day/week data and stats.
 protocol HabitQueryServiceType {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
@@ -22,7 +14,8 @@ protocol HabitQueryServiceType {
 /// Occurrence lifecycle operations.
 protocol OccurrenceServiceType {
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
+    @discardableResult
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws
 }
@@ -31,7 +24,8 @@ extension OccurrenceServiceType {
     func start(habitId: UUID, date: Date) async throws {
         try await start(habitId: habitId, date: date, ifUnchangedSince: nil)
     }
-    func complete(habitId: UUID, date: Date) async throws {
+    @discardableResult
+    func complete(habitId: UUID, date: Date) async throws -> HabitCompletion {
         try await complete(habitId: habitId, date: date, ifUnchangedSince: nil)
     }
     func uncomplete(habitId: UUID, date: Date) async throws {
@@ -44,46 +38,8 @@ extension OccurrenceServiceType {
 
 // MARK: - Supabase-backed implementations
 
-/// Thin adapter around HabitService for commands and draft loading.
-@MainActor
-final class SupabaseHabitCommandService: HabitCommandServiceType {
-    static let shared = SupabaseHabitCommandService()
-    
-    private let habitService: HabitService
-
-    init(
-        habitRepository: HabitRepositoryProtocol? = nil,
-        visionRepository: VisionRepositoryProtocol? = nil,
-        sessionProvider: AuthSessionProviding? = nil,
-        visionGroupsService: VisionGroupsService? = nil
-    ) {
-        let supabase = SupabaseManager.shared
-        self.habitService = HabitService(
-            habitRepository: habitRepository ?? supabase.repositoryRegistry.habitRepository,
-            visionRepository: visionRepository ?? supabase.repositoryRegistry.visionRepository,
-            sessionProvider: sessionProvider ?? supabase.authStore,
-            visionGroupsService: visionGroupsService ?? supabase.visionGroupsService
-        )
-    }
-
-    func createHabit(from draft: HabitDraft) async throws -> DBHabit {
-        try await habitService.createHabit(from: draft)
-    }
-
-    func updateHabit(id: UUID, from draft: HabitDraft) async throws -> DBHabit {
-        try await habitService.updateHabit(id: id, from: draft)
-    }
-
-    func deleteHabit(id: UUID) async throws {
-        try await habitService.deleteHabit(id: id)
-    }
-
-    func loadHabitForEdit(id: UUID) async throws -> HabitDraft {
-        try await habitService.loadHabitForEdit(id: id)
-    }
-}
-
 /// Adapter around SupabaseHabitsFeedService and Analytics for reads.
+/// Also provides stats methods (merged from HabitStatsService).
 @MainActor
 final class SupabaseHabitQueryService: HabitQueryServiceType {
     static let shared = SupabaseHabitQueryService()
@@ -129,32 +85,16 @@ final class SupabaseHabitQueryService: HabitQueryServiceType {
     func clearCaches() async {
         await feed.clearCaches()
     }
-}
-
-/// Adapter around SupabaseHabitsFeedService for occurrence mutations.
-@MainActor
-final class SupabaseOccurrenceService: OccurrenceServiceType {
-    static let shared = SupabaseOccurrenceService()
     
-    private let feed: SupabaseHabitsFeedService
-
-    init(feed: SupabaseHabitsFeedService? = nil) {
-        self.feed = feed ?? .shared
+    // MARK: - Stats (non-throwing convenience methods)
+    
+    /// Non-throwing day streak refresh. Returns 0 on error.
+    func dayStreak(asOf date: Date) async -> Int {
+        (try? await refreshDayStreak(asOf: date)) ?? 0
     }
-
-    func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        try await feed.start(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
-    }
-
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        _ = try await feed.complete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
-    }
-
-    func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        try await feed.uncomplete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
-    }
-
-    func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date? = nil) async throws {
-        try await feed.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: ifUnchangedSince)
+    
+    /// Non-throwing total completed days refresh. Returns 0 on error.
+    func totalCompletedDays() async -> Int {
+        (try? await refreshTotalCompletedDays()) ?? 0
     }
 }

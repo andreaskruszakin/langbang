@@ -24,7 +24,7 @@ final class HabitCreationViewModel: ObservableObject {
     private let originalVisionId: UUID?
     private var didLoadDefaultVision = false
 
-    private let commandService: HabitCommandServiceType
+    private let habitService: HabitService
     private let reminderScheduler: ReminderScheduler
     private let blockConfigService = HabitBlockConfigService.shared
     private var cancellables: Set<AnyCancellable> = []
@@ -33,15 +33,15 @@ final class HabitCreationViewModel: ObservableObject {
     var isEditing: Bool { draft.isEditing }
 
     init(
-        commandService: HabitCommandServiceType? = nil,
+        habitService: HabitService? = nil,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
         initial: HabitDraft = HabitDraft()
     ) {
-        if let commandService {
-            self.commandService = commandService
+        if let habitService {
+            self.habitService = habitService
         } else {
             let supabase = SupabaseManager.shared
-            self.commandService = SupabaseHabitCommandService(
+            self.habitService = HabitService(
                 habitRepository: supabase.repositoryRegistry.habitRepository,
                 visionRepository: supabase.repositoryRegistry.visionRepository,
                 sessionProvider: supabase.authStore,
@@ -201,13 +201,13 @@ final class HabitCreationViewModel: ObservableObject {
             let habitId: UUID
             if let existingId = draft.existingHabitId {
                 // UPDATE existing habit
-                let updated = try await commandService.updateHabit(id: existingId, from: draft)
+                let updated = try await habitService.updateHabit(id: existingId, from: draft)
                 habitId = updated.id
                 // Post notification so lists refresh
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)
             } else {
                 // CREATE new habit
-                let created = try await commandService.createHabit(from: draft)
+                let created = try await habitService.createHabit(from: draft)
                 habitId = created.id
                 NotificationCenter.default.post(name: .habitCreated, object: habitId)
             }

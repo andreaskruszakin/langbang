@@ -336,7 +336,7 @@ struct HabitCreationView: View {
 
 #Preview {
     let vm = HabitCreationViewModel(
-        commandService: SupabaseHabitCommandService(
+        habitService: HabitService(
             habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
             visionRepository: SupabaseManager.shared.repositoryRegistry.visionRepository,
             sessionProvider: AuthStore.shared
