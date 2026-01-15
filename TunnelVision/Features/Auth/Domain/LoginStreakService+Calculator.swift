@@ -92,13 +92,9 @@ func calculateStreakWithHabitActivity(
     /// Fetches dates where user completed at least one habit.
     func fetchCompletedHabitDates(userId: UUID, fromDate: String, toDate: String) async -> Set<String> {
         do {
-            let rows = try await self.habitRepository.fetchHabitStatuses(
-            userIds: [userId],
-            completed: true,
-            startDate: fromDate,
-            endDate: toDate
-            )
-            return Set(rows.map { $0.day_key })
+            let completedDays = try await self.habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: toDate).map(\.dayKey)
+            // Filter only those within the [fromDate, toDate] range
+            return Set(completedDays.filter { $0 >= fromDate && $0 <= toDate })
         } catch {
             #if DEBUG
             print("⚠️ [LoginStreakService] Failed to fetch completed habit dates: \(error)")

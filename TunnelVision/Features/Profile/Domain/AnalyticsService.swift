@@ -26,7 +26,7 @@ final class AnalyticsService: AnalyticsServiceProtocol {
 
     func dayStreak(for userId: UUID, asOf: Date) async throws -> Int {
         let dayKey = asOf.tv_dayKey()
-        let completedDaysList = try await self.habitRepository.fetchCompletedDayKeys(userId: userId, upToDayKey: dayKey)
+        let completedDaysList = try await self.habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: dayKey).map(\.dayKey)
         let completedDays = Set(completedDaysList)
 
         // Walk backwards from `asOf` counting consecutive days with completions.
@@ -47,7 +47,7 @@ final class AnalyticsService: AnalyticsServiceProtocol {
     }
 
     func habitsDoneToday(for userId: UUID) async throws -> Int {
-        try await self.habitRepository.fetchHabitsDoneToday(userId: userId)
+        return try await self.habitRepository.fetchHabitStats(userId: userId).habitsDoneToday
     }
 }
 

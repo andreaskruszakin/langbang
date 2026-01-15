@@ -8,30 +8,66 @@
 
 import Foundation
 
-struct HabitOccurrence: Identifiable, Codable, Equatable, Sendable {
-    let id: UUID
-    let habitId: UUID
-    let dayKey: String // yyyy-MM-dd in habit's timezone
-    let startAt: Date?
-    let endAt: Date?
-    let updatedAt: Date
+public struct HabitOccurrence: Identifiable, Codable, Equatable, Sendable {
+    public let id: UUID
+    public let habitId: UUID
+    public let dayKey: String // yyyy-MM-dd in habit's timezone
+    public let startAt: Date?
+    public let endAt: Date?
+    public let updatedAt: Date
 
     // Progress data (joined from habit_progress)
-    let progress: ProgressData?
+    public let progress: ProgressData?
+
+    public init(
+        id: UUID,
+        habitId: UUID,
+        dayKey: String,
+        startAt: Date?,
+        endAt: Date?,
+        updatedAt: Date,
+        progress: ProgressData?
+    ) {
+        self.id = id
+        self.habitId = habitId
+        self.dayKey = dayKey
+        self.startAt = startAt
+        self.endAt = endAt
+        self.updatedAt = updatedAt
+        self.progress = progress
+    }
 }
 
 // MARK: - Nested Types
 
-extension HabitOccurrence {
+public extension HabitOccurrence {
 
     struct ProgressData: Codable, Equatable, Sendable {
-        let id: UUID
-        let value: Double
-        let unit: ProgressUnit
-        let completed: Bool
-        let completedAt: Date?
-        let isSkipped: Bool
-        let updatedAt: Date
+        public let id: UUID
+        public let value: Double
+        public let unit: ProgressUnit
+        public let completed: Bool
+        public let completedAt: Date?
+        public let isSkipped: Bool
+        public let updatedAt: Date
+
+        public init(
+            id: UUID,
+            value: Double,
+            unit: ProgressUnit,
+            completed: Bool,
+            completedAt: Date?,
+            isSkipped: Bool,
+            updatedAt: Date
+        ) {
+            self.id = id
+            self.value = value
+            self.unit = unit
+            self.completed = completed
+            self.completedAt = completedAt
+            self.isSkipped = isSkipped
+            self.updatedAt = updatedAt
+        }
     }
 
     /// Convenience: is this occurrence completed or skipped?
@@ -48,4 +84,4 @@ extension HabitOccurrence {
 
 // MARK: - ProgressUnit (reused from PublicSchema)
 
-typealias ProgressUnit = PublicSchema.ProgressUnit
+public typealias ProgressUnit = PublicSchema.ProgressUnit

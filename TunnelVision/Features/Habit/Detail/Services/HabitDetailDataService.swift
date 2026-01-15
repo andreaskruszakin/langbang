@@ -55,18 +55,17 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
     // MARK: - Load Meta
     
     func loadMeta(habitId: UUID) async throws -> HabitDetailMeta {
-        if let row = try await self.habitRepository.fetchHabit(id: habitId) {
-            return HabitDetailMeta(title: row.title ?? "Habit", emoji: row.emoji ?? "")
-        }
-        throw URLError(.fileDoesNotExist)
+        let habit = try await self.habitRepository.fetchHabit(id: habitId)
+        return HabitDetailMeta(title: habit.title, emoji: habit.emoji)
     }
     
     // MARK: - Load Schedule
     
     func loadSchedule(habitId: UUID) async throws -> HabitScheduleWindow? {
         do {
-            if let row = try await self.habitRepository.fetchHabitSchedule(habitId: habitId) {
-                return HabitScheduleWindow(from: row.from_time, to: row.to_time)
+            let habit = try await self.habitRepository.fetchHabit(id: habitId)
+            if let s = habit.schedule {
+                return HabitScheduleWindow(from: s.fromTime.asString, to: s.toTime.asString)
             }
             return nil
         } catch {
@@ -78,12 +77,13 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
     
     func loadTrackGoal(habitId: UUID) async throws -> HabitTrackGoal? {
         do {
-            if let row = try await self.habitRepository.fetchHabitTrackGoal(habitId: habitId) {
+            let habit = try await self.habitRepository.fetchHabit(id: habitId)
+            if let g = habit.trackGoal {
                 var unit = HabitUnit.times.rawValue
-                if !row.goal_unit.trimmed.isEmpty {
-                    unit = row.goal_unit
+                if !g.goalUnit.trimmed.isEmpty {
+                    unit = g.goalUnit
                 }
-                return HabitTrackGoal(value: row.goal_value, unit: unit)
+                return HabitTrackGoal(value: g.goalValue, unit: unit)
             }
             return nil
         } catch {
@@ -94,31 +94,32 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
     // MARK: - Load Recurrence Days
     
     func loadRecurrenceDays(habitId: UUID) async throws -> Set<Int> {
-        async let frequencyTask = self.habitRepository.fetchHabitRecurrence(habitId: habitId)
-        async let daysTask = self.habitRepository.fetchHabitRecurrenceDays(habitId: habitId)
-        
-        let (freqRow, dayRows) = try await (frequencyTask, daysTask)
-        let freq = freqRow?.frequency
-        let days = dayRows.map { Int($0.dow) }
-        
-        #if DEBUG
-        print("📅 [HabitDetailDataService] loadRecurrenceDays for \(habitId): days=\(days), freq=\(freq ?? "nil")")
-        #endif
-        
-        if !days.isEmpty { return Set(days) }
-        
-        switch freq {
-        case "daily": return Set(1...7)
-        case "weekdays": return [1, 2, 3, 4, 5]
-        case "weekends": return [6, 7]
-        default: return []
+        do {
+            let habit = try await self.habitRepository.fetchHabit(id: habitId)
+            let days = habit.recurrence.days
+            
+            #if DEBUG
+            print("📅 [HabitDetailDataService] loadRecurrenceDays for \(habitId): days=\(days), freq=\(habit.recurrence.frequency.rawValue)")
+            #endif
+            
+            if !days.isEmpty { return days }
+            
+            switch habit.recurrence.frequency {
+            case .daily: return Set(1...7)
+            case .weekdays: return [1, 2, 3, 4, 5]
+            case .weekends: return [6, 7]
+            default: return []
+            }
+        } catch {
+            return []
         }
     }
     
     // MARK: - Load Completions Count
     
     func loadCompletionsCount(habitId: UUID) async throws -> Int {
-        try await self.habitRepository.countHabitCompletions(habitId: habitId)
+        let completions = try await self.habitRepository.fetchHabitCompletions(habitId: habitId)
+        return completions.count
     }
     
     // MARK: - Load Momentum

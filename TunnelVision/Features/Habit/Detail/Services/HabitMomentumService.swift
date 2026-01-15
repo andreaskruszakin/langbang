@@ -18,25 +18,25 @@ final class HabitMomentumService {
     /// - Skipped days: 0 (neutral - acknowledged skip, no penalty)
     /// - Missed days (not completed, not skipped): -1
     func loadMomentum(habitId: UUID) async throws -> Int {
-        let habitIdStr = habitId.supabaseString
-        
         // Fetch required data in parallel using repository
-        async let habitTask = self.habitRepository.fetchHabitForMomentum(id: habitId)
-        async let recurrenceTask = self.habitRepository.fetchHabitRecurrenceDays(habitIds: [habitIdStr])
-        async let completedTask = self.habitRepository.fetchCompletedDayKeysByHabit(habitId: habitId)
-        async let skippedTask = self.habitRepository.fetchSkippedDayKeys(habitId: habitId)
+        async let habitTask = self.habitRepository.fetchHabit(id: habitId)
+        async let completedTask = self.habitRepository.fetchHabitCompletions(habitId: habitId)
+        async let skippedTask = self.habitRepository.fetchHabitSkips(habitId: habitId)
         
-        let (habit, recurrenceRows, completedDayKeys, skippedDayKeys) = try await (habitTask, recurrenceTask, completedTask, skippedTask)
+        let (habit, completions, skips) = try await (habitTask, completedTask, skippedTask)
+        let completedDayKeys = completions.map(\.dayKey)
+        let skippedDayKeys = skips.map(\.dayKey)
         
-        guard let habit = habit else {
-            return 0
+        // Get scheduled days from domain model
+        let scheduledDays: Set<Int>
+        if habit.recurrence.frequency == .daily || habit.recurrence.days.isEmpty {
+            scheduledDays = Set(1...7)
+        } else {
+            scheduledDays = habit.recurrence.days
         }
         
-        // Get scheduled days
-        let scheduledDays = getScheduledDays(frequencyType: habit.frequency_type.rawValue, recurrenceRows: recurrenceRows)
-        
         #if DEBUG
-        print("🔍 [Momentum] frequency_type: \(habit.frequency_type.rawValue)")
+        print("🔍 [Momentum] frequency_type: \(habit.recurrence.frequency.rawValue)")
         print("🔍 [Momentum] scheduledDays: \(scheduledDays)")
         #endif
         
@@ -46,7 +46,7 @@ final class HabitMomentumService {
         
         // Calculate momentum
         return calculateMomentum(
-            createdAt: habit.created_at,
+            createdAt: habit.createdAt,
             scheduledDays: scheduledDays,
             completedDays: completedDays,
             skippedDays: skippedDays
@@ -55,12 +55,7 @@ final class HabitMomentumService {
     
     // MARK: - Scheduled Days
     
-    private func getScheduledDays(frequencyType: String?, recurrenceRows: [DBHabitRecurrenceDay]) -> Set<Int> {
-        if frequencyType == "daily" || recurrenceRows.isEmpty {
-            return Set(1...7)
-        }
-        return Set(recurrenceRows.map { Int($0.dow) })
-    }
+    // Removed getScheduledDays as it's now handled inline using domain model
     
     // MARK: - Momentum Calculation
     

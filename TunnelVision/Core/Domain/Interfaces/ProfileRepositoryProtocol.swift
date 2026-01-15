@@ -1,35 +1,20 @@
 import Foundation
 
 public protocol ProfileRepositoryProtocol {
+    // Standard CRUD
+    func fetchProfile(id: UUID) async throws -> AppUser
+    func fetchProfiles(ids: [UUID]) async throws -> [AppUser]
+    func fetchProfiles(query: String, limit: Int) async throws -> [AppUser]
+    func fetchCurrentProfile() async throws -> AppUser?
+    func createProfile(_ user: AppUser) async throws -> AppUser
+    func updateProfile(_ user: AppUser) async throws -> AppUser
+    func deleteProfile(id: UUID) async throws
+    func createUserReport(_ report: UserReport) async throws -> UserReport
 
-    func fetchUserProfile(id: UUID) async throws -> UserProfileRow
-    func fetchUserProfiles(ids: [UUID]) async throws -> [UserProfileRow]
-    func fetchFullProfiles(ids: [UUID]) async throws -> [UserProfileRow]
+    // Utility
+    func fetchUsernameAvailability(username: String) async throws -> Bool
 
-    func updateProfileDisplayName(userId: UUID, displayName: String) async throws
-    func updateProfileUsername(userId: UUID, username: String) async throws
-    func updateProfile(userId: UUID, username: String, displayName: String) async throws
-    
-    func insertProfile(userId: UUID, username: String, displayName: String) async throws
-    func updateProfileImageUrl(userId: UUID, url: String) async throws
-    func checkProfileExists(userId: UUID) async throws -> Bool
-    func checkUsernameAvailable(username: String) async throws -> Bool
-
-    func uploadProfileImage(path: String, data: Data, contentType: String, cacheControl: String) async throws
-    func getProfileImageURL(path: String) async throws -> URL
-
-    func fetchProfileLite(userId: UUID) async throws -> UserProfileRow?
-    func fetchProfilesExtended(ids: [UUID]) async throws -> [UserProfileRow]
-
-    func updateProfileInfo(userId: UUID, username: String, displayName: String) async throws
-
-    func updatePremiumStatus(userId: UUID, isPremium: Bool) async throws
-    func searchProfiles(query: String, limit: Int) async throws -> [UserProfileRow]   
-
-    func fetchUserStats(userId: UUID) async throws -> UserStats?
-    func updateUserStats(userId: UUID, stats: UserStats) async throws
-
-    func createReport(reporterId: UUID, reportedUserId: UUID, reason: String, details: String?) async throws
-    func fetchLeaderboardProfiles(userIds: [UUID]) async throws -> [LeaderboardProfileRow]
-    func updateProfileShowHabits(userId: UUID, show: Bool) async throws
+    // Storage
+    func createProfileImage(path: String, data: Data, contentType: String, cacheControl: String) async throws
+    func fetchProfileImageURL(path: String) async throws -> URL
 }

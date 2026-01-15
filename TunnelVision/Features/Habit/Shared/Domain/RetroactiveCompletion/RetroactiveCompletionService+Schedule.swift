@@ -9,7 +9,8 @@ extension RetroactiveCompletionService {
     func findAndCompleteMissedScheduleHabits(userId: UUID) async throws -> CompletionResults {
         var results = CompletionResults()
         let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
-        let scheduleHabits = try await habitRepository.fetchScheduleHabits(userId: userId)
+        let allHabits = try await habitRepository.fetchHabits(userId: userId)
+        let scheduleHabits = allHabits.filter { $0.habitType == .schedule }
         guard !scheduleHabits.isEmpty else { return results }
         
         #if DEBUG
@@ -18,7 +19,7 @@ extension RetroactiveCompletionService {
         
         // Check today and last 7 days for missed completions (per-habit timezone).
         for habit in scheduleHabits {
-            let timezone = TimeZone(identifier: habit.timezone ?? "") ?? .current
+            let timezone = TimeZone(identifier: habit.timezone) ?? .current
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timezone
             let today = calendar.startOfDay(for: Date())
@@ -46,7 +47,7 @@ extension RetroactiveCompletionService {
     // MARK: - Process Single Habit
     
     private func processScheduleHabit(
-        _ habit: ScheduleHabitRow,
+        _ habit: Habit,
         dayKey: String,
         date: Date,
         timeZone: TimeZone
@@ -62,8 +63,8 @@ extension RetroactiveCompletionService {
         let shouldComplete = try await shouldAutoComplete(
             habitId: habit.id,
             dayKey: dayKey,
-            fromTime: habit.fromTime,
-            toTime: habit.toTime,
+            fromTime: habit.schedule?.fromTime.asString,
+            toTime: habit.schedule?.toTime.asString,
             pastDate: date,
             wasReset: wasReset,
             timeZone: timeZone
@@ -71,7 +72,7 @@ extension RetroactiveCompletionService {
         
         guard shouldComplete else { return nil }
         
-        let habitName = habit.title ?? "Schedule habit"
+        let habitName = habit.title
         #if DEBUG
         print("⏰ [RetroComplete] Completing \(habitName) for \(dayKey)")
         #endif
@@ -87,16 +88,16 @@ extension RetroactiveCompletionService {
     
     // MARK: - Fetch & Check
     
-    private func isHabitScheduledFor(habit: ScheduleHabitRow, date: Date, timeZone: TimeZone) -> Bool {
-        if habit.frequency_type == "daily" { return true }
+    private func isHabitScheduledFor(habit: Habit, date: Date, timeZone: TimeZone) -> Bool {
+        if habit.recurrence.frequency == .daily { return true }
         
-        if habit.frequency_type == "custom" && !habit.recurrenceDays.isEmpty {
+        if habit.recurrence.frequency == .custom && !habit.recurrence.days.isEmpty {
             var calendar = Calendar(identifier: .iso8601)
             calendar.firstWeekday = 2
             calendar.timeZone = timeZone
             let weekday = calendar.component(.weekday, from: date)
             let isoWeekday = weekday == 1 ? 7 : weekday - 1
-            return habit.recurrenceDays.contains(isoWeekday)
+            return habit.recurrence.days.contains(isoWeekday)
         }
         
         return true
@@ -104,8 +105,8 @@ extension RetroactiveCompletionService {
     
     func checkIfHabitWasStarted(habitId: UUID, dayKey: String) async throws -> Bool {
         let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
-        let rows = try await habitRepository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
-        return rows.first?.start_at != nil
+        let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
+        return occurrences.first?.startAt != nil
     }
     
     // MARK: - Should Auto-Complete
@@ -147,7 +148,7 @@ extension RetroactiveCompletionService {
         let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
         
         // Check existing occurrence
-        let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
+        let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
         
         guard let occ = occurrences.first else {
             #if DEBUG
@@ -157,16 +158,15 @@ extension RetroactiveCompletionService {
         }
         
         // Check if already completed/skipped
-        let progress = try await SupabaseManager.shared.repositoryRegistry.habitRepository.fetchHabitProgressList(occurrenceId: occ.id)
-        if let firstProg = progress.first, (firstProg.completed == true) { // TODO: Verify and add back if false || firstProg.is_skipped == true
+        if let progress = occ.progress, progress.completed {
             #if DEBUG
-            print("⏰ [RetroComplete] \(habitId.uuidString.prefix(8)): Already completed=\(firstProg.completed)") //skipped=\(firstProg.is_skipped)")
+            print("⏰ [RetroComplete] \(habitId.uuidString.prefix(8)): Already completed=\(progress.completed)")
             #endif
             return false
         }
         
         // Check reset/make-up session
-        if wasReset, let occEndAt = occ.end_at, occEndAt > Date() {
+        if wasReset, let occEndAt = occ.endAt, occEndAt > Date() {
             #if DEBUG
             print("⏰ [RetroComplete] \(habitId.uuidString.prefix(8)): Make-up session in progress until \(occEndAt)")
             #endif
@@ -174,7 +174,7 @@ extension RetroactiveCompletionService {
         }
         
         // Check late session
-        if let startAt = occ.start_at, startAt > endDate {
+        if let startAt = occ.startAt, startAt > endDate {
             #if DEBUG
             print("⏰ [RetroComplete] \(habitId.uuidString.prefix(8)): Late session in progress (started \(startAt))")
             #endif
@@ -191,7 +191,7 @@ extension RetroactiveCompletionService {
     
     func completeHabitForDay(habitId: UUID, dayKey: String) async throws {
         let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
-        try await habitRepository.upsertHabitProgress(
+        try await habitRepository.updateHabitProgress(
             habitId: habitId,
             dayKey: dayKey,
             value: 100,

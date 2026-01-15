@@ -24,17 +24,18 @@ final class HabitBlockConfigService {
     /// - Parameter habitId: The habit's UUID
     /// - Returns: Array of HabitBlockPayload for the habit
     func fetchBlocks(for habitId: UUID) async throws -> [HabitBlockPayload] {
-        let rows = try await self.habitRepository.fetchHabitBlockConfigs(habitId: habitId, active: true)
+        let blocks = try await self.habitRepository.fetchHabitBlocks(habitId: habitId)
+        let activeBlocks = blocks.filter { $0.active }
         
         #if DEBUG
-        print("[HabitBlockConfigService] fetchBlocks habitId=\(habitId) rows=\(rows.count)")
+        print("[HabitBlockConfigService] fetchBlocks habitId=\(habitId) rows=\(activeBlocks.count)")
         #endif
         
-        return rows.map { row in
+        return activeBlocks.map { block in
             HabitBlockPayload(
-                habitId: UUID(uuidString: row.habit_id.rawValue) ?? habitId,
-                itemType: BlockItemType(rawValue: row.item_type) ?? .app,
-                identifiers: row.identifiers
+                habitId: block.habitId,
+                itemType: BlockItemType(rawValue: block.itemType) ?? .app,
+                identifiers: block.identifiers
             )
         }
     }
@@ -45,8 +46,8 @@ final class HabitBlockConfigService {
     ///   - habitId: The habit's UUID
     ///   - payloads: New block payloads to insert
     func replaceBlocks(for habitId: UUID, payloads: [HabitBlockPayload]) async throws {
-        // Delete existing blocks for this habit
-        try await self.habitRepository.deleteHabitBlockConfigs(for: habitId)
+        // Delete all existing blocks for this habit (any type)
+        try await self.habitRepository.deleteHabitBlock(habitId: habitId, itemType: nil)
         
         #if DEBUG
         print("[HabitBlockConfigService] Deleted existing blocks for habit \(habitId)")
@@ -60,25 +61,26 @@ final class HabitBlockConfigService {
             return
         }
         
-        let rowsToInsert = payloads.map { payload in
-            HabitBlockConfigRow(
-                habit_id: habitId,
-                item_type: payload.itemType.rawValue,
+        for payload in payloads {
+            let block = HabitBlock(
+                id: UUID(),
+                habitId: habitId,
+                itemType: payload.itemType.rawValue,
                 identifiers: payload.identifiers,
                 active: true
             )
+            _ = try await self.habitRepository.createHabitBlock(block)
         }
-        try await self.habitRepository.insertHabitBlockConfigs(rows: rowsToInsert)
         
         #if DEBUG
-        print("[HabitBlockConfigService] Inserted \(rowsToInsert.count) block(s) for habit \(habitId)")
+        print("[HabitBlockConfigService] Inserted \(payloads.count) block(s) for habit \(habitId)")
         #endif
     }
     
     /// Deletes all blocks for a habit
     /// - Parameter habitId: The habit's UUID
     func deleteBlocks(for habitId: UUID) async throws {
-        try await self.habitRepository.deleteHabitBlockConfigs(for: habitId)
+        try await self.habitRepository.deleteHabitBlock(habitId: habitId, itemType: nil)
         
         #if DEBUG
         print("[HabitBlockConfigService] Deleted all blocks for habit \(habitId)")

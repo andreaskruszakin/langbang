@@ -9,762 +9,122 @@ public final class HabitRepository: HabitRepositoryProtocol {
         self.client = client
     }
 
-    
-    // Legacy Below
-    public func fetchScheduleHabits(userId: UUID) async throws -> [ScheduleHabitRow] {
-        let response = try await client
+    // MARK: - Standard Habit CRUD
+
+    public func fetchHabit(id: UUID) async throws -> Habit {
+        let habitDTO: PublicSchema.HabitsSelect = try await client
             .from("habits")
-            .select("id,title,frequency_type,timezone,habit_schedule(from_time,to_time),habit_recurrence_days(dow)")
-            .eq("user_id", value: userId.supabaseString)
-            .eq("habit_type", value: "schedule")
+            .select()
+            .eq("id", value: id)
+            .single()
             .execute()
-        
-        return try JSONDecoder.tv().decode([ScheduleHabitRow].self, from: response.data)
+            .value
+
+        let schedule: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().eq("habit_id", value: id).execute().value
+        let timer: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().eq("habit_id", value: id).execute().value
+        let trackGoal: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().eq("habit_id", value: id).execute().value
+        let recurrence: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().eq("habit_id", value: id).execute().value
+        let recurrenceDays: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().eq("habit_id", value: id).execute().value
+        let reminders: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().eq("habit_id", value: id).execute().value
+
+        return HabitMapper.toDomain(
+            habitDTO,
+            schedule: schedule.first,
+            timer: timer.first,
+            trackGoal: trackGoal.first,
+            recurrence: recurrence.first,
+            recurrenceDays: recurrenceDays,
+            reminders: reminders
+        )
     }
 
-    public func fetchHabitsHeader(ids: Set<UUID>) async throws -> [HabitHeaderRow] {
+    public func fetchHabits(ids: [UUID]) async throws -> [Habit] {
         guard !ids.isEmpty else { return [] }
-        let response = try await client
-            .from("habits")
-            .select("id,user_id,title,emoji,vision_group_id")
-            .in("id", values: ids.map { $0.supabaseString })
-            .execute()
-        
-        return try JSONDecoder.tv().decode([HabitHeaderRow].self, from: response.data)
-    }
-
-    public func fetchHabitsByUser(userIds: [UUID]) async throws -> [HabitHeaderRow] {
-        guard !userIds.isEmpty else { return [] }
-        let response = try await client
-            .from("habits")
-            .select("id,user_id,title,emoji,vision_group_id")
-            .in("user_id", values: userIds.map { $0.supabaseString })
-            .execute()
-            
-        return try JSONDecoder.tv().decode([HabitHeaderRow].self, from: response.data)
-    }
-
-    public func fetchHabits(userId: UUID) async throws -> [HabitRow] {
-        let response = try await client.from("habits")
-            .select()
-            .eq("user_id", value: userId.supabaseString)
-            .order("created_at", ascending: false)
-            .execute()
-        return try JSONDecoder.tv().decode([HabitRow].self, from: response.data)
-    }
-
-    public func fetchDBHabits(userId: UUID, limit: Int? = nil) async throws -> [DBHabit] {
-        var query = client.from("habits")
-            .select()
-            .eq("user_id", value: userId.supabaseString)
-            .order("created_at", ascending: false)
-        
-        if let limit = limit {
-            query = query.limit(limit)
+        var result: [Habit] = []
+        for id in ids {
+            if let habit = try? await fetchHabit(id: id) {
+                result.append(habit)
+            }
         }
-        
-        let response = try await query.execute()
-        return try JSONDecoder.tv().decode([DBHabit].self, from: response.data)
+        return result
     }
 
-    public func countHabits(userId: UUID) async throws -> Int {
-        let response = try await client
-            .from("habits")
-            .select("id", head: true, count: .exact)
-            .eq("user_id", value: userId.supabaseString)
-            .execute()
-        return response.count ?? 0
-    }
-
-    public func countHabitsInVision(userId: UUID, visionGroupId: UUID) async throws -> Int {
-        let res = try await client
-            .from("habits")
-            .select("id", head: true, count: .exact)
-            .eq("user_id", value: userId.supabaseString)
-            .eq("vision_group_id", value: visionGroupId.supabaseString)
-            .execute()
-        return res.count ?? 0
-    }
-
-    public func fetchHabitsInVision(userId: UUID, visionGroupId: UUID) async throws -> [DBHabit] {
-        let res = try await client
+    public func fetchHabits(userId: UUID) async throws -> [Habit] {
+        let habitDTOs: [PublicSchema.HabitsSelect] = try await client
             .from("habits")
             .select()
-            .eq("user_id", value: userId.supabaseString)
-            .eq("vision_group_id", value: visionGroupId.supabaseString)
+            .eq("user_id", value: userId)
             .execute()
-        return try JSONDecoder.tv().decode([DBHabit].self, from: res.data)
-    }
-
-    public func migrateHabitsToVision(userId: UUID, fromOldVisionId: UUID, toNewVisionId: UUID) async throws -> Int {
-        struct UpdateVision: Encodable { let vision_group_id: String }
-        let res = try await client
-            .from("habits")
-            .update(UpdateVision(vision_group_id: toNewVisionId.supabaseString))
-            .eq("user_id", value: userId.supabaseString)
-            .eq("vision_group_id", value: fromOldVisionId.supabaseString)
-            .select("id")
-            .execute()
-        let affected = try JSONDecoder.tv().decode([[String: String]].self, from: res.data)
-        return affected.count
-    }
-
-    public func fetchHabitVisionGroups(userId: UUID) async throws -> [HabitVisionGroupRow] {
-        let response = try await client
-            .from("habits")
-            .select("id,vision_group_id")
-            .eq("user_id", value: userId.supabaseString)
-            .execute()
-        return try JSONDecoder.tv().decode([HabitVisionGroupRow].self, from: response.data)
-    }
-
-    public func fetchHabitVisionGroups(habitIds: [UUID]) async throws -> [HabitVisionGroupRow] {
-        guard !habitIds.isEmpty else { return [] }
-        let response = try await client
-            .from("habits")
-            .select("id,vision_group_id")
-            .in("id", values: habitIds.map { $0.supabaseString })
-            .execute()
+            .value
             
-        return try JSONDecoder.tv().decode([HabitVisionGroupRow].self, from: response.data)
-    }
-
-    public func fetchHabitStatuses(userIds: [UUID], dayKey: String) async throws -> [HabitStatusRow] {
-        guard !userIds.isEmpty else { return [] }
-        let response = try await client
-            .from("v_habits_in_progress")
-            .select("habit_id,user_id,day_key,completed,start_at")
-            .in("user_id", values: userIds.map { $0.supabaseString })
-            .eq("day_key", value: dayKey)
-            .execute()
-            
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        return try decoder.decode([HabitStatusRow].self, from: response.data)
-    }
-
-    public func fetchHabitStatuses(
-        userIds: [UUID],
-        completed: Bool,
-        startDate: String,
-        endDate: String
-    ) async throws -> [HabitStatusRow] {
-        guard !userIds.isEmpty else { return [] }
-        let response = try await client
-            .from("v_habits_in_progress")
-            .select("habit_id,user_id,day_key,completed,start_at")
-            .in("user_id", values: userIds.map { $0.supabaseString })
-            .eq("completed", value: completed)
-            .gte("day_key", value: startDate)
-            .lte("day_key", value: endDate)
-            .execute()
-            
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        return try decoder.decode([HabitStatusRow].self, from: response.data)
-    }
-
-    public func fetchHabitsDoneToday(userId: UUID) async throws -> Int {
-        let response = try await client
-            .rpc("habits_done_today", params: ["user_uuid": userId.uuidString])
-            .execute()
-            
-        if let dict = try JSONSerialization.jsonObject(with: response.data) as? [[String: Any]],
-           let value = dict.first?["habits_done_today"] as? Int {
-            return value
+        guard !habitDTOs.isEmpty else { return [] }
+        let habitIds = habitDTOs.map { $0.id }
+        
+        let schedules: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().in("habit_id", values: habitIds).execute().value
+        let timers: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().in("habit_id", values: habitIds).execute().value
+        let trackGoals: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute().value
+        let recurrences: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute().value
+        let recurrenceDays: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute().value
+        let reminders: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().in("habit_id", values: habitIds).execute().value
+        
+        let scheduleDict = Dictionary(grouping: schedules, by: { $0.habitId })
+        let timerDict = Dictionary(grouping: timers, by: { $0.habitId })
+        let trackGoalDict = Dictionary(grouping: trackGoals, by: { $0.habitId })
+        let recurrenceDict = Dictionary(grouping: recurrences, by: { $0.habitId })
+        let recurrenceDaysDict = Dictionary(grouping: recurrenceDays, by: { $0.habitId })
+        let remindersDict = Dictionary(grouping: reminders, by: { $0.habitId })
+        
+        return habitDTOs.map { dto in
+            HabitMapper.toDomain(
+                dto,
+                schedule: scheduleDict[dto.id]?.first,
+                timer: timerDict[dto.id]?.first,
+                trackGoal: trackGoalDict[dto.id]?.first,
+                recurrence: recurrenceDict[dto.id]?.first,
+                recurrenceDays: recurrenceDaysDict[dto.id] ?? [],
+                reminders: remindersDict[dto.id] ?? []
+            )
         }
-        return 0
     }
 
-    public func fetchHabitBlockConfigs(habitId: UUID, active: Bool) async throws -> [HabitBlockConfigRow] {
-        let response = try await client
-            .from("habit_blocks")
-            .select("habit_id,item_type,identifiers,active")
-            .eq("habit_id", value: habitId.supabaseString)
-            .eq("active", value: active)
-            .execute()
-            
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        return try decoder.decode([HabitBlockConfigRow].self, from: response.data)
-    }
-
-    public func deleteHabitBlockConfigs(for habitId: UUID) async throws {
-        _ = try await client
-            .from("habit_blocks")
-            .delete()
-            .eq("habit_id", value: habitId.supabaseString)
-            .execute()
-    }
-
-    public func insertHabitBlockConfigs(rows: [HabitBlockConfigRow]) async throws {
-        guard !rows.isEmpty else { return }
-        let inserts: [[String: AnyCodable]] = rows.map { row in
-            [
-                "habit_id": AnyCodable(row.habit_id.supabaseString),
-                "item_type": AnyCodable(row.item_type),
-                "identifiers": AnyCodable(row.identifiers),
-                "active": AnyCodable(row.active ?? true)
-            ]
-        }
-        _ = try await client
-            .from("habit_blocks")
-            .insert(inserts)
-            .execute()
-    }
-
-    public func fetchHabitFeedInProgress(
-        userId: UUID,
-        fromDayKey: String,
-        toDayKey: String
-    ) async throws -> [HabitFeedInProgressRow] {
-        let response = try await client.from("habit_occurrences")
-            .select("""
-                habit_id,day_key,start_at,end_at,updated_at,
-                habits:habits(id,user_id,title,emoji,habit_type,timezone,updated_at),
-                habit_progress:habit_progress(value,unit,completed,is_skipped,completed_at,updated_at)
-            """)
-            .gte("day_key", value: fromDayKey).lte("day_key", value: toDayKey)
-            .eq("habits.user_id", value: userId.supabaseString)
-            .order("day_key", ascending: true).order("start_at", ascending: true, nullsFirst: true)
-            .execute()
-            
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        return try decoder.decode([HabitFeedInProgressRow].self, from: response.data)
-    }
-
-    public func fetchHabitsLite(userId: UUID) async throws -> [HabitHeaderRow] {
-        let response = try await client.from("habits")
-            .select("id,user_id,title,emoji,habit_type,timezone")
-            .eq("user_id", value: userId.supabaseString)
-            .execute()
-            
-        return try JSONDecoder.tv().decode([HabitHeaderRow].self, from: response.data)
-    }
-
-    public func fetchHabitRecurrenceMeta(userId: UUID) async throws -> [HabitRecurrenceMetaRow] {
-        let response = try await client
-            .from("habits")
-            .select("id,frequency_type,created_at")
-            .eq("user_id", value: userId.uuidString)
-            .execute()
-        
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible // Ensure consistent date decoding
-        return try decoder.decode([HabitRecurrenceMetaRow].self, from: response.data)
-    }
-
-    public func fetchHabitRecurrenceDays(habitIds: [UUID]) async throws -> [HabitRecurrenceDayRow] {
-        guard !habitIds.isEmpty else { return [] }
-        let response = try await client
-            .from("habit_recurrence_days")
-            .select("habit_id,dow")
-            .in("habit_id", values: habitIds.map { $0.uuidString })
-            .execute()
-        
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible // Ensure consistent date decoding
-        return try decoder.decode([HabitRecurrenceDayRow].self, from: response.data)
-    }
-
-    public func fetchHabitRecurrenceDays(habitId: UUID) async throws -> [HabitRecurrenceDayRow] {
-        let response = try await client.from("habit_recurrence_days")
-            .select("habit_id,dow")
-            .eq("habit_id", value: habitId.supabaseString)
-            .order("dow", ascending: true)
-            .execute()
-        let decoder = JSONDecoder.tv()
-        return try decoder.decode([HabitRecurrenceDayRow].self, from: response.data)
-    }
-
-    public func fetchHabitRecurrenceDays(habitIds: [String]) async throws -> [DBHabitRecurrenceDay] {
-        guard !habitIds.isEmpty else { return [] }
-        let response = try await client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute()
-        return try JSONDecoder.tv().decode([DBHabitRecurrenceDay].self, from: response.data)
-    }
-
-    public func fetchHabitSettings(id: UUID) async throws -> HabitSettingsRow {
-        let response = try await client.from("habits")
-            .select("id,timezone,habit_type")
-            .eq("id", value: id.supabaseString)
-            .single()
-            .execute()
-            
-        return try JSONDecoder.tv().decode(HabitSettingsRow.self, from: response.data)
-    }
-
-    public func fetchHabitOccurrencesForReconciliation(
-        userId: UUID,
-        todayKey: String
-    ) async throws -> [HabitBlockingReconciliationRow] {
-        let response = try await client
-            .from("habit_occurrences")
-            .select("""
-                habit_id,start_at,day_key,
-                habits!inner(title,emoji,habit_type,habit_timer(duration_seconds)),
-                habit_progress(completed,is_skipped)
-            """)
-            .eq("habits.user_id", value: userId.supabaseString)
-            .eq("habits.habit_type", value: "timer")
-            .eq("day_key", value: todayKey)
-            .not("start_at", operator: .is, value: "null")
-            .execute()
-            
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        return try decoder.decode([HabitBlockingReconciliationRow].self, from: response.data)
-    }
-
-    public func upsertHabitOccurrenceLite(habitId: UUID, dayKey: String) async throws -> UUID {
-        struct InsertOcc: Encodable { let habit_id: String; let day_key: String }
-        let payload = InsertOcc(habit_id: habitId.supabaseString, day_key: dayKey)
-        
-        let response = try await client.from("habit_occurrences")
-            .upsert(payload, onConflict: "habit_id,day_key")
-            .select("id")
-            .single()
-            .execute()
-            
-        struct Row: Decodable { let id: UUID }
-        return try JSONDecoder.tv().decode(Row.self, from: response.data).id
-    }
-
-    public func fetchHabitOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID? {
-        let response = try await client.from("habit_occurrences")
-            .select("id")
-            .eq("habit_id", value: habitId.supabaseString)
-            .eq("day_key", value: dayKey)
-            .limit(1)
-            .execute()
-            
-        struct Row: Decodable { let id: UUID }
-        let rows = try JSONDecoder.tv().decode([Row].self, from: response.data)
-        return rows.first?.id
-    }
-
-    public func fetchHabitOccurrences(
-        habitId: UUID,
-        fromDayKey: String,
-        toDayKey: String
-    ) async throws -> [HabitOccurrenceRow] {
-        let response = try await client.from("habit_occurrences")
-            .select("id,habit_id,day_key,start_at,end_at")
-            .eq("habit_id", value: habitId.uuidString)
-            .gte("day_key", value: fromDayKey)
-            .lte("day_key", value: toDayKey)
-            .order("day_key", ascending: true)
-            .execute()
-            
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        return try decoder.decode([HabitOccurrenceRow].self, from: response.data)
-    }
-
-    public func upsertHabitOccurrence(
-        habitId: UUID,
-        dayKey: String,
-        startAt: Date?
-    ) async throws -> HabitOccurrenceRow {
-        struct Insert: Encodable { let habit_id: String; let day_key: String; let start_at: String? }
-        let start = startAt.map { Self.iso8601Formatter.string(from: $0) }
-        let payload = Insert(habit_id: habitId.uuidString, day_key: dayKey, start_at: start)
-        
-        _ = try? await client.from("habit_occurrences").insert(payload).execute()
-        
-        let response = try await client.from("habit_occurrences")
-            .select()
-            .eq("habit_id", value: habitId.uuidString)
-            .eq("day_key", value: dayKey)
-            .single()
-            .execute()
-            
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        return try decoder.decode(HabitOccurrenceRow.self, from: response.data)
-    }
-
-    public func deleteHabitOccurrence(id: UUID) async throws {
-        _ = try await client.from("habit_occurrences")
-            .delete()
-            .eq("id", value: id.uuidString)
-            .execute()
-    }
-
-    public func startHabitOccurrence(habitId: UUID, dayKey: String, startAt: Date) async throws {
-        struct StartOccParams: Encodable {
-            let habit_id: String
-            let day_key: String
-            let start_at: String
-        }
-        let params = StartOccParams(
-            habit_id: habitId.supabaseString,
-            day_key: dayKey,
-            start_at: HabitDateFormatter.iso8601.string(from: startAt)
+    public func createHabit(_ item: Habit) async throws -> Habit {
+        let insert = PublicSchema.HabitsInsert(
+            createdAt: nil,
+            emoji: item.emoji,
+            frequencyType: item.recurrence.frequency,
+            habitType: PublicSchema.HabitType(rawValue: item.habitType.rawValue),
+            id: item.id,
+            timezone: item.timezone,
+            title: item.title,
+            updatedAt: nil,
+            userId: item.userId,
+            visibility: item.visibility.rawValue,
+            visionGroupId: item.visionGroupId
         )
-        _ = try await client.rpc("start_habit_occurrence", params: params).execute()
+        _ = try await client.from("habits").insert(insert).execute()
+        return try await fetchHabit(id: item.id)
     }
 
-    public func updateHabitOccurrenceTimes(
-        id: UUID,
-        startAt: Date?,
-        endAt: Date?
-    ) async throws -> HabitOccurrenceRow {
-        struct Update: Encodable { let start_at: String?; let end_at: String? }
-        let payload = Update(
-            start_at: startAt.map { Self.iso8601Formatter.string(from: $0) },
-            end_at: endAt.map { Self.iso8601Formatter.string(from: $0) }
+    public func updateHabit(_ item: Habit) async throws -> Habit {
+        let update = PublicSchema.HabitsUpdate(
+            createdAt: nil,
+            emoji: item.emoji,
+            frequencyType: item.recurrence.frequency,
+            habitType: PublicSchema.HabitType(rawValue: item.habitType.rawValue),
+            id: nil,
+            timezone: item.timezone,
+            title: item.title,
+            updatedAt: nil,
+            userId: item.userId,
+            visibility: item.visibility.rawValue,
+            visionGroupId: item.visionGroupId
         )
-        
-        let response = try await client
-            .from("habit_occurrences")
-            .update(payload)
-            .eq("id", value: id.uuidString)
-            .select()
-            .single()
-            .execute()
-            
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        return try decoder.decode(HabitOccurrenceRow.self, from: response.data)
-    }
-
-    public func updateHabitOccurrenceEndAt(id: UUID, endAt: String) async throws {
-        _ = try await client.from("habit_occurrences")
-            .update(["end_at": endAt])
-            .eq("id", value: id.supabaseString)
-            .execute()
-    }
-
-    public func ensureOccurrence(habitId: UUID, dayKey: String) async throws -> UUID {
-        let normalizedKey = DayKeyUtils.sanitize(dayKey)
-        if let id = try await fetchOccurrenceId(habitId: habitId, dayKey: normalizedKey) { return id }
-        struct InsertOcc: Encodable { let habit_id: String; let day_key: String }
-        let payload = InsertOcc(habit_id: habitId.uuidString, day_key: normalizedKey)
-        do {
-            let res = try await client.from("habit_occurrences")
-                .upsert(payload, onConflict: "habit_id,day_key").select("id").single().execute()
-            struct Row: Decodable { let id: UUID }
-            return try JSONDecoder.tv().decode(Row.self, from: res.data).id
-        } catch {
-            if let id = try await fetchOccurrenceId(habitId: habitId, dayKey: normalizedKey) { return id }
-            throw error
-        }
-    }
-
-    public func upsertHabitProgress(
-        habitId: UUID,
-        dayKey: String,
-        value: Double,
-        unit: String,
-        completed: Bool
-    ) async throws {
-        struct Params: Encodable {
-            let p_habit_id: String
-            let p_day_key: String
-            let p_value: Double
-            let p_unit: String
-            let p_completed: Bool
-        }
-        
-        let params = Params(
-            p_habit_id: habitId.supabaseString,
-            p_day_key: dayKey,
-            p_value: value,
-            p_unit: unit,
-            p_completed: completed
-        )
-        
-        _ = try await client.rpc("upsert_habit_progress", params: params).execute()
-    }
-
-    public func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitProgressRow] {
-        let response = try await client
-            .from("v_habits_in_progress")
-            .select("user_id, completed")
-            .in("user_id", values: userIds.map { $0.supabaseString })
-            .eq("completed", value: true)
-            .gte("day_key", value: startKey)
-            .lte("day_key", value: endKey)
-            .execute()
-            
-        return try JSONDecoder.tv().decode([HabitProgressRow].self, from: response.data)
-    }
-
-    public func fetchHabitProgressList(occurrenceId: UUID) async throws -> [DBHabitProgress] {
-        let response = try await client
-            .from("habit_progress")
-            .select("id,occurrence_id,value,unit,completed,completed_at")
-            .eq("occurrence_id", value: occurrenceId.supabaseString)
-            .execute()
-            
-        return try JSONDecoder.tv().decode([DBHabitProgress].self, from: response.data)
-    }
-
-    public func updateHabitProgress(id: UUID, payload: HabitProgressUpdatePayload) async throws {
-        _ = try await client.from("habit_progress")
-            .update(payload) // Payload is already Encodable
-            .eq("id", value: id.supabaseString)
-            .execute()
-    }
-
-    public func updateHabitProgress(id: UUID, payload: UpdateProg) async throws {
-        _ = try await client.from("habit_progress").update(payload).eq("id", value: id.uuidString).execute()
-    }
-
-    public func updateHabitProgress(id: UUID, value: Double, unit: String, completed: Bool, completedAt: String?) async throws -> DBHabitProgress {
-        let payload: [String: AnyCodable] = [
-            "value": AnyCodable(value),
-            "unit": AnyCodable(unit),
-            "completed": AnyCodable(completed),
-            "completed_at": AnyCodable(completedAt as Any)
-        ]
-        
-        let response = try await client
-            .from("habit_progress")
-            .update(payload)
-            .eq("id", value: id.supabaseString)
-            .select()
-            .single()
-            .execute()
-            
-        return try JSONDecoder.tv().decode(DBHabitProgress.self, from: response.data)
-    }
-
-    public func insertHabitProgress(occurrenceId: UUID, value: Double, unit: String, completed: Bool, completedAt: String?) async throws -> DBHabitProgress {
-        let payload: [String: AnyCodable] = [
-            "occurrence_id": AnyCodable(occurrenceId.supabaseString),
-            "value": AnyCodable(value),
-            "unit": AnyCodable(unit),
-            "completed": AnyCodable(completed),
-            "completed_at": AnyCodable(completedAt as Any)
-        ]
-        
-        let response = try await client
-            .from("habit_progress")
-            .insert(payload)
-            .select()
-            .single()
-            .execute()
-            
-        return try JSONDecoder.tv().decode(DBHabitProgress.self, from: response.data)
-    }
-
-    public func insertHabitProgress(
-        occurrenceId: UUID,
-        value: Double,
-        unit: String,
-        completed: Bool,
-        isSkipped: Bool,
-        completedAt: String?
-    ) async throws {
-        struct Insert: Encodable {
-            let occurrence_id: String
-            let value: Double
-            let unit: String
-            let completed: Bool
-            let is_skipped: Bool
-            let completed_at: String?
-        }
-        let payload = Insert(
-            occurrence_id: occurrenceId.supabaseString,
-            value: value,
-            unit: unit,
-            completed: completed,
-            is_skipped: isSkipped,
-            completed_at: completedAt
-        )
-        _ = try await client.from("habit_progress").insert(payload).execute()
-    }
-
-    public func deleteHabitProgress(occurrenceId: UUID) async throws {
-        _ = try await client
-            .from("habit_progress")
-            .delete()
-            .eq("occurrence_id", value: occurrenceId.supabaseString)
-            .execute()
-    }
-
-    public func fetchHabitProgressId(occurrenceId: UUID) async throws -> UUID? {
-        let response = try await client
-            .from("habit_progress")
-            .select("id")
-            .eq("occurrence_id", value: occurrenceId.supabaseString)
-            .limit(1)
-            .execute()
-        
-        struct IdRow: Decodable { let id: UUID }
-        let rows = try JSONDecoder.tv().decode([IdRow].self, from: response.data)
-        return rows.first?.id
-    }
-
-    public func upsertHabitProgressParams(params: UpsertProgParams) async throws {
-        _ = try await client.rpc("upsert_habit_progress", params: params).execute()
-    }
-
-    public func fetchHabitTrackGoal(habitId: UUID) async throws -> HabitTrackGoalRow? {
-        let response = try await client.from("habit_track_goal")
-            .select("habit_id,goal_value")
-            .eq("habit_id", value: habitId.supabaseString)
-            .limit(1)
-            .execute()
-            
-        let decoder = JSONDecoder.tv()
-        let rows = try decoder.decode([HabitTrackGoalRow].self, from: response.data)
-        return rows.first
-    }
-
-    public func fetchHabitSchedule(habitId: UUID) async throws -> HabitScheduleRow? {
-        let response = try await client.from("habit_schedule")
-            .select("habit_id,from_time,to_time")
-            .eq("habit_id", value: habitId.supabaseString)
-            .limit(1)
-            .execute()
-            
-        let decoder = JSONDecoder.tv()
-        let rows = try decoder.decode([HabitScheduleRow].self, from: response.data)
-        return rows.first
-    }
-
-    public func fetchHabitReminder(habitId: UUID) async throws -> HabitReminderRow? {
-        let response = try await client.from("habit_reminders")
-            .select("habit_id,at_time,enabled")
-            .eq("habit_id", value: habitId.supabaseString)
-            .limit(1)
-            .execute()
-        let rows = try JSONDecoder.tv().decode([HabitReminderRow].self, from: response.data)
-        return rows.first
-    }
-
-    public func fetchAllCompletedHabits(userId: UUID) async throws -> [HabitCompletionRow] {
-        let response = try await client
-            .from("v_habits_in_progress")
-            .select("day_key")
-            .eq("user_id", value: userId.supabaseString)
-            .eq("completed", value: true)
-            .execute()
-            
-        return try JSONDecoder.tv().decode([HabitCompletionRow].self, from: response.data)
-    }
-
-    public func fetchPublicHabits(userId: UUID) async throws -> [PublicHabitRow] {
-        let response = try await client
-            .from("habits")
-            .select("id,user_id,title,emoji,habit_type,frequency_type,vision_group_id,visibility")
-            .eq("user_id", value: userId.supabaseString)
-            .execute()
-            
-        return try JSONDecoder.tv().decode([PublicHabitRow].self, from: response.data)
-    }
-
-    public func fetchHabitSchedules(habitIds: [String]) async throws -> [DBHabitSchedule] {
-        guard !habitIds.isEmpty else { return [] }
-        let response = try await client.from("habit_schedule").select().in("habit_id", values: habitIds).execute()
-        return try JSONDecoder.tv().decode([DBHabitSchedule].self, from: response.data)
-    }
-
-    public func fetchHabitSchedules(habitIds: [UUID]) async throws -> [HabitScheduleRow] {
-        guard !habitIds.isEmpty else { return [] }
-        let response = try await client
-            .from("habit_schedule")
-            .select("habit_id,from_time,to_time")
-            .in("habit_id", values: habitIds.map { $0.supabaseString })
-            .execute()
-            
-        return try JSONDecoder.tv().decode([HabitScheduleRow].self, from: response.data)
-    }
-
-    public func fetchHabitTimers(habitIds: [String]) async throws -> [DBHabitTimer] {
-        guard !habitIds.isEmpty else { return [] }
-        let response = try await client.from("habit_timer").select().in("habit_id", values: habitIds).execute()
-        return try JSONDecoder.tv().decode([DBHabitTimer].self, from: response.data)
-    }
-
-    public func fetchHabitTimers(habitIds: [UUID]) async throws -> [HabitTimerRow] {
-        guard !habitIds.isEmpty else { return [] }
-        let response = try await client
-            .from("habit_timer")
-            .select("habit_id, duration_seconds")
-            .in("habit_id", values: habitIds.map { $0.supabaseString })
-            .execute()
-            
-        return try JSONDecoder.tv().decode([HabitTimerRow].self, from: response.data)
-    }
-
-    public func fetchHabitTimer(habitId: UUID) async throws -> HabitTimerRow? {
-        let response = try await client.from("habit_timer")
-            .select("habit_id,duration_seconds")
-            .eq("habit_id", value: habitId.supabaseString)
-            .execute()
-        let rows = try JSONDecoder.tv().decode([HabitTimerRow].self, from: response.data)
-        return rows.first
-    }
-
-    public func fetchHabitTrackGoals(habitIds: [String]) async throws -> [DBHabitTrackGoal] {
-        guard !habitIds.isEmpty else { return [] }
-        let response = try await client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute()
-        return try JSONDecoder.tv().decode([DBHabitTrackGoal].self, from: response.data)
-    }
-
-    public func fetchHabitTrackGoals(habitIds: [UUID]) async throws -> [HabitTrackGoalRow] {
-        guard !habitIds.isEmpty else { return [] }
-        let response = try await client
-            .from("habit_track_goal")
-            .select("habit_id,goal_value")
-            .in("habit_id", values: habitIds.map { $0.supabaseString })
-            .execute()
-            
-        return try JSONDecoder.tv().decode([HabitTrackGoalRow].self, from: response.data)
-    }
-
-    public func fetchHabitRecurrences(habitIds: [String]) async throws -> [DBHabitRecurrence] {
-        guard !habitIds.isEmpty else { return [] }
-        let response = try await client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute()
-        return try JSONDecoder.tv().decode([DBHabitRecurrence].self, from: response.data)
-    }
-
-    public func fetchHabit(id: UUID) async throws -> HabitRow? {
-        let response = try await client.from("habits")
-            .select("id,user_id,title,emoji,habit_type,timezone,vision_group_id")
-            .eq("id", value: id.supabaseString)
-            .execute()
-        let rows = try JSONDecoder.tv().decode([HabitRow].self, from: response.data)
-        return rows.first
-    }
-
-    public func fetchDBHabit(id: UUID) async throws -> DBHabit? {
-        let response = try await client.from("habits")
-            .select()
-            .eq("id", value: id.supabaseString)
-            .execute()
-        let rows = try JSONDecoder.tv().decode([DBHabit].self, from: response.data)
-        return rows.first
-    }
-
-    public func insertHabit(payload: [String: AnyCodable]) async throws -> DBHabit {
-        let response = try await client
-            .from("habits")
-            .insert(payload)
-            .select()
-            .single()
-            .execute()
-        return try JSONDecoder.tv().decode(DBHabit.self, from: response.data)
-    }
-
-    public func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws -> DBHabit {
-        let response = try await client
-            .from("habits")
-            .update(payload)
-            .eq("id", value: id.supabaseString)
-            .select()
-            .single()
-            .execute()
-        return try JSONDecoder.tv().decode(DBHabit.self, from: response.data)
+        _ = try await client.from("habits").update(update).eq("id", value: item.id).execute()
+        return try await fetchHabit(id: item.id)
     }
 
     public func deleteHabit(id: UUID) async throws {
-        let habitIdStr = id.supabaseString
-        // Delete child tables in order (most dependent first)
+        let habitIdStr = id.uuidString
         _ = try? await client.from("habit_occurrences").delete().eq("habit_id", value: habitIdStr).execute()
         _ = try? await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitIdStr).execute()
         _ = try? await client.from("habit_recurrences").delete().eq("habit_id", value: habitIdStr).execute()
@@ -772,39 +132,496 @@ public final class HabitRepository: HabitRepositoryProtocol {
         _ = try? await client.from("habit_timer").delete().eq("habit_id", value: habitIdStr).execute()
         _ = try? await client.from("habit_track_goal").delete().eq("habit_id", value: habitIdStr).execute()
         _ = try? await client.from("habit_reminders").delete().eq("habit_id", value: habitIdStr).execute()
-        
         try await client.from("habits").delete().eq("id", value: habitIdStr).execute()
     }
 
-    public func upsertHabitSchedule(habitId: UUID, fromTime: String, toTime: String) async throws {
-        struct Payload: Encodable { let habit_id: String; let from_time: String; let to_time: String }
-        try await client.from("habit_schedule")
-            .upsert(Payload(habit_id: habitId.supabaseString, from_time: fromTime, to_time: toTime), onConflict: "habit_id")
+    // MARK: - Standard Habit Occurrence CRUD
+
+    public func fetchHabitOccurrence(id: UUID) async throws -> HabitOccurrence {
+        let dto: PublicSchema.HabitOccurrencesSelect = try await client
+            .from("habit_occurrences")
+            .select()
+            .eq("id", value: id)
+            .single()
             .execute()
+            .value
+        
+        let progressDTOs: [PublicSchema.HabitProgressSelect] = try await client
+            .from("habit_progress")
+            .select()
+            .eq("occurrence_id", value: id)
+            .limit(1)
+            .execute()
+            .value
+
+        return HabitOccurrenceMapper.toDomain(dto, progress: progressDTOs.first)
     }
 
-    public func upsertHabitTimer(habitId: UUID, seconds: Int) async throws {
-        struct Payload: Encodable { let habit_id: String; let duration_seconds: Int }
-        try await client.from("habit_timer")
-            .upsert(Payload(habit_id: habitId.supabaseString, duration_seconds: seconds), onConflict: "habit_id")
+    public func fetchHabitOccurrences(habitId: UUID, dayKey: String) async throws -> [HabitOccurrence] {
+        let dtos: [PublicSchema.HabitOccurrencesSelect] = try await client
+            .from("habit_occurrences")
+            .select()
+            .eq("habit_id", value: habitId)
+            .eq("day_key", value: dayKey)
             .execute()
+            .value
+            
+        guard !dtos.isEmpty else { return [] }
+        let ids = dtos.map { $0.id }
+        let progressDTOs: [PublicSchema.HabitProgressSelect] = try await client
+            .from("habit_progress")
+            .select()
+            .in("occurrence_id", values: ids)
+            .execute()
+            .value
+            
+        let progressDict = Dictionary(grouping: progressDTOs, by: { $0.occurrenceId })
+        return dtos.map { HabitOccurrenceMapper.toDomain($0, progress: progressDict[$0.id]?.first) }
     }
 
-    public func upsertHabitTrackGoal(habitId: UUID, goalValue: Int, goalUnit: String) async throws {
-        struct Payload: Encodable { let habit_id: String; let goal_value: Int; let goal_unit: String }
-        try await client.from("habit_track_goal")
-            .upsert(Payload(habit_id: habitId.supabaseString, goal_value: goalValue, goal_unit: goalUnit), onConflict: "habit_id")
+    public func fetchHabitOccurrences(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
+        let dtos: [PublicSchema.HabitOccurrencesSelect] = try await client
+            .from("habit_occurrences")
+            .select()
+            .eq("habit_id", value: habitId)
+            .gte("day_key", value: fromDayKey)
+            .lte("day_key", value: toDayKey)
             .execute()
+            .value
+            
+        guard !dtos.isEmpty else { return [] }
+        let ids = dtos.map { $0.id }
+        let progressDTOs: [PublicSchema.HabitProgressSelect] = try await client
+            .from("habit_progress")
+            .select()
+            .in("occurrence_id", values: ids)
+            .execute()
+            .value
+            
+        let progressDict = Dictionary(grouping: progressDTOs, by: { $0.occurrenceId })
+        return dtos.map { HabitOccurrenceMapper.toDomain($0, progress: progressDict[$0.id]?.first) }
     }
 
-    public func upsertHabitRecurrence(habitId: UUID, frequency: String) async throws {
-        struct Payload: Encodable { let habit_id: String; let frequency: String }
-        try await client.from("habit_recurrences")
-            .upsert(Payload(habit_id: habitId.supabaseString, frequency: frequency), onConflict: "habit_id")
+    public func fetchHabitOccurrences(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
+        // 1. Fetch habits for user to filter occurrences
+        let habitsRes = try await client.from("habits").select("id").eq("user_id", value: userId.supabaseString).execute()
+        struct HabitIdRow: Decodable { let id: UUID }
+        let habitIds = try JSONDecoder.tv().decode([HabitIdRow].self, from: habitsRes.data).map(\.id)
+        guard !habitIds.isEmpty else { return [] }
+        
+        let habitIdStrings = habitIds.map { $0.supabaseString }
+        
+        // 2. Fetch occurrences
+        let dtos: [PublicSchema.HabitOccurrencesSelect] = try await client
+            .from("habit_occurrences")
+            .select()
+            .in("habit_id", values: habitIdStrings)
+            .gte("day_key", value: fromDayKey)
+            .lte("day_key", value: toDayKey)
             .execute()
+            .value
+            
+        guard !dtos.isEmpty else { return [] }
+        let ids = dtos.map { $0.id }
+        
+        // 3. Fetch progress
+        let progressDTOs: [PublicSchema.HabitProgressSelect] = try await client
+            .from("habit_progress")
+            .select()
+            .in("occurrence_id", values: ids)
+            .execute()
+            .value
+            
+        let progressDict = Dictionary(grouping: progressDTOs, by: { $0.occurrenceId })
+        return dtos.map { HabitOccurrenceMapper.toDomain($0, progress: progressDict[$0.id]?.first) }
     }
 
-    public func replaceHabitRecurrenceDays(habitId: UUID, dows: [Int16]) async throws {
+    public func createHabitOccurrence(_ item: HabitOccurrence) async throws -> HabitOccurrence {
+        let insert = PublicSchema.HabitOccurrencesInsert(
+            dayKey: item.dayKey,
+            endAt: item.endAt.map { Self.iso8601Formatter.string(from: $0) },
+            habitId: item.habitId,
+            id: item.id,
+            startAt: item.startAt.map { Self.iso8601Formatter.string(from: $0) },
+            updatedAt: nil
+        )
+        let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").insert(insert).select().single().execute().value
+        return HabitOccurrenceMapper.toDomain(dto)
+    }
+
+    public func updateHabitOccurrence(_ item: HabitOccurrence) async throws -> HabitOccurrence {
+        let update = PublicSchema.HabitOccurrencesUpdate(
+            dayKey: item.dayKey,
+            endAt: item.endAt.map { Self.iso8601Formatter.string(from: $0) },
+            habitId: item.habitId,
+            id: nil,
+            startAt: item.startAt.map { Self.iso8601Formatter.string(from: $0) },
+            updatedAt: nil
+        )
+        let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: item.id).select().single().execute().value
+        return HabitOccurrenceMapper.toDomain(dto)
+    }
+
+    public func deleteHabitOccurrence(id: UUID) async throws {
+        _ = try await client.from("habit_occurrences").delete().eq("id", value: id).execute()
+    }
+
+    // MARK: - Standard Habit Progress CRUD
+
+    public func fetchHabitProgress(id: UUID) async throws -> HabitOccurrence.ProgressData {
+        let dto: PublicSchema.HabitProgressSelect = try await client
+            .from("habit_progress")
+            .select()
+            .eq("id", value: id)
+            .single()
+            .execute()
+            .value
+        
+        return HabitOccurrence.ProgressData(
+            id: dto.id,
+            value: NSDecimalNumber(decimal: dto.value).doubleValue,
+            unit: dto.unit,
+            completed: dto.completed,
+            completedAt: dto.completedAt?.iso8601ToDate(),
+            isSkipped: dto.isSkipped,
+            updatedAt: dto.updatedAt.iso8601ToDate() ?? Date()
+        )
+    }
+
+    public func fetchHabitProgress(occurrenceId: UUID) async throws -> [HabitOccurrence.ProgressData] {
+        let dtos: [PublicSchema.HabitProgressSelect] = try await client
+            .from("habit_progress")
+            .select()
+            .eq("occurrence_id", value: occurrenceId)
+            .execute()
+            .value
+        
+        return dtos.map { dto in
+            HabitOccurrence.ProgressData(
+                id: dto.id,
+                value: NSDecimalNumber(decimal: dto.value).doubleValue,
+                unit: dto.unit,
+                completed: dto.completed,
+                completedAt: dto.completedAt?.iso8601ToDate(),
+                isSkipped: dto.isSkipped,
+                updatedAt: dto.updatedAt.iso8601ToDate() ?? Date()
+            )
+        }
+    }
+
+    public func createHabitProgress(_ item: HabitOccurrence.ProgressData, occurrenceId: UUID) async throws -> HabitOccurrence.ProgressData {
+        let insert = PublicSchema.HabitProgressInsert(
+            completed: item.completed,
+            completedAt: item.completedAt.map { Self.iso8601Formatter.string(from: $0) },
+            id: item.id,
+            isSkipped: item.isSkipped,
+            occurrenceId: occurrenceId,
+            unit: item.unit,
+            updatedAt: nil,
+            value: Decimal(item.value)
+        )
+        let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").insert(insert).select().single().execute().value
+        return try await fetchHabitProgress(id: dto.id)
+    }
+
+    public func updateHabitProgress(_ item: HabitOccurrence.ProgressData) async throws -> HabitOccurrence.ProgressData {
+        let update = PublicSchema.HabitProgressUpdate(
+            completed: item.completed,
+            completedAt: item.completedAt.map { Self.iso8601Formatter.string(from: $0) },
+            id: nil,
+            isSkipped: item.isSkipped,
+            occurrenceId: nil,
+            unit: item.unit,
+            updatedAt: nil,
+            value: Decimal(item.value)
+        )
+        let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").update(update).eq("id", value: item.id).select().single().execute().value
+        return try await fetchHabitProgress(id: dto.id)
+    }
+
+    public func deleteHabitProgress(id: UUID) async throws {
+        _ = try await client.from("habit_progress").delete().eq("id", value: id).execute()
+    }
+
+    public func deleteHabitProgress(occurrenceId: UUID) async throws {
+        _ = try await client.from("habit_progress").delete().eq("occurrence_id", value: occurrenceId).execute()
+    }
+
+    // MARK: - Standard Habit Block CRUD
+
+    public func fetchHabitBlocks(habitId: UUID) async throws -> [HabitBlock] {
+        let dtos: [PublicSchema.HabitBlocksSelect] = try await client.from("habit_blocks").select().eq("habit_id", value: habitId).execute().value
+        return dtos.map { HabitBlockMapper.toDomain($0) }
+    }
+
+    public func createHabitBlock(_ item: HabitBlock) async throws -> HabitBlock {
+        let insert = PublicSchema.HabitBlocksInsert(active: item.active, createdAt: nil, habitId: item.habitId, id: item.id, identifiers: try AnyJSON(item.identifiers), itemType: item.itemType, updatedAt: nil)
+        let dto: PublicSchema.HabitBlocksSelect = try await client.from("habit_blocks").insert(insert).select().single().execute().value
+        return HabitBlockMapper.toDomain(dto)
+    }
+
+    public func updateHabitBlock(_ item: HabitBlock) async throws -> HabitBlock {
+        let update = PublicSchema.HabitBlocksUpdate(active: item.active, createdAt: nil, habitId: nil, id: nil, identifiers: try AnyJSON(item.identifiers), itemType: nil, updatedAt: nil)
+        let dto: PublicSchema.HabitBlocksSelect = try await client.from("habit_blocks").update(update).eq("id", value: item.id).select().single().execute().value
+        return HabitBlockMapper.toDomain(dto)
+    }
+
+    public func deleteHabitBlock(habitId: UUID, itemType: String?) async throws {
+        var query = client.from("habit_blocks").delete().eq("habit_id", value: habitId)
+        if let itemType = itemType { query = query.eq("item_type", value: itemType) }
+        _ = try await query.execute()
+    }
+
+    // MARK: - Standard Habit Component CRUD
+
+    public func fetchHabitTrackGoal(habitId: UUID) async throws -> Habit.TrackGoalData? {
+        let dtos: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().eq("habit_id", value: habitId).execute().value
+        return dtos.first.map { HabitMapper.toDomain($0) }
+    }
+
+    public func createHabitTrackGoal(_ item: Habit.TrackGoalData, habitId: UUID) async throws -> Habit.TrackGoalData {
+        let insert = PublicSchema.HabitTrackGoalInsert(goalUnit: item.goalUnit, goalValue: Int32(item.goalValue), habitId: habitId)
+        let dto: PublicSchema.HabitTrackGoalSelect = try await client.from("habit_track_goal").insert(insert).select().single().execute().value
+        return HabitMapper.toDomain(dto)
+    }
+
+    public func updateHabitTrackGoal(_ item: Habit.TrackGoalData, habitId: UUID) async throws -> Habit.TrackGoalData {
+        let update = PublicSchema.HabitTrackGoalUpdate(goalUnit: item.goalUnit, goalValue: Int32(item.goalValue), habitId: nil)
+        let dto: PublicSchema.HabitTrackGoalSelect = try await client.from("habit_track_goal").update(update).eq("habit_id", value: habitId).select().single().execute().value
+        return HabitMapper.toDomain(dto)
+    }
+
+    public func deleteHabitTrackGoal(habitId: UUID) async throws {
+        _ = try await client.from("habit_track_goal").delete().eq("habit_id", value: habitId).execute()
+    }
+
+    public func fetchHabitSchedule(habitId: UUID) async throws -> Habit.ScheduleData? {
+        let dtos: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().eq("habit_id", value: habitId).execute().value
+        return dtos.first.flatMap { HabitMapper.toDomain($0) }
+    }
+
+    public func createHabitSchedule(_ item: Habit.ScheduleData, habitId: UUID) async throws -> Habit.ScheduleData {
+        let insert = PublicSchema.HabitScheduleInsert(fromTime: item.fromTime.asString, habitId: habitId, toTime: item.toTime.asString)
+        let dto: PublicSchema.HabitScheduleSelect = try await client.from("habit_schedule").insert(insert).select().single().execute().value
+        return HabitMapper.toDomain(dto) ?? item
+    }
+
+    public func updateHabitSchedule(_ item: Habit.ScheduleData, habitId: UUID) async throws -> Habit.ScheduleData {
+        let update = PublicSchema.HabitScheduleUpdate(fromTime: item.fromTime.asString, habitId: nil, toTime: item.toTime.asString)
+        let dto: PublicSchema.HabitScheduleSelect = try await client.from("habit_schedule").update(update).eq("habit_id", value: habitId).select().single().execute().value
+        return HabitMapper.toDomain(dto) ?? item
+    }
+
+    public func deleteHabitSchedule(habitId: UUID) async throws {
+        _ = try await client.from("habit_schedule").delete().eq("habit_id", value: habitId).execute()
+    }
+
+    public func fetchHabitTimer(habitId: UUID) async throws -> Habit.TimerData? {
+        let dtos: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().eq("habit_id", value: habitId).execute().value
+        return dtos.first.map { HabitMapper.toDomain($0) }
+    }
+
+    public func createHabitTimer(_ item: Habit.TimerData, habitId: UUID) async throws -> Habit.TimerData {
+        let insert = PublicSchema.HabitTimerInsert(durationSeconds: Int32(item.durationSeconds), habitId: habitId)
+        let dto: PublicSchema.HabitTimerSelect = try await client.from("habit_timer").insert(insert).select().single().execute().value
+        return HabitMapper.toDomain(dto)
+    }
+
+    public func updateHabitTimer(_ item: Habit.TimerData, habitId: UUID) async throws -> Habit.TimerData {
+        let update = PublicSchema.HabitTimerUpdate(durationSeconds: Int32(item.durationSeconds), habitId: nil)
+        let dto: PublicSchema.HabitTimerSelect = try await client.from("habit_timer").update(update).eq("habit_id", value: habitId).select().single().execute().value
+        return HabitMapper.toDomain(dto)
+    }
+
+    public func deleteHabitTimer(habitId: UUID) async throws {
+        _ = try await client.from("habit_timer").delete().eq("habit_id", value: habitId).execute()
+    }
+
+    public func fetchHabitRecurrence(habitId: UUID) async throws -> Habit.RecurrenceData? {
+        let dtos: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().eq("habit_id", value: habitId).execute().value
+        guard let dto = dtos.first else { return nil }
+        let days: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().eq("habit_id", value: habitId).execute().value
+        return HabitMapper.toDomain(dto, days: days)
+    }
+
+    public func createHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws -> Habit.RecurrenceData {
+        let insert = PublicSchema.HabitRecurrencesInsert(frequency: item.frequency, habitId: habitId, rules: nil, updatedAt: nil)
+        _ = try await client.from("habit_recurrences").insert(insert).execute()
+        try await replaceHabitRecurrenceDays(habitId: habitId, dows: item.days.sorted().map { Int16($0) })
+        return try await fetchHabitRecurrence(habitId: habitId) ?? item
+    }
+
+    public func updateHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws -> Habit.RecurrenceData {
+        let update = PublicSchema.HabitRecurrencesUpdate(frequency: item.frequency, habitId: nil, rules: nil, updatedAt: nil)
+        _ = try await client.from("habit_recurrences").update(update).eq("habit_id", value: habitId).execute()
+        try await replaceHabitRecurrenceDays(habitId: habitId, dows: item.days.sorted().map { Int16($0) })
+        return try await fetchHabitRecurrence(habitId: habitId) ?? item
+    }
+
+    public func deleteHabitRecurrence(habitId: UUID) async throws {
+        _ = try await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitId).execute()
+        _ = try await client.from("habit_recurrences").delete().eq("habit_id", value: habitId).execute()
+    }
+
+    public func fetchHabitReminders(habitId: UUID) async throws -> [Habit.ReminderData] {
+        let dtos: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().eq("habit_id", value: habitId).execute().value
+        return dtos.compactMap { HabitMapper.toDomain($0) }
+    }
+
+    public func createHabitReminder(_ item: Habit.ReminderData, habitId: UUID) async throws -> Habit.ReminderData {
+        let insert = PublicSchema.HabitRemindersInsert(atTime: item.atTime.asString, enabled: item.enabled, habitId: habitId, id: item.id)
+        let dto: PublicSchema.HabitRemindersSelect = try await client.from("habit_reminders").insert(insert).select().single().execute().value
+        return HabitMapper.toDomain(dto) ?? item
+    }
+
+    public func updateHabitReminder(_ item: Habit.ReminderData) async throws -> Habit.ReminderData {
+        let update = PublicSchema.HabitRemindersUpdate(atTime: item.atTime.asString, enabled: item.enabled, habitId: nil, id: nil)
+        let dto: PublicSchema.HabitRemindersSelect = try await client.from("habit_reminders").update(update).eq("id", value: item.id).select().single().execute().value
+        return HabitMapper.toDomain(dto) ?? item
+    }
+
+    public func deleteHabitReminder(id: UUID) async throws {
+        _ = try await client.from("habit_reminders").delete().eq("id", value: id).execute()
+    }
+
+    public func deleteHabitReminders(habitId: UUID) async throws {
+        _ = try await client.from("habit_reminders").delete().eq("habit_id", value: habitId).execute()
+    }
+
+    // MARK: - Standardized Query Methods (Domain Models)
+
+    public func fetchHabitCompletions(userId: UUID, upToDayKey: String?) async throws -> [HabitCompletion] {
+        var query = client.from("v_habits_in_progress").select("day_key").eq("user_id", value: userId).eq("completed", value: true)
+        if let upToDayKey = upToDayKey {
+            query = query.lte("day_key", value: upToDayKey)
+        }
+        let response = try await query.execute()
+        struct DayKeyRow: Decodable { let day_key: String }
+        let rows = try JSONDecoder.tv().decode([DayKeyRow].self, from: response.data)
+        return rows.map { HabitCompletion(dayKey: $0.day_key) }
+    }
+
+    public func fetchHabitCompletions(habitId: UUID) async throws -> [HabitCompletion] {
+        let response = try await client.from("v_habits_in_progress").select("day_key").eq("habit_id", value: habitId.supabaseString).eq("completed", value: true).execute()
+        struct DayKeyRow: Decodable { let day_key: String }
+        let rows = try JSONDecoder.tv().decode([DayKeyRow].self, from: response.data)
+        return rows.map { HabitCompletion(dayKey: $0.day_key) }
+    }
+
+    public func fetchHabitSkips(habitId: UUID) async throws -> [HabitSkip] {
+        let response = try await client.from("v_habits_in_progress").select("day_key").eq("habit_id", value: habitId.supabaseString).eq("is_skipped", value: true).execute()
+        struct DayKeyRow: Decodable { let day_key: String }
+        let rows = try JSONDecoder.tv().decode([DayKeyRow].self, from: response.data)
+        return rows.map { HabitSkip(dayKey: $0.day_key) }
+    }
+
+    public func fetchHabitStats(userId: UUID) async throws -> HabitStats {
+        let response = try await client.rpc("habits_done_today", params: ["user_uuid": userId.uuidString]).execute()
+        if let dict = try JSONSerialization.jsonObject(with: response.data) as? [[String: Any]], 
+           let value = dict.first?["habits_done_today"] as? Int { 
+            return HabitStats(habitsDoneToday: value) 
+        }
+        return HabitStats(habitsDoneToday: 0)
+    }
+
+    public func fetchHabitCount(userId: UUID, visionGroupId: UUID) async throws -> VisionHabitStats {
+        let res = try await client.from("habits").select("id", head: true, count: .exact).eq("user_id", value: userId.supabaseString).eq("vision_group_id", value: visionGroupId.supabaseString).execute()
+        return VisionHabitStats(habitCount: res.count ?? 0)
+    }
+
+    // MARK: - Specialized Methods (Pillar Verbs Only)
+
+    public func updateHabits(userId: UUID, fromOldVisionId: UUID, toNewVisionId: UUID) async throws -> Int {
+        struct UpdateVision: Encodable { let vision_group_id: String }
+        let res = try await client.from("habits").update(UpdateVision(vision_group_id: toNewVisionId.supabaseString)).eq("user_id", value: userId.supabaseString).eq("vision_group_id", value: fromOldVisionId.supabaseString).select("id").execute()
+        let affected = try JSONDecoder.tv().decode([[String: String]].self, from: res.data)
+        return affected.count
+    }
+
+    public func updateHabitProgress(habitId: UUID, dayKey: String, value: Double, unit: String, completed: Bool) async throws {
+        struct UpsertProgParams: Encodable {
+            let p_habit_id: String
+            let p_day_key: String
+            let p_value: Double
+            let p_unit: String
+            let p_completed: Bool
+        }
+        let params = UpsertProgParams(p_habit_id: habitId.supabaseString, p_day_key: dayKey, p_value: value, p_unit: unit, p_completed: completed)
+        _ = try await client.rpc("upsert_habit_progress", params: params).execute()
+    }
+
+    public func updateHabitProgress(id: UUID, value: Double, unit: String, completed: Bool, completedAt: String?) async throws -> HabitOccurrence.ProgressData {
+        let update = PublicSchema.HabitProgressUpdate(
+            completed: completed,
+            completedAt: completedAt,
+            id: nil,
+            isSkipped: nil,
+            occurrenceId: nil,
+            unit: PublicSchema.ProgressUnit(rawValue: unit),
+            updatedAt: nil,
+            value: Decimal(value)
+        )
+        let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").update(update).eq("id", value: id).select().single().execute().value
+        return try await fetchHabitProgress(id: dto.id)
+    }
+
+    public func createHabitProgress(occurrenceId: UUID, value: Double, unit: String, completed: Bool, completedAt: String?) async throws -> HabitOccurrence.ProgressData {
+        guard let progressUnit = PublicSchema.ProgressUnit(rawValue: unit) else {
+             throw NSError(domain: "HabitRepository", code: 400, userInfo: [NSLocalizedDescriptionKey: "Invalid progress unit: \(unit)"])
+        }
+        let insert = PublicSchema.HabitProgressInsert(
+            completed: completed,
+            completedAt: completedAt,
+            id: UUID(),
+            isSkipped: false,
+            occurrenceId: occurrenceId,
+            unit: progressUnit,
+            updatedAt: nil,
+            value: Decimal(value)
+        )
+        let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").insert(insert).select().single().execute().value
+        return try await fetchHabitProgress(id: dto.id)
+    }
+
+    public func fetchHabitOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID? {
+        let response = try await client.from("habit_occurrences").select("id").eq("habit_id", value: habitId.supabaseString).eq("day_key", value: dayKey).limit(1).execute()
+        struct Row: Decodable { let id: UUID }
+        let rows = try JSONDecoder.tv().decode([Row].self, from: response.data)
+        return rows.first?.id
+    }
+
+    public func createHabitOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence {
+        let normalizedKey = DayKeyUtils.sanitize(dayKey)
+        struct InsertOcc: Encodable { let habit_id: String; let day_key: String }
+        let payload = InsertOcc(habit_id: habitId.uuidString, day_key: normalizedKey)
+        let res = try await client.from("habit_occurrences").upsert(payload, onConflict: "habit_id,day_key").select("id").single().execute()
+        struct Row: Decodable { let id: UUID }
+        let id = try JSONDecoder.tv().decode(Row.self, from: res.data).id
+        return try await fetchHabitOccurrence(id: id)
+    }
+
+    public func createHabitOccurrence(habitId: UUID, dayKey: String, startAt: Date?) async throws -> HabitOccurrence {
+        let normalizedKey = DayKeyUtils.sanitize(dayKey)
+        struct InsertOcc: Encodable { let habit_id: String; let day_key: String; let start_at: String? }
+        let payload = InsertOcc(habit_id: habitId.uuidString, day_key: normalizedKey, start_at: startAt.map { Self.iso8601Formatter.string(from: $0) })
+        let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").upsert(payload, onConflict: "habit_id,day_key").select().single().execute().value
+        return HabitOccurrenceMapper.toDomain(dto)
+    }
+
+    public func updateHabitOccurrence(id: UUID, startAt: Date?, endAt: Date?) async throws -> HabitOccurrence {
+        let update = PublicSchema.HabitOccurrencesUpdate(
+            dayKey: nil,
+            endAt: endAt.map { Self.iso8601Formatter.string(from: $0) },
+            habitId: nil,
+            id: nil,
+            startAt: startAt.map { Self.iso8601Formatter.string(from: $0) },
+            updatedAt: nil
+        )
+        let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: id).select().single().execute().value
+        return HabitOccurrenceMapper.toDomain(dto)
+    }
+
+    private func replaceHabitRecurrenceDays(habitId: UUID, dows: [Int16]) async throws {
         let habitIdStr = habitId.supabaseString
         _ = try await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitIdStr).execute()
         guard !dows.isEmpty else { return }
@@ -812,414 +629,48 @@ public final class HabitRepository: HabitRepositoryProtocol {
         let rows = dows.map { Day(habit_id: habitIdStr, dow: $0) }
         try await client.from("habit_recurrence_days").insert(rows).execute()
     }
-
-    public func upsertHabitReminder(habitId: UUID, atTime: String, enabled: Bool) async throws {
-        let habitIdStr = habitId.supabaseString
-        // Delete existing reminder first (habit_reminders has no unique constraint on habit_id)
-        try await client.from("habit_reminders")
-            .delete()
-            .eq("habit_id", value: habitIdStr)
-            .execute()
-        // Insert new reminder
-        struct Payload: Encodable { let habit_id: String; let at_time: String; let enabled: Bool }
-        try await client.from("habit_reminders")
-            .insert(Payload(habit_id: habitIdStr, at_time: atTime, enabled: enabled))
-            .execute()
-    }
-
-    public func deleteHabitReminder(habitId: UUID) async throws {
-        try await client.from("habit_reminders")
-            .delete()
-            .eq("habit_id", value: habitId.supabaseString)
-            .execute()
-    }
-
-    public func deleteAuxiliaryRows(habitId: UUID, type: String) async throws {
-        let table: String
-        switch type {
-        case "timer": table = "habit_timer"
-        case "schedule": table = "habit_schedule"
-        case "track": table = "habit_track_goal"
-        default: return
-        }
-        try await client.from(table).delete().eq("habit_id", value: habitId.supabaseString).execute()
-    }
-
-    public func fetchHabitRecurrence(habitId: UUID) async throws -> HabitRecurrenceRow? {
-        let response = try await client.from("habit_recurrences")
-            .select("habit_id,frequency")
-            .eq("habit_id", value: habitId.supabaseString)
-            .execute()
-        let rows = try JSONDecoder.tv().decode([HabitRecurrenceRow].self, from: response.data)
-        return rows.first
-    }
-
-    public func countHabitCompletions(habitId: UUID) async throws -> Int {
-        let res = try await client
-            .from("v_habits_in_progress")
-            .select("day_key", head: false, count: .exact)
-            .eq("habit_id", value: habitId.supabaseString)
-            .eq("completed", value: true)
-            .execute()
-        return res.count ?? 0
-    }
-
-    public func fetchHabitsAsFallback(userId: UUID) async throws -> [HabitRow] {
-        let res = try await client.from("habits").select("id,user_id,title,emoji,habit_type,timezone").eq("user_id", value: userId.uuidString).execute()
-        return try JSONDecoder.tv().decode([HabitRow].self, from: res.data)
-    }
-
-    public func queryInProgressRows(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [OccurrenceRow] {
-        print("🔍 [HabitRepo] queryInProgressRows CALLED for user=\(userId) from=\(fromDayKey) to=\(toDayKey)")
-        
-        // First, get this user's habit IDs
-        let habitsRes = try await client.from("habits")
-            .select("id")
-            .eq("user_id", value: userId.supabaseString)
-            .execute()
-        
-        struct HabitIdRow: Decodable { let id: UUID }
-        let habitIds = try JSONDecoder.tv().decode([HabitIdRow].self, from: habitsRes.data).map(\.id)
-        
-        guard !habitIds.isEmpty else {
-            return []
-        }
-        
-        // Then query occurrences for those habit IDs only
-        let habitIdStrings = habitIds.map { $0.supabaseString }
-        let res = try await client.from("habit_occurrences")
-            .select("""
-                habit_id,day_key,start_at,end_at,updated_at,
-                habits(id,user_id,title,emoji,habit_type,timezone,updated_at),
-                habit_progress(value,unit,completed,is_skipped,completed_at,updated_at)
-            """)
-            .gte("day_key", value: fromDayKey)
-            .lte("day_key", value: toDayKey)
-            .in("habit_id", values: habitIdStrings)
-            .order("day_key", ascending: true)
-            .order("start_at", ascending: true, nullsFirst: true)
-            .execute()
-        
-        #if DEBUG
-        if let jsonString = String(data: res.data, encoding: .utf8) {
-            print("🔍 [HabitRepo] queryInProgressRows raw JSON (first 2000 chars): \(String(jsonString.prefix(2000)))")
-        }
-        #endif
-        
-        let dec = JSONDecoder.tv(); dec.dateDecodingStrategy = .tv_iso8601Compatible
-        return try dec.decode([OccurrenceRow].self, from: res.data)
-    }
-
-    public func fetchCompletedDayKeys(userId: UUID, upToDayKey: String) async throws -> [String] {
-        let response = try await client
-            .from("v_habits_in_progress")
-            .select("day_key")
-            .eq("user_id", value: userId.supabaseString)
-            .eq("completed", value: true)
-            .lte("day_key", value: upToDayKey)
-            .execute()
-            
-        struct DayKeyRow: Decodable { let day_key: String }
-        let rows = try JSONDecoder.tv().decode([DayKeyRow].self, from: response.data)
-        return rows.map { $0.day_key }
-    }
-
-    public func fetchCompletedDayKeysByHabit(habitId: UUID) async throws -> [String] {
-        let response = try await client
-            .from("v_habits_in_progress")
-            .select("day_key")
-            .eq("habit_id", value: habitId.supabaseString)
-            .eq("completed", value: true)
-            .execute()
-            
-        struct DayKeyRow: Decodable { let day_key: String }
-        let rows = try JSONDecoder.tv().decode([DayKeyRow].self, from: response.data)
-        return rows.map { $0.day_key }
-    }
-
-    public func fetchHabitsPartial(targetUserId: UUID) async throws -> [HabitPartialRow] {
-        let response = try await client
-            .from("habits")
-            .select("id,vision_group_id")
-            .eq("user_id", value: targetUserId.uuidString)
-            .execute()
-
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        return try decoder.decode([HabitPartialRow].self, from: response.data)
-    }
-
-    public func fetchHabitOccurrenceEtag(habitId: UUID, dayKey: String) async throws -> Date? {
-        struct ProgressNested: Decodable { let updated_at: Date? }
-        struct EtagRow: Decodable {
-            let updated_at: Date?
-            let habit_progress: [ProgressNested]?
-        }
-        let res = try await client
-            .from("habit_occurrences")
-            .select("""
-                updated_at,
-                habit_progress:habit_progress (
-                    updated_at
-                )
-            """)
-            .eq("habit_id", value: habitId.supabaseString)
-            .eq("day_key", value: dayKey)
-            .limit(1)
-            .execute()
-        let dec = JSONDecoder.tv()
-        dec.dateDecodingStrategy = .tv_iso8601Compatible
-        let rows = try dec.decode([EtagRow].self, from: res.data)
-        guard let row = rows.first else { return nil }
-        let progressEtag = row.habit_progress?.compactMap { $0.updated_at }.max()
-        return [row.updated_at, progressEtag].compactMap { $0 }.max()
-    }
-
-    public func fetchActiveTimerOccurrences(userId: UUID) async throws -> [TimerOccurrenceRow] {
-        let res = try await client
-            .from("habit_occurrences")
-            .select("""
-                id,
-                habit_id,
-                day_key,
-                start_at,
-                habits!inner(title,habit_type,habit_timer(duration_seconds)),
-                habit_progress(completed,is_skipped)
-            """)
-            .eq("habits.user_id", value: userId.supabaseString)
-            .eq("habits.habit_type", value: "timer")
-            .not("start_at", operator: .is, value: "null")
-            .execute()
-        
-        return try JSONDecoder.tv().decode([TimerOccurrenceRow].self, from: res.data)
-    }
-
-    public func hasIncompleteHabits(visionId: UUID, targetUserId: UUID) async throws -> Bool {
-        struct IncompleteParams: Encodable { let vision_uuid: String; let user_uuid: String }
-        let res = try await client
-            .rpc("vision_has_incomplete_today", params: IncompleteParams(vision_uuid: visionId.uuidString, user_uuid: targetUserId.uuidString))
-            .execute()
-        
-        if let obj = try? JSONSerialization.jsonObject(with: res.data) as? [[String: Any]],
-           let first = obj.first,
-           let val = first.values.first as? Bool {
-            return val
-        }
-        return true
-    }
-
-    public func fetchHabitBlockingReconciliationRows(
-        userId: UUID,
-        todayKey: String
-    ) async throws -> [HabitBlockingReconciliationRow] {
-        let response = try await client
-            .from("habit_occurrences")
-            .select("""
-                habit_id,start_at,day_key,
-                habits!inner(title,emoji,habit_type,habit_timer(duration_seconds)),
-                habit_progress(completed,is_skipped)
-            """)
-            .eq("habits.user_id", value: userId.supabaseString)
-            .eq("habits.habit_type", value: "timer")
-            .eq("day_key", value: todayKey)
-            .not("start_at", operator: .is, value: "null")
-            .execute()
-            
-        let decoder = JSONDecoder.tv()
-        decoder.dateDecodingStrategy = .tv_iso8601Compatible
-        return try decoder.decode([HabitBlockingReconciliationRow].self, from: response.data)
-    }
-
-    public func fetchHabitHeader(id: UUID) async throws -> HabitHeaderRow? {
-        let response = try await client.from("habits")
-            .select("id,user_id,title,emoji,vision_group_id")
-            .eq("id", value: id.supabaseString)
-            .single()
-            .execute()
-            
-        return try JSONDecoder.tv().decode(HabitHeaderRow.self, from: response.data)
-    }
-
-    public func fetchHabitRecurrenceFrequency(habitId: UUID) async throws -> String? {
-        let response = try await client.from("habit_recurrences")
-            .select("frequency")
-            .eq("habit_id", value: habitId.supabaseString)
-            .limit(1)
-            .execute()
-            
-        struct FreqRow: Decodable { let frequency: String? }
-        let rows = try JSONDecoder.tv().decode([FreqRow].self, from: response.data)
-        return rows.first?.frequency
-    }
-
-    public func fetchHabitCompletionsCount(habitId: UUID) async throws -> Int {
-        let response = try await client
-            .from("v_habits_in_progress")
-            .select("day_key", head: false, count: .exact)
-            .eq("habit_id", value: habitId.supabaseString)
-            .eq("completed", value: true)
-            .execute()
-        
-        return response.count ?? 0
-    }
-
-    public func fetchHabitForMomentum(id: UUID) async throws -> DBHabit? {
-        let response = try await client.from("habits")
-            .select("id,user_id,created_at,frequency_type")
-            .eq("id", value: id.supabaseString)
-            .single()
-            .execute()
-            
-        return try JSONDecoder.tv().decode(DBHabit.self, from: response.data)
-    }
-
-    public func fetchSkippedDayKeys(habitId: UUID) async throws -> [String] {
-        let response = try await client.from("v_habits_in_progress")
-            .select("day_key")
-            .eq("habit_id", value: habitId.supabaseString)
-            .eq("is_skipped", value: true)
-            .execute()
-            
-        struct DayKeyRow: Decodable { let day_key: String }
-        let rows = try JSONDecoder.tv().decode([DayKeyRow].self, from: response.data)
-        return rows.map { $0.day_key }
-    }
-
-    public func clearHabitOccurrence(id: UUID) async throws {
-        _ = try await client.from("habit_occurrences")
-            .update(["start_at": AnyJSON.null, "end_at": AnyJSON.null])
-            .eq("id", value: id.supabaseString)
-            .execute()
-    }
-
-    public func updateHabitProgressExtended(id: UUID, value: Double?, unit: String?, completed: Bool?, isSkipped: Bool?, completedAt: String?) async throws {
-        var payload: [String: AnyCodable] = [:]
-        if let value = value { payload["value"] = AnyCodable(value) }
-        if let unit = unit { payload["unit"] = AnyCodable(unit) }
-        if let completed = completed { payload["completed"] = AnyCodable(completed) }
-        if let isSkipped = isSkipped { payload["is_skipped"] = AnyCodable(isSkipped) }
-        payload["completed_at"] = AnyCodable(completedAt as Any)
-        
-        _ = try await client.from("habit_progress")
-            .update(payload)
-            .eq("id", value: id.supabaseString)
-            .execute()
-    }
-
-    public func insertHabitProgressExtended(occurrenceId: UUID, value: Double, unit: String, completed: Bool, isSkipped: Bool, completedAt: String?) async throws {
-        let payload: [String: AnyCodable] = [
-            "occurrence_id": AnyCodable(occurrenceId.supabaseString),
-            "value": AnyCodable(value),
-            "unit": AnyCodable(unit),
-            "completed": AnyCodable(completed),
-            "is_skipped": AnyCodable(isSkipped),
-            "completed_at": AnyCodable(completedAt as Any)
-        ]
-        _ = try await client.from("habit_progress").insert(payload).execute()
-    }
-
-    public func fetchOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID? {
-        let res = try await client.from("habit_occurrences").select("id")
-            .eq("habit_id", value: habitId.uuidString).eq("day_key", value: dayKey).limit(1).execute()
-        struct Row: Decodable { let id: UUID }
-        return try? JSONDecoder.tv().decode([Row].self, from: res.data).first?.id
-    }
-
-    public func updateSkipHabitProgress(id: UUID, payload: UpdateSkipProg) async throws {
-        _ = try await client.from("habit_progress")
-            .update(payload)
-            .eq("id", value: id.uuidString)
-            .execute()
-    }
-
-    public func insertSkipHabitProgress(payload: InsertSkipProg) async throws {
-        _ = try await client.from("habit_progress").insert(payload).execute()
-    }
-
-    public func clearSkippedFlag(id: UUID) async throws {
-        _ = try await client.from("habit_progress")
-            .update(ClearSkipped(is_skipped: false))
-            .eq("id", value: id.uuidString)
-            .execute()
-    }
-
-    public func updateHabitOccurrence(id: UUID, payload: UpdateOcc) async throws {
-        _ = try await client.from("habit_occurrences")
-            .update(payload)
-            .eq("id", value: id.uuidString)
-            .execute()
-    }
-
-    public func updateHabitOccurrence(id: UUID, startAt: String) async throws {
-        _ = try await client.from("habit_occurrences")
-            .update(["start_at": startAt])
-            .eq("id", value: id.uuidString)
-            .execute()
-    }
-
-    public func resetHabitProgress(id: UUID, payload: ResetProgress) async throws {
-        _ = try await client.from("habit_progress")
-            .update(payload)
-            .eq("id", value: id.uuidString)
-            .execute()
-    }
-
-    public func insertHabitOccurrence(payload: InsertOcc) async throws {
-        _ = try await client.from("habit_occurrences")
-            .insert(payload)
-            .execute()
-    }
-
     
-    public func updateCompleteHabitProgress(id: UUID, payload: UpdateCompleteProg) async throws {
-        _ = try await client.from("habit_progress").update(payload).eq("id", value: id.uuidString).execute()
-    }
-
+    // MARK: - Legacy Methods (for backward compatibility with HabitService)
     
-    public func insertCompleteHabitProgress(payload: InsertCompleteProg) async throws {
-        _ = try await client.from("habit_progress").insert(payload).execute()
-    }
-
-    public func updateTrackHabitProgress(id: UUID, payload: UpdateTrackProg) async throws {
-        _ = try await client.from("habit_progress").update(payload).eq("id", value: id.uuidString).execute()
-    }
-
-    public func insertTrackHabitProgress(payload: InsertTrackProg) async throws {
-        _ = try await client.from("habit_progress").insert(payload).execute()
-    }
-
-    public func fetchHabitTimezone(id: UUID) async throws -> String? {
-        let res = try await client.from("habits").select("timezone").eq("id", value: id.uuidString).single().execute()
-        struct Row: Decodable { let timezone: String? }
-        let row = try JSONDecoder.tv().decode(Row.self, from: res.data)
-        return row.timezone
-    }
-
-    public func fetchProgressId(occurrenceId: UUID) async throws -> UUID? {
-        let res = try await client.from("habit_progress").select("id").eq("occurrence_id", value: occurrenceId.uuidString).limit(1).execute()
-        struct Row: Decodable { let id: UUID }
-        return try? JSONDecoder.tv().decode([Row].self, from: res.data).first?.id
-    }
-
-    public func fetchTrackGoalValue(habitId: UUID) async throws -> Int? {
-        let res = try await client.from("habit_track_goal").select("goal_value").eq("habit_id", value: habitId.uuidString).limit(1).execute()
-        struct Row: Decodable { let goal_value: Int }
-        return try? JSONDecoder.tv().decode([Row].self, from: res.data).first?.goal_value
-    }
-
-    public func fetchHabitType(id: UUID) async throws -> String? {
-        let res = try await client.from("habits").select("habit_type").eq("id", value: id.uuidString).single().execute()
-        struct Row: Decodable { let habit_type: String? }
-        let row = try JSONDecoder.tv().decode(Row.self, from: res.data)
-        return row.habit_type
+    public func insertHabit(payload: [String: AnyCodable]) async throws -> Habit {
+        let dto: PublicSchema.HabitsSelect = try await client.from("habits").insert(payload).select().single().execute().value
+        return try await fetchHabit(id: dto.id)
     }
     
-    public func updateOccurrenceEndAt(id: UUID, endAt: String) async throws {
-        _ = try await client.from("habit_occurrences")
-            .update(["end_at": endAt])
-            .eq("id", value: id.uuidString)
-            .execute()
+    public func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws -> Habit {
+        let dto: PublicSchema.HabitsSelect = try await client.from("habits").update(payload).eq("id", value: id).select().single().execute().value
+        return try await fetchHabit(id: dto.id)
     }
-
-
+    
+    // MARK: - Leaderboard Query
+    
+    public func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitProgressRow] {
+        guard !userIds.isEmpty else { return [] }
+        
+        let userIdStrings = userIds.map(\.supabaseString)
+        
+        // Query habit_progress joined with habits to get user_id, filtered by day_key range
+        struct LeaderboardProgressDTO: Decodable {
+            let habit_id: UUID
+            let day_key: String
+            let habits: HabitUserDTO
+            
+            struct HabitUserDTO: Decodable {
+                let user_id: UUID
+            }
+        }
+        
+        let results: [LeaderboardProgressDTO] = try await client
+            .from("habit_occurrences")
+            .select("habit_id, day_key, habits!inner(user_id)")
+            .in("habits.user_id", values: userIdStrings)
+            .gte("day_key", value: startKey)
+            .lte("day_key", value: endKey)
+            .execute()
+            .value
+        
+        return results.map { dto in
+            HabitProgressRow(user_id: dto.habits.user_id, habit_id: dto.habit_id, day_key: dto.day_key)
+        }
+    }
 }

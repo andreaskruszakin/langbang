@@ -39,42 +39,89 @@ final class ProfileService {
         #if DEBUG
         print("📌 [ProfileService] fetchProfile requested for id=\(id.supabaseString)")
         #endif
-        return try await fetchProfiles(ids: [id]).first
+        let user = try await self.profileRepository.fetchProfile(id: id)
+        return mapToUserProfile(user)
     }
 
     func fetchProfiles(ids: [UUID]) async throws -> [UserProfile] {
-        let rows = try await self.profileRepository.fetchProfilesExtended(ids: ids)
-        return rows.map { row in
-            UserProfile(
-                id: row.id.supabaseString,
-                username: row.username.trimmed,
-                profileImageUrl: row.profile_image_url,
-                createdAt: row.createdAt ?? Date(),
-                stats: row.stats ?? UserStats(),
-                showHabitsOnPublicProfile: row.show_habits_on_public_profile ?? true,
-                isPremium: row.is_premium ?? false
-            )
-        }
+        let users = try await self.profileRepository.fetchProfiles(ids: ids)
+        return users.map { mapToUserProfile($0) }
     }
 
     func updateDisplayName(_ newDisplayName: String) async throws {
         guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
-        try await self.profileRepository.updateProfileDisplayName(userId: id, displayName: newDisplayName)
+        let current = try await self.profileRepository.fetchProfile(id: id)
+        let updated = AppUser(
+            id: current.id,
+            username: current.username,
+            displayName: newDisplayName,
+            email: current.email,
+            phoneNumber: current.phoneNumber,
+            profileImageUrl: current.profileImageUrl,
+            createdAt: current.createdAt,
+            updatedAt: Date(),
+            isPremium: current.isPremium,
+            showHabitsOnPublicProfile: current.showHabitsOnPublicProfile,
+            stats: current.stats
+        )
+        _ = try await self.profileRepository.updateProfile(updated)
     }
 
     func updateUsername(_ newUsername: String) async throws {
         guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
-        try await self.profileRepository.updateProfileUsername(userId: id, username: newUsername)
+        let current = try await self.profileRepository.fetchProfile(id: id)
+        let updated = AppUser(
+            id: current.id,
+            username: newUsername,
+            displayName: current.displayName,
+            email: current.email,
+            phoneNumber: current.phoneNumber,
+            profileImageUrl: current.profileImageUrl,
+            createdAt: current.createdAt,
+            updatedAt: Date(),
+            isPremium: current.isPremium,
+            showHabitsOnPublicProfile: current.showHabitsOnPublicProfile,
+            stats: current.stats
+        )
+        _ = try await self.profileRepository.updateProfile(updated)
     }
 
     func updateProfile(username: String, displayName: String) async throws {
         guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
-        try await self.profileRepository.updateProfileInfo(userId: id, username: username, displayName: displayName)
+        let current = try await self.profileRepository.fetchProfile(id: id)
+        let updated = AppUser(
+            id: current.id,
+            username: username,
+            displayName: displayName,
+            email: current.email,
+            phoneNumber: current.phoneNumber,
+            profileImageUrl: current.profileImageUrl,
+            createdAt: current.createdAt,
+            updatedAt: Date(),
+            isPremium: current.isPremium,
+            showHabitsOnPublicProfile: current.showHabitsOnPublicProfile,
+            stats: current.stats
+        )
+        _ = try await self.profileRepository.updateProfile(updated)
     }
     
     func updateShowHabitsOnPublicProfile(_ show: Bool) async throws {
         guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
-        try await self.profileRepository.updateProfileShowHabits(userId: id, show: show)
+        let current = try await self.profileRepository.fetchProfile(id: id)
+        let updated = AppUser(
+            id: current.id,
+            username: current.username,
+            displayName: current.displayName,
+            email: current.email,
+            phoneNumber: current.phoneNumber,
+            profileImageUrl: current.profileImageUrl,
+            createdAt: current.createdAt,
+            updatedAt: Date(),
+            isPremium: current.isPremium,
+            showHabitsOnPublicProfile: show,
+            stats: current.stats
+        )
+        _ = try await self.profileRepository.updateProfile(updated)
     }
 
     func upsertProfile(username: String, displayName: String) async throws -> UserProfile {
@@ -82,23 +129,42 @@ final class ProfileService {
             throw ServiceError.notAuthenticated
         }
 
-        let exists = try await self.profileRepository.checkProfileExists(userId: uid)
-
-        if exists {
-            try await self.profileRepository.updateProfileInfo(userId: uid, username: username, displayName: displayName)
-        } else {
-            try await self.profileRepository.insertProfile(userId: uid, username: username, displayName: displayName)
+        let user: AppUser
+        do {
+            let existing = try await self.profileRepository.fetchProfile(id: uid)
+            let updated = AppUser(
+                id: existing.id,
+                username: username,
+                displayName: displayName,
+                email: existing.email,
+                phoneNumber: existing.phoneNumber,
+                profileImageUrl: existing.profileImageUrl,
+                createdAt: existing.createdAt,
+                updatedAt: Date(),
+                isPremium: existing.isPremium,
+                showHabitsOnPublicProfile: existing.showHabitsOnPublicProfile,
+                stats: existing.stats
+            )
+            user = try await self.profileRepository.updateProfile(updated)
+        } catch {
+            let email = sessionProvider.getCurrentSession()?.email ?? ""
+            let newUser = AppUser(
+                id: uid,
+                username: username,
+                displayName: displayName,
+                email: email,
+                phoneNumber: nil,
+                profileImageUrl: nil,
+                createdAt: Date(),
+                updatedAt: Date(),
+                isPremium: false,
+                showHabitsOnPublicProfile: true,
+                stats: UserStats()
+            )
+            user = try await self.profileRepository.createProfile(newUser)
         }
 
-        return UserProfile(
-            id: uid.supabaseString,
-            username: username,
-            profileImageUrl: nil,
-            createdAt: Date(),
-            stats: UserStats(activeVisions: 0, identities: 0),
-            showHabitsOnPublicProfile: true,
-            isPremium: false
-        )
+        return mapToUserProfile(user)
     }
 
     func uploadAvatar(_ imageData: Data, filePath: String) async throws -> URL {
@@ -113,13 +179,13 @@ final class ProfileService {
             versionedPath = filePath
         }
         let cacheControl = "public, max-age=31536000, s-maxage=31536000, immutable"
-        try await self.profileRepository.uploadProfileImage(
+        try await self.profileRepository.createProfileImage(
             path: versionedPath,
             data: imageData,
             contentType: "image/jpeg",
             cacheControl: cacheControl
         )
-        return try await self.profileRepository.getProfileImageURL(path: versionedPath)
+        return try await self.profileRepository.fetchProfileImageURL(path: versionedPath)
     }
 
     func updateProfileImageURL(_ url: String) async throws {
@@ -127,30 +193,42 @@ final class ProfileService {
         #if DEBUG
         print("[ProfileService] updateProfileImageURL id=\(id.supabaseString) url=\(url)")
         #endif
-        try await self.profileRepository.updateProfileImageUrl(userId: id, url: url)
+        let current = try await self.profileRepository.fetchProfile(id: id)
+        let updated = AppUser(
+            id: current.id,
+            username: current.username,
+            displayName: current.displayName,
+            email: current.email,
+            phoneNumber: current.phoneNumber,
+            profileImageUrl: url,
+            createdAt: current.createdAt,
+            updatedAt: Date(),
+            isPremium: current.isPremium,
+            showHabitsOnPublicProfile: current.showHabitsOnPublicProfile,
+            stats: current.stats
+        )
+        _ = try await self.profileRepository.updateProfile(updated)
     }
 
     // MARK: Username availability
     func isUsernameAvailable(_ username: String) async throws -> Bool {
-        try await self.profileRepository.checkUsernameAvailable(username: username)
+        try await self.profileRepository.fetchUsernameAvailability(username: username)
     }
 
     // MARK: - Metrics
     func fetchHabitCompletionCount(userId: UUID) async throws -> Int {
-        let rows = try await self.habitRepository.fetchAllCompletedHabits(userId: userId)
-        return rows.count
+        let keys = try await self.habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: nil).map(\.dayKey)
+        return keys.count
     }
     
     // MARK: Profile status
     enum ProfileStatus { case complete, needsInfo }
 
     func profileStatus(for id: UUID) async throws -> ProfileStatus {
-        let rows = try await self.profileRepository.fetchProfilesExtended(ids: [id])
-        guard let row = rows.first else {
-            return .needsInfo
-        }
-        let username = row.username.trimmed
-        let displayName = row.displayName.trimmed
+        let user = try await self.profileRepository.fetchProfile(id: id)
+        
+        let username = user.username.trimmed
+        let displayName = user.displayName.trimmed
         let isDefaultUsername = (username.lowercased().hasPrefix("user_"))
         let isDefaultDisplay: Bool = {
             let lowered = displayName.lowercased()
@@ -158,5 +236,19 @@ final class ProfileService {
         }()
         let isComplete = (!username.isEmpty) && (!displayName.isEmpty) && !isDefaultUsername && !isDefaultDisplay
         return isComplete ? .complete : .needsInfo
+    }
+
+    // MARK: - Private Helpers
+
+    private func mapToUserProfile(_ user: AppUser) -> UserProfile {
+        UserProfile(
+            id: user.id.supabaseString,
+            username: user.username,
+            profileImageUrl: user.profileImageUrl,
+            createdAt: user.createdAt,
+            stats: user.stats,
+            showHabitsOnPublicProfile: user.showHabitsOnPublicProfile,
+            isPremium: user.isPremium
+        )
     }
 }

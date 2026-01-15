@@ -6,7 +6,7 @@ import Supabase
 @MainActor
 protocol HabitRecurrenceMetaServiceType {
     func getOrFetch(userId: UUID) async throws -> RecurrenceData
-    func defaultDays(for frequency: DBFrequencyType) -> [Int16]
+    func defaultDays(for frequency: FrequencyType) -> [Int16]
     func weekdayForDayKey(_ key: String) -> Int16?
     func clearCache() async
 }
@@ -15,7 +15,7 @@ protocol HabitRecurrenceMetaServiceType {
 
 struct HabitRecurrenceMeta {
     let id: UUID
-    let frequency: DBFrequencyType
+    let frequency: FrequencyType
     let firstDayKey: String?
 }
 
@@ -41,8 +41,17 @@ final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
         if let cached = await cache.get(userId: userId) {
             return cached
         }
-        let metas = try await fetchMetas(userId: userId)
-        let daysMap = try await fetchRecurrenceDaysMap(habitIds: metas.map(\.id))
+        
+        let habits = try await self.habitRepository.fetchHabits(userId: userId)
+        
+        let metas = habits.map { h in
+            HabitRecurrenceMeta(id: h.id, frequency: h.recurrence.frequency, firstDayKey: h.createdAt.tv_dayKey())
+        }
+        
+        var daysMap: [UUID: [Int16]] = [:]
+        for h in habits {
+            daysMap[h.id] = h.recurrence.days.sorted().map { Int16($0) }
+        }
 
         var allowedDays: [UUID: Set<Int16>] = [:]
         for meta in metas {
@@ -56,7 +65,7 @@ final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
         return data
     }
 
-    func defaultDays(for frequency: DBFrequencyType) -> [Int16] {
+    func defaultDays(for frequency: FrequencyType) -> [Int16] {
         switch frequency {
         case .weekdays: return [1, 2, 3, 4, 5]
         case .weekends: return [6, 7]
@@ -77,22 +86,6 @@ final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
     }
 
     // MARK: - Private
-
-    private func fetchMetas(userId: UUID) async throws -> [HabitRecurrenceMeta] {
-        let arr = try await self.habitRepository.fetchHabitRecurrenceMeta(userId: userId)
-        return arr.map { row in
-            let firstKey = row.created_at.map { $0.tv_dayKey() }
-            return HabitRecurrenceMeta(id: row.id, frequency: row.frequency_type, firstDayKey: firstKey)
-        }
-    }
-
-    private func fetchRecurrenceDaysMap(habitIds: [UUID]) async throws -> [UUID: [Int16]] {
-        guard !habitIds.isEmpty else { return [:] }
-        let arr = try await self.habitRepository.fetchHabitRecurrenceDays(habitIds: habitIds)
-        var map: [UUID: [Int16]] = [:]
-        for row in arr { map[row.habit_id, default: []].append(row.dow) }
-        return map
-    }
 
     private static func isValidDayKey(_ key: String) -> Bool {
         key.count == 10 && key.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil

@@ -259,7 +259,6 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
 
     private func fetchTrackGoalsMap(habitIds: [UUID]) async throws -> [UUID: Int] {
         guard !habitIds.isEmpty else { return [:] }
-        // Check cache for already-fetched habits
         var result: [UUID: Int] = [:]
         var missing: [UUID] = []
         for id in habitIds {
@@ -268,11 +267,17 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let stringIds = missing.map { $0.supabaseString }
-        let rows = try await self.habitRepository.fetchHabitTrackGoals(habitIds: stringIds)
-        for row in rows {
-            result[row.habit_id] = row.goal_value
-            await cache.setGoal(row.goal_value, for: row.habit_id)
+        for id in missing {
+            do {
+                let habit = try await self.habitRepository.fetchHabit(id: id)
+                let goal = habit.trackGoal?.goalValue ?? 1
+                result[id] = goal
+                await cache.setGoal(goal, for: id)
+            } catch {
+                #if DEBUG
+                print("⚠️ [HabitFeedMappingService] No habit found for id \(id)")
+                #endif
+            }
         }
         return result
     }
@@ -287,11 +292,17 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let stringIds = missing.map { $0.supabaseString }
-        let rows = try await self.habitRepository.fetchHabitTimers(habitIds: stringIds)
-        for row in rows {
-            result[row.habit_id] = row.duration_seconds
-            await cache.setTimer(row.duration_seconds, for: row.habit_id)
+        for id in missing {
+            do {
+                let habit = try await self.habitRepository.fetchHabit(id: id)
+                let duration = habit.timer?.durationSeconds ?? 0
+                result[id] = duration
+                await cache.setTimer(duration, for: id)
+            } catch {
+                #if DEBUG
+                print("⚠️ [HabitFeedMappingService] No habit found for id \(id)")
+                #endif
+            }
         }
         return result
     }
@@ -306,14 +317,20 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let stringIds = missing.map { $0.supabaseString }
-        let rows = try await self.habitRepository.fetchHabitSchedules(habitIds: stringIds)
-        for row in rows {
-            guard let from = HabitDateFormatter.secondsSinceMidnight(row.from_time),
-                  let to = HabitDateFormatter.secondsSinceMidnight(row.to_time) else { continue }
-            let window = ScheduleWindow(fromSeconds: from, toSeconds: to)
-            result[row.habit_id] = window
-            await cache.setSchedule(window, for: row.habit_id)
+        for id in missing {
+            do {
+                let habit = try await self.habitRepository.fetchHabit(id: id)
+                guard let schedule = habit.schedule else { continue }
+                guard let from = HabitDateFormatter.secondsSinceMidnight(schedule.fromTime.asString),
+                      let to = HabitDateFormatter.secondsSinceMidnight(schedule.toTime.asString) else { continue }
+                let window = ScheduleWindow(fromSeconds: from, toSeconds: to)
+                result[id] = window
+                await cache.setSchedule(window, for: id)
+            } catch {
+                #if DEBUG
+                print("⚠️ [HabitFeedMappingService] No habit found for id \(id)")
+                #endif
+            }
         }
         return result
     }
@@ -328,10 +345,16 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let rows = try await self.habitRepository.fetchHabitVisionGroups(habitIds: missing)
-        for row in rows {
-            result[row.id] = row.vision_group_id
-            await cache.setVisionGroup(row.vision_group_id, for: row.id)
+        for id in missing {
+            do {
+                let habit = try await self.habitRepository.fetchHabit(id: id)
+                result[id] = habit.visionGroupId
+                await cache.setVisionGroup(habit.visionGroupId, for: id)
+            } catch {
+                #if DEBUG
+                print("⚠️ [HabitFeedMappingService] No habit found for id \(id)")
+                #endif
+            }
         }
         return result
     }

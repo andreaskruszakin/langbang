@@ -51,7 +51,8 @@ final class SubscriptionManager: ObservableObject {
     func fetchHabitCount() async -> Int {
         guard let userId = AuthStore.shared.currentUser?.id else { return 0 }
         do {
-            return try await self.habitRepository.countHabits(userId: userId)
+            let habits = try await self.habitRepository.fetchHabits(userId: userId)
+            return habits.count
         } catch {
             #if DEBUG
             print("[SubscriptionManager] Failed to fetch habit count: \(error)")
@@ -82,7 +83,9 @@ final class SubscriptionManager: ObservableObject {
         guard let userId = AuthStore.shared.currentUser?.id else { return }
         
         do {
-            try await self.profileRepository.updatePremiumStatus(userId: userId, isPremium: isPremium)
+            var profile = try await self.profileRepository.fetchProfile(id: userId)
+            profile.isPremium = isPremium
+            _ = try await self.profileRepository.updateProfile(profile)
             
             #if DEBUG
             print("[SubscriptionManager] Synced premium status: \(isPremium)")

@@ -6,7 +6,7 @@ protocol HabitsFeedService {
     func loadDay(date: Date) async throws -> HabitDayBundle
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletionRecord
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
     func skip(habitId: UUID, on date: Date) async throws
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws
@@ -23,7 +23,7 @@ extension HabitsFeedService {
         try await start(habitId: habitId, date: date, ifUnchangedSince: nil)
     }
     
-    func complete(habitId: UUID, date: Date) async throws -> HabitCompletion {
+    func complete(habitId: UUID, date: Date) async throws -> HabitCompletionRecord {
         try await complete(habitId: habitId, date: date, ifUnchangedSince: nil)
     }
     
@@ -42,7 +42,7 @@ extension HabitsFeedService {
 }
 
 // Lightweight completion record for local/mock use
-struct HabitCompletion: Codable { let id: UUID; let habitId: UUID; let dateKey: String; let completedAt: Date }
+struct HabitCompletionRecord: Codable { let id: UUID; let habitId: UUID; let dateKey: String; let completedAt: Date }
 
 // MARK: - Mock Implementation (seeded)
 
@@ -82,9 +82,9 @@ final class MockHabitsFeedService: HabitsFeedService {
         }
     }
 
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletion {
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletionRecord {
         let key = date.tv_dayKey()
-        guard var bundle = store[key] else { return HabitCompletion(id: UUID(), habitId: habitId, dateKey: key, completedAt: Date()) }
+        guard var bundle = store[key] else { return HabitCompletionRecord(id: UUID(), habitId: habitId, dateKey: key, completedAt: Date()) }
         if let idx = bundle.now.firstIndex(where: { $0.id == habitId }) {
             var item = bundle.now.remove(at: idx)
             item.completed = true
@@ -92,7 +92,7 @@ final class MockHabitsFeedService: HabitsFeedService {
             bundle.completed.append(item)
             store[key] = bundle
         }
-        return HabitCompletion(id: UUID(), habitId: habitId, dateKey: key, completedAt: Date())
+        return HabitCompletionRecord(id: UUID(), habitId: habitId, dateKey: key, completedAt: Date())
     }
     
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {

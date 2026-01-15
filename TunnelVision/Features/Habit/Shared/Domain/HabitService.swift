@@ -38,13 +38,12 @@ final class HabitService {
     }
 
     // MARK: List
-    func listHabits() async throws -> [HabitRow] {
-        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+    public func fetchHabits(userId: UUID) async throws -> [Habit] {
         return try await self.habitRepository.fetchHabits(userId: userId)
     }
 
     // MARK: Read
-    func readHabit(id: UUID) async throws -> HabitRow? {
+    func readHabit(id: UUID) async throws -> Habit {
         return try await self.habitRepository.fetchHabit(id: id)
     }
     
@@ -62,128 +61,69 @@ final class HabitService {
             return cached.draft
         }
         
-        // Fetch all data in parallel for speed
-        async let habitResult = self.habitRepository.fetchHabit(id: id)
-        async let scheduleResult = self.habitRepository.fetchHabitSchedule(habitId: id)
-        async let timerResult = self.habitRepository.fetchHabitTimer(habitId: id)
-        async let trackResult = self.habitRepository.fetchHabitTrackGoal(habitId: id)
-        async let recurrenceResult = self.habitRepository.fetchHabitRecurrenceDays(habitId: id)
-        async let reminderResult = self.habitRepository.fetchHabitReminder(habitId: id)
+        // Fetch all data at once using standard fetchHabit (which joins everything)
+        let habit = try await self.habitRepository.fetchHabit(id: id)
         
-        // Await all results
-        let (habitRow, scheduleRow, timerRow, trackRow, dayRows, reminderRow) = try await (
-            habitResult, scheduleResult, timerResult, trackResult, recurrenceResult, reminderResult
+        var draft = HabitDraft(
+            existingHabitId: habit.id,
+            name: habit.title,
+            emoji: habit.emoji,
+            type: habit.habitType,
+            selectedDays: habit.recurrence.days,
+            timezone: habit.timezone,
+            visionId: habit.visionGroupId
         )
         
-        guard let habit = habitRow else {
-            throw ServiceError.invalidPayload
-        }
-        
-        let title = habit.title ?? ""
-        let emoji = habit.emoji
-        let habitTypeStr = habit.habit_type ?? "schedule"
-        let timezone = habit.timezone
-        
-        let habitType: HabitType = {
-            switch habitTypeStr {
-            case "track": return .track
-            case "timer": return .timer
-            default: return .schedule
-            }
-        }()
-        
         // Parse schedule data
-        var fromTime: DateComponents?
-        var toTime: DateComponents?
-        if let schedule = scheduleRow {
-            fromTime = DateComponents.fromTimeString(schedule.from_time)
-            toTime = DateComponents.fromTimeString(schedule.to_time)
+        if let schedule = habit.schedule {
+            draft.fromTime = schedule.fromTime.toDateComponents()
+            draft.toTime = schedule.toTime.toDateComponents()
         }
         
         // Parse timer data
-        var durationSeconds: Int?
-        if let timer = timerRow {
-            durationSeconds = timer.duration_seconds
+        if let timer = habit.timer {
+            draft.durationSeconds = timer.durationSeconds
         }
         
         // Parse track goal data
-        var goalEnabled = false
-        var goalValue: Int?
-        var goalUnit: String?
-        if let track = trackRow {
-            goalValue = track.goal_value
-            goalUnit = track.goal_unit
-            // Consider goal enabled if value > 1 or unit is not "times"
-            goalEnabled = (goalValue ?? 1) > 1 || (goalUnit != nil && goalUnit != "times")
+        if let track = habit.trackGoal {
+            draft.goalValue = track.goalValue
+            draft.goalUnit = track.goalUnit
+            draft.goalEnabled = track.goalValue > 1 || track.goalUnit != HabitUnit.times.rawValue
         }
         
-        // Parse recurrence days
-        var selectedDays: Set<Int> = Set(dayRows.map { Int($0.dow) })
-        // If no specific days, default to all days (daily)
-        if selectedDays.isEmpty {
-            selectedDays = Set(1...7)
+        // Parse recurrence days - HabitDraft default is Set(1...7) if empty in some cases,
+        // but here we faithfully use what's in the domain model.
+        if draft.selectedDays.isEmpty {
+            draft.selectedDays = Set(1...7)
         }
         
         // Parse reminder data
-        var reminderOn = false
-        var reminderAt: DateComponents?
-        if let reminder = reminderRow {
-            reminderOn = reminder.enabled
-            reminderAt = DateComponents.fromTimeString(reminder.at_time)
+        if let reminder = habit.reminders.first {
+            draft.reminderOn = reminder.enabled
+            draft.reminderAt = reminder.atTime.toDateComponents()
             
             #if DEBUG
-            print("📅 [HabitService] Loaded reminder: enabled=\(reminderOn), at_time=\(reminder.at_time)")
+            print("📅 [HabitService] Loaded reminder: enabled=\(draft.reminderOn), at_time=\(reminder.atTime.asString)")
             #endif
         }
         
         // Load vision group info if present
-        var visionId: UUID?
-        var visionTag: String?
-        var visionEmoji: String?
-        
-        if let vgId = habit.vision_group_id {
-            visionId = vgId
-            
+        if let vgId = habit.visionGroupId {
             // Fetch vision group details
             if let group = try? await self.visionRepository.fetchVisionGroup(id: vgId) {
-                visionTag = group.name
-                visionEmoji = group.emoji
+                draft.visionTag = group.name
+                draft.visionEmoji = group.emoji
             }
         }
         
-        // Create the draft with all loaded data
-        let draft = HabitDraft(
-            existingHabitId: id,
-            name: title,
-            emoji: emoji,
-            type: habitType,
-            selectedDays: selectedDays,
-            reminderOn: reminderOn,
-            reminderAt: reminderAt,
-            timezone: timezone,
-            visionId: visionId,
-            visionTag: visionTag,
-            visionEmoji: visionEmoji,
-            fromTime: fromTime,
-            toTime: toTime,
-            goalEnabled: goalEnabled,
-            goalValue: goalValue,
-            goalUnit: goalUnit,
-            durationSeconds: durationSeconds
-        )
-        
-        // Cache for instant loading on subsequent opens
-        Self.draftCache[id] = (draft, Date())
-        
-        #if DEBUG
-        print("✅ [HabitService] Loaded and cached draft for habit \(id)")
-        #endif
-        
+        // Cache and return
+        Self.draftCache[id] = (draft: draft, timestamp: Date())
         return draft
     }
     
     // MARK: Insert
-    func createHabit(from draft: HabitDraft) async throws -> DBHabit {
+    func createHabit(from draft: HabitDraft) async throws -> Habit {
         guard let userId = sessionProvider.getCurrentSession()?.userId else {
             throw ServiceError.notAuthenticated
         }
@@ -207,36 +147,36 @@ final class HabitService {
             "vision_group_id": AnyCodable(payload.vision_group_id as Any)
         ]
 
-        let created = try await self.habitRepository.insertHabit(payload: habitPayload)
+        let createdDTO = try await self.habitRepository.insertHabit(payload: habitPayload)
 
         // Run auxiliary operations in parallel for speed
         // These are independent and can execute concurrently
         try await withThrowingTaskGroup(of: Void.self) { group in
             // 1. Auxiliary rows (schedule/timer/track goal + persist type)
             group.addTask {
-                try await self.upsertAuxiliaryRows(for: created.id, with: sanitizedDraft, createdType: sanitizedDraft.type)
+                try await self.upsertAuxiliaryRows(for: createdDTO.id, with: sanitizedDraft, createdType: sanitizedDraft.type)
             }
 
             // 2. Recurrence (frequency + days)
             group.addTask {
-                try await self.upsertRecurrence(for: created.id, selectedDays: sanitizedDraft.selectedDays)
+                try await self.upsertRecurrence(for: createdDTO.id, selectedDays: sanitizedDraft.selectedDays)
             }
 
             // 3. Reminder
             group.addTask {
-                try await self.upsertReminder(for: created.id, with: sanitizedDraft)
+                try await self.upsertReminder(for: createdDTO.id, with: sanitizedDraft)
             }
 
             // Wait for all tasks to complete
             try await group.waitForAll()
         }
 
-        return created
+        return try await self.habitRepository.fetchHabit(id: createdDTO.id)
     }
 
     // MARK: Update
     /// Updates an existing habit row by id with fields from the draft.
-    func updateHabit(id: UUID, from draft: HabitDraft) async throws -> DBHabit {
+    func updateHabit(id: UUID, from draft: HabitDraft) async throws -> Habit {
         guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
         let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
@@ -255,7 +195,11 @@ final class HabitService {
             // Step 1: Clear habit_type to NULL
             try await clearHabitType(id: id)
             // Step 2: Delete old auxiliary row
-            try await self.habitRepository.deleteAuxiliaryRows(habitId: id, type: old.rawValue)
+            switch old {
+            case .timer: try await self.habitRepository.deleteHabitTimer(habitId: id)
+            case .schedule: try await self.habitRepository.deleteHabitSchedule(habitId: id)
+            case .track: try await self.habitRepository.deleteHabitTrackGoal(habitId: id)
+            }
         }
         
         // Update the habit row (without changing habit_type - that's done by persistHabitType later)
@@ -270,7 +214,7 @@ final class HabitService {
             "vision_group_id": AnyCodable(payload.vision_group_id as Any)
         ]
 
-        let updated = try await self.habitRepository.updateHabit(id: id, payload: habitPayload)
+        _ = try await self.habitRepository.updateHabit(id: id, payload: habitPayload)
 
         // Run auxiliary operations in parallel
         // Note: upsertAuxiliaryRows will create the child row THEN call persistHabitType
@@ -290,15 +234,13 @@ final class HabitService {
         // Invalidate cache after update
         Self.invalidateCache(for: id)
 
-        return updated
+        return try await self.habitRepository.fetchHabit(id: id)
     }
     
     /// Fetches the current habit type from the database
     private func fetchCurrentHabitType(id: UUID) async throws -> HabitType? {
-        if let row = try await self.habitRepository.fetchHabit(id: id), let rawType = row.habit_type {
-            return HabitType(rawValue: rawType)
-        }
-        return nil
+        let habit = try await self.habitRepository.fetchHabit(id: id)
+        return habit.habitType
     }
     
     /// Clears the habit_type to NULL (used during type changes)
@@ -392,7 +334,9 @@ final class HabitService {
         try await withThrowingTaskGroup(of: Void.self) { group in
         switch createdType {
         case .schedule:
-                group.addTask { try await self.upsertSchedule(habitId: habitId, draft: draft) }
+            let fromStr = HabitInsertPayload.timeString(from: draft.fromTime) ?? "00:00:00"
+            let toStr = HabitInsertPayload.timeString(from: draft.toTime) ?? "00:00:00"
+            group.addTask { try await self.upsertSchedule(habitId: habitId, from: fromStr, to: toStr) }
         case .timer:
             let seconds = draft.durationSeconds ?? 0
                 group.addTask { try await self.upsertTimer(habitId: habitId, seconds: seconds) }
@@ -415,16 +359,21 @@ final class HabitService {
         #endif
     }
 
-    private func upsertSchedule(habitId: UUID, draft: HabitDraft) async throws {
-        guard let from = HabitInsertPayload.timeString(from: draft.fromTime),
-              let to = HabitInsertPayload.timeString(from: draft.toTime) else {
+    private func upsertSchedule(habitId: UUID, from: String, to: String) async throws {
+        guard !from.isEmpty, !to.isEmpty else {
             throw ServiceError.invalidPayload
         }
-        try await self.habitRepository.upsertHabitSchedule(habitId: habitId, fromTime: from, toTime: to)
+        guard let fromTime = Habit.TimeOfDay(from: from),
+              let toTime = Habit.TimeOfDay(from: to) else {
+            throw ServiceError.invalidPayload
+        }
+        let schedule = Habit.ScheduleData(fromTime: fromTime, toTime: toTime)
+        _ = try await self.habitRepository.updateHabitSchedule(schedule, habitId: habitId)
     }
 
     private func upsertTimer(habitId: UUID, seconds: Int) async throws {
-        try await self.habitRepository.upsertHabitTimer(habitId: habitId, seconds: seconds)
+        let timer = Habit.TimerData(durationSeconds: seconds)
+        _ = try await self.habitRepository.updateHabitTimer(timer, habitId: habitId)
     }
 
     private func upsertTrackGoal(habitId: UUID, draft: HabitDraft) async throws {
@@ -444,26 +393,22 @@ final class HabitService {
             unit = defaultUnit
         }
 
-        try await self.habitRepository.upsertHabitTrackGoal(habitId: habitId, goalValue: goalValue, goalUnit: unit)
+        let trackGoal = Habit.TrackGoalData(goalValue: goalValue, goalUnit: unit)
+        _ = try await self.habitRepository.updateHabitTrackGoal(trackGoal, habitId: habitId)
     }
 
     private func persistHabitType(_ type: HabitType, habitId: UUID) async throws {
         _ = try await self.habitRepository.updateHabit(id: habitId, payload: ["habit_type": AnyCodable(type.rawValue)])
 #if DEBUG
         let verify = try await self.habitRepository.fetchHabit(id: habitId)
-        if let raw = verify?.habit_type, raw != type.rawValue {
-            assertionFailure("Habit type persistence mismatch: expected \(type.rawValue) got \(raw)")
+        if verify.habitType != type {
+            assertionFailure("Habit type persistence mismatch: expected \(type.rawValue) got \(verify.habitType.rawValue)")
         }
 #endif
     }
 
     private func ensureTrackGoalExists(habitId: UUID) async throws {
-        let result = try await self.habitRepository.fetchHabitTrackGoal(habitId: habitId)
-#if DEBUG
-        if result == nil {
-            assertionFailure("Missing habit_track_goal row for habit \(habitId)")
-        }
-#endif
+        _ = try await self.habitRepository.fetchHabitTrackGoal(habitId: habitId)
     }
 
     private func requiresAuxiliaryRow(for type: HabitType) -> Bool {
@@ -474,34 +419,18 @@ final class HabitService {
     }
 
     private func upsertRecurrence(for habitId: UUID, selectedDays: Set<Int>) async throws {
-        let frequency = HabitInsertPayload.frequencyType(from: selectedDays) ?? "daily"
-
-        // Run recurrence upsert and days replacement in parallel
-        // The days table has a FK to habit_id, not to habit_recurrences, so these can run concurrently
-        try await withThrowingTaskGroup(of: Void.self) { group in
-            group.addTask {
-                try await self.habitRepository.upsertHabitRecurrence(habitId: habitId, frequency: frequency)
-            }
-
-            group.addTask {
-                try await self.replaceRecurrenceDays(for: habitId, with: selectedDays)
-            }
-
-            try await group.waitForAll()
-        }
-    }
-
-    private func replaceRecurrenceDays(for habitId: UUID, with days: Set<Int>) async throws {
-        let normalized = days.sorted()
-        let dows = normalized.count > 0 && normalized.count < 7 ? normalized.map { Int16($0) } : []
-        try await self.habitRepository.replaceHabitRecurrenceDays(habitId: habitId, dows: dows)
+        let freqStr = HabitInsertPayload.frequencyType(from: selectedDays) ?? "daily"
+        let frequency = PublicSchema.FrequencyType(rawValue: freqStr) ?? .daily
+        
+        let recurrence = Habit.RecurrenceData(frequency: frequency, days: selectedDays)
+        _ = try await self.habitRepository.updateHabitRecurrence(recurrence, habitId: habitId)
     }
 
     /// Upserts or deletes the reminder for a habit based on the draft settings.
     private func upsertReminder(for habitId: UUID, with draft: HabitDraft) async throws {
         // If reminder is off, delete any existing reminder
         guard draft.reminderOn else {
-            try await self.habitRepository.deleteHabitReminder(habitId: habitId)
+            try await self.habitRepository.deleteHabitReminders(habitId: habitId)
             #if DEBUG
             print("🗑️ [HabitService] Deleted reminder for habit \(habitId)")
             #endif
@@ -520,16 +449,22 @@ final class HabitService {
             time = DateComponents(hour: 9, minute: 0)
         }
         
-        guard let atTime = HabitInsertPayload.timeString(from: time) else {
+        guard let atTimeStr = HabitInsertPayload.timeString(from: time),
+              let atTime = Habit.TimeOfDay(from: atTimeStr) else {
             #if DEBUG
             print("⚠️ [HabitService] Failed to create time string for reminder")
             #endif
             return
         }
 
-        try await self.habitRepository.upsertHabitReminder(habitId: habitId, atTime: atTime, enabled: true)
+        // Standard approach: delete existing by habitId (cleanup) then create new
+        try await self.habitRepository.deleteHabitReminders(habitId: habitId)
+        
+        let reminder = Habit.ReminderData(id: UUID(), atTime: atTime, enabled: true)
+        _ = try await self.habitRepository.createHabitReminder(reminder, habitId: habitId)
+        
         #if DEBUG
-        print("📅 [HabitService] Upserted reminder for habit \(habitId): at_time=\(atTime)")
+        print("📅 [HabitService] Created reminder for habit \(habitId): at_time=\(atTime.asString)")
         #endif
     }
 

@@ -68,9 +68,10 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         try await mutationService.start(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
     }
 
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletion {
-        try await mutationService.complete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
-        }
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletionRecord {
+        let completion = try await mutationService.complete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
+        return HabitCompletionRecord(id: UUID(), habitId: habitId, dateKey: completion.dayKey, completedAt: Date())
+    }
 
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
         try await mutationService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)

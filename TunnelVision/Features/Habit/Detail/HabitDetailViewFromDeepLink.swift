@@ -46,18 +46,15 @@ struct HabitDetailViewFromDeepLink: View {
         do {
             let habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
             
-            guard let row = try await habitRepository.fetchHabit(id: habitId) else {
-                self.error = "Habit not found"
-                return
-            }
+            let habit = try await habitRepository.fetchHabit(id: habitId)
             
             // Map to HabitKind
-            switch row.habit_type {
-            case "timer":
+            switch habit.habitType {
+            case .timer:
                 habitKind = .timer
-            case "schedule":
+            case .schedule:
                 habitKind = .schedule
-            default:
+            case .track:
                 habitKind = .track
             }
             

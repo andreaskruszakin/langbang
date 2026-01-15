@@ -34,12 +34,12 @@ final class FriendsService {
     }
 
     func searchUsers(query: String) async throws -> [SupabaseManager.UserSearchResult] {
-        let rows = try await self.profileRepository.searchProfiles(query: query, limit: 20)
-        var users = rows.map { $0.asUserSearchResult }
-        if let currentId = sessionProvider.getCurrentSession()?.userId.uuidString {
-            users = users.filter { $0.id != currentId }
+        let users = try await self.profileRepository.fetchProfiles(query: query, limit: 20)
+        var results = users.map { $0.asUserSearchResult }
+        if let currentId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
+            results = results.filter { $0.id.lowercased() != currentId }
         }
-        return users
+        return results
     }
 
     func sendFriendRequest(to addresseeId: UUID) async throws {
@@ -93,12 +93,13 @@ final class FriendsService {
     /// Reports a user for abusive behavior
     func reportUser(_ reportedUserId: UUID, reason: String, details: String? = nil) async throws {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
-        try await self.profileRepository.createReport(
+        let report = UserReport(
             reporterId: currentUserId,
             reportedUserId: reportedUserId,
             reason: reason,
             details: details
         )
+        _ = try await self.profileRepository.createUserReport(report)
     }
     
     // MARK: - Check Friendship Status
@@ -129,10 +130,10 @@ final class FriendsService {
         #endif
         
         if friendIds.isEmpty { return [] }
-        let rows = try await self.profileRepository.fetchProfilesExtended(ids: friendIds)
-        var users = rows.map { $0.asUserSearchResult }
-        for i in 0..<users.count { users[i].friendRequestStatus = .accepted }
-        return users
+        let users = try await self.profileRepository.fetchProfiles(ids: friendIds)
+        var results = users.map { $0.asUserSearchResult }
+        for i in 0..<results.count { results[i].friendRequestStatus = .accepted }
+        return results
     }
 
     func fetchPendingRequestsWithDetails() async throws -> [(SupabaseManager.FriendRequest, SupabaseManager.UserSearchResult)] {
@@ -141,16 +142,16 @@ final class FriendsService {
         if requests.isEmpty { return [] }
         
         let requesterIds = requests.map { $0.requesterId }
-        let rows = try await self.profileRepository.fetchProfilesExtended(ids: requesterIds)
-        let users = rows.map { $0.asUserSearchResult }
+        let users = try await self.profileRepository.fetchProfiles(ids: requesterIds)
+        let results = users.map { $0.asUserSearchResult }
         
-        var result: [(SupabaseManager.FriendRequest, SupabaseManager.UserSearchResult)] = []
+        var finalResult: [(SupabaseManager.FriendRequest, SupabaseManager.UserSearchResult)] = []
         for request in requests {
-            if let user = users.first(where: { $0.id.lowercased() == request.requesterId.supabaseString }) {
-                result.append((request.asFriendRequest, user))
+            if let user = results.first(where: { $0.id.lowercased() == request.requesterId.supabaseString }) {
+                finalResult.append((request.asFriendRequest, user))
             }
         }
-        return result
+        return finalResult
     }
 
     
@@ -158,10 +159,15 @@ final class FriendsService {
     
 }
 
-private extension UserProfileRow {
+private extension AppUser {
     var asUserSearchResult: SupabaseManager.UserSearchResult {
-        let data = try! JSONEncoder().encode(self)
-        return try! JSONDecoder.tv().decode(SupabaseManager.UserSearchResult.self, from: data)
+        SupabaseManager.UserSearchResult(
+            id: id.supabaseString,
+            username: username,
+            displayName: displayName,
+            profile_image_url: profileImageUrl,
+            isPremium: isPremium
+        )
     }
 }
 

@@ -162,7 +162,7 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
             var updated = cached
             for habitId in missing {
                 do {
-                    _ = try await ensureOccurrence(habitId: habitId, dayKey: key)
+                    _ = try await createHabitOccurrence(habitId: habitId, dayKey: key)
                     updated.insert(habitId)
                 } catch {
                     // Silently ignore - habit may have been deleted (foreign key violation)
@@ -173,34 +173,53 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
         }
     }
 
-    private func ensureOccurrence(habitId: UUID, dayKey: String) async throws -> UUID {
-        try await self.habitRepository.ensureOccurrence(habitId: habitId, dayKey: dayKey)
+    private func createHabitOccurrence(habitId: UUID, dayKey: String) async throws -> UUID {
+        let occ = try await self.habitRepository.createHabitOccurrence(habitId: habitId, dayKey: dayKey)
+        return occ.id
     }
 
     // MARK: - Querying
 
     private func queryInProgressRows(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [InProgressRow] {
-        let occRows = try await self.habitRepository.queryInProgressRows(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
-        return occRows.compactMap { occ -> InProgressRow? in
-            guard let habit = occ.habits else { return nil }
-            let progress = occ.habit_progress.first
-            return InProgressRow(habit_id: occ.habit_id, user_id: habit.user_id, title: habit.title, emoji: habit.emoji,
-                habit_type: habit.habit_type, timezone: habit.timezone, day_key: occ.day_key, start_at: occ.start_at,
-                end_at: occ.end_at, updated_at: occ.updated_at, progress_updated_at: progress?.updated_at,
-                value: progress?.value, unit: progress?.unit, completed: progress?.completed, is_skipped: progress?.is_skipped, completed_at: progress?.completed_at)
+        async let habitsTask = self.habitRepository.fetchHabits(userId: userId)
+        async let occsTask = self.habitRepository.fetchHabitOccurrences(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
+        
+        let (habits, occs) = try await (habitsTask, occsTask)
+        let habitMap = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, $0) })
+
+        return occs.compactMap { occ -> InProgressRow? in
+            guard let habit = habitMap[occ.habitId] else { return nil }
+            return InProgressRow(
+                habit_id: habit.id,
+                user_id: habit.userId,
+                title: habit.title,
+                emoji: habit.emoji,
+                habit_type: habit.habitType.rawValue,
+                timezone: habit.timezone,
+                day_key: occ.dayKey,
+                start_at: occ.startAt,
+                end_at: occ.endAt,
+                updated_at: occ.updatedAt,
+                progress_updated_at: occ.progress?.updatedAt,
+                value: occ.progress?.value,
+                unit: occ.progress?.unit.rawValue,
+                completed: occ.progress?.completed,
+                is_skipped: occ.progress?.isSkipped,
+                completed_at: occ.progress?.completedAt
+            )
         }
     }
 
     private func fetchHabitsAsFallback(userId: UUID, selectedDate: Date) async throws -> [InProgressRow] {
-        let habits = try await self.habitRepository.fetchHabitsAsFallback(userId: userId)
+        let habits = try await self.habitRepository.fetchHabits(userId: userId)
         let dayKey = DayKeyUtils.dayKey(selectedDate)
         return habits.map { h in
             InProgressRow(
                 habit_id: h.id,
-                user_id: h.user_id,
+                user_id: h.userId,
                 title: h.title,
                 emoji: h.emoji,
-                habit_type: h.habit_type,
+                habit_type: h.habitType.rawValue,
                 timezone: h.timezone,
                 day_key: dayKey,
                 start_at: nil,

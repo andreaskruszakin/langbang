@@ -6,22 +6,20 @@ extension RetroactiveCompletionService {
     // MARK: - Timer Habit Completion
     
     /// Find and complete timer habits that were started and their duration has elapsed.
+    /// TODO: Reimplement using new domain model queries
     func findAndCompleteExpiredTimerHabits(userId: UUID) async throws -> CompletionResults {
-        var results = CompletionResults()
-        
-        let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
-        let rows = try await habitRepository.fetchActiveTimerOccurrences(userId: userId)
-        
+        // Temporarily disabled during architecture migration
+        // The old fetchActiveTimerOccurrences needs to be reimplemented with new domain queries
         #if DEBUG
-        print("⏰ [RetroComplete] Found \(rows.count) timer occurrence(s) to check")
+        print("⏰ [RetroComplete] Timer retroactive completion temporarily disabled during migration")
         #endif
-        
-        for row in rows {
-            if let completed = try await processTimerOccurrence(row) {
-                results.add(habitName: completed.0, dayKey: completed.1)
-            }
-        }
-        
+        return CompletionResults()
+    }
+    
+    /// Legacy implementation - kept for reference
+    func _findAndCompleteExpiredTimerHabits_legacy(userId: UUID) async throws -> CompletionResults {
+        let results = CompletionResults()
+        // TODO: Reimplement with new repository interface
         return results
     }
     

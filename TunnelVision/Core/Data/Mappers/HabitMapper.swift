@@ -84,6 +84,32 @@ enum HabitMapper {
         )
     }
 
+    static func toDomain(_ dto: PublicSchema.HabitScheduleSelect) -> Habit.ScheduleData? {
+        guard let from = Habit.TimeOfDay(from: dto.fromTime),
+              let to = Habit.TimeOfDay(from: dto.toTime) else { return nil }
+        return Habit.ScheduleData(fromTime: from, toTime: to)
+    }
+
+    static func toDomain(_ dto: PublicSchema.HabitTimerSelect) -> Habit.TimerData {
+        Habit.TimerData(durationSeconds: Int(dto.durationSeconds))
+    }
+
+    static func toDomain(_ dto: PublicSchema.HabitTrackGoalSelect) -> Habit.TrackGoalData {
+        Habit.TrackGoalData(goalValue: Int(dto.goalValue), goalUnit: dto.goalUnit)
+    }
+
+    static func toDomain(_ dto: PublicSchema.HabitRecurrencesSelect, days: [PublicSchema.HabitRecurrenceDaysSelect] = []) -> Habit.RecurrenceData {
+        Habit.RecurrenceData(
+            frequency: dto.frequency,
+            days: Set(days.map { Int($0.dow) })
+        )
+    }
+
+    static func toDomain(_ dto: PublicSchema.HabitRemindersSelect) -> Habit.ReminderData? {
+        guard let time = Habit.TimeOfDay(from: dto.atTime) else { return nil }
+        return Habit.ReminderData(id: dto.id, atTime: time, enabled: dto.enabled)
+    }
+
     // MARK: - Private Helpers
 
     private static func parseDate(_ dateString: String) -> Date {

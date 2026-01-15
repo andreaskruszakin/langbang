@@ -75,7 +75,7 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         
         // 3) Fetch profiles (with stats for login streak) and habit completions in parallel
         async let habitsTask = self.habitRepository.fetchWeeklyHabitProgress(userIds: allUserIds, startKey: weekStart, endKey: weekEnd)
-        async let profilesTask = self.profileRepository.fetchLeaderboardProfiles(userIds: allUserIds)
+        async let profilesTask = self.profileRepository.fetchProfiles(ids: allUserIds)
 
         let (habitRows, profiles) = try await (habitsTask, profilesTask)
         
@@ -92,7 +92,7 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
             habitsDoneByUser[row.user_id, default: 0] += 1
         }
 
-        var userIdToProfile: [UUID: LeaderboardProfileRow] = [:]
+        var userIdToProfile: [UUID: AppUser] = [:]
         for p in profiles {
             userIdToProfile[p.id] = p
         }
@@ -103,11 +103,11 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         for uid in allUserIds {
             let profile = userIdToProfile[uid]
             let username = profile?.username ?? "user"
-            let avatarURL = profile?.profile_image_url.flatMap(URL.init(string:))
+            let avatarURL = profile?.profileImageUrl.flatMap(URL.init(string:))
             let habits = habitsDoneByUser[uid] ?? 0
             // Use login streak from stats (daily app usage streak)
-            let streak = profile?.stats?.loginStreak ?? 0
-            let isPremium = profile?.is_premium ?? false
+            let streak = profile?.stats.loginStreak ?? 0
+            let isPremium = profile?.isPremium ?? false
             
             let e = LeaderboardEntry(id: uid, username: username, avatarURL: avatarURL, streaks: streak, habitsDone: habits, isPremium: isPremium)
             entries.append(e)

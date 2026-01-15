@@ -43,6 +43,7 @@ final class PublicProfileViewModel: ObservableObject {
     private let manager = SupabaseManager.shared
     
     private lazy var friendsService = FriendsService(
+        friendRepository: manager.repositoryRegistry.friendRepository,
         profileRepository: manager.repositoryRegistry.profileRepository,
         sessionProvider: manager.authStore
     )
@@ -226,49 +227,28 @@ final class PublicProfileViewModel: ObservableObject {
     // MARK: - Metrics helpers
     private func fetchMetricsFromView() async throws {
         // Run both queries in parallel
-        async let habitsRows = self.habitRepository.fetchAllCompletedHabits(userId: userId)
-        async let stats = self.profileRepository.fetchUserStats(userId: userId)
+        async let completionsTask = self.habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: nil)
+        async let profile = self.profileRepository.fetchProfile(id: userId)
         
         // Await both results
-        let (rows, userStats) = try await (habitsRows, stats)
+        let (completions, userProfile) = try await (completionsTask, profile)
         
-        self.habitsDone = rows.count
-        self.streakDays = userStats?.loginStreak ?? 0
+        self.habitsDone = completions.count
+        self.streakDays = userProfile.stats.loginStreak ?? 0
     }
 
     // MARK: - Setup Groups
     private func loadSetupGroups() async {
         do {
             async let groupsTask = self.visionRepository.fetchVisionGroups(userId: userId)
-            async let habitsTask = self.habitRepository.fetchPublicHabits(userId: userId)
+            async let habitsTask = self.habitRepository.fetchHabits(userId: userId)
 
             let (groups, habits) = try await (groupsTask, habitsTask)
             
-            // Rely on RLS/visibility policies at the database level – this list
-            // already reflects what the viewer is allowed to see.
-            let visibleHabits = habits
-
-            let habitIds = visibleHabits.map { $0.id.supabaseString }
-            var scheduleByHabit: [UUID: DBHabitSchedule] = [:]
-            var timerByHabit: [UUID: DBHabitTimer] = [:]
-            var trackByHabit: [UUID: DBHabitTrackGoal] = [:]
-            var recurrenceByHabit: [UUID: DBHabitRecurrence] = [:]
-            var daysByHabit: [UUID: [Int16]] = [:]
-
-            if !habitIds.isEmpty {
-                async let schedRes = self.habitRepository.fetchHabitSchedules(habitIds: habitIds)
-                async let timerRes = self.habitRepository.fetchHabitTimers(habitIds: habitIds)
-                async let trackRes = self.habitRepository.fetchHabitTrackGoals(habitIds: habitIds)
-                async let recurrenceRes = self.habitRepository.fetchHabitRecurrences(habitIds: habitIds)
-                async let daysRes = self.habitRepository.fetchHabitRecurrenceDays(habitIds: habitIds)
-
-                let (schedules, timers, tracks, recurrences, dayRows) = try await (schedRes, timerRes, trackRes, recurrenceRes, daysRes)
-
-                schedules.forEach { scheduleByHabit[$0.habit_id] = $0 }
-                timers.forEach { timerByHabit[$0.habit_id] = $0 }
-                tracks.forEach { trackByHabit[$0.habit_id] = $0 }
-                recurrences.forEach { recurrenceByHabit[$0.habit_id] = $0 }
-                dayRows.forEach { daysByHabit[$0.habit_id, default: []].append($0.dow) }
+            // Filter habits based on visibility (viewer's perspective)
+            let visibleHabits = habits.filter { h in
+                if h.userId == manager.authStore.currentUser?.id { return true }
+                return h.visibility == .public
             }
 
             let groupsById = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
@@ -276,31 +256,16 @@ final class PublicProfileViewModel: ObservableObject {
             var ungrouped: [SetupItem] = []
 
             for habit in visibleHabits {
-                let subtitle = makeSubtitle(
-                    frequency: habit.frequency_type,
-                    habitType: habit.habit_type,
-                    schedule: scheduleByHabit[habit.id],
-                    timer: timerByHabit[habit.id],
-                    track: trackByHabit[habit.id],
-                    recurrence: recurrenceByHabit[habit.id],
-                    days: daysByHabit[habit.id] ?? []
-                )
-                let habitType: HabitType? = {
-                    switch habit.habit_type {
-                    case .some(.schedule): return .schedule
-                    case .some(.track): return .track
-                    case .some(.timer): return .timer
-                    case .none: return nil
-                    }
-                }()
+                let subtitle = makeSubtitle(habit: habit)
+                
                 let item = SetupItem(
                     id: habit.id,
-                    emoji: habit.emoji ?? "•",
-                    title: habit.title ?? "Habit",
+                    emoji: habit.emoji,
+                    title: habit.title,
                     subtitle: subtitle,
-                    habitType: habitType
+                    habitType: habit.habitType
                 )
-                if let groupId = habit.vision_group_id, groupsById[groupId] != nil {
+                if let groupId = habit.visionGroupId, groupsById[groupId] != nil {
                     groupedItems[groupId, default: []].append(item)
                 } else {
                     ungrouped.append(item)
@@ -353,38 +318,25 @@ final class PublicProfileViewModel: ObservableObject {
         return false
     }
 
-    private func makeSubtitle(
-        frequency: DBFrequencyType,
-        habitType: DBHabitType?,
-        schedule: DBHabitSchedule?,
-        timer: DBHabitTimer?,
-        track: DBHabitTrackGoal?,
-        recurrence: DBHabitRecurrence?,
-        days: [Int16]
-    ) -> String {
-        let dayPrefix = daySummary(recurrence: recurrence, fallback: frequency, days: days)
-        switch habitType {
-        case .some(.schedule):
-            if let schedule { return "\(dayPrefix), \(hm(from: schedule.from_time)) – \(hm(from: schedule.to_time))" }
+    private func makeSubtitle(habit: Habit) -> String {
+        let dayPrefix = daySummary(habit: habit)
+        switch habit.habitType {
+        case .schedule:
+            if let schedule = habit.schedule { 
+                return "\(dayPrefix), \(hm(from: schedule.fromTime.asString)) – \(hm(from: schedule.toTime.asString))" 
+            }
             return dayPrefix
-        case .some(.track):
-            if let goal = track { return "\(dayPrefix), \(goal.goal_value) \(unitLabel(goal.goal_unit))" }
+        case .track:
+            if let goal = habit.trackGoal { return "\(dayPrefix), \(goal.goalValue) \(unitLabel(goal.goalUnit))" }
             return dayPrefix
-        case .some(.timer):
-            if let timer { return "\(dayPrefix), \(TimeFormatters.prettyHM(timer.duration_seconds))" }
-            return dayPrefix
-        case .none:
+        case .timer:
+            if let timer = habit.timer { return "\(dayPrefix), \(TimeFormatters.prettyHM(timer.durationSeconds))" }
             return dayPrefix
         }
     }
 
-    private func daySummary(
-        recurrence: DBHabitRecurrence?,
-        fallback: DBFrequencyType,
-        days: [Int16]
-    ) -> String {
-        let frequency = recurrence?.frequency ?? fallback
-        switch frequency {
+    private func daySummary(habit: Habit) -> String {
+        switch habit.recurrence.frequency {
         case .daily:
             return "Every day"
         case .weekdays:
@@ -394,8 +346,9 @@ final class PublicProfileViewModel: ObservableObject {
         case .weekly:
             return "Weekly"
         case .custom:
+            let days = habit.recurrence.days
             if days.isEmpty { return "Custom" }
-            let labels: [Int16: String] = [1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun"]
+            let labels: [Int: String] = [1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun"]
             return days.sorted().compactMap { labels[$0] }.joined(separator: ", ")
         case .none:
             return "No schedule"
@@ -420,89 +373,49 @@ final class PublicProfileViewModel: ObservableObject {
     /// Loads full habit data for copying to the current user's account.
     /// Returns a HabitDraft without existingHabitId so it creates a new habit.
     func loadHabitForCopy(habitId: UUID) async throws -> HabitDraft {
-        // Fetch all data in parallel
-        async let habitResult = self.habitRepository.fetchHabit(id: habitId)
-        async let scheduleResult = self.habitRepository.fetchHabitSchedule(habitId: habitId)
-        async let timerResult = self.habitRepository.fetchHabitTimer(habitId: habitId)
-        async let trackResult = self.habitRepository.fetchHabitTrackGoal(habitId: habitId)
-        async let recurrenceResult = self.habitRepository.fetchHabitRecurrenceDays(habitIds: [habitId.supabaseString])
+        // Fetch all data at once using standard fetchHabit (which joins everything)
+        let habit = try await self.habitRepository.fetchHabit(id: habitId)
         
-        let (habitRes, scheduleRes, timerRes, trackRes, recurrenceRes) = try await (
-            habitResult, scheduleResult, timerResult, trackResult, recurrenceResult
+        var draft = HabitDraft(
+            existingHabitId: nil, // Copying creates a NEW habit
+            name: habit.title,
+            emoji: habit.emoji,
+            type: habit.habitType,
+            selectedDays: habit.recurrence.days,
+            timezone: habit.timezone,
+            visionId: habit.visionGroupId
         )
         
-        // Parse habit base data
-        guard let habit = habitRes else {
-            throw ServiceError.invalidPayload
-        }
-        
-        let title = habit.title ?? ""
-        let emoji = habit.emoji
-        let habitTypeStr = habit.habit_type ?? "schedule"
-        let timezone = habit.timezone
-        
-        let habitType: HabitType = {
-            switch habitTypeStr {
-            case "track": return .track
-            case "timer": return .timer
-            default: return .schedule
-            }
-        }()
-        
         // Parse schedule data
-        var fromTime: DateComponents?
-        var toTime: DateComponents?
-        if let schedule = scheduleRes {
-            fromTime = DateComponents.fromTimeString(schedule.from_time)
-            toTime = DateComponents.fromTimeString(schedule.to_time)
+        if let schedule = habit.schedule {
+            draft.fromTime = schedule.fromTime.toDateComponents()
+            draft.toTime = schedule.toTime.toDateComponents()
         }
         
         // Parse timer data
-        var durationSeconds: Int?
-        if let timer = timerRes {
-            durationSeconds = timer.duration_seconds
+        if let timer = habit.timer {
+            draft.durationSeconds = timer.durationSeconds
         }
         
         // Parse track goal data
-        var goalEnabled = false
-        var goalValue: Int?
-        var goalUnit: String?
-        if let track = trackRes {
-            goalValue = track.goal_value
-            goalUnit = track.goal_unit
-            goalEnabled = (goalValue ?? 1) > 1 || (goalUnit != nil && goalUnit != "times")
+        if let track = habit.trackGoal {
+            draft.goalValue = track.goalValue
+            draft.goalUnit = track.goalUnit
+            draft.goalEnabled = track.goalValue > 1 || track.goalUnit != HabitUnit.times.rawValue
         }
         
-        // Parse recurrence days
-        var selectedDays: Set<Int> = []
-        for dayRow in recurrenceRes {
-            selectedDays.insert(Int(dayRow.dow))
-        }
-        if selectedDays.isEmpty {
-            selectedDays = Set(1...7)
+        // Default to all days if empty
+        if draft.selectedDays.isEmpty {
+            draft.selectedDays = Set(1...7)
         }
         
-        // Create draft WITHOUT existingHabitId so it creates a new habit
-        // Also don't copy visionId - user will select their own vision
-        return HabitDraft(
-            existingHabitId: nil, // This makes it create a new habit
-            name: title,
-            emoji: emoji,
-            type: habitType,
-            selectedDays: selectedDays,
-            reminderOn: false, // Don't copy reminder settings
-            reminderAt: nil,
-            timezone: timezone ?? TimeZone.current.identifier,
-            visionId: nil, // User will select their own vision
-            visionTag: nil,
-            visionEmoji: nil,
-            fromTime: fromTime,
-            toTime: toTime,
-            goalEnabled: goalEnabled,
-            goalValue: goalValue,
-            goalUnit: goalUnit,
-            durationSeconds: durationSeconds
-        )
+        // Parse reminder data (copying first one if exists)
+        if let reminder = habit.reminders.first {
+            draft.reminderOn = reminder.enabled
+            draft.reminderAt = reminder.atTime.toDateComponents()
+        }
+        
+        return draft
     }
     
     // MARK: - Friend/Block/Report Actions

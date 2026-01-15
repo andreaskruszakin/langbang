@@ -2,14 +2,14 @@ import Foundation
 
 // MARK: - Habit core types used by HabitCreation
 
-enum HabitType: String, Codable, CaseIterable, Identifiable {
+public enum HabitType: String, Codable, CaseIterable, Identifiable, Sendable {
     case schedule
     case track
     case timer
-    var id: String { rawValue }
+    public var id: String { rawValue }
 }
 
-enum HabitUnit: String, CaseIterable, Identifiable, Codable {
+public enum HabitUnit: String, CaseIterable, Identifiable, Codable, Sendable {
     // Put "times" at the top of the menu
     case times
     case cups
@@ -17,10 +17,10 @@ enum HabitUnit: String, CaseIterable, Identifiable, Codable {
     case steps
     case reps
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
     // Backward-compatible decoding: accept old "ml" and map to "litres"
-    init(from decoder: Decoder) throws {
+    public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         let value = try container.decode(String.self)
         if value == "ml" {
@@ -35,21 +35,21 @@ enum HabitUnit: String, CaseIterable, Identifiable, Codable {
         self = .times
     }
 
-    func encode(to encoder: Encoder) throws {
+    public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(self.rawValue)
     }
 }
 
 /// Transient draft used by the ViewModel and encoded by the service
-struct HabitDraft: Encodable, Identifiable {
+public struct HabitDraft: Encodable, Identifiable, Sendable {
     /// Unique ID for sheet presentation (not persisted)
-    let id: UUID = UUID()
+    public let id: UUID = UUID()
     
-    static let defaultEmoji = "🔥"
+    public static let defaultEmoji = "🔥"
     
     /// Pool of habit-related emojis for random selection
-    static let randomEmojiPool: [String] = [
+    public static let randomEmojiPool: [String] = [
         "🔥", "💪", "🏃", "🧘", "📚", "💧", "🎯", "⭐️", "🌟", "✨",
         "🏋️", "🚴", "🧠", "💡", "📝", "🎨", "🎵", "🌱", "🍎", "💤",
         "☀️", "🌙", "⚡️", "🎮", "📱", "💻", "🏠", "🧹", "🍳", "🥗",
@@ -57,43 +57,43 @@ struct HabitDraft: Encodable, Identifiable {
     ]
     
     /// Returns a random emoji from the pool
-    static func randomEmoji() -> String {
+    public static func randomEmoji() -> String {
         randomEmojiPool.randomElement() ?? defaultEmoji
     }
 
     /// When non-nil, indicates this draft is editing an existing habit.
     /// The save operation will update instead of create.
-    var existingHabitId: UUID?
+    public var existingHabitId: UUID?
 
     // Common
-    var name: String
-    var emoji: String?
-    var type: HabitType
-    var selectedDays: Set<Int> // 1=Mon ... 7=Sun
-    var reminderOn: Bool
-    var reminderAt: DateComponents? // hour/min only
-    var timezone: String? // Olson ID
-    var visionId: UUID? // Persisted vision group identifier
-    var visionTag: String? // Optional label/category selected in UI
-    var visionEmoji: String? // Emoji associated with the selected vision (never synced with habit emoji)
-    var blockedApps: [String] // names or bundle identifiers
+    public var name: String
+    public var emoji: String?
+    public var type: HabitType
+    public var selectedDays: Set<Int> // 1=Mon ... 7=Sun
+    public var reminderOn: Bool
+    public var reminderAt: DateComponents? // hour/min only
+    public var timezone: String? // Olson ID
+    public var visionId: UUID? // Persisted vision group identifier
+    public var visionTag: String? // Optional label/category selected in UI
+    public var visionEmoji: String? // Emoji associated with the selected vision (never synced with habit emoji)
+    public var blockedApps: [String] // names or bundle identifiers
 
     // Schedule
-    var fromTime: DateComponents?
-    var toTime: DateComponents?
+    public var fromTime: DateComponents?
+    public var toTime: DateComponents?
 
     // Track
-    var goalEnabled: Bool
-    var goalValue: Int?
-    var goalUnit: String? // preset or custom
+    public var goalEnabled: Bool
+    public var goalValue: Int?
+    public var goalUnit: String? // preset or custom
 
     // Timer
-    var durationSeconds: Int?
+    public var durationSeconds: Int?
 
     /// Returns true if this draft is editing an existing habit (vs creating new)
-    var isEditing: Bool { existingHabitId != nil }
+    public var isEditing: Bool { existingHabitId != nil }
 
-    init(
+    public init(
         existingHabitId: UUID? = nil,
         name: String = "",
         emoji: String? = nil,
@@ -141,7 +141,7 @@ struct HabitDraft: Encodable, Identifiable {
     }
 }
 
-extension HabitDraft {
+public extension HabitDraft {
     /// Returns the emoji string, falling back to the app-wide default when blank.
     var normalizedEmoji: String {
         let trimmed = (emoji ?? "").trimmed

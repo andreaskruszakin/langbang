@@ -8,33 +8,67 @@
 
 import Foundation
 
-struct Habit: Identifiable, Codable, Equatable, Sendable {
-    let id: UUID
-    let userId: UUID
-    let title: String
-    let emoji: String
-    let habitType: HabitType
-    let timezone: String
-    let visibility: HabitVisibility
-    let visionGroupId: UUID?
-    let createdAt: Date
-    let updatedAt: Date
+public struct Habit: Identifiable, Codable, Equatable, Sendable {
+    public let id: UUID
+    public let userId: UUID
+    public let title: String
+    public let emoji: String
+    public let habitType: HabitType
+    public let timezone: String
+    public let visibility: HabitVisibility
+    public let visionGroupId: UUID?
+    public let createdAt: Date
+    public let updatedAt: Date
 
     // Type-specific data (only one will be populated based on habitType)
-    let schedule: ScheduleData?
-    let timer: TimerData?
-    let trackGoal: TrackGoalData?
+    public let schedule: ScheduleData?
+    public let timer: TimerData?
+    public let trackGoal: TrackGoalData?
 
     // Recurrence
-    let recurrence: RecurrenceData
+    public let recurrence: RecurrenceData
 
     // Reminders
-    let reminders: [ReminderData]
+    public let reminders: [ReminderData]
+
+    public init(
+        id: UUID,
+        userId: UUID,
+        title: String,
+        emoji: String,
+        habitType: HabitType,
+        timezone: String,
+        visibility: HabitVisibility,
+        visionGroupId: UUID?,
+        createdAt: Date,
+        updatedAt: Date,
+        schedule: ScheduleData?,
+        timer: TimerData?,
+        trackGoal: TrackGoalData?,
+        recurrence: RecurrenceData,
+        reminders: [ReminderData]
+    ) {
+        self.id = id
+        self.userId = userId
+        self.title = title
+        self.emoji = emoji
+        self.habitType = habitType
+        self.timezone = timezone
+        self.visibility = visibility
+        self.visionGroupId = visionGroupId
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.schedule = schedule
+        self.timer = timer
+        self.trackGoal = trackGoal
+        self.recurrence = recurrence
+        self.reminders = reminders
+    }
 }
 
 // MARK: - Nested Types
 
-extension Habit {
+public extension Habit {
 
     enum HabitVisibility: String, Codable, Sendable {
         case `public`
@@ -42,46 +76,71 @@ extension Habit {
     }
 
     struct ScheduleData: Codable, Equatable, Sendable {
-        let fromTime: TimeOfDay
-        let toTime: TimeOfDay
+        public let fromTime: TimeOfDay
+        public let toTime: TimeOfDay
+
+        public init(fromTime: TimeOfDay, toTime: TimeOfDay) {
+            self.fromTime = fromTime
+            self.toTime = toTime
+        }
     }
 
     struct TimerData: Codable, Equatable, Sendable {
-        let durationSeconds: Int
+        public let durationSeconds: Int
+
+        public init(durationSeconds: Int) {
+            self.durationSeconds = durationSeconds
+        }
     }
 
     struct TrackGoalData: Codable, Equatable, Sendable {
-        let goalValue: Int
-        let goalUnit: String
+        public let goalValue: Int
+        public let goalUnit: String
+
+        public init(goalValue: Int, goalUnit: String) {
+            self.goalValue = goalValue
+            self.goalUnit = goalUnit
+        }
     }
 
     struct RecurrenceData: Codable, Equatable, Sendable {
-        let frequency: FrequencyType
-        let days: Set<Int> // 1=Mon ... 7=Sun
+        public let frequency: FrequencyType
+        public let days: Set<Int> // 1=Mon ... 7=Sun
 
-        static let empty = RecurrenceData(frequency: .none, days: [])
+        public static let empty = RecurrenceData(frequency: .none, days: [])
+
+        public init(frequency: FrequencyType, days: Set<Int>) {
+            self.frequency = frequency
+            self.days = days
+        }
     }
 
     struct ReminderData: Identifiable, Codable, Equatable, Sendable {
-        let id: UUID
-        let atTime: TimeOfDay
-        let enabled: Bool
+        public let id: UUID
+        public let atTime: TimeOfDay
+        public let enabled: Bool
+
+        public init(id: UUID, atTime: TimeOfDay, enabled: Bool) {
+            self.id = id
+            self.atTime = atTime
+            self.enabled = enabled
+        }
     }
 
     struct TimeOfDay: Codable, Equatable, Sendable {
-        let hour: Int
-        let minute: Int
+        public let hour: Int
+        public let minute: Int
 
-        var asString: String {
+        public var asString: String {
             String(format: "%02d:%02d:00", hour, minute)
         }
 
-        init(hour: Int, minute: Int) {
+        public init(hour: Int, minute: Int) {
             self.hour = hour
             self.minute = minute
         }
 
-        init?(from timeString: String) {
+        public init?(from timeString: String) {
             let parts = timeString.split(separator: ":")
             guard parts.count >= 2,
                   let h = Int(parts[0]),
@@ -89,10 +148,14 @@ extension Habit {
             self.hour = h
             self.minute = m
         }
+
+        public func toDateComponents() -> DateComponents {
+            DateComponents(hour: hour, minute: minute)
+        }
     }
 }
 
 // MARK: - Shared Types (reused from PublicSchema)
 
-typealias FrequencyType = PublicSchema.FrequencyType
+public typealias FrequencyType = PublicSchema.FrequencyType
 // Note: HabitType is defined in Core/Models/HabitModels.swift

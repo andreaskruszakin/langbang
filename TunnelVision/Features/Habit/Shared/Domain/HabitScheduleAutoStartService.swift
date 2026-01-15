@@ -78,7 +78,7 @@ final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
     private func persistStart(for request: ScheduleAutoStartRequest) async throws {
         let normalizedKey = DayKeyUtils.sanitize(request.dayKey)
         do {
-            try await self.habitRepository.startHabitOccurrence(
+            _ = try await self.habitRepository.createHabitOccurrence(
                 habitId: request.habitId,
                 dayKey: normalizedKey,
                 startAt: request.startAt
@@ -87,13 +87,13 @@ final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
             // fallback to direct update/insertion
             let occId = try await self.habitRepository.fetchHabitOccurrenceId(habitId: request.habitId, dayKey: normalizedKey)
             if let existingId = occId {
-                _ = try await self.habitRepository.updateHabitOccurrenceTimes(
+                _ = try await self.habitRepository.updateHabitOccurrence(
                     id: existingId,
                     startAt: request.startAt,
                     endAt: nil
                 )
             } else {
-                _ = try await self.habitRepository.upsertHabitOccurrence(
+                _ = try await self.habitRepository.createHabitOccurrence(
                     habitId: request.habitId,
                     dayKey: normalizedKey,
                     startAt: request.startAt

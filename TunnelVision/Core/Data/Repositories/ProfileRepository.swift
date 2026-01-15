@@ -8,96 +8,131 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         self.client = client
     }
 
-    // MARK: - Profiles
-    public func fetchUserProfile(id: UUID) async throws -> UserProfileRow {
-        let response = try await client
+    public func fetchProfile(id: UUID) async throws -> AppUser {
+        let dto: PublicSchema.UserProfilesSelect = try await client
             .from("user_profiles")
-            .select("id,username,displayName,profile_image_url")
-            .eq("id", value: id.supabaseString)
+            .select()
+            .eq("id", value: id)
             .single()
             .execute()
-        
-        return try JSONDecoder.tv().decode(UserProfileRow.self, from: response.data)
+            .value
+
+        // Email comes from Auth, not user_profiles table
+        let email = try? await client.auth.session.user.email
+        return UserMapper.toDomain(dto, email: email ?? "")
     }
 
-    public func fetchUserProfiles(ids: [UUID]) async throws -> [UserProfileRow] {
+    public func fetchProfiles(ids: [UUID]) async throws -> [AppUser] {
         guard !ids.isEmpty else { return [] }
-        let response = try await client
+        let dtos: [PublicSchema.UserProfilesSelect] = try await client
             .from("user_profiles")
-            .select("id,username,displayName,profile_image_url")
+            .select()
             .in("id", values: ids.map { $0.supabaseString })
             .execute()
-            
-        return try JSONDecoder.tv().decode([UserProfileRow].self, from: response.data)
+            .value
+
+        return dtos.map { UserMapper.toDomain($0) }
     }
 
-    public func fetchFullProfiles(ids: [UUID]) async throws -> [UserProfileRow] {
-        guard !ids.isEmpty else { return [] }
-        let response = try await client
+    public func fetchProfiles(query: String, limit: Int) async throws -> [AppUser] {
+        let dtos: [PublicSchema.UserProfilesSelect] = try await client
             .from("user_profiles")
-            .select("id,username,displayName,profile_image_url,createdAt,stats,show_habits_on_public_profile,is_premium")
-            .in("id", values: ids.map { $0.supabaseString })
+            .select()
+            .or("username.ilike.%\(query)%,displayName.ilike.%\(query)%")
+            .limit(limit)
             .execute()
-            
-        return try JSONDecoder.tv().decode([UserProfileRow].self, from: response.data)
+            .value
+
+        return dtos.map { UserMapper.toDomain($0) }
     }
 
+    public func fetchCurrentProfile() async throws -> AppUser? {
+        guard let userId = try? await client.auth.session.user.id else {
+            return nil
+        }
 
-    public func updateProfileDisplayName(userId: UUID, displayName: String) async throws {
-        _ = try await client
+        let dto: PublicSchema.UserProfilesSelect = try await client
             .from("user_profiles")
-            .update(["displayName": displayName])
-            .eq("id", value: userId.supabaseString)
+            .select()
+            .eq("id", value: userId)
+            .single()
             .execute()
+            .value
+
+        let email = try? await client.auth.session.user.email
+        return UserMapper.toDomain(dto, email: email ?? "")
     }
 
-    public func updateProfileUsername(userId: UUID, username: String) async throws {
-        _ = try await client
+    public func createProfile(_ user: AppUser) async throws -> AppUser {
+        let insert = PublicSchema.UserProfilesInsert(
+            createdat: nil,
+            displayname: user.displayName,
+            id: user.id,
+            isPremium: user.isPremium,
+            phonenumber: user.phoneNumber,
+            profileImageUrl: user.profileImageUrl,
+            showHabitsOnPublicProfile: user.showHabitsOnPublicProfile,
+            stats: UserMapper.mapStats(user.stats),
+            username: user.username
+        )
+
+        let dto: PublicSchema.UserProfilesSelect = try await client
             .from("user_profiles")
-            .update(["username": username])
-            .eq("id", value: userId.supabaseString)
+            .insert(insert)
+            .select()
+            .single()
             .execute()
+            .value
+
+        return UserMapper.toDomain(dto, email: user.email)
     }
 
-    public func updateProfile(userId: UUID, username: String, displayName: String) async throws {
-        _ = try await client
+    public func updateProfile(_ user: AppUser) async throws -> AppUser {
+        let update = PublicSchema.UserProfilesUpdate(
+            createdat: nil,
+            displayname: user.displayName,
+            id: nil,
+            isPremium: user.isPremium,
+            phonenumber: user.phoneNumber,
+            profileImageUrl: user.profileImageUrl,
+            showHabitsOnPublicProfile: user.showHabitsOnPublicProfile,
+            stats: UserMapper.mapStats(user.stats),
+            username: user.username
+        )
+
+        let dto: PublicSchema.UserProfilesSelect = try await client
             .from("user_profiles")
-            .update(["username": username, "displayName": displayName])
-            .eq("id", value: userId.supabaseString)
+            .update(update)
+            .eq("id", value: user.id)
+            .select()
+            .single()
             .execute()
+            .value
+
+        return UserMapper.toDomain(dto, email: user.email)
     }
 
-
-    public func insertProfile(userId: UUID, username: String, displayName: String) async throws {
-        _ = try await client
+    public func deleteProfile(id: UUID) async throws {
+        try await client
             .from("user_profiles")
-            .insert([
-                "id": userId.supabaseString,
-                "username": username,
-                "displayName": displayName
-            ])
+            .delete()
+            .eq("id", value: id)
             .execute()
     }
 
-    public func updateProfileImageUrl(userId: UUID, url: String) async throws {
-        _ = try await client
-            .from("user_profiles")
-            .update(["profile_image_url": url])
-            .eq("id", value: userId.supabaseString)
+    public func createUserReport(_ report: UserReport) async throws -> UserReport {
+        let dto: PublicSchema.UserReportsSelect = try await client
+            .from("user_reports")
+            .insert(UserReportMapper.toInsertDTO(report))
+            .select()
+            .single()
             .execute()
+            .value
+
+        return UserReportMapper.toDomain(dto)
     }
 
-    public func checkProfileExists(userId: UUID) async throws -> Bool {
-        let response = try await client
-            .from("user_profiles")
-            .select("id", head: true, count: .exact)
-            .eq("id", value: userId.supabaseString)
-            .limit(1)
-            .execute()
-        return (response.count ?? 0) > 0
-    }
-
-    public func checkUsernameAvailable(username: String) async throws -> Bool {
+    public func fetchUsernameAvailability(username: String) async throws -> Bool {
         let response = try await client
             .from("user_profiles")
             .select("username", head: true, count: .exact)
@@ -106,8 +141,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         return (response.count ?? 0) == 0
     }
 
-
-    public func uploadProfileImage(path: String, data: Data, contentType: String, cacheControl: String) async throws {
+    public func createProfileImage(path: String, data: Data, contentType: String, cacheControl: String) async throws {
         try await client.storage.from("profiles").upload(
             path,
             data: data,
@@ -115,104 +149,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         )
     }
 
-    public func getProfileImageURL(path: String) async throws -> URL {
+    public func fetchProfileImageURL(path: String) async throws -> URL {
         try client.storage.from("profiles").getPublicURL(path: path)
     }
-
-
-    public func fetchProfileLite(userId: UUID) async throws -> UserProfileRow? {
-        let response = try await client
-            .from("user_profiles")
-            .select("id,username,displayName")
-            .eq("id", value: userId.supabaseString)
-            .limit(1)
-            .execute()
-            
-        let rows = try JSONDecoder.tv().decode([UserProfileRow].self, from: response.data)
-        return rows.first
-    }
-
-    public func fetchProfilesExtended(ids: [UUID]) async throws -> [UserProfileRow] {
-        return try await fetchFullProfiles(ids: ids)
-    }
-
-    public func updateProfileInfo(userId: UUID, username: String, displayName: String) async throws {
-        try await updateProfile(userId: userId, username: username, displayName: displayName)
-    }
-
-    public func updatePremiumStatus(userId: UUID, isPremium: Bool) async throws {
-        try await client
-            .from("user_profiles")
-            .update(["is_premium": isPremium])
-            .eq("id", value: userId.supabaseString)
-            .execute()
-    }
-
-    public func searchProfiles(query: String, limit: Int) async throws -> [UserProfileRow] {
-        let response = try await client
-            .from("user_profiles")
-            .select()
-            .or("username.ilike.%\(query)%,displayName.ilike.%\(query)%")
-            .limit(limit)
-            .execute()
-            
-        return try JSONDecoder.tv().decode([UserProfileRow].self, from: response.data)
-    }
-
-    public func fetchUserStats(userId: UUID) async throws -> UserStats? {
-        let response = try await client
-            .from("user_profiles")
-            .select("stats")
-            .eq("id", value: userId.supabaseString)
-            .single()
-            .execute()
-            
-        return try JSONDecoder.tv().decode(UserStats.self, from: response.data)
-    }
-
-    public func updateUserStats(userId: UUID, stats: UserStats) async throws {
-        _ = try await client
-            .from("user_profiles")
-            .update(["stats": stats])
-            .eq("id", value: userId.supabaseString)
-            .execute()
-    }
-
-    public func createReport(reporterId: UUID, reportedUserId: UUID, reason: String, details: String?) async throws {
-        struct ReportInsert: Encodable {
-            let reporter_id: String
-            let reported_user_id: String
-            let reason: String
-            let details: String?
-        }
-        let payload = ReportInsert(
-            reporter_id: reporterId.supabaseString,
-            reported_user_id: reportedUserId.supabaseString,
-            reason: reason,
-            details: details
-        )
-        _ = try await client
-            .from("user_reports")
-            .insert(payload)
-            .execute()
-    }
-
-    public func fetchLeaderboardProfiles(userIds: [UUID]) async throws -> [LeaderboardProfileRow] {
-        let response = try await client
-            .from("user_profiles")
-            .select("id, username, profile_image_url, stats, is_premium")
-            .in("id", values: userIds.map { $0.supabaseString })
-            .execute()
-            
-        return try JSONDecoder.tv().decode([LeaderboardProfileRow].self, from: response.data)
-    }
-
-    public func updateProfileShowHabits(userId: UUID, show: Bool) async throws {
-        _ = try await client
-            .from("user_profiles")
-            .update(["show_habits_on_public_profile": show])
-            .eq("id", value: userId.supabaseString)
-            .execute()
-    }
-
 }

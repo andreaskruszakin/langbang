@@ -153,18 +153,15 @@ final class StreakDetailViewModel: ObservableObject {
         let fromDateKey = sixMonthsAgo.toDayKey()
         let toDateKey = today.toDayKey()
         
-        let rows = try await self.habitRepository.fetchHabitStatuses(
-            userIds: [userId],
-            completed: true,
-            startDate: fromDateKey,
-            endDate: toDateKey
-        )
+        let completedDays = try await self.habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: toDateKey).map(\.dayKey)
+        // Filter only those within the [fromDateKey, toDateKey] range
+        let filteredDays = completedDays.filter { $0 >= fromDateKey && $0 <= toDateKey }
         
         #if DEBUG
-        print("📅 [StreakDetailVM] Loaded \(rows.count) activity days from \(fromDateKey) to \(toDateKey)")
+        print("📅 [StreakDetailVM] Loaded \(filteredDays.count) activity days from \(fromDateKey) to \(toDateKey)")
         #endif
         
-        return Set(rows.map { $0.day_key })
+        return Set(filteredDays)
     }
     
     /// Generate calendar days organized into rows (weeks)

@@ -23,8 +23,8 @@ import Supabase
 
 internal enum GraphqlPublicSchema {
 }
-internal enum PublicSchema {
-  internal enum FrequencyType: String, Codable, Hashable, Sendable {
+public enum PublicSchema {
+  public enum FrequencyType: String, Codable, Hashable, Sendable {
     case none = "none"
     case daily = "daily"
     case weekdays = "weekdays"
@@ -32,17 +32,17 @@ internal enum PublicSchema {
     case weekly = "weekly"
     case custom = "custom"
   }
-  internal enum FriendStatus: String, Codable, Hashable, Sendable {
+  public enum FriendStatus: String, Codable, Hashable, Sendable {
     case pending = "pending"
     case accepted = "accepted"
     case blocked = "blocked"
   }
-  internal enum HabitType: String, Codable, Hashable, Sendable {
+  public enum HabitType: String, Codable, Hashable, Sendable {
     case schedule = "schedule"
     case track = "track"
     case timer = "timer"
   }
-  internal enum ProgressUnit: String, Codable, Hashable, Sendable {
+  public enum ProgressUnit: String, Codable, Hashable, Sendable {
     case reps = "reps"
     case seconds = "seconds"
     case percent = "percent"

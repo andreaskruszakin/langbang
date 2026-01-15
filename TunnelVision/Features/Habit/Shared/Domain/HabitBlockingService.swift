@@ -187,44 +187,53 @@ final class HabitBlockingService {
             
             do {
                 let habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
-                let rows = try await habitRepository.fetchHabitBlockingReconciliationRows(userId: userId, todayKey: todayKey)
                 
-                guard !rows.isEmpty else { return }
+                async let habitsTask = habitRepository.fetchHabits(userId: userId)
+                async let occsTask = habitRepository.fetchHabitOccurrences(userId: userId, fromDayKey: todayKey, toDayKey: todayKey)
+                
+                let (habits, occs) = try await (habitsTask, occsTask)
+                let habitMap = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, $0) })
+                
+                // Filter for active timer habits only
+                let activePairs = occs.compactMap { occ -> (HabitOccurrence, Habit)? in
+                    guard let habit = habitMap[occ.habitId],
+                          habit.habitType == .timer,
+                          occ.startAt != nil else { return nil }
+                    return (occ, habit)
+                }
+                
+                guard !activePairs.isEmpty else { return }
                 
                 let now = Date()
                 var reconciledCount = 0
                 var firstReconciledHabit: (name: String, emoji: String)? = nil
                 
-                for row in rows {
-                    guard let startAt = row.start_at else {
-                        #if DEBUG
-                        print("   ⏭️ Skipping \(row.habits.title ?? "timer"): no start_at")
-                        #endif
-                        continue
-                    }
+                for (occ, habit) in activePairs {
+                    guard let startAt = occ.startAt else { continue }
                     
-                    // ✅ Get duration from habit_timer (1:1 nested inside habits)
-                    let durationSeconds = row.habits.habit_timer?.duration_seconds ?? 0
+                    // Habit is already full, no need to fetch
+                    let durationSeconds = habit.timer?.durationSeconds ?? 0
+                    
                     guard durationSeconds > 0 else {
                         #if DEBUG
-                        print("   ⏭️ Skipping \(row.habits.title ?? "timer"): no duration")
+                        print("   ⏭️ Skipping \(habit.title): no duration")
                         #endif
                         continue
                     }
                     
                     // Skip completed/skipped habits
-                    if let progress = row.habit_progress?.first,
-                       progress.completed == true || progress.is_skipped == true {
+                    if let progress = occ.progress,
+                       progress.completed || progress.isSkipped {
                         #if DEBUG
-                        print("   ⏭️ Skipping \(row.habits.title ?? "timer"): completed/skipped")
+                        print("   ⏭️ Skipping \(habit.title): completed/skipped")
                         #endif
                         continue
                     }
                     
                     // Skip paused habits
-                    if HabitBreakStateReader.breakStartTime(habitId: row.habit_id) != nil {
+                    if HabitBreakStateReader.breakStartTime(habitId: occ.habitId) != nil {
                         #if DEBUG
-                        print("   ⏸️ Skipping \(row.habits.title ?? "timer"): paused")
+                        print("   ⏭️ Skipping \(habit.title): paused")
                         #endif
                         continue
                     }
@@ -232,14 +241,14 @@ final class HabitBlockingService {
                     let endAt = startAt.addingTimeInterval(TimeInterval(durationSeconds))
                     guard endAt > now else {
                         #if DEBUG
-                        print("   ⏭️ Skipping \(row.habits.title ?? "timer"): already expired (ended \(Int(now.timeIntervalSince(endAt)))s ago)")
+                        print("   ⏭️ Skipping \(habit.title): already expired (ended \(Int(now.timeIntervalSince(endAt)))s ago)")
                         #endif
                         continue
                     }
                     
                     let remaining = max(0, endAt.timeIntervalSince(now))
-                    let habitName = row.habits.title ?? ""
-                    let habitEmoji = row.habits.emoji ?? ""
+                    let habitName = habit.title
+                    let habitEmoji = habit.emoji
                     
                     #if DEBUG
                     print("   🔒 RECONCILING: \(habitName)")
@@ -250,7 +259,7 @@ final class HabitBlockingService {
                     #endif
                     
                     let instance = HabitInstance(
-                        id: row.habit_id,
+                        id: occ.habitId,
                         visionGroupId: nil,
                         name: habitName,
                         emoji: habitEmoji,

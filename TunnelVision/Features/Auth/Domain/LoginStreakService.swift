@@ -127,8 +127,8 @@ final class LoginStreakService {
     // MARK: - Private Helpers
     
     private func fetchCurrentStats(userId: UUID) async throws -> UserStats {
-        let stats = try await self.profileRepository.fetchUserStats(userId: userId)
-        return stats ?? UserStats()
+        let profile = try await self.profileRepository.fetchProfile(id: userId)
+        return profile.stats
     }
     
     private func updateStats(userId: UUID, currentStats: UserStats, newStreak: Int, today: String) async throws {
@@ -141,7 +141,9 @@ final class LoginStreakService {
             lastLoginDate: today
         )
         
-        try await self.profileRepository.updateUserStats(userId: userId, stats: updatedStats)
+        var profile = try await self.profileRepository.fetchProfile(id: userId)
+        profile.stats = updatedStats
+        _ = try await self.profileRepository.updateProfile(profile)
         
         // Update local profile cache
         await MainActor.run {
