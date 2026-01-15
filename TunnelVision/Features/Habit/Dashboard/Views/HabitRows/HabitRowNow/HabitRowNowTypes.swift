@@ -65,7 +65,7 @@ struct HabitRowNowAvatarsView: View {
         .init(id: UUID(), name: "Eli", avatarURL: URL(string: "https://picsum.photos/seed/eli/64"))
     ]
     return ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VStack(spacing: 16) {
             // Two friends, no overflow count text
             HabitRowNowAvatarsView(friends: friends2, size: 18)

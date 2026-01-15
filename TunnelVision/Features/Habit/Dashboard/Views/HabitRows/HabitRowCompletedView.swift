@@ -20,7 +20,7 @@ struct HabitRowCompletedView: View {
         .padding(.vertical, 16.0)
         .padding(.horizontal, 16)
         .frame(minHeight: 72) // Ensure stable minimum height on cold launch
-        .modifier(MainCardGlass())
+        .glassCard()
         // Subtle green gradient tint for completed state
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -112,7 +112,7 @@ struct HabitRowCompletedView: View {
     let noFriends = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditate", emoji: "🧘", type: .timer, startAt: nil, endAt: nil, progress: .time(total: 1800, remaining: 0), completed: true, friends: [])
 
     return ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VStack(spacing: 16) {
             HabitRowCompletedView(item: sched).padding(.horizontal, 16)
             HabitRowCompletedView(item: track).padding(.horizontal, 16)

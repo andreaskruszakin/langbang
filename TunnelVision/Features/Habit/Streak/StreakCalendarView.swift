@@ -193,7 +193,7 @@ private struct StreakGroup {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         StreakCalendarView(viewModel: StreakDetailViewModel(streakCount: 18))
             .padding()
     }

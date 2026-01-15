@@ -14,7 +14,7 @@ struct VisionSummaryRow: View {
 
                 HStack(spacing: 12) {
                     visionCell(left)
-                    Divider().background(Color.white.opacity(0.2))
+                    StyledDivider()
                     visionCell(right)
                 }
             }
@@ -71,7 +71,7 @@ struct VisionSummaryRow: View {
 #Preview {
     let a = ProfileViewModel.VisionSummary(id: UUID(), title: "Founder mode", emoji: "👨🏼‍🚀", completed: 4, total: 5)
     let b = ProfileViewModel.VisionSummary(id: UUID(), title: "Peak physique", emoji: "🥷🏻", completed: 5, total: 5)
-    return ZStack { Color.black.ignoresSafeArea();
+    return ZStack { AppBackground();
         VisionSummaryRow(left: a, right: b).padding()
     }.preferredColorScheme(.dark)
 }

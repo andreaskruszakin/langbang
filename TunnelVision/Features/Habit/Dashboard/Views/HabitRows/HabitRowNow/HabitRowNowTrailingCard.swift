@@ -29,7 +29,7 @@ struct HabitRowNowTrailingCard: View {
                 .transition(.opacity)
         }
         .frame(width: cardSize, height: cardSize, alignment: .center)
-        .modifier(TrailingCardGlass())
+        .glassCardInteractive()
         .contentShape(.rect(cornerRadius: 16))
         .animation(.easeInOut(duration: 0.15), value: isDragging)
         .onTapGesture(perform: onTap)
@@ -38,7 +38,7 @@ struct HabitRowNowTrailingCard: View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         HabitRowNowTrailingCard(
             isTrackType: true,
             isDragging: true,

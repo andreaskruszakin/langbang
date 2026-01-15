@@ -112,7 +112,7 @@ struct GrowthCurve: Shape {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         GrowthCurveView(progress: 1.0)
             .frame(height: 280)
             .padding()

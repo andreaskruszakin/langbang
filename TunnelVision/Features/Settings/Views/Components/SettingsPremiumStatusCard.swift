@@ -83,7 +83,7 @@ final class PremiumStatusViewModel: ObservableObject {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         SettingsPremiumStatusCard()
     }
 }

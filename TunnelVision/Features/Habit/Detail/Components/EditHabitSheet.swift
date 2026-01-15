@@ -54,13 +54,9 @@ struct EditHabitSheet: View {
     // MARK: - Subviews
     
     private var loadingView: some View {
-        VStack(spacing: 16) {
-            ProgressView()
-            Text("Loading habit...")
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
+        LoadingView(message: "Loading habit...")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
     }
     
     private func editView(vm: HabitCreationViewModel) -> some View {

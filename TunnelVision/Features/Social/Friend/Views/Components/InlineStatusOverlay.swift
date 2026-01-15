@@ -45,7 +45,7 @@ struct InlineStatusOverlay: View {
 
 #Preview("InlineStatusOverlay") {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         InlineStatusOverlay(icon: "person.crop.circle.badge.xmark", message: "No user found to add")
     }
     .preferredColorScheme(.dark)

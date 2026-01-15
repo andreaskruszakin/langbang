@@ -178,7 +178,7 @@ struct ProfileView: View {
 
     private var content: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     ProfileHeaderView(
@@ -371,6 +371,6 @@ struct ProfileView: View {
 
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea(); ProfileView() }
+    ZStack { AppBackground(); ProfileView() }
         .preferredColorScheme(.dark)
 }

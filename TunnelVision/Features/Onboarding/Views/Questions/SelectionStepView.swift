@@ -124,7 +124,7 @@ extension SelectionStepView where T == BlockerType {
 
 #Preview("Routine Satisfaction") {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         SelectionStepView<RoutineSatisfaction>(
             title: "How satisfied are you with\nyour daily routines?",
             selectedOption: .constant(.inconsistent),
@@ -137,7 +137,7 @@ extension SelectionStepView where T == BlockerType {
 
 #Preview("Blocker Type") {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         SelectionStepView<BlockerType>(
             title: "What usually\ngets in the way?",
             selectedOption: .constant(.scrolling),

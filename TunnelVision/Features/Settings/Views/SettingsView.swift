@@ -63,17 +63,17 @@ struct SettingsView: View {
                         // ABOUT
                         SettingsSection(title: "ABOUT") {
                             VStack(spacing: 1) {
-                                SettingsRow(icon: "square.and.arrow.up", title: "Share TUNNELVISION") {
+                                ListRow(icon: "square.and.arrow.up", title: "Share TUNNELVISION") {
                                     AppShareHelper.shareApp()
                                 }
-                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "star", title: "Rate TUNNELVISION") {
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "star", title: "Rate TUNNELVISION") {
                                     if let url = URL(string: AppShareHelper.appStoreURL) {
                                         UIApplication.shared.open(url)
                                     }
                                 }
-                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "info.circle", title: "About", value: appVersion) {}
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "info.circle", title: "About", value: appVersion) {}
                             }
                         }
                         .padding(.top, 24)
@@ -81,25 +81,25 @@ struct SettingsView: View {
                         // SUPPORT
                         SettingsSection(title: "SUPPORT") {
                             VStack(spacing: 1) {
-                                SettingsRow(icon: "lightbulb", title: "Suggest Improvements") {
+                                ListRow(icon: "lightbulb", title: "Suggest Improvements") {
                                     if let url = URL(string: "https://tunnelvision.userjot.com") {
                                         UIApplication.shared.open(url)
                                     }
                                 }
-                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "envelope", title: "Contact Us") {
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "envelope", title: "Contact Us") {
                                     if let url = URL(string: "mailto:wwwwedddd@icloud.com") {
                                         UIApplication.shared.open(url)
                                     }
                                 }
-                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "doc.text", title: "Terms of Service") {
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "doc.text", title: "Terms of Service") {
                                     if let url = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
                                         UIApplication.shared.open(url)
                                     }
                                 }
-                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "hand.raised", title: "Privacy Policy") {
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "hand.raised", title: "Privacy Policy") {
                                     if let url = URL(string: "https://tunnelvision-one.notion.site/privacy") {
                                         UIApplication.shared.open(url)
                                     }

@@ -6,7 +6,7 @@ struct AuthFlowContainerView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
 
             currentScreen
                 .transition(.opacity)

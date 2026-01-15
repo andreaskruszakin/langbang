@@ -192,7 +192,7 @@ struct TunnelVisionApp: App {
         switch appAuthState {
         case .loading:
             // Should not render (guarded above), but fallback
-            Color.black.ignoresSafeArea()
+            AppBackground()
             
         case .authenticated:
             // ✅ Show MainTabView ONLY if profile is confirmed complete
@@ -213,7 +213,7 @@ struct TunnelVisionApp: App {
                     }
             } else if authManager.isCheckingProfile {
                 // ✅ While checking profile, show placeholder (splash is likely still visible)
-                Color.black.ignoresSafeArea()
+                AppBackground()
                     .onAppear {
                         #if DEBUG
                         print("⏳ Waiting for profile check...")
@@ -414,12 +414,13 @@ private func performOneTimeCacheClear() {
     #endif
 }
 
-// MARK: - Loading View
+// MARK: - Splash Loading View
 
-struct LoadingView: View {
+/// Full-screen splash loading view with app branding (used during app startup)
+private struct SplashLoadingView: View {
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             VStack(spacing: 16) {
                 Image("logo")
                     .resizable()

@@ -40,7 +40,7 @@ struct UserProBadge: View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         
         VStack(spacing: 20) {
             // Standalone

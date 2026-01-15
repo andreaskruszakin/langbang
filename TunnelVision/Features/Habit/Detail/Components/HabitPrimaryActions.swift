@@ -77,7 +77,7 @@ struct HabitPrimaryActions: View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VStack(spacing: 32) {
             VStack {
                 Text("Not started").foregroundStyle(.gray)

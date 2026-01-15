@@ -78,7 +78,7 @@ struct SignInView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                AuthPrimaryButton(
+                PrimaryButton(
                     title: vm.isLoading ? "Signing in…" : "Sign in",
                     isLoading: vm.isLoading,
                     isDisabled: !vm.canSignIn

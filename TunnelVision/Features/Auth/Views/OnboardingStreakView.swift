@@ -34,7 +34,7 @@ struct OnboardingStreakView: View {
     
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             
             VStack(spacing: 0) {
                 Spacer()
@@ -66,7 +66,7 @@ struct OnboardingStreakView: View {
                 Spacer()
                 
                 // Continue button
-                AuthPrimaryButton(
+                PrimaryButton(
                     title: "Start Building",
                     action: {
                         authManager.completeProfileCreation()

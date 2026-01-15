@@ -23,7 +23,7 @@ struct EditUsernameSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                AppBackground()
                 
                 ScrollView {
                     VStack(spacing: 40) {

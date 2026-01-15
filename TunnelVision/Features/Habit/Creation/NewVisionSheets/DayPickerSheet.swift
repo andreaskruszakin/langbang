@@ -15,7 +15,7 @@ struct DayPickerSheet: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
 
             VStack(alignment: .leading, spacing: 12.0) {
                 // Spacing from the grabber

@@ -57,7 +57,7 @@ struct FriendsListRow: View {
 
 #if DEBUG
 #Preview {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         FriendsListRow(
             friend: .init(id: UUID().uuidString, username: "adam", displayName: "Adam", profile_image_url: nil, isPremium: false),
             onTap: {}

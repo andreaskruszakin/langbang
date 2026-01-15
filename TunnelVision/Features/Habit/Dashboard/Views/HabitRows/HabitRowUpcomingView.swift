@@ -62,7 +62,7 @@ struct HabitRowUpcomingView: View {
         .padding(.vertical, 16.0)
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading) // Ensure stable minimum height on cold launch
-        .modifier(MainCardGlass())
+        .glassCard()
         .background(
             GeometryReader { geo in
                 Color.clear
@@ -93,7 +93,7 @@ struct HabitRowUpcomingView: View {
             .contentShape(.rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
-        .modifier(TrailingCardGlass())
+        .glassCardInteractive()
     }
 
     private func updateSizeIfNeeded(_ size: CGSize) {
@@ -214,7 +214,7 @@ extension HabitRowUpcomingView {
     let noFriends = HabitInstance(id: UUID(), visionGroupId: nil, name: "Sleep", emoji: "😴", type: .schedule, startAt: now.addingTimeInterval(60*60*8), endAt: nil, progress: .reps(done: 0, total: 1), completed: false, friends: [])
 
     return ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VStack(spacing: 16) {
             HabitRowUpcomingView(item: sched)
                 .padding(.horizontal, 16)

@@ -85,14 +85,8 @@ struct PaywallPricingView: View {
     }
     
     private var loadingSection: some View {
-        VStack(spacing: 12) {
-            ProgressView()
-                .tint(.white)
-            Text("Loading prices...")
-                .font(.subheadline)
-                .foregroundColor(.gray)
-        }
-        .frame(height: 160)
+        LoadingView(message: "Loading prices...")
+            .frame(height: 160)
     }
     
     
@@ -117,7 +111,7 @@ struct PaywallPricingView: View {
     }
     
     private var ctaButton: some View {
-        AuthPrimaryButton(
+        PrimaryButton(
             title: ctaButtonTitle,
             tintColor: .blue,
             foregroundColor: .white,

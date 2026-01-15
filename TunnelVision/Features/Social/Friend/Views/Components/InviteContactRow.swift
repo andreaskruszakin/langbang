@@ -80,7 +80,7 @@ struct InviteContactRow: View {
 }
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         InviteContactRow(contact: .init(id: "1", name: "Jane Doe", initials: "JD"))
             .padding()
     }

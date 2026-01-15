@@ -74,7 +74,7 @@ struct HabitSetupCard: View {
 }
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         VStack(spacing: 16) {
             HabitSetupCard(emoji: "💻", title: "Work Time", subtitle: "Weekdays, 09:00 – 17:00") {}
             HabitSetupCard(emoji: "💧", title: "Drink water", subtitle: "Everyday, 8 times") {}

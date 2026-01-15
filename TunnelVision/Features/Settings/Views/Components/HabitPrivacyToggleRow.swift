@@ -7,33 +7,20 @@ struct HabitPrivacyToggleRow: View {
 
     var body: some View {
         SettingsSection(title: "PRIVACY") {
-            HStack {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 22))
-                    .foregroundStyle(.white)
-                    .frame(width: 36)
-                Text("Show habits on my public profile")
-                    .font(.system(size: 18))
-                    .foregroundStyle(.white)
-                Spacer()
-                Toggle("", isOn: Binding(
-                    get: { isOn },
-                    set: { newVal in
-                        onToggle(newVal)
-                    }
-                ))
-                .labelsHidden()
-                .tint(.green)
-            }
-            .padding(.vertical, 16)
-            .padding(.horizontal, 20)
+            ToggleRow(
+                icon: "lock.fill",
+                title: "Show habits on my public profile",
+                isOn: $isOn,
+                showBackground: false,
+                onChange: onToggle
+            )
         }
     }
 }
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         HabitPrivacyToggleRow(isOn: .constant(true), onToggle: { _ in })
             .padding()
     }

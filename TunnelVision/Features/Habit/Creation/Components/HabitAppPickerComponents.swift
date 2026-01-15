@@ -219,7 +219,7 @@ struct ScreenTimeAuthRequiredView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             
-            AuthPrimaryButton(
+            PrimaryButton(
                 title: "Enable Screen Time",
                 tintColor: .white,
                 foregroundColor: .black,
@@ -250,7 +250,7 @@ struct ScreenTimeAuthDeniedView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             
-            AuthPrimaryButton(
+            PrimaryButton(
                 title: "Open Settings",
                 tintColor: .blue,
                 action: {

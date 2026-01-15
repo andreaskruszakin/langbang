@@ -20,7 +20,7 @@ struct HabitRowSkippedView: View {
         .padding(.vertical, 16.0)
         .padding(.horizontal, 16)
         .frame(minHeight: 72)
-        .modifier(MainCardGlass())
+        .glassCard()
         // Subtle orange gradient tint for skipped state
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -99,7 +99,7 @@ struct HabitRowSkippedView: View {
     let track = HabitInstance(id: UUID(), visionGroupId: nil, name: "Read", emoji: "📚", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 30), completed: false, skipped: true, friends: [])
 
     return ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VStack(spacing: 16) {
             HabitRowSkippedView(item: sched).padding(.horizontal, 16)
             HabitRowSkippedView(item: track).padding(.horizontal, 16)

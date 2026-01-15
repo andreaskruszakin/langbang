@@ -116,7 +116,7 @@ fileprivate extension View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         PremiumBadge()
     }
 }

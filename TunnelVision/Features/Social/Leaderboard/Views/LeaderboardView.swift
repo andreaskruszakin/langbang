@@ -124,13 +124,13 @@ struct LeaderboardView: View {
                         LeaderboardSegmentControl(metric: vm.metric) { vm.metric = $0 }
 
                         if vm.isLoading {
-                            ProgressView().padding(.top, 24)
+                            LoadingView()
+                                .padding(.top, 24)
                         } else if vm.entries.isEmpty {
                             VStack(spacing: 12) {
-                                Text("No friends yet").foregroundStyle(.secondary)
+                                EmptyStateView.friends()
                                 navigationCTA
                             }
-                            .padding(.vertical, 40)
                         } else {
                             LazyVStack(spacing: 0) {
                                 ForEach(vm.entries) { entry in

@@ -19,7 +19,7 @@ struct ScheduleEditorView: View {
                     .padding(.vertical, 16)
                     .contentShape(Rectangle())
                     .onTapGesture { showFromSheet = true }
-                Divider().background(Color.white.opacity(0.2))
+                StyledDivider()
                 HStack { Text("To"); Spacer(); Text(timeText(draft.toTime) ?? "10:00") }
                     .font(.system(.title3))
                     .foregroundStyle(.primary)

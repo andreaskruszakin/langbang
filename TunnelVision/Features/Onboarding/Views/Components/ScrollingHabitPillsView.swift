@@ -170,7 +170,7 @@ private struct HabitPillView: View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         ScrollingHabitPillsView()
             .frame(height: 400)
     }
