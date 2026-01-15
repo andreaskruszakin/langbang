@@ -7,9 +7,7 @@ import Supabase
 final class HabitMomentumService {
     private let habitRepository: HabitRepositoryProtocol
     
-    init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
-    ) {
+    init(habitRepository: HabitRepositoryProtocol) {
         self.habitRepository = habitRepository
     }
     

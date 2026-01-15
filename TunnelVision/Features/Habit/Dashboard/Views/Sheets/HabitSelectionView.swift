@@ -95,7 +95,15 @@ struct HabitSelectionView: View {
 
     @ViewBuilder
     private func creationDestination(for type: HabitType) -> some View {
+        let supabase = SupabaseManager.shared
+        let authStore = supabase.authStore
+        let commandService = SupabaseHabitCommandService(
+            habitRepository: supabase.repositoryRegistry.habitRepository,
+            visionRepository: supabase.repositoryRegistry.visionRepository,
+            sessionProvider: authStore
+        )
         let viewModel = HabitCreationViewModel(
+            commandService: commandService,
             initial: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type)
         )
         NavigationStack {

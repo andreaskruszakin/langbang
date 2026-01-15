@@ -21,6 +21,7 @@ public enum AuthState: Equatable {
 }
 
 /// Manages authentication flow state and coordinates with SupabaseManager.
+@MainActor
 public final class AuthFlowManager: ObservableObject {
     // MARK: - Singleton
 
@@ -59,7 +60,7 @@ public final class AuthFlowManager: ObservableObject {
 
     // MARK: - Private
 
-    private let supabaseManager = SupabaseManager.shared
+    private let supabaseManager: SupabaseManager
     private var cancellables = Set<AnyCancellable>()
     
     /// Returns true if profile was previously completed (offline fallback)
@@ -70,6 +71,7 @@ public final class AuthFlowManager: ObservableObject {
     // MARK: - Init
 
     private init() {
+        self.supabaseManager = .shared
         // ✅ Restore state from persistence on cold launch
         if wasProfileComplete {
             currentState = .complete
@@ -88,7 +90,7 @@ public final class AuthFlowManager: ObservableObject {
     // MARK: - Auth State Observation
 
     private func observeAuthState() {
-        supabaseManager.$isAuthenticated
+        supabaseManager.authStore.$isAuthenticated
             .receive(on: DispatchQueue.main)
             .sink { [weak self] isAuthenticated in
                 self?.handleAuthChange(isAuthenticated: isAuthenticated)
@@ -119,7 +121,7 @@ public final class AuthFlowManager: ObservableObject {
     // MARK: - Profile Status Check
 
     private func checkUserProfileStatus() {
-        guard let userId = supabaseManager.currentUser?.id.description else {
+        guard let userId = supabaseManager.authStore.currentUser?.id.description else {
             currentState = .login
             isCheckingProfile = false
             return
@@ -140,7 +142,7 @@ public final class AuthFlowManager: ObservableObject {
                 print("⚠️ AuthFlowManager: Profile check failed: \(message ?? "unknown")")
                 #endif
                 // Network failed - use cached state as offline fallback
-                if self.supabaseManager.isAuthenticated {
+                if self.supabaseManager.authStore.isAuthenticated {
                     if self.wasProfileComplete {
                         // ✅ Only trust wasProfileComplete when network fails (offline fallback)
                         #if DEBUG

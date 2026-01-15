@@ -46,7 +46,7 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
     private let momentumService: HabitMomentumService
     
     init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
+        habitRepository: HabitRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
         self.momentumService = HabitMomentumService(habitRepository: habitRepository)
@@ -132,9 +132,9 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
 
 /// Supabase implementation of progress snapshot service
 final class SupabaseHabitDetailProgressService: HabitDetailProgressServiceType {
-    private let feed: SupabaseHabitsFeedService
+    private let feed: HabitsFeedService
     
-    init(feed: SupabaseHabitsFeedService = .shared) {
+    init(feed: HabitsFeedService) {
         self.feed = feed
     }
     

@@ -10,7 +10,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
     }
 
     
-
+    // Legacy Below
     public func fetchScheduleHabits(userId: UUID) async throws -> [ScheduleHabitRow] {
         let response = try await client
             .from("habits")

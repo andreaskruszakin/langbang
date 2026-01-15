@@ -5,26 +5,46 @@ import Supabase
 
 /// Unified entry point that conforms to `HabitsFeedService`.
 /// Delegates to focused services: query, mutation, recurrence, auto-start, etag.
+@MainActor
 final class SupabaseHabitsFeedService: HabitsFeedService {
-    static let shared = SupabaseHabitsFeedService()
+    private static var _shared: SupabaseHabitsFeedService?
+    public static var shared: SupabaseHabitsFeedService {
+        if let existing = _shared { return existing }
+        let supabase = SupabaseManager.shared
+        let new = SupabaseHabitsFeedService(
+            queryService: HabitFeedQueryService(
+                habitRepository: supabase.repositoryRegistry.habitRepository,
+                sessionProvider: supabase.authStore,
+                autoStartService: HabitScheduleAutoStartService(habitRepository: supabase.repositoryRegistry.habitRepository),
+                mappingService: HabitFeedMappingService(habitRepository: supabase.repositoryRegistry.habitRepository)
+            ),
+            mutationService: HabitOccurrenceMutationService(
+                habitRepository: supabase.repositoryRegistry.habitRepository,
+                edgeRepository: supabase.repositoryRegistry.edgeRepository
+            )
+        )
+        _shared = new
+        return new
+    }
 
     private let queryService: HabitFeedQueryServiceType
     private let mutationService: HabitOccurrenceMutationServiceType
-    
-    
 
     init(
-        queryService: HabitFeedQueryServiceType = HabitFeedQueryService(
-            habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
-            getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-        ),
-        mutationService: HabitOccurrenceMutationServiceType = HabitOccurrenceMutationService(
-            habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
-            edgeRepository: SupabaseManager.shared.repositoryRegistry.edgeRepository
-        )
+        queryService: HabitFeedQueryServiceType? = nil,
+        mutationService: HabitOccurrenceMutationServiceType? = nil
     ) {
-        self.queryService = queryService
-        self.mutationService = mutationService
+        let supabase = SupabaseManager.shared
+        self.queryService = queryService ?? HabitFeedQueryService(
+            habitRepository: supabase.repositoryRegistry.habitRepository,
+            sessionProvider: supabase.authStore,
+            autoStartService: HabitScheduleAutoStartService.shared,
+            mappingService: HabitFeedMappingService(habitRepository: supabase.repositoryRegistry.habitRepository)
+        )
+        self.mutationService = mutationService ?? HabitOccurrenceMutationService(
+            habitRepository: supabase.repositoryRegistry.habitRepository,
+            edgeRepository: supabase.repositoryRegistry.edgeRepository
+        )
     }
 
     // MARK: - Query

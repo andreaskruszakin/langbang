@@ -19,9 +19,10 @@ private actor DefaultVisionCache {
 }
 
 /// CRUD service for `public.vision_groups`
+@MainActor
 final class VisionGroupsService {
     private let visionRepository: VisionRepositoryProtocol
-    private let getCurrentUserId: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
 
     /// Default vision name and emoji for new users (fallback if no selection during onboarding)
     static let defaultVisionName = "Better Me"
@@ -45,15 +46,26 @@ final class VisionGroupsService {
     private let cache = DefaultVisionCache()
 
     init(
-        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
-        getCurrentUserId: @escaping () -> UUID?
+        visionRepository: VisionRepositoryProtocol? = nil,
+        sessionProvider: AuthSessionProviding? = nil
     ) {
-        self.visionRepository = visionRepository
-        self.getCurrentUserId = getCurrentUserId
+        let supabase = SupabaseManager.shared
+        
+        if let visionRepository {
+            self.visionRepository = visionRepository
+        } else {
+            self.visionRepository = supabase.repositoryRegistry.visionRepository
+        }
+        
+        if let sessionProvider {
+            self.sessionProvider = sessionProvider
+        } else {
+            self.sessionProvider = supabase.authStore
+        }
     }
 
     func listMine(limit: Int = 100) async throws -> [DBVisionGroup] {
-        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         return try await self.visionRepository.fetchVisionGroups(userId: uid, limit: limit)
     }
 
@@ -62,7 +74,7 @@ final class VisionGroupsService {
     }
 
     func create(name: String, emoji: String?) async throws -> DBVisionGroup {
-        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         return try await self.visionRepository.insertVisionGroup(userId: uid, name: name, emoji: emoji)
     }
 
@@ -84,7 +96,7 @@ final class VisionGroupsService {
     /// Results are cached in memory to avoid repeated network calls during habit creation.
     /// - Note: This does **not** attach any habits; callers are responsible for wiring habits to the id.
     func ensureDefaultVisionGroup() async throws -> DBVisionGroup {
-        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
         // Check cache first (fast path)
         if let cached = await cache.get(uid) {
@@ -103,7 +115,7 @@ final class VisionGroupsService {
     /// Fetches the most recently created vision group for the user.
     /// Returns the default vision if none found.
     func fetchLastUsedVision() async throws -> DBVisionGroup {
-        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         
         // Get the most recent vision (by created_at)
         let groups = try await self.visionRepository.fetchVisionGroups(userId: uid, limit: 1)
@@ -121,7 +133,7 @@ final class VisionGroupsService {
     /// - Parameter excludingId: The vision ID to exclude (typically the one being deleted)
     /// - Returns: The most recent vision excluding the specified one, or creates "Better Me" if none exist
     func fetchMostRecentVision(excluding excludingId: UUID) async throws -> DBVisionGroup {
-        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         
         // Get the most recent vision excluding the specified one
         let groups = try await self.visionRepository.fetchVisionGroups(userId: uid, excludingId: excludingId, limit: 1)

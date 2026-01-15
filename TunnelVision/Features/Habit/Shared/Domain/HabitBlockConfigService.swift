@@ -6,7 +6,15 @@ import Foundation
 final class HabitBlockConfigService {
     static let shared = HabitBlockConfigService()
     
-    private init() {}
+    private let habitRepository: HabitRepositoryProtocol
+
+    private init(habitRepository: HabitRepositoryProtocol? = nil) {
+        if let habitRepository {
+            self.habitRepository = habitRepository
+        } else {
+            self.habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
+        }
+    }
     
     // MARK: - Types
     
@@ -16,8 +24,7 @@ final class HabitBlockConfigService {
     /// - Parameter habitId: The habit's UUID
     /// - Returns: Array of HabitBlockPayload for the habit
     func fetchBlocks(for habitId: UUID) async throws -> [HabitBlockPayload] {
-        let habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
-        let rows = try await habitRepository.fetchHabitBlockConfigs(habitId: habitId, active: true)
+        let rows = try await self.habitRepository.fetchHabitBlockConfigs(habitId: habitId, active: true)
         
         #if DEBUG
         print("[HabitBlockConfigService] fetchBlocks habitId=\(habitId) rows=\(rows.count)")
@@ -38,10 +45,8 @@ final class HabitBlockConfigService {
     ///   - habitId: The habit's UUID
     ///   - payloads: New block payloads to insert
     func replaceBlocks(for habitId: UUID, payloads: [HabitBlockPayload]) async throws {
-        let habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
-
         // Delete existing blocks for this habit
-        try await habitRepository.deleteHabitBlockConfigs(for: habitId)
+        try await self.habitRepository.deleteHabitBlockConfigs(for: habitId)
         
         #if DEBUG
         print("[HabitBlockConfigService] Deleted existing blocks for habit \(habitId)")
@@ -63,7 +68,7 @@ final class HabitBlockConfigService {
                 active: true
             )
         }
-        try await habitRepository.insertHabitBlockConfigs(rows: rowsToInsert)
+        try await self.habitRepository.insertHabitBlockConfigs(rows: rowsToInsert)
         
         #if DEBUG
         print("[HabitBlockConfigService] Inserted \(rowsToInsert.count) block(s) for habit \(habitId)")
@@ -73,8 +78,7 @@ final class HabitBlockConfigService {
     /// Deletes all blocks for a habit
     /// - Parameter habitId: The habit's UUID
     func deleteBlocks(for habitId: UUID) async throws {
-        let habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
-        try await habitRepository.deleteHabitBlockConfigs(for: habitId)
+        try await self.habitRepository.deleteHabitBlockConfigs(for: habitId)
         
         #if DEBUG
         print("[HabitBlockConfigService] Deleted all blocks for habit \(habitId)")

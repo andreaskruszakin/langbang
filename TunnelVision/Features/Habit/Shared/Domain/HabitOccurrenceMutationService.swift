@@ -28,7 +28,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     // MARK: - Start
 
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
         let now = Date()
@@ -71,7 +71,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     // MARK: - Complete
 
     func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletion {
-        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
 
@@ -105,7 +105,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     // MARK: - Uncomplete
 
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
 
@@ -145,7 +145,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     // MARK: - Skip
     
     func skip(habitId: UUID, date: Date) async throws {
-        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
         

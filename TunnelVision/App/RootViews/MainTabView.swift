@@ -3,6 +3,7 @@ import SwiftUI
 struct MainTabView: View {
     // Note: We don't persist tab selection - always start on Habits tab
     @EnvironmentObject private var supabaseManager: SupabaseManager
+    @EnvironmentObject private var authStore: AuthStore
 
     @StateObject private var viewModel: MainTabViewModel
     @StateObject private var profileRouter = ProfileRoutingManager()
@@ -20,8 +21,8 @@ struct MainTabView: View {
             selectedTab: selectedTabBinding,
             profileIcon: {
                 ProfileTabIcon(
-                    userId: supabaseManager.userProfile?.id,
-                    fallbackURL: supabaseManager.userProfile?.profileImageUrl,
+                    userId: authStore.userProfile?.id,
+                    fallbackURL: authStore.userProfile?.profileImageUrl,
                     size: .xs
                 )
             }

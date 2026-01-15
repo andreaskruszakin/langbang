@@ -42,16 +42,26 @@ final class HomeViewModel: ObservableObject {
     private let feedService: VisionFeedServiceProtocol
     private let postsService: PostsService
     private let boostsService: BoostsService
+    private let authStore: AuthStoreProtocol
 
     private var likesStreams: [String: UUID] = [:]
     private var feedReloadTask: Task<Void, Never>?
 
     init(
         feedService: VisionFeedServiceProtocol,
-        postsService: PostsService, boostsService: BoostsService) {
+        postsService: PostsService, 
+        boostsService: BoostsService,
+        authStore: AuthStoreProtocol? = nil
+    ) {
         self.feedService = feedService
         self.postsService = postsService
         self.boostsService = boostsService
+        
+        if let authStore {
+            self.authStore = authStore
+        } else {
+            self.authStore = SupabaseManager.shared.authStore
+        }
     }
 
     func onAppear() {
@@ -90,9 +100,8 @@ final class HomeViewModel: ObservableObject {
     // MARK: - Interactions
     func boost(entry: VisionFeedEntry) async {
         guard !entry.hasBoosted else { return }
-        let supabase = SupabaseManager.shared
-        let boosterName = supabase.userProfile.map { $0.displayName.trimmingCharacters(in: .whitespacesAndNewlines) }
-        let fallbackName = supabase.userProfile.map { $0.username.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let boosterName = authStore.userProfile.map { $0.displayName.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let fallbackName = authStore.userProfile.map { $0.username.trimmingCharacters(in: .whitespacesAndNewlines) }
         let displayName = (boosterName?.isEmpty == false ? boosterName : fallbackName) ?? "A friend"
         do {
             let total = try await boostsService.tapBoost(
@@ -149,7 +158,7 @@ final class HomeViewModel: ObservableObject {
     }
 
     private func refreshLikeInfo(entryId: String, postId: UUID) async {
-        guard let currentUser = SupabaseManager.shared.currentUser?.id else { return }
+        guard let currentUser = authStore.currentUser?.id else { return }
         do {
             let captureId = entries.first(where: { $0.id == entryId })?.captureId
             let info = try await postsService.fetchLikeInfo(postId: postId, userId: currentUser, visionCaptureId: captureId)
@@ -192,7 +201,7 @@ final class HomeViewModel: ObservableObject {
     /// Deletes a post (panel) from the feed. Only works for owner's own posts.
     func deletePost(entry: VisionFeedEntry, panel: HabitPanel) async {
         // Verify this is the owner's post
-        guard entry.user.id == SupabaseManager.shared.currentUser?.id else { return }
+        guard entry.user.id == authStore.currentUser?.id else { return }
         
         // Find the post ID from the panel
         guard let postId = UUID(uuidString: panel.id) else { return }
@@ -239,7 +248,11 @@ extension HomeViewModel {
         return HomeViewModel(
             feedService: supabase.visionFeedService,
             postsService: supabase.postsService,
-            boostsService: BoostsService()
+            boostsService: BoostsService(
+                habitRepository: supabase.repositoryRegistry.habitRepository,
+                socialRepository: supabase.repositoryRegistry.socialRepository,
+                sessionProvider: supabase.authStore
+            )
         )
     }
 }

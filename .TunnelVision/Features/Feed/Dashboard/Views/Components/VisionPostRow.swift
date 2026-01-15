@@ -10,7 +10,7 @@ struct VisionPostRow: View {
     var onDeletePanel: ((HabitPanel) -> Void)?
     
     private var isOwner: Bool {
-        entry.user.id == SupabaseManager.shared.currentUser?.id
+        entry.user.id == AuthStore.shared.currentUser?.id
     }
 
     var body: some View {
@@ -68,7 +68,7 @@ struct VisionPostRow: View {
                     // actually have habits today. Treating all friend entries as
                     // boostable guarantees that boosts from accepted friends are
                     // always surfaced in the feed.
-                    if entry.user.id != SupabaseManager.shared.currentUser?.id {
+                    if entry.user.id != AuthStore.shared.currentUser?.id {
                         BoostPanel(isBoosted: entry.hasBoosted) { onBoost?() }
                             .frame(width: 190, height: 250)
                     }

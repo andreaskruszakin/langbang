@@ -3,18 +3,19 @@ import Supabase
 
 /// Lightweight CRUD around `public.habits` using strongly typed models.
 /// Use alongside the existing `HabitService` (which handles creation from HabitDraft).
+@MainActor
 final class HabitsCrudService {
     private let habitRepository: HabitRepositoryProtocol
-    private let getCurrentUserId: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
 
-    init(habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository, getCurrentUserId: @escaping () -> UUID?) {
+    init(habitRepository: HabitRepositoryProtocol, sessionProvider: AuthSessionProviding) {
         self.habitRepository = habitRepository
-        self.getCurrentUserId = getCurrentUserId
+        self.sessionProvider = sessionProvider
     }
 
     /// Returns current user's habits ordered by creation date desc.
     func listMine(limit: Int = 100) async throws -> [DBHabit] {
-        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         return try await self.habitRepository.fetchDBHabits(userId: uid, limit: limit)
     }
 
@@ -25,7 +26,7 @@ final class HabitsCrudService {
 
     /// Inserts a basic habit row; for richer creation prefer `HabitService.createHabit(from:)`.
     func insert(title: String?, emoji: String?, frequency: DBFrequencyType, type: DBHabitType?, timezone: String?, visibility: DBVisibility? = nil, visionGroupId: UUID? = nil) async throws -> DBHabit {
-        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         let payload: [String: AnyCodable] = [
             "user_id": AnyCodable(uid.uuidString),
             "title": AnyCodable(title as Any),
@@ -41,7 +42,7 @@ final class HabitsCrudService {
 
     /// Updates mutable fields for a habit the caller owns.
     func update(id: UUID, title: String?, emoji: String?, frequency: DBFrequencyType?, type: DBHabitType?, timezone: String?, visibility: DBVisibility? = nil, visionGroupId: UUID? = nil) async throws -> DBHabit {
-        guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
+        guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
         let payload: [String: AnyCodable] = [
             "title": AnyCodable(title as Any),
             "emoji": AnyCodable(normalizedEmoji(emoji) as Any),
@@ -63,20 +64,20 @@ final class HabitsCrudService {
     
     /// Counts how many habits belong to a specific vision group
     func countHabitsInVision(_ visionGroupId: UUID) async throws -> Int {
-        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         return try await self.habitRepository.countHabitsInVision(userId: uid, visionGroupId: visionGroupId)
     }
     
     /// Returns all habits that belong to a specific vision group
     func habitsInVision(_ visionGroupId: UUID) async throws -> [DBHabit] {
-        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         return try await self.habitRepository.fetchHabitsInVision(userId: uid, visionGroupId: visionGroupId)
     }
     
     /// Updates all habits from one vision group to another.
     /// Used when a vision is deleted to migrate habits to a fallback vision.
     func migrateHabitsToVision(from oldVisionId: UUID, to newVisionId: UUID) async throws -> Int {
-        guard let uid = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         return try await self.habitRepository.migrateHabitsToVision(userId: uid, fromOldVisionId: oldVisionId, toNewVisionId: newVisionId)
     }
 

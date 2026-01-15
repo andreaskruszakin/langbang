@@ -19,7 +19,36 @@ struct EditHabitSheet: View {
     @State private var isDeleting = false
     @Environment(\.dismiss) private var dismiss
     
-    private let service = HabitService()
+    private let service: HabitService
+
+    init(
+        habitId: UUID,
+        kind: HabitDetailViewModel.HabitKind,
+        title: String,
+        emoji: String,
+        recurrenceDays: Set<Int>,
+        showDeleteConfirm: Binding<Bool>,
+        deleteError: Binding<String?>,
+        onDeleted: @escaping () -> Void,
+        onSaved: @escaping () -> Void
+    ) {
+        self.habitId = habitId
+        self.kind = kind
+        self.title = title
+        self.emoji = emoji
+        self.recurrenceDays = recurrenceDays
+        self._showDeleteConfirm = showDeleteConfirm
+        self._deleteError = deleteError
+        self.onDeleted = onDeleted
+        self.onSaved = onSaved
+        
+        let supabase = SupabaseManager.shared
+        self.service = HabitService(
+            habitRepository: supabase.repositoryRegistry.habitRepository,
+            visionRepository: supabase.repositoryRegistry.visionRepository,
+            sessionProvider: supabase.authStore
+        )
+    }
 
     // MARK: - Body
     
@@ -92,7 +121,15 @@ struct EditHabitSheet: View {
         do {
             let draft = try await service.loadHabitForEdit(id: habitId)
             await MainActor.run {
-                vmEdit = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
+                let supabase = SupabaseManager.shared
+                vmEdit = HabitCreationViewModel(
+                    commandService: SupabaseHabitCommandService(
+                        habitRepository: supabase.repositoryRegistry.habitRepository,
+                        visionRepository: supabase.repositoryRegistry.visionRepository,
+                        sessionProvider: supabase.authStore
+                    ),
+                    initial: draft
+                )
                 isLoading = false
             }
         } catch {
@@ -120,7 +157,15 @@ struct EditHabitSheet: View {
             reminderOn: false
         )
         await MainActor.run {
-            vmEdit = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
+            let supabase = SupabaseManager.shared
+            vmEdit = HabitCreationViewModel(
+                commandService: SupabaseHabitCommandService(
+                    habitRepository: supabase.repositoryRegistry.habitRepository,
+                    visionRepository: supabase.repositoryRegistry.visionRepository,
+                    sessionProvider: supabase.authStore
+                ),
+                initial: draft
+            )
             isLoading = false
         }
     }

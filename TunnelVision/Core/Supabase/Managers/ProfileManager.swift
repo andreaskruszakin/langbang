@@ -1,28 +1,38 @@
 import Foundation
 import SwiftUI
 import UIKit
+import Combine
 
-/// Encapsulates profile fetch/update flows while coordinating with SupabaseManager state.
+/// Encapsulates profile fetch/update flows while coordinating with AuthStore state.
+@MainActor
 final class ProfileManager {
-    private unowned let owner: SupabaseManager
+    private let store: AuthStore
+    private let service: ProfileService
+    private var cancellables = Set<AnyCancellable>()
 
-    init(owner: SupabaseManager) {
-        self.owner = owner
+    init(store: AuthStore, service: ProfileService) {
+        self.store = store
+        self.service = service
+        
+        // Listen for session start to trigger fetch
+        NotificationCenter.default.publisher(for: .userSessionStarted)
+            .sink { [weak self] _ in
+                self?.fetchUserProfile()
+            }
+            .store(in: &cancellables)
     }
 
     // MARK: - Public API
 
     func fetchUserProfile() {
-        guard let uid = owner.currentUser?.id else { return }
-        Task { @MainActor [weak owner] in owner?.isLoading = true }
-        Task { [weak owner] in
-            guard let owner else { return }
+        guard let uid = store.currentUser?.id else { return }
+        store.update(isLoading: true)
+        Task {
             do {
-                let profile = try await owner.profileService.fetchProfile(id: uid)
-                await MainActor.run { [weak owner] in
-                    guard let owner else { return }
+                let profile = try await self.service.fetchProfile(id: uid)
+                await MainActor.run {
                     if let profile {
-                        owner.userProfile = profile
+                        store.update(profile: profile)
                         if let url = profile.profileImageUrl, !url.isEmpty {
                             UserDefaults.standard.setValue(url, forKey: SupabaseManager.profileImageCacheKey)
                         }
@@ -33,12 +43,11 @@ final class ProfileManager {
                             displayName: profile.displayName
                         )
                     }
-                    owner.isLoading = false
+                    store.update(isLoading: false)
                 }
             } catch {
-                await MainActor.run { [weak owner] in
-                    owner?.isLoading = false
-                    owner?.error = error.localizedDescription
+                await MainActor.run {
+                    store.update(isLoading: false, error: error.localizedDescription)
                 }
             }
         }
@@ -48,13 +57,12 @@ final class ProfileManager {
         guard !newDisplayName.trimmed.isEmpty else {
             completion(false, "Display name cannot be empty"); return
         }
-        owner.isLoading = true
-        Task { [weak owner] in
-            guard let owner else { return }
+        store.update(isLoading: true)
+        Task {
             do {
-                try await owner.profileService.updateDisplayName(newDisplayName)
-                await MainActor.run { [weak owner] in
-                    guard let owner, let profile = owner.userProfile else { return }
+                try await self.service.updateDisplayName(newDisplayName)
+                await MainActor.run {
+                    guard let profile = store.userProfile else { return }
                     let updated = UserProfile(
                         id: profile.id,
                         username: profile.username,
@@ -64,19 +72,18 @@ final class ProfileManager {
                         showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile,
                         isPremium: profile.isPremium
                     )
-                    owner.userProfile = updated
+                    store.update(profile: updated, isLoading: false)
                     AvatarStore.shared.upsert(
                         userId: updated.id,
                         url: updated.profileImageUrl,
                         username: updated.username,
                         displayName: updated.displayName
                     )
-                    owner.isLoading = false
                     completion(true, nil)
                 }
             } catch {
-                await MainActor.run { [weak owner] in
-                    owner?.isLoading = false
+                await MainActor.run {
+                    store.update(isLoading: false)
                     completion(false, error.localizedDescription)
                 }
             }
@@ -89,20 +96,20 @@ final class ProfileManager {
             return
         }
 
-        if let currentProfile = owner.userProfile, currentProfile.username == newUsername {
+        if let currentProfile = store.userProfile, currentProfile.username == newUsername {
             completion(true, nil)
             return
         }
-        owner.isLoading = true
+        store.update(isLoading: true)
         checkUsernameAvailability(newUsername) { [weak self] isAvailable, error in
             guard let self else { return }
             if let error = error {
-                self.owner.isLoading = false
+                self.store.update(isLoading: false)
                 completion(false, error)
                 return
             }
             if !isAvailable {
-                self.owner.isLoading = false
+                self.store.update(isLoading: false)
                 completion(false, "Username already taken")
                 return
             }
@@ -115,7 +122,7 @@ final class ProfileManager {
               !displayName.trimmed.isEmpty else {
             completion(false, "Username and display name cannot be empty"); return
         }
-        let needsUsernameCheck = owner.userProfile?.username != username
+        let needsUsernameCheck = store.userProfile?.username != username
         if needsUsernameCheck {
             checkUsernameAvailability(username) { [weak self] isAvailable, error in
                 guard let self else { return }
@@ -135,7 +142,7 @@ final class ProfileManager {
     }
 
     func uploadProfileImage(_ image: UIImage, completion: @escaping (Bool, String?) -> Void) {
-        guard let uid = owner.currentUser?.id else {
+        guard let uid = store.currentUser?.id else {
             #if DEBUG
             print("❌ [ProfileManager] uploadProfileImage: User not authenticated")
             #endif
@@ -152,30 +159,29 @@ final class ProfileManager {
         #if DEBUG
         print("📸 [ProfileManager] uploadProfileImage: Starting upload for user \(uid.supabaseString), imageData size=\(imageData.count) bytes")
         #endif
-        Task { @MainActor [weak owner] in owner?.isLoading = true }
-        let userFolder = uid.supabaseString
+        //        let userFolder = uid.supabaseString
+        store.update(isLoading: true)
+        let userFolder = uid.uuidString.lowercased()
         let fileName = "profile_\(userFolder)_\(Int(Date().timeIntervalSince1970)).jpg"
         let filePath = "\(userFolder)/\(fileName)"
-        Task { [weak owner] in
-            guard let owner else { return }
+        Task {
             do {
                 #if DEBUG
                 print("📸 [ProfileManager] uploadProfileImage: Uploading to storage...")
                 #endif
-                let url = try await owner.profileService.uploadAvatar(imageData, filePath: filePath)
+                let url = try await self.service.uploadAvatar(imageData, filePath: filePath)
                 let absolute = url.absoluteString
                 #if DEBUG
                 print("📸 [ProfileManager] uploadProfileImage: Storage upload success, URL=\(absolute)")
                 print("📸 [ProfileManager] uploadProfileImage: Updating profile_image_url in database...")
                 #endif
-                try await owner.profileService.updateProfileImageURL(absolute)
+                try await self.service.updateProfileImageURL(absolute)
                 #if DEBUG
                 print("✅ [ProfileManager] uploadProfileImage: Database update success")
                 #endif
-                await MainActor.run { [weak owner] in
-                    guard let owner else { return }
-                    self.applyProfileImage(on: owner, url: absolute, fallbackUserId: uid.uuidString)
-                    owner.isLoading = false
+                await MainActor.run {
+                    self.applyProfileImage(url: absolute, fallbackUserId: uid.uuidString)
+                    store.update(isLoading: false)
                     // Clear image cache for this URL to force reload
                     ImageCache.shared.removeImage(for: "avatar_v2::" + absolute)
                     completion(true, absolute)
@@ -184,8 +190,8 @@ final class ProfileManager {
                 #if DEBUG
                 print("❌ [ProfileManager] uploadProfileImage: Error - \(error.localizedDescription)")
                 #endif
-                await MainActor.run { [weak owner] in
-                    owner?.isLoading = false
+                await MainActor.run {
+                    store.update(isLoading: false)
                     completion(false, error.localizedDescription)
                 }
             }
@@ -193,14 +199,13 @@ final class ProfileManager {
     }
 
     func updateShowHabitsOnPublicProfile(_ show: Bool, completion: @escaping (Bool, String?) -> Void) {
-        owner.isLoading = true
-        Task { [weak owner] in
-            guard let owner else { return }
+        store.update(isLoading: true)
+        Task {
             do {
-                try await owner.profileService.updateShowHabitsOnPublicProfile(show)
-                await MainActor.run { [weak owner] in
-                    guard let owner, let profile = owner.userProfile else {
-                        owner?.isLoading = false
+                try await self.service.updateShowHabitsOnPublicProfile(show)
+                await MainActor.run {
+                    guard let profile = store.userProfile else {
+                        store.update(isLoading: false)
                         completion(false, "Profile not loaded")
                         return
                     }
@@ -213,13 +218,12 @@ final class ProfileManager {
                         showHabitsOnPublicProfile: show,
                         isPremium: profile.isPremium
                     )
-                    owner.userProfile = updated
-                    owner.isLoading = false
+                    store.update(profile: updated, isLoading: false)
                     completion(true, nil)
                 }
             } catch {
-                await MainActor.run { [weak owner] in
-                    owner?.isLoading = false
+                await MainActor.run {
+                    store.update(isLoading: false)
                     completion(false, error.localizedDescription)
                 }
             }
@@ -227,24 +231,22 @@ final class ProfileManager {
     }
     
     func updateProfileImageUrl(_ imageUrl: String, completion: @escaping (Bool, String?) -> Void) {
-        guard let uid = owner.currentUser?.id else {
+        guard let uid = store.currentUser?.id else {
             completion(false, "User not authenticated")
             return
         }
-        owner.isLoading = true
-        Task { [weak owner] in
-            guard let owner else { return }
+        store.update(isLoading: true)
+        Task {
             do {
-                try await owner.profileService.updateProfileImageURL(imageUrl)
-                await MainActor.run { [weak owner] in
-                    guard let owner else { return }
-                    self.applyProfileImage(on: owner, url: imageUrl, fallbackUserId: uid.uuidString)
-                    owner.isLoading = false
+                try await self.service.updateProfileImageURL(imageUrl)
+                await MainActor.run {
+                    self.applyProfileImage(url: imageUrl, fallbackUserId: uid.uuidString)
+                    store.update(isLoading: false)
                     completion(true, nil)
                 }
             } catch {
-                await MainActor.run { [weak owner] in
-                    owner?.isLoading = false
+                await MainActor.run {
+                    store.update(isLoading: false)
                     completion(false, error.localizedDescription)
                 }
             }
@@ -254,10 +256,9 @@ final class ProfileManager {
     // MARK: - Helpers
 
     func checkUsernameAvailability(_ username: String, completion: @escaping (Bool, String?) -> Void) {
-        Task { [weak owner] in
-            guard let owner else { return }
+        Task {
             do {
-                let ok = try await owner.profileService.isUsernameAvailable(username)
+                let ok = try await self.service.isUsernameAvailable(username)
                 await MainActor.run { completion(ok, nil) }
             } catch {
                 await MainActor.run { completion(false, error.localizedDescription) }
@@ -266,12 +267,11 @@ final class ProfileManager {
     }
 
     private func performUsernameUpdate(_ newUsername: String, completion: @escaping (Bool, String?) -> Void) {
-        Task { [weak owner] in
-            guard let owner else { return }
+        Task {
             do {
-                try await owner.profileService.updateUsername(newUsername)
-                await MainActor.run { [weak owner] in
-                    guard let owner, let profile = owner.userProfile else { return }
+                try await self.service.updateUsername(newUsername)
+                await MainActor.run {
+                    guard let profile = store.userProfile else { return }
                     let updated = UserProfile(
                         id: profile.id,
                         username: newUsername,
@@ -281,19 +281,18 @@ final class ProfileManager {
                         showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile,
                         isPremium: profile.isPremium
                     )
-                    owner.userProfile = updated
+                    store.update(profile: updated, isLoading: false)
                     AvatarStore.shared.upsert(
                         userId: updated.id,
                         url: updated.profileImageUrl,
                         username: updated.username,
                         displayName: updated.displayName
                     )
-                    owner.isLoading = false
                     completion(true, nil)
                 }
             } catch {
-                await MainActor.run { [weak owner] in
-                    owner?.isLoading = false
+                await MainActor.run {
+                    store.update(isLoading: false)
                     completion(false, error.localizedDescription)
                 }
             }
@@ -301,13 +300,12 @@ final class ProfileManager {
     }
 
     private func performProfileUpdate(username: String, displayName: String, completion: @escaping (Bool, String?) -> Void) {
-        owner.isLoading = true
-        Task { [weak owner] in
-            guard let owner else { return }
+        store.update(isLoading: true)
+        Task {
             do {
-                try await owner.profileService.updateProfile(username: username, displayName: displayName)
-                await MainActor.run { [weak owner] in
-                    guard let owner, let profile = owner.userProfile else { return }
+                try await self.service.updateProfile(username: username, displayName: displayName)
+                await MainActor.run {
+                    guard let profile = store.userProfile else { return }
                     let updated = UserProfile(
                         id: profile.id,
                         username: username,
@@ -317,19 +315,18 @@ final class ProfileManager {
                         showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile,
                         isPremium: profile.isPremium
                     )
-                    owner.userProfile = updated
+                    store.update(profile: updated, isLoading: false)
                     AvatarStore.shared.upsert(
                         userId: updated.id,
                         url: updated.profileImageUrl,
                         username: updated.username,
                         displayName: updated.displayName
                     )
-                    owner.isLoading = false
                     completion(true, nil)
                 }
             } catch {
-                await MainActor.run { [weak owner] in
-                    owner?.isLoading = false
+                await MainActor.run {
+                    store.update(isLoading: false)
                     completion(false, error.localizedDescription)
                 }
             }
@@ -337,8 +334,8 @@ final class ProfileManager {
     }
 
     @MainActor
-    private func applyProfileImage(on owner: SupabaseManager, url: String, fallbackUserId: String) {
-        if let profile = owner.userProfile {
+    private func applyProfileImage(url: String, fallbackUserId: String) {
+        if let profile = store.userProfile {
             let updated = UserProfile(
                 id: profile.id,
                 username: profile.username,
@@ -348,7 +345,7 @@ final class ProfileManager {
                 showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile,
                 isPremium: profile.isPremium
             )
-            owner.userProfile = updated
+            store.update(profile: updated)
             AvatarStore.shared.upsert(
                 userId: updated.id,
                 url: updated.profileImageUrl,
@@ -365,7 +362,7 @@ final class ProfileManager {
                 showHabitsOnPublicProfile: true,
                 isPremium: false
             )
-            owner.userProfile = fallback
+            store.update(profile: fallback)
             AvatarStore.shared.upsert(
                 userId: fallback.id,
                 url: fallback.profileImageUrl,

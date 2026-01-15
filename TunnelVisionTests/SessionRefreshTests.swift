@@ -6,7 +6,7 @@ final class SessionRefreshTests: XCTestCase {
     func testRefreshSessionFailsClearsAuth() async throws {
         let manager = SupabaseManager.shared
         await MainActor.run {
-            manager.isAuthenticated = true
+            AuthStore.shared.update(isAuthenticated: true)
             // Use minimal User initializer - skip for now as API changed
         }
 

@@ -4,14 +4,16 @@ struct LeaderboardView: View {
     @StateObject private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
     @EnvironmentObject private var profileRouter: ProfileRoutingManager
+    @EnvironmentObject private var supabase: SupabaseManager
 
     // Default initializer uses Supabase-backed service
     init() {
+        let supabase = SupabaseManager.shared
         let svc = SupabaseLeaderboardService(
-            socialRepository: SupabaseManager.shared.repositoryRegistry.socialRepository,
-            profileRepository: SupabaseManager.shared.repositoryRegistry.profileRepository,
-            habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
-            getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
+            socialRepository: supabase.repositoryRegistry.socialRepository,
+            profileRepository: supabase.repositoryRegistry.profileRepository,
+            habitRepository: supabase.repositoryRegistry.habitRepository,
+            sessionProvider: supabase.authStore
         )
         _vm = StateObject(wrappedValue: LeaderboardViewModel(service: svc))
     }
@@ -23,7 +25,7 @@ struct LeaderboardView: View {
 
     /// Current user's avatar for the center of the orbit
     private var currentUserAvatar: OrbitHeaderView.OrbitAvatar? {
-        guard let currentUserId = SupabaseManager.shared.currentUser?.id else { return nil }
+        guard let currentUserId = supabase.authStore.currentUser?.id else { return nil }
         
         // Try to find current user in entries
         if let entry = vm.entries.first(where: { $0.id == currentUserId }) {
@@ -34,7 +36,7 @@ struct LeaderboardView: View {
         }
         
         // Fallback to profile data if not in entries
-        if let profile = SupabaseManager.shared.userProfile {
+        if let profile = supabase.authStore.userProfile {
             return OrbitHeaderView.OrbitAvatar(
                 userId: currentUserId.uuidString,
                 fallbackURL: profile.profileImageUrl
@@ -46,7 +48,7 @@ struct LeaderboardView: View {
     
     /// Friends (excluding current user) for orbiting avatars
     private var orbitingAvatars: [OrbitHeaderView.OrbitAvatar] {
-        let currentUserId = SupabaseManager.shared.currentUser?.id
+        let currentUserId = supabase.authStore.currentUser?.id
         return vm.entries
             .filter { $0.id != currentUserId }
             .prefix(5)
@@ -184,7 +186,7 @@ struct LeaderboardView: View {
 
     // MARK: - Helpers
     private func isCurrentUser(_ entry: LeaderboardEntry) -> Bool {
-        if let me = SupabaseManager.shared.userProfile?.username {
+        if let me = supabase.authStore.userProfile?.username {
             return entry.username.lowercased() == me.lowercased()
         }
         return false

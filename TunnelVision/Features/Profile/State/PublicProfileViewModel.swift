@@ -45,9 +45,7 @@ final class PublicProfileViewModel: ObservableObject {
     private lazy var friendsService = FriendsService(
         socialRepository: manager.repositoryRegistry.socialRepository,
         profileRepository: manager.repositoryRegistry.profileRepository,
-        getCurrentUserId: { [weak self] in
-            SupabaseManager.shared.currentUser?.id
-        }
+        sessionProvider: manager.authStore
     )
     private let analytics: AnalyticsServiceProtocol
     private let avatarStore: AvatarStore
@@ -57,18 +55,40 @@ final class PublicProfileViewModel: ObservableObject {
 
     init(
         userId: UUID,
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
-        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
-        analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
+        habitRepository: HabitRepositoryProtocol? = nil,
+        profileRepository: ProfileRepositoryProtocol? = nil,
+        visionRepository: VisionRepositoryProtocol? = nil,
+        analytics: AnalyticsServiceProtocol? = nil,
         avatarStore: AvatarStore,
         prefill: PublicProfilePrefill? = nil
     ) {
+        let supabase = SupabaseManager.shared
         self.userId = userId
-        self.habitRepository = habitRepository
-        self.profileRepository = profileRepository
-        self.visionRepository = visionRepository
-        self.analytics = analytics
+        
+        if let habitRepository {
+            self.habitRepository = habitRepository
+        } else {
+            self.habitRepository = supabase.repositoryRegistry.habitRepository
+        }
+        
+        if let profileRepository {
+            self.profileRepository = profileRepository
+        } else {
+            self.profileRepository = supabase.repositoryRegistry.profileRepository
+        }
+        
+        if let visionRepository {
+            self.visionRepository = visionRepository
+        } else {
+            self.visionRepository = supabase.repositoryRegistry.visionRepository
+        }
+        
+        if let analytics {
+            self.analytics = analytics
+        } else {
+            self.analytics = AnalyticsService.shared
+        }
+        
         self.avatarStore = avatarStore
         applyPrefill(prefill)
         prefillFromAvatarCache()
@@ -76,13 +96,21 @@ final class PublicProfileViewModel: ObservableObject {
 
     convenience init(
         userId: UUID,
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
-        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
-        analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
+        habitRepository: HabitRepositoryProtocol? = nil,
+        profileRepository: ProfileRepositoryProtocol? = nil,
+        visionRepository: VisionRepositoryProtocol? = nil,
+        analytics: AnalyticsServiceProtocol? = nil,
         prefill: PublicProfilePrefill? = nil
     ) {
-        self.init(userId: userId, habitRepository: habitRepository, profileRepository: profileRepository, visionRepository: visionRepository, analytics: analytics, avatarStore: .shared, prefill: prefill)
+        self.init(
+            userId: userId,
+            habitRepository: habitRepository,
+            profileRepository: profileRepository,
+            visionRepository: visionRepository,
+            analytics: analytics,
+            avatarStore: .shared,
+            prefill: prefill
+        )
     }
 
     func load(userId: UUID? = nil, force: Bool = false) async {

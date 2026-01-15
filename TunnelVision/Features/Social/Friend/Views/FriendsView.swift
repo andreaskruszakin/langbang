@@ -5,9 +5,13 @@ private enum FriendsRoute: Hashable {
 }
 
 struct FriendsView: View {
-    @StateObject private var vm = FriendsViewModel()
+    @StateObject private var vm: FriendsViewModel
     @State private var navPath = NavigationPath()
     @EnvironmentObject private var profileRouter: ProfileRoutingManager
+
+    init() {
+        _vm = StateObject(wrappedValue: FriendsViewModel(supabase: .shared))
+    }
 
     var body: some View {
         NavigationStack(path: $navPath) {

@@ -42,8 +42,8 @@ final class ActivityViewModel: ObservableObject {
     private let calendar = Calendar.current
 
     init(
-        supabase: SupabaseManager = .shared,
-        socialRepository: SocialRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.socialRepository
+        supabase: SupabaseManager,
+        socialRepository: SocialRepositoryProtocol
     ) {
         self.supabase = supabase
         self.socialRepository = socialRepository
@@ -87,7 +87,7 @@ final class ActivityViewModel: ObservableObject {
 
     // MARK: - Notifications
     private func loadNotifications() async {
-        guard let myId = supabase.currentUser?.id else {
+        guard let myId = supabase.authStore.currentUser?.id else {
             await MainActor.run {
                 self.notificationsNew = []
                 self.notificationsWeek = []

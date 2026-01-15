@@ -21,7 +21,7 @@ extension SupabaseManager {
                 let users = try await friendsService.searchUsers(query: query)
                 
                 // Filter out current user
-                if let currentUserId = currentUser?.id.description {
+                if let currentUserId = authStore.currentUser?.id.description {
                     let filtered = users.filter { $0.id != currentUserId }
                     completion(filtered, nil)
                 } else {
@@ -82,7 +82,7 @@ extension SupabaseManager {
     
     /// Fetches accepted friends.
     func fetchFriends(completion: @escaping ([UserSearchResult]?, String?) -> Void) {
-        guard currentUser?.id != nil else {
+        guard authStore.currentUser?.id != nil else {
             completion(nil, "User not authenticated")
             return
         }
@@ -114,7 +114,7 @@ extension SupabaseManager {
     
     /// Fetches pending friend requests with user details.
     func fetchPendingFriendRequestsWithDetails(completion: @escaping ([(FriendRequest, UserSearchResult)]?, String?) -> Void) {
-        guard currentUser?.id != nil else {
+        guard authStore.currentUser?.id != nil else {
             completion(nil, "User not authenticated")
             return
         }

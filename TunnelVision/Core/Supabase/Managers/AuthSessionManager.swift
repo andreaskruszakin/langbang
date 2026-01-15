@@ -53,14 +53,16 @@ private func isNetworkError(_ error: Error) -> Bool {
     return false
 }
 
-/// Owns auth/session flows while syncing state back to SupabaseManager.
+/// Owns auth/session flows while syncing state back to AuthStore.
+@MainActor
 final class AuthSessionManager {
-    private unowned let owner: SupabaseManager
+    private let client: SupabaseClient
+    private let store: AuthStore
     private var appleSignInCoordinator: AppleSignInCoordinator?
     
     /// Key for persisting "was authenticated" flag
-    private static let wasAuthenticatedKey = "AuthSessionManager.wasAuthenticated"
-    private static let lastUserIdKey = "AuthSessionManager.lastUserId"
+    private nonisolated static let wasAuthenticatedKey = "AuthSessionManager.wasAuthenticated"
+    private nonisolated static let lastUserIdKey = "AuthSessionManager.lastUserId"
     
     /// Persists that we have a valid session (for offline fallback)
     private func markAuthenticated(userId: String) {
@@ -79,7 +81,7 @@ final class AuthSessionManager {
         UserDefaults.standard.bool(forKey: Self.wasAuthenticatedKey)
     }
 
-    static func lastAuthenticatedUserId() -> UUID? {
+    nonisolated static func lastAuthenticatedUserId() -> UUID? {
         guard let raw = UserDefaults.standard.string(forKey: Self.lastUserIdKey),
               let id = UUID(uuidString: raw) else {
             return nil
@@ -91,8 +93,9 @@ final class AuthSessionManager {
         appleSignInCoordinator = nil
     }
 
-    init(owner: SupabaseManager) {
-        self.owner = owner
+    init(client: SupabaseClient, store: AuthStore) {
+        self.client = client
+        self.store = store
     }
 
     func bootstrapSession() {
@@ -109,7 +112,7 @@ final class AuthSessionManager {
                 group.addTask {
                     try? await Task.sleep(nanoseconds: bootstrapTimeout)
                     #if DEBUG
-                    print("⚠️ SupabaseManager: Bootstrap timeout reached")
+                    print("⚠️ AuthSessionManager: Bootstrap timeout reached")
                     #endif
                 }
                 // Wait for whichever finishes first
@@ -117,74 +120,67 @@ final class AuthSessionManager {
                 group.cancelAll()
             }
 
-            await MainActor.run { [weak owner] in
-                owner?.isLoading = false
-                owner?.isInitialized = true
-                #if DEBUG
-                print("✅ SupabaseManager: Initialization complete (isInitialized=true)")
-                #endif
-            }
+            self.store.update(isLoading: false, isInitialized: true)
+            #if DEBUG
+            print("✅ AuthSessionManager: Initialization complete (isInitialized=true)")
+            #endif
         }
     }
     
     /// Core bootstrap logic - extracted for timeout wrapper
     private func performBootstrap() async {
-            do {
-                let session: Session? = try await self.owner.client.auth.session
-                if let user = session?.user {
-                    #if DEBUG
-                    print("✅ SupabaseManager: Found existing session for user \(user.id)")
-                    #endif
-                    self.markAuthenticated(userId: user.id.uuidString)
-                    await self.updateAuthState(user: user)
-                    
-                    // ✅ FIRE AND FORGET: Refresh session in background
-                    // Don't block app initialization - user can see cached data immediately
-                    // If refresh fails, we'll handle it on the next API call
-                    Task.detached(priority: .utility) { [weak self] in
-                        self?.refreshSession { success, error in
-                            #if DEBUG
-                            if success {
-                                print("✅ SupabaseManager: Background session refresh succeeded")
-                            } else {
-                                print("⚠️ SupabaseManager: Background session refresh failed: \(error ?? "unknown")")
-                            }
-                            #endif
-                        }
-                    }
-                } else {
-                    #if DEBUG
-                    print("❌ SupabaseManager: No user in existing session")
-                    #endif
-                    // Session is nil — could be offline or truly logged out
-                    // If we were previously authenticated, assume offline and keep state
-                    if self.wasAuthenticated {
+        do {
+            let session: Session? = try await self.client.auth.session
+            if let user = session?.user {
+                #if DEBUG
+                print("✅ AuthSessionManager: Found existing session for user \(user.id)")
+                #endif
+                self.markAuthenticated(userId: user.id.uuidString)
+                await self.updateAuthState(user: user)
+                
+                // ✅ FIRE AND FORGET: Refresh session in background
+                // Don't block app initialization - user can see cached data immediately
+                // If refresh fails, we'll handle it on the next API call
+                Task { [weak self] in
+                    self?.refreshSession { success, error in
                         #if DEBUG
-                        print("📶 SupabaseManager: No session but was authenticated — assuming offline")
-                        #endif
-                        // Keep isAuthenticated true so we don't kick to login
-                        await MainActor.run { [weak owner] in
-                            owner?.isAuthenticated = true
+                        if success {
+                            print("✅ AuthSessionManager: Background session refresh succeeded")
+                        } else {
+                            print("⚠️ AuthSessionManager: Background session refresh failed: \(error ?? "unknown")")
                         }
-                    } else {
-                        await self.updateAuthState(user: nil)
+                        #endif
                     }
                 }
-            } catch {
-                logAuthError("❌ SupabaseManager: Session lookup failed", error)
-                // If offline or was previously authenticated, keep auth state
-                if isNetworkError(error) || self.wasAuthenticated {
+            } else {
+                #if DEBUG
+                print("❌ AuthSessionManager: No user in existing session")
+                #endif
+                // Session is nil — could be offline or truly logged out
+                // If we were previously authenticated, assume offline and keep state
+                if self.wasAuthenticated {
                     #if DEBUG
-                    print("📶 SupabaseManager: Offline detected, preserving session state")
+                    print("📶 AuthSessionManager: No session but was authenticated — assuming offline")
                     #endif
-                    if self.wasAuthenticated {
-                        await MainActor.run { [weak owner] in
-                            owner?.isAuthenticated = true
-                        }
-                    }
+                    // Keep isAuthenticated true so we don't kick to login
+                    self.store.update(isAuthenticated: true)
                 } else {
-                    // Genuine auth error (invalid/expired token, etc.) — clear session
                     await self.updateAuthState(user: nil)
+                }
+            }
+        } catch {
+            logAuthError("❌ AuthSessionManager: Session lookup failed", error)
+            // If offline or was previously authenticated, keep auth state
+            if isNetworkError(error) || self.wasAuthenticated {
+                #if DEBUG
+                print("📶 AuthSessionManager: Offline detected, preserving session state")
+                #endif
+                if self.wasAuthenticated {
+                    self.store.update(isAuthenticated: true)
+                }
+            } else {
+                // Genuine auth error (invalid/expired token, etc.) — clear session
+                await self.updateAuthState(user: nil)
             }
         }
     }
@@ -192,7 +188,7 @@ final class AuthSessionManager {
     func setupAuthStateListener() {
         Task { [weak self] in
             guard let self else { return }
-            for await (event, session) in self.owner.client.auth.authStateChanges {
+            for await (event, session) in self.client.auth.authStateChanges {
                 switch event {
                 case .initialSession, .signedIn, .tokenRefreshed:
                     if let user = session?.user {
@@ -209,46 +205,46 @@ final class AuthSessionManager {
 
     /// Explicitly refreshes the current session. On network failure, preserves current auth state.
     func refreshSession(completion: ((Bool, String?) -> Void)? = nil) {
-        Task { [weak self, weak owner] in
+        Task { [weak self] in
             // ✅ Always call completion to avoid hanging continuations
-            guard let self, let owner else {
-                await MainActor.run { completion?(false, "Manager deallocated") }
+            guard let self else {
+                completion?(false, "Manager deallocated")
                 return
             }
             // If there's no authenticated user, skip refresh to avoid sessionMissing noise.
-            guard owner.isAuthenticated else {
-                await MainActor.run { completion?(true, nil) }
+            guard self.store.isAuthenticated else {
+                completion?(true, nil)
                 return
             }
             do {
-                let session = try await owner.client.auth.refreshSession()
+                let session = try await client.auth.refreshSession()
                 await self.updateAuthState(user: session.user)
-                await MainActor.run { completion?(true, nil) }
+                completion?(true, nil)
             } catch {
-                logAuthError("❌ SupabaseManager: refreshSession failed", error)
+                logAuthError("❌ AuthSessionManager: refreshSession failed", error)
                 // If offline, keep current auth state — don't log user out
                 if isNetworkError(error) {
                     #if DEBUG
-                    print("📶 SupabaseManager: Offline during refresh, keeping current session")
+                    print("📶 AuthSessionManager: Offline during refresh, keeping current session")
                     #endif
-                    await MainActor.run { completion?(false, "Offline — will retry when connected") }
+                    completion?(false, "Offline — will retry when connected")
                 } else {
                     // Genuine auth failure (token revoked, expired, etc.) — clear session
                     await self.updateAuthState(user: nil)
-                    await MainActor.run { completion?(false, error.localizedDescription) }
+                    completion?(false, error.localizedDescription)
                 }
             }
         }
     }
 
     func sendPasswordReset(email: String, completion: @escaping (Bool, String?) -> Void) {
-        Task { [weak owner] in
-            guard let owner else { return }
+        Task { [weak self] in
+            guard let self else { return }
             do {
-                try await owner.authService.resetPassword(email: email, redirectTo: SupabaseConfig.resetPasswordRedirectURL)
-                await MainActor.run { completion(true, nil) }
+                try await self.client.auth.resetPasswordForEmail(email, redirectTo: SupabaseConfig.resetPasswordRedirectURL)
+                completion(true, nil)
             } catch {
-                await MainActor.run { completion(false, error.localizedDescription) }
+                completion(false, error.localizedDescription)
             }
         }
     }
@@ -262,7 +258,7 @@ final class AuthSessionManager {
         request.requestedScopes = [.fullName, .email]
         request.nonce = SupabaseManager.sha256(nonce)
 
-        let coordinator = AppleSignInCoordinator(owner: owner, manager: self, nonce: nonce, completion: completion)
+        let coordinator = AppleSignInCoordinator(client: client, store: store, manager: self, nonce: nonce, completion: completion)
         appleSignInCoordinator = coordinator
 
         let controller = ASAuthorizationController(authorizationRequests: [request])
@@ -277,25 +273,22 @@ final class AuthSessionManager {
         Task { [weak self] in
             guard let self else { return }
             do {
-                guard let result = try await self.owner.authService.signUp(email: email, password: password) else {
-                    completion(false, "Sign up failed. Try again.")
-                    return
-                }
+                _ = try await self.client.auth.signUp(email: email, password: password)
 
-                let existingSession = try? await self.owner.client.auth.session
+                let existingSession = try? await self.client.auth.session
                 if existingSession == nil {
                     do {
-                        let signInResult = try await self.owner.authService.signIn(email: email, password: password)
+                        let signInResult = try await self.client.auth.signIn(email: email, password: password)
                         await self.updateAuthState(user: signInResult.user)
                     } catch {
                         completion(false, error.localizedDescription)
                         return
                     }
                 } else {
-                    await self.updateAuthState(user: result.user)
+                    await self.updateAuthState(user: existingSession?.user)
                 }
 
-                await MainActor.run { AuthFlowManager.shared.currentState = .profileUsername }
+                AuthFlowManager.shared.currentState = .profileUsername
                 completion(true, nil)
             } catch {
                 completion(false, error.localizedDescription)
@@ -307,9 +300,9 @@ final class AuthSessionManager {
         Task { [weak self] in
             guard let self else { return }
             do {
-                let result = try await self.owner.authService.signIn(email: email, password: password)
+                let result = try await self.client.auth.signIn(email: email, password: password)
                 await self.updateAuthState(user: result.user)
-                await MainActor.run { AuthFlowManager.shared.currentState = .complete }
+                AuthFlowManager.shared.currentState = .complete
                 completion(true, nil)
             } catch {
                 completion(false, error.localizedDescription)
@@ -318,20 +311,18 @@ final class AuthSessionManager {
     }
 
     func signOut(completion: @escaping (Bool, String?) -> Void) {
-        Task { [weak self, weak owner] in
-            guard let self, let owner else { return }
+        Task { [weak self] in
+            guard let self else { return }
             do {
-                try await owner.authService.signOut()
+                try await client.auth.signOut()
                 // Clear the "was authenticated" flag on explicit sign-out
                 self.clearAuthenticatedFlag()
                 await self.updateAuthState(user: nil)
-                await MainActor.run { completion(true, nil) }
+                completion(true, nil)
                 self.clearAppleCoordinator()
             } catch {
-                await MainActor.run {
-                    owner.error = error.localizedDescription
-                    completion(false, error.localizedDescription)
-                }
+                self.store.update(error: error.localizedDescription)
+                completion(false, error.localizedDescription)
             }
         }
     }
@@ -340,30 +331,40 @@ final class AuthSessionManager {
 
     @MainActor
     func updateAuthState(user: User?) async {
-        owner.currentUser = user
-        owner.isAuthenticated = user != nil
+        store.update(
+            isAuthenticated: user != nil,
+            user: user,
+            profile: user == nil ? nil : store.userProfile
+        )
 
         if let user {
             // Persist that we're authenticated (for offline fallback)
             markAuthenticated(userId: user.id.uuidString)
-            owner.profileManager.fetchUserProfile()
+            // Coordination: We still need a way to trigger profile fetch.
+            // Senior Perspective: Use a notification or an observer in ProfileManager.
+            NotificationCenter.default.post(name: .userSessionStarted, object: user.id)
         } else {
-            owner.userProfile = nil
             AvatarStore.shared.reset()
         }
     }
 }
 
+extension Notification.Name {
+    static let userSessionStarted = Notification.Name("userSessionStarted")
+}
+
 // MARK: - Apple Sign-in Coordinator
 
 final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
-    private weak var owner: SupabaseManager?
+    private let client: SupabaseClient
+    private let store: AuthStore
     private weak var manager: AuthSessionManager?
     private let nonce: String
     private let completion: (Bool, String?) -> Void
 
-    init(owner: SupabaseManager, manager: AuthSessionManager, nonce: String, completion: @escaping (Bool, String?) -> Void) {
-        self.owner = owner
+    init(client: SupabaseClient, store: AuthStore, manager: AuthSessionManager, nonce: String, completion: @escaping (Bool, String?) -> Void) {
+        self.client = client
+        self.store = store
         self.manager = manager
         self.nonce = nonce
         self.completion = completion
@@ -377,29 +378,25 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
         #if DEBUG
         print("✅ [AppleSignInCoordinator] didCompleteWithAuthorization")
         #endif
-        guard let owner,
-              let appleIDCredential = authorization.credential as? ASAuthorizationAppleIDCredential,
+        guard let appleIDCredential = authorization.credential as? ASAuthorizationAppleIDCredential,
               let appleIDToken = appleIDCredential.identityToken,
               let idTokenString = String(data: appleIDToken, encoding: .utf8) else {
             completion(false, "Unable to fetch identity token")
             return
         }
-        Task { [weak self, weak owner, weak manager] in
-            guard let owner = owner, let manager = manager else {
-                manager?.clearAppleCoordinator()
-                return
-            }
-            guard let self else {
-                manager.clearAppleCoordinator()
-                return
-            }
+        Task { [weak self] in
+            guard let self, let manager = self.manager else { return }
             do {
-                let user = try await owner.authService.signInWithApple(idToken: idTokenString, nonce: nonce)
+                let session = try await self.client.auth.signInWithIdToken(credentials: .init(provider: .apple, idToken: idTokenString, nonce: nonce))
+                let user = session.user
                 #if DEBUG
                 print("✅ [AppleSignInCoordinator] Supabase signInWithApple succeeded for user \(user.id)")
                 #endif
                 await manager.updateAuthState(user: user)
-                owner.checkIfUserProfileExists(userId: user.id.uuidString) { success, message in
+                
+                // Coordination: We need to check if profile exists. 
+                // Using shared manager for now as a bridge, or moving this logic to coordinator.
+                SupabaseManager.shared.checkIfUserProfileExists(userId: user.id.uuidString) { success, message in
                     guard success else {
                         self.completion(false, message ?? "Unable to load profile.")
                         AuthFlowManager.shared.reset()

@@ -4,10 +4,12 @@ import Supabase
 /// Thin service responsible for creating and updating habit-like records
 /// in the existing `public.habits` table. This keeps habit creation
 /// logic out of views and allows unit testing in isolation.
+@MainActor
 final class HabitService {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
-    private let getCurrentUserId: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
+    private let visionGroupsService: VisionGroupsService
     
     /// Simple in-memory cache for habit drafts (keyed by habit ID)
     private static var draftCache: [UUID: (draft: HabitDraft, timestamp: Date)] = [:]
@@ -18,18 +20,26 @@ final class HabitService {
     }
 
     init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
-        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
+        habitRepository: HabitRepositoryProtocol,
+        visionRepository: VisionRepositoryProtocol,
+        sessionProvider: AuthSessionProviding,
+        visionGroupsService: VisionGroupsService? = nil
     ) {
+        let supabase = SupabaseManager.shared
         self.habitRepository = habitRepository
         self.visionRepository = visionRepository
-        self.getCurrentUserId = getCurrentUserId
+        self.sessionProvider = sessionProvider
+        
+        if let visionGroupsService {
+            self.visionGroupsService = visionGroupsService
+        } else {
+            self.visionGroupsService = supabase.visionGroupsService
+        }
     }
 
     // MARK: List
     func listHabits() async throws -> [HabitRow] {
-        guard let userId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         return try await self.habitRepository.fetchHabits(userId: userId)
     }
 
@@ -174,7 +184,7 @@ final class HabitService {
     
     // MARK: Insert
     func createHabit(from draft: HabitDraft) async throws -> DBHabit {
-        guard let userId = getCurrentUserId() else {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else {
             throw ServiceError.notAuthenticated
         }
 
@@ -227,7 +237,7 @@ final class HabitService {
     // MARK: Update
     /// Updates an existing habit row by id with fields from the draft.
     func updateHabit(id: UUID, from draft: HabitDraft) async throws -> DBHabit {
-        guard let userId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
         let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
         let newType = sanitizedDraft.type
@@ -363,8 +373,8 @@ final class HabitService {
 
         guard result.visionId == nil else { return result }
 
-        // Resolve or create the per-user default vision group via the shared manager.
-        let defaultVision = try await SupabaseManager.shared.visionGroupsService.ensureDefaultVisionGroup()
+        // Resolve or create the per-user default vision group via the injected service.
+        let defaultVision = try await visionGroupsService.ensureDefaultVisionGroup()
         result.visionId = defaultVision.id
 
         if (result.visionTag?.isEmpty ?? true) {
@@ -528,7 +538,7 @@ final class HabitService {
     /// Deletes a habit and all its related data (schedule, timer, track goal, recurrence, occurrences, progress).
     /// Relies on FK cascade for occurrences → progress; removes other children explicitly.
     func deleteHabit(id: UUID) async throws {
-        guard getCurrentUserId() != nil else { throw ServiceError.notAuthenticated }
+        guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
         try await self.habitRepository.deleteHabit(id: id)
 #if DEBUG
         print("✅ [HabitService] Deleted habit \(id) and all related data")

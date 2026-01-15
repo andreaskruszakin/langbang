@@ -3,6 +3,7 @@ import Supabase
 
 // MARK: - Protocol
 
+@MainActor
 protocol HabitRecurrenceMetaServiceType {
     func getOrFetch(userId: UUID) async throws -> RecurrenceData
     func defaultDays(for frequency: DBFrequencyType) -> [Int16]
@@ -26,6 +27,7 @@ struct RecurrenceData {
 
 // MARK: - Implementation
 
+@MainActor
 final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let cache = RecurrenceCache()

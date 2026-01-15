@@ -180,7 +180,7 @@ final class HabitBlockingService {
             await reconcileFromLocalPersistence()
             
             // ✅ STEP 2: Then verify/sync with database (authoritative)
-            guard let userId = SupabaseManager.shared.currentUser?.id else { return }
+            guard let userId = AuthStore.shared.currentUser?.id else { return }
             
             // Calculate today's day_key to filter only current occurrences
             let todayKey = Date().tv_dayKey(timeZone: nil)

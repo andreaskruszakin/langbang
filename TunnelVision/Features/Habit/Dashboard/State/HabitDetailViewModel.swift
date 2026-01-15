@@ -166,13 +166,13 @@ final class HabitDetailViewModel: ObservableObject {
         kind: HabitKind,
         date: Date,
         initialData: InitialData? = nil,
-        feedService: HabitsFeedService = SupabaseHabitsFeedService(),
-        dataService: HabitDetailDataServiceType = SupabaseHabitDetailDataService(),
-        progressService: HabitDetailProgressServiceType = SupabaseHabitDetailProgressService(),
-        statsService: HabitStatsServiceType = HabitStatsService(queryService: SupabaseHabitQueryService()),
+        feedService: HabitsFeedService,
+        dataService: HabitDetailDataServiceType,
+        progressService: HabitDetailProgressServiceType,
+        statsService: HabitStatsServiceType,
         ticker: HabitTickerType = HabitTicker(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
-        cacheService: HabitCacheServiceType? = HabitCacheService()
+        cacheService: HabitCacheServiceType?
     ) {
         self.habitId = habitId
         self.kind = kind

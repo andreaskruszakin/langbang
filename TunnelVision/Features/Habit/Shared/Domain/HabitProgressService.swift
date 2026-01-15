@@ -6,7 +6,7 @@ final class HabitProgressService {
     private let habitRepository: HabitRepositoryProtocol
 
     init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
+        habitRepository: HabitRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
     }

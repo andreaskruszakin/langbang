@@ -1,19 +1,36 @@
 import Foundation
 import Supabase
 
+@MainActor
 final class BoostsService {
     private let habitRepository: HabitRepositoryProtocol
     private let socialRepository: SocialRepositoryProtocol
-    private let getCurrentUser: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
 
     init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        socialRepository: SocialRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.socialRepository,
-        getCurrentUser: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
+        habitRepository: HabitRepositoryProtocol? = nil,
+        socialRepository: SocialRepositoryProtocol? = nil,
+        sessionProvider: AuthSessionProviding? = nil
     ) {
-        self.habitRepository = habitRepository
-        self.socialRepository = socialRepository
-        self.getCurrentUser = getCurrentUser
+        let supabase = SupabaseManager.shared
+        
+        if let habitRepository {
+            self.habitRepository = habitRepository
+        } else {
+            self.habitRepository = supabase.repositoryRegistry.habitRepository
+        }
+        
+        if let socialRepository {
+            self.socialRepository = socialRepository
+        } else {
+            self.socialRepository = supabase.repositoryRegistry.socialRepository
+        }
+        
+        if let sessionProvider {
+            self.sessionProvider = sessionProvider
+        } else {
+            self.sessionProvider = supabase.authStore
+        }
     }
 
     /// Records a boost event for a vision group and returns the total number of
@@ -37,7 +54,7 @@ final class BoostsService {
         fallbackHabitId: UUID,
         visionCaptureId: UUID? = nil
     ) async throws -> Int {
-        guard let boosterId = getCurrentUser() else { throw ServiceError.notAuthenticated }
+        guard let boosterId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         let dayKey = Date().tv_dayKey()
         let habitIds = try await fetchHabitIds(
             visionGroupId: visionGroupId,

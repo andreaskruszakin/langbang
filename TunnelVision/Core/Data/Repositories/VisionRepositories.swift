@@ -8,6 +8,8 @@ public final class VisionRepository: VisionRepositoryProtocol {
         self.client = client
     }
 
+    // Legacy below
+
     // MARK: - Vision Groups
     public func fetchVisionGroupMeta(id: UUID) async throws -> VisionGroupMetaRow? {
         let response = try await client

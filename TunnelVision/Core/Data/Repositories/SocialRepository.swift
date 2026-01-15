@@ -7,6 +7,9 @@ public final class SocialRepository: SocialRepositoryProtocol {
     public init(client: SupabaseClient) {
         self.client = client
     }
+
+    // Legacy
+    
     
     // MARK: - Friends
     

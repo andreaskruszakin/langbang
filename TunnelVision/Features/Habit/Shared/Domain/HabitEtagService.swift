@@ -13,7 +13,7 @@ protocol HabitEtagServiceType {
 final class HabitEtagService: HabitEtagServiceType {
     private let habitRepository: HabitRepositoryProtocol
 
-    init(habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository) {
+    init(habitRepository: HabitRepositoryProtocol) {
         self.habitRepository = habitRepository
     }
 

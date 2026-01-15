@@ -8,6 +8,8 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
         self.client = client
     }
 
+    // Legacy Below
+
     public func callStartCAS(
         habitId: UUID,
         dayKey: String,

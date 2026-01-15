@@ -3,29 +3,51 @@ import Supabase
 
 // Supabase-backed implementation of LeaderboardServiceProtocol
 // Fetches login streaks and habits done for the current user and accepted friends
+@MainActor
 final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
     private let socialRepository: SocialRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
-    private let getCurrentUserId: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
 
     init(
-        socialRepository: SocialRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.socialRepository,
-        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        getCurrentUserId: @escaping () -> UUID?
+        socialRepository: SocialRepositoryProtocol? = nil,
+        profileRepository: ProfileRepositoryProtocol? = nil,
+        habitRepository: HabitRepositoryProtocol? = nil,
+        sessionProvider: AuthSessionProviding? = nil
     ) {
-        self.socialRepository = socialRepository
-        self.profileRepository = profileRepository
-        self.habitRepository = habitRepository
-        self.getCurrentUserId = getCurrentUserId
+        let supabase = SupabaseManager.shared
+        
+        if let socialRepository {
+            self.socialRepository = socialRepository
+        } else {
+            self.socialRepository = supabase.repositoryRegistry.socialRepository
+        }
+        
+        if let profileRepository {
+            self.profileRepository = profileRepository
+        } else {
+            self.profileRepository = supabase.repositoryRegistry.profileRepository
+        }
+        
+        if let habitRepository {
+            self.habitRepository = habitRepository
+        } else {
+            self.habitRepository = supabase.repositoryRegistry.habitRepository
+        }
+        
+        if let sessionProvider {
+            self.sessionProvider = sessionProvider
+        } else {
+            self.sessionProvider = supabase.authStore
+        }
     }
 
     func fetchLeaderboard(metric: LeaderboardMetric) async throws -> [LeaderboardEntry] {
-        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
         // 1) Get accepted friends (ids)
-        let friendsService = FriendsService(socialRepository: socialRepository, profileRepository: profileRepository, getCurrentUserId: getCurrentUserId)
+        let friendsService = FriendsService(socialRepository: socialRepository, profileRepository: profileRepository, sessionProvider: sessionProvider)
         let friends = try await friendsService.fetchFriends()
         
         #if DEBUG

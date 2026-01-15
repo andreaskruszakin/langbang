@@ -3,8 +3,16 @@ import SwiftUI
 struct NotificationsView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var supabase: SupabaseManager
-    @StateObject private var vm = ActivityViewModel()
+    @StateObject private var vm: ActivityViewModel
     @State private var showFriendsSheet: Bool = false
+
+    init() {
+        let supabase = SupabaseManager.shared
+        _vm = StateObject(wrappedValue: ActivityViewModel(
+            supabase: supabase,
+            socialRepository: supabase.repositoryRegistry.socialRepository
+        ))
+    }
 
     var body: some View {
         ZStack {

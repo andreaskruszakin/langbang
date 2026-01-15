@@ -5,6 +5,7 @@ import Combine
 // MARK: - Offline mutation queue for habit occurrences
 
 /// Persisted queue for occurrence mutations; auto-flushes when connectivity returns.
+@MainActor
 final class OfflineMutationQueue: ObservableObject {
     static let shared = OfflineMutationQueue()
 
@@ -128,14 +129,14 @@ final class OfflineMutationQueue: ObservableObject {
 
     private func startNetworkMonitor() {
         monitor.pathUpdateHandler = { [weak self] path in
-            guard let self else { return }
-            let wasOffline = !self.isOnline
-            DispatchQueue.main.async {
+            Task { @MainActor in
+                guard let self else { return }
+                let wasOffline = !self.isOnline
                 self.isOnline = (path.status == .satisfied)
-            }
-            if wasOffline && path.status == .satisfied {
-                HabitLogger.info("OfflineQueue: network restored, scheduling flush")
-                self.scheduleAutoFlush()
+                if wasOffline && self.isOnline {
+                    HabitLogger.info("OfflineQueue: network restored, scheduling flush")
+                    self.scheduleAutoFlush()
+                }
             }
         }
         monitor.start(queue: monitorQueue)
@@ -146,7 +147,7 @@ final class OfflineMutationQueue: ObservableObject {
         flushTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s debounce
             guard let self, !Task.isCancelled else { return }
-            let service = SupabaseOccurrenceService()
+            let service = SupabaseOccurrenceService(feed: SupabaseHabitsFeedService.shared)
             await self.flush(using: service)
         }
     }
@@ -216,8 +217,8 @@ final class QueuedOccurrenceService: OccurrenceServiceType {
     private let base: OccurrenceServiceType
     private let queue: OfflineMutationQueue
 
-    init(base: OccurrenceServiceType = SupabaseOccurrenceService(),
-         queue: OfflineMutationQueue = .shared) {
+    init(base: OccurrenceServiceType,
+         queue: OfflineMutationQueue) {
         self.base = base
         self.queue = queue
     }
@@ -227,7 +228,7 @@ final class QueuedOccurrenceService: OccurrenceServiceType {
             try await base.start(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
         } catch {
             if isNetworkError(error) {
-                queue.enqueue(.init(habitId: habitId, date: date, type: .start))
+                await queue.enqueue(.init(habitId: habitId, date: date, type: .start))
             }
             throw error
         }
@@ -238,7 +239,7 @@ final class QueuedOccurrenceService: OccurrenceServiceType {
             try await base.complete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
         } catch {
             if isNetworkError(error) {
-                queue.enqueue(.init(habitId: habitId, date: date, type: .complete))
+                await queue.enqueue(.init(habitId: habitId, date: date, type: .complete))
             }
             throw error
         }
@@ -249,7 +250,7 @@ final class QueuedOccurrenceService: OccurrenceServiceType {
             try await base.uncomplete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
         } catch {
             if isNetworkError(error) {
-                queue.enqueue(.init(habitId: habitId, date: date, type: .uncomplete))
+                await queue.enqueue(.init(habitId: habitId, date: date, type: .uncomplete))
             }
             throw error
         }
@@ -260,7 +261,7 @@ final class QueuedOccurrenceService: OccurrenceServiceType {
             try await base.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: ifUnchangedSince)
         } catch {
             if isNetworkError(error) {
-                queue.enqueue(.init(habitId: habitId, date: date, type: .setProgress(ratio)))
+                await queue.enqueue(.init(habitId: habitId, date: date, type: .setProgress(ratio)))
             }
             throw error
         }

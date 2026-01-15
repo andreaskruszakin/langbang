@@ -24,6 +24,7 @@ struct HabitDayCacheEntry {
 }
 
 /// Handles in-memory + disk caching for habit day bundles.
+@MainActor
 protocol HabitCacheServiceType {
     func load(dayKey: String) -> HabitDayCacheEntry?
     func save(dayKey: String, bundle: HabitDayBundle, progress: [DayProgress])
@@ -32,22 +33,23 @@ protocol HabitCacheServiceType {
     func invalidateAll()
 }
 
+@MainActor
 final class HabitCacheService: HabitCacheServiceType {
     private var memory: [String: HabitDayCacheEntry] = [:]
     private let ttl: TimeInterval
     private let disk: HabitsCache
-    private let getCurrentUserId: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
     private let getFallbackUserId: () -> UUID?
 
     init(
         ttl: TimeInterval = 120,
-        disk: HabitsCache = .shared,
-        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id },
-        getFallbackUserId: @escaping () -> UUID? = { AuthSessionManager.lastAuthenticatedUserId() }
+        disk: HabitsCache,
+        sessionProvider: AuthSessionProviding,
+        getFallbackUserId: @escaping () -> UUID?
     ) {
         self.ttl = ttl
         self.disk = disk
-        self.getCurrentUserId = getCurrentUserId
+        self.sessionProvider = sessionProvider
         self.getFallbackUserId = getFallbackUserId
     }
 
@@ -55,10 +57,11 @@ final class HabitCacheService: HabitCacheServiceType {
         if let entry = memory[dayKey], Date().timeIntervalSince(entry.timestamp) < ttl {
             return entry
         }
-        guard let userId = (getCurrentUserId() ?? getFallbackUserId())?.supabaseString,
+//        guard let userId = (self.sessionProvider.getCurrentUserId() ?? getFallbackUserId())?.supabaseString,
+        guard let userId = (sessionProvider.getCurrentSession()?.userId ?? getFallbackUserId())?.uuidString.lowercased(),
               let cached = disk.load(userId: userId, dayKey: dayKey) else {
             #if DEBUG
-            let currentId = getCurrentUserId()
+            let currentId = sessionProvider.getCurrentSession()?.userId
             let fallbackId = getFallbackUserId()
             let reason = currentId == nil && fallbackId == nil ? "missing user id" : "no cache entry"
             HabitLogger.debug("HabitCacheService: cache miss for \(dayKey) (\(reason))")
@@ -80,14 +83,16 @@ final class HabitCacheService: HabitCacheServiceType {
 
     func save(dayKey: String, bundle: HabitDayBundle, progress: [DayProgress]) {
         memory[dayKey] = HabitDayCacheEntry(bundle: bundle, progress: progress, timestamp: Date())
-        if let userId = getCurrentUserId()?.supabaseString {
+//        if let userId = getCurrentUserId()?.supabaseString {
+        if let userId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
             disk.save(userId: userId, dayKey: dayKey, bundle: bundle, progress: progress)
         }
     }
 
     func invalidate(dayKey: String) {
         memory.removeValue(forKey: dayKey)
-        if let userId = getCurrentUserId()?.supabaseString {
+//        if let userId = getCurrentUserId()?.supabaseString {
+        if let userId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
             disk.invalidate(userId: userId, dayKey: dayKey)
         }
     }
@@ -106,7 +111,8 @@ final class HabitCacheService: HabitCacheServiceType {
             memory[key] = HabitDayCacheEntry(bundle: prunedBundle, progress: entry.progress, timestamp: entry.timestamp)
         }
         // Prune from disk
-        if let userId = getCurrentUserId()?.supabaseString {
+//        if let userId = getCurrentUserId()?.supabaseString {
+        if let userId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
             disk.pruneHabit(userId: userId, habitId: habitId)
         }
     }
@@ -166,13 +172,18 @@ protocol HabitRealtimeServiceType {
     func stop(reason: String) async
 }
 
+@MainActor
 final class HabitRealtimeService: HabitRealtimeServiceType {
     private var subscription: RealtimeSubscription?
     private var activeDayKey: String?
     private let manager: SupabaseManager
 
-    init(manager: SupabaseManager = .shared) {
-        self.manager = manager
+    init(manager: SupabaseManager? = nil) {
+        if let manager {
+            self.manager = manager
+        } else {
+            self.manager = .shared
+        }
     }
 
     func subscribe(to dayKey: String, onChange: @escaping @MainActor () -> Void) async {
@@ -239,11 +250,13 @@ final class HabitReloadScheduler: HabitReloadSchedulerType {
 
 // MARK: - Stats
 
+@MainActor
 protocol HabitStatsServiceType {
     func refreshDayStreak(asOf: Date) async -> Int
     func refreshTotalCompletedDays() async -> Int
 }
 
+@MainActor
 final class HabitStatsService: HabitStatsServiceType {
     private let queryService: HabitQueryServiceType
 

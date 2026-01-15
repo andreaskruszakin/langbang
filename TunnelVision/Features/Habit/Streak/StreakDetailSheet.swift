@@ -26,7 +26,10 @@ struct StreakDetailSheet: View {
     private let flameAnimation = RiveViewModel(fileName: "flame_animationff")
     
     init(streakCount: Int) {
-        _viewModel = StateObject(wrappedValue: StreakDetailViewModel(streakCount: streakCount))
+        _viewModel = StateObject(wrappedValue: StreakDetailViewModel(
+            streakCount: streakCount,
+            habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository
+        ))
     }
     
     var body: some View {

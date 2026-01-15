@@ -35,12 +35,13 @@ struct HabitFeedRow {
 
 // MARK: - Implementation
 
+@MainActor
 final class HabitFeedMappingService: HabitFeedMappingServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let cache = MappingLookupCache()
 
     init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
+        habitRepository: HabitRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
     }

@@ -11,12 +11,38 @@ protocol VisionServiceProtocol {
 //    func fetchUserVisions(_ userId: UUID) async throws -> [VisionProgress]
 }
 
+@MainActor
 final class VisionService: VisionServiceProtocol {
     static let shared = VisionService()
-    private let visionRepository: VisionRepositoryProtocol
     
-    private init(visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository) {
-        self.visionRepository = visionRepository
+    private let visionRepository: VisionRepositoryProtocol
+    private let visionGroupsService: VisionGroupsService
+    private let habitsCrudService: HabitsCrudService
+    
+    init(
+        visionRepository: VisionRepositoryProtocol? = nil,
+        visionGroupsService: VisionGroupsService? = nil,
+        habitsCrudService: HabitsCrudService? = nil
+    ) {
+        let supabase = SupabaseManager.shared
+        
+        if let visionRepository {
+            self.visionRepository = visionRepository
+        } else {
+            self.visionRepository = supabase.repositoryRegistry.visionRepository
+        }
+        
+        if let visionGroupsService {
+            self.visionGroupsService = visionGroupsService
+        } else {
+            self.visionGroupsService = supabase.visionGroupsService
+        }
+        
+        if let habitsCrudService {
+            self.habitsCrudService = habitsCrudService
+        } else {
+            self.habitsCrudService = supabase.habitsCrudService
+        }
     }
 
 //    func fetchUserVisions(_ userId: UUID) async throws -> [VisionProgress] {
@@ -58,9 +84,9 @@ extension VisionService: VisionManaging {
     func deleteVision(id: UUID) async throws {
         // First, migrate all habits from the deleted vision to the default vision
         // This ensures no habits are left with orphaned vision_group_id
-        let fallbackVision = try await SupabaseManager.shared.visionGroupsService.ensureDefaultVisionGroup()
+        let fallbackVision = try await visionGroupsService.ensureDefaultVisionGroup()
         if fallbackVision.id != id {
-            let migratedCount = try await SupabaseManager.shared.habitsCrudService.migrateHabitsToVision(
+            let migratedCount = try await habitsCrudService.migrateHabitsToVision(
                 from: id,
                 to: fallbackVision.id
             )

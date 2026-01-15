@@ -290,12 +290,24 @@ struct ProfileView: View {
     private func openEdit(for item: ProfileViewModel.SetupItem) {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
-            let service = HabitService()
+            let supabase = SupabaseManager.shared
+            let service = HabitService(
+                habitRepository: supabase.repositoryRegistry.habitRepository,
+                visionRepository: supabase.repositoryRegistry.visionRepository,
+                sessionProvider: supabase.authStore
+            )
             
             do {
                 // Use the comprehensive loadHabitForEdit that fetches everything
                 let draft = try await service.loadHabitForEdit(id: item.id)
-                let viewModel = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
+                let viewModel = HabitCreationViewModel(
+                    commandService: SupabaseHabitCommandService(
+                        habitRepository: supabase.repositoryRegistry.habitRepository,
+                        visionRepository: supabase.repositoryRegistry.visionRepository,
+                        sessionProvider: supabase.authStore
+                    ),
+                    initial: draft
+                )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             } catch {
                 #if DEBUG
@@ -311,7 +323,14 @@ struct ProfileView: View {
                     selectedDays: Set(1...7),
                     reminderOn: false
                 )
-                let viewModel = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
+                let viewModel = HabitCreationViewModel(
+                    commandService: SupabaseHabitCommandService(
+                        habitRepository: supabase.repositoryRegistry.habitRepository,
+                        visionRepository: supabase.repositoryRegistry.visionRepository,
+                        sessionProvider: supabase.authStore
+                    ),
+                    initial: draft
+                )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             }
         }
@@ -321,8 +340,11 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
+                let supabase = SupabaseManager.shared
                 try await HabitService(
-                    //getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
+                    habitRepository: supabase.repositoryRegistry.habitRepository,
+                    visionRepository: supabase.repositoryRegistry.visionRepository,
+                    sessionProvider: supabase.authStore
                 ).deleteHabit(id: item.id)
                 
                 await MainActor.run {
@@ -348,7 +370,12 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                try await HabitService().deleteHabit(id: id)
+                let supabase = SupabaseManager.shared
+                try await HabitService(
+                    habitRepository: supabase.repositoryRegistry.habitRepository,
+                    visionRepository: supabase.repositoryRegistry.visionRepository,
+                    sessionProvider: supabase.authStore
+                ).deleteHabit(id: id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: id)

@@ -1,7 +1,7 @@
 import Foundation
 
 // Making these public ensures they're available throughout the app
-public struct UserStats: Codable, Equatable {
+public struct UserStats: Codable, Equatable, Sendable {
     public let activeVisions: Int
     public let identities: Int
     public let dayStreak: Int?
@@ -89,7 +89,7 @@ private struct DynamicCodingKeys: CodingKey {
     init?(intValue: Int) { return nil }
 }
 
-public struct UserProfile: Codable, Equatable {
+public struct UserProfile: Codable, Equatable, Sendable {
     public let id: String
     public let username: String
     public let profileImageUrl: String?

@@ -19,13 +19,34 @@ final class AuthViewModel: ObservableObject {
     
     // MARK: - Dependencies
     
-    private let supabaseManager = SupabaseManager.shared
-    private let authFlowManager = AuthFlowManager.shared
-    private let keychain = KeychainStore.shared
+    private let supabaseManager: SupabaseManager
+    private let authFlowManager: AuthFlowManager
+    private let keychain: KeychainStore
 
     // MARK: - Init
 
-    init() {
+    init(
+        supabaseManager: SupabaseManager? = nil,
+        authFlowManager: AuthFlowManager? = nil,
+        keychain: KeychainStore? = nil
+    ) {
+        if let supabaseManager {
+            self.supabaseManager = supabaseManager
+        } else {
+            self.supabaseManager = .shared
+        }
+        
+        if let authFlowManager {
+            self.authFlowManager = authFlowManager
+        } else {
+            self.authFlowManager = .shared
+        }
+        
+        if let keychain {
+            self.keychain = keychain
+        } else {
+            self.keychain = .shared
+        }
         preloadSavedCredentials()
     }
     

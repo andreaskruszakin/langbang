@@ -3,6 +3,7 @@ import Supabase
 
 // MARK: - Protocol
 
+@MainActor
 protocol HabitScheduleAutoStartServiceType {
     func scheduleAutoStart(_ requests: [ScheduleAutoStartRequest]) async
     func markAsReset(habitId: UUID, dayKey: String)
@@ -19,6 +20,7 @@ struct ScheduleAutoStartRequest {
 
 // MARK: - Implementation
 
+@MainActor
 final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
     static let shared = HabitScheduleAutoStartService()
     
@@ -27,8 +29,12 @@ final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
     /// Tracks habits that were manually reset - prevents auto-start until user manually starts
     private let resetTracker = ResetCooldownTracker()
 
-    init(habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository) {
-        self.habitRepository = habitRepository
+    init(habitRepository: HabitRepositoryProtocol? = nil) {
+        if let habitRepository {
+            self.habitRepository = habitRepository
+        } else {
+            self.habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
+        }
     }
 
     func scheduleAutoStart(_ requests: [ScheduleAutoStartRequest]) async {

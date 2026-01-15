@@ -39,7 +39,7 @@ final class StreakDetailViewModel: ObservableObject {
     
     // MARK: - Init
     
-    init(streakCount: Int, habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository) {
+    init(streakCount: Int, habitRepository: HabitRepositoryProtocol) {
         self.streakCount = streakCount
         self.currentMonth = Date()
         self.habitRepository = habitRepository
@@ -139,7 +139,7 @@ final class StreakDetailViewModel: ObservableObject {
     
     /// Fetches all days where user completed at least one habit
     private func fetchAllActivityDays() async throws -> Set<String> {
-        guard let userId = SupabaseManager.shared.currentUser?.id else {
+        guard let userId = AuthStore.shared.currentUser?.id else {
             return []
         }
         

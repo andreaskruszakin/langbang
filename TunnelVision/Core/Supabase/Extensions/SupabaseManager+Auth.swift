@@ -101,7 +101,7 @@ extension SupabaseManager {
         print("📲 [SupabaseManager] Registering device token: \(token)")
         #endif
         Task { [client, weak self] in
-            guard let userId = self?.currentUser?.id else {
+            guard let userId = self?.authStore.currentUser?.id else {
                 #if DEBUG
                 print("⚠️ [SupabaseManager] No user; skipping token registration")
                 #endif

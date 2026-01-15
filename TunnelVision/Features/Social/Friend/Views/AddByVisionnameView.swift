@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AddByVisionnameView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var authStore: AuthStore
     @StateObject private var supabase = SupabaseManager.shared
 
     @State private var input: String = ""
@@ -33,7 +34,7 @@ struct AddByVisionnameView: View {
                         }
                     }
 
-                if let username = supabase.userProfile?.username, !username.isEmpty {
+                if let username = authStore.userProfile?.username, !username.isEmpty {
                     (
                         Text("By the way, your Vision Name is ")
                             .foregroundStyle(.gray)

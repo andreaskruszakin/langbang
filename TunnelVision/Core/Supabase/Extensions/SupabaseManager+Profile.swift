@@ -34,7 +34,7 @@ extension SupabaseManager {
                         #if DEBUG
                         print("ℹ️ No profile data for: \(userId)")
                         #endif
-                        self?.isLoading = false
+                        self?.authStore.update(isLoading: false)
                         completion(true, "profile_needed")
                         return
                     }
@@ -51,7 +51,7 @@ extension SupabaseManager {
                         #if DEBUG
                         print("🧩 Profile incomplete")
                         #endif
-                        self?.isLoading = false
+                        self?.authStore.update(isLoading: false)
                         completion(true, "profile_needed")
                     }
                 }
@@ -60,8 +60,7 @@ extension SupabaseManager {
                 print("❌ Profile check error: \(error.localizedDescription)")
                 #endif
                 await MainActor.run { [weak self] in
-                    self?.isLoading = false
-                    self?.error = error.localizedDescription
+                    self?.authStore.update(isLoading: false, error: error.localizedDescription)
                     completion(false, error.localizedDescription)
                 }
             }
@@ -87,13 +86,13 @@ extension SupabaseManager {
             if let error { completion(false, error); return }
             if !isAvailable { completion(false, "Username already taken"); return }
             
-            self?.isLoading = true
+            self?.authStore.update(isLoading: true)
             Task { [weak self] in
                 do {
                     let profile = try await self?.profileService.upsertProfile(username: username, displayName: displayName)
                     await MainActor.run { [weak self] in
                         if let profile {
-                            self?.userProfile = profile
+                            self?.authStore.update(profile: profile)
                             AvatarStore.shared.upsert(
                                 userId: profile.id,
                                 url: profile.profileImageUrl,
@@ -101,7 +100,7 @@ extension SupabaseManager {
                                 displayName: profile.displayName
                             )
                         }
-                        self?.isLoading = false
+                        self?.authStore.update(isLoading: false)
                         if let username = profile?.username {
                             AuthFlowManager.shared.proceedToNotificationPermission(username: username)
                         }
@@ -109,8 +108,7 @@ extension SupabaseManager {
                     }
                 } catch {
                     await MainActor.run { [weak self] in
-                        self?.isLoading = false
-                        self?.error = error.localizedDescription
+                        self?.authStore.update(isLoading: false, error: error.localizedDescription)
                         completion(false, error.localizedDescription)
                     }
                 }

@@ -1,15 +1,27 @@
 import Foundation
 
+@MainActor
 final class VisionCaptureService {
     private let visionRepository: VisionRepositoryProtocol
-    private let getCurrentUser: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
 
     init(
-        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
-        getCurrentUser: @escaping () -> UUID?
+        visionRepository: VisionRepositoryProtocol? = nil,
+        sessionProvider: AuthSessionProviding? = nil
     ) {
-        self.visionRepository = visionRepository
-        self.getCurrentUser = getCurrentUser
+        let supabase = SupabaseManager.shared
+        
+        if let visionRepository {
+            self.visionRepository = visionRepository
+        } else {
+            self.visionRepository = supabase.repositoryRegistry.visionRepository
+        }
+        
+        if let sessionProvider {
+            self.sessionProvider = sessionProvider
+        } else {
+            self.sessionProvider = supabase.authStore
+        }
     }
 
     // MARK: - Public API
@@ -49,7 +61,7 @@ final class VisionCaptureService {
         visionGroupId: UUID,
         dayKey: String
     ) async throws -> VisionCaptureModel {
-        guard let uid = getCurrentUser() else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         return try await ensureCapture(userId: uid, visionGroupId: visionGroupId, dayKey: dayKey)
     }
 
