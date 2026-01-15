@@ -115,8 +115,8 @@ private extension VisionPickerMenu {
         do {
             // Ensure the per-user default "Better Me" group exists so it
             // always appears as an option in the picker.
-            _ = try await supabase.visionGroupsService.ensureDefaultVisionGroup()
-            let groups = try await supabase.visionGroupsService.listMine()
+            _ = try await supabase.visionService.ensureDefaultVisionGroup()
+            let groups = try await supabase.visionService.listMine()
             let trimmed = groups
             await MainActor.run {
                 visions = trimmed

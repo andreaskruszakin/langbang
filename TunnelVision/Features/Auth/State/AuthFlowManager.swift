@@ -203,9 +203,9 @@ public final class AuthFlowManager: ObservableObject {
 
     /// Complete the entire auth/onboarding flow.
     func completeProfileCreation() {
-        // ✅ Pass the user's vision selection to VisionGroupsService
+        // ✅ Pass the user's vision selection to VisionService
         // This will be used when creating their first vision (instead of default "Better Me")
-        SupabaseManager.shared.visionGroupsService.setOnboardingVision(
+        SupabaseManager.shared.visionService.setOnboardingVision(
             name: selectedVision,
             emoji: selectedVisionEmoji
         )

@@ -10,18 +10,8 @@ final class VisionCaptureService {
         sessionProvider: AuthSessionProviding? = nil
     ) {
         let supabase = SupabaseManager.shared
-        
-        if let visionRepository {
-            self.visionRepository = visionRepository
-        } else {
-            self.visionRepository = supabase.repositoryRegistry.visionRepository
-        }
-        
-        if let sessionProvider {
-            self.sessionProvider = sessionProvider
-        } else {
-            self.sessionProvider = supabase.authStore
-        }
+        self.visionRepository = visionRepository ?? supabase.repositoryRegistry.visionRepository
+        self.sessionProvider = sessionProvider ?? supabase.authStore
     }
 
     // MARK: - Public API

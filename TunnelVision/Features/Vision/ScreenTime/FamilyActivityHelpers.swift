@@ -79,4 +79,3 @@ enum FamilyActivityEncoder {
             .flatMap { $0.tokenData }
     }
 }
-

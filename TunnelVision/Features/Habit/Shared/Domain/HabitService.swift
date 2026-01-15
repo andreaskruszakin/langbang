@@ -9,7 +9,7 @@ final class HabitService {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
-    private let visionGroupsService: VisionGroupsService
+    private let visionService: VisionService
     
     /// Simple in-memory cache for habit drafts (keyed by habit ID)
     private static var draftCache: [UUID: (draft: HabitDraft, timestamp: Date)] = [:]
@@ -23,18 +23,12 @@ final class HabitService {
         habitRepository: HabitRepositoryProtocol,
         visionRepository: VisionRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
-        visionGroupsService: VisionGroupsService? = nil
+        visionService: VisionService? = nil
     ) {
-        let supabase = SupabaseManager.shared
         self.habitRepository = habitRepository
         self.visionRepository = visionRepository
         self.sessionProvider = sessionProvider
-        
-        if let visionGroupsService {
-            self.visionGroupsService = visionGroupsService
-        } else {
-            self.visionGroupsService = supabase.visionGroupsService
-        }
+        self.visionService = visionService ?? VisionService.shared
     }
 
     // MARK: List
@@ -374,14 +368,14 @@ final class HabitService {
         guard result.visionId == nil else { return result }
 
         // Resolve or create the per-user default vision group via the injected service.
-        let defaultVision = try await visionGroupsService.ensureDefaultVisionGroup()
+        let defaultVision = try await visionService.ensureDefaultVisionGroup()
         result.visionId = defaultVision.id
 
         if (result.visionTag?.isEmpty ?? true) {
             result.visionTag = defaultVision.name
         }
         if (result.visionEmoji?.isEmpty ?? true) {
-            result.visionEmoji = defaultVision.emoji ?? VisionGroupsService.defaultVisionEmoji
+            result.visionEmoji = defaultVision.emoji ?? VisionService.defaultVisionEmoji
         }
 
         return result

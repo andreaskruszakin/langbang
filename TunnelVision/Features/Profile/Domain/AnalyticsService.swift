@@ -12,16 +12,14 @@ protocol AnalyticsServiceProtocol {
 
 @MainActor
 final class AnalyticsService: AnalyticsServiceProtocol {
-    static let shared = AnalyticsService()
+    static let shared = AnalyticsService(
+        habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository
+    )
     
     private let habitRepository: HabitRepositoryProtocol
 
-    private init(habitRepository: HabitRepositoryProtocol? = nil) {
-        if let habitRepository {
-            self.habitRepository = habitRepository
-        } else {
-            self.habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
-        }
+    init(habitRepository: HabitRepositoryProtocol) {
+        self.habitRepository = habitRepository
     }
 
     func dayStreak(for userId: UUID, asOf: Date) async throws -> Int {
