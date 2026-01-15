@@ -5,23 +5,23 @@ import Supabase
 // Fetches login streaks and habits done for the current user and accepted friends
 @MainActor
 final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
-    private let socialRepository: SocialRepositoryProtocol
+    private let friendRepository: FriendRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
 
     init(
-        socialRepository: SocialRepositoryProtocol? = nil,
+        friendRepository: FriendRepositoryProtocol? = nil,
         profileRepository: ProfileRepositoryProtocol? = nil,
         habitRepository: HabitRepositoryProtocol? = nil,
         sessionProvider: AuthSessionProviding? = nil
     ) {
         let supabase = SupabaseManager.shared
         
-        if let socialRepository {
-            self.socialRepository = socialRepository
+        if let friendRepository {
+            self.friendRepository = friendRepository
         } else {
-            self.socialRepository = supabase.repositoryRegistry.socialRepository
+            self.friendRepository = supabase.repositoryRegistry.friendRepository
         }
         
         if let profileRepository {
@@ -47,7 +47,7 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
         // 1) Get accepted friends (ids)
-        let friendsService = FriendsService(socialRepository: socialRepository, profileRepository: profileRepository, sessionProvider: sessionProvider)
+        let friendsService = FriendsService(friendRepository: friendRepository, profileRepository: profileRepository, sessionProvider: sessionProvider)
         let friends = try await friendsService.fetchFriends()
         
         #if DEBUG

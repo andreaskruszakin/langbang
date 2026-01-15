@@ -78,7 +78,20 @@ final class VisionService: VisionServiceProtocol {
 
 extension VisionService: VisionManaging {
     func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String) async throws -> UUID {
-        try await self.visionRepository.upsertVisionGroup(id: visionId, userId: userId, name: name, emoji: emoji)
+        if let id = visionId {
+            // Fetch current to keep createdAt (or use current date if not found/critical? Better to fetch)
+            // But standard update requires full object.
+            // Using a fetch-first approach ensures data integrity.
+            let current = try await self.visionRepository.fetchVisionGroup(id: id)
+            let updated = VisionGroup(id: id, userId: userId, name: name, emoji: emoji, createdAt: current.createdAt)
+            _ = try await self.visionRepository.updateVisionGroup(updated)
+            return id
+        } else {
+            let newId = UUID()
+            let newGroup = VisionGroup(id: newId, userId: userId, name: name, emoji: emoji, createdAt: Date())
+            _ = try await self.visionRepository.createVisionGroup(newGroup)
+            return newId
+        }
     }
 
     func deleteVision(id: UUID) async throws {

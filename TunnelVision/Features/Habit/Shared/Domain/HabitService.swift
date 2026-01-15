@@ -145,7 +145,7 @@ final class HabitService {
             visionId = vgId
             
             // Fetch vision group details
-            if let group = try? await self.visionRepository.fetchVisionGroupMeta(id: vgId) {
+            if let group = try? await self.visionRepository.fetchVisionGroup(id: vgId) {
                 visionTag = group.name
                 visionEmoji = group.emoji
             }

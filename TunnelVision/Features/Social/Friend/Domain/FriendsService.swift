@@ -3,21 +3,21 @@ import Supabase
 
 @MainActor
 final class FriendsService {
-    private let socialRepository: SocialRepositoryProtocol
+    private let friendRepository: FriendRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
 
     init(
-        socialRepository: SocialRepositoryProtocol? = nil,
+        friendRepository: FriendRepositoryProtocol? = nil,
         profileRepository: ProfileRepositoryProtocol? = nil,
         sessionProvider: AuthSessionProviding? = nil
     ) {
         let supabase = SupabaseManager.shared
         
-        if let socialRepository {
-            self.socialRepository = socialRepository
+        if let friendRepository {
+            self.friendRepository = friendRepository
         } else {
-            self.socialRepository = supabase.repositoryRegistry.socialRepository
+            self.friendRepository = supabase.repositoryRegistry.friendRepository
         }
         
         if let profileRepository {
@@ -45,32 +45,27 @@ final class FriendsService {
     func sendFriendRequest(to addresseeId: UUID) async throws {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         
-        // delete old declined
-        if let existing = try await self.socialRepository.fetchFriendship(userId1: currentUserId, userId2: addresseeId),
-           existing.status.rawValue == "declined", let existingId = existing.id {
-            try await self.socialRepository.deleteFriendship(id: existingId)
-        }
+        // If a friendship already exists (pending, accepted, or blocked), we don't send a new request
+        // The repository sendFriendRequest will handle the insert
         
-        try await self.socialRepository.insertFriendRequest(
-            requesterId: currentUserId,
-            addresseeId: addresseeId,
-            status: "pending"
+        _ = try await self.friendRepository.sendFriendRequest(
+            from: currentUserId,
+            to: addresseeId
         )
     }
 
     func accept(requestId: UUID) async throws {
-        try await self.socialRepository.updateFriendshipStatus(id: requestId, status: "accepted")
+        _ = try await self.friendRepository.acceptFriendRequest(friendId: requestId)
     }
 
     func decline(requestId: UUID) async throws {
-        try await self.socialRepository.updateFriendshipStatus(id: requestId, status: "declined")
+        try await self.friendRepository.declineFriendRequest(friendId: requestId)
     }
 
     func remove(friendUserId: UUID) async throws {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
-        if let existing = try await self.socialRepository.fetchFriendship(userId1: currentUserId, userId2: friendUserId),
-           let existingId = existing.id {
-            try await self.socialRepository.deleteFriendship(id: existingId)
+        if let existing = try await self.friendRepository.fetchFriendship(userId: currentUserId, otherUserId: friendUserId) {
+            try await self.friendRepository.removeFriend(friendId: existing.id)
         }
     }
     
@@ -81,22 +76,15 @@ final class FriendsService {
     func blockUser(_ blockedUserId: UUID) async throws {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         
-        if let existing = try await self.socialRepository.fetchFriendship(userId1: currentUserId, userId2: blockedUserId),
-           let existingId = existing.id {
+        if let existing = try await self.friendRepository.fetchFriendship(userId: currentUserId, otherUserId: blockedUserId) {
             // Update existing relationship to blocked
-            try await self.socialRepository.updateFriendship(
-                id: existingId,
-                status: "blocked",
-                requesterId: currentUserId,
-                addresseeId: blockedUserId
-            )
+            try await self.friendRepository.blockUser(friendId: existing.id)
         } else {
             // Create new blocked relationship
-            try await self.socialRepository.insertFriendRequest(
-                requesterId: currentUserId,
-                addresseeId: blockedUserId,
-                status: "blocked"
-            )
+            // For now, using sendFriendRequest and then updating to blocked if no direct createBlocked exists
+            // Actually, let's see if we should add createFriendship with status
+            let friend = try await self.friendRepository.sendFriendRequest(from: currentUserId, to: blockedUserId)
+            try await self.friendRepository.blockUser(friendId: friend.id)
         }
     }
     
@@ -118,21 +106,21 @@ final class FriendsService {
     /// Returns the friendship status with a user (nil if no relationship)
     func getFriendshipStatus(with userId: UUID) async throws -> String? {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
-        let friendship = try await self.socialRepository.fetchFriendship(userId1: currentUserId, userId2: userId)
+        let friendship = try await self.friendRepository.fetchFriendship(userId: currentUserId, otherUserId: userId)
         return friendship?.status.rawValue
     }
 
     func fetchFriends() async throws -> [SupabaseManager.UserSearchResult] {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
-        let list = try await self.socialRepository.fetchAcceptedFriends(userId: currentUserId)
+        let list = try await self.friendRepository.fetchFriends(userId: currentUserId)
         
         #if DEBUG
         print("👥 [FriendsService] fetchFriends: got \(list.count) friendship rows, currentUserId=\(currentUserId)")
         #endif
         
         let friendIds: [UUID] = list.compactMap { fr in
-            if fr.requester_id == currentUserId { return fr.addressee_id }
-            if fr.addressee_id == currentUserId { return fr.requester_id }
+            if fr.requesterId == currentUserId { return fr.addresseeId }
+            if fr.addresseeId == currentUserId { return fr.requesterId }
             return nil
         }
         
@@ -149,16 +137,16 @@ final class FriendsService {
 
     func fetchPendingRequestsWithDetails() async throws -> [(SupabaseManager.FriendRequest, SupabaseManager.UserSearchResult)] {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
-        let requests = try await self.socialRepository.fetchPendingFriendRequests(userId: currentUserId)
+        let requests = try await self.friendRepository.fetchPendingRequests(userId: currentUserId)
         if requests.isEmpty { return [] }
         
-        let requesterIds = requests.map { $0.requester_id }
+        let requesterIds = requests.map { $0.requesterId }
         let rows = try await self.profileRepository.fetchProfilesExtended(ids: requesterIds)
         let users = rows.map { $0.asUserSearchResult }
         
         var result: [(SupabaseManager.FriendRequest, SupabaseManager.UserSearchResult)] = []
         for request in requests {
-            if let user = users.first(where: { $0.id.lowercased() == request.requester_id.supabaseString }) {
+            if let user = users.first(where: { $0.id.lowercased() == request.requesterId.supabaseString }) {
                 result.append((request.asFriendRequest, user))
             }
         }
@@ -177,14 +165,14 @@ private extension UserProfileRow {
     }
 }
 
-private extension FriendRow {
+private extension Friend {
     var asFriendRequest: SupabaseManager.FriendRequest {
         SupabaseManager.FriendRequest(
             id: id,
-            requester_id: requester_id,
-            addressee_id: addressee_id,
-            status: status,
-            created_at: created_at
+            requester_id: requesterId,
+            addressee_id: addresseeId,
+            status: status.rawValue,
+            created_at: createdAt
         )
     }
 }

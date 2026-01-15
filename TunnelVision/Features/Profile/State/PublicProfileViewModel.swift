@@ -43,7 +43,6 @@ final class PublicProfileViewModel: ObservableObject {
     private let manager = SupabaseManager.shared
     
     private lazy var friendsService = FriendsService(
-        socialRepository: manager.repositoryRegistry.socialRepository,
         profileRepository: manager.repositoryRegistry.profileRepository,
         sessionProvider: manager.authStore
     )
@@ -240,7 +239,7 @@ final class PublicProfileViewModel: ObservableObject {
     // MARK: - Setup Groups
     private func loadSetupGroups() async {
         do {
-            async let groupsTask = self.visionRepository.fetchVisionGroups(userId: userId, orderDescending: true)
+            async let groupsTask = self.visionRepository.fetchVisionGroups(userId: userId)
             async let habitsTask = self.habitRepository.fetchPublicHabits(userId: userId)
 
             let (groups, habits) = try await (groupsTask, habitsTask)

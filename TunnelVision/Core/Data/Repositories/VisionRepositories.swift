@@ -8,218 +8,137 @@ public final class VisionRepository: VisionRepositoryProtocol {
         self.client = client
     }
 
-    // Legacy below
-
     // MARK: - Vision Groups
-    public func fetchVisionGroupMeta(id: UUID) async throws -> VisionGroupMetaRow? {
-        let response = try await client
+
+    public func fetchVisionGroup(id: UUID) async throws -> VisionGroup {
+        let dto: PublicSchema.VisionGroupsSelect = try await client
             .from("vision_groups")
-            .select("id,name,emoji")
-            .eq("id", value: id.supabaseString)
+            .select()
+            .eq("id", value: id)
+            .single()
             .execute()
-        
-        let decoder = JSONDecoder.tv()
-        let rows = try decoder.decode([VisionGroupMetaRow].self, from: response.data)
-        return rows.first
+            .value
+
+        return VisionGroupMapper.toDomain(dto)
     }
 
-    public func fetchVisionGroupMetas(userId: UUID) async throws -> [VisionGroupMetaRow] {
-        let response = try await client
+    public func fetchVisionGroups(userId: UUID) async throws -> [VisionGroup] {
+        let dtos: [PublicSchema.VisionGroupsSelect] = try await client
             .from("vision_groups")
-            .select("id,user_id,name,emoji")
-            .eq("user_id", value: userId.supabaseString)
+            .select()
+            .eq("user_id", value: userId)
             .order("created_at", ascending: false)
             .execute()
-            
-        return try JSONDecoder.tv().decode([VisionGroupMetaRow].self, from: response.data)
+            .value
+
+        return dtos.map(VisionGroupMapper.toDomain)
     }
 
-    public func fetchVisionGroupsByHabits(habits: [HabitHeaderRow]) async throws -> [VisionGroupMetaRow] {
-        let ids = Array(Set(habits.compactMap { $0.vision_group_id?.supabaseString }))
-        guard !ids.isEmpty else { return [] }
-        let response = try await client
+    public func createVisionGroup(_ group: VisionGroup) async throws -> VisionGroup {
+        let insert = PublicSchema.VisionGroupsInsert(
+            createdAt: nil,
+            emoji: group.emoji,
+            id: group.id,
+            name: group.name,
+            userId: group.userId
+        )
+
+        let dto: PublicSchema.VisionGroupsSelect = try await client
             .from("vision_groups")
-            .select("id,user_id,name,emoji")
-            .in("id", values: ids)
+            .insert(insert)
+            .select()
+            .single()
             .execute()
-            
-        return try JSONDecoder.tv().decode([VisionGroupMetaRow].self, from: response.data)
+            .value
+
+        return VisionGroupMapper.toDomain(dto)
     }
 
-    public func countVisions(userId: UUID) async throws -> Int {
-        let response = try await client
+    public func updateVisionGroup(_ group: VisionGroup) async throws -> VisionGroup {
+        let update = PublicSchema.VisionGroupsUpdate(
+            createdAt: nil,
+            emoji: group.emoji,
+            id: nil,
+            name: group.name,
+            userId: nil
+        )
+
+        let dto: PublicSchema.VisionGroupsSelect = try await client
             .from("vision_groups")
-            .select("id", head: true, count: .exact)
-            .eq("user_id", value: userId.supabaseString)
+            .update(update)
+            .eq("id", value: group.id)
+            .select()
+            .single()
             .execute()
-        return response.count ?? 0
-    }
+            .value
 
-    public func upsertVisionGroup(id: UUID?, userId: UUID, name: String, emoji: String) async throws -> UUID {
-        if let visionId = id {
-            _ = try await client
-                .from("vision_groups")
-                .update([
-                    "name": name,
-                    "emoji": emoji
-                ])
-                .eq("id", value: visionId.uuidString)
-                .execute()
-            return visionId
-        } else {
-            let newId = UUID()
-            _ = try await client
-                .from("vision_groups")
-                .insert([
-                    "id": newId.uuidString,
-                    "user_id": userId.uuidString,
-                    "name": name,
-                    "emoji": emoji
-                ])
-                .execute()
-            return newId
-        }
+        return VisionGroupMapper.toDomain(dto)
     }
 
     public func deleteVisionGroup(id: UUID) async throws {
-        _ = try await client
+        try await client
             .from("vision_groups")
             .delete()
-            .eq("id", value: id.supabaseString)
+            .eq("id", value: id)
             .execute()
-    }
-
-    public func fetchVisionGroups(userId: UUID, limit: Int) async throws -> [DBVisionGroup] {
-        let response = try await client
-            .from("vision_groups")
-            .select()
-            .eq("user_id", value: userId.uuidString)
-            .order("created_at", ascending: false)
-            .limit(limit)
-            .execute()
-            
-        return try JSONDecoder.tv().decode([DBVisionGroup].self, from: response.data)
-    }
-
-    public func fetchVisionGroups(userId: UUID, nameILike: String, limit: Int) async throws -> [DBVisionGroup] {
-        let response = try await client
-            .from("vision_groups")
-            .select()
-            .eq("user_id", value: userId.uuidString)
-            .ilike("name", pattern: nameILike)
-            .limit(limit)
-            .execute()
-            
-        return try JSONDecoder.tv().decode([DBVisionGroup].self, from: response.data)
-    }
-
-    public func fetchVisionGroups(userId: UUID, excludingId: UUID, limit: Int) async throws -> [DBVisionGroup] {
-        let response = try await client
-            .from("vision_groups")
-            .select()
-            .eq("user_id", value: userId.uuidString)
-            .neq("id", value: excludingId.uuidString)
-            .order("created_at", ascending: false)
-            .limit(limit)
-            .execute()
-            
-        return try JSONDecoder.tv().decode([DBVisionGroup].self, from: response.data)
-    }
-
-    public func insertVisionGroup(userId: UUID, name: String, emoji: String?) async throws -> DBVisionGroup {
-        struct Insert: Encodable {
-            let user_id: String
-            let name: String
-            let emoji: String?
-        }
-        let payload = Insert(user_id: userId.uuidString, name: name, emoji: emoji)
-        let response = try await client
-            .from("vision_groups")
-            .insert(payload)
-            .select()
-            .single()
-            .execute()
-            
-        return try JSONDecoder.tv().decode(DBVisionGroup.self, from: response.data)
-    }
-
-    public func updateVisionGroup(id: UUID, name: String, emoji: String?) async throws -> DBVisionGroup {
-        struct Update: Encodable {
-            let name: String
-            let emoji: String?
-        }
-        let payload = Update(name: name, emoji: emoji)
-        let response = try await client
-            .from("vision_groups")
-            .update(payload)
-            .eq("id", value: id.uuidString)
-            .select()
-            .single()
-            .execute()
-            
-        return try JSONDecoder.tv().decode(DBVisionGroup.self, from: response.data)
     }
 
     // MARK: - Vision Captures
-    public func fetchVisionCapture(userId: UUID, visionGroupId: UUID, dayKey: String) async throws -> VisionCaptureRow? {
-        let response = try await client
+
+    public func fetchVisionCapture(id: UUID) async throws -> VisionCapture {
+        let dto: PublicSchema.VisionCapturesSelect = try await client
             .from("vision_captures")
             .select()
-            .eq("user_id", value: userId.supabaseString)
-            .eq("vision_group_id", value: visionGroupId.supabaseString)
-            .eq("day_key", value: dayKey)
+            .eq("id", value: id)
+            .single()
             .execute()
-            
-        let rows = try JSONDecoder.tv().decode([VisionCaptureRow].self, from: response.data)
-        return rows.first
+            .value
+
+        return VisionCaptureMapper.toDomain(dto)
     }
 
-    public func upsertVisionCapture(userId: UUID, visionGroupId: UUID, dayKey: String) async throws -> VisionCaptureRow {
-        let payload = [
-            "user_id": userId.supabaseString,
-            "vision_group_id": visionGroupId.supabaseString,
-            "day_key": dayKey
-        ]
-        let response = try await client
+    public func fetchVisionCapture(userId: UUID, visionGroupId: UUID, dayKey: String) async throws -> VisionCapture? {
+        let dtos: [PublicSchema.VisionCapturesSelect] = try await client
             .from("vision_captures")
-            .upsert(payload, onConflict: "user_id,vision_group_id,day_key")
+            .select()
+            .eq("user_id", value: userId)
+            .eq("vision_group_id", value: visionGroupId)
+            .eq("day_key", value: dayKey)
+            .execute()
+            .value
+
+        return dtos.first.map(VisionCaptureMapper.toDomain)
+    }
+
+    public func fetchVisionCaptures(ids: [UUID]) async throws -> [VisionCapture] {
+        guard !ids.isEmpty else { return [] }
+        let dtos: [PublicSchema.VisionCapturesSelect] = try await client
+            .from("vision_captures")
+            .select()
+            .in("id", values: ids)
+            .execute()
+            .value
+
+        return dtos.map(VisionCaptureMapper.toDomain)
+    }
+
+    public func createVisionCapture(_ item: VisionCapture) async throws -> VisionCapture {
+        let insert = PublicSchema.VisionCapturesInsert(
+            createdAt: nil,
+            dayKey: item.dayKey,
+            id: item.id,
+            userId: item.userId,
+            visionGroupId: item.visionGroupId
+        )
+
+        let dto: PublicSchema.VisionCapturesSelect = try await client
+            .from("vision_captures")
+            .insert(insert)
             .select()
             .single()
             .execute()
-            
-        return try JSONDecoder.tv().decode(VisionCaptureRow.self, from: response.data)
-    }
+            .value
 
-    public func fetchVisionCaptures(ids: [UUID]) async throws -> [VisionCaptureRow] {
-        guard !ids.isEmpty else { return [] }
-        let response = try await client
-            .from("vision_captures")
-            .select()
-            .in("id", values: ids.map { $0.supabaseString })
-            .execute()
-            
-        return try JSONDecoder.tv().decode([VisionCaptureRow].self, from: response.data)
+        return VisionCaptureMapper.toDomain(dto)
     }
-
-    public func fetchVisionGroups(userId: UUID, orderDescending: Bool) async throws -> [DBVisionGroup] {
-        let response = try await client
-            .from("vision_groups")
-            .select()
-            .eq("user_id", value: userId.supabaseString)
-            .order("created_at", ascending: !orderDescending)
-            .execute()
-            
-        return try JSONDecoder.tv().decode([DBVisionGroup].self, from: response.data)
-    }
-
-    public func fetchVisionGroups(userId: UUID) async throws -> [VisionGroupRow] {
-        let res = try await client
-            .from("vision_groups")
-            .select("id,name,emoji,created_at")
-            .eq("user_id", value: userId.supabaseString)
-            .order("created_at", ascending: false)
-            .execute()
-        return try JSONDecoder.tv().decode([VisionGroupRow].self, from: res.data)
-    }
-
 }
