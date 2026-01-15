@@ -429,7 +429,7 @@ extension HabitsViewModel {
     /// Refreshes the user's day-streak value (consecutive days with at least
     /// one completed habit) as of the given date.
     func refreshDayStreak(asOf date: Date) async {
-        let value = await statsService.refreshDayStreak(asOf: date)
+        let value = await queryService.dayStreak(asOf: date)
         dayStreak = value
     }
 

@@ -248,31 +248,6 @@ final class HabitReloadScheduler: HabitReloadSchedulerType {
     }
 }
 
-// MARK: - Stats
-
-@MainActor
-protocol HabitStatsServiceType {
-    func refreshDayStreak(asOf: Date) async -> Int
-    func refreshTotalCompletedDays() async -> Int
-}
-
-@MainActor
-final class HabitStatsService: HabitStatsServiceType {
-    private let queryService: HabitQueryServiceType
-
-    init(queryService: HabitQueryServiceType) {
-        self.queryService = queryService
-    }
-
-    func refreshDayStreak(asOf date: Date) async -> Int {
-        (try? await queryService.refreshDayStreak(asOf: date)) ?? 0
-    }
-
-    func refreshTotalCompletedDays() async -> Int {
-        (try? await queryService.refreshTotalCompletedDays()) ?? 0
-    }
-}
-
 // MARK: - Ticker
 
 protocol HabitTickerType {

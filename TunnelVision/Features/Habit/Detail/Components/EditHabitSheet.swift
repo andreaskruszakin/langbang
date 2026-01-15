@@ -121,13 +121,8 @@ struct EditHabitSheet: View {
         do {
             let draft = try await service.loadHabitForEdit(id: habitId)
             await MainActor.run {
-                let supabase = SupabaseManager.shared
                 vmEdit = HabitCreationViewModel(
-                    commandService: SupabaseHabitCommandService(
-                        habitRepository: supabase.repositoryRegistry.habitRepository,
-                        visionRepository: supabase.repositoryRegistry.visionRepository,
-                        sessionProvider: supabase.authStore
-                    ),
+                    habitService: service,
                     initial: draft
                 )
                 isLoading = false
@@ -157,13 +152,8 @@ struct EditHabitSheet: View {
             reminderOn: false
         )
         await MainActor.run {
-            let supabase = SupabaseManager.shared
             vmEdit = HabitCreationViewModel(
-                commandService: SupabaseHabitCommandService(
-                    habitRepository: supabase.repositoryRegistry.habitRepository,
-                    visionRepository: supabase.repositoryRegistry.visionRepository,
-                    sessionProvider: supabase.authStore
-                ),
+                habitService: service,
                 initial: draft
             )
             isLoading = false

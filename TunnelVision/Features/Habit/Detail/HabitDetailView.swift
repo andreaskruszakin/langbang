@@ -23,6 +23,11 @@ struct HabitDetailView: View {
     init(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date = Date()) {
         let supabase = SupabaseManager.shared
         let feed = SupabaseHabitsFeedService.shared
+        let queryService = SupabaseHabitQueryService(
+            feed: feed,
+            habitRepository: supabase.repositoryRegistry.habitRepository,
+            sessionProvider: supabase.authStore
+        )
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: habitId,
             kind: kind,
@@ -30,11 +35,7 @@ struct HabitDetailView: View {
             feedService: feed,
             dataService: SupabaseHabitDetailDataService(habitRepository: supabase.repositoryRegistry.habitRepository),
             progressService: SupabaseHabitDetailProgressService(feed: feed),
-            statsService: HabitStatsService(queryService: SupabaseHabitQueryService(
-                feed: feed,
-                habitRepository: supabase.repositoryRegistry.habitRepository,
-                sessionProvider: supabase.authStore
-            )),
+            queryService: queryService,
             cacheService: HabitCacheService(
                 disk: .shared,
                 sessionProvider: supabase.authStore,
@@ -55,6 +56,11 @@ struct HabitDetailView: View {
         let initialData = HabitDetailViewModel.InitialData(from: item)
         let supabase = SupabaseManager.shared
         let feed = SupabaseHabitsFeedService.shared
+        let queryService = SupabaseHabitQueryService(
+            feed: feed,
+            habitRepository: supabase.repositoryRegistry.habitRepository,
+            sessionProvider: supabase.authStore
+        )
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,
@@ -63,11 +69,7 @@ struct HabitDetailView: View {
             feedService: feed,
             dataService: SupabaseHabitDetailDataService(habitRepository: supabase.repositoryRegistry.habitRepository),
             progressService: SupabaseHabitDetailProgressService(feed: feed),
-            statsService: HabitStatsService(queryService: SupabaseHabitQueryService(
-                feed: feed,
-                habitRepository: supabase.repositoryRegistry.habitRepository,
-                sessionProvider: supabase.authStore
-            )),
+            queryService: queryService,
             cacheService: HabitCacheService(
                 disk: .shared,
                 sessionProvider: supabase.authStore,
