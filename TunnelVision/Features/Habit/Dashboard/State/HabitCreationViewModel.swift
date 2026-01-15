@@ -45,7 +45,7 @@ final class HabitCreationViewModel: ObservableObject {
                 habitRepository: supabase.repositoryRegistry.habitRepository,
                 visionRepository: supabase.repositoryRegistry.visionRepository,
                 sessionProvider: supabase.authStore,
-                visionGroupsService: supabase.visionGroupsService
+                visionService: supabase.visionService
             )
         }
         self.reminderScheduler = reminderScheduler
@@ -72,7 +72,7 @@ final class HabitCreationViewModel: ObservableObject {
         defer { isLoadingVision = false }
         
         do {
-            let vision = try await SupabaseManager.shared.visionGroupsService.fetchLastUsedVision()
+            let vision = try await SupabaseManager.shared.visionService.fetchLastUsedVision()
             // Only update if still no vision (user might have picked one while loading)
             if visionIdLocal == nil {
                 visionIdLocal = vision.id

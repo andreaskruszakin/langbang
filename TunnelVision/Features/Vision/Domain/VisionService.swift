@@ -1,103 +1,226 @@
 import Foundation
 
-struct VisionProgress: Identifiable, Equatable {
-    let id: UUID
-    let title: String
-    let emoji: String
-    let progress: Double  // 0…1 for today
+// MARK: - Default Vision Cache
+
+/// Thread-safe cache actor for default vision groups
+private actor DefaultVisionCache {
+    private var storage: [UUID: VisionGroup] = [:]
+
+    func get(_ userId: UUID) -> VisionGroup? {
+        storage[userId]
+    }
+
+    func set(_ userId: UUID, group: VisionGroup) {
+        storage[userId] = group
+    }
+
+    func clear() {
+        storage.removeAll()
+    }
 }
 
-protocol VisionServiceProtocol {
-//    func fetchUserVisions(_ userId: UUID) async throws -> [VisionProgress]
-}
+// MARK: - Vision Service
 
+/// Unified service for vision group operations.
+/// Merged from VisionService + VisionGroupsService.
 @MainActor
-final class VisionService: VisionServiceProtocol {
+final class VisionService {
     static let shared = VisionService()
     
     private let visionRepository: VisionRepositoryProtocol
-    private let visionGroupsService: VisionGroupsService
+    private let sessionProvider: AuthSessionProviding
     private let habitsCrudService: HabitsCrudService
+    
+    /// Default vision name and emoji for new users
+    static let defaultVisionName = "Better Me"
+    static let defaultVisionEmoji = "⛰️"
+    
+    /// Legacy name to migrate from
+    private static let legacyVisionName = "Foundation"
+    
+    /// User's selected vision from onboarding
+    private var onboardingVisionName: String?
+    private var onboardingVisionEmoji: String?
+    
+    /// In-memory cache for the default vision group
+    private let cache = DefaultVisionCache()
     
     init(
         visionRepository: VisionRepositoryProtocol? = nil,
-        visionGroupsService: VisionGroupsService? = nil,
+        sessionProvider: AuthSessionProviding? = nil,
         habitsCrudService: HabitsCrudService? = nil
     ) {
         let supabase = SupabaseManager.shared
         
-        if let visionRepository {
-            self.visionRepository = visionRepository
-        } else {
-            self.visionRepository = supabase.repositoryRegistry.visionRepository
-        }
-        
-        if let visionGroupsService {
-            self.visionGroupsService = visionGroupsService
-        } else {
-            self.visionGroupsService = supabase.visionGroupsService
-        }
-        
-        if let habitsCrudService {
-            self.habitsCrudService = habitsCrudService
-        } else {
-            self.habitsCrudService = supabase.habitsCrudService
-        }
+        self.visionRepository = visionRepository ?? supabase.repositoryRegistry.visionRepository
+        self.sessionProvider = sessionProvider ?? supabase.authStore
+        self.habitsCrudService = habitsCrudService ?? supabase.habitsCrudService
     }
+    
+    // MARK: - Onboarding
+    
+    /// Set the user's vision selection from onboarding (call before ensureDefaultVisionGroup)
+    func setOnboardingVision(name: String?, emoji: String?) {
+        onboardingVisionName = name
+        onboardingVisionEmoji = emoji
+    }
+    
+    // MARK: - CRUD Operations
+    
+    func listMine() async throws -> [VisionGroup] {
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        return try await visionRepository.fetchVisionGroups(userId: uid)
+    }
+    
+    func listMine(limit: Int) async throws -> [VisionGroup] {
+        // Ignoring limit - dataset is small
+        return try await listMine()
+    }
+    
+    func listVisionGroupMetas(userId: UUID) async throws -> [VisionGroupMetaRow] {
+        let groups = try await visionRepository.fetchVisionGroups(userId: userId)
+        return groups.map { VisionGroupMetaRow(id: $0.id, name: $0.name, emoji: $0.emoji) }
+    }
+    
+    func create(name: String, emoji: String?) async throws -> VisionGroup {
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        
+        let newGroup = VisionGroup(
+            id: UUID(),
+            userId: uid,
+            name: name,
+            emoji: emoji,
+            createdAt: Date()
+        )
+        
+        return try await visionRepository.createVisionGroup(newGroup)
+    }
+    
+    func rename(id: UUID, name: String, emoji: String?) async throws -> VisionGroup {
+        let current = try await visionRepository.fetchVisionGroup(id: id)
+        
+        let updated = VisionGroup(
+            id: current.id,
+            userId: current.userId,
+            name: name,
+            emoji: emoji,
+            createdAt: current.createdAt
+        )
+        
+        return try await visionRepository.updateVisionGroup(updated)
+    }
+    
+    // MARK: - Cache Management
+    
+    /// Clears the default vision group cache (call after user logout)
+    func clearCache() async {
+        await cache.clear()
+    }
+    
+    // MARK: - Default Vision Group
+    
+    /// Returns the per-user default vision group ("Better Me"), creating it if needed.
+    /// Also migrates legacy "Foundation" groups to the new name.
+    func ensureDefaultVisionGroup() async throws -> VisionGroup {
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
-//    func fetchUserVisions(_ userId: UUID) async throws -> [VisionProgress] {
-//        // 1) Load all habits (visions) for the user via HabitService
-//        let rows = try await SupabaseManager.shared.habitsService.listHabits()
-//
-//        // 2) Fetch today's posts by vision_id to compute completion (>=1 post → 1.0)
-//        let cal = Calendar.current
-//        let start = cal.startOfDay(for: Date())
-//        let end = cal.date(byAdding: .day, value: 1, to: start) ?? Date()
-//        let startISO = ISO8601DateFormatter().string(from: start)
-//        let endISO = ISO8601DateFormatter().string(from: end)
-//
-//        let rows2 = try await self.visionRepository.fetchPostVisions(userId: userId, startAt: startISO, endAt: endISO)
-//
-//        var todaysVisionIds: Set<String> = []
-//        for r in rows2 { todaysVisionIds.insert(r.vision_id.supabaseString) }
-//
-//        // 3) Map to VisionProgress
-//        let items: [VisionProgress] = rows.map { r in
-//            let id = r.id ?? UUID()
-//            let has = todaysVisionIds.contains(id.supabaseString)
-//            return VisionProgress(
-//                id: id,
-//                title: r.action,
-//                emoji: r.emoji ?? "",
-//                progress: has ? 1.0 : 0.0
-//            )
-//        }
-//        return items
-//    }
+        // Check cache first
+        if let cached = await cache.get(uid) {
+            return cached
+        }
+
+        let group = try await findOrCreateDefaultVisionGroup(userId: uid)
+        await cache.set(uid, group: group)
+        return group
+    }
+    
+    /// Fetches the most recently created vision group for the user.
+    func fetchLastUsedVision() async throws -> VisionGroup {
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        
+        let groups = try await visionRepository.fetchVisionGroups(userId: uid)
+        let sorted = groups.sorted { $0.createdAt > $1.createdAt }
+        
+        if let group = sorted.first {
+            return group
+        }
+        
+        return try await ensureDefaultVisionGroup()
+    }
+    
+    /// Fetches the most recently created vision group, excluding a specific one.
+    func fetchMostRecentVision(excluding excludingId: UUID) async throws -> VisionGroup {
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        
+        let groups = try await visionRepository.fetchVisionGroups(userId: uid)
+        let sorted = groups
+            .filter { $0.id != excludingId }
+            .sorted { $0.createdAt > $1.createdAt }
+        
+        if let group = sorted.first {
+            return group
+        }
+        
+        return try await ensureDefaultVisionGroup()
+    }
+    
+    private func findOrCreateDefaultVisionGroup(userId: UUID) async throws -> VisionGroup {
+        let groups = try await visionRepository.fetchVisionGroups(userId: userId)
+        
+        if let existing = groups.first {
+            let sorted = groups.sorted { $0.createdAt > $1.createdAt }
+            return sorted.first ?? existing
+        }
+        
+        // Check for legacy "Foundation" group and migrate
+        let foundationGroups = groups.filter { $0.name.localizedCaseInsensitiveContains(Self.legacyVisionName) }
+        if let legacyGroup = foundationGroups.first {
+            return try await rename(id: legacyGroup.id, name: Self.defaultVisionName, emoji: Self.defaultVisionEmoji)
+        }
+
+        // Create first vision based on onboarding selection or fallback
+        let visionName = onboardingVisionName ?? Self.defaultVisionName
+        let visionEmoji = onboardingVisionEmoji ?? Self.defaultVisionEmoji
+        
+        #if DEBUG
+        if onboardingVisionName != nil {
+            print("✨ [VisionService] Creating first vision from onboarding: \(visionEmoji) \(visionName)")
+        } else {
+            print("✨ [VisionService] Creating default vision: \(visionEmoji) \(visionName)")
+        }
+        #endif
+        
+        // Clear onboarding selection after use
+        onboardingVisionName = nil
+        onboardingVisionEmoji = nil
+        
+        return try await create(name: visionName, emoji: visionEmoji)
+    }
+    
+    // MARK: - Legacy Support
+    
+    @available(*, deprecated, renamed: "ensureDefaultVisionGroup")
+    func ensureFoundationGroup() async throws -> VisionGroup {
+        try await ensureDefaultVisionGroup()
+    }
 }
+
+// MARK: - VisionManaging Protocol Conformance
 
 extension VisionService: VisionManaging {
     func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String) async throws -> UUID {
         if let id = visionId {
-            // Fetch current to keep createdAt (or use current date if not found/critical? Better to fetch)
-            // But standard update requires full object.
-            // Using a fetch-first approach ensures data integrity.
-            let current = try await self.visionRepository.fetchVisionGroup(id: id)
-            let updated = VisionGroup(id: id, userId: userId, name: name, emoji: emoji, createdAt: current.createdAt)
-            _ = try await self.visionRepository.updateVisionGroup(updated)
+            _ = try await rename(id: id, name: name, emoji: emoji)
             return id
         } else {
-            let newId = UUID()
-            let newGroup = VisionGroup(id: newId, userId: userId, name: name, emoji: emoji, createdAt: Date())
-            _ = try await self.visionRepository.createVisionGroup(newGroup)
-            return newId
+            let newGroup = try await create(name: name, emoji: emoji)
+            return newGroup.id
         }
     }
 
     func deleteVision(id: UUID) async throws {
         // First, migrate all habits from the deleted vision to the default vision
-        // This ensures no habits are left with orphaned vision_group_id
-        let fallbackVision = try await visionGroupsService.ensureDefaultVisionGroup()
+        let fallbackVision = try await ensureDefaultVisionGroup()
         if fallbackVision.id != id {
             let migratedCount = try await habitsCrudService.migrateHabitsToVision(
                 from: id,
@@ -107,7 +230,6 @@ extension VisionService: VisionManaging {
             print("🔄 [VisionService] Migrated \(migratedCount) habits to fallback vision before deletion")
             #endif
             
-            // Notify that habits were updated so views can refresh
             if migratedCount > 0 {
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitUpdated, object: nil)
@@ -115,7 +237,6 @@ extension VisionService: VisionManaging {
             }
         }
         
-        // Now delete the vision
-        try await self.visionRepository.deleteVisionGroup(id: id)
+        try await visionRepository.deleteVisionGroup(id: id)
     }
 }

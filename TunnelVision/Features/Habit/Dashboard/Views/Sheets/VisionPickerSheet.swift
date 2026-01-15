@@ -323,7 +323,7 @@ struct VisionPickerSheet: View {
             // Only creates "Better Me" if no other visions exist
             guard let currentVisionId = viewModel.currentVisionId else { return }
             
-            let fallbackVisionGroup = try await SupabaseManager.shared.visionGroupsService
+            let fallbackVisionGroup = try await SupabaseManager.shared.visionService
                 .fetchMostRecentVision(excluding: currentVisionId)
 
             // Count how many OTHER habits are in this vision (excluding current one)
@@ -335,7 +335,7 @@ struct VisionPickerSheet: View {
                 self.fallbackVision = (
                     id: fallbackVisionGroup.id,
                     name: fallbackVisionGroup.name,
-                    emoji: fallbackVisionGroup.emoji ?? VisionGroupsService.defaultVisionEmoji
+                    emoji: fallbackVisionGroup.emoji ?? VisionService.defaultVisionEmoji
                 )
                 self.otherHabitsInVisionCount = otherCount
             }
