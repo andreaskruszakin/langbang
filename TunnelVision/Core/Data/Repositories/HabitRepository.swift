@@ -135,6 +135,50 @@ public final class HabitRepository: HabitRepositoryProtocol {
         try await client.from("habits").delete().eq("id", value: habitIdStr).execute()
     }
 
+    // MARK: - Specialized Blocking Query
+
+    public func fetchHabitsWithBlocks(userId: UUID) async throws -> [(habit: Habit, blocks: [HabitBlock])] {
+        let habitDTOs: [PublicSchema.HabitsSelect] = try await client
+            .from("habits")
+            .select()
+            .eq("user_id", value: userId)
+            .execute()
+            .value
+            
+        guard !habitDTOs.isEmpty else { return [] }
+        let habitIds = habitDTOs.map { $0.id }
+        
+        let schedules: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().in("habit_id", values: habitIds).execute().value
+        let timers: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().in("habit_id", values: habitIds).execute().value
+        let trackGoals: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute().value
+        let recurrences: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute().value
+        let recurrenceDays: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute().value
+        let reminders: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().in("habit_id", values: habitIds).execute().value
+        let blocks: [PublicSchema.HabitBlocksSelect] = try await client.from("habit_blocks").select().in("habit_id", values: habitIds).execute().value
+        
+        let scheduleDict = Dictionary(grouping: schedules, by: { $0.habitId })
+        let timerDict = Dictionary(grouping: timers, by: { $0.habitId })
+        let trackGoalDict = Dictionary(grouping: trackGoals, by: { $0.habitId })
+        let recurrenceDict = Dictionary(grouping: recurrences, by: { $0.habitId })
+        let recurrenceDaysDict = Dictionary(grouping: recurrenceDays, by: { $0.habitId })
+        let remindersDict = Dictionary(grouping: reminders, by: { $0.habitId })
+        let blocksDict = Dictionary(grouping: blocks, by: { $0.habitId })
+        
+        return habitDTOs.map { dto in
+            let habit = HabitMapper.toDomain(
+                dto,
+                schedule: scheduleDict[dto.id]?.first,
+                timer: timerDict[dto.id]?.first,
+                trackGoal: trackGoalDict[dto.id]?.first,
+                recurrence: recurrenceDict[dto.id]?.first,
+                recurrenceDays: recurrenceDaysDict[dto.id] ?? [],
+                reminders: remindersDict[dto.id] ?? []
+            )
+            let habitBlocks = (blocksDict[dto.id] ?? []).map { HabitBlockMapper.toDomain($0) }
+            return (habit: habit, blocks: habitBlocks)
+        }
+    }
+
     // MARK: - Standard Habit Occurrence CRUD
 
     public func fetchHabitOccurrence(id: UUID) async throws -> HabitOccurrence {
@@ -524,9 +568,9 @@ public final class HabitRepository: HabitRepositoryProtocol {
         return HabitStats(habitsDoneToday: 0)
     }
 
-    public func fetchHabitCount(userId: UUID, visionGroupId: UUID) async throws -> VisionHabitStats {
+    public func fetchHabitCount(userId: UUID, visionGroupId: UUID) async throws -> Int {
         let res = try await client.from("habits").select("id", head: true, count: .exact).eq("user_id", value: userId.supabaseString).eq("vision_group_id", value: visionGroupId.supabaseString).execute()
-        return VisionHabitStats(habitCount: res.count ?? 0)
+        return res.count ?? 0
     }
 
     // MARK: - Specialized Methods (Pillar Verbs Only)

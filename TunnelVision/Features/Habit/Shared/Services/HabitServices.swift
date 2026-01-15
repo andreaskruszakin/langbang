@@ -3,13 +3,6 @@ import Supabase
 
 // MARK: - Protocols
 
-/// Commands for creating, updating, deleting habits and loading drafts for edit.
-protocol HabitCommandServiceType {
-    func createHabit(from draft: HabitDraft) async throws -> Habit
-    func updateHabit(id: UUID, from draft: HabitDraft) async throws -> Habit
-    func deleteHabit(id: UUID) async throws
-    func loadHabitForEdit(id: UUID) async throws -> HabitDraft
-}
 
 /// Queries for day/week data and stats.
 protocol HabitQueryServiceType {
@@ -46,44 +39,6 @@ extension OccurrenceServiceType {
 
 // MARK: - Supabase-backed implementations
 
-/// Thin adapter around HabitService for commands and draft loading.
-@MainActor
-final class SupabaseHabitCommandService: HabitCommandServiceType {
-    static let shared = SupabaseHabitCommandService()
-    
-    private let habitService: HabitService
-
-    init(
-        habitRepository: HabitRepositoryProtocol? = nil,
-        visionRepository: VisionRepositoryProtocol? = nil,
-        sessionProvider: AuthSessionProviding? = nil,
-        visionService: VisionService? = nil
-    ) {
-        let supabase = SupabaseManager.shared
-        self.habitService = HabitService(
-            habitRepository: habitRepository ?? supabase.repositoryRegistry.habitRepository,
-            visionRepository: visionRepository ?? supabase.repositoryRegistry.visionRepository,
-            sessionProvider: sessionProvider ?? supabase.authStore,
-            visionService: visionService ?? supabase.visionService
-        )
-    }
-
-    func createHabit(from draft: HabitDraft) async throws -> Habit {
-        try await habitService.createHabit(from: draft)
-    }
-
-    func updateHabit(id: UUID, from draft: HabitDraft) async throws -> Habit {
-        try await habitService.updateHabit(id: id, from: draft)
-    }
-
-    func deleteHabit(id: UUID) async throws {
-        try await habitService.deleteHabit(id: id)
-    }
-
-    func loadHabitForEdit(id: UUID) async throws -> HabitDraft {
-        try await habitService.loadHabitForEdit(id: id)
-    }
-}
 
 /// Adapter around SupabaseHabitsFeedService and Analytics for reads.
 /// Also provides stats methods (merged from HabitStatsService).

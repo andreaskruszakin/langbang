@@ -10,6 +10,7 @@ struct LeaderboardView: View {
     init() {
         let supabase = SupabaseManager.shared
         let svc = SupabaseLeaderboardService(
+            friendRepository: supabase.repositoryRegistry.friendRepository,
             profileRepository: supabase.repositoryRegistry.profileRepository,
             habitRepository: supabase.repositoryRegistry.habitRepository,
             sessionProvider: supabase.authStore

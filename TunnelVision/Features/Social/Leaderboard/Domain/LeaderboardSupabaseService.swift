@@ -11,16 +11,15 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
     private let sessionProvider: AuthSessionProviding
 
     init(
-        friendRepository: FriendRepositoryProtocol? = nil,
-        profileRepository: ProfileRepositoryProtocol? = nil,
-        habitRepository: HabitRepositoryProtocol? = nil,
-        sessionProvider: AuthSessionProviding? = nil
+        friendRepository: FriendRepositoryProtocol,
+        profileRepository: ProfileRepositoryProtocol,
+        habitRepository: HabitRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
     ) {
-        let supabase = SupabaseManager.shared
-        self.friendRepository = friendRepository ?? supabase.repositoryRegistry.friendRepository
-        self.profileRepository = profileRepository ?? supabase.repositoryRegistry.profileRepository
-        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
-        self.sessionProvider = sessionProvider ?? supabase.authStore
+        self.friendRepository = friendRepository
+        self.profileRepository = profileRepository 
+        self.habitRepository = habitRepository
+        self.sessionProvider = sessionProvider
     }
 
     func fetchLeaderboard(metric: LeaderboardMetric) async throws -> [LeaderboardEntry] {

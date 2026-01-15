@@ -118,9 +118,9 @@ public final class SupabaseManager: ObservableObject {
     
     lazy var visionService: VisionService = {
         VisionService(
+            habitRepository: repositoryRegistry.habitRepository,
             visionRepository: repositoryRegistry.visionRepository,
             sessionProvider: authStore,
-            habitsCrudService: habitsCrudService
         )
     }()
     
@@ -138,13 +138,6 @@ public final class SupabaseManager: ObservableObject {
                 sessionProvider: authStore
             )
         }()
-
-    lazy var visionCaptureService: VisionCaptureService = {
-        VisionCaptureService(
-            visionRepository: repositoryRegistry.visionRepository,
-            sessionProvider: authStore
-        )
-    }()
     
     lazy var blockConfigService: HabitBlockConfigService = {
         HabitBlockConfigService(

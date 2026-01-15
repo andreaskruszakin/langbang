@@ -25,11 +25,15 @@ private actor DefaultVisionCache {
 /// Merged from VisionService + VisionGroupsService.
 @MainActor
 final class VisionService {
-    static let shared = VisionService()
+    static let shared = VisionService(
+        habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
+        visionRepository: SupabaseManager.shared.repositoryRegistry.visionRepository,
+        sessionProvider: AuthStore.shared
+    )
     
+    private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
-    private let habitsCrudService: HabitsCrudService
     
     /// Default vision name and emoji for new users
     static let defaultVisionName = "Better Me"
@@ -46,15 +50,13 @@ final class VisionService {
     private let cache = DefaultVisionCache()
     
     init(
-        visionRepository: VisionRepositoryProtocol? = nil,
-        sessionProvider: AuthSessionProviding? = nil,
-        habitsCrudService: HabitsCrudService? = nil
+        habitRepository: HabitRepositoryProtocol,
+        visionRepository: VisionRepositoryProtocol,
+        sessionProvider: AuthSessionProviding,
     ) {
-        let supabase = SupabaseManager.shared
-        
-        self.visionRepository = visionRepository ?? supabase.repositoryRegistry.visionRepository
-        self.sessionProvider = sessionProvider ?? supabase.authStore
-        self.habitsCrudService = habitsCrudService ?? supabase.habitsCrudService
+        self.habitRepository = habitRepository
+        self.visionRepository = visionRepository 
+        self.sessionProvider = sessionProvider 
     }
     
     // MARK: - Onboarding
@@ -222,9 +224,11 @@ extension VisionService: VisionManaging {
         // First, migrate all habits from the deleted vision to the default vision
         let fallbackVision = try await ensureDefaultVisionGroup()
         if fallbackVision.id != id {
-            let migratedCount = try await habitsCrudService.migrateHabitsToVision(
-                from: id,
-                to: fallbackVision.id
+            guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+            let migratedCount = try await self.habitRepository.updateHabits(
+                userId: uid,
+                fromOldVisionId: id,
+                toNewVisionId: fallbackVision.id
             )
             #if DEBUG
             print("🔄 [VisionService] Migrated \(migratedCount) habits to fallback vision before deletion")
@@ -238,5 +242,18 @@ extension VisionService: VisionManaging {
         }
         
         try await visionRepository.deleteVisionGroup(id: id)
+    }
+}
+
+
+public struct VisionGroupMetaRow: Codable {
+    public let id: UUID
+    public let name: String?
+    public let emoji: String?
+    
+    public init(id: UUID, name: String?, emoji: String?) {
+        self.id = id
+        self.name = name
+        self.emoji = emoji
     }
 }

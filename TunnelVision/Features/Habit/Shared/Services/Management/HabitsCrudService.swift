@@ -107,7 +107,7 @@ final class HabitsCrudService {
     /// Counts how many habits belong to a specific vision group
     func countHabitsInVision(_ visionGroupId: UUID) async throws -> Int {
         guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
-        return try await self.habitRepository.fetchHabitCount(userId: uid, visionGroupId: visionGroupId).habitCount
+        return try await self.habitRepository.fetchHabitCount(userId: uid, visionGroupId: visionGroupId)
     }
     
     /// Returns all habits that belong to a specific vision group

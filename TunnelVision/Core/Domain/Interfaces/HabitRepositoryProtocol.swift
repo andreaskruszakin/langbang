@@ -11,6 +11,9 @@ public protocol HabitRepositoryProtocol {
     func updateHabit(_ item: Habit) async throws -> Habit
     func deleteHabit(id: UUID) async throws
 
+    // MARK: - Specialized Blocking Query
+    func fetchHabitsWithBlocks(userId: UUID) async throws -> [(habit: Habit, blocks: [HabitBlock])]
+
     // MARK: - Standard Habit Occurrence CRUD
     func fetchHabitOccurrence(id: UUID) async throws -> HabitOccurrence
     func fetchHabitOccurrences(habitId: UUID, dayKey: String) async throws -> [HabitOccurrence]
@@ -71,7 +74,7 @@ public protocol HabitRepositoryProtocol {
     func fetchHabitCompletions(habitId: UUID) async throws -> [HabitCompletion]
     func fetchHabitSkips(habitId: UUID) async throws -> [HabitSkip]
     func fetchHabitStats(userId: UUID) async throws -> HabitStats
-    func fetchHabitCount(userId: UUID, visionGroupId: UUID) async throws -> VisionHabitStats
+    func fetchHabitCount(userId: UUID, visionGroupId: UUID) async throws -> Int
     
     // MARK: - Specialized Methods (Pillar Verbs Only)
     func updateHabits(userId: UUID, fromOldVisionId: UUID, toNewVisionId: UUID) async throws -> Int
