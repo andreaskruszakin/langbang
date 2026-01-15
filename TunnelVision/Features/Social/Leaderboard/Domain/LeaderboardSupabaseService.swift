@@ -17,30 +17,10 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         sessionProvider: AuthSessionProviding? = nil
     ) {
         let supabase = SupabaseManager.shared
-        
-        if let friendRepository {
-            self.friendRepository = friendRepository
-        } else {
-            self.friendRepository = supabase.repositoryRegistry.friendRepository
-        }
-        
-        if let profileRepository {
-            self.profileRepository = profileRepository
-        } else {
-            self.profileRepository = supabase.repositoryRegistry.profileRepository
-        }
-        
-        if let habitRepository {
-            self.habitRepository = habitRepository
-        } else {
-            self.habitRepository = supabase.repositoryRegistry.habitRepository
-        }
-        
-        if let sessionProvider {
-            self.sessionProvider = sessionProvider
-        } else {
-            self.sessionProvider = supabase.authStore
-        }
+        self.friendRepository = friendRepository ?? supabase.repositoryRegistry.friendRepository
+        self.profileRepository = profileRepository ?? supabase.repositoryRegistry.profileRepository
+        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
+        self.sessionProvider = sessionProvider ?? supabase.authStore
     }
 
     func fetchLeaderboard(metric: LeaderboardMetric) async throws -> [LeaderboardEntry] {

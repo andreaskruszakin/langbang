@@ -4,16 +4,10 @@ import Foundation
 /// Handles CRUD operations on the `habit_blocks` table.
 @MainActor
 final class HabitBlockConfigService {
-    static let shared = HabitBlockConfigService()
-    
     private let habitRepository: HabitRepositoryProtocol
 
-    private init(habitRepository: HabitRepositoryProtocol? = nil) {
-        if let habitRepository {
-            self.habitRepository = habitRepository
-        } else {
-            self.habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
-        }
+    init(habitRepository: HabitRepositoryProtocol) {
+        self.habitRepository = habitRepository
     }
     
     // MARK: - Types

@@ -15,24 +15,9 @@ final class ProfileService {
         sessionProvider: AuthSessionProviding? = nil
     ) {
         let supabase = SupabaseManager.shared
-        
-        if let profileRepository {
-            self.profileRepository = profileRepository
-        } else {
-            self.profileRepository = supabase.repositoryRegistry.profileRepository
-        }
-        
-        if let habitRepository {
-            self.habitRepository = habitRepository
-        } else {
-            self.habitRepository = supabase.repositoryRegistry.habitRepository
-        }
-        
-        if let sessionProvider {
-            self.sessionProvider = sessionProvider
-        } else {
-            self.sessionProvider = supabase.authStore
-        }
+        self.profileRepository = profileRepository ?? supabase.repositoryRegistry.profileRepository
+        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
+        self.sessionProvider = sessionProvider ?? supabase.authStore
     }
 
     func fetchProfile(id: UUID) async throws -> UserProfile? {

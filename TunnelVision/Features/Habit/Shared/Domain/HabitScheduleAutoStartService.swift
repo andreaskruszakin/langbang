@@ -22,19 +22,17 @@ struct ScheduleAutoStartRequest {
 
 @MainActor
 final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
-    static let shared = HabitScheduleAutoStartService()
+    static let shared = HabitScheduleAutoStartService(
+        habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository
+    )
     
     private let habitRepository: HabitRepositoryProtocol
     private let buffer = ScheduleAutoActionBuffer()
     /// Tracks habits that were manually reset - prevents auto-start until user manually starts
     private let resetTracker = ResetCooldownTracker()
 
-    init(habitRepository: HabitRepositoryProtocol? = nil) {
-        if let habitRepository {
-            self.habitRepository = habitRepository
-        } else {
-            self.habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
-        }
+    init(habitRepository: HabitRepositoryProtocol) {
+        self.habitRepository = habitRepository
     }
 
     func scheduleAutoStart(_ requests: [ScheduleAutoStartRequest]) async {

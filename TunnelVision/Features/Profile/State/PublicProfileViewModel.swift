@@ -64,31 +64,10 @@ final class PublicProfileViewModel: ObservableObject {
     ) {
         let supabase = SupabaseManager.shared
         self.userId = userId
-        
-        if let habitRepository {
-            self.habitRepository = habitRepository
-        } else {
-            self.habitRepository = supabase.repositoryRegistry.habitRepository
-        }
-        
-        if let profileRepository {
-            self.profileRepository = profileRepository
-        } else {
-            self.profileRepository = supabase.repositoryRegistry.profileRepository
-        }
-        
-        if let visionRepository {
-            self.visionRepository = visionRepository
-        } else {
-            self.visionRepository = supabase.repositoryRegistry.visionRepository
-        }
-        
-        if let analytics {
-            self.analytics = analytics
-        } else {
-            self.analytics = AnalyticsService.shared
-        }
-        
+        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
+        self.profileRepository = profileRepository ?? supabase.repositoryRegistry.profileRepository
+        self.visionRepository = visionRepository ?? supabase.repositoryRegistry.visionRepository
+        self.analytics = analytics ?? AnalyticsService.shared
         self.avatarStore = avatarStore
         applyPrefill(prefill)
         prefillFromAvatarCache()

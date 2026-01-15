@@ -13,24 +13,9 @@ final class FriendsService {
         sessionProvider: AuthSessionProviding? = nil
     ) {
         let supabase = SupabaseManager.shared
-        
-        if let friendRepository {
-            self.friendRepository = friendRepository
-        } else {
-            self.friendRepository = supabase.repositoryRegistry.friendRepository
-        }
-        
-        if let profileRepository {
-            self.profileRepository = profileRepository
-        } else {
-            self.profileRepository = supabase.repositoryRegistry.profileRepository
-        }
-        
-        if let sessionProvider {
-            self.sessionProvider = sessionProvider
-        } else {
-            self.sessionProvider = supabase.authStore
-        }
+        self.friendRepository = friendRepository ?? supabase.repositoryRegistry.friendRepository
+        self.profileRepository = profileRepository ?? supabase.repositoryRegistry.profileRepository
+        self.sessionProvider = sessionProvider ?? supabase.authStore
     }
 
     func searchUsers(query: String) async throws -> [SupabaseManager.UserSearchResult] {

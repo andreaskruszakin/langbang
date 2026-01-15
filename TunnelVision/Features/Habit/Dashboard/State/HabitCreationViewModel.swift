@@ -26,7 +26,7 @@ final class HabitCreationViewModel: ObservableObject {
 
     private let habitService: HabitService
     private let reminderScheduler: ReminderScheduler
-    private let blockConfigService = HabitBlockConfigService.shared
+    private let blockConfigService: HabitBlockConfigService
     private var cancellables: Set<AnyCancellable> = []
 
     /// True when editing an existing habit (vs creating new)
@@ -35,20 +35,18 @@ final class HabitCreationViewModel: ObservableObject {
     init(
         habitService: HabitService? = nil,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
+        blockConfigService: HabitBlockConfigService? = nil,
         initial: HabitDraft = HabitDraft()
     ) {
-        if let habitService {
-            self.habitService = habitService
-        } else {
-            let supabase = SupabaseManager.shared
-            self.habitService = HabitService(
-                habitRepository: supabase.repositoryRegistry.habitRepository,
-                visionRepository: supabase.repositoryRegistry.visionRepository,
-                sessionProvider: supabase.authStore,
-                visionGroupsService: supabase.visionGroupsService
-            )
-        }
+        let supabase = SupabaseManager.shared
+        self.habitService = habitService ?? HabitService(
+            habitRepository: supabase.repositoryRegistry.habitRepository,
+            visionRepository: supabase.repositoryRegistry.visionRepository,
+            sessionProvider: supabase.authStore,
+            visionService: supabase.visionService
+        )
         self.reminderScheduler = reminderScheduler
+        self.blockConfigService = blockConfigService ?? supabase.blockConfigService
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
@@ -72,7 +70,7 @@ final class HabitCreationViewModel: ObservableObject {
         defer { isLoadingVision = false }
         
         do {
-            let vision = try await SupabaseManager.shared.visionGroupsService.fetchLastUsedVision()
+            let vision = try await SupabaseManager.shared.visionService.fetchLastUsedVision()
             // Only update if still no vision (user might have picked one while loading)
             if visionIdLocal == nil {
                 visionIdLocal = vision.id
