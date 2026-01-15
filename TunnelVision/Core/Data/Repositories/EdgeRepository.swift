@@ -21,7 +21,7 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
             let p_if_match: String
         }
         let params = Params(
-            p_habit_id: habitId.uuidString.lowercased(),
+            p_habit_id: habitId.supabaseString,
             p_day_key: dayKey,
             p_start_at: startAt,
             p_if_match: HabitDateFormatter.iso8601.string(from: ifMatch)
@@ -47,7 +47,7 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
             let p_if_match: String
         }
         let params = Params(
-            p_habit_id: habitId.uuidString.lowercased(),
+            p_habit_id: habitId.supabaseString,
             p_day_key: dayKey,
             p_value: value,
             p_unit: unit,
@@ -69,7 +69,7 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
             let p_if_match: String
         }
         let params = Params(
-            p_habit_id: habitId.uuidString.lowercased(),
+            p_habit_id: habitId.supabaseString,
             p_day_key: dayKey,
             p_if_match: HabitDateFormatter.iso8601.string(from: ifMatch)
         )
@@ -86,7 +86,7 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
 
     public func fetchPercentileRank(userId: UUID) async throws -> Int? {
         let response = try await client
-            .rpc("get_user_percentile", params: ["p_user_id": userId.uuidString.lowercased()])
+            .rpc("get_user_percentile", params: ["p_user_id": userId.supabaseString])
             .execute()
         
         struct PercentileResponse: Decodable {

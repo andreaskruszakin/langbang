@@ -147,7 +147,7 @@ struct SuggestionsView: View {
         let parsed = splitEmojiAndText(from: preset)
         let title = parsed.label
         let emoji = parsed.emoji
-        let normalized = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let normalized = title.trimmed.lowercased()
 
         // Start with a base draft
         var draft = HabitDraft(

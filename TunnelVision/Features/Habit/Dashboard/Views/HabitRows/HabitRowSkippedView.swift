@@ -58,13 +58,10 @@ struct HabitRowSkippedView: View {
             let dayKey = Date().tv_dayKey()
             if HabitResetStateTracker.wasResetToday(habitId: item.id, dayKey: dayKey) {
                 let duration = e.timeIntervalSince(s)
-                return combine(prefix, prettyHM(duration))
+                return combine(prefix, TimeFormatters.prettyHM(duration))
             }
             
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "en_US_POSIX")
-            f.dateFormat = "H:mm"
-            return combine(prefix, "\(f.string(from: s)) – \(f.string(from: e))")
+            return combine(prefix, AppDateFormatters.formatTimeRange(from: s, to: e))
         case .track:
             if case .reps(let done, let total) = item.progress, total > 1 {
                 return combine(prefix, "\(done)/\(total)")
@@ -72,22 +69,12 @@ struct HabitRowSkippedView: View {
             return prefix
         case .timer:
             if case .time(let total, _) = item.progress {
-                return combine(prefix, prettyHM(total))
+                return combine(prefix, TimeFormatters.prettyHM(total))
             }
             return prefix
         }
     }
 
-    private func prettyHM(_ seconds: TimeInterval) -> String {
-        let t = Int(seconds)
-        let h = t / 3600
-        let m = (t % 3600) / 60
-        if h > 0 {
-            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
-        }
-        return "\(m)m"
-    }
-    
     private func combine(_ prefix: String, _ detail: String?) -> String {
         guard let detail, !detail.isEmpty else { return prefix }
         return prefix.isEmpty ? detail : "\(prefix), \(detail)"

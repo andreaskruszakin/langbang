@@ -116,7 +116,7 @@ extension SupabaseManager {
                     let updated_at: String
                 }
                 
-                let now = ISO8601DateFormatter().string(from: Date())
+                let now = Date().toISO8601()
                 let payload = TokenPayload(
                     user_id: userId.uuidString,
                     token: token,

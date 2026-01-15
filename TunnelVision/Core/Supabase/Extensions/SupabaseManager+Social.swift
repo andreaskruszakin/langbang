@@ -7,7 +7,7 @@ extension SupabaseManager {
     
     /// Searches for users by username.
     func searchUsers(query: String, completion: @escaping ([UserSearchResult]?, String?) -> Void) {
-        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard !query.trimmed.isEmpty else {
             completion([], nil)
             return
         }

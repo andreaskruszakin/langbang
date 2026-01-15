@@ -86,8 +86,8 @@ final class HabitService {
         var fromTime: DateComponents?
         var toTime: DateComponents?
         if let schedule = scheduleRow {
-            fromTime = parseTimeString(schedule.from_time)
-            toTime = parseTimeString(schedule.to_time)
+            fromTime = DateComponents.fromTimeString(schedule.from_time)
+            toTime = DateComponents.fromTimeString(schedule.to_time)
         }
         
         // Parse timer data
@@ -119,7 +119,7 @@ final class HabitService {
         var reminderAt: DateComponents?
         if let reminder = reminderRow {
             reminderOn = reminder.enabled
-            reminderAt = parseTimeString(reminder.at_time)
+            reminderAt = DateComponents.fromTimeString(reminder.at_time)
             
             #if DEBUG
             print("📅 [HabitService] Loaded reminder: enabled=\(reminderOn), at_time=\(reminder.at_time)")
@@ -172,16 +172,6 @@ final class HabitService {
         return draft
     }
     
-    /// Parses a time string (HH:mm:ss or HH:mm) into DateComponents with hour and minute.
-    private func parseTimeString(_ timeStr: String?) -> DateComponents? {
-        guard let timeStr = timeStr else { return nil }
-        let parts = timeStr.split(separator: ":")
-        guard parts.count >= 2,
-              let hour = Int(parts[0]),
-              let minute = Int(parts[1]) else { return nil }
-        return DateComponents(hour: hour, minute: minute)
-    }
-
     // MARK: Insert
     func createHabit(from draft: HabitDraft) async throws -> DBHabit {
         guard let userId = getCurrentUserId() else {

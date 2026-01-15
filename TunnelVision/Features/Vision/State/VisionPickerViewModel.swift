@@ -105,7 +105,7 @@ final class VisionPickerViewModel: ObservableObject {
     // MARK: - Save
 
     func saveVision() async {
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = name.trimmed
         guard !trimmedName.isEmpty else {
             errorMessage = "Please provide a name for this vision."
             return

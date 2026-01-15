@@ -1,23 +1,18 @@
 import Foundation
 
 // MARK: - Date Helpers
+//
+// Uses centralized AppDateFormatters from Core/Utils/DateFormatters.swift
 
 extension LoginStreakService {
     
     func todayDateKey() -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.timeZone = TimeZone.current
-        return formatter.string(from: Date())
+        Date().toDayKey()
     }
     
     func isYesterday(_ dateKey: String, relativeTo today: String) -> Bool {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.timeZone = TimeZone.current
-        
-        guard let todayDate = formatter.date(from: today),
-              let lastDate = formatter.date(from: dateKey) else {
+        guard let todayDate = today.dayKeyToDate(),
+              let lastDate = dateKey.dayKeyToDate() else {
             return false
         }
         
@@ -30,12 +25,8 @@ extension LoginStreakService {
     }
     
     func daysBetweenDates(from startKey: String, to endKey: String) -> Int {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.timeZone = TimeZone.current
-        
-        guard let startDate = formatter.date(from: startKey),
-              let endDate = formatter.date(from: endKey) else {
+        guard let startDate = startKey.dayKeyToDate(),
+              let endDate = endKey.dayKeyToDate() else {
             return 0
         }
         
@@ -45,36 +36,23 @@ extension LoginStreakService {
     }
     
     func nextDateKey(after dateKey: String) -> String? {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.timeZone = TimeZone.current
-        
-        guard let date = formatter.date(from: dateKey),
+        guard let date = dateKey.dayKeyToDate(),
               let nextDate = Calendar.current.date(byAdding: .day, value: 1, to: date) else {
             return nil
         }
-        
-        return formatter.string(from: nextDate)
+        return nextDate.toDayKey()
     }
     
     func previousDateKey(before dateKey: String) -> String? {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.timeZone = TimeZone.current
-        
-        guard let date = formatter.date(from: dateKey),
+        guard let date = dateKey.dayKeyToDate(),
               let prevDate = Calendar.current.date(byAdding: .day, value: -1, to: date) else {
             return nil
         }
-        
-        return formatter.string(from: prevDate)
+        return prevDate.toDayKey()
     }
     
     var dateKeyFormatter: DateFormatter {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        f.timeZone = .current
-        return f
+        AppDateFormatters.dayKey
     }
 }
 

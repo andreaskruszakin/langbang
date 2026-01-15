@@ -45,7 +45,7 @@ final class ProfileManager {
     }
 
     func updateDisplayName(_ newDisplayName: String, completion: @escaping (Bool, String?) -> Void) {
-        guard !newDisplayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard !newDisplayName.trimmed.isEmpty else {
             completion(false, "Display name cannot be empty"); return
         }
         owner.isLoading = true
@@ -84,7 +84,7 @@ final class ProfileManager {
     }
 
     func updateUsername(_ newUsername: String, completion: @escaping (Bool, String?) -> Void) {
-        guard !newUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard !newUsername.trimmed.isEmpty else {
             completion(false, "Username cannot be empty")
             return
         }
@@ -111,8 +111,8 @@ final class ProfileManager {
     }
 
     func updateProfile(username: String, displayName: String, completion: @escaping (Bool, String?) -> Void) {
-        guard !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard !username.trimmed.isEmpty,
+              !displayName.trimmed.isEmpty else {
             completion(false, "Username and display name cannot be empty"); return
         }
         let needsUsernameCheck = owner.userProfile?.username != username
@@ -150,10 +150,10 @@ final class ProfileManager {
             return
         }
         #if DEBUG
-        print("📸 [ProfileManager] uploadProfileImage: Starting upload for user \(uid.uuidString.lowercased()), imageData size=\(imageData.count) bytes")
+        print("📸 [ProfileManager] uploadProfileImage: Starting upload for user \(uid.supabaseString), imageData size=\(imageData.count) bytes")
         #endif
         Task { @MainActor [weak owner] in owner?.isLoading = true }
-        let userFolder = uid.uuidString.lowercased()
+        let userFolder = uid.supabaseString
         let fileName = "profile_\(userFolder)_\(Int(Date().timeIntervalSince1970)).jpg"
         let filePath = "\(userFolder)/\(fileName)"
         Task { [weak owner] in

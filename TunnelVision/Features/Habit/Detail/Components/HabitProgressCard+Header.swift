@@ -56,7 +56,7 @@ extension HabitProgressCard {
     private var pastUncompletedContextLabel: String {
         switch kind {
         case .timer(_, let totalSeconds, _, _, _):
-            return formatHMS(Int(totalSeconds))
+            return TimeFormatters.hms(Int(totalSeconds))
         case .schedule(_, _, _, let startLabel, let endLabel):
             return "\(startLabel) – \(endLabel)"
         case .track(let maxValue):
@@ -125,7 +125,7 @@ extension HabitProgressCard {
             
             Spacer()
             
-            Text(formatHMS(countdownSeconds))
+            Text(TimeFormatters.hms(countdownSeconds))
                 .font(.headline)
                 .foregroundStyle(.white)
                 .monospacedDigit()
@@ -211,11 +211,4 @@ extension HabitProgressCard {
         }
     }
     
-    /// Format seconds as HH:MM:SS
-    func formatHMS(_ seconds: Int) -> String {
-        let h = seconds / 3600
-        let m = (seconds % 3600) / 60
-        let s = seconds % 60
-        return String(format: "%02d:%02d:%02d", h, m, s)
-    }
 }

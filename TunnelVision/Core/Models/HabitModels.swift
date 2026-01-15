@@ -144,7 +144,7 @@ struct HabitDraft: Encodable, Identifiable {
 extension HabitDraft {
     /// Returns the emoji string, falling back to the app-wide default when blank.
     var normalizedEmoji: String {
-        let trimmed = (emoji ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = (emoji ?? "").trimmed
         return trimmed.isEmpty ? Self.defaultEmoji : trimmed
     }
 

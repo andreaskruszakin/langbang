@@ -76,10 +76,7 @@ extension HabitsView {
         if cal.isDateInToday(date) { return "Today" }
         if cal.isDateInYesterday(date) { return "Yesterday" }
         if cal.isDateInTomorrow(date) { return "Tomorrow" }
-        
-        let formatter = DateFormatter()
-        formatter.dateFormat = "MMM d"
-        return formatter.string(from: date)
+        return date.toMonthDayString()
     }
     
     // MARK: - Date Calculations

@@ -11,7 +11,7 @@ public final class SocialRepository: SocialRepositoryProtocol {
     // MARK: - Friends
     
     public func fetchAcceptedFriends(userId: UUID) async throws -> [FriendshipRow] {
-        let userIdStr = userId.uuidString.lowercased()
+        let userIdStr = userId.supabaseString
         
         // Outgoing: viewer is requester - select both IDs so logic in FriendsService works
         let outgoing = try await client
@@ -45,8 +45,8 @@ public final class SocialRepository: SocialRepositoryProtocol {
     }
 
     public func fetchFriendship(userId1: UUID, userId2: UUID) async throws -> DBFriend? {
-        let uid1 = userId1.uuidString.lowercased()
-        let uid2 = userId2.uuidString.lowercased()
+        let uid1 = userId1.supabaseString
+        let uid2 = userId2.supabaseString
         let response = try await client
             .from("friends")
             .select()
@@ -67,8 +67,8 @@ public final class SocialRepository: SocialRepositoryProtocol {
 
     public func insertFriendRequest(requesterId: UUID, addresseeId: UUID, status: String) async throws {
         let payload = [
-            "requester_id": requesterId.uuidString.lowercased(),
-            "addressee_id": addresseeId.uuidString.lowercased(),
+            "requester_id": requesterId.supabaseString,
+            "addressee_id": addresseeId.supabaseString,
             "status": status
         ]
         _ = try await client
@@ -88,8 +88,8 @@ public final class SocialRepository: SocialRepositoryProtocol {
     public func updateFriendship(id: UUID, status: String, requesterId: UUID, addresseeId: UUID) async throws {
         let payload = [
             "status": status,
-            "requester_id": requesterId.uuidString.lowercased(),
-            "addressee_id": addresseeId.uuidString.lowercased()
+            "requester_id": requesterId.supabaseString,
+            "addressee_id": addresseeId.supabaseString
         ]
         _ = try await client
             .from("friends")
@@ -102,7 +102,7 @@ public final class SocialRepository: SocialRepositoryProtocol {
         let response = try await client
             .from("friends")
             .select()
-            .eq("addressee_id", value: userId.uuidString.lowercased())
+            .eq("addressee_id", value: userId.supabaseString)
             .eq("status", value: "pending")
             .execute()
             

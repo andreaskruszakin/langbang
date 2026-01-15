@@ -94,7 +94,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
 
         // Legacy path
         do {
-            let params = UpsertProgParams(p_habit_id: habitId.uuidString.lowercased(), p_day_key: dayKey, p_value: 100, p_unit: "percent", p_completed: true)
+            let params = UpsertProgParams(p_habit_id: habitId.supabaseString, p_day_key: dayKey, p_value: 100, p_unit: "percent", p_completed: true)
             try await self.habitRepository.upsertHabitProgressParams(params: params)
         } catch {
             try await completeFallback(habitId: habitId, dayKey: dayKey)
@@ -204,7 +204,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
 
         // Legacy path - always clears is_skipped when setting progress
         do {
-            let params = UpsertProgParams(p_habit_id: habitId.uuidString.lowercased(), p_day_key: dayKey, p_value: Double(done), p_unit: "reps", p_completed: isComplete)
+            let params = UpsertProgParams(p_habit_id: habitId.supabaseString, p_day_key: dayKey, p_value: Double(done), p_unit: "reps", p_completed: isComplete)
             try await self.habitRepository.upsertHabitProgressParams(params: params)
             // RPC might not clear is_skipped, so clear it explicitly
             try await clearSkippedFlag(habitId: habitId, dayKey: dayKey)

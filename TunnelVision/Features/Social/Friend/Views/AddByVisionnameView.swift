@@ -98,10 +98,10 @@ struct AddByVisionnameView: View {
         .navigationTitle("Visionname or Referral Code")
     }
 
-    private var canSend: Bool { !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var canSend: Bool { !input.trimmed.isEmpty }
 
     private func send() {
-        let query = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = input.trimmed
         guard !query.isEmpty, !isSubmitting else { return }
         isSubmitting = true
         message = nil

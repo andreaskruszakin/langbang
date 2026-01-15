@@ -136,20 +136,15 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         // Get Monday of current week
         guard let weekInterval = cal.dateInterval(of: .weekOfYear, for: today) else {
             // Fallback: return today's date for both
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withFullDate]
-            let todayStr = formatter.string(from: today)
+            let todayStr = AppDateFormatters.iso8601DateOnly.string(from: today)
             return (todayStr, todayStr)
         }
         
         let monday = weekInterval.start
         let sunday = cal.date(byAdding: .day, value: 6, to: monday) ?? monday
         
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.timeZone = TimeZone(identifier: "UTC")
-        
-        return (formatter.string(from: monday), formatter.string(from: sunday))
+        // Use UTC day key formatter
+        return (AppDateFormatters.dayKeyUTC.string(from: monday), AppDateFormatters.dayKeyUTC.string(from: sunday))
     }
 }
 

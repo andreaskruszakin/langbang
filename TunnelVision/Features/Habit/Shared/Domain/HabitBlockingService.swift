@@ -83,7 +83,7 @@ final class HabitBlockingService {
                 }
                 
                 let persistedTimer = ShieldContextStore.PersistedTimer(
-                    habitId: habit.id.uuidString.lowercased(),
+                    habitId: habit.id.supabaseString,
                     habitName: habit.name,
                     habitEmoji: habit.emoji,
                     startAt: startAt,

@@ -20,7 +20,7 @@ final class ProfileService {
 
     func fetchProfile(id: UUID) async throws -> UserProfile? {
         #if DEBUG
-        print("📌 [ProfileService] fetchProfile requested for id=\(id.uuidString.lowercased())")
+        print("📌 [ProfileService] fetchProfile requested for id=\(id.supabaseString)")
         #endif
         return try await fetchProfiles(ids: [id]).first
     }
@@ -29,8 +29,8 @@ final class ProfileService {
         let rows = try await self.profileRepository.fetchProfilesExtended(ids: ids)
         return rows.map { row in
             UserProfile(
-                id: row.id.uuidString.lowercased(),
-                username: row.username.trimmingCharacters(in: .whitespacesAndNewlines),
+                id: row.id.supabaseString,
+                username: row.username.trimmed,
                 profileImageUrl: row.profile_image_url,
                 createdAt: row.createdAt ?? Date(),
                 stats: row.stats ?? UserStats(),
@@ -74,7 +74,7 @@ final class ProfileService {
         }
 
         return UserProfile(
-            id: uid.uuidString.lowercased(),
+            id: uid.supabaseString,
             username: username,
             profileImageUrl: nil,
             createdAt: Date(),
@@ -89,7 +89,7 @@ final class ProfileService {
         let hash = Insecure.SHA1.hash(data: imageData).prefix(5).map { String(format: "%02x", $0) }.joined()
         // Prefer JPEG for compatibility; WebP is handled by render at read time
         let versionedPath: String
-        if let uid = getCurrentUserId()?.uuidString.lowercased() {
+        if let uid = getCurrentUserId()?.supabaseString {
             versionedPath = "\(uid)/avatars/avatar_\(hash).jpg"
         } else {
             versionedPath = filePath
@@ -107,7 +107,7 @@ final class ProfileService {
     func updateProfileImageURL(_ url: String) async throws {
         guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
         #if DEBUG
-        print("[ProfileService] updateProfileImageURL id=\(id.uuidString.lowercased()) url=\(url)")
+        print("[ProfileService] updateProfileImageURL id=\(id.supabaseString) url=\(url)")
         #endif
         try await self.profileRepository.updateProfileImageUrl(userId: id, url: url)
     }
@@ -131,8 +131,8 @@ final class ProfileService {
         guard let row = rows.first else {
             return .needsInfo
         }
-        let username = row.username.trimmingCharacters(in: .whitespacesAndNewlines)
-        let displayName = row.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let username = row.username.trimmed
+        let displayName = row.displayName.trimmed
         let isDefaultUsername = (username.lowercased().hasPrefix("user_"))
         let isDefaultDisplay: Bool = {
             let lowered = displayName.lowercased()

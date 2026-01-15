@@ -81,7 +81,7 @@ final class HabitsCrudService {
     }
 
     private func normalizedEmoji(_ emoji: String?) -> String {
-        let trimmed = (emoji ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = (emoji ?? "").trimmed
         return trimmed.isEmpty ? HabitDraft.defaultEmoji : trimmed
     }
 }

@@ -36,14 +36,6 @@ enum HabitBreakStateReader {
     
     /// Format break duration as MM:SS or HH:MM:SS
     static func formatBreakDuration(_ duration: TimeInterval) -> String {
-        let seconds = Int(duration)
-        let h = seconds / 3600
-        let m = (seconds % 3600) / 60
-        let s = seconds % 60
-        
-        if h > 0 {
-            return String(format: "%d:%02d:%02d", h, m, s)
-        }
-        return String(format: "%d:%02d", m, s)
+        TimeFormatters.remaining(duration)
     }
 }

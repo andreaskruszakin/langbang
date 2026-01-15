@@ -235,9 +235,7 @@ extension HabitDetailView {
     
     /// Format a Date as HH:MM time label
     func formatDateAsTimeLabel(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        return formatter.string(from: date)
+        date.toTimeString()
     }
     
     /// Format time string as HH:MM
@@ -263,27 +261,11 @@ extension HabitDetailView {
     
     /// Format time interval as "Xh Xm" or "Xm"
     func formatTimeUntil(_ interval: TimeInterval) -> String {
-        let totalMinutes = Int(interval / 60)
-        let hours = totalMinutes / 60
-        let minutes = totalMinutes % 60
-        
-        if hours > 0 {
-            return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
-        } else {
-            return "\(max(1, minutes))m"
-        }
+        TimeFormatters.startingIn(interval)
     }
     
     /// Format duration as "Xh Xm" for display (e.g., "1h 30m" or "45m")
     func formatDuration(_ seconds: TimeInterval) -> String {
-        let totalMinutes = Int(seconds / 60)
-        let hours = totalMinutes / 60
-        let minutes = totalMinutes % 60
-        
-        if hours > 0 {
-            return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
-        } else {
-            return "\(minutes)m"
-        }
+        TimeFormatters.prettyHM(seconds)
     }
 }

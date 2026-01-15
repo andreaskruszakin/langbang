@@ -13,7 +13,7 @@ public final class VisionRepository: VisionRepositoryProtocol {
         let response = try await client
             .from("vision_groups")
             .select("id,name,emoji")
-            .eq("id", value: id.uuidString.lowercased())
+            .eq("id", value: id.supabaseString)
             .execute()
         
         let decoder = JSONDecoder.tv()
@@ -25,7 +25,7 @@ public final class VisionRepository: VisionRepositoryProtocol {
         let response = try await client
             .from("vision_groups")
             .select("id,user_id,name,emoji")
-            .eq("user_id", value: userId.uuidString.lowercased())
+            .eq("user_id", value: userId.supabaseString)
             .order("created_at", ascending: false)
             .execute()
             
@@ -33,7 +33,7 @@ public final class VisionRepository: VisionRepositoryProtocol {
     }
 
     public func fetchVisionGroupsByHabits(habits: [HabitHeaderRow]) async throws -> [VisionGroupMetaRow] {
-        let ids = Array(Set(habits.compactMap { $0.vision_group_id?.uuidString.lowercased() }))
+        let ids = Array(Set(habits.compactMap { $0.vision_group_id?.supabaseString }))
         guard !ids.isEmpty else { return [] }
         let response = try await client
             .from("vision_groups")
@@ -48,7 +48,7 @@ public final class VisionRepository: VisionRepositoryProtocol {
         let response = try await client
             .from("vision_groups")
             .select("id", head: true, count: .exact)
-            .eq("user_id", value: userId.uuidString.lowercased())
+            .eq("user_id", value: userId.supabaseString)
             .execute()
         return response.count ?? 0
     }
@@ -83,7 +83,7 @@ public final class VisionRepository: VisionRepositoryProtocol {
         _ = try await client
             .from("vision_groups")
             .delete()
-            .eq("id", value: id.uuidString.lowercased())
+            .eq("id", value: id.supabaseString)
             .execute()
     }
 
@@ -163,8 +163,8 @@ public final class VisionRepository: VisionRepositoryProtocol {
         let response = try await client
             .from("vision_captures")
             .select()
-            .eq("user_id", value: userId.uuidString.lowercased())
-            .eq("vision_group_id", value: visionGroupId.uuidString.lowercased())
+            .eq("user_id", value: userId.supabaseString)
+            .eq("vision_group_id", value: visionGroupId.supabaseString)
             .eq("day_key", value: dayKey)
             .execute()
             
@@ -174,8 +174,8 @@ public final class VisionRepository: VisionRepositoryProtocol {
 
     public func upsertVisionCapture(userId: UUID, visionGroupId: UUID, dayKey: String) async throws -> VisionCaptureRow {
         let payload = [
-            "user_id": userId.uuidString.lowercased(),
-            "vision_group_id": visionGroupId.uuidString.lowercased(),
+            "user_id": userId.supabaseString,
+            "vision_group_id": visionGroupId.supabaseString,
             "day_key": dayKey
         ]
         let response = try await client
@@ -193,7 +193,7 @@ public final class VisionRepository: VisionRepositoryProtocol {
         let response = try await client
             .from("vision_captures")
             .select()
-            .in("id", values: ids.map { $0.uuidString.lowercased() })
+            .in("id", values: ids.map { $0.supabaseString })
             .execute()
             
         return try JSONDecoder.tv().decode([VisionCaptureRow].self, from: response.data)
@@ -203,7 +203,7 @@ public final class VisionRepository: VisionRepositoryProtocol {
         let response = try await client
             .from("vision_groups")
             .select()
-            .eq("user_id", value: userId.uuidString.lowercased())
+            .eq("user_id", value: userId.supabaseString)
             .order("created_at", ascending: !orderDescending)
             .execute()
             
@@ -214,7 +214,7 @@ public final class VisionRepository: VisionRepositoryProtocol {
         let res = try await client
             .from("vision_groups")
             .select("id,name,emoji,created_at")
-            .eq("user_id", value: userId.uuidString.lowercased())
+            .eq("user_id", value: userId.supabaseString)
             .order("created_at", ascending: false)
             .execute()
         return try JSONDecoder.tv().decode([VisionGroupRow].self, from: res.data)

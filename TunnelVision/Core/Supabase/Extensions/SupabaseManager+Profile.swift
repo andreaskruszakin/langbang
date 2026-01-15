@@ -70,8 +70,8 @@ extension SupabaseManager {
     
     /// Determines if profile fields indicate a complete profile.
     private func isProfileComplete(username: String?, displayName: String?) -> Bool {
-        let trimmedUsername = username?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let trimmedDisplayName = displayName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmedUsername = username?.trimmed ?? ""
+        let trimmedDisplayName = displayName?.trimmed ?? ""
         
         let isDefaultUsername = trimmedUsername.lowercased().hasPrefix("user_")
         let isDefaultDisplay = trimmedDisplayName.isEmpty || trimmedDisplayName.lowercased() == "new user"

@@ -153,7 +153,7 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func normalizedTitle(_ raw: String?, fallback: String) -> String {
-        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmed = raw?.trimmed ?? ""
         return trimmed.isEmpty ? fallback : trimmed
     }
 
@@ -212,8 +212,8 @@ final class ProfileViewModel: ObservableObject {
     @MainActor
     private func apply(profile: UserProfile) {
         self.userId = profile.id
-        let trimmedUsername = profile.username.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedDisplayName = profile.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedUsername = profile.username.trimmed
+        let trimmedDisplayName = profile.displayName.trimmed
         self.username = trimmedUsername
         self.displayName = trimmedDisplayName
         self.avatarURL = profile.profileImageUrl
@@ -254,7 +254,7 @@ final class ProfileViewModel: ObservableObject {
 
             let visibleHabits = habits
 
-            let habitIds = visibleHabits.map { $0.id.uuidString.lowercased() }
+            let habitIds = visibleHabits.map { $0.id.supabaseString }
             var scheduleByHabit: [UUID: DBHabitSchedule] = [:]
             var timerByHabit: [UUID: DBHabitTimer] = [:]
             var trackByHabit: [UUID: DBHabitTrackGoal] = [:]
@@ -360,7 +360,7 @@ final class ProfileViewModel: ObservableObject {
             if let goal = track { return "\(dayPrefix), \(goal.goal_value) \(unitLabel(goal.goal_unit))" }
             return dayPrefix
         case .some(.timer):
-            if let timer { return "\(dayPrefix), \(prettyHM(timer.duration_seconds))" }
+            if let timer { return "\(dayPrefix), \(TimeFormatters.prettyHM(timer.duration_seconds))" }
             return dayPrefix
         case .none:
             return dayPrefix
@@ -400,17 +400,8 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func unitLabel(_ unit: String) -> String {
-        let trimmed = unit.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = unit.trimmed
         return trimmed.isEmpty ? "units" : trimmed
-    }
-
-    private func prettyHM(_ seconds: Int) -> String {
-        let hours = seconds / 3600
-        let minutes = (seconds % 3600) / 60
-        if hours > 0 {
-            return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
-        }
-        return "\(minutes)m"
     }
     
     // MARK: - Percentile Rank

@@ -131,23 +131,12 @@ extension HabitRowUpcomingView {
     @ViewBuilder
     private func startingInPill(until startAt: Date) -> some View {
         let remaining = startAt.timeIntervalSince(nowTick)
-        let text = formatStartingIn(remaining)
+        let text = TimeFormatters.startingIn(remaining)
         
         Text("Starting in \(text)")
             .font(.footnote)
             .foregroundStyle(.gray)
             .contentTransition(.numericText())
-    }
-    
-    private func formatStartingIn(_ seconds: TimeInterval) -> String {
-        guard seconds > 0 else { return "0m" }
-        let t = Int(seconds)
-        let h = t / 3600
-        let m = (t % 3600) / 60
-        if h > 0 {
-            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
-        }
-        return "\(m)m"
     }
     
     /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "4h" when recurrence is hidden)
@@ -160,13 +149,13 @@ extension HabitRowUpcomingView {
                 let dayKey = Date().tv_dayKey()
                 if HabitResetStateTracker.wasResetToday(habitId: item.id, dayKey: dayKey) {
                     let duration = e.timeIntervalSince(s)
-                    return combine(prefix, prettyHM(duration))
+                    return combine(prefix, TimeFormatters.prettyHM(duration))
                 }
                 
                 let f = DateFormatter()
                 f.locale = Locale(identifier: "en_US_POSIX")
                 f.dateFormat = "H:mm"
-                return combine(prefix, "\(f.string(from: s)) – \(f.string(from: e))")
+                return combine(prefix, "\(f.string(from: s)) � \(f.string(from: e))")
             }
             return prefix
         case .track:
@@ -177,22 +166,12 @@ extension HabitRowUpcomingView {
             return prefix
         case .timer:
             if case .time(let total, _) = item.progress {
-                return combine(prefix, prettyHM(total))
+                return combine(prefix, TimeFormatters.prettyHM(total))
             }
             return prefix
         }
     }
 
-    private func prettyHM(_ seconds: TimeInterval) -> String {
-        let t = Int(seconds)
-        let h = t / 3600
-        let m = (t % 3600) / 60
-        if h > 0 {
-            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
-        }
-        return "\(m)m"
-    }
-    
     private func combine(_ prefix: String, _ detail: String?) -> String {
         guard let detail, !detail.isEmpty else { return prefix }
         return prefix.isEmpty ? detail : "\(prefix), \(detail)"
@@ -208,10 +187,10 @@ extension HabitRowUpcomingView {
         .init(id: UUID(), name: "Eli", avatarURL: URL(string: "https://picsum.photos/seed/eli/64"))
     ]
     let now = Date()
-    let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditation", emoji: "🧘", type: .schedule, startAt: now.addingTimeInterval(60*60*2), endAt: now.addingTimeInterval(60*60*3), progress: .reps(done: 0, total: 1), completed: false, friends: friends5)
-    let track = HabitInstance(id: UUID(), visionGroupId: nil, name: "Reading Pages", emoji: "📕", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 30), completed: false, friends: friends5)
-    let timer = HabitInstance(id: UUID(), visionGroupId: nil, name: "Work Focus", emoji: "💻", type: .timer, startAt: now.addingTimeInterval(60*30), endAt: nil, progress: .time(total: 5400, remaining: 5400), completed: false, friends: Array(friends5.prefix(2)))
-    let noFriends = HabitInstance(id: UUID(), visionGroupId: nil, name: "Sleep", emoji: "😴", type: .schedule, startAt: now.addingTimeInterval(60*60*8), endAt: nil, progress: .reps(done: 0, total: 1), completed: false, friends: [])
+    let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditation", emoji: "??", type: .schedule, startAt: now.addingTimeInterval(60*60*2), endAt: now.addingTimeInterval(60*60*3), progress: .reps(done: 0, total: 1), completed: false, friends: friends5)
+    let track = HabitInstance(id: UUID(), visionGroupId: nil, name: "Reading Pages", emoji: "??", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 30), completed: false, friends: friends5)
+    let timer = HabitInstance(id: UUID(), visionGroupId: nil, name: "Work Focus", emoji: "??", type: .timer, startAt: now.addingTimeInterval(60*30), endAt: nil, progress: .time(total: 5400, remaining: 5400), completed: false, friends: Array(friends5.prefix(2)))
+    let noFriends = HabitInstance(id: UUID(), visionGroupId: nil, name: "Sleep", emoji: "??", type: .schedule, startAt: now.addingTimeInterval(60*60*8), endAt: nil, progress: .reps(done: 0, total: 1), completed: false, friends: [])
 
     return ZStack {
         AppBackground()

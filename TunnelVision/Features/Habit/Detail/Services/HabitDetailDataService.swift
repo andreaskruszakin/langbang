@@ -80,7 +80,7 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
         do {
             if let row = try await self.habitRepository.fetchHabitTrackGoal(habitId: habitId) {
                 var unit = HabitUnit.times.rawValue
-                if !row.goal_unit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if !row.goal_unit.trimmed.isEmpty {
                     unit = row.goal_unit
                 }
                 return HabitTrackGoal(value: row.goal_value, unit: unit)

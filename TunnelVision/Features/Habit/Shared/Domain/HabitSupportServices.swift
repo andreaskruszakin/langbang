@@ -55,7 +55,7 @@ final class HabitCacheService: HabitCacheServiceType {
         if let entry = memory[dayKey], Date().timeIntervalSince(entry.timestamp) < ttl {
             return entry
         }
-        guard let userId = (getCurrentUserId() ?? getFallbackUserId())?.uuidString.lowercased(),
+        guard let userId = (getCurrentUserId() ?? getFallbackUserId())?.supabaseString,
               let cached = disk.load(userId: userId, dayKey: dayKey) else {
             #if DEBUG
             let currentId = getCurrentUserId()
@@ -80,14 +80,14 @@ final class HabitCacheService: HabitCacheServiceType {
 
     func save(dayKey: String, bundle: HabitDayBundle, progress: [DayProgress]) {
         memory[dayKey] = HabitDayCacheEntry(bundle: bundle, progress: progress, timestamp: Date())
-        if let userId = getCurrentUserId()?.uuidString.lowercased() {
+        if let userId = getCurrentUserId()?.supabaseString {
             disk.save(userId: userId, dayKey: dayKey, bundle: bundle, progress: progress)
         }
     }
 
     func invalidate(dayKey: String) {
         memory.removeValue(forKey: dayKey)
-        if let userId = getCurrentUserId()?.uuidString.lowercased() {
+        if let userId = getCurrentUserId()?.supabaseString {
             disk.invalidate(userId: userId, dayKey: dayKey)
         }
     }
@@ -106,7 +106,7 @@ final class HabitCacheService: HabitCacheServiceType {
             memory[key] = HabitDayCacheEntry(bundle: prunedBundle, progress: entry.progress, timestamp: entry.timestamp)
         }
         // Prune from disk
-        if let userId = getCurrentUserId()?.uuidString.lowercased() {
+        if let userId = getCurrentUserId()?.supabaseString {
             disk.pruneHabit(userId: userId, habitId: habitId)
         }
     }

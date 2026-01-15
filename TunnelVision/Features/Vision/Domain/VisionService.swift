@@ -33,12 +33,12 @@ final class VisionService: VisionServiceProtocol {
 //        let rows2 = try await self.visionRepository.fetchPostVisions(userId: userId, startAt: startISO, endAt: endISO)
 //
 //        var todaysVisionIds: Set<String> = []
-//        for r in rows2 { todaysVisionIds.insert(r.vision_id.uuidString.lowercased()) }
+//        for r in rows2 { todaysVisionIds.insert(r.vision_id.supabaseString) }
 //
 //        // 3) Map to VisionProgress
 //        let items: [VisionProgress] = rows.map { r in
 //            let id = r.id ?? UUID()
-//            let has = todaysVisionIds.contains(id.uuidString.lowercased())
+//            let has = todaysVisionIds.contains(id.supabaseString)
 //            return VisionProgress(
 //                id: id,
 //                title: r.action,

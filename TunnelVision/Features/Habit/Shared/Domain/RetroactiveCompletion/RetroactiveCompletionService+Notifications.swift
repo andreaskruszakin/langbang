@@ -22,10 +22,7 @@ extension RetroactiveCompletionService {
     
     /// Formats a dayKey (YYYY-MM-DD) into a human-readable string.
     private func formatDayKey(_ dayKey: String) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        
-        guard let date = formatter.date(from: dayKey) else { return dayKey }
+        guard let date = dayKey.dayKeyToDate() else { return dayKey }
         
         let calendar = Calendar.current
         if calendar.isDateInYesterday(date) {
@@ -33,9 +30,7 @@ extension RetroactiveCompletionService {
         } else if calendar.isDateInToday(date) {
             return "today"
         } else {
-            let displayFormatter = DateFormatter()
-            displayFormatter.dateFormat = "MMM d"
-            return displayFormatter.string(from: date)
+            return date.toMonthDayString()
         }
     }
 }

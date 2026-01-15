@@ -267,7 +267,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let stringIds = missing.map { $0.uuidString.lowercased() }
+        let stringIds = missing.map { $0.supabaseString }
         let rows = try await self.habitRepository.fetchHabitTrackGoals(habitIds: stringIds)
         for row in rows {
             result[row.habit_id] = row.goal_value
@@ -286,7 +286,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let stringIds = missing.map { $0.uuidString.lowercased() }
+        let stringIds = missing.map { $0.supabaseString }
         let rows = try await self.habitRepository.fetchHabitTimers(habitIds: stringIds)
         for row in rows {
             result[row.habit_id] = row.duration_seconds
@@ -305,7 +305,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         guard !missing.isEmpty else { return result }
         
-        let stringIds = missing.map { $0.uuidString.lowercased() }
+        let stringIds = missing.map { $0.supabaseString }
         let rows = try await self.habitRepository.fetchHabitSchedules(habitIds: stringIds)
         for row in rows {
             guard let from = HabitDateFormatter.secondsSinceMidnight(row.from_time),

@@ -117,9 +117,7 @@ struct VisionTimePickerSheet: View {
     }
 
     private func formatted(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.dateFormat = "h:mm a"
-        return f.string(from: date)
+        date.toTime12String()
     }
 
     private func clamp(_ h: CGFloat) -> CGFloat { max(420, min(560, h)) }

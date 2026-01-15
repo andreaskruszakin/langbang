@@ -250,8 +250,6 @@ final class HabitDetailViewModel: ObservableObject {
     // MARK: - Static Formatters
     
     static func formatTime(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        return formatter.string(from: date)
+        date.toTimeString()
     }
 }

@@ -70,9 +70,7 @@ final class PremiumStatusViewModel: ObservableObject {
                 
                 // Format expiration date
                 if let expirationDate = transaction.expirationDate {
-                    let formatter = DateFormatter()
-                    formatter.dateFormat = "MMM d"
-                    expirationText = "Until \(formatter.string(from: expirationDate))"
+                    expirationText = "Until \(expirationDate.toMonthDayString())"
                 }
                 
                 return

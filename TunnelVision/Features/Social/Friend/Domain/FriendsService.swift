@@ -141,7 +141,7 @@ final class FriendsService {
         
         var result: [(SupabaseManager.FriendRequest, SupabaseManager.UserSearchResult)] = []
         for request in requests {
-            if let user = users.first(where: { $0.id.lowercased() == request.requester_id.uuidString.lowercased() }) {
+            if let user = users.first(where: { $0.id.lowercased() == request.requester_id.supabaseString }) {
                 result.append((request.asFriendRequest, user))
             }
         }

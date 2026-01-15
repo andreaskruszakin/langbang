@@ -105,7 +105,7 @@ struct VisionPickerSheet: View {
         }
         .onAppear {
             // Auto-focus the vision name only when it's empty (creating a new vision)
-            if viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if viewModel.name.trimmed.isEmpty {
                 DispatchQueue.main.async {
                     nameFieldFocus = true
                 }

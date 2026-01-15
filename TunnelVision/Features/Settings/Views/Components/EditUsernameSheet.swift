@@ -12,12 +12,12 @@ struct EditUsernameSheet: View {
     @FocusState private var isFocused: Bool
     
     private var isValid: Bool {
-        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = draft.trimmed
         return trimmed.count >= 3 && trimmed.count <= 30
     }
     
     private var hasChanges: Bool {
-        draft.trimmingCharacters(in: .whitespacesAndNewlines) != username
+        draft.trimmed != username
     }
     
     var body: some View {
@@ -148,7 +148,7 @@ struct EditUsernameSheet: View {
     // MARK: - Actions
     
     private func save() {
-        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = draft.trimmed
         guard isValid, hasChanges else { return }
         
         isLoading = true

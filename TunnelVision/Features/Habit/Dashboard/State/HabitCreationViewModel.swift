@@ -155,7 +155,7 @@ final class HabitCreationViewModel: ObservableObject {
 
     // MARK: Validation
     var isValid: Bool {
-        guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        guard !draft.name.trimmed.isEmpty else { return false }
         guard !draft.selectedDays.isEmpty else { return false }
         switch draft.type {
         case .schedule:
