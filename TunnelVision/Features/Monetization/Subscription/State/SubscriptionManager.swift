@@ -64,7 +64,8 @@ final class SubscriptionManager: ObservableObject {
     func fetchVisionCount() async -> Int {
         guard let userId = AuthStore.shared.currentUser?.id else { return 0 }
         do {
-            return try await self.visionRepository.countVisions(userId: userId)
+            let groups = try await self.visionRepository.fetchVisionGroups(userId: userId)
+            return groups.count
         } catch {
             #if DEBUG
             print("[SubscriptionManager] Failed to fetch vision count: \(error)")

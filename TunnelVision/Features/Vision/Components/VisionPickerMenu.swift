@@ -117,7 +117,7 @@ private extension VisionPickerMenu {
             // always appears as an option in the picker.
             _ = try await supabase.visionGroupsService.ensureDefaultVisionGroup()
             let groups = try await supabase.visionGroupsService.listMine()
-            let trimmed = groups.map { VisionGroup(dbModel: $0) }
+            let trimmed = groups
             await MainActor.run {
                 visions = trimmed
                 #if DEBUG

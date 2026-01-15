@@ -16,6 +16,7 @@ protocol HabitOccurrenceRepositoryProtocol {
 
     // MARK: - Mutate
     func createOccurrence(_ occurrence: HabitOccurrence) async throws -> HabitOccurrence
+    func updateOccurrence(_ occurrence: HabitOccurrence) async throws -> HabitOccurrence
     func updateProgress(occurrenceId: UUID, value: Double, completed: Bool) async throws
     func markSkipped(occurrenceId: UUID) async throws
     func deleteOccurrence(id: UUID) async throws

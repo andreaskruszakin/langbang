@@ -124,6 +124,41 @@ final class SupabaseHabitOccurrenceRepository: HabitOccurrenceRepositoryProtocol
         return HabitOccurrenceMapper.toDomain(dto, progress: nil)
     }
 
+    func updateOccurrence(_ occurrence: HabitOccurrence) async throws -> HabitOccurrence {
+        let update = PublicSchema.HabitOccurrencesUpdate(
+            dayKey: occurrence.dayKey,
+            endAt: occurrence.endAt.map { formatISO8601($0) },
+            habitId: occurrence.habitId,
+            id: nil,
+            startAt: occurrence.startAt.map { formatISO8601($0) },
+            updatedAt: nil
+        )
+
+        let dto: PublicSchema.HabitOccurrencesSelect = try await client
+            .from("habit_occurrences")
+            .update(update)
+            .eq("id", value: occurrence.id)
+            .select()
+            .single()
+            .execute()
+            .value
+
+        // We don't update progress here as per the architecture (separate calls)
+        // Map the updated occurrence DTO to domain (without progress)
+        let updatedBase = HabitOccurrenceMapper.toDomain(dto, progress: nil)
+        
+        // Return new domain object with the original progress attached
+        return HabitOccurrence(
+            id: updatedBase.id,
+            habitId: updatedBase.habitId,
+            dayKey: updatedBase.dayKey,
+            startAt: updatedBase.startAt,
+            endAt: updatedBase.endAt,
+            updatedAt: updatedBase.updatedAt,
+            progress: occurrence.progress // Preserve the existing progress
+        )
+    }
+
     func updateProgress(occurrenceId: UUID, value: Double, completed: Bool) async throws {
         // Check if progress exists
         let existing: [PublicSchema.HabitProgressSelect] = try await client

@@ -109,11 +109,11 @@ final class ProfileViewModel: ObservableObject {
             return
         }
         do {
-            async let groupsRows = self.visionRepository.fetchVisionGroups(userId: uid)
+            async let groupsTask: [VisionGroup] = self.visionRepository.fetchVisionGroups(userId: uid)
             async let habitsRows = self.habitRepository.fetchHabitsByUser(userIds: [uid])
             async let statusesRows = self.habitRepository.fetchHabitStatuses(userIds: [uid], dayKey: Date().tv_dayKey())
 
-            let (groups, habits, statuses) = try await (groupsRows, habitsRows, statusesRows)
+            let (groups, habits, statuses) = try await (groupsTask, habitsRows, statusesRows)
 
             var habitCounts: [UUID: Int] = [:]
             var habitGroupMap: [UUID: UUID] = [:]
@@ -248,7 +248,7 @@ final class ProfileViewModel: ObservableObject {
         }
         
         do {
-            async let groupsTask = self.visionRepository.fetchVisionGroups(userId: uid, orderDescending: true)
+            async let groupsTask = self.visionRepository.fetchVisionGroups(userId: uid)
             async let habitsTask = self.habitRepository.fetchPublicHabits(userId: uid)
 
             let (groups, habits) = try await (groupsTask, habitsTask)

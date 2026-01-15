@@ -8,32 +8,28 @@
 
 import Foundation
 
-struct VisionGroup: Identifiable, Codable, Equatable, Sendable {
-    let id: UUID
-    let userId: UUID
-    let name: String
-    let emoji: String?
-    let createdAt: Date
+public struct VisionGroup: Identifiable, Codable, Equatable, Sendable {
+    public let id: UUID
+    public let userId: UUID
+    public let name: String
+    public let emoji: String?
+    public let createdAt: Date
+    
+    public init(id: UUID, userId: UUID, name: String, emoji: String?, createdAt: Date) {
+        self.id = id
+        self.userId = userId
+        self.name = name
+        self.emoji = emoji
+        self.createdAt = createdAt
+    }
 }
 
-// MARK: - Legacy Convenience Initializers
+// MARK: - Convenience Initializers
 
 extension VisionGroup {
-    /// Creates a VisionGroup from the legacy DB model.
-    /// Used during migration; prefer VisionGroupMapper.toDomain(_:) for new code.
-    init(dbModel: DBVisionGroup) {
-        self.init(
-            id: dbModel.id,
-            userId: dbModel.user_id,
-            name: dbModel.name,
-            emoji: dbModel.emoji,
-            createdAt: dbModel.created_at
-        )
-    }
-
     /// Creates a lightweight VisionGroup for UI state (selection, etc.)
     /// When userId is unknown (e.g., pre-save), uses a placeholder UUID.
-    init(id: UUID, name: String, emoji: String?) {
+    public init(id: UUID, name: String, emoji: String?) {
         self.init(
             id: id,
             userId: UUID(), // Placeholder for UI-only usage

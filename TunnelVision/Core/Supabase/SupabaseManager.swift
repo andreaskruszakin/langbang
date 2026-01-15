@@ -133,7 +133,7 @@ public final class SupabaseManager: ObservableObject {
     
     lazy var friendsService: FriendsService = {
             FriendsService(
-                socialRepository: repositoryRegistry.socialRepository,
+                friendRepository: repositoryRegistry.friendRepository,
                 profileRepository: repositoryRegistry.profileRepository,
                 sessionProvider: authStore
             )
@@ -145,17 +145,5 @@ public final class SupabaseManager: ObservableObject {
             sessionProvider: authStore
         )
     }()
-
-//    lazy var visionFeedService: VisionFeedServiceProtocol = {
-//        VisionFeedService(
-//            client: client,
-//            habitRepository: repositoryRegistry.habitRepository,
-//            visionRepository: repositoryRegistry.visionRepository,
-//            profileRepository: repositoryRegistry.profileRepository,
-//            socialRepository: repositoryRegistry.socialRepository,
-//            getCurrentUser: { [weak self] in self?.currentUser?.id }
-//        )
-//    }()
-
 
 }
