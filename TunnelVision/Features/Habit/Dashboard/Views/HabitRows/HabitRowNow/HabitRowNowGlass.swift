@@ -1,46 +1,9 @@
 import SwiftUI
 
-struct MainCardGlass: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(
-                .regular.tint(Color.black.opacity(0.3)),
-                in: .rect(cornerRadius: 16.0)
-            )
-        } else {
-            content
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                )
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.black.opacity(0.3))
-                )
-        }
-    }
-}
+// MainCardGlass and TrailingCardGlass are now defined in DesignSystem/Cards/GlassCardModifier.swift
+// This file is kept for backward compatibility with ApplyGlassID and tv_hidden utilities.
 
-struct TrailingCardGlass: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.tint(Color.black.opacity(0.3)).interactive(),
-                                in: .rect(cornerRadius: 16)
-            )
-        } else {
-            content
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                )
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.black.opacity(0.3))
-                )
-        }
-    }
-}
-
+/// Legacy glass effect ID modifier - use GlassEffectIDModifier for new code
 struct ApplyGlassID: ViewModifier {
     let id: String
     let namespace: Namespace.ID

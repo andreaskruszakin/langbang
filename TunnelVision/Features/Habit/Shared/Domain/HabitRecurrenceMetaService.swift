@@ -3,6 +3,7 @@ import Supabase
 
 // MARK: - Protocol
 
+@MainActor
 protocol HabitRecurrenceMetaServiceType {
     func getOrFetch(userId: UUID) async throws -> RecurrenceData
     func defaultDays(for frequency: DBFrequencyType) -> [Int16]
@@ -26,6 +27,7 @@ struct RecurrenceData {
 
 // MARK: - Implementation
 
+@MainActor
 final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let cache = RecurrenceCache()
@@ -64,12 +66,7 @@ final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
 
     func weekdayForDayKey(_ key: String) -> Int16? {
         guard Self.isValidDayKey(key) else { return nil }
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "yyyy-MM-dd"
-        guard let date = formatter.date(from: key) else { return nil }
+        guard let date = key.dayKeyToDate() else { return nil }
         let weekday = calendar.component(.weekday, from: date) // 1=Sun ... 7=Sat
         let iso = (weekday == 1) ? 7 : weekday - 1             // 1=Mon ... 7=Sun
         return Int16(iso)

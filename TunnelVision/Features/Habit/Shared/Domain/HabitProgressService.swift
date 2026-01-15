@@ -6,7 +6,7 @@ final class HabitProgressService {
     private let habitRepository: HabitRepositoryProtocol
 
     init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
+        habitRepository: HabitRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
     }
@@ -18,8 +18,7 @@ final class HabitProgressService {
 
     /// Upserts a progress row for an occurrence.
     func upsert(occurrenceId: UUID, value: Double, unit: DBProgressUnit, completed: Bool) async throws -> DBHabitProgress {
-        let iso = ISO8601DateFormatter()
-        let completedAt = completed ? iso.string(from: Date()) : nil
+        let completedAt = completed ? Date().toISO8601() : nil
         
         if let existingId = try? await currentId(occurrenceId: occurrenceId) {
             return try await habitRepository.updateHabitProgress(

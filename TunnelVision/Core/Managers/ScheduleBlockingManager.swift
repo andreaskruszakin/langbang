@@ -190,7 +190,7 @@ final class ScheduleBlockingManager: ObservableObject {
     
     private func buildSchedulesFromHabits() async throws -> [ScheduleBlockingStore.ScheduledBlock] {
         // Fetch all habits for current user with vision_group_id
-        guard let userId = SupabaseManager.shared.currentUser?.id else {
+        guard let userId = AuthStore.shared.currentUser?.id else {
             #if DEBUG
             print("⚠️ [ScheduleBlockingManager] No current user, skipping schedule build")
             #endif

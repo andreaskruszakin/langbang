@@ -28,7 +28,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     // MARK: - Start
 
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
         let now = Date()
@@ -71,7 +71,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     // MARK: - Complete
 
     func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletion {
-        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
 
@@ -94,7 +94,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
 
         // Legacy path
         do {
-            let params = UpsertProgParams(p_habit_id: habitId.uuidString.lowercased(), p_day_key: dayKey, p_value: 100, p_unit: "percent", p_completed: true)
+            let params = UpsertProgParams(p_habit_id: habitId.supabaseString, p_day_key: dayKey, p_value: 100, p_unit: "percent", p_completed: true)
             try await self.habitRepository.upsertHabitProgressParams(params: params)
         } catch {
             try await completeFallback(habitId: habitId, dayKey: dayKey)
@@ -105,7 +105,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     // MARK: - Uncomplete
 
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
 
@@ -145,7 +145,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
     // MARK: - Skip
     
     func skip(habitId: UUID, date: Date) async throws {
-        guard SupabaseManager.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
         
@@ -204,7 +204,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType {
 
         // Legacy path - always clears is_skipped when setting progress
         do {
-            let params = UpsertProgParams(p_habit_id: habitId.uuidString.lowercased(), p_day_key: dayKey, p_value: Double(done), p_unit: "reps", p_completed: isComplete)
+            let params = UpsertProgParams(p_habit_id: habitId.supabaseString, p_day_key: dayKey, p_value: Double(done), p_unit: "reps", p_completed: isComplete)
             try await self.habitRepository.upsertHabitProgressParams(params: params)
             // RPC might not clear is_skipped, so clear it explicitly
             try await clearSkippedFlag(habitId: habitId, dayKey: dayKey)

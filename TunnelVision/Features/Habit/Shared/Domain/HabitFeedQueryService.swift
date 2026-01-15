@@ -10,9 +10,10 @@ protocol HabitFeedQueryServiceType {
 
 // MARK: - Implementation
 
+@MainActor
 final class HabitFeedQueryService: HabitFeedQueryServiceType {
     private let habitRepository: HabitRepositoryProtocol
-    private let getCurrentUserId: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
     private let calendar = Date.tv_calendar
     private let recurrenceService: HabitRecurrenceMetaServiceType
     private let autoStartService: HabitScheduleAutoStartServiceType
@@ -21,12 +22,12 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
 
     init(
         habitRepository: HabitRepositoryProtocol,
-        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id },
-        autoStartService: HabitScheduleAutoStartServiceType = HabitScheduleAutoStartService.shared,
-        mappingService: HabitFeedMappingServiceType = HabitFeedMappingService()
+        sessionProvider: AuthSessionProviding,
+        autoStartService: HabitScheduleAutoStartServiceType,
+        mappingService: HabitFeedMappingServiceType
     ) {
         self.habitRepository = habitRepository
-        self.getCurrentUserId = getCurrentUserId
+        self.sessionProvider = sessionProvider
         self.recurrenceService = HabitRecurrenceMetaService(habitRepository: habitRepository)
         self.autoStartService = autoStartService
         self.mappingService = mappingService
@@ -41,7 +42,7 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
     }
 
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
-        guard let userId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
         #if DEBUG
         let t0 = CFAbsoluteTimeGetCurrent()

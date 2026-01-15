@@ -3,24 +3,41 @@ import Supabase
 import UIKit
 import CryptoKit
 
+@MainActor
 final class ProfileService {
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
-    private let getCurrentUserId: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
 
     init(
-        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        getCurrentUserId: @escaping () -> UUID?
+        profileRepository: ProfileRepositoryProtocol? = nil,
+        habitRepository: HabitRepositoryProtocol? = nil,
+        sessionProvider: AuthSessionProviding? = nil
     ) {
-        self.profileRepository = profileRepository
-        self.habitRepository = habitRepository
-        self.getCurrentUserId = getCurrentUserId
+        let supabase = SupabaseManager.shared
+        
+        if let profileRepository {
+            self.profileRepository = profileRepository
+        } else {
+            self.profileRepository = supabase.repositoryRegistry.profileRepository
+        }
+        
+        if let habitRepository {
+            self.habitRepository = habitRepository
+        } else {
+            self.habitRepository = supabase.repositoryRegistry.habitRepository
+        }
+        
+        if let sessionProvider {
+            self.sessionProvider = sessionProvider
+        } else {
+            self.sessionProvider = supabase.authStore
+        }
     }
 
     func fetchProfile(id: UUID) async throws -> UserProfile? {
         #if DEBUG
-        print("📌 [ProfileService] fetchProfile requested for id=\(id.uuidString.lowercased())")
+        print("📌 [ProfileService] fetchProfile requested for id=\(id.supabaseString)")
         #endif
         return try await fetchProfiles(ids: [id]).first
     }
@@ -29,8 +46,8 @@ final class ProfileService {
         let rows = try await self.profileRepository.fetchProfilesExtended(ids: ids)
         return rows.map { row in
             UserProfile(
-                id: row.id.uuidString.lowercased(),
-                username: row.username.trimmingCharacters(in: .whitespacesAndNewlines),
+                id: row.id.supabaseString,
+                username: row.username.trimmed,
                 profileImageUrl: row.profile_image_url,
                 createdAt: row.createdAt ?? Date(),
                 stats: row.stats ?? UserStats(),
@@ -41,27 +58,27 @@ final class ProfileService {
     }
 
     func updateDisplayName(_ newDisplayName: String) async throws {
-        guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         try await self.profileRepository.updateProfileDisplayName(userId: id, displayName: newDisplayName)
     }
 
     func updateUsername(_ newUsername: String) async throws {
-        guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         try await self.profileRepository.updateProfileUsername(userId: id, username: newUsername)
     }
 
     func updateProfile(username: String, displayName: String) async throws {
-        guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         try await self.profileRepository.updateProfileInfo(userId: id, username: username, displayName: displayName)
     }
     
     func updateShowHabitsOnPublicProfile(_ show: Bool) async throws {
-        guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         try await self.profileRepository.updateProfileShowHabits(userId: id, show: show)
     }
 
     func upsertProfile(username: String, displayName: String) async throws -> UserProfile {
-        guard let uid = getCurrentUserId() else {
+        guard let uid = sessionProvider.getCurrentSession()?.userId else {
             throw ServiceError.notAuthenticated
         }
 
@@ -74,7 +91,7 @@ final class ProfileService {
         }
 
         return UserProfile(
-            id: uid.uuidString.lowercased(),
+            id: uid.supabaseString,
             username: username,
             profileImageUrl: nil,
             createdAt: Date(),
@@ -89,7 +106,8 @@ final class ProfileService {
         let hash = Insecure.SHA1.hash(data: imageData).prefix(5).map { String(format: "%02x", $0) }.joined()
         // Prefer JPEG for compatibility; WebP is handled by render at read time
         let versionedPath: String
-        if let uid = getCurrentUserId()?.uuidString.lowercased() {
+        
+        if let uid = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
             versionedPath = "\(uid)/avatars/avatar_\(hash).jpg"
         } else {
             versionedPath = filePath
@@ -105,9 +123,9 @@ final class ProfileService {
     }
 
     func updateProfileImageURL(_ url: String) async throws {
-        guard let id = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         #if DEBUG
-        print("[ProfileService] updateProfileImageURL id=\(id.uuidString.lowercased()) url=\(url)")
+        print("[ProfileService] updateProfileImageURL id=\(id.supabaseString) url=\(url)")
         #endif
         try await self.profileRepository.updateProfileImageUrl(userId: id, url: url)
     }
@@ -131,8 +149,8 @@ final class ProfileService {
         guard let row = rows.first else {
             return .needsInfo
         }
-        let username = row.username.trimmingCharacters(in: .whitespacesAndNewlines)
-        let displayName = row.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let username = row.username.trimmed
+        let displayName = row.displayName.trimmed
         let isDefaultUsername = (username.lowercased().hasPrefix("user_"))
         let isDefaultDisplay: Bool = {
             let lowered = displayName.lowercased()
@@ -142,9 +160,3 @@ final class ProfileService {
         return isComplete ? .complete : .needsInfo
     }
 }
-
-private extension ProfileService {
-    // Removed ProfileRow as we use UserProfileRow from repository
-}
-
-

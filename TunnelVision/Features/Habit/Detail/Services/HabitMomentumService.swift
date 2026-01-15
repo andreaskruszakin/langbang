@@ -7,9 +7,7 @@ import Supabase
 final class HabitMomentumService {
     private let habitRepository: HabitRepositoryProtocol
     
-    init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
-    ) {
+    init(habitRepository: HabitRepositoryProtocol) {
         self.habitRepository = habitRepository
     }
     
@@ -20,7 +18,7 @@ final class HabitMomentumService {
     /// - Skipped days: 0 (neutral - acknowledged skip, no penalty)
     /// - Missed days (not completed, not skipped): -1
     func loadMomentum(habitId: UUID) async throws -> Int {
-        let habitIdStr = habitId.uuidString.lowercased()
+        let habitIdStr = habitId.supabaseString
         
         // Fetch required data in parallel using repository
         async let habitTask = self.habitRepository.fetchHabitForMomentum(id: habitId)
@@ -76,10 +74,8 @@ final class HabitMomentumService {
         completedDays: Set<String>,
         skippedDays: Set<String>
     ) -> Int {
-        let dayFormatter = DateFormatter()
-        dayFormatter.dateFormat = "yyyy-MM-dd"
-        dayFormatter.locale = Locale(identifier: "en_US_POSIX")
-        dayFormatter.timeZone = .current
+        // Use centralized dayKey formatter
+        let dayFormatter = AppDateFormatters.dayKey
         
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = Locale(identifier: "en_US_POSIX")

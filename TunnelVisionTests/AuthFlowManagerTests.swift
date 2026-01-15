@@ -5,8 +5,7 @@ final class AuthFlowManagerTests: XCTestCase {
     override func setUp() async throws {
         // Ensure clean state before each test
         await MainActor.run {
-            SupabaseManager.shared.isAuthenticated = false
-            SupabaseManager.shared.currentUser = nil
+            AuthStore.shared.reset()
             AuthFlowManager.shared.reset()
         }
     }
@@ -14,7 +13,7 @@ final class AuthFlowManagerTests: XCTestCase {
     func testUnauthenticatedResetsToLogin() async throws {
         await MainActor.run {
             AuthFlowManager.shared.currentState = .complete
-            SupabaseManager.shared.isAuthenticated = false
+            AuthStore.shared.update(isAuthenticated: false)
         }
         try await Task.sleep(nanoseconds: 200_000_000) // allow Combine to propagate
         let state = await MainActor.run { AuthFlowManager.shared.currentState }
@@ -24,11 +23,11 @@ final class AuthFlowManagerTests: XCTestCase {
     func testAuthenticatedThenSignedOutRoutesToLogin() async throws {
         await MainActor.run {
             AuthFlowManager.shared.currentState = .complete
-            SupabaseManager.shared.isAuthenticated = true
+            AuthStore.shared.update(isAuthenticated: true)
         }
         try await Task.sleep(nanoseconds: 50_000_000)
         await MainActor.run {
-            SupabaseManager.shared.isAuthenticated = false
+            AuthStore.shared.update(isAuthenticated: false)
         }
         try await Task.sleep(nanoseconds: 200_000_000)
         let state = await MainActor.run { AuthFlowManager.shared.currentState }

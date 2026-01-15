@@ -105,7 +105,7 @@ struct VisionPickerSheet: View {
         }
         .onAppear {
             // Auto-focus the vision name only when it's empty (creating a new vision)
-            if viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if viewModel.name.trimmed.isEmpty {
                 DispatchQueue.main.async {
                     nameFieldFocus = true
                 }
@@ -367,6 +367,4 @@ struct NoopVisionService: VisionManaging {
     func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String) async throws -> UUID {
         visionId ?? UUID()
     }
-    func replaceBlocks(for visionId: UUID, payloads: [VisionBlockPayload]) async throws {}
-    func fetchBlocks(for visionId: UUID) async throws -> [VisionBlockPayload] { [] }
 }

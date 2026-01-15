@@ -12,7 +12,13 @@ extension HabitsView {
     /// Opens the edit sheet for a habit, loading full data first.
     func openEdit(for item: HabitInstance) {
         Task { @MainActor in
-            let commandService = SupabaseHabitCommandService()
+            let supabase = SupabaseManager.shared
+            let authStore = supabase.authStore
+            let commandService = SupabaseHabitCommandService(
+                habitRepository: supabase.repositoryRegistry.habitRepository,
+                visionRepository: supabase.repositoryRegistry.visionRepository,
+                sessionProvider: authStore
+            )
             
             do {
                 let draft = try await commandService.loadHabitForEdit(id: item.id)

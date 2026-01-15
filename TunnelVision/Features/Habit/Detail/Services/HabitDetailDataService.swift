@@ -46,7 +46,7 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
     private let momentumService: HabitMomentumService
     
     init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
+        habitRepository: HabitRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
         self.momentumService = HabitMomentumService(habitRepository: habitRepository)
@@ -80,7 +80,7 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
         do {
             if let row = try await self.habitRepository.fetchHabitTrackGoal(habitId: habitId) {
                 var unit = HabitUnit.times.rawValue
-                if !row.goal_unit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if !row.goal_unit.trimmed.isEmpty {
                     unit = row.goal_unit
                 }
                 return HabitTrackGoal(value: row.goal_value, unit: unit)
@@ -132,9 +132,9 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
 
 /// Supabase implementation of progress snapshot service
 final class SupabaseHabitDetailProgressService: HabitDetailProgressServiceType {
-    private let feed: SupabaseHabitsFeedService
+    private let feed: HabitsFeedService
     
-    init(feed: SupabaseHabitsFeedService = .shared) {
+    init(feed: HabitsFeedService) {
         self.feed = feed
     }
     

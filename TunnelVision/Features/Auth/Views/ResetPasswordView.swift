@@ -55,7 +55,7 @@ struct ResetPasswordView: View {
     }
     
     private var submitButton: some View {
-        AuthPrimaryButton(
+        PrimaryButton(
             title: "Update password",
             isLoading: isLoading,
             isDisabled: isLoading || !canSubmit

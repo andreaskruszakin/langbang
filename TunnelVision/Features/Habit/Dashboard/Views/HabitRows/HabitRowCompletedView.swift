@@ -20,7 +20,7 @@ struct HabitRowCompletedView: View {
         .padding(.vertical, 16.0)
         .padding(.horizontal, 16)
         .frame(minHeight: 72) // Ensure stable minimum height on cold launch
-        .modifier(MainCardGlass())
+        .glassCard()
         // Subtle green gradient tint for completed state
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -61,13 +61,10 @@ struct HabitRowCompletedView: View {
             let dayKey = Date().tv_dayKey()
             if HabitResetStateTracker.wasResetToday(habitId: item.id, dayKey: dayKey) {
                 let duration = e.timeIntervalSince(s)
-                return combine(prefix, prettyHM(duration))
+                return combine(prefix, TimeFormatters.prettyHM(duration))
             }
             
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "en_US_POSIX")
-            f.dateFormat = "H:mm"
-            return combine(prefix, "\(f.string(from: s)) – \(f.string(from: e))")
+            return combine(prefix, AppDateFormatters.formatTimeRange(from: s, to: e))
         case .track:
             if case .reps(let done, let total) = item.progress, total > 1 {
                 // Only show progress if there's a real goal (total > 1)
@@ -76,21 +73,12 @@ struct HabitRowCompletedView: View {
             return prefix
         case .timer:
             if case .time(let total, _) = item.progress {
-                return combine(prefix, prettyHM(total))
+                return combine(prefix, TimeFormatters.prettyHM(total))
             }
             return prefix
         }
     }
 
-    private func prettyHM(_ seconds: TimeInterval) -> String {
-        let t = Int(seconds)
-        let h = t / 3600
-        let m = (t % 3600) / 60
-        if h > 0 {
-            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
-        }
-        return "\(m)m"
-    }
     private func combine(_ prefix: String, _ detail: String?) -> String {
         guard let detail, !detail.isEmpty else { return prefix }
         return prefix.isEmpty ? detail : "\(prefix), \(detail)"
@@ -112,7 +100,7 @@ struct HabitRowCompletedView: View {
     let noFriends = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditate", emoji: "🧘", type: .timer, startAt: nil, endAt: nil, progress: .time(total: 1800, remaining: 0), completed: true, friends: [])
 
     return ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VStack(spacing: 16) {
             HabitRowCompletedView(item: sched).padding(.horizontal, 16)
             HabitRowCompletedView(item: track).padding(.horizontal, 16)

@@ -23,8 +23,12 @@ final class SettingsViewModel: ObservableObject {
 
     private var cancellables: Set<AnyCancellable> = []
 
-    init(supabase: SupabaseManager = .shared) {
-        self.supabase = supabase
+    init(supabase: SupabaseManager? = nil) {
+        if let supabase {
+            self.supabase = supabase
+        } else {
+            self.supabase = .shared
+        }
         bindProfile()
     }
 
@@ -36,10 +40,10 @@ final class SettingsViewModel: ObservableObject {
     // MARK: - Profile Binding
     private func bindProfile() {
         // Seed immediately
-        updateFromProfile(supabase.userProfile)
-        email = supabase.currentUser?.email ?? ""
+        updateFromProfile(supabase.authStore.userProfile)
+        email = supabase.authStore.currentUser?.email ?? ""
 
-        supabase.$userProfile
+        supabase.authStore.$userProfile
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] profile in
@@ -47,7 +51,7 @@ final class SettingsViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        supabase.$currentUser
+        supabase.authStore.$currentUser
             .receive(on: DispatchQueue.main)
             .sink { [weak self] user in
                 self?.email = user?.email ?? ""
@@ -56,7 +60,7 @@ final class SettingsViewModel: ObservableObject {
     }
 
     private func updateFromProfile(_ profile: UserProfile?) {
-        userId = profile?.id ?? (supabase.currentUser?.id.uuidString ?? "")
+        userId = profile?.id ?? (supabase.authStore.currentUser?.id.uuidString ?? "")
         username = profile?.username ?? ""
         profileImageURL = profile?.profileImageUrl
         showHabitsOnPublicProfile = profile?.showHabitsOnPublicProfile ?? true

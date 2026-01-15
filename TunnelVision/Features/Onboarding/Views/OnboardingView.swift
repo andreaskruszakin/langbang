@@ -18,7 +18,7 @@ struct OnboardingView: View {
     
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             
             VStack(spacing: 0) {
                 // Scrolling habit pills visual
@@ -59,14 +59,14 @@ struct OnboardingView: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
-            .background(Color.black.opacity(0.001))
+            .background(BackgroundTokens.touchTarget)
         }
         .fullScreenCover(isPresented: Binding(
             get: { onboardingModalPage != nil },
             set: { if !$0 { onboardingModalPage = nil } }
         )) {
             ZStack {
-                Color.black.ignoresSafeArea()
+                AppBackground()
                 
                 if let page = onboardingModalPage {
                     switch page {

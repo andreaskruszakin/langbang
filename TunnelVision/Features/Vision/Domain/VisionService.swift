@@ -11,12 +11,38 @@ protocol VisionServiceProtocol {
 //    func fetchUserVisions(_ userId: UUID) async throws -> [VisionProgress]
 }
 
+@MainActor
 final class VisionService: VisionServiceProtocol {
     static let shared = VisionService()
-    private let visionRepository: VisionRepositoryProtocol
     
-    private init(visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository) {
-        self.visionRepository = visionRepository
+    private let visionRepository: VisionRepositoryProtocol
+    private let visionGroupsService: VisionGroupsService
+    private let habitsCrudService: HabitsCrudService
+    
+    init(
+        visionRepository: VisionRepositoryProtocol? = nil,
+        visionGroupsService: VisionGroupsService? = nil,
+        habitsCrudService: HabitsCrudService? = nil
+    ) {
+        let supabase = SupabaseManager.shared
+        
+        if let visionRepository {
+            self.visionRepository = visionRepository
+        } else {
+            self.visionRepository = supabase.repositoryRegistry.visionRepository
+        }
+        
+        if let visionGroupsService {
+            self.visionGroupsService = visionGroupsService
+        } else {
+            self.visionGroupsService = supabase.visionGroupsService
+        }
+        
+        if let habitsCrudService {
+            self.habitsCrudService = habitsCrudService
+        } else {
+            self.habitsCrudService = supabase.habitsCrudService
+        }
     }
 
 //    func fetchUserVisions(_ userId: UUID) async throws -> [VisionProgress] {
@@ -33,12 +59,12 @@ final class VisionService: VisionServiceProtocol {
 //        let rows2 = try await self.visionRepository.fetchPostVisions(userId: userId, startAt: startISO, endAt: endISO)
 //
 //        var todaysVisionIds: Set<String> = []
-//        for r in rows2 { todaysVisionIds.insert(r.vision_id.uuidString.lowercased()) }
+//        for r in rows2 { todaysVisionIds.insert(r.vision_id.supabaseString) }
 //
 //        // 3) Map to VisionProgress
 //        let items: [VisionProgress] = rows.map { r in
 //            let id = r.id ?? UUID()
-//            let has = todaysVisionIds.contains(id.uuidString.lowercased())
+//            let has = todaysVisionIds.contains(id.supabaseString)
 //            return VisionProgress(
 //                id: id,
 //                title: r.action,
@@ -55,31 +81,12 @@ extension VisionService: VisionManaging {
         try await self.visionRepository.upsertVisionGroup(id: visionId, userId: userId, name: name, emoji: emoji)
     }
 
-    func replaceBlocks(for visionId: UUID, payloads: [VisionBlockPayload]) async throws {
-        let blocks = payloads.map { (itemType: $0.itemType.rawValue, identifiers: $0.identifiers) }
-        try await self.visionRepository.replaceVisionGroupBlocks(visionGroupId: visionId, blocks: blocks)
-    }
-
-    func fetchBlocks(for visionId: UUID) async throws -> [VisionBlockPayload] {
-        let rows = try await self.visionRepository.fetchVisionGroupBlocks(visionGroupId: visionId)
-        #if DEBUG
-        print("[VisionService] fetchBlocks visionId=\(visionId) rows=\(rows.count)")
-        #endif
-        return rows.map { row in
-            VisionBlockPayload(
-                visionGroupId: row.vision_group_id,
-                itemType: VisionBlockItemType(rawValue: row.item_type) ?? .app,
-                identifiers: row.identifiers
-            )
-        }
-    }
-
     func deleteVision(id: UUID) async throws {
         // First, migrate all habits from the deleted vision to the default vision
         // This ensures no habits are left with orphaned vision_group_id
-        let fallbackVision = try await SupabaseManager.shared.visionGroupsService.ensureDefaultVisionGroup()
+        let fallbackVision = try await visionGroupsService.ensureDefaultVisionGroup()
         if fallbackVision.id != id {
-            let migratedCount = try await SupabaseManager.shared.habitsCrudService.migrateHabitsToVision(
+            let migratedCount = try await habitsCrudService.migrateHabitsToVision(
                 from: id,
                 to: fallbackVision.id
             )

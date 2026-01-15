@@ -30,32 +30,22 @@ enum HabitLogger {
 }
 
 // MARK: - Centralized Date Formatting
+//
+// HabitDateFormatter is now a typealias to AppDateFormatters.
+// See: Core/Utils/DateFormatters.swift for all date formatting utilities.
 
 enum HabitDateFormatter {
     /// ISO8601 formatter for Supabase timestamps (with fractional seconds for CAS)
-    static let iso8601: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        f.timeZone = TimeZone(secondsFromGMT: 0)
-        return f
-    }()
-
+    static var iso8601: ISO8601DateFormatter { AppDateFormatters.iso8601 }
+    
     /// Parses a time string like "08:30:00" into seconds since midnight
     static func secondsSinceMidnight(_ time: String) -> Int? {
-        let parts = time.split(separator: ":").compactMap { Int($0) }
-        guard parts.count >= 2 else { return nil }
-        let hour = parts[0]
-        let minute = parts[1]
-        let second = parts.count > 2 ? parts[2] : 0
-        return hour * 3600 + minute * 60 + second
+        AppDateFormatters.secondsSinceMidnight(time)
     }
-
+    
     /// Returns the start of day (midnight) in a given timezone
     static func localDayStart(for date: Date, timezone: TimeZone) -> Date? {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timezone
-        let comps = calendar.dateComponents([.year, .month, .day], from: date)
-        return calendar.date(from: comps)
+        AppDateFormatters.localDayStart(for: date, timezone: timezone)
     }
 }
 
@@ -69,7 +59,7 @@ enum DayKeyUtils {
 
     /// Trims whitespace and validates format
     static func sanitize(_ key: String) -> String {
-        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = key.trimmed
         guard isValid(trimmed) else {
             assertionFailure("Invalid day key format: \(key)")
             return trimmed
@@ -82,7 +72,7 @@ enum DayKeyUtils {
         var seen = Set<String>()
         var ordered: [String] = []
         for key in keys {
-            let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmed = key.trimmed
             guard !trimmed.isEmpty, isValid(trimmed) else { continue }
             if seen.insert(trimmed).inserted { ordered.append(trimmed) }
         }

@@ -10,10 +10,10 @@ struct MainCardSizePreferenceKey: PreferenceKey {
     }
 }
 
+/// Formats time as HH:MM:SS - use TimeFormatters.hms() instead
+@available(*, deprecated, message: "Use TimeFormatters.hms() instead")
 func format(time: TimeInterval) -> String {
-    let t = Int(time)
-    let h = t / 3600, m = (t % 3600) / 60, s = t % 60
-    return String(format: "%02d:%02d:%02d", h, m, s)
+    TimeFormatters.hms(time)
 }
 
 // Small subviews
@@ -65,7 +65,7 @@ struct HabitRowNowAvatarsView: View {
         .init(id: UUID(), name: "Eli", avatarURL: URL(string: "https://picsum.photos/seed/eli/64"))
     ]
     return ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VStack(spacing: 16) {
             // Two friends, no overflow count text
             HabitRowNowAvatarsView(friends: friends2, size: 18)

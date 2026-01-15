@@ -12,10 +12,6 @@ public protocol VisionRepositoryProtocol {
     func countVisions(userId: UUID) async throws -> Int
 
     func upsertVisionGroup(id: UUID?, userId: UUID, name: String, emoji: String) async throws -> UUID
-
-    func replaceVisionGroupBlocks(visionGroupId: UUID, blocks: [(itemType: String, identifiers: [String])]) async throws
-
-    func fetchVisionGroupBlocks(visionGroupId: UUID) async throws -> [VisionGroupBlockRow]
         
     func fetchVisionGroups(userId: UUID, limit: Int) async throws -> [DBVisionGroup]
     func fetchVisionGroups(userId: UUID, nameILike: String, limit: Int) async throws -> [DBVisionGroup]

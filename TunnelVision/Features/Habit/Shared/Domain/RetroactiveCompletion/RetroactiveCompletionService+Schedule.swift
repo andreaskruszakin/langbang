@@ -8,7 +8,8 @@ extension RetroactiveCompletionService {
     /// Find and complete schedule habits that ended while app was closed.
     func findAndCompleteMissedScheduleHabits(userId: UUID) async throws -> CompletionResults {
         var results = CompletionResults()
-        let scheduleHabits = try await SupabaseManager.shared.repositoryRegistry.habitRepository.fetchScheduleHabits(userId: userId)
+        let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
+        let scheduleHabits = try await habitRepository.fetchScheduleHabits(userId: userId)
         guard !scheduleHabits.isEmpty else { return results }
         
         #if DEBUG
@@ -102,7 +103,8 @@ extension RetroactiveCompletionService {
     }
     
     func checkIfHabitWasStarted(habitId: UUID, dayKey: String) async throws -> Bool {
-        let rows = try await SupabaseManager.shared.repositoryRegistry.habitRepository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
+        let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
+        let rows = try await habitRepository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
         return rows.first?.start_at != nil
     }
     
@@ -142,8 +144,10 @@ extension RetroactiveCompletionService {
         
         guard endDate <= Date() else { return false }
         
+        let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
+        
         // Check existing occurrence
-        let occurrences = try await SupabaseManager.shared.repositoryRegistry.habitRepository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
+        let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, fromDayKey: dayKey, toDayKey: dayKey)
         
         guard let occ = occurrences.first else {
             #if DEBUG
@@ -186,7 +190,8 @@ extension RetroactiveCompletionService {
     // MARK: - Complete Habit
     
     func completeHabitForDay(habitId: UUID, dayKey: String) async throws {
-        try await SupabaseManager.shared.repositoryRegistry.habitRepository.upsertHabitProgress(
+        let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
+        try await habitRepository.upsertHabitProgress(
             habitId: habitId,
             dayKey: dayKey,
             value: 100,

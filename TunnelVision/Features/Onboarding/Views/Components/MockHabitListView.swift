@@ -131,7 +131,7 @@ struct MockHabitRow<Subtitle: View>: View {
                     MockProgressStrip(progress: progress)
                 }
             }
-            .modifier(MainCardGlass())
+            .glassCard()
             
             // Trailing Checkmark Card
             ZStack {
@@ -140,7 +140,7 @@ struct MockHabitRow<Subtitle: View>: View {
                     .foregroundStyle(.white.opacity(0.9))
             }
             .frame(width: 72, height: 72)
-            .modifier(TrailingCardGlass())
+            .glassCardInteractive()
         }
     }
 }
@@ -217,7 +217,7 @@ struct MockProgressStrip: View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         MockHabitListView()
             .padding()
     }

@@ -36,6 +36,7 @@ final class HabitsViewModel: ObservableObject {
     let reloadScheduler: HabitReloadSchedulerType
     let statsService: HabitStatsServiceType
     let visionInsightsService = VisionInsightsService()
+    @StateObject private var giftCardManager = GiftCardOfferManager.shared
     private let reminderScheduler: ReminderScheduler
     private var cancellables: Set<AnyCancellable> = []
     private var mutatingHabits: Set<UUID> = []
@@ -48,32 +49,44 @@ final class HabitsViewModel: ObservableObject {
     /// Note: Internal setter to allow extension to update when invalidating cache
     var hasValidCache: Bool = false
     let progressStore = DayProgressStore()
+    private let supabase = SupabaseManager.shared
 
     init(
-        queryService: HabitQueryServiceType = SupabaseHabitQueryService(),
-        occurrenceService: OccurrenceServiceType = QueuedOccurrenceService(),
-        commandService: HabitCommandServiceType = SupabaseHabitCommandService(),
-        cacheService: HabitCacheServiceType = HabitCacheService(),
-        realtimeService: HabitRealtimeServiceType = HabitRealtimeService(),
+        queryService: HabitQueryServiceType? = nil,
+        occurrenceService: OccurrenceServiceType? = nil,
+        commandService: HabitCommandServiceType? = nil,
+        cacheService: HabitCacheServiceType? = nil,
+        realtimeService: HabitRealtimeServiceType? = nil,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
         statsService: HabitStatsServiceType? = nil,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler()
     ) {
-        self.queryService = queryService
-        self.occurrenceService = occurrenceService
-        self.commandService = commandService
-        self.cacheService = cacheService
-        self.realtimeService = realtimeService
+        let supabase = SupabaseManager.shared
+        let authStore = supabase.authStore
+        
+        let resolvedQuery = queryService ?? SupabaseHabitQueryService.shared
+        self.queryService = resolvedQuery
+        self.occurrenceService = occurrenceService ?? QueuedOccurrenceService(
+            base: SupabaseOccurrenceService.shared,
+            queue: .shared
+        )
+        self.commandService = commandService ?? SupabaseHabitCommandService.shared
+        self.cacheService = cacheService ?? HabitCacheService(
+            disk: .shared,
+            sessionProvider: authStore,
+            getFallbackUserId: { AuthSessionManager.lastAuthenticatedUserId() }
+        )
+        self.realtimeService = realtimeService ?? HabitRealtimeService(manager: supabase)
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
-        self.statsService = statsService ?? HabitStatsService(queryService: queryService)
+        self.statsService = statsService ?? HabitStatsService(queryService: resolvedQuery)
         self.reminderScheduler = reminderScheduler
 
         // Refresh list when habits are created, updated, or deleted
-        eventsBus.events
+        self.eventsBus.events
             .receive(on: DispatchQueue.main)
             .sink { [weak self] event in
                 guard let self else { return }
@@ -177,7 +190,7 @@ final class HabitsViewModel: ObservableObject {
 
     func onAppear() {
         // 1) Show cached streak immediately (sync, non-blocking)
-        if let cachedStreak = SupabaseManager.shared.userProfile?.stats.loginStreak {
+        if let cachedStreak = supabase.authStore.userProfile?.stats.loginStreak {
             loginStreak = cachedStreak
         }
         

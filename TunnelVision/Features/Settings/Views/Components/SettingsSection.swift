@@ -26,7 +26,7 @@ struct SettingsSection<Content: View>: View {
 }
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         SettingsSection(title: "SECTION") {
             Text("Content").foregroundStyle(.white).padding()
         }

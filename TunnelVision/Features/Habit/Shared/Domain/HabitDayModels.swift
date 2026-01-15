@@ -93,17 +93,10 @@ extension Date {
     }
 
     func tv_dayKey(timeZone: TimeZone? = nil) -> String {
-        var calendar = Date.tv_calendar
-        if let tz = timeZone { calendar.timeZone = tz }
-        let components = calendar.dateComponents([.year, .month, .day], from: self)
-        let midnight = calendar.date(from: components) ?? self
-
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: midnight)
+        if let tz = timeZone {
+            return self.toDayKey(timeZone: tz)
+        }
+        return self.toDayKey()
     }
 
     func tv_midnightUTC() -> Date {

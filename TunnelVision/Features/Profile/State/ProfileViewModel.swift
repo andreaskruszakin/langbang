@@ -21,16 +21,6 @@ final class ProfileViewModel: ObservableObject {
         }
     }
 
-    struct PostItem: Identifiable, Equatable {
-        let id: UUID
-        let backURL: String
-        let frontURL: String?
-        let likeCount: Int
-        let createdAt: Date
-        let captureId: UUID?
-        let visionId: UUID
-    }
-
     struct SetupItem: Identifiable, Equatable {
         let id: UUID
         let emoji: String
@@ -46,15 +36,6 @@ final class ProfileViewModel: ObservableObject {
         let items: [SetupItem]
     }
 
-    private struct HabitMeta {
-        let habitId: UUID
-        let habitTitle: String
-        let habitEmoji: String?
-        let visionGroupId: UUID
-        let visionGroupName: String?
-        let visionGroupEmoji: String?
-    }
-
     @Published var displayName: String = ""
     @Published var username: String = ""
     @Published var avatarURL: String?
@@ -62,7 +43,6 @@ final class ProfileViewModel: ObservableObject {
     @Published var streakDays: Int = 0
     @Published var habitsDone: Int = 0
     @Published var visions: [VisionSummary] = []
-    @Published var posts: [PostItem] = []
     @Published var setupGroups: [SetupGroup] = []
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
@@ -77,21 +57,21 @@ final class ProfileViewModel: ObservableObject {
     private let visionRepository: VisionRepositoryProtocol
     private let edgeRepository: EdgeRepositoryProtocol
     private var cancellables: Set<AnyCancellable> = []
-    private var habitMetaById: [UUID: HabitMeta] = [:]
 
     init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
-        edgeRepository: EdgeRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.edgeRepository
+        habitRepository: HabitRepositoryProtocol? = nil,
+        visionRepository: VisionRepositoryProtocol? = nil,
+        edgeRepository: EdgeRepositoryProtocol? = nil
     ) {
-        self.habitRepository = habitRepository
-        self.visionRepository = visionRepository
-        self.edgeRepository = edgeRepository
+        let supabase = SupabaseManager.shared
+        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
+        self.visionRepository = visionRepository ?? supabase.repositoryRegistry.visionRepository
+        self.edgeRepository = edgeRepository ?? supabase.repositoryRegistry.edgeRepository
         bindProfileUpdates()
     }
 
     func onAppear() {
-        if posts.isEmpty { Task { await loadAll() } }
+        Task { await loadAll() }
     }
 
     func refresh() { Task { await loadAll(force: true) } }
@@ -102,7 +82,6 @@ final class ProfileViewModel: ObservableObject {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.loadProfile() }
             group.addTask { await self.loadVisionsProgress() }
-            group.addTask { await self.loadPosts() }
             group.addTask { await self.loadMetrics() }
             group.addTask { await self.loadSetupGroups() }
             group.addTask { await self.loadPercentileRank() }
@@ -110,10 +89,10 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func loadProfile() async {
-        if let p = manager.userProfile {
+        if let p = manager.authStore.userProfile {
             await MainActor.run { apply(profile: p) }
         }
-        guard let uid = manager.currentUser?.id else { return }
+        guard let uid = manager.authStore.currentUser?.id else { return }
         do {
             let p = try await manager.profileService.fetchProfile(id: uid)
             await MainActor.run {
@@ -125,7 +104,7 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func loadVisionsProgress() async {
-        guard let uid = manager.currentUser?.id else {
+        guard let uid = manager.authStore.currentUser?.id else {
             self.visions = []
             return
         }
@@ -175,17 +154,17 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func normalizedTitle(_ raw: String?, fallback: String) -> String {
-        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmed = raw?.trimmed ?? ""
         return trimmed.isEmpty ? fallback : trimmed
     }
 
     private func loadMetrics() async {
         // 1) Show cached streak immediately for instant UI
-        if let profile = manager.userProfile, let loginStreak = profile.stats.loginStreak {
+        if let profile = manager.authStore.userProfile, let loginStreak = profile.stats.loginStreak {
             self.streakDays = loginStreak
         }
         
-        guard let uid = manager.currentUser?.id else {
+        guard let uid = manager.authStore.currentUser?.id else {
             self.streakDays = 0
             self.habitsDone = 0
             return
@@ -221,34 +200,8 @@ final class ProfileViewModel: ObservableObject {
         }
     }
 
-    private func loadPosts() async {
-        guard let ownerUUID = UUID(uuidString: userId) ?? manager.currentUser?.id else {
-            posts = []
-            return
-        }
-
-        let models = await fetchUserPostsAsync(userId: ownerUUID)
-        let meta = await fetchHabitMeta(for: ownerUUID)
-
-        let mapped: [PostItem] = models.compactMap { m in
-            guard let id = m.id else { return nil }
-            return PostItem(
-                id: id,
-                backURL: m.image_url_back,
-                frontURL: m.image_url_front,
-                likeCount: 0,
-                createdAt: m.created_at ?? Date(),
-                captureId: m.vision_capture_id,
-                visionId: m.vision_id
-            )
-        }
-
-        self.habitMetaById = meta
-        self.posts = mapped
-    }
-
     private func bindProfileUpdates() {
-        manager.$userProfile
+        manager.authStore.$userProfile
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] profile in
@@ -260,8 +213,8 @@ final class ProfileViewModel: ObservableObject {
     @MainActor
     private func apply(profile: UserProfile) {
         self.userId = profile.id
-        let trimmedUsername = profile.username.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedDisplayName = profile.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedUsername = profile.username.trimmed
+        let trimmedDisplayName = profile.displayName.trimmed
         self.username = trimmedUsername
         self.displayName = trimmedDisplayName
         self.avatarURL = profile.profileImageUrl
@@ -285,131 +238,11 @@ final class ProfileViewModel: ObservableObject {
         print("[ProfileViewModel] applied displayName='\(self.displayName)' username='\(self.username)' profileImageUrl=\(profile.profileImageUrl ?? "nil")")
         #endif
     }
-
-    private func fetchUserPostsAsync(userId: UUID) async -> [SupabaseManager.PostModel] {
-        await withCheckedContinuation { continuation in
-            manager.fetchUserPosts(userId: userId) { models, _ in
-                continuation.resume(returning: models ?? [])
-            }
-        }
-    }
-
-    private func fetchHabitMeta(for ownerId: UUID) async -> [UUID: HabitMeta] {
-        do {
-            let habitsFixed = try await self.habitRepository.fetchHabitsByUser(userIds: [ownerId])
-            
-            let groupIds = Array(Set(habitsFixed.compactMap { $0.vision_group_id }))
-            var groupsById: [UUID: VisionGroupMetaRow] = [:]
-            if !groupIds.isEmpty {
-                let groupRows = try await self.visionRepository.fetchVisionGroupsByHabits(habits: habitsFixed)
-                groupsById = Dictionary(uniqueKeysWithValues: groupRows.map { ($0.id, $0) })
-            }
-
-            var meta: [UUID: HabitMeta] = [:]
-            for row in habitsFixed {
-                let groupId = row.vision_group_id ?? row.id
-                let trimmed = row.title?.trimmingCharacters(in: .whitespacesAndNewlines)
-                let habitTitle = trimmed.flatMap { $0.isEmpty ? nil : $0 } ?? "Habit"
-                let group = groupsById[groupId]
-                meta[row.id] = HabitMeta(
-                    habitId: row.id,
-                    habitTitle: habitTitle,
-                    habitEmoji: row.emoji,
-                    visionGroupId: groupId,
-                    visionGroupName: group?.name,
-                    visionGroupEmoji: group?.emoji
-                )
-            }
-            return meta
-        } catch {
-#if DEBUG
-            print("⚠️ [ProfileViewModel] fetchHabitMeta failed: \(error.localizedDescription)")
-#endif
-            return [:]
-        }
-    }
-
-    func makeEntry(for post: PostItem) -> VisionFeedEntry? {
-        let ownerUUID = UUID(uuidString: userId) ?? manager.currentUser?.id ?? post.id
-        let user = VisionFeedEntry.User(
-            id: ownerUUID,
-            username: username,
-            displayName: displayName,
-            avatarURL: avatarURL
-        )
-
-        let meta = habitMetaById[post.visionId]
-        let visionName = meta?.visionGroupName ?? meta?.habitTitle ?? "Habit"
-        let visionEmoji = meta?.visionGroupEmoji ?? meta?.habitEmoji
-        let vision = VisionFeedEntry.Vision(
-            id: post.visionId,
-            name: visionName,
-            emoji: visionEmoji
-        )
-        let visionGroupId = meta?.visionGroupId ?? post.visionId
-
-        let panel = HabitPanel(
-            id: post.id.uuidString,
-            habitId: post.visionId,
-            habitName: meta?.habitTitle ?? vision.name,
-            backURL: post.backURL,
-            frontURL: post.frontURL,
-            createdAt: post.createdAt
-        )
-
-        return VisionFeedEntry(
-            id: "\(post.id.uuidString)-profile",
-            user: user,
-            vision: vision,
-            visionGroupId: visionGroupId,
-            dateKey: VisionFeedMapping.dateKey(from: post.createdAt),
-            captureId: post.captureId,
-            panels: [panel],
-            hasIncomplete: false,
-            boostCount: 0,
-            hasBoosted: false,
-            lastEventAt: post.createdAt,
-            isLiked: false,
-            likeCount: post.likeCount,
-            latestPostId: post.id
-        )
-    }
-    
-    // MARK: - Delete Post
-    
-    func deletePost(_ post: PostItem) async {
-        // Create the PostModel from PostItem
-        let postModel = SupabaseManager.PostModel(
-            id: post.id,
-            user_id: UUID(uuidString: userId) ?? manager.currentUser?.id ?? UUID(),
-            vision_id: post.visionId,
-            image_url_back: post.backURL,
-            image_url_front: post.frontURL,
-            created_at: post.createdAt,
-            vision_capture_id: post.captureId
-        )
-        
-        await withCheckedContinuation { continuation in
-            manager.deletePost(postModel) { [weak self] success, error in
-                if success {
-                    // Remove from local posts array
-                    Task { @MainActor in
-                        self?.posts.removeAll { $0.id == post.id }
-                    }
-                } else {
-                    #if DEBUG
-                    print("❌ [ProfileViewModel] deletePost failed: \(error ?? "unknown error")")
-                    #endif
-                }
-                continuation.resume()
-            }
-        }
-    }
     
     // MARK: - Setup Groups
     
     private func loadSetupGroups() async {
-        guard let uid = manager.currentUser?.id else {
+        guard let uid = manager.authStore.currentUser?.id else {
             self.setupGroups = []
             return
         }
@@ -422,7 +255,7 @@ final class ProfileViewModel: ObservableObject {
 
             let visibleHabits = habits
 
-            let habitIds = visibleHabits.map { $0.id.uuidString.lowercased() }
+            let habitIds = visibleHabits.map { $0.id.supabaseString }
             var scheduleByHabit: [UUID: DBHabitSchedule] = [:]
             var timerByHabit: [UUID: DBHabitTimer] = [:]
             var trackByHabit: [UUID: DBHabitTrackGoal] = [:]
@@ -528,7 +361,7 @@ final class ProfileViewModel: ObservableObject {
             if let goal = track { return "\(dayPrefix), \(goal.goal_value) \(unitLabel(goal.goal_unit))" }
             return dayPrefix
         case .some(.timer):
-            if let timer { return "\(dayPrefix), \(prettyHM(timer.duration_seconds))" }
+            if let timer { return "\(dayPrefix), \(TimeFormatters.prettyHM(timer.duration_seconds))" }
             return dayPrefix
         case .none:
             return dayPrefix
@@ -568,23 +401,14 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func unitLabel(_ unit: String) -> String {
-        let trimmed = unit.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = unit.trimmed
         return trimmed.isEmpty ? "units" : trimmed
-    }
-
-    private func prettyHM(_ seconds: Int) -> String {
-        let hours = seconds / 3600
-        let minutes = (seconds % 3600) / 60
-        if hours > 0 {
-            return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
-        }
-        return "\(minutes)m"
     }
     
     // MARK: - Percentile Rank
     
     private func loadPercentileRank() async {
-        guard let uid = manager.currentUser?.id else {
+        guard let uid = manager.authStore.currentUser?.id else {
             self.percentileRank = nil
             return
         }
@@ -600,7 +424,7 @@ final class ProfileViewModel: ObservableObject {
             print("⚠️ [ProfileViewModel] loadPercentileRank failed: \(error.localizedDescription)")
             #endif
             // Fallback to cached value from profile stats if available
-            if let rawRank = manager.userProfile?.stats.percentileRank {
+            if let rawRank = manager.authStore.userProfile?.stats.percentileRank {
                 self.percentileRank = Self.bucketPercentile(rawRank)
             }
         }

@@ -19,7 +19,7 @@ struct ScheduleEditorView: View {
                     .padding(.vertical, 16)
                     .contentShape(Rectangle())
                     .onTapGesture { showFromSheet = true }
-                Divider().background(Color.white.opacity(0.2))
+                StyledDivider()
                 HStack { Text("To"); Spacer(); Text(timeText(draft.toTime) ?? "10:00") }
                     .font(.system(.title3))
                     .foregroundStyle(.primary)
@@ -56,7 +56,7 @@ struct ScheduleEditorView: View {
     private func timeText(_ components: DateComponents?) -> String? {
         guard let h = components?.hour, let m = components?.minute else { return nil }
         let date = Calendar.current.date(from: DateComponents(hour: h, minute: m)) ?? Date()
-        let f = DateFormatter(); f.dateFormat = "HH:mm"; return f.string(from: date)
+        return date.toTimeString()
     }
 }
 

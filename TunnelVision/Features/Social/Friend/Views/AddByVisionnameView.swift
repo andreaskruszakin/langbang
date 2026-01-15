@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AddByVisionnameView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var authStore: AuthStore
     @StateObject private var supabase = SupabaseManager.shared
 
     @State private var input: String = ""
@@ -33,7 +34,7 @@ struct AddByVisionnameView: View {
                         }
                     }
 
-                if let username = supabase.userProfile?.username, !username.isEmpty {
+                if let username = authStore.userProfile?.username, !username.isEmpty {
                     (
                         Text("By the way, your Vision Name is ")
                             .foregroundStyle(.gray)
@@ -98,10 +99,10 @@ struct AddByVisionnameView: View {
         .navigationTitle("Visionname or Referral Code")
     }
 
-    private var canSend: Bool { !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var canSend: Bool { !input.trimmed.isEmpty }
 
     private func send() {
-        let query = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = input.trimmed
         guard !query.isEmpty, !isSubmitting else { return }
         isSubmitting = true
         message = nil

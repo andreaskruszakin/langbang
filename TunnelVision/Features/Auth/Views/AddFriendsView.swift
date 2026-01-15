@@ -25,7 +25,7 @@ struct AddFriendsView: View {
     
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             
             VStack(spacing: 0) {
                 // Top Bar with Skip
@@ -110,14 +110,14 @@ struct AddFriendsView: View {
             VStack(spacing: 12) {
                 Spacer()
                 
-                AuthPrimaryButton(
+                PrimaryButton(
                     title: "Next",
                     action: {
                         authManager.proceedToGravity()
                     }
                 )
                 
-                AuthSecondaryButton(
+                SecondaryButton(
                     title: "Share Profile",
                     systemImage: "square.and.arrow.up",
                     action: {

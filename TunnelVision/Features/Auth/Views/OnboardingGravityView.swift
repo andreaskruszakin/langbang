@@ -27,7 +27,7 @@ struct OnboardingGravityView: View {
     var body: some View {
         ZStack {
             // Dark background
-            Color.black.ignoresSafeArea()
+            AppBackground()
             
             // Gravity chips - FULL SCREEN behind everything
             if let scene = scene {
@@ -69,7 +69,7 @@ struct OnboardingGravityView: View {
                 Spacer()
 
                 // Continue button - disabled until a chip is selected
-                AuthPrimaryButton(
+                PrimaryButton(
                     title: "Continue",
                     isDisabled: selectedChip == nil,
                     action: {

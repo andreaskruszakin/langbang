@@ -9,7 +9,7 @@ struct NotificationPermissionView: View {
     
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             
             VStack(spacing: 0) {
                 // Top Bar with Skip
@@ -86,7 +86,7 @@ struct NotificationPermissionView: View {
                             .multilineTextAlignment(.center)
                     }
                     
-                    AuthPrimaryButton(
+                    PrimaryButton(
                         title: "Enable Notifications",
                         action: requestNotificationPermission
                     )

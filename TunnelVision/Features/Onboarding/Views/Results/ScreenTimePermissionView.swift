@@ -20,7 +20,7 @@ struct ScreenTimePermissionView: View {
     
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             
             VStack(spacing: 0) {
                 // Main content

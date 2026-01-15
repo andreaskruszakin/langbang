@@ -42,12 +42,12 @@ enum CryptoUtils {
 
 extension SupabaseManager {
     /// Generates a random nonce string for authentication.
-    static func randomNonceString(length: Int = 32) -> String {
+    nonisolated static func randomNonceString(length: Int = 32) -> String {
         CryptoUtils.randomNonceString(length: length)
     }
     
     /// Computes SHA256 hash of the input string.
-    static func sha256(_ input: String) -> String {
+    nonisolated static func sha256(_ input: String) -> String {
         CryptoUtils.sha256(input)
     }
 }

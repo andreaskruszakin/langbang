@@ -54,7 +54,7 @@ private struct StripProgressStyle: ProgressViewStyle {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VStack(spacing: 20) {
             // 25% progress
             ZStack {

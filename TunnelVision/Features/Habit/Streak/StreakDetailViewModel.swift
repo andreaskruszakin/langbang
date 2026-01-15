@@ -35,16 +35,11 @@ final class StreakDetailViewModel: ObservableObject {
         return f
     }()
     
-    private static let dayKeyFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        f.timeZone = .current
-        return f
-    }()
+    // Uses centralized AppDateFormatters.dayKey instead of local formatter
     
     // MARK: - Init
     
-    init(streakCount: Int, habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository) {
+    init(streakCount: Int, habitRepository: HabitRepositoryProtocol) {
         self.streakCount = streakCount
         self.currentMonth = Date()
         self.habitRepository = habitRepository
@@ -110,7 +105,7 @@ final class StreakDetailViewModel: ObservableObject {
         
         for i in 0..<streakCount {
             if let date = calendar.date(byAdding: .day, value: -i, to: today) {
-                days.insert(Self.dayKeyFormatter.string(from: date))
+                days.insert(date.toDayKey())
             }
         }
         
@@ -144,7 +139,7 @@ final class StreakDetailViewModel: ObservableObject {
     
     /// Fetches all days where user completed at least one habit
     private func fetchAllActivityDays() async throws -> Set<String> {
-        guard let userId = SupabaseManager.shared.currentUser?.id else {
+        guard let userId = AuthStore.shared.currentUser?.id else {
             return []
         }
         
@@ -155,8 +150,8 @@ final class StreakDetailViewModel: ObservableObject {
             return []
         }
         
-        let fromDateKey = Self.dayKeyFormatter.string(from: sixMonthsAgo)
-        let toDateKey = Self.dayKeyFormatter.string(from: today)
+        let fromDateKey = sixMonthsAgo.toDayKey()
+        let toDateKey = today.toDayKey()
         
         let rows = try await self.habitRepository.fetchHabitStatuses(
             userIds: [userId],
@@ -190,7 +185,7 @@ final class StreakDetailViewModel: ObservableObject {
         
         var allDays: [CalendarDay] = []
         let today = Date()
-        let todayKey = Self.dayKeyFormatter.string(from: today)
+        let todayKey = today.toDayKey()
         
         // Add empty days for padding (before first day of month)
         for _ in 1..<mondayBasedWeekday {
@@ -206,7 +201,7 @@ final class StreakDetailViewModel: ObservableObject {
         // Add actual days
         for day in range {
             guard let date = calendar.date(byAdding: .day, value: day - 1, to: firstOfMonth) else { continue }
-            let dayKey = Self.dayKeyFormatter.string(from: date)
+            let dayKey = date.toDayKey()
             let isActivityDay = activityDays.contains(dayKey)
             let isCurrentStreak = currentStreakDays.contains(dayKey)
             let isToday = dayKey == todayKey

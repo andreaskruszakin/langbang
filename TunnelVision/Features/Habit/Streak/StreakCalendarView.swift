@@ -193,8 +193,8 @@ private struct StreakGroup {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
-        StreakCalendarView(viewModel: StreakDetailViewModel(streakCount: 18))
+        AppBackground()
+        StreakCalendarView(viewModel: StreakDetailViewModel(streakCount: 18, habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository))
             .padding()
     }
     .preferredColorScheme(.dark)

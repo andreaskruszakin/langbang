@@ -11,11 +11,10 @@ struct NotificationsToggleRow: View {
 
     var body: some View {
         SettingsSection(title: "FEATURES") {
-            HStack {
-                Image(systemName: "bell.fill").font(.system(size: 22)).foregroundStyle(.white).frame(width: 36)
-                Text("Notifications").font(.system(size: 18)).foregroundStyle(.white)
-                Spacer()
-                Toggle("", isOn: Binding(
+            ToggleRow(
+                icon: "bell.fill",
+                title: "Notifications",
+                isOn: Binding(
                     get: { isOn },
                     set: { newVal in
                         if newVal {
@@ -24,12 +23,9 @@ struct NotificationsToggleRow: View {
                             showDisableAlert = true
                         }
                     }
-                ))
-                .labelsHidden()
-                .tint(.green)
-            }
-            .padding(.vertical, 16)
-            .padding(.horizontal, 20)
+                ),
+                showBackground: false
+            )
         }
         .alert("Notifications", isPresented: $showDeniedAlert) {
             Button("OK", role: .cancel) {}
@@ -75,7 +71,7 @@ struct NotificationsToggleRow: View {
 }
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         NotificationsToggleRow(isOn: .constant(false), onOpenSettings: {})
             .padding()
     }.preferredColorScheme(.dark)

@@ -106,7 +106,7 @@ struct HabitCreationView: View {
                 mode: viewModel.visionId.map { .edit(id: $0) } ?? .create,
                 initialName: viewModel.draft.visionTag ?? "",
                 initialEmoji: viewModel.visionEmoji ?? "⛰️",
-                userId: SupabaseManager.shared.currentUser?.id,
+                userId: AuthStore.shared.currentUser?.id,
                 service: VisionService.shared,
                 currentHabitName: viewModel.draft.name.isEmpty ? nil : viewModel.draft.name,
                 onSave: { visionId, name, emoji in
@@ -335,6 +335,13 @@ struct HabitCreationView: View {
 }
 
 #Preview {
-    let vm = HabitCreationViewModel(initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track))
-    return NavigationStack { HabitCreationView(viewModel: vm) }.preferredColorScheme(.dark)
+    let vm = HabitCreationViewModel(
+        commandService: SupabaseHabitCommandService(
+            habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
+            visionRepository: SupabaseManager.shared.repositoryRegistry.visionRepository,
+            sessionProvider: AuthStore.shared
+        ),
+        initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track)
+    )
+    NavigationStack { HabitCreationView(viewModel: vm) }.preferredColorScheme(.dark)
 }

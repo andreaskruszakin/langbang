@@ -107,7 +107,7 @@ public extension View {
 }
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea() }
+    ZStack { AppBackground() }
         .overlay(
             VStack(spacing: 20) {
                 AppSpinner()

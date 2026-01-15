@@ -54,7 +54,7 @@ struct UsernameInputView: View {
 
     private var continueButton: some View {
         VStack(spacing: 0) {
-            AuthPrimaryButton(
+            PrimaryButton(
                 title: "Continue",
                 isLoading: vm.isLoading,
                 isDisabled: !vm.isUsernameValid

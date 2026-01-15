@@ -1,5 +1,6 @@
 import Foundation
 
+@MainActor
 protocol AnalyticsServiceProtocol {
     /// Returns the number of consecutive days, up to and including `asOf`,
     /// during which the user has completed at least one habit. This is derived
@@ -9,13 +10,18 @@ protocol AnalyticsServiceProtocol {
     func habitsDoneToday(for userId: UUID) async throws -> Int
 }
 
+@MainActor
 final class AnalyticsService: AnalyticsServiceProtocol {
     static let shared = AnalyticsService()
     
     private let habitRepository: HabitRepositoryProtocol
 
-    private init(habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository) {
-        self.habitRepository = habitRepository
+    private init(habitRepository: HabitRepositoryProtocol? = nil) {
+        if let habitRepository {
+            self.habitRepository = habitRepository
+        } else {
+            self.habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
+        }
     }
 
     func dayStreak(for userId: UUID, asOf: Date) async throws -> Int {

@@ -160,7 +160,7 @@ private extension View {
 
 #Preview("Celebration Snapshot") {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         CompletingGlassSurface(height: 120)
         StreakCelebrationView(isPresented: true, streakCount: 2)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -175,7 +175,7 @@ private extension View {
         @State private var show: Bool = false
         var body: some View {
             ZStack {
-                Color.black.ignoresSafeArea()
+                AppBackground()
                 CompletingGlassSurface(height: 120)
                 StreakCelebrationView(isPresented: show, streakCount: 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

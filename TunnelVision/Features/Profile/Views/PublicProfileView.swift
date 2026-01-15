@@ -25,7 +25,7 @@ struct PublicProfileView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                AppBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         ProfileHeaderView(
@@ -395,7 +395,7 @@ struct HabitCopyRoute: Identifiable {
 }
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea(); PublicProfileView(userId: UUID()) }
+    ZStack { AppBackground(); PublicProfileView(userId: UUID()) }
         .preferredColorScheme(.dark)
 }
 

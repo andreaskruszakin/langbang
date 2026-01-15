@@ -13,7 +13,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         let response = try await client
             .from("user_profiles")
             .select("id,username,displayName,profile_image_url")
-            .eq("id", value: id.uuidString.lowercased())
+            .eq("id", value: id.supabaseString)
             .single()
             .execute()
         
@@ -25,7 +25,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         let response = try await client
             .from("user_profiles")
             .select("id,username,displayName,profile_image_url")
-            .in("id", values: ids.map { $0.uuidString.lowercased() })
+            .in("id", values: ids.map { $0.supabaseString })
             .execute()
             
         return try JSONDecoder.tv().decode([UserProfileRow].self, from: response.data)
@@ -36,7 +36,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         let response = try await client
             .from("user_profiles")
             .select("id,username,displayName,profile_image_url,createdAt,stats,show_habits_on_public_profile,is_premium")
-            .in("id", values: ids.map { $0.uuidString.lowercased() })
+            .in("id", values: ids.map { $0.supabaseString })
             .execute()
             
         return try JSONDecoder.tv().decode([UserProfileRow].self, from: response.data)
@@ -47,7 +47,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         _ = try await client
             .from("user_profiles")
             .update(["displayName": displayName])
-            .eq("id", value: userId.uuidString.lowercased())
+            .eq("id", value: userId.supabaseString)
             .execute()
     }
 
@@ -55,7 +55,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         _ = try await client
             .from("user_profiles")
             .update(["username": username])
-            .eq("id", value: userId.uuidString.lowercased())
+            .eq("id", value: userId.supabaseString)
             .execute()
     }
 
@@ -63,7 +63,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         _ = try await client
             .from("user_profiles")
             .update(["username": username, "displayName": displayName])
-            .eq("id", value: userId.uuidString.lowercased())
+            .eq("id", value: userId.supabaseString)
             .execute()
     }
 
@@ -72,7 +72,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         _ = try await client
             .from("user_profiles")
             .insert([
-                "id": userId.uuidString.lowercased(),
+                "id": userId.supabaseString,
                 "username": username,
                 "displayName": displayName
             ])
@@ -83,7 +83,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         _ = try await client
             .from("user_profiles")
             .update(["profile_image_url": url])
-            .eq("id", value: userId.uuidString.lowercased())
+            .eq("id", value: userId.supabaseString)
             .execute()
     }
 
@@ -91,7 +91,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         let response = try await client
             .from("user_profiles")
             .select("id", head: true, count: .exact)
-            .eq("id", value: userId.uuidString.lowercased())
+            .eq("id", value: userId.supabaseString)
             .limit(1)
             .execute()
         return (response.count ?? 0) > 0
@@ -124,7 +124,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         let response = try await client
             .from("user_profiles")
             .select("id,username,displayName")
-            .eq("id", value: userId.uuidString.lowercased())
+            .eq("id", value: userId.supabaseString)
             .limit(1)
             .execute()
             
@@ -144,7 +144,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         try await client
             .from("user_profiles")
             .update(["is_premium": isPremium])
-            .eq("id", value: userId.uuidString.lowercased())
+            .eq("id", value: userId.supabaseString)
             .execute()
     }
 
@@ -163,7 +163,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         let response = try await client
             .from("user_profiles")
             .select("stats")
-            .eq("id", value: userId.uuidString.lowercased())
+            .eq("id", value: userId.supabaseString)
             .single()
             .execute()
             
@@ -174,7 +174,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         _ = try await client
             .from("user_profiles")
             .update(["stats": stats])
-            .eq("id", value: userId.uuidString.lowercased())
+            .eq("id", value: userId.supabaseString)
             .execute()
     }
 
@@ -186,8 +186,8 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
             let details: String?
         }
         let payload = ReportInsert(
-            reporter_id: reporterId.uuidString.lowercased(),
-            reported_user_id: reportedUserId.uuidString.lowercased(),
+            reporter_id: reporterId.supabaseString,
+            reported_user_id: reportedUserId.supabaseString,
             reason: reason,
             details: details
         )
@@ -201,7 +201,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         let response = try await client
             .from("user_profiles")
             .select("id, username, profile_image_url, stats, is_premium")
-            .in("id", values: userIds.map { $0.uuidString.lowercased() })
+            .in("id", values: userIds.map { $0.supabaseString })
             .execute()
             
         return try JSONDecoder.tv().decode([LeaderboardProfileRow].self, from: response.data)
@@ -211,7 +211,7 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         _ = try await client
             .from("user_profiles")
             .update(["show_habits_on_public_profile": show])
-            .eq("id", value: userId.uuidString.lowercased())
+            .eq("id", value: userId.supabaseString)
             .execute()
     }
 

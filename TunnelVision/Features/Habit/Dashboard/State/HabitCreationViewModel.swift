@@ -33,11 +33,21 @@ final class HabitCreationViewModel: ObservableObject {
     var isEditing: Bool { draft.isEditing }
 
     init(
-        commandService: HabitCommandServiceType = SupabaseHabitCommandService(),
+        commandService: HabitCommandServiceType? = nil,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
         initial: HabitDraft = HabitDraft()
     ) {
-        self.commandService = commandService
+        if let commandService {
+            self.commandService = commandService
+        } else {
+            let supabase = SupabaseManager.shared
+            self.commandService = SupabaseHabitCommandService(
+                habitRepository: supabase.repositoryRegistry.habitRepository,
+                visionRepository: supabase.repositoryRegistry.visionRepository,
+                sessionProvider: supabase.authStore,
+                visionGroupsService: supabase.visionGroupsService
+            )
+        }
         self.reminderScheduler = reminderScheduler
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
@@ -155,7 +165,7 @@ final class HabitCreationViewModel: ObservableObject {
 
     // MARK: Validation
     var isValid: Bool {
-        guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        guard !draft.name.trimmed.isEmpty else { return false }
         guard !draft.selectedDays.isEmpty else { return false }
         switch draft.type {
         case .schedule:

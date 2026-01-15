@@ -9,18 +9,7 @@
 import Foundation
 
 enum HabitMapper {
-
-    private static let iso8601Formatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
-
-    private static let iso8601FallbackFormatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
+    // Uses centralized AppDateFormatters from Core/Utils/DateFormatters.swift
 
     /// Maps habit DTOs to domain model.
     /// - Parameters:
@@ -98,12 +87,6 @@ enum HabitMapper {
     // MARK: - Private Helpers
 
     private static func parseDate(_ dateString: String) -> Date {
-        if let date = iso8601Formatter.date(from: dateString) {
-            return date
-        }
-        if let date = iso8601FallbackFormatter.date(from: dateString) {
-            return date
-        }
-        return Date()
+        dateString.iso8601ToDate() ?? Date()
     }
 }

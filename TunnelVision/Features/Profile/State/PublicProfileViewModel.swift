@@ -45,9 +45,7 @@ final class PublicProfileViewModel: ObservableObject {
     private lazy var friendsService = FriendsService(
         socialRepository: manager.repositoryRegistry.socialRepository,
         profileRepository: manager.repositoryRegistry.profileRepository,
-        getCurrentUserId: { [weak self] in
-            SupabaseManager.shared.currentUser?.id
-        }
+        sessionProvider: manager.authStore
     )
     private let analytics: AnalyticsServiceProtocol
     private let avatarStore: AvatarStore
@@ -57,18 +55,40 @@ final class PublicProfileViewModel: ObservableObject {
 
     init(
         userId: UUID,
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
-        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
-        analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
+        habitRepository: HabitRepositoryProtocol? = nil,
+        profileRepository: ProfileRepositoryProtocol? = nil,
+        visionRepository: VisionRepositoryProtocol? = nil,
+        analytics: AnalyticsServiceProtocol? = nil,
         avatarStore: AvatarStore,
         prefill: PublicProfilePrefill? = nil
     ) {
+        let supabase = SupabaseManager.shared
         self.userId = userId
-        self.habitRepository = habitRepository
-        self.profileRepository = profileRepository
-        self.visionRepository = visionRepository
-        self.analytics = analytics
+        
+        if let habitRepository {
+            self.habitRepository = habitRepository
+        } else {
+            self.habitRepository = supabase.repositoryRegistry.habitRepository
+        }
+        
+        if let profileRepository {
+            self.profileRepository = profileRepository
+        } else {
+            self.profileRepository = supabase.repositoryRegistry.profileRepository
+        }
+        
+        if let visionRepository {
+            self.visionRepository = visionRepository
+        } else {
+            self.visionRepository = supabase.repositoryRegistry.visionRepository
+        }
+        
+        if let analytics {
+            self.analytics = analytics
+        } else {
+            self.analytics = AnalyticsService.shared
+        }
+        
         self.avatarStore = avatarStore
         applyPrefill(prefill)
         prefillFromAvatarCache()
@@ -76,13 +96,21 @@ final class PublicProfileViewModel: ObservableObject {
 
     convenience init(
         userId: UUID,
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
-        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
-        analytics: AnalyticsServiceProtocol = AnalyticsService.shared,
+        habitRepository: HabitRepositoryProtocol? = nil,
+        profileRepository: ProfileRepositoryProtocol? = nil,
+        visionRepository: VisionRepositoryProtocol? = nil,
+        analytics: AnalyticsServiceProtocol? = nil,
         prefill: PublicProfilePrefill? = nil
     ) {
-        self.init(userId: userId, habitRepository: habitRepository, profileRepository: profileRepository, visionRepository: visionRepository, analytics: analytics, avatarStore: .shared, prefill: prefill)
+        self.init(
+            userId: userId,
+            habitRepository: habitRepository,
+            profileRepository: profileRepository,
+            visionRepository: visionRepository,
+            analytics: analytics,
+            avatarStore: .shared,
+            prefill: prefill
+        )
     }
 
     func load(userId: UUID? = nil, force: Bool = false) async {
@@ -114,7 +142,7 @@ final class PublicProfileViewModel: ObservableObject {
     }
 
     private func prefillFromAvatarCache() {
-        let key = userId.uuidString.lowercased()
+        let key = userId.supabaseString
         if let record = avatarStore.record(for: key) {
             applyAvatarRecord(record)
         }
@@ -122,8 +150,8 @@ final class PublicProfileViewModel: ObservableObject {
 
     private func applyPrefill(_ prefill: PublicProfilePrefill?) {
         guard let prefill else { return }
-        let trimmedDisplay = prefill.displayName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let trimmedUsername = prefill.username?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmedDisplay = prefill.displayName?.trimmed ?? ""
+        let trimmedUsername = prefill.username?.trimmed ?? ""
         if !trimmedDisplay.isEmpty { self.displayName = trimmedDisplay }
         if !trimmedUsername.isEmpty { self.username = trimmedUsername }
         if let url = prefill.avatarURL, !url.isEmpty { self.avatarURL = url }
@@ -131,7 +159,7 @@ final class PublicProfileViewModel: ObservableObject {
             self.isNameLoaded = true
         }
         AvatarStore.shared.upsert(
-            userId: userId.uuidString.lowercased(),
+            userId: userId.supabaseString,
             url: prefill.avatarURL,
             username: prefill.username,
             displayName: prefill.displayName
@@ -139,8 +167,8 @@ final class PublicProfileViewModel: ObservableObject {
     }
 
     private func applyAvatarRecord(_ record: AvatarRecord) {
-        let trimmedDisplay = record.displayName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let trimmedUsername = record.username?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmedDisplay = record.displayName?.trimmed ?? ""
+        let trimmedUsername = record.username?.trimmed ?? ""
 
         if !trimmedDisplay.isEmpty { self.displayName = trimmedDisplay }
         if !trimmedUsername.isEmpty { self.username = trimmedUsername }
@@ -153,14 +181,14 @@ final class PublicProfileViewModel: ObservableObject {
 
     private func loadProfile() async {
         #if DEBUG
-        print("📌 [PublicProfileViewModel] loading profile for: \(userId.uuidString.lowercased())")
+        print("📌 [PublicProfileViewModel] loading profile for: \(userId.supabaseString)")
         #endif
         do {
             guard let profile = try await manager.profileService.fetchProfile(id: userId) else {
                 return
             }
-            let username = profile.username.trimmingCharacters(in: .whitespacesAndNewlines)
-            let displayName = profile.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let username = profile.username.trimmed
+            let displayName = profile.displayName.trimmed
             self.username = username
             self.displayName = displayName
             self.avatarURL = profile.profileImageUrl
@@ -171,7 +199,7 @@ final class PublicProfileViewModel: ObservableObject {
                 self.isNameLoaded = hasName || self.isNameLoaded
             }
             AvatarStore.shared.upsert(
-                userId: userId.uuidString.lowercased(),
+                userId: userId.supabaseString,
                 url: profile.profileImageUrl,
                 username: username,
                 displayName: displayName
@@ -221,7 +249,7 @@ final class PublicProfileViewModel: ObservableObject {
             // already reflects what the viewer is allowed to see.
             let visibleHabits = habits
 
-            let habitIds = visibleHabits.map { $0.id.uuidString.lowercased() }
+            let habitIds = visibleHabits.map { $0.id.supabaseString }
             var scheduleByHabit: [UUID: DBHabitSchedule] = [:]
             var timerByHabit: [UUID: DBHabitTimer] = [:]
             var trackByHabit: [UUID: DBHabitTrackGoal] = [:]
@@ -312,7 +340,7 @@ final class PublicProfileViewModel: ObservableObject {
     }
 
     private func normalizedTitle(_ raw: String?, fallback: String) -> String {
-        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmed = raw?.trimmed ?? ""
         return trimmed.isEmpty ? fallback : trimmed
     }
 
@@ -344,7 +372,7 @@ final class PublicProfileViewModel: ObservableObject {
             if let goal = track { return "\(dayPrefix), \(goal.goal_value) \(unitLabel(goal.goal_unit))" }
             return dayPrefix
         case .some(.timer):
-            if let timer { return "\(dayPrefix), \(prettyHM(timer.duration_seconds))" }
+            if let timer { return "\(dayPrefix), \(TimeFormatters.prettyHM(timer.duration_seconds))" }
             return dayPrefix
         case .none:
             return dayPrefix
@@ -384,17 +412,8 @@ final class PublicProfileViewModel: ObservableObject {
     }
 
     private func unitLabel(_ unit: String) -> String {
-        let trimmed = unit.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = unit.trimmed
         return trimmed.isEmpty ? "units" : trimmed
-    }
-
-    private func prettyHM(_ seconds: Int) -> String {
-        let hours = seconds / 3600
-        let minutes = (seconds % 3600) / 60
-        if hours > 0 {
-            return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
-        }
-        return "\(minutes)m"
     }
     
     // MARK: - Copy Habit
@@ -407,7 +426,7 @@ final class PublicProfileViewModel: ObservableObject {
         async let scheduleResult = self.habitRepository.fetchHabitSchedule(habitId: habitId)
         async let timerResult = self.habitRepository.fetchHabitTimer(habitId: habitId)
         async let trackResult = self.habitRepository.fetchHabitTrackGoal(habitId: habitId)
-        async let recurrenceResult = self.habitRepository.fetchHabitRecurrenceDays(habitIds: [habitId.uuidString.lowercased()])
+        async let recurrenceResult = self.habitRepository.fetchHabitRecurrenceDays(habitIds: [habitId.supabaseString])
         
         let (habitRes, scheduleRes, timerRes, trackRes, recurrenceRes) = try await (
             habitResult, scheduleResult, timerResult, trackResult, recurrenceResult
@@ -435,8 +454,8 @@ final class PublicProfileViewModel: ObservableObject {
         var fromTime: DateComponents?
         var toTime: DateComponents?
         if let schedule = scheduleRes {
-            fromTime = parseTimeString(schedule.from_time)
-            toTime = parseTimeString(schedule.to_time)
+            fromTime = DateComponents.fromTimeString(schedule.from_time)
+            toTime = DateComponents.fromTimeString(schedule.to_time)
         }
         
         // Parse timer data
@@ -485,15 +504,6 @@ final class PublicProfileViewModel: ObservableObject {
             goalUnit: goalUnit,
             durationSeconds: durationSeconds
         )
-    }
-    
-    private func parseTimeString(_ timeStr: String?) -> DateComponents? {
-        guard let timeStr = timeStr else { return nil }
-        let parts = timeStr.split(separator: ":")
-        guard parts.count >= 2,
-              let hour = Int(parts[0]),
-              let minute = Int(parts[1]) else { return nil }
-        return DateComponents(hour: hour, minute: minute)
     }
     
     // MARK: - Friend/Block/Report Actions

@@ -75,7 +75,7 @@ struct HabitRowNowMainCard<Header: View>: View {
         }
         .frame(maxWidth: .infinity, minHeight: 72) // Ensure stable minimum height on cold launch
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .modifier(MainCardGlass())
+        .glassCard()
         .background(
             GeometryReader { geo in
                 Color.clear
@@ -107,7 +107,7 @@ struct HabitRowNowMainCard<Header: View>: View {
     let timerItem = HabitInstance(id: UUID(), visionGroupId: nil, name: "Work Time", emoji: "💻", type: .timer, startAt: Date(), endAt: Date().addingTimeInterval(3600), progress: .time(total: 3600, remaining: 2700), completed: false, friends: [])
 
     return ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VStack(spacing: 20) {
             // Track habit with fill progress
             HabitRowNowMainCard(

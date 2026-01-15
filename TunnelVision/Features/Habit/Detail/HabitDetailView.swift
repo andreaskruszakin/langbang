@@ -21,7 +21,26 @@ struct HabitDetailView: View {
 
     /// Initialize with just IDs (will fetch data)
     init(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date = Date()) {
-        _vm = StateObject(wrappedValue: HabitDetailViewModel(habitId: habitId, kind: kind, date: date))
+        let supabase = SupabaseManager.shared
+        let feed = SupabaseHabitsFeedService.shared
+        _vm = StateObject(wrappedValue: HabitDetailViewModel(
+            habitId: habitId,
+            kind: kind,
+            date: date,
+            feedService: feed,
+            dataService: SupabaseHabitDetailDataService(habitRepository: supabase.repositoryRegistry.habitRepository),
+            progressService: SupabaseHabitDetailProgressService(feed: feed),
+            statsService: HabitStatsService(queryService: SupabaseHabitQueryService(
+                feed: feed,
+                habitRepository: supabase.repositoryRegistry.habitRepository,
+                sessionProvider: supabase.authStore
+            )),
+            cacheService: HabitCacheService(
+                disk: .shared,
+                sessionProvider: supabase.authStore,
+                getFallbackUserId: { AuthSessionManager.lastAuthenticatedUserId() }
+            )
+        ))
     }
     
     /// Initialize with cached HabitInstance for instant loading
@@ -34,11 +53,26 @@ struct HabitDetailView: View {
             }
         }()
         let initialData = HabitDetailViewModel.InitialData(from: item)
+        let supabase = SupabaseManager.shared
+        let feed = SupabaseHabitsFeedService.shared
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,
             date: date,
-            initialData: initialData
+            initialData: initialData,
+            feedService: feed,
+            dataService: SupabaseHabitDetailDataService(habitRepository: supabase.repositoryRegistry.habitRepository),
+            progressService: SupabaseHabitDetailProgressService(feed: feed),
+            statsService: HabitStatsService(queryService: SupabaseHabitQueryService(
+                feed: feed,
+                habitRepository: supabase.repositoryRegistry.habitRepository,
+                sessionProvider: supabase.authStore
+            )),
+            cacheService: HabitCacheService(
+                disk: .shared,
+                sessionProvider: supabase.authStore,
+                getFallbackUserId: { AuthSessionManager.lastAuthenticatedUserId() }
+            )
         ))
     }
 

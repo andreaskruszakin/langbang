@@ -45,18 +45,24 @@ extension OccurrenceServiceType {
 // MARK: - Supabase-backed implementations
 
 /// Thin adapter around HabitService for commands and draft loading.
+@MainActor
 final class SupabaseHabitCommandService: HabitCommandServiceType {
+    static let shared = SupabaseHabitCommandService()
+    
     private let habitService: HabitService
 
     init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
-        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
+        habitRepository: HabitRepositoryProtocol? = nil,
+        visionRepository: VisionRepositoryProtocol? = nil,
+        sessionProvider: AuthSessionProviding? = nil,
+        visionGroupsService: VisionGroupsService? = nil
     ) {
+        let supabase = SupabaseManager.shared
         self.habitService = HabitService(
-            habitRepository: habitRepository,
-            visionRepository: visionRepository,
-            getCurrentUserId: getCurrentUserId
+            habitRepository: habitRepository ?? supabase.repositoryRegistry.habitRepository,
+            visionRepository: visionRepository ?? supabase.repositoryRegistry.visionRepository,
+            sessionProvider: sessionProvider ?? supabase.authStore,
+            visionGroupsService: visionGroupsService ?? supabase.visionGroupsService
         )
     }
 
@@ -78,16 +84,31 @@ final class SupabaseHabitCommandService: HabitCommandServiceType {
 }
 
 /// Adapter around SupabaseHabitsFeedService and Analytics for reads.
+@MainActor
 final class SupabaseHabitQueryService: HabitQueryServiceType {
+    static let shared = SupabaseHabitQueryService()
+    
     private let feed: SupabaseHabitsFeedService
     private let habitRepository: HabitRepositoryProtocol
+    private let sessionProvider: AuthSessionProviding
+    private let analytics: AnalyticsServiceProtocol
 
     init(
-        feed: SupabaseHabitsFeedService = .shared,
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
+        feed: SupabaseHabitsFeedService? = nil,
+        habitRepository: HabitRepositoryProtocol? = nil,
+        sessionProvider: AuthSessionProviding? = nil,
+        analytics: AnalyticsServiceProtocol? = nil
     ) {
-        self.feed = feed
-        self.habitRepository = habitRepository
+        let supabase = SupabaseManager.shared
+        self.feed = feed ?? .shared
+        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
+        self.sessionProvider = sessionProvider ?? supabase.authStore
+        
+        if let analytics {
+            self.analytics = analytics
+        } else {
+            self.analytics = AnalyticsService.shared
+        }
     }
 
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
@@ -95,12 +116,12 @@ final class SupabaseHabitQueryService: HabitQueryServiceType {
     }
 
     func refreshDayStreak(asOf date: Date) async throws -> Int {
-        guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
-        return max(0, try await AnalyticsService.shared.dayStreak(for: userId, asOf: date))
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { return 0 }
+        return max(0, try await analytics.dayStreak(for: userId, asOf: date))
     }
 
     func refreshTotalCompletedDays() async throws -> Int {
-        guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { return 0 }
         let rows = try await habitRepository.fetchAllCompletedHabits(userId: userId)
         return Set(rows.map { $0.day_key }).count
     }
@@ -111,11 +132,14 @@ final class SupabaseHabitQueryService: HabitQueryServiceType {
 }
 
 /// Adapter around SupabaseHabitsFeedService for occurrence mutations.
+@MainActor
 final class SupabaseOccurrenceService: OccurrenceServiceType {
+    static let shared = SupabaseOccurrenceService()
+    
     private let feed: SupabaseHabitsFeedService
 
-    init(feed: SupabaseHabitsFeedService = .shared) {
-        self.feed = feed
+    init(feed: SupabaseHabitsFeedService? = nil) {
+        self.feed = feed ?? .shared
     }
 
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {

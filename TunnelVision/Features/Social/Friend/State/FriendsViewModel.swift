@@ -21,7 +21,7 @@ final class FriendsViewModel: ObservableObject {
     // Navigation intents
     @Published var selectedProfileId: UUID? = nil
 
-    init(supabase: SupabaseManager = .shared) {
+    init(supabase: SupabaseManager) {
         self.supabase = supabase
     }
 

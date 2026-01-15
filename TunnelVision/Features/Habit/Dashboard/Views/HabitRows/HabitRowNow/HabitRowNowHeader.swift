@@ -76,25 +76,13 @@ extension HabitRowNowView {
         HStack(spacing: 4) {
             Text("Remaining")
                 .foregroundStyle(.gray)
-            Text(formatRemainingTime(remaining))
+            Text(TimeFormatters.remaining(remaining))
                 .foregroundStyle(.white)
                 .contentTransition(.numericText())
         }
         .font(.footnote)
     }
     
-    /// Format remaining time as HH:MM:SS or MM:SS
-    func formatRemainingTime(_ seconds: TimeInterval) -> String {
-        let t = Int(max(0, seconds))
-        let h = t / 3600
-        let m = (t % 3600) / 60
-        let s = t % 60
-        
-        if h > 0 {
-            return String(format: "%d:%02d:%02d", h, m, s)
-        }
-        return String(format: "%02d:%02d", m, s)
-    }
     
     // MARK: - On Break Pill
     
@@ -118,25 +106,12 @@ extension HabitRowNowView {
     @ViewBuilder
     func startingInPill(until startAt: Date, nowTick: Date) -> some View {
         let remaining = startAt.timeIntervalSince(nowTick)
-        let text = formatStartingIn(remaining)
+        let text = TimeFormatters.startingIn(remaining)
         
         Text("Starting in \(text)")
             .font(.footnote)
             .foregroundStyle(.gray)
             .contentTransition(.numericText())
-    }
-    
-    // MARK: - Formatting Helpers
-    
-    func formatStartingIn(_ seconds: TimeInterval) -> String {
-        guard seconds > 0 else { return "0m" }
-        let t = Int(seconds)
-        let h = t / 3600
-        let m = (t % 3600) / 60
-        if h > 0 {
-            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
-        }
-        return "\(m)m"
     }
     
     /// Details text showing frequency and duration/time
@@ -154,7 +129,7 @@ extension HabitRowNowView {
             let dayKey = Date().tv_dayKey()
             if HabitResetStateTracker.wasResetToday(habitId: item.id, dayKey: dayKey) {
                 let duration = e.timeIntervalSince(s)
-                return combine(prefix, prettyHM(duration))
+                return combine(prefix, TimeFormatters.prettyHM(duration))
             }
             
             let f = DateFormatter()
@@ -170,20 +145,10 @@ extension HabitRowNowView {
             return prefix
         case .timer:
             if case .time(let total, _) = item.progress {
-                return combine(prefix, prettyHM(total))
+                return combine(prefix, TimeFormatters.prettyHM(total))
             }
             return prefix
         }
-    }
-    
-    func prettyHM(_ seconds: TimeInterval) -> String {
-        let t = Int(seconds)
-        let h = t / 3600
-        let m = (t % 3600) / 60
-        if h > 0 {
-            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
-        }
-        return "\(m)m"
     }
     
     func combine(_ prefix: String, _ detail: String?) -> String {

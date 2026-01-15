@@ -120,7 +120,7 @@ final class ShieldContextStore {
     /// Removes an active timer when it completes or is stopped
     func removeActiveTimer(habitId: UUID) {
         var timers = getActiveTimers()
-        let habitIdString = habitId.uuidString.lowercased()
+        let habitIdString = habitId.supabaseString
         timers.removeAll { $0.habitId.lowercased() == habitIdString }
         
         if let data = try? JSONEncoder().encode(timers) {

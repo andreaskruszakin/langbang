@@ -308,7 +308,7 @@ extension AnyTransition {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         CompoundGrowthView(onContinue: {})
     }
 }

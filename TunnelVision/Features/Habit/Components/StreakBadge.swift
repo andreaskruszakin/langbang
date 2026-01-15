@@ -55,7 +55,7 @@ struct StreakBadge: View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VStack(spacing: 20) {
             StreakBadge(count: 7)
             StreakBadge(count: 76)

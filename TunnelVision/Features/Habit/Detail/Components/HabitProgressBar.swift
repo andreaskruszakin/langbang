@@ -33,7 +33,7 @@ struct HabitProgressBar: View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         HabitProgressBar(progress: 0.5, startLabel: "22:00", endLabel: "06:00")
             .padding()
     }

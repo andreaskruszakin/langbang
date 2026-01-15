@@ -2,16 +2,17 @@ import Foundation
 import Supabase
 
 /// CRUD helpers for `habit_occurrences`.
+@MainActor
 final class HabitOccurrencesService {
     private let habitRepository: HabitRepositoryProtocol
-    private let getCurrentUserId: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
 
     init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        getCurrentUserId: @escaping () -> UUID?
+        habitRepository: HabitRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
     ) {
         self.habitRepository = habitRepository
-        self.getCurrentUserId = getCurrentUserId
+        self.sessionProvider = sessionProvider
     }
 
     /// Returns occurrences for a habit across a day-key range (inclusive).

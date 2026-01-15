@@ -93,21 +93,21 @@ struct ProfileHeaderView: View {
 }
 
 #Preview("Top 1% + Premium") {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         ProfileHeaderView(userId: UUID().uuidString, displayName: "Pukha", username: "pukhadavid", avatarURL: nil, isNameLoaded: true, percentileRank: 1, isPremium: true)
             .padding()
     }.preferredColorScheme(.dark)
 }
 
 #Preview("Top 10%") {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         ProfileHeaderView(userId: UUID().uuidString, displayName: "Pukha", username: "pukhadavid", avatarURL: nil, isNameLoaded: true, percentileRank: 10)
             .padding()
     }.preferredColorScheme(.dark)
 }
 
 #Preview("Premium (Free Tier)") {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         ProfileHeaderView(userId: UUID().uuidString, displayName: "Pukha", username: "pukhadavid", avatarURL: nil, isNameLoaded: true, percentileRank: nil, isPremium: true)
             .padding()
     }.preferredColorScheme(.dark)

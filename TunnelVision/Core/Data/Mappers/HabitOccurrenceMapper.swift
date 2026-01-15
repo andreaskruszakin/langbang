@@ -9,18 +9,7 @@
 import Foundation
 
 enum HabitOccurrenceMapper {
-
-    private static let iso8601Formatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
-
-    private static let iso8601FallbackFormatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
+    // Uses centralized AppDateFormatters from Core/Utils/DateFormatters.swift
 
     /// Maps occurrence DTO to domain model.
     /// - Parameters:
@@ -56,8 +45,6 @@ enum HabitOccurrenceMapper {
     // MARK: - Private Helpers
 
     private static func parseDate(_ dateString: String) -> Date {
-        iso8601Formatter.date(from: dateString)
-            ?? iso8601FallbackFormatter.date(from: dateString)
-            ?? Date()
+        dateString.iso8601ToDate() ?? Date()
     }
 }

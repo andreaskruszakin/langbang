@@ -63,7 +63,7 @@ struct LoginOptionsView: View {
                     )
                 }
 
-                AuthPrimaryButton(
+                PrimaryButton(
                     title: "Create account",
                     isLoading: vm.isLoading,
                     isDisabled: !vm.canCreateAccount

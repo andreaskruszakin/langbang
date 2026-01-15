@@ -3,47 +3,93 @@ import Supabase
 
 // Supabase-backed implementation of LeaderboardServiceProtocol
 // Fetches login streaks and habits done for the current user and accepted friends
+@MainActor
 final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
     private let socialRepository: SocialRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
-    private let getCurrentUserId: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
 
     init(
-        socialRepository: SocialRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.socialRepository,
-        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        getCurrentUserId: @escaping () -> UUID?
+        socialRepository: SocialRepositoryProtocol? = nil,
+        profileRepository: ProfileRepositoryProtocol? = nil,
+        habitRepository: HabitRepositoryProtocol? = nil,
+        sessionProvider: AuthSessionProviding? = nil
     ) {
-        self.socialRepository = socialRepository
-        self.profileRepository = profileRepository
-        self.habitRepository = habitRepository
-        self.getCurrentUserId = getCurrentUserId
+        let supabase = SupabaseManager.shared
+        
+        if let socialRepository {
+            self.socialRepository = socialRepository
+        } else {
+            self.socialRepository = supabase.repositoryRegistry.socialRepository
+        }
+        
+        if let profileRepository {
+            self.profileRepository = profileRepository
+        } else {
+            self.profileRepository = supabase.repositoryRegistry.profileRepository
+        }
+        
+        if let habitRepository {
+            self.habitRepository = habitRepository
+        } else {
+            self.habitRepository = supabase.repositoryRegistry.habitRepository
+        }
+        
+        if let sessionProvider {
+            self.sessionProvider = sessionProvider
+        } else {
+            self.sessionProvider = supabase.authStore
+        }
     }
 
     func fetchLeaderboard(metric: LeaderboardMetric) async throws -> [LeaderboardEntry] {
-        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
         // 1) Get accepted friends (ids)
-        let friendsService = FriendsService(socialRepository: socialRepository, profileRepository: profileRepository, getCurrentUserId: getCurrentUserId)
+        let friendsService = FriendsService(socialRepository: socialRepository, profileRepository: profileRepository, sessionProvider: sessionProvider)
         let friends = try await friendsService.fetchFriends()
+        
+        #if DEBUG
+        print("🏆 [Leaderboard] fetchFriends returned \(friends.count) friends")
+        for f in friends {
+            print("   → friend id=\(f.id) username=\(f.username)")
+        }
+        #endif
+        
         let friendIds: [UUID] = friends.compactMap { UUID(uuidString: $0.id) }
+        
+        #if DEBUG
+        print("🏆 [Leaderboard] Converted to \(friendIds.count) UUIDs")
+        #endif
+        
         let allUserIds: [UUID] = [currentUserId] + friendIds
         if allUserIds.isEmpty { return [] }
 
         // 2) Calculate current week bounds (Monday to Sunday)
         let (weekStart, weekEnd) = Self.currentWeekBounds()
         
+        #if DEBUG
+        print("🏆 [Leaderboard] Fetching profiles & habits for \(allUserIds.count) users, week=\(weekStart)-\(weekEnd)")
+        #endif
+        
         // 3) Fetch profiles (with stats for login streak) and habit completions in parallel
         async let habitsTask = self.habitRepository.fetchWeeklyHabitProgress(userIds: allUserIds, startKey: weekStart, endKey: weekEnd)
         async let profilesTask = self.profileRepository.fetchLeaderboardProfiles(userIds: allUserIds)
 
         let (habitRows, profiles) = try await (habitsTask, profilesTask)
+        
+        #if DEBUG
+        print("🏆 [Leaderboard] Got \(habitRows.count) habit rows, \(profiles.count) profiles")
+        for p in profiles {
+            print("   → profile id=\(p.id) username=\(p.username)")
+        }
+        #endif
 
         // 3) Count habits done per user
         var habitsDoneByUser: [UUID: Int] = [:]
         for row in habitRows {
-            habitsDoneByUser[row.id, default: 0] += 1
+            habitsDoneByUser[row.user_id, default: 0] += 1
         }
 
         var userIdToProfile: [UUID: LeaderboardProfileRow] = [:]
@@ -67,6 +113,13 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
             entries.append(e)
         }
 
+        #if DEBUG
+        print("🏆 [Leaderboard] Built \(entries.count) entries")
+        for e in entries {
+            print("   → entry id=\(e.id) username=\(e.username) streaks=\(e.streaks) habits=\(e.habitsDone)")
+        }
+        #endif
+        
         // 6) Sort and assign ranks according to requested metric
         let sorted: [LeaderboardEntry]
         switch metric {
@@ -105,20 +158,15 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         // Get Monday of current week
         guard let weekInterval = cal.dateInterval(of: .weekOfYear, for: today) else {
             // Fallback: return today's date for both
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withFullDate]
-            let todayStr = formatter.string(from: today)
+            let todayStr = AppDateFormatters.iso8601DateOnly.string(from: today)
             return (todayStr, todayStr)
         }
         
         let monday = weekInterval.start
         let sunday = cal.date(byAdding: .day, value: 6, to: monday) ?? monday
         
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.timeZone = TimeZone(identifier: "UTC")
-        
-        return (formatter.string(from: monday), formatter.string(from: sunday))
+        // Use UTC day key formatter
+        return (AppDateFormatters.dayKeyUTC.string(from: monday), AppDateFormatters.dayKeyUTC.string(from: sunday))
     }
 }
 

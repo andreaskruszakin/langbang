@@ -210,7 +210,7 @@ struct StaggeredTextView: View {
 
 #Preview("Word Fade - Single Line") {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         
         StaggeredTextView([
             "Even a tiny daily progress compounds and turns into a massive change over time"
@@ -221,7 +221,7 @@ struct StaggeredTextView: View {
 
 #Preview("Word Fade - Multi Line") {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         
         StaggeredTextView([
             "Even a tiny daily",

@@ -236,7 +236,9 @@ final class SupabaseHabitOccurrenceRepository: HabitOccurrenceRepositoryProtocol
 
     // MARK: - Private Helpers
 
+    private static let iso8601Formatter = ISO8601DateFormatter()
+
     private func formatISO8601(_ date: Date) -> String {
-        ISO8601DateFormatter().string(from: date)
+        Self.iso8601Formatter.string(from: date)
     }
 }

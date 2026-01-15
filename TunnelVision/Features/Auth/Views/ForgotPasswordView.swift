@@ -58,10 +58,10 @@ struct ForgotPasswordView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            AuthPrimaryButton(
+            PrimaryButton(
                 title: "Reset password",
                 isLoading: vm.isLoading,
-                isDisabled: vm.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                isDisabled: vm.email.trimmed.isEmpty
             ) {
                 vm.sendPasswordReset()
             }

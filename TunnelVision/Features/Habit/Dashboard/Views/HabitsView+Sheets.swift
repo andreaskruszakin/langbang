@@ -82,9 +82,16 @@ extension View {
     }
     
     private func habitCreationSheet(draft: HabitDraft) -> some View {
-        NavigationStack {
+        let supabase = SupabaseManager.shared
+        let authStore = supabase.authStore
+        let commandService = SupabaseHabitCommandService(
+            habitRepository: supabase.repositoryRegistry.habitRepository,
+            visionRepository: supabase.repositoryRegistry.visionRepository,
+            sessionProvider: authStore
+        )
+        return NavigationStack {
             HabitCreationView(
-                viewModel: HabitCreationViewModel(initial: draft),
+                viewModel: HabitCreationViewModel(commandService: commandService, initial: draft),
                 autoFocusName: true
             )
         }

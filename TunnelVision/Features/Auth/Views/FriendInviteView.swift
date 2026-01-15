@@ -7,7 +7,7 @@ struct FriendInviteView: View {
     
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             
             VStack(spacing: 0) {
                 // Top Bar with Skip
@@ -81,7 +81,7 @@ struct FriendInviteView: View {
                 Spacer()
                 
                 // Bottom Button
-                AuthPrimaryButton(
+                PrimaryButton(
                     title: "See Friends on Tunnelvision",
                     systemImage: "person.crop.circle.badge.plus",
                     action: {

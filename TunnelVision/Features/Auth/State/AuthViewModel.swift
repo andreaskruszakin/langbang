@@ -19,20 +19,41 @@ final class AuthViewModel: ObservableObject {
     
     // MARK: - Dependencies
     
-    private let supabaseManager = SupabaseManager.shared
-    private let authFlowManager = AuthFlowManager.shared
-    private let keychain = KeychainStore.shared
+    private let supabaseManager: SupabaseManager
+    private let authFlowManager: AuthFlowManager
+    private let keychain: KeychainStore
 
     // MARK: - Init
 
-    init() {
+    init(
+        supabaseManager: SupabaseManager? = nil,
+        authFlowManager: AuthFlowManager? = nil,
+        keychain: KeychainStore? = nil
+    ) {
+        if let supabaseManager {
+            self.supabaseManager = supabaseManager
+        } else {
+            self.supabaseManager = .shared
+        }
+        
+        if let authFlowManager {
+            self.authFlowManager = authFlowManager
+        } else {
+            self.authFlowManager = .shared
+        }
+        
+        if let keychain {
+            self.keychain = keychain
+        } else {
+            self.keychain = .shared
+        }
         preloadSavedCredentials()
     }
     
     // MARK: - Validation
     
     var isEmailValid: Bool {
-        let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = email.trimmed
         guard !trimmed.isEmpty else { return false }
         let pattern = #"^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$"#
         return trimmed.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
@@ -43,7 +64,7 @@ final class AuthViewModel: ObservableObject {
     }
     
     var isUsernameValid: Bool {
-        !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !username.trimmed.isEmpty
     }
     
     var canCreateAccount: Bool {
@@ -51,7 +72,7 @@ final class AuthViewModel: ObservableObject {
     }
     
     var canSignIn: Bool {
-        !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        !email.trimmed.isEmpty &&
         !password.isEmpty &&
         !isLoading
     }
@@ -69,7 +90,7 @@ final class AuthViewModel: ObservableObject {
             return
         }
         
-        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedEmail = email.trimmed
         isLoading = true
         errorMessage = nil
         
@@ -90,7 +111,7 @@ final class AuthViewModel: ObservableObject {
     /// Sign in with existing email and password
     func signIn() {
         guard canSignIn else {
-            if email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if email.trimmed.isEmpty {
                 errorMessage = "Email is required."
             } else if password.isEmpty {
                 errorMessage = "Password is required."
@@ -98,7 +119,7 @@ final class AuthViewModel: ObservableObject {
             return
         }
         
-        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedEmail = email.trimmed
         isLoading = true
         errorMessage = nil
         
@@ -136,7 +157,7 @@ final class AuthViewModel: ObservableObject {
     
     /// Send password reset email
     func sendPasswordReset() {
-        let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = email.trimmed
         guard !trimmed.isEmpty else {
             errorMessage = "Please enter your email address."
             return
@@ -161,7 +182,7 @@ final class AuthViewModel: ObservableObject {
     
     /// Create user profile with username (and use username as display name)
     func createProfile() {
-        let trimmedUsername = username.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedUsername = username.trimmed
         guard !trimmedUsername.isEmpty else {
             errorMessage = "Please enter a username."
             return

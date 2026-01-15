@@ -15,15 +15,11 @@ final class SubscriptionManager: ObservableObject {
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
     
-    private init(
-        visionRepository: VisionRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.visionRepository,
-        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository
-    ) {
-        self.visionRepository = visionRepository
-        self.profileRepository = profileRepository
-        self.habitRepository = habitRepository
-    
+    private init() {
+        let supabase = SupabaseManager.shared
+        self.visionRepository = supabase.repositoryRegistry.visionRepository
+        self.profileRepository = supabase.repositoryRegistry.profileRepository
+        self.habitRepository = supabase.repositoryRegistry.habitRepository
     }
     
     // MARK: - Subscription Status
@@ -53,7 +49,7 @@ final class SubscriptionManager: ObservableObject {
     
     /// Fetch total habit count for the current user.
     func fetchHabitCount() async -> Int {
-        guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
+        guard let userId = AuthStore.shared.currentUser?.id else { return 0 }
         do {
             return try await self.habitRepository.countHabits(userId: userId)
         } catch {
@@ -66,7 +62,7 @@ final class SubscriptionManager: ObservableObject {
     
     /// Fetch total vision count for the current user.
     func fetchVisionCount() async -> Int {
-        guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
+        guard let userId = AuthStore.shared.currentUser?.id else { return 0 }
         do {
             return try await self.visionRepository.countVisions(userId: userId)
         } catch {
@@ -82,7 +78,7 @@ final class SubscriptionManager: ObservableObject {
     /// Sync premium status to the database so other users can see the PRO badge.
     /// Call this after purchase success or on app launch when subscription is active.
     func syncPremiumStatusToDatabase() async {
-        guard let userId = SupabaseManager.shared.currentUser?.id else { return }
+        guard let userId = AuthStore.shared.currentUser?.id else { return }
         
         do {
             try await self.profileRepository.updatePremiumStatus(userId: userId, isPremium: isPremium)

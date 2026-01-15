@@ -6,7 +6,7 @@ struct AuthFlowContainerView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
 
             currentScreen
                 .transition(.opacity)
@@ -70,7 +70,7 @@ struct AuthFlowContainerView: View {
             // Transition state — TunnelVisionApp handles navigation.
             // If we ever get here unauthenticated, reset to login to avoid a blank screen.
             Color.clear.onAppear {
-                if !SupabaseManager.shared.isAuthenticated {
+                if !AuthStore.shared.isAuthenticated {
                     authManager.reset()
                 }
             }

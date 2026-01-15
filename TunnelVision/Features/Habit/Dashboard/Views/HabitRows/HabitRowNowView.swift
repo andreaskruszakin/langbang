@@ -241,7 +241,7 @@ struct HabitRowNowView: View {
     // Give the preview a dark backdrop so the glass reads correctly
     VStack(spacing: 20) {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             HabitRowNowView(
                 item: .init(id: UUID(), visionGroupId: nil, name: "Drink Water", emoji: "💧", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 3, total: 8), completed: false, friends: [])
             )
@@ -250,7 +250,7 @@ struct HabitRowNowView: View {
         }.frame(height: 160)
 
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             HabitRowNowView(
                 item: .init(id: UUID(), visionGroupId: nil, name: "Work Time", emoji: "💻", type: .timer, startAt: Date(), endAt: Date().addingTimeInterval(3600), progress: .time(total: 3600, remaining: 1800), completed: false, friends: [])
             )

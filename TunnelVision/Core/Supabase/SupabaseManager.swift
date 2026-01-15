@@ -2,10 +2,12 @@ import Foundation
 import Supabase
 import SwiftUI
 import Auth
+import Combine
 // import TunnelVisionCore
 
 /// Central manager for Supabase client and authentication state.
 /// Methods are organized into extensions for modularity.
+@MainActor
 public final class SupabaseManager: ObservableObject {
     
     // MARK: - Singleton
@@ -31,17 +33,11 @@ public final class SupabaseManager: ObservableObject {
     
     // MARK: - Managers (Lazy)
     
-    lazy var profileManager: ProfileManager = ProfileManager(owner: self)
-    lazy var authManager: AuthSessionManager = AuthSessionManager(owner: self)
+    public let authStore: AuthStore
+    public private(set) lazy var authCoordinator = AuthCoordinator(authStore: authStore)
     
-    // MARK: - Published State
-    
-    @Published public var isAuthenticated = false
-    @Published public var currentUser: User?
-    @Published public var userProfile: UserProfile?
-    @Published public var isLoading = false
-    @Published public var error: String?
-    @Published public var isInitialized = false
+    lazy var profileManager: ProfileManager = ProfileManager(store: authStore, service: profileService)
+    lazy var authManager: AuthSessionManager = AuthSessionManager(client: client, store: authStore)
     
     // MARK: - Constants
     
@@ -55,7 +51,7 @@ public final class SupabaseManager: ObservableObject {
         print("🔍 SupabaseManager: Initializing")
         #endif
         
-        isLoading = true
+        self.authStore = .shared
         
         // Create Supabase client
         self.client = SupabaseClient(
@@ -63,6 +59,8 @@ public final class SupabaseManager: ObservableObject {
             supabaseKey: SupabaseConfig.anonKey
         )
         self.realtimeHub = RealtimeHub(client: client.realtimeV2)
+        
+        _ = authCoordinator // Trigger lazy init to start observation
         
         // Configure URLCache on background thread
         DispatchQueue.global(qos: .utility).async {
@@ -91,6 +89,8 @@ public final class SupabaseManager: ObservableObject {
         print("✅ SupabaseManager: Init completed in \(String(format: "%.1f", elapsed))ms")
         #endif
     }
+
+    // Removed setupAuthStoreSync as properties are now computed
     
     // MARK: - Services (Lazy)
     
@@ -102,7 +102,7 @@ public final class SupabaseManager: ObservableObject {
             ProfileService(
                 profileRepository: repositoryRegistry.profileRepository,
                 habitRepository: repositoryRegistry.habitRepository,
-                getCurrentUserId: { [weak self] in self?.currentUser?.id }
+                sessionProvider: authStore
             )
         }()
     
@@ -111,7 +111,8 @@ public final class SupabaseManager: ObservableObject {
         HabitService(
             habitRepository: repositoryRegistry.habitRepository,
             visionRepository: repositoryRegistry.visionRepository,
-            getCurrentUserId: { [weak self] in self?.currentUser?.id }
+            sessionProvider: authStore,
+            visionGroupsService: visionGroupsService
         )
     }()
     
@@ -119,60 +120,42 @@ public final class SupabaseManager: ObservableObject {
     lazy var visionGroupsService: VisionGroupsService = {
         VisionGroupsService(
             visionRepository: repositoryRegistry.visionRepository,
-            getCurrentUserId: { [weak self] in self?.currentUser?.id }
+            sessionProvider: authStore
         )
     }()
     
     lazy var habitsCrudService: HabitsCrudService = {
         HabitsCrudService(
             habitRepository: repositoryRegistry.habitRepository,
-            getCurrentUserId: { [weak self] in self?.currentUser?.id }
+            sessionProvider: authStore
         )
     }()
     
-    lazy var commentsService: CommentsService = {
-            CommentsService(
-                socialRepository: repositoryRegistry.socialRepository,
-                getCurrentUserId: { [weak self] in self?.currentUser?.id }
-            )
-        }()
-    
-    lazy var postsService: PostsService = {
-            PostsService(
-                socialRepository: repositoryRegistry.socialRepository,
-                realtimeRegistry: realtimeRegistry,
-                getCurrentUser: { [weak self] in
-                    guard let id = self?.currentUser?.id else { return nil }
-                    return (id: id, profileId: id)
-                },
-            )
-        }()
-        
-        lazy var friendsService: FriendsService = {
+    lazy var friendsService: FriendsService = {
             FriendsService(
                 socialRepository: repositoryRegistry.socialRepository,
                 profileRepository: repositoryRegistry.profileRepository,
-                getCurrentUserId: { [weak self] in self?.currentUser?.id }
+                sessionProvider: authStore
             )
         }()
 
     lazy var visionCaptureService: VisionCaptureService = {
         VisionCaptureService(
             visionRepository: repositoryRegistry.visionRepository,
-            getCurrentUser: { [weak self] in self?.currentUser?.id }
+            sessionProvider: authStore
         )
     }()
 
-    lazy var visionFeedService: VisionFeedServiceProtocol = {
-        VisionFeedService(
-            client: client,
-            habitRepository: repositoryRegistry.habitRepository,
-            visionRepository: repositoryRegistry.visionRepository,
-            profileRepository: repositoryRegistry.profileRepository,
-            socialRepository: repositoryRegistry.socialRepository,
-            getCurrentUser: { [weak self] in self?.currentUser?.id }
-        )
-    }()
+//    lazy var visionFeedService: VisionFeedServiceProtocol = {
+//        VisionFeedService(
+//            client: client,
+//            habitRepository: repositoryRegistry.habitRepository,
+//            visionRepository: repositoryRegistry.visionRepository,
+//            profileRepository: repositoryRegistry.profileRepository,
+//            socialRepository: repositoryRegistry.socialRepository,
+//            getCurrentUser: { [weak self] in self?.currentUser?.id }
+//        )
+//    }()
 
 
 }

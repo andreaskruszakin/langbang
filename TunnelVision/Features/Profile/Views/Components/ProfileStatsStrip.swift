@@ -14,7 +14,7 @@ struct ProfileStatsStrip: View {
             }
             .buttonStyle(.plain)
             
-            Divider().background(Color.white.opacity(0.2))
+            StyledDivider()
             
             statCard(number: habitsDone, title: "HABITS DONE", color: Color(red: 0.50949, green: 0.89951, blue: 1.0))
         }
@@ -75,7 +75,7 @@ struct ProfileStatsStrip: View {
 }
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         ProfileStatsStrip(streakDays: 7, habitsDone: 50).padding()
     }.preferredColorScheme(.dark)
 }

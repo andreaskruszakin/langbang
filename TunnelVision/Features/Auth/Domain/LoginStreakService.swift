@@ -4,21 +4,23 @@ import Supabase
 /// Tracks consecutive days of activity (streak).
 /// Activity = opening the app OR completing at least one habit.
 /// The streak continues as long as there's activity on consecutive days.
+@MainActor
 final class LoginStreakService {
     static let shared = LoginStreakService()
     
     public let habitRepository: HabitRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
-    private let getCurrentUserId: () -> UUID?
+    private let sessionProvider: AuthSessionProviding
     
     init(
-        habitRepository: HabitRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.habitRepository,
-        profileRepository: ProfileRepositoryProtocol = SupabaseManager.shared.repositoryRegistry.profileRepository,
-        getCurrentUserId: @escaping () -> UUID? = { SupabaseManager.shared.currentUser?.id }
+        habitRepository: HabitRepositoryProtocol? = nil,
+        profileRepository: ProfileRepositoryProtocol? = nil,
+        sessionProvider: AuthSessionProviding? = nil
     ) {
-        self.habitRepository = habitRepository
-        self.profileRepository = profileRepository
-        self.getCurrentUserId = getCurrentUserId
+        let supabase = SupabaseManager.shared
+        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
+        self.profileRepository = profileRepository ?? supabase.repositoryRegistry.profileRepository
+        self.sessionProvider = sessionProvider ?? supabase.authStore
     }
 
     // MARK: - Public API
@@ -28,7 +30,7 @@ final class LoginStreakService {
     /// Returns the updated streak count.
     @discardableResult
     func recordAppOpen() async throws -> Int {
-        guard let userId = getCurrentUserId() else {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else {
             throw ServiceError.notAuthenticated
         }
         
@@ -64,7 +66,7 @@ final class LoginStreakService {
     
     /// Fetches the current streak without updating it.
     func fetchCurrentStreak() async throws -> Int {
-        guard let userId = getCurrentUserId() else {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else {
             throw ServiceError.notAuthenticated
         }
         
@@ -76,7 +78,7 @@ final class LoginStreakService {
     /// Use this to fix incorrect streak counts.
     @discardableResult
     func recalculateStreak() async throws -> Int {
-        guard let userId = getCurrentUserId() else {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else {
             throw ServiceError.notAuthenticated
         }
         
@@ -143,7 +145,8 @@ final class LoginStreakService {
         
         // Update local profile cache
         await MainActor.run {
-            if let profile = SupabaseManager.shared.userProfile {
+            let authStore = SupabaseManager.shared.authStore
+            if let profile = authStore.userProfile {
                 let newProfile = UserProfile(
                     id: profile.id,
                     username: profile.username,
@@ -152,7 +155,7 @@ final class LoginStreakService {
                     stats: updatedStats,
                     showHabitsOnPublicProfile: profile.showHabitsOnPublicProfile
                 )
-                SupabaseManager.shared.userProfile = newProfile
+                authStore.update(profile: newProfile)
             }
         }
     }
