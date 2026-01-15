@@ -57,14 +57,14 @@ final class SupabaseHabitCommandService: HabitCommandServiceType {
         habitRepository: HabitRepositoryProtocol? = nil,
         visionRepository: VisionRepositoryProtocol? = nil,
         sessionProvider: AuthSessionProviding? = nil,
-        visionGroupsService: VisionGroupsService? = nil
+        visionService: VisionService? = nil
     ) {
         let supabase = SupabaseManager.shared
         self.habitService = HabitService(
             habitRepository: habitRepository ?? supabase.repositoryRegistry.habitRepository,
             visionRepository: visionRepository ?? supabase.repositoryRegistry.visionRepository,
             sessionProvider: sessionProvider ?? supabase.authStore,
-            visionGroupsService: visionGroupsService ?? supabase.visionGroupsService
+            visionService: visionService ?? supabase.visionService
         )
     }
 
