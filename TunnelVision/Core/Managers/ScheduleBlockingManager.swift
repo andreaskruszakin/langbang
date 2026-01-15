@@ -16,11 +16,12 @@ final class ScheduleBlockingManager: ObservableObject {
     
     private let center = DeviceActivityCenter()
     private let store = ScheduleBlockingStore.shared
-    private let blockConfigService = HabitBlockConfigService.shared
+    private let blockConfigService: HabitBlockConfigService
     private let managedStore = ManagedSettingsStore()
     private let notificationCenter = UNUserNotificationCenter.current()
     
     private init() {
+        self.blockConfigService = SupabaseManager.shared.blockConfigService
         // Always enabled
         store.isEnabled = true
     }

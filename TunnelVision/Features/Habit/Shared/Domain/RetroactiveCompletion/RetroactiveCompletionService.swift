@@ -5,7 +5,9 @@ import Supabase
 /// Handles both schedule and timer habits on app launch or return from background.
 @MainActor
 final class RetroactiveCompletionService {
-    static let shared = RetroactiveCompletionService()
+    static let shared = RetroactiveCompletionService(
+        sessionProvider: SupabaseManager.shared.authStore
+    )
 
     private let sessionProvider: AuthSessionProviding
     
@@ -13,12 +15,8 @@ final class RetroactiveCompletionService {
     private var lastRunTime: Date?
     private let minimumInterval: TimeInterval = 1.0
     
-    init(sessionProvider: AuthSessionProviding? = nil) {
-        if let sessionProvider {
-            self.sessionProvider = sessionProvider
-        } else {
-            self.sessionProvider = SupabaseManager.shared.authStore
-        }
+    init(sessionProvider: AuthSessionProviding) {
+        self.sessionProvider = sessionProvider
     }
     
     // MARK: - Public Interface

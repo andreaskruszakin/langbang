@@ -8,7 +8,7 @@ final class HabitBlockingService {
     static let shared = HabitBlockingService()
     
     private let blockingManager = AppBlockingManager.shared
-    private let blockConfigService = HabitBlockConfigService.shared
+    private let blockConfigService: HabitBlockConfigService
     
     /// Tracks which habits have active blocking (habitId set)
     private var activeHabitBlocks: Set<UUID> = []
@@ -17,7 +17,9 @@ final class HabitBlockingService {
     private var isReconciling = false
     private var hasReconciledThisLaunch = false
     
-    private init() {}
+    private init() {
+        self.blockConfigService = SupabaseManager.shared.blockConfigService
+    }
     
     // MARK: - Public API
     

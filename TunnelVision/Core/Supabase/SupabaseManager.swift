@@ -145,5 +145,11 @@ public final class SupabaseManager: ObservableObject {
             sessionProvider: authStore
         )
     }()
+    
+    lazy var blockConfigService: HabitBlockConfigService = {
+        HabitBlockConfigService(
+            habitRepository: repositoryRegistry.habitRepository
+        )
+    }()
 
 }
