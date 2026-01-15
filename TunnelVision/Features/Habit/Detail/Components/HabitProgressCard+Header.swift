@@ -142,7 +142,7 @@ extension HabitProgressCard {
             
             Spacer()
             
-            Text(formatHMS(Int(isStarted ? timerCountdown : totalSeconds)))
+            Text(TimeFormatters.hms(Int(isStarted ? timerCountdown : totalSeconds)))
                 .font(.headline)
                 .foregroundStyle(.white)
                 .monospacedDigit()

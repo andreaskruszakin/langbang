@@ -155,7 +155,7 @@ extension HabitRowUpcomingView {
                 let f = DateFormatter()
                 f.locale = Locale(identifier: "en_US_POSIX")
                 f.dateFormat = "H:mm"
-                return combine(prefix, "\(f.string(from: s)) ù \(f.string(from: e))")
+                return combine(prefix, "\(f.string(from: s)) ÔøΩ \(f.string(from: e))")
             }
             return prefix
         case .track:
