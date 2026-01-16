@@ -5,8 +5,10 @@ public protocol HabitRepositoryProtocol {
 
     // MARK: - Standard Habit CRUD
     func fetchHabit(id: UUID) async throws -> Habit
+    func fetchHabit(id: UUID, forceRefresh: Bool) async throws -> Habit
     func fetchHabits(ids: [UUID]) async throws -> [Habit]
     func fetchHabits(userId: UUID) async throws -> [Habit]
+    func fetchHabits(userId: UUID, forceRefresh: Bool) async throws -> [Habit]
     func createHabit(_ item: Habit) async throws -> Habit
     func updateHabit(_ item: Habit) async throws -> Habit
     func deleteHabit(id: UUID) async throws

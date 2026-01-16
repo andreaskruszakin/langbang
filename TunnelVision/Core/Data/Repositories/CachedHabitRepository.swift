@@ -6,19 +6,22 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
     private let listStore: CacheStore<[Habit]>
     private let detailPolicy: CachePolicy
     private let listPolicy: CachePolicy
+    private let logger: CacheEventLogging?
 
     init(
         remote: HabitRepositoryProtocol,
         detailStore: CacheStore<Habit> = CacheStore(namespace: "habit-detail-cache"),
         listStore: CacheStore<[Habit]> = CacheStore(namespace: "habit-list-cache"),
         detailPolicy: CachePolicy = CachePolicy(ttl: 120, staleWhileRevalidate: 86400),
-        listPolicy: CachePolicy = CachePolicy(ttl: 120, staleWhileRevalidate: 86400)
+        listPolicy: CachePolicy = CachePolicy(ttl: 120, staleWhileRevalidate: 86400),
+        logger: CacheEventLogging? = CachePrintLogger()
     ) {
         self.remote = remote
         self.detailStore = detailStore
         self.listStore = listStore
         self.detailPolicy = detailPolicy
         self.listPolicy = listPolicy
+        self.logger = logger
     }
 
     // MARK: - Standard Habit CRUD
@@ -27,14 +30,17 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
         let key = detailKey(for: id)
         switch detailStore.get(key, policy: detailPolicy) {
         case .hit(let habit):
-            return habit
+            log(.hit, operation: "fetchHabit", key: key, namespace: detailStore.cacheIdentifier)
+            return annotate(habit, isFromCache: true, isStale: false)
         case .stale(let habit):
+            log(.stale, operation: "fetchHabit", key: key, namespace: detailStore.cacheIdentifier)
             Task { [weak self] in
                 guard let self else { return }
                 _ = try? await self.refreshHabit(id: id)
             }
-            return habit
+            return annotate(habit, isFromCache: true, isStale: true)
         case .miss:
+            log(.miss, operation: "fetchHabit", key: key, namespace: detailStore.cacheIdentifier)
             return try await refreshHabit(id: id)
         }
     }
@@ -49,16 +55,35 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
         let key = listKey(for: userId)
         switch listStore.get(key, policy: listPolicy) {
         case .hit(let habits):
-            return habits
+            log(.hit, operation: "fetchHabits", key: key, namespace: listStore.cacheIdentifier)
+            return annotate(habits, isFromCache: true, isStale: false)
         case .stale(let habits):
+            log(.stale, operation: "fetchHabits", key: key, namespace: listStore.cacheIdentifier)
             Task { [weak self] in
                 guard let self else { return }
                 _ = try? await self.refreshHabits(userId: userId)
             }
-            return habits
+            return annotate(habits, isFromCache: true, isStale: true)
         case .miss:
+            log(.miss, operation: "fetchHabits", key: key, namespace: listStore.cacheIdentifier)
             return try await refreshHabits(userId: userId)
         }
+    }
+
+    func fetchHabit(id: UUID, forceRefresh: Bool) async throws -> Habit {
+        if forceRefresh {
+            log(.refresh, operation: "fetchHabit", key: detailKey(for: id), namespace: detailStore.cacheIdentifier)
+            return try await refreshHabit(id: id)
+        }
+        return try await fetchHabit(id: id)
+    }
+
+    func fetchHabits(userId: UUID, forceRefresh: Bool) async throws -> [Habit] {
+        if forceRefresh {
+            log(.refresh, operation: "fetchHabits", key: listKey(for: userId), namespace: listStore.cacheIdentifier)
+            return try await refreshHabits(userId: userId)
+        }
+        return try await fetchHabits(userId: userId)
     }
 
     func createHabit(_ item: Habit) async throws -> Habit {
@@ -329,21 +354,38 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
     // MARK: - Private
 
     private func refreshHabits(userId: UUID) async throws -> [Habit] {
+        let start = CFAbsoluteTimeGetCurrent()
         let habits = try await remote.fetchHabits(userId: userId)
+        log(
+            .refresh,
+            operation: "fetchHabits",
+            key: listKey(for: userId),
+            namespace: listStore.cacheIdentifier,
+            duration: CFAbsoluteTimeGetCurrent() - start
+        )
         cacheHabitsList(habits, userId: userId)
         cacheHabitDetails(habits)
-        return habits
+        return annotate(habits, isFromCache: false, isStale: false)
     }
 
     private func refreshHabit(id: UUID) async throws -> Habit {
+        let start = CFAbsoluteTimeGetCurrent()
         let habit = try await remote.fetchHabit(id: id)
+        log(
+            .refresh,
+            operation: "fetchHabit",
+            key: detailKey(for: id),
+            namespace: detailStore.cacheIdentifier,
+            duration: CFAbsoluteTimeGetCurrent() - start
+        )
         cacheHabitDetail(habit)
-        return habit
+        return annotate(habit, isFromCache: false, isStale: false)
     }
 
     private func cacheHabitsList(_ habits: [Habit], userId: UUID) {
         let tags = tagsForHabits(habits, userId: userId)
-        listStore.set(habits, for: listKey(for: userId), tags: tags)
+        let sanitized = habits.map { $0.withoutCacheMetadata() }
+        listStore.set(sanitized, for: listKey(for: userId), tags: tags)
     }
 
     private func cacheHabitDetails(_ habits: [Habit]) {
@@ -353,8 +395,9 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
     }
 
     private func cacheHabitDetail(_ habit: Habit) {
+        let sanitized = habit.withoutCacheMetadata()
         let tags = [habitTag(habit.id), userTag(habit.userId)]
-        detailStore.set(habit, for: detailKey(for: habit.id), tags: tags)
+        detailStore.set(sanitized, for: detailKey(for: habit.id), tags: tags)
     }
 
     private func invalidateLists(for userId: UUID, habitId: UUID) {
@@ -363,18 +406,21 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
         listStore.invalidate(tag: user)
         listStore.invalidate(tag: habit)
         detailStore.invalidate(tag: habit)
+        log(.invalidate, operation: "invalidateLists", key: "\(user),\(habit)", namespace: listStore.cacheIdentifier)
     }
 
     private func invalidateUserCaches(userId: UUID) {
         let user = userTag(userId)
         listStore.invalidate(tag: user)
         detailStore.invalidate(tag: user)
+        log(.invalidate, operation: "invalidateUserCaches", key: user, namespace: listStore.cacheIdentifier)
     }
 
     private func invalidateHabit(id: UUID) {
         let habit = habitTag(id)
         listStore.invalidate(tag: habit)
         detailStore.invalidate(tag: habit)
+        log(.invalidate, operation: "invalidateHabit", key: habit, namespace: listStore.cacheIdentifier)
     }
 
     private func tagsForHabits(_ habits: [Habit], userId: UUID) -> [String] {
@@ -400,5 +446,25 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
 
     private func userTag(_ userId: UUID) -> String {
         "user_\(userId.uuidString.lowercased())"
+    }
+
+    private func annotate(_ habit: Habit, isFromCache: Bool, isStale: Bool) -> Habit {
+        var copy = habit
+        copy.cacheMetadata = CacheMetadata(isFromCache: isFromCache, isStale: isStale)
+        return copy
+    }
+
+    private func annotate(_ habits: [Habit], isFromCache: Bool, isStale: Bool) -> [Habit] {
+        habits.map { annotate($0, isFromCache: isFromCache, isStale: isStale) }
+    }
+
+    private func log(
+        _ result: CacheEventResult,
+        operation: String,
+        key: String,
+        namespace: String,
+        duration: TimeInterval? = nil
+    ) {
+        logger?.log(CacheEvent(namespace: namespace, operation: operation, key: key, result: result, duration: duration))
     }
 }
