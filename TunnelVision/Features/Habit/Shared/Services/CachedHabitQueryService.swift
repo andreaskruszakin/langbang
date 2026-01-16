@@ -19,7 +19,7 @@ final class CachedHabitQueryService: HabitQueryServiceType {
     }
 
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
-        guard let userId = sessionProvider.getCurrentSession()?.userId?.uuidString.lowercased() else {
+        guard let userId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() else {
             return try await base.loadDayWithProgress(date: date)
         }
         let key = dayKeyProvider.dayKey(for: date, timeZone: nil)
@@ -52,7 +52,7 @@ final class CachedHabitQueryService: HabitQueryServiceType {
     }
 
     func clearCaches() async {
-        if let userId = sessionProvider.getCurrentSession()?.userId?.uuidString.lowercased() {
+        if let userId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
             cacheStore.invalidateAll(userId: userId)
         }
         await base.clearCaches()

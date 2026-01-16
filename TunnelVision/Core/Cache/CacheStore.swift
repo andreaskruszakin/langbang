@@ -20,6 +20,26 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
     private struct CacheEntry: Codable {
         let cachedAt: Date
         let value: Value
+        let tags: [String]
+
+        enum CodingKeys: String, CodingKey {
+            case cachedAt
+            case value
+            case tags
+        }
+
+        init(cachedAt: Date, value: Value, tags: [String]) {
+            self.cachedAt = cachedAt
+            self.value = value
+            self.tags = tags
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            cachedAt = try container.decode(Date.self, forKey: .cachedAt)
+            value = try container.decode(Value.self, forKey: .value)
+            tags = (try? container.decode([String].self, forKey: .tags)) ?? []
+        }
     }
 
     private let namespace: String
@@ -28,6 +48,7 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
     private let decoder = JSONDecoder()
     private let lock = NSLock()
     private var memory: [String: CacheEntry] = [:]
+    private var tagIndex: [String: Set<String>] = [:]
 
     init(namespace: String, fileManager: FileManager = .default) {
         self.namespace = namespace
@@ -52,7 +73,7 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
         if let staleTTL = policy.staleWhileRevalidate, age <= staleTTL {
             return .stale(entry.value)
         }
-        memory.removeValue(forKey: key)
+        removeEntry(forKey: key, entry: entry, saveAfter: false)
         saveToDisk()
         return .miss
     }
@@ -64,15 +85,43 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
     }
 
     func set(_ value: Value, for key: String) {
+        set(value, for: key, tags: [])
+    }
+
+    func set(_ value: Value, for key: String, tags: [String]) {
         lock.lock()
-        memory[key] = CacheEntry(cachedAt: Date(), value: value)
+        if let existing = memory[key] {
+            removeEntry(forKey: key, entry: existing, saveAfter: false)
+        }
+        let entry = CacheEntry(cachedAt: Date(), value: value, tags: tags)
+        memory[key] = entry
+        for tag in tags {
+            tagIndex[tag, default: []].insert(key)
+        }
         lock.unlock()
         saveToDisk()
     }
 
     func invalidate(_ key: String) {
         lock.lock()
-        memory.removeValue(forKey: key)
+        if let entry = memory[key] {
+            removeEntry(forKey: key, entry: entry, saveAfter: false)
+        }
+        lock.unlock()
+        saveToDisk()
+    }
+
+    func invalidate(tag: String) {
+        lock.lock()
+        let keys = tagIndex[tag] ?? []
+        for key in keys {
+            if let entry = memory[key] {
+                removeEntry(forKey: key, entry: entry, saveAfter: false)
+            } else {
+                tagIndex[tag]?.remove(key)
+            }
+        }
+        tagIndex.removeValue(forKey: tag)
         lock.unlock()
         saveToDisk()
     }
@@ -80,6 +129,7 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
     func clearAllCache() {
         lock.lock()
         memory.removeAll()
+        tagIndex.removeAll()
         lock.unlock()
         if let url = cacheURL {
             try? fileManager.removeItem(at: url)
@@ -107,6 +157,7 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
             return
         }
         memory = entries
+        rebuildTagIndex()
     }
 
     private func saveToDisk() {
@@ -118,6 +169,28 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
             #if DEBUG
             print("⚠️ [CacheStore] Failed to save \(namespace): \(error.localizedDescription)")
             #endif
+        }
+    }
+
+    private func rebuildTagIndex() {
+        tagIndex.removeAll()
+        for (key, entry) in memory {
+            for tag in entry.tags {
+                tagIndex[tag, default: []].insert(key)
+            }
+        }
+    }
+
+    private func removeEntry(forKey key: String, entry: CacheEntry, saveAfter: Bool = false) {
+        memory.removeValue(forKey: key)
+        for tag in entry.tags {
+            tagIndex[tag]?.remove(key)
+            if tagIndex[tag]?.isEmpty == true {
+                tagIndex.removeValue(forKey: tag)
+            }
+        }
+        if saveAfter {
+            saveToDisk()
         }
     }
 }
