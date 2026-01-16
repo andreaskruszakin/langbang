@@ -112,6 +112,36 @@ public final class ProfileRepository: ProfileRepositoryProtocol {
         return UserMapper.toDomain(dto, email: user.email)
     }
 
+    public func updateProfileFields(
+        id: UUID,
+        username: String?,
+        displayName: String?,
+        profileImageUrl: String?,
+        showHabitsOnPublicProfile: Bool?
+    ) async throws -> AppUser {
+        var payload: [String: AnyCodable] = [:]
+        if let username { payload["username"] = AnyCodable(username) }
+        if let displayName { payload["displayName"] = AnyCodable(displayName) }
+        if let profileImageUrl { payload["profileImageUrl"] = AnyCodable(profileImageUrl) }
+        if let showHabitsOnPublicProfile { payload["showHabitsOnPublicProfile"] = AnyCodable(showHabitsOnPublicProfile) }
+
+        if payload.isEmpty {
+            return try await fetchProfile(id: id)
+        }
+
+        let dto: PublicSchema.UserProfilesSelect = try await client
+            .from("user_profiles")
+            .update(payload)
+            .eq("id", value: id)
+            .select()
+            .single()
+            .execute()
+            .value
+
+        let email = try? await client.auth.session.user.email
+        return UserMapper.toDomain(dto, email: email ?? "")
+    }
+
     public func deleteProfile(id: UUID) async throws {
         try await client
             .from("user_profiles")
