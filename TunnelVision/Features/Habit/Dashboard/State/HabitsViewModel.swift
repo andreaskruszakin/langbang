@@ -47,6 +47,7 @@ final class HabitsViewModel: ObservableObject {
 
     init(
         services: HabitServices? = nil,
+        dependencies: AppDependencies? = nil,
         queryService: HabitQueryServiceType? = nil,
         occurrenceService: OccurrenceServiceType? = nil,
         habitService: HabitService? = nil,
@@ -56,8 +57,7 @@ final class HabitsViewModel: ObservableObject {
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
         reminderScheduler: ReminderScheduler = LocalReminderScheduler()
     ) {
-        let supabase = SupabaseManager.shared
-        let resolved = services ?? HabitServices.live(manager: supabase)
+        let resolved = services ?? HabitServices.live(deps: dependencies ?? AppDependencies())
         
         self.queryService = queryService ?? resolved.queryService
         self.occurrenceService = occurrenceService ?? resolved.occurrenceService

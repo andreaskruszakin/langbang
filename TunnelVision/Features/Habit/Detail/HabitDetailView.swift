@@ -24,10 +24,10 @@ struct HabitDetailView: View {
         habitId: UUID,
         kind: HabitDetailViewModel.HabitKind,
         date: Date = Date(),
-        services: HabitServices? = nil
+        services: HabitServices? = nil,
+        dependencies: AppDependencies = AppDependencies()
     ) {
-        let supabase = SupabaseManager.shared
-        let resolved = services ?? HabitServices.live(manager: supabase)
+        let resolved = services ?? HabitServices.live(deps: dependencies)
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: habitId,
             kind: kind,
@@ -41,7 +41,7 @@ struct HabitDetailView: View {
     }
     
     /// Initialize with cached HabitInstance for instant loading
-    init(item: HabitInstance, date: Date = Date(), services: HabitServices? = nil) {
+    init(item: HabitInstance, date: Date = Date(), services: HabitServices? = nil, dependencies: AppDependencies = AppDependencies()) {
         let kind: HabitDetailViewModel.HabitKind = {
             switch item.type {
             case .schedule: return .schedule
@@ -50,8 +50,7 @@ struct HabitDetailView: View {
             }
         }()
         let initialData = HabitDetailViewModel.InitialData(from: item)
-        let supabase = SupabaseManager.shared
-        let resolved = services ?? HabitServices.live(manager: supabase)
+        let resolved = services ?? HabitServices.live(deps: dependencies)
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,

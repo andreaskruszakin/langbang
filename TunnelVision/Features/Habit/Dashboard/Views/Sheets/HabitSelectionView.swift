@@ -7,6 +7,7 @@ struct HabitSelectionView: View {
     var onOpenSuggestions: (() -> Void)?
 
     @State private var presentedType: HabitType?
+    @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
         NavigationStack {
@@ -96,7 +97,7 @@ struct HabitSelectionView: View {
 
     @ViewBuilder
     private func creationDestination(for type: HabitType) -> some View {
-        let resolved = services ?? HabitServices.live(manager: SupabaseManager.shared)
+        let resolved = services ?? HabitServices.live(deps: dependencies)
         let habitService = resolved.habitService
         let viewModel = HabitCreationViewModel(
             services: resolved,

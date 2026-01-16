@@ -14,15 +14,15 @@ struct HabitServices {
     let detailProgressService: HabitDetailProgressServiceType
 
     @MainActor
-    static func live(manager: SupabaseManager) -> HabitServices {
-        let habitRepository = manager.repositoryRegistry.habitRepository
-        let habitSummaryRepository = manager.repositoryRegistry.habitSummaryRepository
-        let edgeRepository = manager.repositoryRegistry.edgeRepository
+    static func live(deps: AppDependencies) -> HabitServices {
+        let habitRepository = deps.repositoryRegistry.habitRepository
+        let habitSummaryRepository = deps.repositoryRegistry.habitSummaryRepository
+        let edgeRepository = deps.repositoryRegistry.edgeRepository
 
         let feedQueryService = HabitFeedQueryService(
             habitRepository: habitRepository,
             habitSummaryRepository: habitSummaryRepository,
-            sessionProvider: manager.authStore,
+            sessionProvider: deps.authStore,
             autoStartService: HabitScheduleAutoStartService(habitRepository: habitRepository),
             mappingService: HabitFeedMappingService(habitRepository: habitRepository)
         )
@@ -41,29 +41,29 @@ struct HabitServices {
         let queryService = SupabaseHabitQueryService(
             feed: feedService,
             habitRepository: habitRepository,
-            sessionProvider: manager.authStore,
+            sessionProvider: deps.authStore,
             analytics: AnalyticsService.shared
         )
         let cachedQueryService = CachedHabitQueryService(
             base: queryService,
-            sessionProvider: manager.authStore
+            sessionProvider: deps.authStore
         )
 
         let occurrenceService = QueuedOccurrenceService(base: occurrenceBase, queue: .shared)
 
         let habitService = HabitService(
             habitRepository: habitRepository,
-            visionRepository: manager.repositoryRegistry.visionRepository,
-            sessionProvider: manager.authStore,
-            visionService: manager.visionService
+            visionRepository: deps.repositoryRegistry.visionRepository,
+            sessionProvider: deps.authStore,
+            visionService: deps.visionService
         )
 
-        let visionService = manager.visionService
-        let habitsCrudService = manager.habitsCrudService
-        let blockConfigService = manager.blockConfigService
-        let authStore = manager.authStore
+        let visionService = deps.visionService
+        let habitsCrudService = deps.habitsCrudService
+        let blockConfigService = deps.blockConfigService
+        let authStore = deps.authStore
 
-        let realtimeService = HabitRealtimeService(manager: manager)
+        let realtimeService = HabitRealtimeService(manager: deps.supabaseManager)
 
         let detailDataService = SupabaseHabitDetailDataService(habitRepository: habitRepository)
         let detailProgressService = SupabaseHabitDetailProgressService(feed: feedService)
@@ -81,5 +81,10 @@ struct HabitServices {
             detailDataService: detailDataService,
             detailProgressService: detailProgressService
         )
+    }
+
+    @MainActor
+    static func live(manager: SupabaseManager) -> HabitServices {
+        live(deps: AppDependencies(managerProvider: { manager }))
     }
 }

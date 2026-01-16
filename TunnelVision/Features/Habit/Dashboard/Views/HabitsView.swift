@@ -30,10 +30,9 @@ struct HabitsView: View {
 
     // MARK: - Body
 
-    init(services: HabitServices? = nil) {
-        let supabase = SupabaseManager.shared
-        let resolved = services ?? HabitServices.live(manager: supabase)
-        _vm = StateObject(wrappedValue: HabitsViewModel(services: resolved))
+    init(services: HabitServices? = nil, dependencies: AppDependencies = AppDependencies()) {
+        let resolved = services ?? HabitServices.live(deps: dependencies)
+        _vm = StateObject(wrappedValue: HabitsViewModel(services: resolved, dependencies: dependencies))
         self.services = resolved
     }
 

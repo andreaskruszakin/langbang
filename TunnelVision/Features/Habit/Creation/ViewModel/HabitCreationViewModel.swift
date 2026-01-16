@@ -37,14 +37,14 @@ final class HabitCreationViewModel: ObservableObject {
 
     init(
         services: HabitServices? = nil,
+        dependencies: AppDependencies? = nil,
         habitService: HabitService? = nil,
         visionService: VisionService? = nil,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
         blockConfigService: HabitBlockConfigService? = nil,
         initial: HabitDraft = HabitDraft()
     ) {
-        let supabase = SupabaseManager.shared
-        let resolved = services ?? HabitServices.live(manager: supabase)
+        let resolved = services ?? HabitServices.live(deps: dependencies ?? AppDependencies())
         self.habitService = habitService ?? resolved.habitService
         self.visionService = visionService ?? resolved.visionService
         self.habitsCrudService = resolved.habitsCrudService

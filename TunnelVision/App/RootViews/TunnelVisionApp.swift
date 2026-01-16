@@ -26,6 +26,7 @@ struct TunnelVisionApp: App {
     
     // MARK: - Core Dependencies
     @StateObject private var supabaseManager = SupabaseManager.shared
+    @StateObject private var appDependencies = AppDependencies()
     @StateObject private var authManager = AuthFlowManager.shared
     
     // MARK: - App State
@@ -92,6 +93,7 @@ struct TunnelVisionApp: App {
                 }
             }
             .appSpinnerStyle()
+            .environment(\.appDependencies, appDependencies)
             .environmentObject(supabaseManager)
             .environmentObject(supabaseManager.authStore)
             .environmentObject(authManager)
