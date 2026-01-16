@@ -5,6 +5,8 @@ struct HabitServices {
     let queryService: HabitQueryServiceType
     let occurrenceService: OccurrenceServiceType
     let habitService: HabitService
+    let visionService: VisionService
+    let blockConfigService: HabitBlockConfigService
     let cacheService: HabitCacheServiceType
     let realtimeService: HabitRealtimeServiceType
     let detailDataService: HabitDetailDataServiceType
@@ -51,6 +53,9 @@ struct HabitServices {
             visionService: manager.visionService
         )
 
+        let visionService = manager.visionService
+        let blockConfigService = manager.blockConfigService
+
         let cacheService = HabitCacheService(
             disk: .shared,
             sessionProvider: manager.authStore,
@@ -67,6 +72,8 @@ struct HabitServices {
             queryService: queryService,
             occurrenceService: occurrenceService,
             habitService: habitService,
+            visionService: visionService,
+            blockConfigService: blockConfigService,
             cacheService: cacheService,
             realtimeService: realtimeService,
             detailDataService: detailDataService,

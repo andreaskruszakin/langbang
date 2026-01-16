@@ -25,6 +25,7 @@ final class HabitCreationViewModel: ObservableObject {
     private var didLoadDefaultVision = false
 
     private let habitService: HabitService
+    private let visionService: VisionService
     private let reminderScheduler: ReminderScheduler
     private let blockConfigService: HabitBlockConfigService
     private var cancellables: Set<AnyCancellable> = []
@@ -33,20 +34,19 @@ final class HabitCreationViewModel: ObservableObject {
     var isEditing: Bool { draft.isEditing }
 
     init(
+        services: HabitServices? = nil,
         habitService: HabitService? = nil,
+        visionService: VisionService? = nil,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
         blockConfigService: HabitBlockConfigService? = nil,
         initial: HabitDraft = HabitDraft()
     ) {
         let supabase = SupabaseManager.shared
-        self.habitService = habitService ?? HabitService(
-            habitRepository: supabase.repositoryRegistry.habitRepository,
-            visionRepository: supabase.repositoryRegistry.visionRepository,
-            sessionProvider: supabase.authStore,
-            visionService: supabase.visionService
-        )
+        let resolved = services ?? HabitServices.live(manager: supabase)
+        self.habitService = habitService ?? resolved.habitService
+        self.visionService = visionService ?? resolved.visionService
         self.reminderScheduler = reminderScheduler
-        self.blockConfigService = blockConfigService ?? supabase.blockConfigService
+        self.blockConfigService = blockConfigService ?? resolved.blockConfigService
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
@@ -70,7 +70,7 @@ final class HabitCreationViewModel: ObservableObject {
         defer { isLoadingVision = false }
         
         do {
-            let vision = try await SupabaseManager.shared.visionService.fetchLastUsedVision()
+            let vision = try await visionService.fetchLastUsedVision()
             // Only update if still no vision (user might have picked one while loading)
             if visionIdLocal == nil {
                 visionIdLocal = vision.id
