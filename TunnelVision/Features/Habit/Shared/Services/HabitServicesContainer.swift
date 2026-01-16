@@ -45,6 +45,10 @@ struct HabitServices {
             sessionProvider: manager.authStore,
             analytics: AnalyticsService.shared
         )
+        let cachedQueryService = CachedHabitQueryService(
+            base: queryService,
+            sessionProvider: manager.authStore
+        )
 
         let occurrenceService = QueuedOccurrenceService(base: occurrenceBase, queue: .shared)
 
@@ -72,7 +76,7 @@ struct HabitServices {
 
         return HabitServices(
             feedService: feedService,
-            queryService: queryService,
+            queryService: cachedQueryService,
             occurrenceService: occurrenceService,
             habitService: habitService,
             visionService: visionService,
