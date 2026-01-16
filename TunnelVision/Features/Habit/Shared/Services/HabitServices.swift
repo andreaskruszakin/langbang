@@ -59,29 +59,21 @@ extension OccurrenceServiceType {
 /// Also provides stats methods (merged from HabitStatsService).
 @MainActor
 final class SupabaseHabitQueryService: HabitQueryServiceType {
-    static let shared = SupabaseHabitQueryService()
-    
     private let feed: SupabaseHabitsFeedService
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let analytics: AnalyticsServiceProtocol
 
     init(
-        feed: SupabaseHabitsFeedService? = nil,
-        habitRepository: HabitRepositoryProtocol? = nil,
-        sessionProvider: AuthSessionProviding? = nil,
-        analytics: AnalyticsServiceProtocol? = nil
+        feed: SupabaseHabitsFeedService,
+        habitRepository: HabitRepositoryProtocol,
+        sessionProvider: AuthSessionProviding,
+        analytics: AnalyticsServiceProtocol
     ) {
-        let supabase = SupabaseManager.shared
-        self.feed = feed ?? .shared
-        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
-        self.sessionProvider = sessionProvider ?? supabase.authStore
-        
-        if let analytics {
-            self.analytics = analytics
-        } else {
-            self.analytics = AnalyticsService.shared
-        }
+        self.feed = feed
+        self.habitRepository = habitRepository
+        self.sessionProvider = sessionProvider
+        self.analytics = analytics
     }
 
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
