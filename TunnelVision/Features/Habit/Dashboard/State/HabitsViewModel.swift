@@ -259,8 +259,6 @@ final class HabitsViewModel: ObservableObject {
                     #if DEBUG
                     print("📊 [HabitsVM] silentRefresh: Changes detected, updating display")
                     #endif
-                    
-                    cacheService.save(dayKey: key, bundle: bundle, progress: progress)
                     apply(bundle: bundle, dayProgress: progress)
                 } else {
                     #if DEBUG
@@ -539,7 +537,6 @@ final class HabitsViewModel: ObservableObject {
                 isLoading = false
                 return
             }
-            cacheService.save(dayKey: key, bundle: bundle, progress: progress)
             apply(bundle: bundle, dayProgress: progress)
             isLoading = false
             isStale = false
@@ -579,8 +576,7 @@ final class HabitsViewModel: ObservableObject {
             // Skip if already cached
             if cacheService.load(dayKey: key) != nil { continue }
         do {
-                let (bundle, progress) = try await queryService.loadDayWithProgress(date: day)
-                cacheService.save(dayKey: key, bundle: bundle, progress: progress)
+                _ = try await queryService.loadDayWithProgress(date: day)
         } catch {
                 // Ignore prefetch failures to avoid surfacing noise in UI
             }
