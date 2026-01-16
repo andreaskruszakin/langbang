@@ -49,6 +49,7 @@ final class HabitDetailViewModel: ObservableObject {
     let dataService: HabitDetailDataServiceType
     let progressService: HabitDetailProgressServiceType
     let queryService: HabitQueryServiceType
+    let habitService: HabitService
     let ticker: HabitTickerType
     let dayKeyProvider: DayKeyProviderType
     let cacheService: HabitCacheServiceType?
@@ -170,6 +171,7 @@ final class HabitDetailViewModel: ObservableObject {
         dataService: HabitDetailDataServiceType,
         progressService: HabitDetailProgressServiceType,
         queryService: HabitQueryServiceType,
+        habitService: HabitService,
         ticker: HabitTickerType = HabitTicker(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         cacheService: HabitCacheServiceType?
@@ -182,6 +184,7 @@ final class HabitDetailViewModel: ObservableObject {
         self.dataService = dataService
         self.progressService = progressService
         self.queryService = queryService
+        self.habitService = habitService
         self.ticker = ticker
         self.dayKeyProvider = dayKeyProvider
         self.cacheService = cacheService

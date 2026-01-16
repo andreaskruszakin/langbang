@@ -134,7 +134,6 @@ extension HabitDetailViewModel {
     /// Refresh notification for this habit with updated context
     private func refreshHabitNotifications(currentStreak: Int) async {
         // Load reminder settings from HabitService
-        let habitService = SupabaseManager.shared.habitsService
         guard let draft = try? await habitService.loadHabitForEdit(id: habitId),
               draft.reminderOn,
               let reminderTime = draft.reminderAt else {

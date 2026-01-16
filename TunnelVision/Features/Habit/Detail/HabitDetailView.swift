@@ -36,6 +36,7 @@ struct HabitDetailView: View {
             dataService: resolved.detailDataService,
             progressService: resolved.detailProgressService,
             queryService: resolved.queryService,
+            habitService: resolved.habitService,
             cacheService: resolved.cacheService
         ))
     }
@@ -61,6 +62,7 @@ struct HabitDetailView: View {
             dataService: resolved.detailDataService,
             progressService: resolved.detailProgressService,
             queryService: resolved.queryService,
+            habitService: resolved.habitService,
             cacheService: resolved.cacheService
         ))
     }
