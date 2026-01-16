@@ -192,7 +192,7 @@ final class HabitDetailViewModel: ObservableObject {
         self.shouldLoadRecurrence = true
         
         // Load stats from cache synchronously
-        switch HabitStatsCacheStore().get(habitId: habitId) {
+        switch HabitStatsCacheStore.shared.get(habitId: habitId) {
         case .hit(let snapshot), .stale(let snapshot):
             self.momentumCount = snapshot.momentum
             self.completionsCount = snapshot.completions

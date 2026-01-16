@@ -44,7 +44,7 @@ protocol HabitDetailProgressServiceType {
 final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let momentumService: HabitMomentumService
-    private let statsCache = HabitStatsCacheStore()
+    private let statsCache = HabitStatsCacheStore.shared
     
     init(
         habitRepository: HabitRepositoryProtocol

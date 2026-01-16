@@ -6,6 +6,8 @@ struct HabitStatsSnapshot: Codable, Sendable {
 }
 
 final class HabitStatsCacheStore {
+    static let shared = HabitStatsCacheStore()
+
     private let store = CacheStore<HabitStatsSnapshot>(namespace: "habit-stats-cache")
     private let policy = CachePolicy(ttl: 3600)
 
