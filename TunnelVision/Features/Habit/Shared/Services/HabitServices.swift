@@ -15,6 +15,7 @@ protocol HabitQueryServiceType {
     func clearCaches() async
 }
 
+@MainActor
 protocol HabitQueryCacheProviding {
     func cachedDayWithProgress(date: Date) -> (HabitDayBundle, [DayProgress])?
     var lastLoadWasStale: Bool { get }

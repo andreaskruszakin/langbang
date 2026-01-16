@@ -30,9 +30,17 @@ struct HabitsView: View {
 
     // MARK: - Body
 
-    init(services: HabitServices? = nil, dependencies: AppDependencies = AppDependencies()) {
-        let resolved = services ?? HabitServices.live(deps: dependencies)
-        _vm = StateObject(wrappedValue: HabitsViewModel(services: resolved, dependencies: dependencies))
+    @MainActor
+    init(services: HabitServices? = nil, dependencies: AppDependencies? = nil) {
+        let resolved: HabitServices
+        if let services {
+            resolved = services
+            _vm = StateObject(wrappedValue: HabitsViewModel(services: resolved, dependencies: dependencies))
+        } else {
+            let deps = dependencies ?? AppDependencies()
+            resolved = HabitServices.live(deps: deps)
+            _vm = StateObject(wrappedValue: HabitsViewModel(services: resolved, dependencies: deps))
+        }
         self.services = resolved
     }
 

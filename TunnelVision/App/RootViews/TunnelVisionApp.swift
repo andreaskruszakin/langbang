@@ -24,10 +24,12 @@ struct TunnelVisionApp: App {
     // MARK: - Environment
     @Environment(\.scenePhase) private var scenePhase
     
-    // MARK: - Core Dependencies
-    @StateObject private var supabaseManager = SupabaseManager.shared
+    // MARK: - Core Dependencies (Composition Root)
     @StateObject private var appDependencies = AppDependencies()
     @StateObject private var authManager = AuthFlowManager.shared
+    
+    /// Convenience accessor for authStore
+    private var authStore: AuthStore { appDependencies.authStore }
     
     // MARK: - App State
     @State private var appAuthState: AppAuthState = .loading
@@ -94,14 +96,13 @@ struct TunnelVisionApp: App {
             }
             .appSpinnerStyle()
             .environment(\.appDependencies, appDependencies)
-            .environmentObject(supabaseManager)
-            .environmentObject(supabaseManager.authStore)
+            .environmentObject(appDependencies.authStore)
             .environmentObject(authManager)
             .onAppear {
                 startMinSplashTimer()
             }
             // ✅ Listen to AuthStore state changes
-            .onReceive(supabaseManager.authStore.$isInitialized) { isInitialized in
+            .onReceive(authStore.$isInitialized) { isInitialized in
                 #if DEBUG
                 print("📡 [App] isInitialized changed to: \(isInitialized)")
                 #endif
@@ -111,21 +112,21 @@ struct TunnelVisionApp: App {
                     updateAppAuthState(forceInitialized: true)
                 }
             }
-            .onReceive(supabaseManager.authStore.$isAuthenticated) { _ in
-                if supabaseManager.authStore.isInitialized {
+            .onReceive(authStore.$isAuthenticated) { _ in
+                if authStore.isInitialized {
                     updateAppAuthState(forceInitialized: true)
                 }
             }
             .onChange(of: scenePhase) { _, newPhase in
                 handleScenePhaseChange(newPhase)
             }
-            .onChange(of: supabaseManager.authStore.isAuthenticated) { _, isAuthenticated in
+            .onChange(of: authStore.isAuthenticated) { _, isAuthenticated in
                 handleAuthenticationChange(isAuthenticated)
             }
             // ✅ CRITICAL: Also use onReceive to catch initial authenticated state
             // (onChange doesn't fire for initial value, but onReceive does)
-            .onReceive(supabaseManager.authStore.$isAuthenticated.first()) { isAuthenticated in
-                if isAuthenticated && supabaseManager.authStore.isInitialized {
+            .onReceive(authStore.$isAuthenticated.first()) { isAuthenticated in
+                if isAuthenticated && authStore.isInitialized {
                     reconcileTimerBlockingIfAuthenticated()
                 }
             }
@@ -144,7 +145,7 @@ struct TunnelVisionApp: App {
     /// - Parameter forceInitialized: Pass `true` when called from `.onReceive` to avoid race condition
     ///   where the property hasn't updated yet when the publisher fires
     private func updateAppAuthState(forceInitialized: Bool = false) {
-        let isInitialized = forceInitialized || supabaseManager.authStore.isInitialized
+        let isInitialized = forceInitialized || authStore.isInitialized
         guard isInitialized else {
             appAuthState = .loading
             #if DEBUG
@@ -154,10 +155,10 @@ struct TunnelVisionApp: App {
         }
         
         #if DEBUG
-        print("🔐 [AppAuthState] Updating: isAuth=\(supabaseManager.authStore.isAuthenticated), minSplash=\(minSplashDurationPassed)")
+        print("🔐 [AppAuthState] Updating: isAuth=\(authStore.isAuthenticated), minSplash=\(minSplashDurationPassed)")
         #endif
         
-        if supabaseManager.authStore.isAuthenticated {
+        if authStore.isAuthenticated {
             appAuthState = .authenticated
             #if DEBUG
             print("🔐 [AppAuthState] → .authenticated")
@@ -277,7 +278,7 @@ struct TunnelVisionApp: App {
     private func handleScenePhaseChange(_ newPhase: ScenePhase) {
         switch newPhase {
         case .active:
-        supabaseManager.refreshSessionWithRetry(retries: 1, delay: 2) { success, error in
+        appDependencies.authManager.refreshSessionWithRetry(retries: 1, delay: 2) { success, error in
             if !success {
                 #if DEBUG
                 print("❌ Auth refresh failed: \(error ?? "unknown")")
@@ -305,8 +306,8 @@ struct TunnelVisionApp: App {
     private func reconcileTimerBlockingIfAuthenticated() {
         // ⛔ Prevent duplicate calls
         guard !hasReconciledTimerBlocks else { return }
-        guard supabaseManager.authStore.isAuthenticated else { return }
-        let userId = supabaseManager.authStore.currentUser?.id ?? supabaseManager.client.auth.currentUser?.id
+        guard authStore.isAuthenticated else { return }
+        let userId = authStore.currentUser?.id ?? appDependencies.client.auth.currentUser?.id
         if userId == nil {
             #if DEBUG
             print("⚠️ [Habits] No user id yet; running local timer recovery only")
@@ -389,7 +390,7 @@ struct TunnelVisionApp: App {
             return
         }
         Task {
-            _ = await supabaseManager.handleAuthURL(url)
+            _ = await appDependencies.authManager.handleAuthURL(url)
         }
     }
 }

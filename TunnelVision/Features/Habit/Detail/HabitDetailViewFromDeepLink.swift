@@ -4,6 +4,7 @@ import SwiftUI
 /// Used for deep linking from shield "Leave the flow" action.
 struct HabitDetailViewFromDeepLink: View {
     let habitId: UUID
+    @Environment(\.appDependencies) private var dependencies
     
     @State private var habitKind: HabitDetailViewModel.HabitKind?
     @State private var isLoading = true
@@ -14,7 +15,7 @@ struct HabitDetailViewFromDeepLink: View {
             if isLoading {
                 loadingView
             } else if let habitKind {
-                HabitDetailView(habitId: habitId, kind: habitKind, date: Date())
+                HabitDetailView(habitId: habitId, kind: habitKind, date: Date(), dependencies: dependencies)
             } else if let error {
                 errorView(error)
             } else {
@@ -44,7 +45,7 @@ struct HabitDetailViewFromDeepLink: View {
         defer { isLoading = false }
         
         do {
-            let habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
+            let habitRepository = dependencies.repositoryRegistry.habitRepository
             
             let habit = try await habitRepository.fetchHabit(id: habitId)
             
@@ -68,5 +69,7 @@ struct HabitDetailViewFromDeepLink: View {
 }
 
 #Preview {
-    HabitDetailViewFromDeepLink(habitId: UUID())
+    let deps = AppDependencies()
+    return HabitDetailViewFromDeepLink(habitId: UUID())
+        .withAppDependencies(deps)
 }

@@ -16,6 +16,7 @@ public final class SupabaseManager: ObservableObject {
     
     // MARK: - Supabase Client
     
+    private let clientProvider: SupabaseClientProvider
     public let client: SupabaseClient
     let realtimeHub: RealtimeHub
     
@@ -45,20 +46,16 @@ public final class SupabaseManager: ObservableObject {
     
     // MARK: - Init
     
-    private init() {
+    private init(clientProvider: SupabaseClientProvider = .shared) {
         #if DEBUG
         let startTime = CFAbsoluteTimeGetCurrent()
         print("🔍 SupabaseManager: Initializing")
         #endif
         
+        self.clientProvider = clientProvider
         self.authStore = .shared
-        
-        // Create Supabase client
-        self.client = SupabaseClient(
-            supabaseURL: SupabaseConfig.url,
-            supabaseKey: SupabaseConfig.anonKey
-        )
-        self.realtimeHub = RealtimeHub(client: client.realtimeV2)
+        self.client = clientProvider.client
+        self.realtimeHub = clientProvider.realtimeHub
         
         _ = authCoordinator // Trigger lazy init to start observation
         

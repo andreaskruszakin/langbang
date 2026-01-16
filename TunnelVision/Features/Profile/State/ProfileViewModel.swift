@@ -52,21 +52,25 @@ final class ProfileViewModel: ObservableObject {
     /// User's account creation date (for "member since" display)
     @Published var memberSinceDate: Date = Date()
 
-    private let manager = SupabaseManager.shared
+    private let authStore: AuthStore
+    private let profileService: ProfileService
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let edgeRepository: EdgeRepositoryProtocol
     private var cancellables: Set<AnyCancellable> = []
 
     init(
+        dependencies: AppDependencies,
         habitRepository: HabitRepositoryProtocol? = nil,
         visionRepository: VisionRepositoryProtocol? = nil,
         edgeRepository: EdgeRepositoryProtocol? = nil
     ) {
-        let supabase = SupabaseManager.shared
-        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
-        self.visionRepository = visionRepository ?? supabase.repositoryRegistry.visionRepository
-        self.edgeRepository = edgeRepository ?? supabase.repositoryRegistry.edgeRepository
+        let deps = dependencies
+        self.authStore = deps.authStore
+        self.profileService = deps.profileService
+        self.habitRepository = habitRepository ?? deps.repositoryRegistry.habitRepository
+        self.visionRepository = visionRepository ?? deps.repositoryRegistry.visionRepository
+        self.edgeRepository = edgeRepository ?? deps.repositoryRegistry.edgeRepository
         bindProfileUpdates()
     }
 
@@ -89,12 +93,12 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func loadProfile() async {
-        if let p = manager.authStore.userProfile {
+        if let p = authStore.userProfile {
             await MainActor.run { apply(profile: p) }
         }
-        guard let uid = manager.authStore.currentUser?.id else { return }
+        guard let uid = authStore.currentUser?.id else { return }
         do {
-            let p = try await manager.profileService.fetchProfile(id: uid)
+            let p = try await profileService.fetchProfile(id: uid)
             await MainActor.run {
                 if let p { apply(profile: p) }
             }
@@ -104,7 +108,7 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func loadVisionsProgress() async {
-        guard let uid = manager.authStore.currentUser?.id else {
+        guard let uid = authStore.currentUser?.id else {
             self.visions = []
             return
         }
@@ -161,11 +165,11 @@ final class ProfileViewModel: ObservableObject {
 
     private func loadMetrics() async {
         // 1) Show cached streak immediately for instant UI
-        if let profile = manager.authStore.userProfile, let loginStreak = profile.stats.loginStreak {
+        if let profile = authStore.userProfile, let loginStreak = profile.stats.loginStreak {
             self.streakDays = loginStreak
         }
         
-        guard let uid = manager.authStore.currentUser?.id else {
+        guard let uid = authStore.currentUser?.id else {
             self.streakDays = 0
             self.habitsDone = 0
             return
@@ -202,7 +206,7 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func bindProfileUpdates() {
-        manager.authStore.$userProfile
+        authStore.$userProfile
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] profile in
@@ -243,7 +247,7 @@ final class ProfileViewModel: ObservableObject {
     // MARK: - Setup Groups
     
     private func loadSetupGroups() async {
-        guard let uid = manager.authStore.currentUser?.id else {
+        guard let uid = authStore.currentUser?.id else {
             self.setupGroups = []
             return
         }
@@ -335,7 +339,7 @@ final class ProfileViewModel: ObservableObject {
     // MARK: - Percentile Rank
     
     private func loadPercentileRank() async {
-        guard let uid = manager.authStore.currentUser?.id else {
+        guard let uid = authStore.currentUser?.id else {
             self.percentileRank = nil
             return
         }
@@ -351,7 +355,7 @@ final class ProfileViewModel: ObservableObject {
             print("⚠️ [ProfileViewModel] loadPercentileRank failed: \(error.localizedDescription)")
             #endif
             // Fallback to cached value from profile stats if available
-            if let rawRank = manager.authStore.userProfile?.stats.percentileRank {
+            if let rawRank = authStore.userProfile?.stats.percentileRank {
                 self.percentileRank = Self.bucketPercentile(rawRank)
             }
         }
@@ -380,5 +384,4 @@ final class ProfileViewModel: ObservableObject {
         }
     }
 }
-
 

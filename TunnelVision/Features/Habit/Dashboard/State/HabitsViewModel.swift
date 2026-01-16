@@ -45,6 +45,7 @@ final class HabitsViewModel: ObservableObject {
     let progressStore = DayProgressStore()
     private let sessionProvider: AuthSessionProviding
 
+    @MainActor
     init(
         services: HabitServices? = nil,
         dependencies: AppDependencies? = nil,
@@ -57,7 +58,13 @@ final class HabitsViewModel: ObservableObject {
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
         reminderScheduler: ReminderScheduler = LocalReminderScheduler()
     ) {
-        let resolved = services ?? HabitServices.live(deps: dependencies ?? AppDependencies())
+        let resolved: HabitServices
+        if let services {
+            resolved = services
+        } else {
+            let deps = dependencies ?? AppDependencies()
+            resolved = HabitServices.live(deps: deps)
+        }
         
         self.queryService = queryService ?? resolved.queryService
         self.occurrenceService = occurrenceService ?? resolved.occurrenceService

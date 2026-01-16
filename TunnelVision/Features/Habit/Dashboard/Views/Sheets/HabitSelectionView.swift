@@ -111,6 +111,8 @@ struct HabitSelectionView: View {
 }
 
 #Preview {
-    HabitSelectionView(services: nil) { _ in }
+    let deps = AppDependencies()
+    return HabitSelectionView(services: nil) { _ in }
         .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }

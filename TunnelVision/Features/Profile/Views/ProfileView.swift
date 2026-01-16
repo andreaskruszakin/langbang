@@ -2,7 +2,8 @@ import SwiftUI
 import SuperwallKit
 
 struct ProfileView: View {
-    @StateObject private var vm = ProfileViewModel()
+    private let dependencies: AppDependencies
+    @StateObject private var vm: ProfileViewModel
     @State private var showFriends = false
     @State private var showSettings = false
     @State private var editRoute: HabitEditRoute?
@@ -18,6 +19,11 @@ struct ProfileView: View {
     // @State private var activeCommentsRoute: CommentsSheetRoute?
     // @State private var deleteConfirmPost: ProfileViewModel.PostItem?
     
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _vm = StateObject(wrappedValue: ProfileViewModel(dependencies: dependencies))
+    }
+
     var body: some View {
         NavigationStack {
             content
@@ -296,17 +302,13 @@ struct ProfileView: View {
     private func openEdit(for item: ProfileViewModel.SetupItem) {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
-            let supabase = SupabaseManager.shared
-            let habitService = HabitService(
-                habitRepository: supabase.repositoryRegistry.habitRepository,
-                visionRepository: supabase.repositoryRegistry.visionRepository,
-                sessionProvider: supabase.authStore
-            )
+            let habitService = dependencies.habitService
             
             do {
                 // Use the comprehensive loadHabitForEdit that fetches everything
                 let draft = try await habitService.loadHabitForEdit(id: item.id)
                 let viewModel = HabitCreationViewModel(
+                    dependencies: dependencies,
                     habitService: habitService,
                     initial: draft
                 )
@@ -326,6 +328,7 @@ struct ProfileView: View {
                     reminderOn: false
                 )
                 let viewModel = HabitCreationViewModel(
+                    dependencies: dependencies,
                     habitService: habitService,
                     initial: draft
                 )
@@ -341,12 +344,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                let supabase = SupabaseManager.shared
-                try await HabitService(
-                    habitRepository: supabase.repositoryRegistry.habitRepository,
-                    visionRepository: supabase.repositoryRegistry.visionRepository,
-                    sessionProvider: supabase.authStore
-                ).deleteHabit(id: item.id)
+                try await dependencies.habitService.deleteHabit(id: item.id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: item.id)
@@ -369,12 +367,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                let supabase = SupabaseManager.shared
-                try await HabitService(
-                    habitRepository: supabase.repositoryRegistry.habitRepository,
-                    visionRepository: supabase.repositoryRegistry.visionRepository,
-                    sessionProvider: supabase.authStore
-                ).deleteHabit(id: id)
+                try await dependencies.habitService.deleteHabit(id: id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: id)
@@ -397,6 +390,8 @@ struct ProfileView: View {
 
 
 #Preview {
-    ZStack { AppBackground(); ProfileView() }
+    let deps = AppDependencies()
+    return ZStack { AppBackground(); ProfileView(dependencies: deps) }
         .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }

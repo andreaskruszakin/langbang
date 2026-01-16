@@ -20,14 +20,21 @@ struct HabitDetailView: View {
     @State private var hasAppearedOnce: Bool = false
 
     /// Initialize with just IDs (will fetch data)
+    @MainActor
     init(
         habitId: UUID,
         kind: HabitDetailViewModel.HabitKind,
         date: Date = Date(),
         services: HabitServices? = nil,
-        dependencies: AppDependencies = AppDependencies()
+        dependencies: AppDependencies? = nil
     ) {
-        let resolved = services ?? HabitServices.live(deps: dependencies)
+        let resolved: HabitServices
+        if let services {
+            resolved = services
+        } else {
+            let deps = dependencies ?? AppDependencies()
+            resolved = HabitServices.live(deps: deps)
+        }
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: habitId,
             kind: kind,
@@ -41,7 +48,8 @@ struct HabitDetailView: View {
     }
     
     /// Initialize with cached HabitInstance for instant loading
-    init(item: HabitInstance, date: Date = Date(), services: HabitServices? = nil, dependencies: AppDependencies = AppDependencies()) {
+    @MainActor
+    init(item: HabitInstance, date: Date = Date(), services: HabitServices? = nil, dependencies: AppDependencies? = nil) {
         let kind: HabitDetailViewModel.HabitKind = {
             switch item.type {
             case .schedule: return .schedule
@@ -50,7 +58,13 @@ struct HabitDetailView: View {
             }
         }()
         let initialData = HabitDetailViewModel.InitialData(from: item)
-        let resolved = services ?? HabitServices.live(deps: dependencies)
+        let resolved: HabitServices
+        if let services {
+            resolved = services
+        } else {
+            let deps = dependencies ?? AppDependencies()
+            resolved = HabitServices.live(deps: deps)
+        }
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,

@@ -24,11 +24,11 @@ struct MainTabScaffold<ProfileIcon: View>: View {
                 .tabItem { Label("Habits", systemImage: "rectangle.stack.fill") }
                 .tag(MainTab.habits.rawValue)
 
-            NavigationStack { LeaderboardView() }
+            NavigationStack { LeaderboardView(dependencies: dependencies) }
                 .tabItem { Label(crewLabel, systemImage: "trophy.fill") }
                 .tag(MainTab.leaderboard.rawValue)
 
-            NavigationStack { ProfileView() }
+            NavigationStack { ProfileView(dependencies: dependencies) }
                 .tabItem {
                     Label {
                         Text("Profile")

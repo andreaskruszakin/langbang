@@ -35,6 +35,7 @@ final class HabitCreationViewModel: ObservableObject {
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }
 
+    @MainActor
     init(
         services: HabitServices? = nil,
         dependencies: AppDependencies? = nil,
@@ -44,7 +45,13 @@ final class HabitCreationViewModel: ObservableObject {
         blockConfigService: HabitBlockConfigService? = nil,
         initial: HabitDraft = HabitDraft()
     ) {
-        let resolved = services ?? HabitServices.live(deps: dependencies ?? AppDependencies())
+        let resolved: HabitServices
+        if let services {
+            resolved = services
+        } else {
+            let deps = dependencies ?? AppDependencies()
+            resolved = HabitServices.live(deps: deps)
+        }
         self.habitService = habitService ?? resolved.habitService
         self.visionService = visionService ?? resolved.visionService
         self.habitsCrudService = resolved.habitsCrudService

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MainTabView: View {
     // Note: We don't persist tab selection - always start on Habits tab
-    @EnvironmentObject private var supabaseManager: SupabaseManager
+    @Environment(\.appDependencies) private var dependencies
     @EnvironmentObject private var authStore: AuthStore
 
     @StateObject private var viewModel: MainTabViewModel
@@ -31,8 +31,11 @@ struct MainTabView: View {
         .environmentObject(deepLinkManager)
         .sheet(item: $profileRouter.activeRoute) { route in
             NavigationStack {
-                PublicProfileView(userId: route.userId, prefill: route.prefill)
-                    .environmentObject(SupabaseManager.shared)
+                PublicProfileView(
+                    userId: route.userId,
+                    prefill: route.prefill,
+                    dependencies: dependencies
+                )
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
@@ -88,6 +91,7 @@ struct MainTabView: View {
 }
 
 #Preview {
-    MainTabView()
-        .environmentObject(SupabaseManager.shared)
+    let deps = AppDependencies()
+    return MainTabView()
+        .withAppDependencies(deps)
 }

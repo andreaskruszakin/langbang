@@ -68,14 +68,20 @@ protocol HabitRealtimeServiceType {
 final class HabitRealtimeService: HabitRealtimeServiceType {
     private var subscription: RealtimeSubscription?
     private var activeDayKey: String?
-    private let manager: SupabaseManager
+    private let realtimeRegistry: RealtimeRegistry
 
-    init(manager: SupabaseManager? = nil) {
-        if let manager {
-            self.manager = manager
+    init(realtimeRegistry: RealtimeRegistry? = nil) {
+        if let realtimeRegistry {
+            self.realtimeRegistry = realtimeRegistry
         } else {
-            self.manager = .shared
+            self.realtimeRegistry = SupabaseManager.shared.realtimeRegistry
         }
+    }
+    
+    /// Legacy initializer for compatibility
+    @available(*, deprecated, message: "Use init(realtimeRegistry:) instead")
+    init(manager: SupabaseManager) {
+        self.realtimeRegistry = manager.realtimeRegistry
     }
 
     func subscribe(to dayKey: String, onChange: @escaping @MainActor () -> Void) async {
@@ -86,7 +92,7 @@ final class HabitRealtimeService: HabitRealtimeServiceType {
         await stop(reason: "switch-day")
         let key = RealtimeChannelKey(schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)")
         do {
-            let sub = try await manager.realtimeRegistry.makeSubscription(key: key, source: "HabitsViewModel") { channel in
+            let sub = try await realtimeRegistry.makeSubscription(key: key, source: "HabitsViewModel") { channel in
                 channel.onPostgresChange(InsertAction.self, schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)") { _ in
                     Task { @MainActor in onChange() }
                 }

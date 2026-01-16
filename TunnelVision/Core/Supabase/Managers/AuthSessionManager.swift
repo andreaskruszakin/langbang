@@ -1,6 +1,7 @@
 import Foundation
 import AuthenticationServices
 import Supabase
+import Auth
 import UIKit
 
 // MARK: - Error Logging Helper
@@ -59,6 +60,10 @@ final class AuthSessionManager {
     private let client: SupabaseClient
     private let store: AuthStore
     private var appleSignInCoordinator: AppleSignInCoordinator?
+
+    private static var bootstrappedClientIds = Set<ObjectIdentifier>()
+    private static var listenerClientIds = Set<ObjectIdentifier>()
+    private var clientId: ObjectIdentifier { ObjectIdentifier(client) }
     
     /// Key for persisting "was authenticated" flag
     private nonisolated static let wasAuthenticatedKey = "AuthSessionManager.wasAuthenticated"
@@ -99,6 +104,7 @@ final class AuthSessionManager {
     }
 
     func bootstrapSession() {
+        guard Self.bootstrappedClientIds.insert(clientId).inserted else { return }
         Task { [weak self] in
             guard let self else { return }
             
@@ -186,6 +192,7 @@ final class AuthSessionManager {
     }
 
     func setupAuthStateListener() {
+        guard Self.listenerClientIds.insert(clientId).inserted else { return }
         Task { [weak self] in
             guard let self else { return }
             for await (event, session) in self.client.auth.authStateChanges {
@@ -323,6 +330,49 @@ final class AuthSessionManager {
             } catch {
                 self.store.update(error: error.localizedDescription)
                 completion(false, error.localizedDescription)
+            }
+        }
+    }
+    
+    // MARK: - Deep Link Handling
+    
+    /// Handles deep link URLs for auth callbacks (password reset, OAuth).
+    @discardableResult
+    func handleAuthURL(_ url: URL) async -> Bool {
+        do {
+            let isRecovery = url.absoluteString.lowercased().contains("type=recovery")
+            if isRecovery {
+                await MainActor.run {
+                    AuthFlowManager.shared.currentState = .passwordReset
+                }
+            }
+            let session = try await client.auth.session(from: url)
+            await updateAuthState(user: session.user)
+            return true
+        } catch {
+            #if DEBUG
+            print("❌ handleAuthURL failed: \(error.localizedDescription)")
+            #endif
+            return false
+        }
+    }
+    
+    /// Updates the user's password.
+    func updatePassword(_ newPassword: String) async throws {
+        try await client.auth.update(user: UserAttributes(password: newPassword))
+    }
+    
+    /// Refreshes session with retry logic for transient failures.
+    func refreshSessionWithRetry(retries: Int = 1, delay: TimeInterval = 2, completion: ((Bool, String?) -> Void)? = nil) {
+        refreshSession { [weak self] success, error in
+            guard !success, retries > 0 else {
+                completion?(success, error)
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.refreshSession { successRetry, errorRetry in
+                    completion?(successRetry, errorRetry)
+                }
             }
         }
     }
