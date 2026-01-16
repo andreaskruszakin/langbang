@@ -26,7 +26,7 @@ final class HabitsViewModel: ObservableObject {
     @Published var hasNoHabits: Bool = false
     @Published var visionInsights: [VisionInsightsService.Insight] = []
 
-    let queryService: SupabaseHabitQueryService
+    let queryService: HabitQueryServiceType
     let occurrenceService: OccurrenceServiceType
     let habitService: HabitService
     let cacheService: HabitCacheServiceType
@@ -51,7 +51,8 @@ final class HabitsViewModel: ObservableObject {
     private let supabase = SupabaseManager.shared
 
     init(
-        queryService: SupabaseHabitQueryService? = nil,
+        services: HabitServices? = nil,
+        queryService: HabitQueryServiceType? = nil,
         occurrenceService: OccurrenceServiceType? = nil,
         habitService: HabitService? = nil,
         cacheService: HabitCacheServiceType? = nil,
@@ -62,28 +63,13 @@ final class HabitsViewModel: ObservableObject {
         reminderScheduler: ReminderScheduler = LocalReminderScheduler()
     ) {
         let supabase = SupabaseManager.shared
-        let authStore = supabase.authStore
+        let resolved = services ?? HabitServices.live(manager: supabase)
         
-        self.queryService = queryService ?? SupabaseHabitQueryService.shared
-        self.occurrenceService = occurrenceService ?? QueuedOccurrenceService(
-            base: HabitOccurrenceMutationService(
-                habitRepository: supabase.repositoryRegistry.habitRepository,
-                edgeRepository: supabase.repositoryRegistry.edgeRepository,
-                habitSummaryRepository: supabase.repositoryRegistry.habitSummaryRepository
-            ),
-            queue: .shared
-        )
-        self.habitService = habitService ?? HabitService(
-            habitRepository: supabase.repositoryRegistry.habitRepository,
-            visionRepository: supabase.repositoryRegistry.visionRepository,
-            sessionProvider: authStore
-        )
-        self.cacheService = cacheService ?? HabitCacheService(
-            disk: .shared,
-            sessionProvider: authStore,
-            getFallbackUserId: { AuthSessionManager.lastAuthenticatedUserId() }
-        )
-        self.realtimeService = realtimeService ?? HabitRealtimeService(manager: supabase)
+        self.queryService = queryService ?? resolved.queryService
+        self.occurrenceService = occurrenceService ?? resolved.occurrenceService
+        self.habitService = habitService ?? resolved.habitService
+        self.cacheService = cacheService ?? resolved.cacheService
+        self.realtimeService = realtimeService ?? resolved.realtimeService
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
@@ -618,4 +604,3 @@ struct HabitProgressUpdatePayloadNotification {
     let progress: HabitProgress
     let completed: Bool
 }
-

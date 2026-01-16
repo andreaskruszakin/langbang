@@ -1,0 +1,76 @@
+import Foundation
+
+struct HabitServices {
+    let feedService: HabitsFeedService
+    let queryService: HabitQueryServiceType
+    let occurrenceService: OccurrenceServiceType
+    let habitService: HabitService
+    let cacheService: HabitCacheServiceType
+    let realtimeService: HabitRealtimeServiceType
+    let detailDataService: HabitDetailDataServiceType
+    let detailProgressService: HabitDetailProgressServiceType
+
+    @MainActor
+    static func live(manager: SupabaseManager) -> HabitServices {
+        let habitRepository = manager.repositoryRegistry.habitRepository
+        let habitSummaryRepository = manager.repositoryRegistry.habitSummaryRepository
+        let edgeRepository = manager.repositoryRegistry.edgeRepository
+
+        let feedQueryService = HabitFeedQueryService(
+            habitRepository: habitRepository,
+            habitSummaryRepository: habitSummaryRepository,
+            sessionProvider: manager.authStore,
+            autoStartService: HabitScheduleAutoStartService(habitRepository: habitRepository),
+            mappingService: HabitFeedMappingService(habitRepository: habitRepository)
+        )
+
+        let occurrenceBase = HabitOccurrenceMutationService(
+            habitRepository: habitRepository,
+            edgeRepository: edgeRepository,
+            habitSummaryRepository: habitSummaryRepository
+        )
+
+        let feedService = SupabaseHabitsFeedService(
+            queryService: feedQueryService,
+            mutationService: occurrenceBase
+        )
+
+        let queryService = SupabaseHabitQueryService(
+            feed: feedService,
+            habitRepository: habitRepository,
+            sessionProvider: manager.authStore,
+            analytics: AnalyticsService.shared
+        )
+
+        let occurrenceService = QueuedOccurrenceService(base: occurrenceBase, queue: .shared)
+
+        let habitService = HabitService(
+            habitRepository: habitRepository,
+            visionRepository: manager.repositoryRegistry.visionRepository,
+            sessionProvider: manager.authStore,
+            visionService: manager.visionService
+        )
+
+        let cacheService = HabitCacheService(
+            disk: .shared,
+            sessionProvider: manager.authStore,
+            getFallbackUserId: { AuthSessionManager.lastAuthenticatedUserId() }
+        )
+
+        let realtimeService = HabitRealtimeService(manager: manager)
+
+        let detailDataService = SupabaseHabitDetailDataService(habitRepository: habitRepository)
+        let detailProgressService = SupabaseHabitDetailProgressService(feed: feedService)
+
+        return HabitServices(
+            feedService: feedService,
+            queryService: queryService,
+            occurrenceService: occurrenceService,
+            habitService: habitService,
+            cacheService: cacheService,
+            realtimeService: realtimeService,
+            detailDataService: detailDataService,
+            detailProgressService: detailProgressService
+        )
+    }
+}

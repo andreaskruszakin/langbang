@@ -20,32 +20,28 @@ struct HabitDetailView: View {
     @State private var hasAppearedOnce: Bool = false
 
     /// Initialize with just IDs (will fetch data)
-    init(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date = Date()) {
+    init(
+        habitId: UUID,
+        kind: HabitDetailViewModel.HabitKind,
+        date: Date = Date(),
+        services: HabitServices? = nil
+    ) {
         let supabase = SupabaseManager.shared
-        let feed = SupabaseHabitsFeedService.shared
-        let queryService = SupabaseHabitQueryService(
-            feed: feed,
-            habitRepository: supabase.repositoryRegistry.habitRepository,
-            sessionProvider: supabase.authStore
-        )
+        let resolved = services ?? HabitServices.live(manager: supabase)
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: habitId,
             kind: kind,
             date: date,
-            feedService: feed,
-            dataService: SupabaseHabitDetailDataService(habitRepository: supabase.repositoryRegistry.habitRepository),
-            progressService: SupabaseHabitDetailProgressService(feed: feed),
-            queryService: queryService,
-            cacheService: HabitCacheService(
-                disk: .shared,
-                sessionProvider: supabase.authStore,
-                getFallbackUserId: { AuthSessionManager.lastAuthenticatedUserId() }
-            )
+            feedService: resolved.feedService,
+            dataService: resolved.detailDataService,
+            progressService: resolved.detailProgressService,
+            queryService: resolved.queryService,
+            cacheService: resolved.cacheService
         ))
     }
     
     /// Initialize with cached HabitInstance for instant loading
-    init(item: HabitInstance, date: Date = Date()) {
+    init(item: HabitInstance, date: Date = Date(), services: HabitServices? = nil) {
         let kind: HabitDetailViewModel.HabitKind = {
             switch item.type {
             case .schedule: return .schedule
@@ -55,26 +51,17 @@ struct HabitDetailView: View {
         }()
         let initialData = HabitDetailViewModel.InitialData(from: item)
         let supabase = SupabaseManager.shared
-        let feed = SupabaseHabitsFeedService.shared
-        let queryService = SupabaseHabitQueryService(
-            feed: feed,
-            habitRepository: supabase.repositoryRegistry.habitRepository,
-            sessionProvider: supabase.authStore
-        )
+        let resolved = services ?? HabitServices.live(manager: supabase)
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,
             date: date,
             initialData: initialData,
-            feedService: feed,
-            dataService: SupabaseHabitDetailDataService(habitRepository: supabase.repositoryRegistry.habitRepository),
-            progressService: SupabaseHabitDetailProgressService(feed: feed),
-            queryService: queryService,
-            cacheService: HabitCacheService(
-                disk: .shared,
-                sessionProvider: supabase.authStore,
-                getFallbackUserId: { AuthSessionManager.lastAuthenticatedUserId() }
-            )
+            feedService: resolved.feedService,
+            dataService: resolved.detailDataService,
+            progressService: resolved.detailProgressService,
+            queryService: resolved.queryService,
+            cacheService: resolved.cacheService
         ))
     }
 
