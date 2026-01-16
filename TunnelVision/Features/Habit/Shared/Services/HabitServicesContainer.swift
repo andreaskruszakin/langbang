@@ -6,6 +6,7 @@ struct HabitServices {
     let occurrenceService: OccurrenceServiceType
     let habitService: HabitService
     let visionService: VisionService
+    let habitsCrudService: HabitsCrudService
     let blockConfigService: HabitBlockConfigService
     let authStore: AuthStore
     let cacheService: HabitCacheServiceType
@@ -55,6 +56,7 @@ struct HabitServices {
         )
 
         let visionService = manager.visionService
+        let habitsCrudService = manager.habitsCrudService
         let blockConfigService = manager.blockConfigService
         let authStore = manager.authStore
 
@@ -75,6 +77,7 @@ struct HabitServices {
             occurrenceService: occurrenceService,
             habitService: habitService,
             visionService: visionService,
+            habitsCrudService: habitsCrudService,
             blockConfigService: blockConfigService,
             authStore: authStore,
             cacheService: cacheService,

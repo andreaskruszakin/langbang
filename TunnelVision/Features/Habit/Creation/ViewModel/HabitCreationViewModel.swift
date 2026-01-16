@@ -26,6 +26,7 @@ final class HabitCreationViewModel: ObservableObject {
 
     private let habitService: HabitService
     let visionService: VisionService
+    let habitsCrudService: HabitsCrudService
     private let sessionProvider: AuthSessionProviding
     private let reminderScheduler: ReminderScheduler
     private let blockConfigService: HabitBlockConfigService
@@ -46,6 +47,7 @@ final class HabitCreationViewModel: ObservableObject {
         let resolved = services ?? HabitServices.live(manager: supabase)
         self.habitService = habitService ?? resolved.habitService
         self.visionService = visionService ?? resolved.visionService
+        self.habitsCrudService = resolved.habitsCrudService
         self.sessionProvider = resolved.authStore
         self.reminderScheduler = reminderScheduler
         self.blockConfigService = blockConfigService ?? resolved.blockConfigService

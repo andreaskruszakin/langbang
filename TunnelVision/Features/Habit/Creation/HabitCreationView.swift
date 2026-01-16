@@ -108,6 +108,8 @@ struct HabitCreationView: View {
                 initialEmoji: viewModel.visionEmoji ?? "⛰️",
                 userId: viewModel.currentUserId,
                 service: viewModel.visionService,
+                fallbackVisionService: viewModel.visionService,
+                habitsCrudService: viewModel.habitsCrudService,
                 currentHabitName: viewModel.draft.name.isEmpty ? nil : viewModel.draft.name,
                 onSave: { visionId, name, emoji in
                     viewModel.draft.visionTag = name.isEmpty ? nil : name

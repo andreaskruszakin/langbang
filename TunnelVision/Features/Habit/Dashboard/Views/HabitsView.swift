@@ -5,7 +5,8 @@ import SwiftUI
 /// Main habits view showing daily habits organized by Now/Upcoming/Completed sections.
 /// Supports horizontal day paging and pull-to-refresh.
 struct HabitsView: View {
-    @StateObject private var vm = HabitsViewModel()
+    @StateObject private var vm: HabitsViewModel
+    let services: HabitServices
     
     // MARK: - Sheet States
     @State var showHabitSelection: Bool = false
@@ -28,6 +29,13 @@ struct HabitsView: View {
     @State var isScrollingProgrammatically: Bool = false
 
     // MARK: - Body
+
+    init(services: HabitServices? = nil) {
+        let supabase = SupabaseManager.shared
+        let resolved = services ?? HabitServices.live(manager: supabase)
+        _vm = StateObject(wrappedValue: HabitsViewModel(services: resolved))
+        self.services = resolved
+    }
 
     var body: some View {
         GeometryReader { outerGeo in

@@ -12,17 +12,11 @@ extension HabitsView {
     /// Opens the edit sheet for a habit, loading full data first.
     func openEdit(for item: HabitInstance) {
         Task { @MainActor in
-            let supabase = SupabaseManager.shared
-            let authStore = supabase.authStore
-            let habitService = HabitService(
-                habitRepository: supabase.repositoryRegistry.habitRepository,
-                visionRepository: supabase.repositoryRegistry.visionRepository,
-                sessionProvider: authStore
-            )
+            let habitService = services.habitService
             
             do {
                 let draft = try await habitService.loadHabitForEdit(id: item.id)
-                let viewModel = HabitCreationViewModel(habitService: habitService, initial: draft)
+                let viewModel = HabitCreationViewModel(services: services, habitService: habitService, initial: draft)
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             } catch {
                 #if DEBUG
@@ -37,7 +31,7 @@ extension HabitsView {
                     selectedDays: Set(1...7),
                     reminderOn: false
                 )
-                let viewModel = HabitCreationViewModel(habitService: habitService, initial: draft)
+                let viewModel = HabitCreationViewModel(services: services, habitService: habitService, initial: draft)
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             }
         }
@@ -59,4 +53,3 @@ extension HabitsView {
         }
     }
 }
-

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HabitSelectionView: View {
+    let services: HabitServices?
     var onSelect: ((HabitType) -> Void)?
     /// Called when user taps "Browse Suggestions" - parent should dismiss this sheet and show SuggestionsView
     var onOpenSuggestions: (() -> Void)?
@@ -95,14 +96,10 @@ struct HabitSelectionView: View {
 
     @ViewBuilder
     private func creationDestination(for type: HabitType) -> some View {
-        let supabase = SupabaseManager.shared
-        let authStore = supabase.authStore
-        let habitService = HabitService(
-            habitRepository: supabase.repositoryRegistry.habitRepository,
-            visionRepository: supabase.repositoryRegistry.visionRepository,
-            sessionProvider: authStore
-        )
+        let resolved = services ?? HabitServices.live(manager: SupabaseManager.shared)
+        let habitService = resolved.habitService
         let viewModel = HabitCreationViewModel(
+            services: resolved,
             habitService: habitService,
             initial: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type)
         )
@@ -113,6 +110,6 @@ struct HabitSelectionView: View {
 }
 
 #Preview {
-    HabitSelectionView { _ in }
+    HabitSelectionView(services: nil) { _ in }
         .preferredColorScheme(.dark)
 }
