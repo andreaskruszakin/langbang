@@ -25,7 +25,8 @@ final class HabitCreationViewModel: ObservableObject {
     private var didLoadDefaultVision = false
 
     private let habitService: HabitService
-    private let visionService: VisionService
+    let visionService: VisionService
+    private let sessionProvider: AuthSessionProviding
     private let reminderScheduler: ReminderScheduler
     private let blockConfigService: HabitBlockConfigService
     private var cancellables: Set<AnyCancellable> = []
@@ -45,6 +46,7 @@ final class HabitCreationViewModel: ObservableObject {
         let resolved = services ?? HabitServices.live(manager: supabase)
         self.habitService = habitService ?? resolved.habitService
         self.visionService = visionService ?? resolved.visionService
+        self.sessionProvider = resolved.authStore
         self.reminderScheduler = reminderScheduler
         self.blockConfigService = blockConfigService ?? resolved.blockConfigService
         self.draft = initial
@@ -151,6 +153,10 @@ final class HabitCreationViewModel: ObservableObject {
     var visionId: UUID? {
         get { visionIdLocal }
         set { visionIdLocal = newValue }
+    }
+
+    var currentUserId: UUID? {
+        sessionProvider.getCurrentSession()?.userId
     }
     
     /// True when current draft differs from the original snapshot (ignores transient id)

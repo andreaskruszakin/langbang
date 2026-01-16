@@ -106,8 +106,8 @@ struct HabitCreationView: View {
                 mode: viewModel.visionId.map { .edit(id: $0) } ?? .create,
                 initialName: viewModel.draft.visionTag ?? "",
                 initialEmoji: viewModel.visionEmoji ?? "⛰️",
-                userId: AuthStore.shared.currentUser?.id,
-                service: VisionService.shared,
+                userId: viewModel.currentUserId,
+                service: viewModel.visionService,
                 currentHabitName: viewModel.draft.name.isEmpty ? nil : viewModel.draft.name,
                 onSave: { visionId, name, emoji in
                     viewModel.draft.visionTag = name.isEmpty ? nil : name

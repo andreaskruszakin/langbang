@@ -7,6 +7,7 @@ struct HabitServices {
     let habitService: HabitService
     let visionService: VisionService
     let blockConfigService: HabitBlockConfigService
+    let authStore: AuthStore
     let cacheService: HabitCacheServiceType
     let realtimeService: HabitRealtimeServiceType
     let detailDataService: HabitDetailDataServiceType
@@ -55,6 +56,7 @@ struct HabitServices {
 
         let visionService = manager.visionService
         let blockConfigService = manager.blockConfigService
+        let authStore = manager.authStore
 
         let cacheService = HabitCacheService(
             disk: .shared,
@@ -74,6 +76,7 @@ struct HabitServices {
             habitService: habitService,
             visionService: visionService,
             blockConfigService: blockConfigService,
+            authStore: authStore,
             cacheService: cacheService,
             realtimeService: realtimeService,
             detailDataService: detailDataService,
