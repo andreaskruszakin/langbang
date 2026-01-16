@@ -28,7 +28,7 @@ extension HabitDetailViewModel {
         loadTask = Task { [weak self] in
             guard let self else { return }
             
-            if self.initialData == nil && !self.hasAppliedCachedInstance {
+            if self.initialData == nil {
                 self.isLoading = true
             }
             

@@ -44,7 +44,6 @@ protocol HabitDetailProgressServiceType {
 final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let momentumService: HabitMomentumService
-    private let statsCache = HabitStatsCacheStore.shared
     
     init(
         habitRepository: HabitRepositoryProtocol
@@ -119,42 +118,14 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
     // MARK: - Load Completions Count
     
     func loadCompletionsCount(habitId: UUID) async throws -> Int {
-        let cached = statsCache.get(habitId: habitId)
-        switch cached {
-        case .hit(let snapshot), .stale(let snapshot):
-            return snapshot.completions
-        case .miss:
-            break
-        }
         let completions = try await self.habitRepository.fetchHabitCompletions(habitId: habitId)
-        if case .hit(let prior) = cached {
-            statsCache.set(habitId: habitId, momentum: prior.momentum, completions: completions.count)
-        } else if case .stale(let prior) = cached {
-            statsCache.set(habitId: habitId, momentum: prior.momentum, completions: completions.count)
-        } else {
-            statsCache.set(habitId: habitId, momentum: 0, completions: completions.count)
-        }
         return completions.count
     }
     
     // MARK: - Load Momentum
     
     func loadMomentum(habitId: UUID) async throws -> Int {
-        let cached = statsCache.get(habitId: habitId)
-        switch cached {
-        case .hit(let snapshot), .stale(let snapshot):
-            return snapshot.momentum
-        case .miss:
-            break
-        }
         let momentum = try await momentumService.loadMomentum(habitId: habitId)
-        if case .hit(let prior) = cached {
-            statsCache.set(habitId: habitId, momentum: momentum, completions: prior.completions)
-        } else if case .stale(let prior) = cached {
-            statsCache.set(habitId: habitId, momentum: momentum, completions: prior.completions)
-        } else {
-            statsCache.set(habitId: habitId, momentum: momentum, completions: 0)
-        }
         return momentum
     }
 }

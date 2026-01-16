@@ -154,13 +154,6 @@ extension HabitDetailViewModel {
         #endif
     }
     
-    // MARK: - Invalidate Stats Cache
-    
-    /// Invalidate stats cache when habit is completed/updated
-    func invalidateStatsCache() {
-        HabitStatsCacheStore.shared.invalidate(habitId: habitId)
-    }
-    
     // MARK: - Recalculate Progress
     
     /// Recalculate progress display from an instance

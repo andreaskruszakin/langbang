@@ -182,8 +182,6 @@ extension HabitDetailViewModel {
         
         let snapshot = snapshotState()
         applyOptimisticComplete()
-        invalidateStatsCache()
-        
         Task {
             do {
                 _ = try await feedService.complete(habitId: habitId, date: date, ifUnchangedSince: nil)
@@ -229,8 +227,6 @@ extension HabitDetailViewModel {
         }
         
         applyOptimisticUndo()
-        invalidateStatsCache()
-        
         // For scheduled habits, mark as reset so next start uses timer mode
         // Also mark in auto-start service to prevent auto-completion
         if kind == .schedule {
@@ -286,12 +282,12 @@ extension HabitDetailViewModel {
 
         isSkipped = true
         isCompleted = false
-        invalidateStatsCache() // Refresh momentum since skip changes it
         NotificationCenter.default.post(name: .habitSkipped, object: habitId)
 
         Task { @MainActor in
             do {
                 try await feedService.skip(habitId: habitId, on: date)
+                await refreshHabitStats()
             } catch {
                 isSkipped = false
                 errorMessage = error.localizedDescription

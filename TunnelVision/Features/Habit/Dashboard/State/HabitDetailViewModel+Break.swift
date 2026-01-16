@@ -90,11 +90,6 @@ extension HabitDetailViewModel {
             do {
                 try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
                 
-                // Invalidate cache so subsequent opens get fresh data
-                let dayKey = DayKeyUtils.dayKey(date)
-                cacheService?.invalidate(dayKey: dayKey)
-                
-                invalidateStatsCache()
                 await refreshHabitStats()
                 
                 #if DEBUG

@@ -15,8 +15,7 @@ struct LeaderboardView: View {
             habitRepository: supabase.repositoryRegistry.habitRepository,
             sessionProvider: supabase.authStore
         )
-        let svc = CachedLeaderboardService(base: base, sessionProvider: supabase.authStore)
-        _vm = StateObject(wrappedValue: LeaderboardViewModel(service: svc))
+        _vm = StateObject(wrappedValue: LeaderboardViewModel(service: base))
     }
 
     // Testability/DI initializer for previews and unit tests

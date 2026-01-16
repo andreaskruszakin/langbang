@@ -52,7 +52,6 @@ final class HabitDetailViewModel: ObservableObject {
     let habitService: HabitService
     let ticker: HabitTickerType
     let dayKeyProvider: DayKeyProviderType
-    let cacheService: HabitCacheServiceType?
     
     // MARK: - Published State
     
@@ -113,7 +112,6 @@ final class HabitDetailViewModel: ObservableObject {
     var shouldLoadMeta: Bool
     var shouldLoadRecurrence: Bool
     var hasRequestedRecurrenceFallback = false
-    var hasAppliedCachedInstance = false
     var isMutating: Bool = false
     var lastSeenEtag: Date?
     
@@ -173,8 +171,7 @@ final class HabitDetailViewModel: ObservableObject {
         queryService: HabitQueryServiceType,
         habitService: HabitService,
         ticker: HabitTickerType = HabitTicker(),
-        dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
-        cacheService: HabitCacheServiceType?
+        dayKeyProvider: DayKeyProviderType = DayKeyProvider()
     ) {
         self.habitId = habitId
         self.kind = kind
@@ -187,28 +184,14 @@ final class HabitDetailViewModel: ObservableObject {
         self.habitService = habitService
         self.ticker = ticker
         self.dayKeyProvider = dayKeyProvider
-        self.cacheService = cacheService
         self.shouldLoadMeta = initialData == nil
         self.shouldLoadRecurrence = true
-        
-        // Load stats from cache synchronously
-        switch HabitStatsCacheStore.shared.get(habitId: habitId) {
-        case .hit(let snapshot), .stale(let snapshot):
-            self.momentumCount = snapshot.momentum
-            self.completionsCount = snapshot.completions
-        case .miss:
-            break
-        }
         
         // Apply initial data immediately
         if let data = initialData {
             applyInitialData(data)
         }
         
-        // Try cache hydration
-        if initialData == nil {
-            applyCachedInstanceIfAvailable()
-        }
     }
     
     deinit {
@@ -219,14 +202,13 @@ final class HabitDetailViewModel: ObservableObject {
     // MARK: - Lifecycle
     
     func onAppear() {
-        applyCachedInstanceIfAvailable()
         restoreBreakState()
         startTicking()
         
         guard !hasLoadedOnce else { return }
         hasLoadedOnce = true
         
-        if initialData != nil || hasAppliedCachedInstance {
+        if initialData != nil {
             refreshInBackground()
         } else {
             refreshAll()

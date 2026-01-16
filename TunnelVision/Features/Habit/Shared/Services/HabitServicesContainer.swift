@@ -9,7 +9,6 @@ struct HabitServices {
     let habitsCrudService: HabitsCrudService
     let blockConfigService: HabitBlockConfigService
     let authStore: AuthStore
-    let cacheService: HabitCacheServiceType
     let realtimeService: HabitRealtimeServiceType
     let detailDataService: HabitDetailDataServiceType
     let detailProgressService: HabitDetailProgressServiceType
@@ -45,10 +44,6 @@ struct HabitServices {
             sessionProvider: manager.authStore,
             analytics: AnalyticsService.shared
         )
-        let cachedQueryService = CachedHabitQueryService(
-            base: queryService,
-            sessionProvider: manager.authStore
-        )
 
         let occurrenceService = QueuedOccurrenceService(base: occurrenceBase, queue: .shared)
 
@@ -64,11 +59,6 @@ struct HabitServices {
         let blockConfigService = manager.blockConfigService
         let authStore = manager.authStore
 
-        let cacheService = HabitCacheService(
-            sessionProvider: manager.authStore,
-            getFallbackUserId: { AuthSessionManager.lastAuthenticatedUserId() }
-        )
-
         let realtimeService = HabitRealtimeService(manager: manager)
 
         let detailDataService = SupabaseHabitDetailDataService(habitRepository: habitRepository)
@@ -76,14 +66,13 @@ struct HabitServices {
 
         return HabitServices(
             feedService: feedService,
-            queryService: cachedQueryService,
+            queryService: queryService,
             occurrenceService: occurrenceService,
             habitService: habitService,
             visionService: visionService,
             habitsCrudService: habitsCrudService,
             blockConfigService: blockConfigService,
             authStore: authStore,
-            cacheService: cacheService,
             realtimeService: realtimeService,
             detailDataService: detailDataService,
             detailProgressService: detailProgressService

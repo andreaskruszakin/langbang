@@ -3,17 +3,6 @@ import SwiftUI
 
 @MainActor
 extension HabitsViewModel {
-    /// Invalidate both memory and disk cache for the current day.
-    func invalidateCacheForCurrentDay() {
-        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
-        cacheService.invalidate(dayKey: dayKey)
-        hasValidCache = false // ✅ Mark cache as invalid
-        
-        #if DEBUG
-        print("🗑️ [HabitsVM] Cache invalidated for \(dayKey)")
-        #endif
-    }
-
     /// Instantly toggle a habit between completed/non-completed in local state.
     /// This provides immediate visual feedback before the server sync completes.
     func applyOptimisticToggle(habitId: UUID) {
@@ -337,7 +326,8 @@ extension HabitsViewModel {
     func subscribeRealtime(for day: Date) {
         let dayKey = dayKeyProvider.dayKey(for: day, timeZone: nil)
         guard !dayKey.isEmpty else { return }
-        guard hasAnyHabits else {
+        let hasHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
+        guard hasHabits else {
             Task { await realtimeService.stop(reason: "no-habits") }
             return
         }
@@ -365,7 +355,7 @@ extension HabitsViewModel {
     }
 
     func apply(bundle: HabitDayBundle, dayProgress: [DayProgress]) {
-        let previousHasHabits = hasAnyHabits
+        let previousHasHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
         withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
             nowItems = bundle.now
             upcomingItems = bundle.upcoming
@@ -388,9 +378,9 @@ extension HabitsViewModel {
         print("[HabitsViewModel] apply now=\(nowItems.count) upcoming=\(upcomingItems.count) completed=\(completedItems.count) skipped=\(skippedItems.count)")
 #endif
         visionInsights = visionInsightsService.insights(from: bundle)
-        hasAnyHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
+        let hasHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
 
-        if hasAnyHabits {
+        if hasHabits {
             if !previousHasHabits {
                 subscribeRealtime(for: selectedDate)
             }

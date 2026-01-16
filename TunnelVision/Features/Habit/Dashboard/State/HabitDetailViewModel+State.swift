@@ -112,33 +112,6 @@ extension HabitDetailViewModel {
         }
     }
     
-    // MARK: - Apply Cached Instance
-    
-    /// Try to hydrate the view model from cached day data for instant load
-    func applyCachedInstanceIfAvailable() {
-        guard !hasAppliedCachedInstance, initialData == nil, let cacheService else { return }
-        
-        let dayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
-        guard let entry = cacheService.load(dayKey: dayKey) else { return }
-        
-        let all = entry.bundle.now + entry.bundle.upcoming + entry.bundle.completed + entry.bundle.skipped
-        guard let instance = all.first(where: { $0.id == habitId }) else { return }
-        
-        let snapshot = InitialData(from: instance)
-        currentInstance = instance
-        applyInitialData(snapshot)
-        hasAppliedCachedInstance = true
-        shouldLoadMeta = false
-        
-        if !instance.recurrenceDays.isEmpty {
-            shouldLoadRecurrence = false
-        }
-        
-        lastSeenEtag = instance.etag
-        updateSummaryText()
-        refreshProgressUI(now: Date())
-    }
-    
     // MARK: - Break State Persistence
     
     var breakStateKey: String { "habitBreak_\(habitId.uuidString)" }
