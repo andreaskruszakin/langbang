@@ -7,11 +7,23 @@ import Supabase
 /// Queries for day/week data and stats.
 protocol HabitQueryServiceType {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
+    func loadDayWithProgress(date: Date, forceRefresh: Bool) async throws -> (HabitDayBundle, [DayProgress])
     func refreshDayStreak(asOf date: Date) async throws -> Int
     func refreshTotalCompletedDays() async throws -> Int
     func dayStreak(asOf date: Date) async -> Int
     func totalCompletedDays() async -> Int
     func clearCaches() async
+}
+
+protocol HabitQueryCacheProviding {
+    func cachedDayWithProgress(date: Date) -> (HabitDayBundle, [DayProgress])?
+    var lastLoadWasStale: Bool { get }
+}
+
+extension HabitQueryServiceType {
+    func loadDayWithProgress(date: Date, forceRefresh: Bool) async throws -> (HabitDayBundle, [DayProgress]) {
+        try await loadDayWithProgress(date: date)
+    }
 }
 
 /// Occurrence lifecycle operations.

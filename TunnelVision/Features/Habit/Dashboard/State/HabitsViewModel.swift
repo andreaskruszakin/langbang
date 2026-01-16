@@ -142,6 +142,8 @@ final class HabitsViewModel: ObservableObject {
         #if DEBUG
         print("📦 [HabitsVM] init")
         #endif
+
+        _ = prefillFromQueryCache()
     }
 
     func onAppear() {
@@ -190,7 +192,7 @@ final class HabitsViewModel: ObservableObject {
         #endif
         
         do {
-            let (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate)
+            let (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate, forceRefresh: true)
             
             // Only update if still on the same day (user might have navigated away)
             guard dayKeyProvider.dayKey(for: selectedDate, timeZone: nil) == key else {
@@ -236,17 +238,23 @@ final class HabitsViewModel: ObservableObject {
             selectedDate = day
         }
 
-        withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
-            nowItems = []
-            upcomingItems = []
-            completedItems = []
-            skippedItems = []
+        let cached = cachedDayBundle(for: day)
+        if let cached {
+            apply(bundle: cached.bundle, dayProgress: cached.progress)
+            isLoading = false
+        } else {
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+                nowItems = []
+                upcomingItems = []
+                completedItems = []
+                skippedItems = []
+            }
+            isLoading = true
         }
-        isLoading = true
 
         subscribeRealtime(for: day)
         Task {
-            await load()
+            await load(force: cached != nil)
             await refreshDayStreak(asOf: day)
             // Note: loginStreak doesn't need refresh on day change
             // since it's updated on app open, not day-specific navigation
@@ -424,7 +432,7 @@ final class HabitsViewModel: ObservableObject {
         error = nil
 
         do {
-            let (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate)
+            let (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate, forceRefresh: force)
             // Only apply if we're still on the same day (user might have switched)
             guard dayKeyProvider.dayKey(for: selectedDate, timeZone: nil) == key else {
                 #if DEBUG
@@ -436,7 +444,6 @@ final class HabitsViewModel: ObservableObject {
             }
             apply(bundle: bundle, dayProgress: progress)
             isLoading = false
-            isStale = false
             hasLoadedOnce = true
 
             // Track if user has no habits at all
@@ -456,6 +463,20 @@ final class HabitsViewModel: ObservableObject {
             // Don't set hasNoHabits on error - we don't know if they have habits
         }
         currentlyLoadingKey = nil
+    }
+
+    @discardableResult
+    private func prefillFromQueryCache() -> Bool {
+        guard let cached = cachedDayBundle(for: selectedDate) else { return false }
+        apply(bundle: cached.bundle, dayProgress: cached.progress)
+        isLoading = false
+        hasLoadedOnce = true
+        return true
+    }
+
+    private func cachedDayBundle(for date: Date) -> (bundle: HabitDayBundle, progress: [DayProgress])? {
+        guard let cacheProvider = queryService as? HabitQueryCacheProviding else { return nil }
+        return cacheProvider.cachedDayWithProgress(date: date)
     }
 
     func fraction(for dayKey: String) -> Double {

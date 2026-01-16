@@ -379,6 +379,11 @@ extension HabitsViewModel {
 #endif
         visionInsights = visionInsightsService.insights(from: bundle)
         let hasHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
+        if let cacheProvider = queryService as? HabitQueryCacheProviding {
+            isStale = cacheProvider.lastLoadWasStale
+        } else {
+            isStale = false
+        }
 
         if hasHabits {
             if !previousHasHabits {
