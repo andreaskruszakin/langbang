@@ -66,35 +66,20 @@ final class HabitsCrudService {
 
     /// Updates mutable fields for a habit the caller owns.
     func update(id: UUID, title: String?, emoji: String?, frequency: FrequencyType?, type: DBHabitType?, timezone: String?, visibility: DBVisibility? = nil, visionGroupId: UUID? = nil) async throws -> Habit {
-        let habit = try await self.habitRepository.fetchHabit(id: id)
-        
-        // Update fields if provided
-        // This is a bit simplified, usually you'd have a more robust update mechanism
-        let updatedHabit = Habit(
-            id: habit.id,
-            userId: habit.userId,
-            title: title ?? habit.title,
-            emoji: emoji.map { normalizedEmoji($0) } ?? habit.emoji,
-            habitType: type.map { t in
-                switch t {
-                case .track: return HabitType.track
-                case .timer: return HabitType.timer
-                case .schedule: return HabitType.schedule
-                }
-            } ?? habit.habitType,
-            timezone: timezone ?? habit.timezone,
-            visibility: visibility == .private ? .private : (visibility == .public ? .public : habit.visibility),
-            visionGroupId: visionGroupId ?? habit.visionGroupId,
-            createdAt: habit.createdAt,
-            updatedAt: Date(),
-            schedule: habit.schedule,
-            timer: habit.timer,
-            trackGoal: habit.trackGoal,
-            recurrence: frequency.map { Habit.RecurrenceData(frequency: $0, days: habit.recurrence.days) } ?? habit.recurrence,
-            reminders: habit.reminders
-        )
-        
-        return try await self.habitRepository.updateHabit(updatedHabit)
+        var payload: [String: AnyCodable] = [:]
+        if let title { payload["title"] = AnyCodable(title) }
+        if let emoji { payload["emoji"] = AnyCodable(normalizedEmoji(emoji)) }
+        if let frequency { payload["frequency_type"] = AnyCodable(frequency.rawValue) }
+        if let type { payload["habit_type"] = AnyCodable(type.rawValue) }
+        if let timezone { payload["timezone"] = AnyCodable(timezone) }
+        if let visibility { payload["visibility"] = AnyCodable(visibility.rawValue) }
+        if let visionGroupId { payload["vision_group_id"] = AnyCodable(visionGroupId.uuidString) }
+
+        if payload.isEmpty {
+            return try await self.habitRepository.fetchHabit(id: id)
+        }
+
+        return try await self.habitRepository.updateHabit(id: id, payload: payload)
     }
 
     /// Deletes a habit the caller owns. Child rows may cascade depending on FK setup.
