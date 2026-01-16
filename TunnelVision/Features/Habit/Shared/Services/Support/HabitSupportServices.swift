@@ -35,31 +35,34 @@ protocol HabitCacheServiceType {
 
 @MainActor
 final class HabitCacheService: HabitCacheServiceType {
-    private var memory: [String: HabitDayCacheEntry] = [:]
-    private let ttl: TimeInterval
-    private let disk: HabitsCache
+    private let store = HabitDayCacheStore()
     private let sessionProvider: AuthSessionProviding
     private let getFallbackUserId: () -> UUID?
 
     init(
-        ttl: TimeInterval = 120,
-        disk: HabitsCache,
         sessionProvider: AuthSessionProviding,
         getFallbackUserId: @escaping () -> UUID?
     ) {
-        self.ttl = ttl
-        self.disk = disk
         self.sessionProvider = sessionProvider
         self.getFallbackUserId = getFallbackUserId
     }
 
     func load(dayKey: String) -> HabitDayCacheEntry? {
-        if let entry = memory[dayKey], Date().timeIntervalSince(entry.timestamp) < ttl {
-            return entry
+        guard let userId = (sessionProvider.getCurrentSession()?.userId ?? getFallbackUserId())?.uuidString.lowercased() else {
+            #if DEBUG
+            let currentId = sessionProvider.getCurrentSession()?.userId
+            let fallbackId = getFallbackUserId()
+            let reason = currentId == nil && fallbackId == nil ? "missing user id" : "no cache entry"
+            HabitLogger.debug("HabitCacheService: cache miss for \(dayKey) (\(reason))")
+            #endif
+            return nil
         }
-//        guard let userId = (self.sessionProvider.getCurrentUserId() ?? getFallbackUserId())?.supabaseString,
-        guard let userId = (sessionProvider.getCurrentSession()?.userId ?? getFallbackUserId())?.uuidString.lowercased(),
-              let cached = disk.load(userId: userId, dayKey: dayKey) else {
+        let cachedResult = store.get(userId: userId, dayKey: dayKey)
+        let cached: HabitDayCachePayload
+        switch cachedResult {
+        case .hit(let payload), .stale(let payload):
+            cached = payload
+        case .miss:
             #if DEBUG
             let currentId = sessionProvider.getCurrentSession()?.userId
             let fallbackId = getFallbackUserId()
@@ -73,53 +76,33 @@ final class HabitCacheService: HabitCacheServiceType {
         let hasRecurrence = allHabits.allSatisfy { !$0.recurrenceDays.isEmpty }
         guard hasRecurrence else {
             // Invalidate the stale cache so we fetch fresh data.
-            disk.invalidate(userId: userId, dayKey: dayKey)
+            store.invalidate(userId: userId, dayKey: dayKey)
             return nil
         }
-        let entry = HabitDayCacheEntry(bundle: cached.bundle, progress: cached.progress, timestamp: Date())
-        memory[dayKey] = entry
-        return entry
+        return HabitDayCacheEntry(bundle: cached.bundle, progress: cached.progress, timestamp: Date())
     }
 
     func save(dayKey: String, bundle: HabitDayBundle, progress: [DayProgress]) {
-        memory[dayKey] = HabitDayCacheEntry(bundle: bundle, progress: progress, timestamp: Date())
-//        if let userId = getCurrentUserId()?.supabaseString {
         if let userId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
-            disk.save(userId: userId, dayKey: dayKey, bundle: bundle, progress: progress)
+            store.set(userId: userId, dayKey: dayKey, bundle: bundle, progress: progress)
         }
     }
 
     func invalidate(dayKey: String) {
-        memory.removeValue(forKey: dayKey)
-//        if let userId = getCurrentUserId()?.supabaseString {
         if let userId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
-            disk.invalidate(userId: userId, dayKey: dayKey)
+            store.invalidate(userId: userId, dayKey: dayKey)
         }
     }
     
     func removeHabit(_ habitId: UUID) {
-        // Prune from in-memory cache
-        for (key, entry) in memory {
-            let prunedBundle = HabitDayBundle(
-                dateKey: entry.bundle.dateKey,
-                now: entry.bundle.now.filter { $0.id != habitId },
-                upcoming: entry.bundle.upcoming.filter { $0.id != habitId },
-                completed: entry.bundle.completed.filter { $0.id != habitId },
-                skipped: entry.bundle.skipped.filter { $0.id != habitId },
-                windowStats: entry.bundle.windowStats
-            )
-            memory[key] = HabitDayCacheEntry(bundle: prunedBundle, progress: entry.progress, timestamp: entry.timestamp)
-        }
-        // Prune from disk
-//        if let userId = getCurrentUserId()?.supabaseString {
         if let userId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
-            disk.pruneHabit(userId: userId, habitId: habitId)
+            store.pruneHabit(userId: userId, habitId: habitId)
         }
     }
 
     func invalidateAll() {
-        memory.removeAll()
-        HabitLogger.debug("HabitCacheService: invalidated all in-memory caches")
+        store.clearAll()
+        HabitLogger.debug("HabitCacheService: invalidated all caches")
     }
 }
 

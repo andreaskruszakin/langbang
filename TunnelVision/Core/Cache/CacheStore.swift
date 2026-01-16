@@ -57,6 +57,12 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
         return .miss
     }
 
+    func peek(_ key: String) -> Value? {
+        lock.lock()
+        defer { lock.unlock() }
+        return memory[key]?.value
+    }
+
     func set(_ value: Value, for key: String) {
         lock.lock()
         memory[key] = CacheEntry(cachedAt: Date(), value: value)
@@ -78,6 +84,12 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
         if let url = cacheURL {
             try? fileManager.removeItem(at: url)
         }
+    }
+
+    func allKeys() -> [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return Array(memory.keys)
     }
 
     // MARK: - Private

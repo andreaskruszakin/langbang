@@ -61,7 +61,6 @@ struct HabitServices {
         let authStore = manager.authStore
 
         let cacheService = HabitCacheService(
-            disk: .shared,
             sessionProvider: manager.authStore,
             getFallbackUserId: { AuthSessionManager.lastAuthenticatedUserId() }
         )

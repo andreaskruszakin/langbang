@@ -1,7 +1,7 @@
 import Foundation
 
 /// Represents the completion stats for a specific calendar day.
-struct DayProgress: Identifiable, Equatable {
+struct DayProgress: Identifiable, Equatable, Codable, Sendable {
     let id: UUID
     let dayKey: String
     let total: Int
@@ -22,5 +22,4 @@ struct DayProgress: Identifiable, Equatable {
     var isEmpty: Bool { total == 0 }
     var isComplete: Bool { !isEmpty && completed >= total }
 }
-
 
