@@ -29,12 +29,12 @@ struct RecurrenceData {
 
 @MainActor
 final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
-    private let habitRepository: HabitRepositoryProtocol
+    private let habitSummaryRepository: HabitSummaryRepositoryProtocol
     private let cache = RecurrenceCache()
     private let calendar = Date.tv_calendar
 
-    init(habitRepository: HabitRepositoryProtocol) {
-        self.habitRepository = habitRepository
+    init(habitSummaryRepository: HabitSummaryRepositoryProtocol) {
+        self.habitSummaryRepository = habitSummaryRepository
     }
 
     func getOrFetch(userId: UUID) async throws -> RecurrenceData {
@@ -42,15 +42,15 @@ final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
             return cached
         }
         
-        let habits = try await self.habitRepository.fetchHabits(userId: userId)
+        let habits = try await self.habitSummaryRepository.fetchHabitSummaries(userId: userId)
         
         let metas = habits.map { h in
-            HabitRecurrenceMeta(id: h.id, frequency: h.recurrence.frequency, firstDayKey: h.createdAt.tv_dayKey())
+            HabitRecurrenceMeta(id: h.id, frequency: h.recurrenceFrequency, firstDayKey: h.createdAt.tv_dayKey())
         }
         
         var daysMap: [UUID: [Int16]] = [:]
         for h in habits {
-            daysMap[h.id] = h.recurrence.days.sorted().map { Int16($0) }
+            daysMap[h.id] = h.recurrenceDays.sorted()
         }
 
         var allowedDays: [UUID: Set<Int16>] = [:]

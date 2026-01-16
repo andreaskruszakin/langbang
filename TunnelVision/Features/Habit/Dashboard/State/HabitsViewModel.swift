@@ -68,7 +68,8 @@ final class HabitsViewModel: ObservableObject {
         self.occurrenceService = occurrenceService ?? QueuedOccurrenceService(
             base: HabitOccurrenceMutationService(
                 habitRepository: supabase.repositoryRegistry.habitRepository,
-                edgeRepository: supabase.repositoryRegistry.edgeRepository
+                edgeRepository: supabase.repositoryRegistry.edgeRepository,
+                habitSummaryRepository: supabase.repositoryRegistry.habitSummaryRepository
             ),
             queue: .shared
         )
@@ -617,5 +618,4 @@ struct HabitProgressUpdatePayloadNotification {
     let progress: HabitProgress
     let completed: Bool
 }
-
 

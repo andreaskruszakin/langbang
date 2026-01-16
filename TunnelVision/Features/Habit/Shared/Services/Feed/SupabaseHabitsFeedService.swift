@@ -14,13 +14,15 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         let new = SupabaseHabitsFeedService(
             queryService: HabitFeedQueryService(
                 habitRepository: supabase.repositoryRegistry.habitRepository,
+                habitSummaryRepository: supabase.repositoryRegistry.habitSummaryRepository,
                 sessionProvider: supabase.authStore,
                 autoStartService: HabitScheduleAutoStartService(habitRepository: supabase.repositoryRegistry.habitRepository),
                 mappingService: HabitFeedMappingService(habitRepository: supabase.repositoryRegistry.habitRepository)
             ),
             mutationService: HabitOccurrenceMutationService(
                 habitRepository: supabase.repositoryRegistry.habitRepository,
-                edgeRepository: supabase.repositoryRegistry.edgeRepository
+                edgeRepository: supabase.repositoryRegistry.edgeRepository,
+                habitSummaryRepository: supabase.repositoryRegistry.habitSummaryRepository
             )
         )
         _shared = new
@@ -37,13 +39,15 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
         let supabase = SupabaseManager.shared
         self.queryService = queryService ?? HabitFeedQueryService(
             habitRepository: supabase.repositoryRegistry.habitRepository,
+            habitSummaryRepository: supabase.repositoryRegistry.habitSummaryRepository,
             sessionProvider: supabase.authStore,
             autoStartService: HabitScheduleAutoStartService.shared,
             mappingService: HabitFeedMappingService(habitRepository: supabase.repositoryRegistry.habitRepository)
         )
         self.mutationService = mutationService ?? HabitOccurrenceMutationService(
             habitRepository: supabase.repositoryRegistry.habitRepository,
-            edgeRepository: supabase.repositoryRegistry.edgeRepository
+            edgeRepository: supabase.repositoryRegistry.edgeRepository,
+            habitSummaryRepository: supabase.repositoryRegistry.habitSummaryRepository
         )
     }
 

@@ -150,7 +150,8 @@ final class OfflineMutationQueue: ObservableObject {
             let supabase = SupabaseManager.shared
             let service = HabitOccurrenceMutationService(
                 habitRepository: supabase.repositoryRegistry.habitRepository,
-                edgeRepository: supabase.repositoryRegistry.edgeRepository
+                edgeRepository: supabase.repositoryRegistry.edgeRepository,
+                habitSummaryRepository: supabase.repositoryRegistry.habitSummaryRepository
             )
             await self.flush(using: service)
         }

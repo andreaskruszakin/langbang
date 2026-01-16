@@ -22,13 +22,14 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
 
     init(
         habitRepository: HabitRepositoryProtocol,
+        habitSummaryRepository: HabitSummaryRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
         autoStartService: HabitScheduleAutoStartServiceType,
         mappingService: HabitFeedMappingServiceType
     ) {
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
-        self.recurrenceService = HabitRecurrenceMetaService(habitRepository: habitRepository)
+        self.recurrenceService = HabitRecurrenceMetaService(habitSummaryRepository: habitSummaryRepository)
         self.autoStartService = autoStartService
         self.mappingService = mappingService
     }

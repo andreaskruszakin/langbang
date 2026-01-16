@@ -20,12 +20,21 @@ public final class HabitRepository: HabitRepositoryProtocol {
             .execute()
             .value
 
-        let schedule: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().eq("habit_id", value: id).execute().value
-        let timer: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().eq("habit_id", value: id).execute().value
-        let trackGoal: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().eq("habit_id", value: id).execute().value
-        let recurrence: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().eq("habit_id", value: id).execute().value
-        let recurrenceDays: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().eq("habit_id", value: id).execute().value
-        let reminders: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().eq("habit_id", value: id).execute().value
+        async let scheduleTask: [PublicSchema.HabitScheduleSelect] = client.from("habit_schedule").select().eq("habit_id", value: id).execute().value
+        async let timerTask: [PublicSchema.HabitTimerSelect] = client.from("habit_timer").select().eq("habit_id", value: id).execute().value
+        async let trackGoalTask: [PublicSchema.HabitTrackGoalSelect] = client.from("habit_track_goal").select().eq("habit_id", value: id).execute().value
+        async let recurrenceTask: [PublicSchema.HabitRecurrencesSelect] = client.from("habit_recurrences").select().eq("habit_id", value: id).execute().value
+        async let recurrenceDaysTask: [PublicSchema.HabitRecurrenceDaysSelect] = client.from("habit_recurrence_days").select().eq("habit_id", value: id).execute().value
+        async let remindersTask: [PublicSchema.HabitRemindersSelect] = client.from("habit_reminders").select().eq("habit_id", value: id).execute().value
+
+        let (schedule, timer, trackGoal, recurrence, recurrenceDays, reminders) = try await (
+            scheduleTask,
+            timerTask,
+            trackGoalTask,
+            recurrenceTask,
+            recurrenceDaysTask,
+            remindersTask
+        )
 
         return HabitMapper.toDomain(
             habitDTO,
@@ -40,13 +49,50 @@ public final class HabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabits(ids: [UUID]) async throws -> [Habit] {
         guard !ids.isEmpty else { return [] }
-        var result: [Habit] = []
-        for id in ids {
-            if let habit = try? await fetchHabit(id: id) {
-                result.append(habit)
-            }
+        let habitDTOs: [PublicSchema.HabitsSelect] = try await client
+            .from("habits")
+            .select()
+            .in("id", values: ids)
+            .execute()
+            .value
+
+        guard !habitDTOs.isEmpty else { return [] }
+        let habitIds = habitDTOs.map { $0.id }
+
+        async let schedulesTask: [PublicSchema.HabitScheduleSelect] = client.from("habit_schedule").select().in("habit_id", values: habitIds).execute().value
+        async let timersTask: [PublicSchema.HabitTimerSelect] = client.from("habit_timer").select().in("habit_id", values: habitIds).execute().value
+        async let trackGoalsTask: [PublicSchema.HabitTrackGoalSelect] = client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute().value
+        async let recurrencesTask: [PublicSchema.HabitRecurrencesSelect] = client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute().value
+        async let recurrenceDaysTask: [PublicSchema.HabitRecurrenceDaysSelect] = client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute().value
+        async let remindersTask: [PublicSchema.HabitRemindersSelect] = client.from("habit_reminders").select().in("habit_id", values: habitIds).execute().value
+
+        let (schedules, timers, trackGoals, recurrences, recurrenceDays, reminders) = try await (
+            schedulesTask,
+            timersTask,
+            trackGoalsTask,
+            recurrencesTask,
+            recurrenceDaysTask,
+            remindersTask
+        )
+
+        let scheduleDict = Dictionary(grouping: schedules, by: { $0.habitId })
+        let timerDict = Dictionary(grouping: timers, by: { $0.habitId })
+        let trackGoalDict = Dictionary(grouping: trackGoals, by: { $0.habitId })
+        let recurrenceDict = Dictionary(grouping: recurrences, by: { $0.habitId })
+        let recurrenceDaysDict = Dictionary(grouping: recurrenceDays, by: { $0.habitId })
+        let remindersDict = Dictionary(grouping: reminders, by: { $0.habitId })
+
+        return habitDTOs.map { dto in
+            HabitMapper.toDomain(
+                dto,
+                schedule: scheduleDict[dto.id]?.first,
+                timer: timerDict[dto.id]?.first,
+                trackGoal: trackGoalDict[dto.id]?.first,
+                recurrence: recurrenceDict[dto.id]?.first,
+                recurrenceDays: recurrenceDaysDict[dto.id] ?? [],
+                reminders: remindersDict[dto.id] ?? []
+            )
         }
-        return result
     }
 
     public func fetchHabits(userId: UUID) async throws -> [Habit] {
@@ -60,12 +106,21 @@ public final class HabitRepository: HabitRepositoryProtocol {
         guard !habitDTOs.isEmpty else { return [] }
         let habitIds = habitDTOs.map { $0.id }
         
-        let schedules: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().in("habit_id", values: habitIds).execute().value
-        let timers: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().in("habit_id", values: habitIds).execute().value
-        let trackGoals: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute().value
-        let recurrences: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute().value
-        let recurrenceDays: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute().value
-        let reminders: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().in("habit_id", values: habitIds).execute().value
+        async let schedulesTask: [PublicSchema.HabitScheduleSelect] = client.from("habit_schedule").select().in("habit_id", values: habitIds).execute().value
+        async let timersTask: [PublicSchema.HabitTimerSelect] = client.from("habit_timer").select().in("habit_id", values: habitIds).execute().value
+        async let trackGoalsTask: [PublicSchema.HabitTrackGoalSelect] = client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute().value
+        async let recurrencesTask: [PublicSchema.HabitRecurrencesSelect] = client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute().value
+        async let recurrenceDaysTask: [PublicSchema.HabitRecurrenceDaysSelect] = client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute().value
+        async let remindersTask: [PublicSchema.HabitRemindersSelect] = client.from("habit_reminders").select().in("habit_id", values: habitIds).execute().value
+
+        let (schedules, timers, trackGoals, recurrences, recurrenceDays, reminders) = try await (
+            schedulesTask,
+            timersTask,
+            trackGoalsTask,
+            recurrencesTask,
+            recurrenceDaysTask,
+            remindersTask
+        )
         
         let scheduleDict = Dictionary(grouping: schedules, by: { $0.habitId })
         let timerDict = Dictionary(grouping: timers, by: { $0.habitId })

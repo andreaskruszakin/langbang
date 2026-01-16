@@ -16,13 +16,16 @@ protocol HabitOccurrenceMutationServiceType {
 struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, OccurrenceServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let edgeRepository: EdgeRepositoryProtocol
+    private let habitSummaryRepository: HabitSummaryRepositoryProtocol
 
     init(
         habitRepository: HabitRepositoryProtocol,
-        edgeRepository: EdgeRepositoryProtocol
+        edgeRepository: EdgeRepositoryProtocol,
+        habitSummaryRepository: HabitSummaryRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
         self.edgeRepository = edgeRepository
+        self.habitSummaryRepository = habitSummaryRepository
     }
 
     // MARK: - Start
@@ -379,8 +382,8 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
     // MARK: - Private helpers
 
     private func habitTimezone(for habitId: UUID) async throws -> TimeZone {
-        let habit = try await self.habitRepository.fetchHabit(id: habitId)
-        return TimeZone(identifier: habit.timezone) ?? TimeZone.current
+        let summary = try await self.habitSummaryRepository.fetchHabitSummary(id: habitId)
+        return TimeZone(identifier: summary.timezone) ?? TimeZone.current
     }
 
     private func fetchHabitOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID? {
@@ -398,8 +401,8 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
     }
 
     private func fetchTrackGoalTotal(habitId: UUID) async throws -> Int? {
-        let habit = try await self.habitRepository.fetchHabit(id: habitId)
-        return habit.trackGoal?.goalValue
+        let summary = try await self.habitSummaryRepository.fetchHabitSummary(id: habitId)
+        return summary.trackGoalValue
     }
     
     // MARK: - Schedule End Time Calculation

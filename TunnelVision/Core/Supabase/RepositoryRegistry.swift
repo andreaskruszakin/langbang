@@ -10,6 +10,7 @@ public final class RepositoryRegistry {
     
     // MARK: - Clean Architecture Repositories (return Domain Models)
     public lazy var habitRepository: HabitRepositoryProtocol = HabitRepository(client: client)
+    public lazy var habitSummaryRepository: HabitSummaryRepositoryProtocol = HabitSummaryRepository(client: client)
     public lazy var profileRepository: ProfileRepositoryProtocol = ProfileRepository(client: client)
     public lazy var visionRepository: VisionRepositoryProtocol = VisionRepository(client: client)
     public lazy var edgeRepository: EdgeRepositoryProtocol = EdgeRepository(client: client)
