@@ -254,7 +254,7 @@ final class PublicProfileViewModel: ObservableObject {
             var result: [SetupGroup] = groups.map { group in
                 SetupGroup(
                     id: group.id,
-                    title: normalizedTitle(group.name, fallback: "Vision"),
+                    title: group.name.orDefault("Vision"),
                     emoji: group.emoji,
                     items: groupedItems[group.id] ?? []
                 )
@@ -282,10 +282,7 @@ final class PublicProfileViewModel: ObservableObject {
         }
     }
 
-    private func normalizedTitle(_ raw: String?, fallback: String) -> String {
-        let trimmed = raw?.trimmed ?? ""
-        return trimmed.isEmpty ? fallback : trimmed
-    }
+    // Note: normalizedTitle() moved to String.orDefault() extension in Core/Utils/String+Extensions.swift
 
     /// Returns true for cancellation-style errors where it's safe to silently
     /// bail out without treating the load as a hard failure.
@@ -302,11 +299,11 @@ final class PublicProfileViewModel: ObservableObject {
         switch habit.habitType {
         case .schedule:
             if let schedule = habit.schedule { 
-                return "\(dayPrefix), \(hm(from: schedule.fromTime.asString)) – \(hm(from: schedule.toTime.asString))" 
+                return "\(dayPrefix), \(schedule.fromTime.asString.hourMinute) – \(schedule.toTime.asString.hourMinute)" 
             }
             return dayPrefix
         case .track:
-            if let goal = habit.trackGoal { return "\(dayPrefix), \(goal.goalValue) \(unitLabel(goal.goalUnit))" }
+            if let goal = habit.trackGoal { return "\(dayPrefix), \(goal.goalValue) \(goal.goalUnit.orDefault("units"))" }
             return dayPrefix
         case .timer:
             if let timer = habit.timer { return "\(dayPrefix), \(TimeFormatters.prettyHM(timer.durationSeconds))" }
@@ -334,18 +331,8 @@ final class PublicProfileViewModel: ObservableObject {
         }
     }
 
-    private func hm(from timeString: String) -> String {
-        let components = timeString.split(separator: ":")
-        if components.count >= 2 {
-            return "\(components[0]):\(components[1])"
-        }
-        return timeString
-    }
-
-    private func unitLabel(_ unit: String) -> String {
-        let trimmed = unit.trimmed
-        return trimmed.isEmpty ? "units" : trimmed
-    }
+    // Note: hm() moved to String.hourMinute extension in Core/Utils/String+Extensions.swift
+    // Note: unitLabel() replaced with String.orDefault("units") extension
     
     // MARK: - Copy Habit
     

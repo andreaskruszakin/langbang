@@ -362,12 +362,26 @@ final class HabitService {
             throw ServiceError.invalidPayload
         }
         let schedule = Habit.ScheduleData(fromTime: fromTime, toTime: toTime)
-        _ = try await self.habitRepository.updateHabitSchedule(schedule, habitId: habitId)
+        
+        // Check if schedule exists - create or update accordingly
+        let existing = try await self.habitRepository.fetchHabitSchedule(habitId: habitId)
+        if existing != nil {
+            _ = try await self.habitRepository.updateHabitSchedule(schedule, habitId: habitId)
+        } else {
+            _ = try await self.habitRepository.createHabitSchedule(schedule, habitId: habitId)
+        }
     }
 
     private func upsertTimer(habitId: UUID, seconds: Int) async throws {
         let timer = Habit.TimerData(durationSeconds: seconds)
-        _ = try await self.habitRepository.updateHabitTimer(timer, habitId: habitId)
+        
+        // Check if timer exists - create or update accordingly
+        let existing = try await self.habitRepository.fetchHabitTimer(habitId: habitId)
+        if existing != nil {
+            _ = try await self.habitRepository.updateHabitTimer(timer, habitId: habitId)
+        } else {
+            _ = try await self.habitRepository.createHabitTimer(timer, habitId: habitId)
+        }
     }
 
     private func upsertTrackGoal(habitId: UUID, draft: HabitDraft) async throws {
@@ -388,7 +402,14 @@ final class HabitService {
         }
 
         let trackGoal = Habit.TrackGoalData(goalValue: goalValue, goalUnit: unit)
-        _ = try await self.habitRepository.updateHabitTrackGoal(trackGoal, habitId: habitId)
+        
+        // Check if track goal exists - create or update accordingly
+        let existing = try await self.habitRepository.fetchHabitTrackGoal(habitId: habitId)
+        if existing != nil {
+            _ = try await self.habitRepository.updateHabitTrackGoal(trackGoal, habitId: habitId)
+        } else {
+            _ = try await self.habitRepository.createHabitTrackGoal(trackGoal, habitId: habitId)
+        }
     }
 
     private func persistHabitType(_ type: HabitType, habitId: UUID) async throws {

@@ -185,7 +185,7 @@ extension HabitDetailViewModel {
         case .time(let total, let remaining):
             let elapsed = total - remaining
             progressFraction = total > 0 ? elapsed / total : 0
-            countdownText = instance.completed ? "Completed" : (remaining > 0 ? "Ends in \(Self.hms(Int(remaining)))" : "Today")
+            countdownText = instance.completed ? "Completed" : (remaining > 0 ? "Ends in \(TimeFormatters.hms(Int(remaining)))" : "Today")
         }
     }
 }

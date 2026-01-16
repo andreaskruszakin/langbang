@@ -135,7 +135,7 @@ final class ProfileViewModel: ObservableObject {
             }
 
             let summaries: [VisionSummary] = groups.compactMap { group in
-                let title = normalizedTitle(group.name, fallback: "Vision")
+                let title = group.name.orDefault("Vision")
                 let emoji = (group.emoji?.isEmpty == false) ? group.emoji! : "✨"
                 let total = habitCounts[group.id] ?? 0
                 guard total > 0 else { return nil }
@@ -157,10 +157,7 @@ final class ProfileViewModel: ObservableObject {
         }
     }
 
-    private func normalizedTitle(_ raw: String?, fallback: String) -> String {
-        let trimmed = raw?.trimmed ?? ""
-        return trimmed.isEmpty ? fallback : trimmed
-    }
+    // Note: normalizedTitle() moved to String?.orDefault() extension in Core/Utils/String+Extensions.swift
 
     private func loadMetrics() async {
         // 1) Show cached streak immediately for instant UI
@@ -280,7 +277,7 @@ final class ProfileViewModel: ObservableObject {
             let result: [SetupGroup] = groups.map { group in
                 SetupGroup(
                     id: group.id,
-                    title: normalizedTitle(group.name, fallback: "Vision"),
+                    title: group.name.orDefault("Vision"),
                     emoji: group.emoji,
                     items: groupedItems[group.id] ?? []
                 )
@@ -300,11 +297,11 @@ final class ProfileViewModel: ObservableObject {
         switch habit.habitType {
         case .schedule:
             if let schedule = habit.schedule { 
-                return "\(dayPrefix), \(hm(from: schedule.fromTime.asString)) – \(hm(from: schedule.toTime.asString))" 
+                return "\(dayPrefix), \(schedule.fromTime.asString.hourMinute) – \(schedule.toTime.asString.hourMinute)" 
             }
             return dayPrefix
         case .track:
-            if let goal = habit.trackGoal { return "\(dayPrefix), \(goal.goalValue) \(unitLabel(goal.goalUnit))" }
+            if let goal = habit.trackGoal { return "\(dayPrefix), \(goal.goalValue) \(goal.goalUnit.orDefault("units"))" }
             return dayPrefix
         case .timer:
             if let timer = habit.timer { return "\(dayPrefix), \(TimeFormatters.prettyHM(timer.durationSeconds))" }
@@ -332,18 +329,8 @@ final class ProfileViewModel: ObservableObject {
         }
     }
 
-    private func hm(from timeString: String) -> String {
-        let components = timeString.split(separator: ":")
-        if components.count >= 2 {
-            return "\(components[0]):\(components[1])"
-        }
-        return timeString
-    }
-
-    private func unitLabel(_ unit: String) -> String {
-        let trimmed = unit.trimmed
-        return trimmed.isEmpty ? "units" : trimmed
-    }
+    // Note: hm() moved to String.hourMinute extension in Core/Utils/String+Extensions.swift
+    // Note: unitLabel() replaced with String?.orDefault("units") extension
     
     // MARK: - Percentile Rank
     

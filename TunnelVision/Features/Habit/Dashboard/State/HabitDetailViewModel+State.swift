@@ -50,14 +50,14 @@ extension HabitDetailViewModel {
             self.windowEnd = Self.formatTime(endAt)
         } else {
             self.windowStart = "0m"
-            self.windowEnd = Self.prettyDuration(seconds: total)
+            self.windowEnd = TimeFormatters.prettyHM(total)
         }
         
         if data.completed {
             self.countdownText = "00:00:00"
             self.progressFraction = 1.0
         } else if remaining > 0 {
-            self.countdownText = Self.hms(Int(remaining))
+            self.countdownText = TimeFormatters.hms(Int(remaining))
             self.isActive = data.startAt != nil
         } else {
             self.countdownText = "Ready"
@@ -97,15 +97,15 @@ extension HabitDetailViewModel {
             self.windowStart = Self.formatTime(startAt)
             self.windowEnd = Self.formatTime(endAt)
         } else {
-            self.windowStart = Self.prettyDuration(seconds: elapsed)
-            self.windowEnd = Self.prettyDuration(seconds: total)
+            self.windowStart = TimeFormatters.prettyHM(elapsed)
+            self.windowEnd = TimeFormatters.prettyHM(total)
         }
         
         if data.completed {
             self.countdownText = "00:00:00"
             self.progressFraction = 1.0
         } else if remaining > 0 {
-            self.countdownText = Self.hms(Int(remaining))
+            self.countdownText = TimeFormatters.hms(Int(remaining))
             self.isActive = data.startAt != nil
         } else {
             self.countdownText = "Ready"

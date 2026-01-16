@@ -239,10 +239,9 @@ extension HabitDetailView {
     }
     
     /// Format time string as HH:MM
+    /// Note: This wraps String.hourMinute extension from Core/Utils/String+Extensions.swift
     func formatTimeLabel(_ timeString: String) -> String {
-        let parts = timeString.split(separator: ":")
-        guard parts.count >= 2 else { return timeString }
-        return "\(parts[0]):\(parts[1])"
+        timeString.hourMinute
     }
     
     /// Format the progress label (e.g., "1/2 l" or "30m/1h")

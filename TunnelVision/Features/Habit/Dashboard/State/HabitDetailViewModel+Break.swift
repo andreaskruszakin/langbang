@@ -161,7 +161,7 @@ extension HabitDetailViewModel {
             countdownText = "Ready"
             windowStart = "0m"
             if let instance = currentInstance, case .time(let total, _) = instance.progress {
-                windowEnd = Self.prettyDuration(seconds: total)
+                windowEnd = TimeFormatters.prettyHM(total)
             }
         case .track:
             if let instance = currentInstance, case .reps(_, let total) = instance.progress {

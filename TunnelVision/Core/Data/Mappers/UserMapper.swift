@@ -10,20 +10,7 @@ import Foundation
 import Supabase
 
 enum UserMapper {
-
-    // Static formatter for performance (never instantiate in loops)
-    private static let iso8601Formatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
-
-    // Fallback formatter without fractional seconds
-    private static let iso8601FallbackFormatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
+    // Uses centralized AppDateFormatters from Core/Utils/DateFormatters.swift
 
     /// Maps DTO to domain model.
     /// - Parameters:
@@ -31,7 +18,7 @@ enum UserMapper {
     ///   - email: Email from Auth.User (not stored in user_profiles)
     /// - Returns: Domain AppUser
     static func toDomain(_ dto: PublicSchema.UserProfilesSelect, email: String = "") -> AppUser {
-        let createdAt = parseDate(dto.createdat)
+        let createdAt = dto.createdat.iso8601ToDate() ?? Date()
 
         // Decode stats if present (AnyJSON can be encoded/decoded)
         let userStats: UserStats
@@ -70,17 +57,5 @@ enum UserMapper {
             return nil
         }
         return json
-    }
-
-    // MARK: - Private Helpers
-
-    private static func parseDate(_ dateString: String) -> Date {
-        if let date = iso8601Formatter.date(from: dateString) {
-            return date
-        }
-        if let date = iso8601FallbackFormatter.date(from: dateString) {
-            return date
-        }
-        return Date()
     }
 }
