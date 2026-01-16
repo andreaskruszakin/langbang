@@ -2,7 +2,7 @@ import Foundation
 
 /// Caches habit stats (momentum & completions) for instant display.
 /// Uses in-memory cache with disk persistence for app restarts.
-final class HabitStatsCache {
+final class HabitStatsCache: CacheIdentifying, CacheClearable {
     static let shared = HabitStatsCache()
     
     private let fileManager = FileManager.default
@@ -26,7 +26,10 @@ final class HabitStatsCache {
         encoder.dateEncodingStrategy = .iso8601
         decoder.dateDecodingStrategy = .iso8601
         loadFromDisk()
+        CacheRegistry.shared.register(self)
     }
+
+    var cacheIdentifier: String { "habit-stats" }
     
     // MARK: - Cache Entry
     struct CachedStats: Codable {
@@ -109,6 +112,10 @@ final class HabitStatsCache {
         #if DEBUG
         print("🗑️ [HabitStatsCache] Cleared all cached stats")
         #endif
+    }
+
+    func clearAllCache() {
+        clearAll()
     }
     
     // MARK: - Private Helpers

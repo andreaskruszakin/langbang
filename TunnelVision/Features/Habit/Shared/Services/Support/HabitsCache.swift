@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Habits Disk Cache
 /// Persists habit data to disk for instant loading on app launch.
 /// Uses a simple JSON file in the app's caches directory.
-final class HabitsCache {
+final class HabitsCache: CacheIdentifying, CacheClearable {
     static let shared = HabitsCache()
     
     private let fileManager = FileManager.default
@@ -22,7 +22,10 @@ final class HabitsCache {
     private init() {
         encoder.dateEncodingStrategy = .iso8601
         decoder.dateDecodingStrategy = .iso8601
+        CacheRegistry.shared.register(self)
     }
+
+    var cacheIdentifier: String { "habits-day-bundle" }
     
     // MARK: - Cache Entry
     struct CacheEntry: Codable {
@@ -153,6 +156,12 @@ final class HabitsCache {
             #endif
         }
     }
+
+    /// Clears all cached habit bundles for all users.
+    func clearAllCache() {
+        guard let url = cacheURL else { return }
+        try? fileManager.removeItem(at: url)
+    }
     
     /// Invalidate cached data for a specific day.
     func invalidate(userId: String, dayKey: String) {
@@ -266,4 +275,3 @@ final class HabitsCache {
         return instance
     }
 }
-
