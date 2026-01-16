@@ -48,7 +48,7 @@ final class HabitsViewModel: ObservableObject {
     /// Note: Internal setter to allow extension to update when invalidating cache
     var hasValidCache: Bool = false
     let progressStore = DayProgressStore()
-    private let supabase = SupabaseManager.shared
+    private let sessionProvider: AuthSessionProviding
 
     init(
         services: HabitServices? = nil,
@@ -70,6 +70,7 @@ final class HabitsViewModel: ObservableObject {
         self.habitService = habitService ?? resolved.habitService
         self.cacheService = cacheService ?? resolved.cacheService
         self.realtimeService = realtimeService ?? resolved.realtimeService
+        self.sessionProvider = resolved.authStore
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
@@ -180,7 +181,7 @@ final class HabitsViewModel: ObservableObject {
 
     func onAppear() {
         // 1) Show cached streak immediately (sync, non-blocking)
-        if let cachedStreak = supabase.authStore.userProfile?.stats.loginStreak {
+        if let cachedStreak = (sessionProvider as? AuthStore)?.userProfile?.stats.loginStreak {
             loginStreak = cachedStreak
         }
         
