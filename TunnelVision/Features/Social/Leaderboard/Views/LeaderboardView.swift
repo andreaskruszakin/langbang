@@ -9,12 +9,13 @@ struct LeaderboardView: View {
     // Default initializer uses Supabase-backed service
     init() {
         let supabase = SupabaseManager.shared
-        let svc = SupabaseLeaderboardService(
+        let base = SupabaseLeaderboardService(
             friendRepository: supabase.repositoryRegistry.friendRepository,
             profileRepository: supabase.repositoryRegistry.profileRepository,
             habitRepository: supabase.repositoryRegistry.habitRepository,
             sessionProvider: supabase.authStore
         )
+        let svc = CachedLeaderboardService(base: base, sessionProvider: supabase.authStore)
         _vm = StateObject(wrappedValue: LeaderboardViewModel(service: svc))
     }
 
