@@ -82,14 +82,7 @@ extension HabitDetailViewModel {
     
     /// Refresh momentum and completions count from server
     func refreshHabitStats() async {
-        let cache = HabitStatsCache.shared
         let previousMomentum = momentumCount
-        
-        // 1. Try loading from cache first for instant display
-        if let cached = cache.load(habitId: habitId) {
-            momentumCount = cached.momentum
-            completionsCount = cached.completions
-        }
         
         // 2. Fetch fresh values from server
         do {
@@ -99,9 +92,6 @@ extension HabitDetailViewModel {
             let (momentum, completions) = try await (momentumTask, completionsTask)
             momentumCount = momentum
             completionsCount = completions
-            
-            // 3. Update cache with fresh values
-            cache.save(habitId: habitId, momentum: momentum, completions: completions)
             
             // 4. Refresh notifications on streak milestones
             await refreshNotificationsOnMilestone(previousStreak: previousMomentum, newStreak: momentum)
@@ -168,7 +158,7 @@ extension HabitDetailViewModel {
     
     /// Invalidate stats cache when habit is completed/updated
     func invalidateStatsCache() {
-        HabitStatsCache.shared.invalidate(habitId: habitId)
+        HabitStatsCacheStore().invalidate(habitId: habitId)
     }
     
     // MARK: - Recalculate Progress

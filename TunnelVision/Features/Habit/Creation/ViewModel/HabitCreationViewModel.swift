@@ -237,8 +237,14 @@ final class HabitCreationViewModel: ObservableObject {
                 let time = draft.reminderAt ?? draft.fromTime ?? defaultTime
                 
                 // Get cached momentum/streak for personalized notifications
-                let cachedStats = HabitStatsCache.shared.load(habitId: habitId)
-                let streak = cachedStats?.momentum ?? 0
+                let cachedStats = HabitStatsCacheStore().get(habitId: habitId)
+                let streak: Int
+                switch cachedStats {
+                case .hit(let snapshot), .stale(let snapshot):
+                    streak = snapshot.momentum
+                case .miss:
+                    streak = 0
+                }
                 
                 // Build goal text for track habits
                 var goalText: String?
