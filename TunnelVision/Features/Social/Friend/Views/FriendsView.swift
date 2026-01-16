@@ -5,12 +5,14 @@ private enum FriendsRoute: Hashable {
 }
 
 struct FriendsView: View {
+    private let dependencies: AppDependencies
     @StateObject private var vm: FriendsViewModel
     @State private var navPath = NavigationPath()
     @EnvironmentObject private var profileRouter: ProfileRoutingManager
 
-    init() {
-        _vm = StateObject(wrappedValue: FriendsViewModel(supabase: .shared))
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _vm = StateObject(wrappedValue: FriendsViewModel(dependencies: dependencies))
     }
 
     var body: some View {
@@ -166,7 +168,9 @@ struct FriendsView: View {
 private struct AlertItem: Identifiable { let id = UUID(); let message: String }
 
 #Preview {
-    FriendsView()
+    let deps = AppDependencies()
+    return FriendsView(dependencies: deps)
         .environmentObject(ProfileRoutingManager())
         .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }

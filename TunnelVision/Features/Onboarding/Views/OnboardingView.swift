@@ -3,6 +3,7 @@ import UIKit
 
 /// Primary onboarding hero screen inspired by the latest figma reference.
 struct OnboardingView: View {
+    @Environment(\.appDependencies) private var dependencies
     @Environment(\.dismiss) private var dismiss
     var onboardingCompleted: () -> Void
     
@@ -83,7 +84,7 @@ struct OnboardingView: View {
                         )
                         .transition(.opacity)
                     case .loginOptions:
-                        LoginOptionsView()
+                        LoginOptionsView(dependencies: dependencies)
                             .environmentObject(AuthFlowManager.shared)
                             .transition(.opacity)
                     }
@@ -91,7 +92,7 @@ struct OnboardingView: View {
             }
         }
         .sheet(isPresented: $showLoginSheet) {
-            AuthLoginView(onSwitchToSignUp: {
+            AuthLoginView(dependencies: dependencies, onSwitchToSignUp: {
                 showLoginSheet = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     onboardingModalPage = .loginOptions

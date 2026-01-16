@@ -7,7 +7,7 @@ extension View {
     func habitsSheets(view: HabitsView) -> some View {
         self
             .sheet(isPresented: view.$showStreakDetail) {
-                StreakDetailSheet(streakCount: view.viewModel.loginStreak)
+                StreakDetailSheet(streakCount: view.viewModel.loginStreak, dependencies: view.dependencies)
             }
             .sheet(isPresented: view.$showHabitSelection) {
                 habitSelectionSheet(view: view)

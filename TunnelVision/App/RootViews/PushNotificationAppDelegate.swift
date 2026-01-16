@@ -31,7 +31,10 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
         let token = deviceToken.map { String(format: "%02x", $0) }.joined()
-        SupabaseManager.shared.registerPushDeviceToken(token)
+        Task { @MainActor in
+            guard let deps = AppDependencyContainer.shared.get() else { return }
+            deps.authManager.registerPushDeviceToken(token)
+        }
     }
 
     func application(
@@ -89,5 +92,4 @@ extension Notification.Name {
     /// Posted when user taps a habit reminder notification. Object is the habit UUID.
     static let openHabitFromNotification = Notification.Name("openHabitFromNotification")
 }
-
 

@@ -40,6 +40,10 @@ final class OfflineMutationQueue: ObservableObject {
     private let monitorQueue = DispatchQueue(label: "habit.offline.monitor", qos: .utility)
     private let maxRetries = 5
     private var flushTask: Task<Void, Never>?
+    private var habitRepository: HabitRepositoryProtocol?
+    private var edgeRepository: EdgeRepositoryProtocol?
+    private var habitSummaryRepository: HabitSummaryRepositoryProtocol?
+    private var sessionProvider: AuthSessionProviding?
 
     private var fileURL: URL? {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
@@ -125,6 +129,18 @@ final class OfflineMutationQueue: ObservableObject {
         }
     }
 
+    func configure(
+        habitRepository: HabitRepositoryProtocol,
+        edgeRepository: EdgeRepositoryProtocol,
+        habitSummaryRepository: HabitSummaryRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
+    ) {
+        self.habitRepository = habitRepository
+        self.edgeRepository = edgeRepository
+        self.habitSummaryRepository = habitSummaryRepository
+        self.sessionProvider = sessionProvider
+    }
+
     // MARK: - Network monitoring
 
     private func startNetworkMonitor() {
@@ -147,11 +163,17 @@ final class OfflineMutationQueue: ObservableObject {
         flushTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s debounce
             guard let self, !Task.isCancelled else { return }
-            let supabase = SupabaseManager.shared
+            guard let habitRepository,
+                  let edgeRepository,
+                  let habitSummaryRepository,
+                  let sessionProvider else {
+                return
+            }
             let service = HabitOccurrenceMutationService(
-                habitRepository: supabase.repositoryRegistry.habitRepository,
-                edgeRepository: supabase.repositoryRegistry.edgeRepository,
-                habitSummaryRepository: supabase.repositoryRegistry.habitSummaryRepository
+                habitRepository: habitRepository,
+                edgeRepository: edgeRepository,
+                habitSummaryRepository: habitSummaryRepository,
+                sessionProvider: sessionProvider
             )
             await self.flush(using: service)
         }

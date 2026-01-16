@@ -2,7 +2,7 @@ import Foundation
 import Supabase
 
 /// Handles auth session bootstrap and state listener setup.
-/// Extracted from SupabaseManager to separate concerns.
+/// Extracted from the legacy monolith to separate concerns.
 @MainActor
 final class AuthBootstrapper {
     

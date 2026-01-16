@@ -5,7 +5,7 @@ import SwiftUI
 /// Central composition root for the application.
 /// 
 /// This class owns all core dependencies and wires them together at app launch.
-/// It replaces the scattered SupabaseManager.shared usages with explicit dependency injection.
+/// It replaces scattered singleton usages with explicit dependency injection.
 ///
 /// ## Usage
 /// - Created once in TunnelVisionApp
@@ -85,6 +85,10 @@ final class AppDependencies: ObservableObject {
             sessionProvider: authStore
         )
     }()
+
+    lazy var analyticsService: AnalyticsService = {
+        AnalyticsService(habitRepository: repositoryRegistry.habitRepository)
+    }()
     
     lazy var habitService: HabitService = {
         HabitService(
@@ -152,14 +156,45 @@ final class AppDependencies: ObservableObject {
             guard let self else { return }
             self.authBootstrapper.bootstrap()
         }
+
+        configureSharedServices()
     }
     
-    // MARK: - Legacy Compatibility
-    
-    /// Provides access to SupabaseManager for legacy code during migration.
-    /// ⚠️ DEPRECATED: Use specific dependencies instead.
-    @available(*, deprecated, message: "Use specific dependencies (authStore, repositoryRegistry, etc.) instead")
-    var supabaseManager: SupabaseManager { SupabaseManager.shared }
+    // MARK: - Shared Singletons
+
+    private func configureSharedServices() {
+        AuthFlowManager.shared.configure(
+            authStore: authStore,
+            profileService: profileService,
+            visionService: visionService
+        )
+        SubscriptionManager.shared.configure(dependencies: self)
+        HabitScheduleAutoStartService.shared.configure(habitRepository: repositoryRegistry.habitRepository)
+        HabitBlockingService.shared.configure(
+            blockConfigService: blockConfigService,
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore
+        )
+        OfflineMutationQueue.shared.configure(
+            habitRepository: repositoryRegistry.habitRepository,
+            edgeRepository: repositoryRegistry.edgeRepository,
+            habitSummaryRepository: repositoryRegistry.habitSummaryRepository,
+            sessionProvider: authStore
+        )
+        RetroactiveCompletionService.shared.configure(
+            sessionProvider: authStore,
+            habitRepository: repositoryRegistry.habitRepository
+        )
+        ScheduleBlockingManager.shared.configure(
+            habitRepository: repositoryRegistry.habitRepository,
+            authStore: authStore
+        )
+        LoginStreakService.shared.configure(
+            habitRepository: repositoryRegistry.habitRepository,
+            profileRepository: repositoryRegistry.profileRepository,
+            sessionProvider: authStore
+        )
+    }
 }
 
 // MARK: - Environment Key
@@ -169,12 +204,26 @@ private struct AppDependenciesKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    @MainActor
     var appDependencies: AppDependencies {
         get {
-            guard let deps = self[AppDependenciesKey.self] else {
-                preconditionFailure("AppDependencies must be injected via .withAppDependencies(_:).")
+            // 1. Check if explicitly set in environment
+            if let deps = self[AppDependenciesKey.self] {
+                return deps
             }
-            return deps
+            // 2. Check global container (set by TunnelVisionApp)
+            if let deps = AppDependencyContainer.shared.get() {
+                return deps
+            }
+            // 3. Fallback: create default (for Previews and tests)
+            // Note: We don't assert here because Previews legitimately
+            // access this before the app lifecycle sets it up.
+            #if DEBUG
+            print("⚠️ [AppDependencies] Creating fallback instance (likely Preview)")
+            #endif
+            let fallback = AppDependencies()
+            AppDependencyContainer.shared.set(fallback)
+            return fallback
         }
         set { self[AppDependenciesKey.self] = newValue }
     }

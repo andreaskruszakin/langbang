@@ -37,7 +37,7 @@ final class DeepLinkManager: ObservableObject {
         case "habit":
             return handleHabitLink(url)
         case "auth-callback":
-            // Auth callbacks are handled by SupabaseManager
+            // Auth callbacks are handled by the auth manager
             return false
         default:
             #if DEBUG

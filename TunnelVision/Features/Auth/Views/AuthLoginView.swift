@@ -3,11 +3,18 @@ import SwiftUI
 /// Login screen with identical layout to AuthWelcomeView but login-specific text and actions.
 struct AuthLoginView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
-    @StateObject private var vm = AuthViewModel()
+    private let dependencies: AppDependencies
+    @StateObject private var vm: AuthViewModel
     @State private var showEmailSignIn = false
     
     /// Callback to switch to sign-up sheet (handled by parent)
     var onSwitchToSignUp: (() -> Void)?
+
+    init(dependencies: AppDependencies, onSwitchToSignUp: (() -> Void)? = nil) {
+        self.dependencies = dependencies
+        self.onSwitchToSignUp = onSwitchToSignUp
+        _vm = StateObject(wrappedValue: AuthViewModel(dependencies: dependencies))
+    }
 
     var body: some View {
         ZStack {
@@ -41,7 +48,7 @@ struct AuthLoginView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showEmailSignIn) {
-            SignInView()
+            SignInView(dependencies: dependencies)
                 .presentationDetents([.large])
         }
     }
@@ -246,6 +253,8 @@ private struct LoginButton: View {
 // MARK: - Preview
 
 #Preview {
-    AuthLoginView()
+    let deps = AppDependencies()
+    return AuthLoginView(dependencies: deps)
         .environmentObject(AuthFlowManager.shared)
+        .withAppDependencies(deps)
 }

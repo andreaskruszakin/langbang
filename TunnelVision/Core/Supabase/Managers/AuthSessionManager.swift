@@ -260,10 +260,10 @@ final class AuthSessionManager {
         #if DEBUG
         print("📲 [AuthSessionManager] Starting Sign in with Apple")
         #endif
-        let nonce = SupabaseManager.randomNonceString()
+        let nonce = CryptoUtils.randomNonceString()
         let request = ASAuthorizationAppleIDProvider().createRequest()
         request.requestedScopes = [.fullName, .email]
-        request.nonce = SupabaseManager.sha256(nonce)
+        request.nonce = CryptoUtils.sha256(nonce)
 
         let coordinator = AppleSignInCoordinator(client: client, store: store, manager: self, nonce: nonce, completion: completion)
         appleSignInCoordinator = coordinator
@@ -377,6 +377,87 @@ final class AuthSessionManager {
         }
     }
 
+    // MARK: - Profile Completion
+
+    enum ProfileCompletionStatus {
+        case complete
+        case needsProfile
+    }
+
+    func checkProfileCompletion(userId: UUID) async throws -> ProfileCompletionStatus {
+        struct ProfileRow: Decodable {
+            let username: String?
+            let displayName: String?
+        }
+
+        let rows: [ProfileRow] = try await client.from("user_profiles")
+            .select("id, username, displayName")
+            .eq("id", value: userId.uuidString)
+            .limit(1)
+            .execute()
+            .value
+
+        guard let row = rows.first else { return .needsProfile }
+        let trimmedUsername = row.username?.trimmed ?? ""
+        let trimmedDisplayName = row.displayName?.trimmed ?? ""
+        let isDefaultUsername = trimmedUsername.lowercased().hasPrefix("user_")
+        let isDefaultDisplay = trimmedDisplayName.isEmpty || trimmedDisplayName.lowercased() == "new user"
+
+        if !trimmedUsername.isEmpty,
+           !trimmedDisplayName.isEmpty,
+           !isDefaultUsername,
+           !isDefaultDisplay {
+            return .complete
+        }
+        return .needsProfile
+    }
+
+    // MARK: - Push Notifications
+
+    /// Registers this device's APNs token with Supabase.
+    func registerPushDeviceToken(_ token: String) {
+        #if DEBUG
+        print("📲 [AuthSessionManager] Registering device token: \(token)")
+        #endif
+        Task { [client, weak self] in
+            guard let userId = self?.store.currentUser?.id else {
+                #if DEBUG
+                print("⚠️ [AuthSessionManager] No user; skipping token registration")
+                #endif
+                return
+            }
+
+            do {
+                struct TokenPayload: Encodable {
+                    let user_id: String
+                    let token: String
+                    let platform: String
+                    let updated_at: String
+                }
+
+                let now = Date().toISO8601()
+                let payload = TokenPayload(
+                    user_id: userId.uuidString,
+                    token: token,
+                    platform: "ios",
+                    updated_at: now
+                )
+
+                _ = try await client.from("device_tokens")
+                    .upsert(payload, onConflict: "user_id,token")
+                    .execute()
+
+                #if DEBUG
+                print("✅ [AuthSessionManager] Device token registered")
+                #endif
+            } catch {
+                #if DEBUG
+                print("❌ [AuthSessionManager] Token registration failed: \(error.localizedDescription)")
+                #endif
+            }
+        }
+    }
+
     // MARK: - Private helpers
 
     @MainActor
@@ -446,17 +527,19 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
                 
                 // Coordination: We need to check if profile exists. 
                 // Using shared manager for now as a bridge, or moving this logic to coordinator.
-                SupabaseManager.shared.checkIfUserProfileExists(userId: user.id.uuidString) { success, message in
-                    guard success else {
-                        self.completion(false, message ?? "Unable to load profile.")
+                do {
+                    let status = try await manager.checkProfileCompletion(userId: user.id)
+                    await MainActor.run {
+                        AuthFlowManager.shared.currentState = (status == .needsProfile) ? .profileUsername : .complete
+                        self.completion(true, nil)
+                        manager.clearAppleCoordinator()
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.completion(false, "Unable to load profile.")
                         AuthFlowManager.shared.reset()
                         manager.clearAppleCoordinator()
-                        return
                     }
-
-                    AuthFlowManager.shared.currentState = (message == "profile_needed") ? .profileUsername : .complete
-                    self.completion(true, nil)
-                    manager.clearAppleCoordinator()
                 }
             } catch {
                 logAuthError("❌ [AppleSignInCoordinator] signInWithApple failed", error)

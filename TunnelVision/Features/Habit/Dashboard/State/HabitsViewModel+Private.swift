@@ -432,7 +432,8 @@ extension HabitsViewModel {
     /// Shows cached value immediately, then recalculates in background.
     func refreshLoginStreak() async {
         // 1) Show cached value immediately for instant UI
-        if let cachedStreak = AuthStore.shared.userProfile?.stats.loginStreak {
+        if let authStore = sessionProvider as? AuthStore,
+           let cachedStreak = authStore.userProfile?.stats.loginStreak {
             loginStreak = cachedStreak
             #if DEBUG
             print("🔥 [HabitsVM] Login streak from cache: \(cachedStreak)")

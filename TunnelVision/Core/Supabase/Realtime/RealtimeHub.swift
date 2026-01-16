@@ -2,6 +2,7 @@ import Foundation
 import Realtime
 
 /// Aggregates shared realtime infrastructure (diagnostics + registry).
+@MainActor
 final class RealtimeHub {
     let diagnostics: RealtimeDiagnostics
     let client: RealtimeClientV2

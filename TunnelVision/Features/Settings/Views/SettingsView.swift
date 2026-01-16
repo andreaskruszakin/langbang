@@ -4,7 +4,8 @@ import SuperwallKit
 
 // MARK: - Settings Container View
 struct SettingsView: View {
-    @StateObject private var vm = SettingsViewModel()
+    private let dependencies: AppDependencies
+    @StateObject private var vm: SettingsViewModel
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showSignOutAlert = false
     @State private var showUsernameSheet = false
@@ -15,6 +16,11 @@ struct SettingsView: View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "v\(version) (\(build))"
+    }
+
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _vm = StateObject(wrappedValue: SettingsViewModel(dependencies: dependencies))
     }
 
     var body: some View {
@@ -139,7 +145,8 @@ struct SettingsView: View {
 }
 
 #Preview {
-    SettingsView().preferredColorScheme(.dark)
+    let deps = AppDependencies()
+    return SettingsView(dependencies: deps)
+        .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }
-
-

@@ -25,12 +25,6 @@ private actor DefaultVisionCache {
 /// Merged from VisionService + VisionGroupsService.
 @MainActor
 final class VisionService {
-    static let shared = VisionService(
-        habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
-        visionRepository: SupabaseManager.shared.repositoryRegistry.visionRepository,
-        sessionProvider: AuthStore.shared
-    )
-    
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
@@ -52,7 +46,7 @@ final class VisionService {
     init(
         habitRepository: HabitRepositoryProtocol,
         visionRepository: VisionRepositoryProtocol,
-        sessionProvider: AuthSessionProviding,
+        sessionProvider: AuthSessionProviding
     ) {
         self.habitRepository = habitRepository
         self.visionRepository = visionRepository 

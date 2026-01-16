@@ -10,14 +10,13 @@ final class ProfileService {
     private let sessionProvider: AuthSessionProviding
 
     init(
-        profileRepository: ProfileRepositoryProtocol? = nil,
-        habitRepository: HabitRepositoryProtocol? = nil,
-        sessionProvider: AuthSessionProviding? = nil
+        profileRepository: ProfileRepositoryProtocol,
+        habitRepository: HabitRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
     ) {
-        let supabase = SupabaseManager.shared
-        self.profileRepository = profileRepository ?? supabase.repositoryRegistry.profileRepository
-        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
-        self.sessionProvider = sessionProvider ?? supabase.authStore
+        self.profileRepository = profileRepository
+        self.habitRepository = habitRepository
+        self.sessionProvider = sessionProvider
     }
 
     func fetchProfile(id: UUID) async throws -> UserProfile? {
@@ -163,7 +162,10 @@ final class ProfileService {
     enum ProfileStatus { case complete, needsInfo }
 
     func profileStatus(for id: UUID) async throws -> ProfileStatus {
-        let user = try await self.profileRepository.fetchProfile(id: id)
+        let users = try await self.profileRepository.fetchProfiles(ids: [id])
+        guard let user = users.first else {
+            return .needsInfo
+        }
         
         let username = user.username.trimmed
         let displayName = user.displayName.trimmed

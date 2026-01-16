@@ -5,7 +5,8 @@ Ownership and boundaries for TunnelVision's Supabase integration.
 ## Structure
 
 - `SupabaseConfig.swift`: URL/key resolution from Info.plist/env.
-- `SupabaseManager.swift`: Initializes `SupabaseClient`, vends managers/services, and remains the single source of published auth/profile state.
+- `SupabaseClientProvider.swift`: Owns `SupabaseClient` + realtime hub (core infrastructure).
+- `AppDependencies.swift`: Composition root that wires repositories + services for the app.
 - `Managers/`:
   - `AuthSessionManager.swift`: Auth bootstrap, listener wiring, Apple/email sign in/out flows.
   - `ProfileManager.swift`: Profile fetch/update + avatar caching.
@@ -26,23 +27,25 @@ Ownership and boundaries for TunnelVision's Supabase integration.
 
 ## Usage
 
-Inject services from `SupabaseManager.shared`.
+Inject services from `AppDependencies` (composition root).
 
 ```swift
-let manager = SupabaseManager.shared
+let deps = AppDependencies()
 Task {
     // Auth
-    try await manager.authService.resetPassword(email: "user@example.com")
+    try await deps.authService.resetPassword(email: "user@example.com")
 
     // Profile
-    if let uid = manager.currentUser?.id { _ = try await manager.profileService.fetchProfile(id: uid) }
+    guard let userId = deps.authStore.currentUser?.id else { return }
+
+    _ = try await deps.profileService.fetchProfile(id: userId)
 
     // Habits
-    let habits = try await manager.habitsService.listHabits()
+    let habits = try await deps.habitService.fetchHabits(userId: userId)
 }
 ```
 
-UI should observe `SupabaseManager` for high‑level auth/profile state. All network calls reside in services with `async/await`.
+UI should observe `AuthStore` for high‑level auth/profile state. All network calls reside in services with `async/await`.
 
 ## Realtime
 

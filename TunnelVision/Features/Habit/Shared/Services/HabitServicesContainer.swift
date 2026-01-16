@@ -25,26 +25,8 @@ struct HabitServices {
             visionService: deps.visionService,
             habitsCrudService: deps.habitsCrudService,
             blockConfigService: deps.blockConfigService,
-            realtimeRegistry: deps.realtimeRegistry
-        )
-    }
-
-    /// Legacy factory method for compatibility during migration.
-    /// ⚠️ DEPRECATED: Use `live(deps:)` with `AppDependencies` instead.
-    @MainActor
-    @available(*, deprecated, message: "Use live(deps:) instead")
-    static func live(manager: SupabaseManager) -> HabitServices {
-        let registry = manager.repositoryRegistry
-        return buildServices(
-            habitRepository: registry.habitRepository,
-            habitSummaryRepository: registry.habitSummaryRepository,
-            edgeRepository: registry.edgeRepository,
-            visionRepository: registry.visionRepository,
-            authStore: manager.authStore,
-            visionService: manager.visionService,
-            habitsCrudService: manager.habitsCrudService,
-            blockConfigService: manager.blockConfigService,
-            realtimeRegistry: manager.realtimeRegistry
+            realtimeRegistry: deps.realtimeRegistry,
+            analyticsService: deps.analyticsService
         )
     }
 
@@ -58,20 +40,24 @@ struct HabitServices {
         visionService: VisionService,
         habitsCrudService: HabitsCrudService,
         blockConfigService: HabitBlockConfigService,
-        realtimeRegistry: RealtimeRegistry
+        realtimeRegistry: RealtimeRegistry,
+        analyticsService: AnalyticsService
     ) -> HabitServices {
+        let autoStartService = HabitScheduleAutoStartService.shared
+        autoStartService.configure(habitRepository: habitRepository)
         let feedQueryService = HabitFeedQueryService(
             habitRepository: habitRepository,
             habitSummaryRepository: habitSummaryRepository,
             sessionProvider: authStore,
-            autoStartService: HabitScheduleAutoStartService(habitRepository: habitRepository),
+            autoStartService: autoStartService,
             mappingService: HabitFeedMappingService(habitRepository: habitRepository)
         )
 
         let occurrenceBase = HabitOccurrenceMutationService(
             habitRepository: habitRepository,
             edgeRepository: edgeRepository,
-            habitSummaryRepository: habitSummaryRepository
+            habitSummaryRepository: habitSummaryRepository,
+            sessionProvider: authStore
         )
 
         let feedService = SupabaseHabitsFeedService(
@@ -83,7 +69,7 @@ struct HabitServices {
             feed: feedService,
             habitRepository: habitRepository,
             sessionProvider: authStore,
-            analytics: AnalyticsService.shared
+            analytics: analyticsService
         )
         let cachedQueryService = CachedHabitQueryService(
             base: queryService,

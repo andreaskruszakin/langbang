@@ -99,6 +99,7 @@ struct TunnelVisionApp: App {
             .environmentObject(appDependencies.authStore)
             .environmentObject(authManager)
             .onAppear {
+                AppDependencyContainer.shared.set(appDependencies)
                 startMinSplashTimer()
             }
             // ✅ Listen to AuthStore state changes

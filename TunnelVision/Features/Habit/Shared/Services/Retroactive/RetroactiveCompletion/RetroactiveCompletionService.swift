@@ -1,22 +1,23 @@
 import Foundation
-import Supabase
 
 /// Service to retroactively complete habits that ended while the app was closed.
 /// Handles both schedule and timer habits on app launch or return from background.
 @MainActor
 final class RetroactiveCompletionService {
-    static let shared = RetroactiveCompletionService(
-        sessionProvider: SupabaseManager.shared.authStore
-    )
+    static let shared = RetroactiveCompletionService()
 
-    private let sessionProvider: AuthSessionProviding
+    var sessionProvider: AuthSessionProviding?
+    var habitRepository: HabitRepositoryProtocol?
     
     private var isRunning = false
     private var lastRunTime: Date?
     private let minimumInterval: TimeInterval = 1.0
     
-    init(sessionProvider: AuthSessionProviding) {
+    private init() {}
+
+    func configure(sessionProvider: AuthSessionProviding, habitRepository: HabitRepositoryProtocol) {
         self.sessionProvider = sessionProvider
+        self.habitRepository = habitRepository
     }
     
     // MARK: - Public Interface
@@ -29,7 +30,8 @@ final class RetroactiveCompletionService {
         defer { isRunning = false }
         lastRunTime = Date()
         
-        guard let userId = sessionProvider.getCurrentSession()?.userId else {
+        guard let sessionProvider,
+              let userId = sessionProvider.getCurrentSession()?.userId else {
             #if DEBUG
             print("⏰ [RetroComplete] Not authenticated, skipping")
             #endif

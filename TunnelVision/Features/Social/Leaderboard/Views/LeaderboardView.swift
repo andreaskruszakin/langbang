@@ -1,13 +1,16 @@
 import SwiftUI
 
 struct LeaderboardView: View {
+    private let dependencies: AppDependencies
     @StateObject private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
     @EnvironmentObject private var profileRouter: ProfileRoutingManager
     @EnvironmentObject private var authStore: AuthStore
 
     // Default initializer uses Supabase-backed service
+    @MainActor
     init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
         let base = SupabaseLeaderboardService(
             friendRepository: dependencies.repositoryRegistry.friendRepository,
             profileRepository: dependencies.repositoryRegistry.profileRepository,
@@ -18,7 +21,9 @@ struct LeaderboardView: View {
     }
 
     // Testability/DI initializer for previews and unit tests
-    init(service: LeaderboardServiceProtocol) {
+    @MainActor
+    init(service: LeaderboardServiceProtocol, dependencies: AppDependencies) {
+        self.dependencies = dependencies
         _vm = StateObject(wrappedValue: LeaderboardViewModel(service: service))
     }
 
@@ -169,7 +174,7 @@ struct LeaderboardView: View {
             }
         }
         .sheet(isPresented: $showFriends) {
-            FriendsView()
+            FriendsView(dependencies: dependencies)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -192,8 +197,13 @@ struct LeaderboardView: View {
     }
 }
 
+@MainActor
+private func makeLeaderboardPreviewDependencies() -> AppDependencies {
+    AppDependencies()
+}
+
 #Preview {
-    let deps = AppDependencies()
+    let deps = makeLeaderboardPreviewDependencies()
     return LeaderboardView(dependencies: deps)
         .environmentObject(ProfileRoutingManager())
         .preferredColorScheme(.dark)

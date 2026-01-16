@@ -16,7 +16,8 @@ final class ScheduleBlockingManager: ObservableObject {
     // Dependencies
     private let center: DeviceActivityCenter
     private let store: ScheduleBlockingStore
-    private let habitRepository: HabitRepositoryProtocol
+    private var habitRepository: HabitRepositoryProtocol?
+    private var authStore: AuthStore = .shared
     private let tokenService: FamilyTokenService
     private let managedStore: ManagedSettingsStore
     private let notificationCenter: UNUserNotificationCenter
@@ -24,21 +25,23 @@ final class ScheduleBlockingManager: ObservableObject {
     private init(
         center: DeviceActivityCenter = DeviceActivityCenter(),
         store: ScheduleBlockingStore = .shared,
-        habitRepository: HabitRepositoryProtocol? = nil,
         tokenService: FamilyTokenService = .shared,
         managedStore: ManagedSettingsStore = ManagedSettingsStore(),
         notificationCenter: UNUserNotificationCenter = .current()
     ) {
         self.center = center
         self.store = store
-        // Resolve repository inside init to avoid non-isolated evaluation of MainActor property
-        self.habitRepository = habitRepository ?? SupabaseManager.shared.repositoryRegistry.habitRepository
         self.tokenService = tokenService
         self.managedStore = managedStore
         self.notificationCenter = notificationCenter
         
         // Always enabled
         store.isEnabled = true
+    }
+
+    func configure(habitRepository: HabitRepositoryProtocol, authStore: AuthStore) {
+        self.habitRepository = habitRepository
+        self.authStore = authStore
     }
     
     // MARK: - Public API
@@ -125,10 +128,11 @@ final class ScheduleBlockingManager: ObservableObject {
     // MARK: - Private Helpers
     
     private func buildSchedulesFromHabits() async throws -> [ScheduleBlockingStore.ScheduledBlock] {
-        guard let userId = AuthStore.shared.currentUser?.id else {
+        guard let habitRepository else { return [] }
+        guard let userId = authStore.currentUser?.id else {
             return []
         }
-        
+
         let habitsWithBlocks = try await habitRepository.fetchHabitsWithBlocks(userId: userId)
         
         return habitsWithBlocks.compactMap { (habit: Habit, blocks: [HabitBlock]) -> ScheduleBlockingStore.ScheduledBlock? in

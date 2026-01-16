@@ -192,10 +192,17 @@ private struct StreakGroup {
 }
 
 #Preview {
-    ZStack {
+    let deps = AppDependencies()
+    return ZStack {
         AppBackground()
-        StreakCalendarView(viewModel: StreakDetailViewModel(streakCount: 18, habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository))
-            .padding()
+        StreakCalendarView(
+            viewModel: StreakDetailViewModel(
+                streakCount: 18,
+                habitRepository: deps.repositoryRegistry.habitRepository,
+                sessionProvider: deps.authStore
+            )
+        )
+        .padding()
     }
     .preferredColorScheme(.dark)
 }

@@ -7,6 +7,7 @@ import SwiftUI
 struct HabitsView: View {
     @StateObject private var vm: HabitsViewModel
     let services: HabitServices
+    let dependencies: AppDependencies
     
     // MARK: - Sheet States
     @State var showHabitSelection: Bool = false
@@ -32,16 +33,17 @@ struct HabitsView: View {
 
     @MainActor
     init(services: HabitServices? = nil, dependencies: AppDependencies? = nil) {
+        let deps = dependencies ?? AppDependencies()
         let resolved: HabitServices
         if let services {
             resolved = services
-            _vm = StateObject(wrappedValue: HabitsViewModel(services: resolved, dependencies: dependencies))
+            _vm = StateObject(wrappedValue: HabitsViewModel(services: resolved, dependencies: deps))
         } else {
-            let deps = dependencies ?? AppDependencies()
             resolved = HabitServices.live(deps: deps)
             _vm = StateObject(wrappedValue: HabitsViewModel(services: resolved, dependencies: deps))
         }
         self.services = resolved
+        self.dependencies = deps
     }
 
     var body: some View {

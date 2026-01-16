@@ -75,12 +75,12 @@ struct ProfileView: View {
                 }
         }
         .sheet(isPresented: $showFriends) {
-            FriendsView()
+            FriendsView(dependencies: dependencies)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView()
+            SettingsView(dependencies: dependencies)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -109,7 +109,6 @@ struct ProfileView: View {
         //         PostCommentsView(
         //             source: .feedEntry(route.entry)
         //         )
-        //         .environmentObject(SupabaseManager.shared)
         //         .navigationBarBackButtonHidden(true)
         //     }
         // }

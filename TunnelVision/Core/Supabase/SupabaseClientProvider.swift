@@ -4,6 +4,7 @@ import Supabase
 /// Owns the SupabaseClient and RealtimeHub instances.
 /// This is a simple container that can be shared across the app.
 /// Created once at app launch and injected where needed.
+@MainActor
 final class SupabaseClientProvider {
 
     static let shared = SupabaseClientProvider()

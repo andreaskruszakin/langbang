@@ -67,7 +67,7 @@ final class PublicProfileViewModel: ObservableObject {
         self.habitRepository = habitRepository ?? deps.repositoryRegistry.habitRepository
         self.profileRepository = profileRepository ?? deps.repositoryRegistry.profileRepository
         self.visionRepository = visionRepository ?? deps.repositoryRegistry.visionRepository
-        self.analytics = analytics ?? AnalyticsService.shared
+        self.analytics = analytics ?? deps.analyticsService
         self.avatarStore = avatarStore
         applyPrefill(prefill)
         prefillFromAvatarCache()
@@ -419,4 +419,3 @@ final class PublicProfileViewModel: ObservableObject {
         try await friendsService.reportUser(userId, reason: reason, details: details)
     }
 }
-

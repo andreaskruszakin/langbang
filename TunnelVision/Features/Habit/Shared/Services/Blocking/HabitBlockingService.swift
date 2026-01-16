@@ -1,5 +1,4 @@
 import Foundation
-import Supabase
 
 /// Coordinates app blocking for timer/schedule habits.
 /// Integrates with AppBlockingManager and HabitBlockConfigService.
@@ -8,7 +7,9 @@ final class HabitBlockingService {
     static let shared = HabitBlockingService()
     
     private let blockingManager = AppBlockingManager.shared
-    private let blockConfigService: HabitBlockConfigService
+    private var blockConfigService: HabitBlockConfigService?
+    private var habitRepository: HabitRepositoryProtocol?
+    private var sessionProvider: AuthSessionProviding?
     
     /// Tracks which habits have active blocking (habitId set)
     private var activeHabitBlocks: Set<UUID> = []
@@ -17,8 +18,16 @@ final class HabitBlockingService {
     private var isReconciling = false
     private var hasReconciledThisLaunch = false
     
-    private init() {
-        self.blockConfigService = SupabaseManager.shared.blockConfigService
+    private init() {}
+
+    func configure(
+        blockConfigService: HabitBlockConfigService,
+        habitRepository: HabitRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
+    ) {
+        self.blockConfigService = blockConfigService
+        self.habitRepository = habitRepository
+        self.sessionProvider = sessionProvider
     }
     
     // MARK: - Public API
@@ -41,6 +50,7 @@ final class HabitBlockingService {
         // Fetch habit-level blocks
         let payloads: [HabitBlockPayload]
         do {
+            guard let blockConfigService else { return true }
             payloads = try await blockConfigService.fetchBlocks(for: habit.id)
         } catch {
             #if DEBUG
@@ -167,7 +177,7 @@ final class HabitBlockingService {
     /// Uses two recovery methods:
     /// 1. Local persistence (fast, always available)
     /// 2. Database query (authoritative, slower)
-        func reconcileActiveTimerBlocks() async {
+    func reconcileActiveTimerBlocks() async {
             // ⛔ Prevent concurrent/repeated reconciliation
             guard !isReconciling else { return }
             guard !hasReconciledThisLaunch else { return }
@@ -182,14 +192,14 @@ final class HabitBlockingService {
             await reconcileFromLocalPersistence()
             
             // ✅ STEP 2: Then verify/sync with database (authoritative)
-            guard let userId = AuthStore.shared.currentUser?.id else { return }
+            guard let sessionProvider,
+                  let habitRepository,
+                  let userId = sessionProvider.getCurrentSession()?.userId else { return }
             
             // Calculate today's day_key to filter only current occurrences
             let todayKey = Date().tv_dayKey(timeZone: nil)
             
             do {
-                let habitRepository = SupabaseManager.shared.repositoryRegistry.habitRepository
-                
                 async let habitsTask = habitRepository.fetchHabits(userId: userId)
                 async let occsTask = habitRepository.fetchHabitOccurrences(userId: userId, fromDayKey: todayKey, toDayKey: todayKey)
                 

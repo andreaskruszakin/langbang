@@ -1,5 +1,4 @@
 import Foundation
-import Supabase
 
 @MainActor
 final class FriendsService {
@@ -8,17 +7,16 @@ final class FriendsService {
     private let sessionProvider: AuthSessionProviding
 
     init(
-        friendRepository: FriendRepositoryProtocol? = nil,
-        profileRepository: ProfileRepositoryProtocol? = nil,
-        sessionProvider: AuthSessionProviding? = nil
+        friendRepository: FriendRepositoryProtocol,
+        profileRepository: ProfileRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
     ) {
-        let supabase = SupabaseManager.shared
-        self.friendRepository = friendRepository ?? supabase.repositoryRegistry.friendRepository
-        self.profileRepository = profileRepository ?? supabase.repositoryRegistry.profileRepository
-        self.sessionProvider = sessionProvider ?? supabase.authStore
+        self.friendRepository = friendRepository
+        self.profileRepository = profileRepository
+        self.sessionProvider = sessionProvider
     }
 
-    func searchUsers(query: String) async throws -> [SupabaseManager.UserSearchResult] {
+    func searchUsers(query: String) async throws -> [UserSearchResult] {
         let users = try await self.profileRepository.fetchProfiles(query: query, limit: 20)
         var results = users.map { $0.asUserSearchResult }
         if let currentId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
@@ -96,7 +94,7 @@ final class FriendsService {
         return friendship?.status.rawValue
     }
 
-    func fetchFriends() async throws -> [SupabaseManager.UserSearchResult] {
+    func fetchFriends() async throws -> [UserSearchResult] {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         let list = try await self.friendRepository.fetchFriends(userId: currentUserId)
         
@@ -121,7 +119,7 @@ final class FriendsService {
         return results
     }
 
-    func fetchPendingRequestsWithDetails() async throws -> [(SupabaseManager.FriendRequest, SupabaseManager.UserSearchResult)] {
+    func fetchPendingRequestsWithDetails() async throws -> [(FriendRequest, UserSearchResult)] {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         let requests = try await self.friendRepository.fetchPendingRequests(userId: currentUserId)
         if requests.isEmpty { return [] }
@@ -130,7 +128,7 @@ final class FriendsService {
         let users = try await self.profileRepository.fetchProfiles(ids: requesterIds)
         let results = users.map { $0.asUserSearchResult }
         
-        var finalResult: [(SupabaseManager.FriendRequest, SupabaseManager.UserSearchResult)] = []
+        var finalResult: [(FriendRequest, UserSearchResult)] = []
         for request in requests {
             if let user = results.first(where: { $0.id.lowercased() == request.requesterId.supabaseString }) {
                 finalResult.append((request.asFriendRequest, user))
@@ -145,8 +143,8 @@ final class FriendsService {
 }
 
 private extension AppUser {
-    var asUserSearchResult: SupabaseManager.UserSearchResult {
-        SupabaseManager.UserSearchResult(
+    var asUserSearchResult: UserSearchResult {
+        UserSearchResult(
             id: id.supabaseString,
             username: username,
             displayName: displayName,
@@ -157,8 +155,8 @@ private extension AppUser {
 }
 
 private extension Friend {
-    var asFriendRequest: SupabaseManager.FriendRequest {
-        SupabaseManager.FriendRequest(
+    var asFriendRequest: FriendRequest {
+        FriendRequest(
             id: id,
             requester_id: requesterId,
             addressee_id: addresseeId,

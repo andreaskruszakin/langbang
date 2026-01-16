@@ -8,9 +8,9 @@ extension RetroactiveCompletionService {
     /// Find and complete schedule habits that ended while app was closed.
     func findAndCompleteMissedScheduleHabits(userId: UUID) async throws -> CompletionResults {
         var results = CompletionResults()
-        let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
+        guard let habitRepository else { return results }
         let allHabits = try await habitRepository.fetchHabits(userId: userId)
-        let scheduleHabits = allHabits.filter { $0.habitType == .schedule }
+        let scheduleHabits = allHabits.filter { $0.habitType == HabitType.schedule }
         guard !scheduleHabits.isEmpty else { return results }
         
         #if DEBUG
@@ -104,7 +104,7 @@ extension RetroactiveCompletionService {
     }
     
     func checkIfHabitWasStarted(habitId: UUID, dayKey: String) async throws -> Bool {
-        let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
+        guard let habitRepository else { return false }
         let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
         return occurrences.first?.startAt != nil
     }
@@ -145,7 +145,7 @@ extension RetroactiveCompletionService {
         
         guard endDate <= Date() else { return false }
         
-        let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
+        guard let habitRepository else { return false }
         
         // Check existing occurrence
         let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
@@ -190,7 +190,7 @@ extension RetroactiveCompletionService {
     // MARK: - Complete Habit
     
     func completeHabitForDay(habitId: UUID, dayKey: String) async throws {
-        let habitRepository = await MainActor.run { SupabaseManager.shared.repositoryRegistry.habitRepository }
+        guard let habitRepository else { return }
         try await habitRepository.updateHabitProgress(
             habitId: habitId,
             dayKey: dayKey,

@@ -12,10 +12,6 @@ protocol AnalyticsServiceProtocol {
 
 @MainActor
 final class AnalyticsService: AnalyticsServiceProtocol {
-    static let shared = AnalyticsService(
-        habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository
-    )
-    
     private let habitRepository: HabitRepositoryProtocol
 
     init(habitRepository: HabitRepositoryProtocol) {
@@ -48,5 +44,4 @@ final class AnalyticsService: AnalyticsServiceProtocol {
         return try await self.habitRepository.fetchHabitStats(userId: userId).habitsDoneToday
     }
 }
-
 

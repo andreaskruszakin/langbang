@@ -70,18 +70,8 @@ final class HabitRealtimeService: HabitRealtimeServiceType {
     private var activeDayKey: String?
     private let realtimeRegistry: RealtimeRegistry
 
-    init(realtimeRegistry: RealtimeRegistry? = nil) {
-        if let realtimeRegistry {
-            self.realtimeRegistry = realtimeRegistry
-        } else {
-            self.realtimeRegistry = SupabaseManager.shared.realtimeRegistry
-        }
-    }
-    
-    /// Legacy initializer for compatibility
-    @available(*, deprecated, message: "Use init(realtimeRegistry:) instead")
-    init(manager: SupabaseManager) {
-        self.realtimeRegistry = manager.realtimeRegistry
+    init(realtimeRegistry: RealtimeRegistry) {
+        self.realtimeRegistry = realtimeRegistry
     }
 
     func subscribe(to dayKey: String, onChange: @escaping @MainActor () -> Void) async {

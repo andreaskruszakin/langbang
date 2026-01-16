@@ -6,6 +6,7 @@ struct ProfileStatsStrip: View {
     let habitsDone: Int
     @State private var animate = false
     @State private var showStreakDetail = false
+    @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
         HStack(spacing: 0) {
@@ -21,7 +22,7 @@ struct ProfileStatsStrip: View {
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.2)))
         .sheet(isPresented: $showStreakDetail) {
-            StreakDetailSheet(streakCount: streakDays)
+            StreakDetailSheet(streakCount: streakDays, dependencies: dependencies)
         }
     }
 
@@ -76,6 +77,8 @@ struct ProfileStatsStrip: View {
 
 #Preview {
     ZStack { AppBackground()
-        ProfileStatsStrip(streakDays: 7, habitsDone: 50).padding()
+        ProfileStatsStrip(streakDays: 7, habitsDone: 50)
+            .padding()
     }.preferredColorScheme(.dark)
+        .withAppDependencies(AppDependencies())
 }

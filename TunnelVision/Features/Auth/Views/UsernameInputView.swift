@@ -3,8 +3,14 @@ import SwiftUI
 /// Profile creation step 2: Username input.
 struct UsernameInputView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
-    @StateObject private var vm = AuthViewModel()
+    private let dependencies: AppDependencies
+    @StateObject private var vm: AuthViewModel
     @FocusState private var isFocused: Bool
+
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _vm = StateObject(wrappedValue: AuthViewModel(dependencies: dependencies))
+    }
 
     var body: some View {
         ScrollView {
@@ -69,7 +75,8 @@ struct UsernameInputView: View {
 }
 
 #Preview {
-    UsernameInputView()
+    let deps = AppDependencies()
+    return UsernameInputView(dependencies: deps)
         .environmentObject(AuthFlowManager.shared)
+        .withAppDependencies(deps)
 }
-

@@ -337,13 +337,13 @@ struct HabitCreationView: View {
 }
 
 #Preview {
+    let deps = AppDependencies()
     let vm = HabitCreationViewModel(
-        habitService: HabitService(
-            habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
-            visionRepository: SupabaseManager.shared.repositoryRegistry.visionRepository,
-            sessionProvider: AuthStore.shared
-        ),
+        dependencies: deps,
+        habitService: deps.habitService,
         initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track)
     )
-    NavigationStack { HabitCreationView(viewModel: vm) }.preferredColorScheme(.dark)
+    return NavigationStack { HabitCreationView(viewModel: vm) }
+        .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }

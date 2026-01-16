@@ -1,5 +1,4 @@
 import Foundation
-import Supabase
 
 // MARK: - Protocol
 
@@ -17,21 +16,24 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
     private let habitRepository: HabitRepositoryProtocol
     private let edgeRepository: EdgeRepositoryProtocol
     private let habitSummaryRepository: HabitSummaryRepositoryProtocol
+    private let sessionProvider: AuthSessionProviding
 
     init(
         habitRepository: HabitRepositoryProtocol,
         edgeRepository: EdgeRepositoryProtocol,
-        habitSummaryRepository: HabitSummaryRepositoryProtocol
+        habitSummaryRepository: HabitSummaryRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
     ) {
         self.habitRepository = habitRepository
         self.edgeRepository = edgeRepository
         self.habitSummaryRepository = habitSummaryRepository
+        self.sessionProvider = sessionProvider
     }
 
     // MARK: - Start
 
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
         let now = Date()
@@ -74,7 +76,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
     // MARK: - Complete
 
     func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletion {
-        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
 
@@ -103,7 +105,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
     // MARK: - Uncomplete
 
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
 
@@ -162,7 +164,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
     // MARK: - Skip
     
     func skip(habitId: UUID, date: Date) async throws {
-        guard await AuthStore.shared.currentUser?.id != nil else { throw ServiceError.notAuthenticated }
+        guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
         

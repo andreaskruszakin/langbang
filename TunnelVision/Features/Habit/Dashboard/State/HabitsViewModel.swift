@@ -43,7 +43,7 @@ final class HabitsViewModel: ObservableObject {
     /// Currently loading day key to deduplicate concurrent requests
     private var currentlyLoadingKey: String?
     let progressStore = DayProgressStore()
-    private let sessionProvider: AuthSessionProviding
+    internal let sessionProvider: AuthSessionProviding
 
     @MainActor
     init(

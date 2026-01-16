@@ -11,15 +11,18 @@ final class SubscriptionManager: ObservableObject {
     static let freeHabitLimit = 3
     static let freeVisionLimit = 1
     
-    private let visionRepository: VisionRepositoryProtocol
-    private let profileRepository: ProfileRepositoryProtocol
-    private let habitRepository: HabitRepositoryProtocol
+    private var visionRepository: VisionRepositoryProtocol?
+    private var profileRepository: ProfileRepositoryProtocol?
+    private var habitRepository: HabitRepositoryProtocol?
+    private var authStore: AuthStore = .shared
     
-    private init() {
-        let supabase = SupabaseManager.shared
-        self.visionRepository = supabase.repositoryRegistry.visionRepository
-        self.profileRepository = supabase.repositoryRegistry.profileRepository
-        self.habitRepository = supabase.repositoryRegistry.habitRepository
+    private init() {}
+
+    func configure(dependencies: AppDependencies) {
+        visionRepository = dependencies.repositoryRegistry.visionRepository
+        profileRepository = dependencies.repositoryRegistry.profileRepository
+        habitRepository = dependencies.repositoryRegistry.habitRepository
+        authStore = dependencies.authStore
     }
     
     // MARK: - Subscription Status
@@ -49,9 +52,10 @@ final class SubscriptionManager: ObservableObject {
     
     /// Fetch total habit count for the current user.
     func fetchHabitCount() async -> Int {
-        guard let userId = AuthStore.shared.currentUser?.id else { return 0 }
+        guard let habitRepository else { return 0 }
+        guard let userId = authStore.currentUser?.id else { return 0 }
         do {
-            let habits = try await self.habitRepository.fetchHabits(userId: userId)
+            let habits = try await habitRepository.fetchHabits(userId: userId)
             return habits.count
         } catch {
             #if DEBUG
@@ -63,9 +67,10 @@ final class SubscriptionManager: ObservableObject {
     
     /// Fetch total vision count for the current user.
     func fetchVisionCount() async -> Int {
-        guard let userId = AuthStore.shared.currentUser?.id else { return 0 }
+        guard let visionRepository else { return 0 }
+        guard let userId = authStore.currentUser?.id else { return 0 }
         do {
-            let groups = try await self.visionRepository.fetchVisionGroups(userId: userId)
+            let groups = try await visionRepository.fetchVisionGroups(userId: userId)
             return groups.count
         } catch {
             #if DEBUG
@@ -80,12 +85,13 @@ final class SubscriptionManager: ObservableObject {
     /// Sync premium status to the database so other users can see the PRO badge.
     /// Call this after purchase success or on app launch when subscription is active.
     func syncPremiumStatusToDatabase() async {
-        guard let userId = AuthStore.shared.currentUser?.id else { return }
+        guard let profileRepository else { return }
+        guard let userId = authStore.currentUser?.id else { return }
         
         do {
-            var profile = try await self.profileRepository.fetchProfile(id: userId)
+            var profile = try await profileRepository.fetchProfile(id: userId)
             profile.isPremium = isPremium
-            _ = try await self.profileRepository.updateProfile(profile)
+            _ = try await profileRepository.updateProfile(profile)
             
             #if DEBUG
             print("[SubscriptionManager] Synced premium status: \(isPremium)")

@@ -28,6 +28,7 @@ final class StreakDetailViewModel: ObservableObject {
     // MARK: - Private Properties
     
     private let habitRepository: HabitRepositoryProtocol
+    private let sessionProvider: AuthSessionProviding
     
     private static let monthYearFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -39,10 +40,15 @@ final class StreakDetailViewModel: ObservableObject {
     
     // MARK: - Init
     
-    init(streakCount: Int, habitRepository: HabitRepositoryProtocol) {
+    init(
+        streakCount: Int,
+        habitRepository: HabitRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
+    ) {
         self.streakCount = streakCount
         self.currentMonth = Date()
         self.habitRepository = habitRepository
+        self.sessionProvider = sessionProvider
         calculateCurrentStreakDays()
         loadActivityDays()
         recalculateStreakIfNeeded()
@@ -139,7 +145,7 @@ final class StreakDetailViewModel: ObservableObject {
     
     /// Fetches all days where user completed at least one habit
     private func fetchAllActivityDays() async throws -> Set<String> {
-        guard let userId = AuthStore.shared.currentUser?.id else {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else {
             return []
         }
         

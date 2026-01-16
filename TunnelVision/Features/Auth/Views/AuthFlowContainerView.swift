@@ -3,6 +3,7 @@ import SwiftUI
 /// Root container that switches between auth flow screens based on state.
 struct AuthFlowContainerView: View {
     @ObservedObject private var authManager = AuthFlowManager.shared
+    @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
         ZStack {
@@ -20,7 +21,7 @@ struct AuthFlowContainerView: View {
     private var currentScreen: some View {
         switch authManager.currentState {
         case .login:
-            AuthWelcomeView()
+            AuthWelcomeView(dependencies: dependencies)
                 .environmentObject(authManager)
 
         case .passwordReset:
@@ -28,7 +29,7 @@ struct AuthFlowContainerView: View {
                 .environmentObject(authManager)
 
         case .profileUsername:
-            UsernameInputView()
+            UsernameInputView(dependencies: dependencies)
                 .environmentObject(authManager)
 
         case .profileNotifications:
@@ -70,7 +71,7 @@ struct AuthFlowContainerView: View {
             // Transition state — TunnelVisionApp handles navigation.
             // If we ever get here unauthenticated, reset to login to avoid a blank screen.
             Color.clear.onAppear {
-                if !AuthStore.shared.isAuthenticated {
+                if !dependencies.authStore.isAuthenticated {
                     authManager.reset()
                 }
             }
@@ -80,4 +81,5 @@ struct AuthFlowContainerView: View {
 
 #Preview {
     AuthFlowContainerView()
+        .withAppDependencies(AppDependencies())
 }

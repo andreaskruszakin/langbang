@@ -23,12 +23,12 @@ final class HabitService {
         habitRepository: HabitRepositoryProtocol,
         visionRepository: VisionRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
-        visionService: VisionService? = nil
+        visionService: VisionService
     ) {
         self.habitRepository = habitRepository
         self.visionRepository = visionRepository
         self.sessionProvider = sessionProvider
-        self.visionService = visionService ?? VisionService.shared
+        self.visionService = visionService
     }
 
     // MARK: List
@@ -495,5 +495,4 @@ final class HabitService {
 #endif
     }
 }
-
 
