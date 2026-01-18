@@ -98,10 +98,10 @@ struct HabitSelectionView: View {
     @ViewBuilder
     private func creationDestination(for type: HabitType) -> some View {
         let resolved = services ?? HabitServices.live(deps: dependencies)
-        let habitService = resolved.habitService
+        let habitMutationService = resolved.habitMutationService
         let viewModel = HabitCreationViewModel(
             services: resolved,
-            habitService: habitService,
+            habitMutationService: habitMutationService,
             initial: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type)
         )
         NavigationStack {

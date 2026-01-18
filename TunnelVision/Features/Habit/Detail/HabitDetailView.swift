@@ -38,7 +38,7 @@ struct HabitDetailView: View {
             dataService: resolved.detailDataService,
             progressService: resolved.detailProgressService,
             queryService: resolved.queryService,
-            habitService: resolved.habitService,
+            habitDraftService: resolved.habitDraftService,
             blockingService: resolved.blockingService,
             autoStartService: resolved.autoStartService,
             giftCardManager: deps.giftCardOfferManager
@@ -67,7 +67,7 @@ struct HabitDetailView: View {
             dataService: resolved.detailDataService,
             progressService: resolved.detailProgressService,
             queryService: resolved.queryService,
-            habitService: resolved.habitService,
+            habitDraftService: resolved.habitDraftService,
             blockingService: resolved.blockingService,
             autoStartService: resolved.autoStartService,
             giftCardManager: deps.giftCardOfferManager

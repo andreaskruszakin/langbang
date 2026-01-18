@@ -729,7 +729,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
         try await client.from("habit_recurrence_days").insert(rows).execute()
     }
     
-    // MARK: - Legacy Methods (for backward compatibility with HabitService)
+    // MARK: - Shared Methods (used by HabitMutationService)
     
     public func insertHabit(payload: [String: AnyCodable]) async throws -> Habit {
         let dto: PublicSchema.HabitsSelect = try await client.from("habits").insert(payload).select().single().execute().value

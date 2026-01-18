@@ -329,7 +329,7 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
         try await remote.updateHabitOccurrence(id: id, startAt: startAt, endAt: endAt)
     }
 
-    // MARK: - Legacy Methods (for backward compatibility with HabitService)
+    // MARK: - Shared Methods (used by HabitMutationService)
 
     func insertHabit(payload: [String: AnyCodable]) async throws -> Habit {
         let created = try await remote.insertHabit(payload: payload)

@@ -49,7 +49,7 @@ final class HabitDetailViewModel: ObservableObject {
     let dataService: HabitDetailDataServiceType
     let progressService: HabitDetailProgressServiceType
     let queryService: HabitQueryServiceType
-    let habitService: HabitService
+    let habitDraftService: HabitDraftService
     let blockingService: HabitBlockingService
     let autoStartService: HabitScheduleAutoStartServiceType
     let giftCardManager: GiftCardOfferManaging
@@ -172,7 +172,7 @@ final class HabitDetailViewModel: ObservableObject {
         dataService: HabitDetailDataServiceType,
         progressService: HabitDetailProgressServiceType,
         queryService: HabitQueryServiceType,
-        habitService: HabitService,
+        habitDraftService: HabitDraftService,
         blockingService: HabitBlockingService,
         autoStartService: HabitScheduleAutoStartServiceType,
         giftCardManager: GiftCardOfferManaging,
@@ -187,7 +187,7 @@ final class HabitDetailViewModel: ObservableObject {
         self.dataService = dataService
         self.progressService = progressService
         self.queryService = queryService
-        self.habitService = habitService
+        self.habitDraftService = habitDraftService
         self.blockingService = blockingService
         self.autoStartService = autoStartService
         self.giftCardManager = giftCardManager

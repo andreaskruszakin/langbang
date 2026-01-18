@@ -27,7 +27,7 @@ final class HabitsViewModel: ObservableObject {
 
     let queryService: HabitQueryServiceType
     let occurrenceService: OccurrenceServiceType
-    let habitService: HabitService
+    let habitMutationService: HabitMutationService
     let blockingService: HabitBlockingService
     let retroactiveCompletionService: RetroactiveCompletionService
     let loginStreakService: LoginStreakService
@@ -52,7 +52,7 @@ final class HabitsViewModel: ObservableObject {
         dependencies: AppDependencies? = nil,
         queryService: HabitQueryServiceType? = nil,
         occurrenceService: OccurrenceServiceType? = nil,
-        habitService: HabitService? = nil,
+        habitMutationService: HabitMutationService? = nil,
         blockingService: HabitBlockingService? = nil,
         retroactiveCompletionService: RetroactiveCompletionService? = nil,
         loginStreakService: LoginStreakService? = nil,
@@ -77,7 +77,7 @@ final class HabitsViewModel: ObservableObject {
         
         self.queryService = queryService ?? resolved.queryService
         self.occurrenceService = occurrenceService ?? resolved.occurrenceService
-        self.habitService = habitService ?? resolved.habitService
+        self.habitMutationService = habitMutationService ?? resolved.habitMutationService
         self.blockingService = blockingService ?? resolved.blockingService
         self.retroactiveCompletionService = retroactiveCompletionService ?? resolved.retroactiveCompletionService
         self.loginStreakService = loginStreakService ?? resolved.loginStreakService
@@ -370,7 +370,7 @@ final class HabitsViewModel: ObservableObject {
         applyOptimisticDelete(habitId: habitId)
         
         // 2. Delete from backend
-        try await habitService.deleteHabit(id: habitId)
+        try await habitMutationService.deleteHabit(id: habitId)
         
         // 3. Cancel any local notifications for this habit
         await reminderScheduler.cancel(id: habitId)

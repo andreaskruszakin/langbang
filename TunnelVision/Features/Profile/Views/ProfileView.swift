@@ -301,14 +301,15 @@ struct ProfileView: View {
     private func openEdit(for item: ProfileViewModel.SetupItem) {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
-            let habitService = dependencies.habitService
+            let habitDraftService = dependencies.habitDraftService
+            let habitMutationService = dependencies.habitMutationService
             
             do {
                 // Use the comprehensive loadHabitForEdit that fetches everything
-                let draft = try await habitService.loadHabitForEdit(id: item.id)
+                let draft = try await habitDraftService.loadHabitForEdit(id: item.id)
                 let viewModel = HabitCreationViewModel(
                     dependencies: dependencies,
-                    habitService: habitService,
+                    habitMutationService: habitMutationService,
                     initial: draft
                 )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
@@ -328,7 +329,7 @@ struct ProfileView: View {
                 )
                 let viewModel = HabitCreationViewModel(
                     dependencies: dependencies,
-                    habitService: habitService,
+                    habitMutationService: habitMutationService,
                     initial: draft
                 )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
@@ -343,7 +344,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                try await dependencies.habitService.deleteHabit(id: item.id)
+                try await dependencies.habitMutationService.deleteHabit(id: item.id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: item.id)
@@ -366,7 +367,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                try await dependencies.habitService.deleteHabit(id: id)
+                try await dependencies.habitMutationService.deleteHabit(id: id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: id)

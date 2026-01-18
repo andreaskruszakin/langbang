@@ -112,11 +112,11 @@ struct EditHabitSheet: View {
     
     private func loadHabitData() async {
         do {
-            let draft = try await dependencies.habitService.loadHabitForEdit(id: habitId)
+            let draft = try await dependencies.habitDraftService.loadHabitForEdit(id: habitId)
             await MainActor.run {
                 vmEdit = HabitCreationViewModel(
                     dependencies: dependencies,
-                    habitService: dependencies.habitService,
+                    habitMutationService: dependencies.habitMutationService,
                     initial: draft
                 )
                 isLoading = false
@@ -148,7 +148,7 @@ struct EditHabitSheet: View {
         await MainActor.run {
             vmEdit = HabitCreationViewModel(
                 dependencies: dependencies,
-                habitService: dependencies.habitService,
+                habitMutationService: dependencies.habitMutationService,
                 initial: draft
             )
             isLoading = false
@@ -161,7 +161,7 @@ struct EditHabitSheet: View {
         isDeleting = true
         Task {
             do {
-                try await dependencies.habitService.deleteHabit(id: habitId)
+                try await dependencies.habitMutationService.deleteHabit(id: habitId)
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: habitId)
                     NotificationsManager.cancelForHabit(identifier: habitId.uuidString)

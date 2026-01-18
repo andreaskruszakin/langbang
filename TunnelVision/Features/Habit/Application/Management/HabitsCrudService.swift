@@ -1,7 +1,7 @@
 import Foundation
 
 /// Lightweight CRUD around `public.habits` using strongly typed models.
-/// Use alongside the existing `HabitService` (which handles creation from HabitDraft).
+/// Use alongside `HabitMutationService` for draft-based creation and updates.
 @MainActor
 final class HabitsCrudService {
     private let habitRepository: HabitRepositoryProtocol
@@ -28,7 +28,7 @@ final class HabitsCrudService {
         return try await self.habitRepository.fetchHabit(id: id)
     }
 
-    /// Inserts a basic habit row; for richer creation prefer `HabitService.createHabit(from:)`.
+    /// Inserts a basic habit row; for richer creation prefer `HabitMutationService.createHabit(from:)`.
     func insert(title: String?, emoji: String?, frequency: FrequencyType, type: DBHabitType?, timezone: String?, visibility: DBVisibility? = nil, visionGroupId: UUID? = nil) async throws -> Habit {
         guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         

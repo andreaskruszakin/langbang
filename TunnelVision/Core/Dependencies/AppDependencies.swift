@@ -169,12 +169,24 @@ final class AppDependencies: ObservableObject {
         )
     }()
     
-    lazy var habitService: HabitService = {
-        HabitService(
+    lazy var habitDraftCache: HabitDraftCache = {
+        HabitDraftCache()
+    }()
+
+    lazy var habitDraftService: HabitDraftService = {
+        HabitDraftService(
             habitRepository: repositoryRegistry.habitRepository,
             visionRepository: repositoryRegistry.visionRepository,
+            cache: habitDraftCache
+        )
+    }()
+
+    lazy var habitMutationService: HabitMutationService = {
+        HabitMutationService(
+            habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore,
-            defaultVisionProvider: visionService
+            defaultVisionProvider: visionService,
+            draftCache: habitDraftCache
         )
     }()
     

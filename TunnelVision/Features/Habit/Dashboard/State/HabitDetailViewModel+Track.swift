@@ -123,8 +123,8 @@ extension HabitDetailViewModel {
     
     /// Refresh notification for this habit with updated context
     private func refreshHabitNotifications(currentStreak: Int) async {
-        // Load reminder settings from HabitService
-        guard let draft = try? await habitService.loadHabitForEdit(id: habitId),
+        // Load reminder settings from HabitDraftService
+        guard let draft = try? await habitDraftService.loadHabitForEdit(id: habitId),
               draft.reminderOn,
               let reminderTime = draft.reminderAt else {
             return

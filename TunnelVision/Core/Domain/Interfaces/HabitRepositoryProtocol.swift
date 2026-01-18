@@ -87,7 +87,7 @@ public protocol HabitRepositoryProtocol {
     func createHabitOccurrence(habitId: UUID, dayKey: String, startAt: Date?) async throws -> HabitOccurrence
     func updateHabitOccurrence(id: UUID, startAt: Date?, endAt: Date?) async throws -> HabitOccurrence
     
-    // MARK: - Legacy Methods (for backward compatibility with HabitService)
+    // MARK: - Shared Methods (used by HabitMutationService)
     func insertHabit(payload: [String: AnyCodable]) async throws -> Habit
     func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws -> Habit
     

@@ -93,7 +93,7 @@ extension View {
             HabitCreationView(
                 viewModel: HabitCreationViewModel(
                     services: view.services,
-                    habitService: view.services.habitService,
+                    habitMutationService: view.services.habitMutationService,
                     initial: draft
                 ),
                 autoFocusName: true

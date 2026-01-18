@@ -4,7 +4,8 @@ struct HabitServices {
     let feedService: HabitsFeedService
     let queryService: HabitQueryServiceType
     let occurrenceService: OccurrenceServiceType
-    let habitService: HabitService
+    let habitDraftService: HabitDraftService
+    let habitMutationService: HabitMutationService
     let visionService: VisionService
     let habitsCrudService: HabitsCrudService
     let blockConfigService: HabitBlockConfigService
@@ -26,6 +27,7 @@ struct HabitServices {
             edgeRepository: registry.edgeRepository,
             visionRepository: registry.visionRepository,
             authStore: deps.authStore,
+            habitDraftCache: deps.habitDraftCache,
             visionService: deps.visionService,
             habitsCrudService: deps.habitsCrudService,
             blockConfigService: deps.blockConfigService,
@@ -45,6 +47,7 @@ struct HabitServices {
         edgeRepository: EdgeRepositoryProtocol,
         visionRepository: VisionRepositoryProtocol,
         authStore: AuthStore,
+        habitDraftCache: HabitDraftCache,
         visionService: VisionService,
         habitsCrudService: HabitsCrudService,
         blockConfigService: HabitBlockConfigService,
@@ -88,11 +91,17 @@ struct HabitServices {
 
         let occurrenceService = QueuedOccurrenceService(base: occurrenceBase, queue: offlineQueue)
 
-        let habitService = HabitService(
+        let habitDraftService = HabitDraftService(
             habitRepository: habitRepository,
             visionRepository: visionRepository,
+            cache: habitDraftCache
+        )
+
+        let habitMutationService = HabitMutationService(
+            habitRepository: habitRepository,
             sessionProvider: authStore,
-            defaultVisionProvider: visionService
+            defaultVisionProvider: visionService,
+            draftCache: habitDraftCache
         )
 
         let detailDataService = SupabaseHabitDetailDataService(habitRepository: habitRepository)
@@ -102,7 +111,8 @@ struct HabitServices {
             feedService: feedService,
             queryService: cachedQueryService,
             occurrenceService: occurrenceService,
-            habitService: habitService,
+            habitDraftService: habitDraftService,
+            habitMutationService: habitMutationService,
             visionService: visionService,
             habitsCrudService: habitsCrudService,
             blockConfigService: blockConfigService,

@@ -16,7 +16,8 @@ Ownership and boundaries for TunnelVision's Supabase integration.
 - `Services/`:
   - `AuthService.swift`: Apple/email auth, reset password, sign out.
   - `ProfileService.swift`: Fetch/update profile, username/display name, avatar upload + URL update.
-  - `HabitService.swift`: List/read/create/update habits (public.habits).
+  - `HabitDraftService.swift`: Load/cached drafts for editing (public.habits + child tables).
+  - `HabitMutationService.swift`: Create/update/delete habits and child rows.
   - `PostsService.swift`: Create/list/pin/delete posts (delegates storage + likes to helpers).
   - `PostStorageService.swift`: Upload post media to Supabase Storage.
   - `LikesRealtimeService.swift`: Shared realtime wrapper for likes subscriptions.
@@ -41,7 +42,7 @@ Task {
     _ = try await deps.profileService.fetchProfile(id: userId)
 
     // Habits
-    let habits = try await deps.habitService.fetchHabits(userId: userId)
+    let habits = try await deps.habitsCrudService.listMine()
 }
 ```
 

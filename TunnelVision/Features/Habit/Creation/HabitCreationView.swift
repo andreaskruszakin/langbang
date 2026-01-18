@@ -341,7 +341,7 @@ struct HabitCreationView: View {
     let deps = AppDependencies()
     let vm = HabitCreationViewModel(
         dependencies: deps,
-        habitService: deps.habitService,
+        habitMutationService: deps.habitMutationService,
         initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track)
     )
     return NavigationStack { HabitCreationView(viewModel: vm) }
