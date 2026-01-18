@@ -15,7 +15,8 @@ struct LeaderboardView: View {
             friendRepository: dependencies.repositoryRegistry.friendRepository,
             profileRepository: dependencies.repositoryRegistry.profileRepository,
             habitRepository: dependencies.repositoryRegistry.habitRepository,
-            sessionProvider: dependencies.authStore
+            sessionProvider: dependencies.authStore,
+            avatarStore: dependencies.avatarStore
         )
         _vm = StateObject(wrappedValue: LeaderboardViewModel(service: base))
     }

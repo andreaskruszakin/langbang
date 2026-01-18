@@ -5,19 +5,25 @@ import SuperwallKit
 // MARK: - Gift Card Offer Sheet
 
 struct GiftCardOfferSheet: View {
-    @EnvironmentObject private var subscriptionManager: SubscriptionManager
     @EnvironmentObject private var giftCardManager: GiftCardOfferManager
+    private let subscriptionManager: SubscriptionManager
     let offerType: GiftCardOfferType
     var onDismiss: () -> Void = {}
     
-    @StateObject private var viewModel = GiftCardOfferViewModel()
+    @StateObject private var viewModel: GiftCardOfferViewModel
     
     // Mint color from reference
     private let mintColor = Color(red: 0.68, green: 1.0, blue: 0.82)
     
-    init(offerType: GiftCardOfferType = .earlyMember, onDismiss: @escaping () -> Void = {}) {
+    init(
+        offerType: GiftCardOfferType = .earlyMember,
+        subscriptionManager: SubscriptionManager,
+        onDismiss: @escaping () -> Void = {}
+    ) {
         self.offerType = offerType
+        self.subscriptionManager = subscriptionManager
         self.onDismiss = onDismiss
+        _viewModel = StateObject(wrappedValue: GiftCardOfferViewModel(subscriptionManager: subscriptionManager))
     }
     
     var body: some View {
@@ -158,7 +164,7 @@ struct GiftCardOfferSheet: View {
     @ViewBuilder
     private var ctaButton: some View {
         if #available(iOS 26.0, *) {
-            Button(action: { viewModel.purchase(subscriptionManager: subscriptionManager) }) {
+            Button(action: { viewModel.purchase() }) {
                 HStack(spacing: 8) {
                     if viewModel.isPurchasing {
                         ProgressView()
@@ -175,7 +181,7 @@ struct GiftCardOfferSheet: View {
             .foregroundStyle(.black)
             .disabled(viewModel.isPurchasing || viewModel.isLoading)
         } else {
-            Button(action: { viewModel.purchase(subscriptionManager: subscriptionManager) }) {
+            Button(action: { viewModel.purchase() }) {
                 HStack(spacing: 8) {
                     if viewModel.isPurchasing {
                         ProgressView()
@@ -245,6 +251,7 @@ struct GiftCardOfferSheet: View {
 
 @MainActor
 final class GiftCardOfferViewModel: ObservableObject {
+    private let subscriptionManager: SubscriptionManager
     @Published var isLoading = false
     @Published var isPurchasing = false
     @Published var errorMessage: String?
@@ -265,6 +272,10 @@ final class GiftCardOfferViewModel: ObservableObject {
         product?.displayPrice
     }
     
+    init(subscriptionManager: SubscriptionManager) {
+        self.subscriptionManager = subscriptionManager
+    }
+
     func loadProduct() {
         guard product == nil && !isLoading else { return }
         isLoading = true
@@ -291,7 +302,7 @@ final class GiftCardOfferViewModel: ObservableObject {
         }
     }
     
-    func purchase(subscriptionManager: SubscriptionManager) {
+    func purchase() {
         guard let product = product else {
             errorMessage = "Product not loaded. Please try again."
             return
@@ -350,12 +361,12 @@ final class GiftCardOfferViewModel: ObservableObject {
 
 #Preview("Early Member") {
     let deps = AppDependencies()
-    return GiftCardOfferSheet(offerType: .earlyMember)
+    return GiftCardOfferSheet(offerType: .earlyMember, subscriptionManager: deps.subscriptionManager)
         .withAppDependencies(deps)
 }
 
 #Preview("Limited Offer") {
     let deps = AppDependencies()
-    return GiftCardOfferSheet(offerType: .limitedOffer)
+    return GiftCardOfferSheet(offerType: .limitedOffer, subscriptionManager: deps.subscriptionManager)
         .withAppDependencies(deps)
 }

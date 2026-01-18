@@ -89,7 +89,7 @@ final class PublicProfileViewModel: ObservableObject {
             profileRepository: profileRepository,
             visionRepository: visionRepository,
             analytics: analytics,
-            avatarStore: .shared,
+            avatarStore: dependencies.avatarStore,
             prefill: prefill
         )
     }
@@ -139,7 +139,7 @@ final class PublicProfileViewModel: ObservableObject {
         if !(self.displayName.isEmpty && self.username.isEmpty) {
             self.isNameLoaded = true
         }
-        AvatarStore.shared.upsert(
+        avatarStore.upsert(
             userId: userId.supabaseString,
             url: prefill.avatarURL,
             username: prefill.username,
@@ -179,7 +179,7 @@ final class PublicProfileViewModel: ObservableObject {
             withAnimation(.easeInOut(duration: 0.2)) {
                 self.isNameLoaded = hasName || self.isNameLoaded
             }
-            AvatarStore.shared.upsert(
+            avatarStore.upsert(
                 userId: userId.supabaseString,
                 url: profile.profileImageUrl,
                 username: username,

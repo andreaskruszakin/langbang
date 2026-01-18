@@ -64,6 +64,7 @@ struct MainTabView: View {
             if let offerType = showGiftCardOffer {
                 GiftCardOfferSheet(
                     offerType: offerType,
+                    subscriptionManager: dependencies.subscriptionManager,
                     onDismiss: {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                             showGiftCardOffer = nil

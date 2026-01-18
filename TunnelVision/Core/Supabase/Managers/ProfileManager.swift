@@ -9,13 +9,20 @@ final class ProfileManager {
     private let store: AuthStore
     private let service: ProfileService
     private let authFlowManager: AuthFlowManager
+    private let avatarStore: AvatarStore
     private var cancellables = Set<AnyCancellable>()
     private static let profileImageCacheKey = "ProfileManager.profileImageURL"
 
-    init(store: AuthStore, service: ProfileService, authFlowManager: AuthFlowManager) {
+    init(
+        store: AuthStore,
+        service: ProfileService,
+        authFlowManager: AuthFlowManager,
+        avatarStore: AvatarStore
+    ) {
         self.store = store
         self.service = service
         self.authFlowManager = authFlowManager
+        self.avatarStore = avatarStore
         
         // Listen for session start to trigger fetch
         NotificationCenter.default.publisher(for: .userSessionStarted)
@@ -39,7 +46,7 @@ final class ProfileManager {
                         if let url = profile.profileImageUrl, !url.isEmpty {
                             UserDefaults.standard.setValue(url, forKey: Self.profileImageCacheKey)
                         }
-                        AvatarStore.shared.upsert(
+                        avatarStore.upsert(
                             userId: profile.id,
                             url: profile.profileImageUrl,
                             username: profile.username,
@@ -76,7 +83,7 @@ final class ProfileManager {
                         isPremium: profile.isPremium
                     )
                     store.update(profile: updated, isLoading: false)
-                    AvatarStore.shared.upsert(
+                    avatarStore.upsert(
                         userId: updated.id,
                         url: updated.profileImageUrl,
                         username: updated.username,
@@ -157,7 +164,7 @@ final class ProfileManager {
                     await MainActor.run { [weak self] in
                         if let profile {
                             self?.store.update(profile: profile)
-                            AvatarStore.shared.upsert(
+                            avatarStore.upsert(
                                 userId: profile.id,
                                 url: profile.profileImageUrl,
                                 username: profile.username,
@@ -321,7 +328,7 @@ final class ProfileManager {
                         isPremium: profile.isPremium
                     )
                     store.update(profile: updated, isLoading: false)
-                    AvatarStore.shared.upsert(
+                    avatarStore.upsert(
                         userId: updated.id,
                         url: updated.profileImageUrl,
                         username: updated.username,
@@ -355,7 +362,7 @@ final class ProfileManager {
                         isPremium: profile.isPremium
                     )
                     store.update(profile: updated, isLoading: false)
-                    AvatarStore.shared.upsert(
+                    avatarStore.upsert(
                         userId: updated.id,
                         url: updated.profileImageUrl,
                         username: updated.username,
@@ -385,7 +392,7 @@ final class ProfileManager {
                 isPremium: profile.isPremium
             )
             store.update(profile: updated)
-            AvatarStore.shared.upsert(
+            avatarStore.upsert(
                 userId: updated.id,
                 url: updated.profileImageUrl,
                 username: updated.username,
@@ -402,7 +409,7 @@ final class ProfileManager {
                 isPremium: false
             )
             store.update(profile: fallback)
-            AvatarStore.shared.upsert(
+            avatarStore.upsert(
                 userId: fallback.id,
                 url: fallback.profileImageUrl,
                 username: fallback.username,

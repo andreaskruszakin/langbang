@@ -60,6 +60,7 @@ final class AuthSessionManager {
     private let client: SupabaseClient
     private let store: AuthStore
     private let authFlowManager: AuthFlowManager?
+    private let avatarStore: AvatarStore
     private var appleSignInCoordinator: AppleSignInCoordinator?
 
     private static var bootstrappedClientIds = Set<ObjectIdentifier>()
@@ -99,10 +100,16 @@ final class AuthSessionManager {
         appleSignInCoordinator = nil
     }
 
-    init(client: SupabaseClient, store: AuthStore, authFlowManager: AuthFlowManager? = nil) {
+    init(
+        client: SupabaseClient,
+        store: AuthStore,
+        authFlowManager: AuthFlowManager? = nil,
+        avatarStore: AvatarStore
+    ) {
         self.client = client
         self.store = store
         self.authFlowManager = authFlowManager
+        self.avatarStore = avatarStore
     }
 
     func bootstrapSession() {
@@ -484,7 +491,7 @@ final class AuthSessionManager {
             // Senior Perspective: Use a notification or an observer in ProfileManager.
             NotificationCenter.default.post(name: .userSessionStarted, object: user.id)
         } else {
-            AvatarStore.shared.reset()
+            avatarStore.reset()
         }
     }
 }

@@ -49,8 +49,10 @@ final class HabitCreationViewModel: ObservableObject {
         if let services {
             resolved = services
         } else {
-            let deps = dependencies ?? AppDependencies()
-            resolved = HabitServices.live(deps: deps)
+            guard let dependencies else {
+                preconditionFailure("HabitCreationViewModel requires dependencies when services are not provided.")
+            }
+            resolved = HabitServices.live(deps: dependencies)
         }
         self.habitService = habitService ?? resolved.habitService
         self.visionService = visionService ?? resolved.visionService

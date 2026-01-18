@@ -7,17 +7,20 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
+    private let avatarStore: AvatarStore
 
     init(
         friendRepository: FriendRepositoryProtocol,
         profileRepository: ProfileRepositoryProtocol,
         habitRepository: HabitRepositoryProtocol,
-        sessionProvider: AuthSessionProviding
+        sessionProvider: AuthSessionProviding,
+        avatarStore: AvatarStore
     ) {
         self.friendRepository = friendRepository
         self.profileRepository = profileRepository 
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
+        self.avatarStore = avatarStore
     }
 
     func fetchLeaderboard(metric: LeaderboardMetric) async throws -> [LeaderboardEntry] {
@@ -106,7 +109,7 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         
         await MainActor.run {
             sorted.forEach { entry in
-                AvatarStore.shared.upsert(
+                avatarStore.upsert(
                     userId: entry.id.uuidString,
                     url: entry.avatarURL?.absoluteString,
                     username: entry.username,
@@ -146,4 +149,3 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         return (AppDateFormatters.dayKeyUTC.string(from: monday), AppDateFormatters.dayKeyUTC.string(from: sunday))
     }
 }
-

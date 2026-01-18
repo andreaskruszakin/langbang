@@ -64,8 +64,18 @@ final class HabitsViewModel: ObservableObject {
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
         reminderScheduler: ReminderScheduler = LocalReminderScheduler()
     ) {
-        let deps = dependencies ?? AppDependencies()
-        let resolved = services ?? HabitServices.live(deps: deps)
+        let resolved: HabitServices
+        if let services {
+            resolved = services
+        } else {
+            guard let dependencies else {
+                preconditionFailure("HabitsViewModel requires dependencies when services are not provided.")
+            }
+            resolved = HabitServices.live(deps: dependencies)
+        }
+        guard let resolvedGiftCardManager = giftCardManager ?? dependencies?.giftCardOfferManager else {
+            preconditionFailure("HabitsViewModel requires a giftCardManager when dependencies are not provided.")
+        }
         
         self.queryService = queryService ?? resolved.queryService
         self.occurrenceService = occurrenceService ?? resolved.occurrenceService
@@ -74,7 +84,7 @@ final class HabitsViewModel: ObservableObject {
         self.blockingService = blockingService ?? resolved.blockingService
         self.retroactiveCompletionService = retroactiveCompletionService ?? resolved.retroactiveCompletionService
         self.loginStreakService = loginStreakService ?? resolved.loginStreakService
-        self.giftCardManager = giftCardManager ?? deps.giftCardOfferManager
+        self.giftCardManager = resolvedGiftCardManager
         self.sessionProvider = resolved.authStore
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider

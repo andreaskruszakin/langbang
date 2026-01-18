@@ -6,6 +6,7 @@ import SwiftUI
 final class FriendsViewModel: ObservableObject {
     // Dependencies
     private let friendsService: FriendsService
+    private let avatarStore: AvatarStore
 
     // Data
     @Published var pendingRequests: [(FriendRequest, UserSearchResult)] = []
@@ -23,6 +24,7 @@ final class FriendsViewModel: ObservableObject {
 
     init(dependencies: AppDependencies) {
         self.friendsService = dependencies.friendsService
+        self.avatarStore = dependencies.avatarStore
     }
 
     // MARK: - Public API
@@ -78,7 +80,7 @@ final class FriendsViewModel: ObservableObject {
                 let pairs = try await friendsService.fetchPendingRequestsWithDetails()
                 pendingRequests = pairs
                 pairs.forEach { _, user in
-                    AvatarStore.shared.upsert(
+                    avatarStore.upsert(
                         userId: user.id,
                         url: user.profile_image_url,
                         username: user.username,
@@ -104,7 +106,7 @@ final class FriendsViewModel: ObservableObject {
                 }
                 friends = list
                 list.forEach { friend in
-                    AvatarStore.shared.upsert(
+                    avatarStore.upsert(
                         userId: friend.id,
                         url: friend.profile_image_url,
                         username: friend.username,

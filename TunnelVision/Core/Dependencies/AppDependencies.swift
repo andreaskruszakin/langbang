@@ -33,7 +33,12 @@ final class AppDependencies: ObservableObject {
     
     /// Auth session manager
     lazy var authManager: AuthSessionManager = {
-        AuthSessionManager(client: clientProvider.client, store: authStore, authFlowManager: authFlowManager)
+        AuthSessionManager(
+            client: clientProvider.client,
+            store: authStore,
+            authFlowManager: authFlowManager,
+            avatarStore: avatarStore
+        )
     }()
     
     /// Auth bootstrapper (handles session restore and state listener)
@@ -75,7 +80,12 @@ final class AppDependencies: ObservableObject {
     }()
     
     lazy var profileManager: ProfileManager = {
-        ProfileManager(store: authStore, service: profileService, authFlowManager: authFlowManager)
+        ProfileManager(
+            store: authStore,
+            service: profileService,
+            authFlowManager: authFlowManager,
+            avatarStore: avatarStore
+        )
     }()
 
     lazy var authFlowManager: AuthFlowManager = {
@@ -105,6 +115,10 @@ final class AppDependencies: ObservableObject {
             habitRepository: repositoryRegistry.habitRepository,
             authStore: authStore
         )
+    }()
+
+    lazy var avatarStore: AvatarStore = {
+        AvatarStore.shared
     }()
     
     lazy var giftCardOfferManager: GiftCardOfferManager = {
