@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// Mutable store of per-day completion stats used by the calendar gauge.
@@ -35,5 +36,4 @@ final class DayProgressStore: ObservableObject {
     }
     #endif
 }
-
 
