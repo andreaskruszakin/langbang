@@ -114,7 +114,8 @@ struct SettingsView: View {
                         }
                         .padding(.top, 24)
 
-                        DangerButton(title: "Log Out", isBusy: false) { showSignOutAlert = true }
+                        DestructiveButton(title: "Log Out", isLoading: false) { showSignOutAlert = true }
+                            .padding(.horizontal, 16)
                             .padding(.top, 40)
 
                         Spacer(minLength: 60)
