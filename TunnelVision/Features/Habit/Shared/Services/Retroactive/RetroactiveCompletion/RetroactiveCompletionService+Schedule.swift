@@ -8,7 +8,6 @@ extension RetroactiveCompletionService {
     /// Find and complete schedule habits that ended while app was closed.
     func findAndCompleteMissedScheduleHabits(userId: UUID) async throws -> CompletionResults {
         var results = CompletionResults()
-        guard let habitRepository else { return results }
         let allHabits = try await habitRepository.fetchHabits(userId: userId)
         let scheduleHabits = allHabits.filter { $0.habitType == HabitType.schedule }
         guard !scheduleHabits.isEmpty else { return results }
@@ -104,7 +103,6 @@ extension RetroactiveCompletionService {
     }
     
     func checkIfHabitWasStarted(habitId: UUID, dayKey: String) async throws -> Bool {
-        guard let habitRepository else { return false }
         let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
         return occurrences.first?.startAt != nil
     }
@@ -144,8 +142,6 @@ extension RetroactiveCompletionService {
         #endif
         
         guard endDate <= Date() else { return false }
-        
-        guard let habitRepository else { return false }
         
         // Check existing occurrence
         let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
@@ -190,7 +186,6 @@ extension RetroactiveCompletionService {
     // MARK: - Complete Habit
     
     func completeHabitForDay(habitId: UUID, dayKey: String) async throws {
-        guard let habitRepository else { return }
         try await habitRepository.updateHabitProgress(
             habitId: habitId,
             dayKey: dayKey,

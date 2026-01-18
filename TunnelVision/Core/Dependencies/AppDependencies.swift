@@ -33,7 +33,7 @@ final class AppDependencies: ObservableObject {
     
     /// Auth session manager
     lazy var authManager: AuthSessionManager = {
-        AuthSessionManager(client: clientProvider.client, store: authStore)
+        AuthSessionManager(client: clientProvider.client, store: authStore, authFlowManager: authFlowManager)
     }()
     
     /// Auth bootstrapper (handles session restore and state listener)
@@ -43,7 +43,7 @@ final class AppDependencies: ObservableObject {
     
     /// Auth coordinator (handles auth flow state)
     lazy var authCoordinator: AuthCoordinator = {
-        AuthCoordinator(authStore: authStore)
+        AuthCoordinator(authStore: authStore, authFlowManager: authFlowManager)
     }()
     
     // MARK: - Repositories
@@ -75,7 +75,15 @@ final class AppDependencies: ObservableObject {
     }()
     
     lazy var profileManager: ProfileManager = {
-        ProfileManager(store: authStore, service: profileService)
+        ProfileManager(store: authStore, service: profileService, authFlowManager: authFlowManager)
+    }()
+
+    lazy var authFlowManager: AuthFlowManager = {
+        AuthFlowManager(
+            authStore: authStore,
+            profileStatusProvider: profileService,
+            visionProvider: visionService
+        )
     }()
     
     lazy var visionService: VisionService = {
@@ -89,13 +97,70 @@ final class AppDependencies: ObservableObject {
     lazy var analyticsService: AnalyticsService = {
         AnalyticsService(habitRepository: repositoryRegistry.habitRepository)
     }()
+
+    lazy var subscriptionManager: SubscriptionManager = {
+        SubscriptionManager(
+            visionRepository: repositoryRegistry.visionRepository,
+            profileRepository: repositoryRegistry.profileRepository,
+            habitRepository: repositoryRegistry.habitRepository,
+            authStore: authStore
+        )
+    }()
+    
+    lazy var giftCardOfferManager: GiftCardOfferManager = {
+        GiftCardOfferManager()
+    }()
+
+    lazy var habitScheduleAutoStartService: HabitScheduleAutoStartService = {
+        HabitScheduleAutoStartService(habitRepository: repositoryRegistry.habitRepository)
+    }()
+
+    lazy var habitBlockingService: HabitBlockingService = {
+        HabitBlockingService(
+            blockingManager: AppBlockingManager.shared,
+            blockConfigService: blockConfigService,
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var retroactiveCompletionService: RetroactiveCompletionService = {
+        RetroactiveCompletionService(
+            sessionProvider: authStore,
+            habitRepository: repositoryRegistry.habitRepository
+        )
+    }()
+
+    lazy var loginStreakService: LoginStreakService = {
+        LoginStreakService(
+            habitRepository: repositoryRegistry.habitRepository,
+            profileRepository: repositoryRegistry.profileRepository,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var offlineMutationQueue: OfflineMutationQueue = {
+        OfflineMutationQueue(
+            habitRepository: repositoryRegistry.habitRepository,
+            edgeRepository: repositoryRegistry.edgeRepository,
+            habitSummaryRepository: repositoryRegistry.habitSummaryRepository,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var scheduleBlockingManager: ScheduleBlockingManager = {
+        ScheduleBlockingManager(
+            habitRepository: repositoryRegistry.habitRepository,
+            authStore: authStore
+        )
+    }()
     
     lazy var habitService: HabitService = {
         HabitService(
             habitRepository: repositoryRegistry.habitRepository,
             visionRepository: repositoryRegistry.visionRepository,
             sessionProvider: authStore,
-            visionService: visionService
+            defaultVisionProvider: visionService
         )
     }()
     
@@ -120,6 +185,10 @@ final class AppDependencies: ObservableObject {
         )
     }()
     
+    lazy var deepLinkManager: DeepLinkManager = {
+        DeepLinkManager()
+    }()
+    
     // MARK: - Init
     
     /// Creates the composition root with all dependencies.
@@ -132,7 +201,7 @@ final class AppDependencies: ObservableObject {
         authStore: AuthStore? = nil
     ) {
         self.clientProvider = clientProvider ?? SupabaseClientProvider.shared
-        self.authStore = authStore ?? .shared
+        self.authStore = authStore ?? AuthStore()
         
         // Configure URLCache on background thread
         DispatchQueue.global(qos: .utility).async {
@@ -150,6 +219,8 @@ final class AppDependencies: ObservableObject {
         
         // Trigger lazy init of auth coordinator to start observation
         _ = authCoordinator
+        // Ensure profile manager is initialized to observe session events
+        _ = profileManager
         
         // Bootstrap auth
         Task { [weak self] in
@@ -157,43 +228,6 @@ final class AppDependencies: ObservableObject {
             self.authBootstrapper.bootstrap()
         }
 
-        configureSharedServices()
-    }
-    
-    // MARK: - Shared Singletons
-
-    private func configureSharedServices() {
-        AuthFlowManager.shared.configure(
-            authStore: authStore,
-            profileService: profileService,
-            visionService: visionService
-        )
-        SubscriptionManager.shared.configure(dependencies: self)
-        HabitScheduleAutoStartService.shared.configure(habitRepository: repositoryRegistry.habitRepository)
-        HabitBlockingService.shared.configure(
-            blockConfigService: blockConfigService,
-            habitRepository: repositoryRegistry.habitRepository,
-            sessionProvider: authStore
-        )
-        OfflineMutationQueue.shared.configure(
-            habitRepository: repositoryRegistry.habitRepository,
-            edgeRepository: repositoryRegistry.edgeRepository,
-            habitSummaryRepository: repositoryRegistry.habitSummaryRepository,
-            sessionProvider: authStore
-        )
-        RetroactiveCompletionService.shared.configure(
-            sessionProvider: authStore,
-            habitRepository: repositoryRegistry.habitRepository
-        )
-        ScheduleBlockingManager.shared.configure(
-            habitRepository: repositoryRegistry.habitRepository,
-            authStore: authStore
-        )
-        LoginStreakService.shared.configure(
-            habitRepository: repositoryRegistry.habitRepository,
-            profileRepository: repositoryRegistry.profileRepository,
-            sessionProvider: authStore
-        )
     }
 }
 
@@ -233,8 +267,13 @@ extension EnvironmentValues {
 
 extension View {
     /// Injects app dependencies into the environment.
+    @MainActor
     func withAppDependencies(_ dependencies: AppDependencies) -> some View {
         self.environment(\.appDependencies, dependencies)
             .environmentObject(dependencies.authStore)
+            .environmentObject(dependencies.authFlowManager)
+            .environmentObject(dependencies.subscriptionManager)
+            .environmentObject(dependencies.giftCardOfferManager)
+            .environmentObject(dependencies.deepLinkManager)
     }
 }

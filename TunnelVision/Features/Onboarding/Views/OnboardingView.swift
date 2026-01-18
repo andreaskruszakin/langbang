@@ -85,7 +85,7 @@ struct OnboardingView: View {
                         .transition(.opacity)
                     case .loginOptions:
                         LoginOptionsView(dependencies: dependencies)
-                            .environmentObject(AuthFlowManager.shared)
+                            .environmentObject(dependencies.authFlowManager)
                             .transition(.opacity)
                     }
                 }
@@ -98,7 +98,7 @@ struct OnboardingView: View {
                     onboardingModalPage = .loginOptions
                 }
             })
-            .environmentObject(AuthFlowManager.shared)
+            .environmentObject(dependencies.authFlowManager)
             .presentationDetents([.medium])
         }
     }
@@ -174,5 +174,7 @@ struct OnboardingView: View {
 }
 
 #Preview {
-    OnboardingView(onboardingCompleted: {})
+    let deps = AppDependencies()
+    return OnboardingView(onboardingCompleted: {})
+        .withAppDependencies(deps)
 }

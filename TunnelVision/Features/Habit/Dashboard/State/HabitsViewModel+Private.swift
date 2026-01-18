@@ -414,7 +414,7 @@ extension HabitsViewModel {
         
         Task {
             for habit in scheduleHabits {
-                await HabitBlockingService.shared.autoStartBlockingForSchedule(habit)
+                await blockingService.autoStartBlockingForSchedule(habit)
             }
         }
     }
@@ -444,9 +444,10 @@ extension HabitsViewModel {
         let currentStreak = loginStreak
         Task { @MainActor [weak self] in
             do {
-                let correctedStreak = try await LoginStreakService.shared.recalculateStreak()
+                guard let self else { return }
+                let correctedStreak = try await self.loginStreakService.recalculateStreak()
                 if currentStreak != correctedStreak {
-                    self?.loginStreak = correctedStreak
+                    self.loginStreak = correctedStreak
                     #if DEBUG
                     print("🔄 [HabitsVM] Login streak updated: \(correctedStreak)")
                     #endif

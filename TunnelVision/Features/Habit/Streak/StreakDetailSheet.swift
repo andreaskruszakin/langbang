@@ -30,7 +30,8 @@ struct StreakDetailSheet: View {
             wrappedValue: StreakDetailViewModel(
                 streakCount: streakCount,
                 habitRepository: dependencies.repositoryRegistry.habitRepository,
-                sessionProvider: dependencies.authStore
+                sessionProvider: dependencies.authStore,
+                loginStreakService: dependencies.loginStreakService
             )
         )
     }

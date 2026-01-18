@@ -1,11 +1,9 @@
 import Foundation
-import Supabase
 
 // MARK: - Thin Façade
 
 /// Unified entry point that conforms to `HabitsFeedService`.
 /// Delegates to focused services: query, mutation, recurrence, auto-start, etag.
-@MainActor
 final class SupabaseHabitsFeedService: HabitsFeedService {
 
     private let queryService: HabitFeedQueryServiceType

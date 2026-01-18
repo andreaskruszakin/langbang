@@ -1,6 +1,5 @@
 import Foundation
 
-@MainActor
 protocol AnalyticsServiceProtocol {
     /// Returns the number of consecutive days, up to and including `asOf`,
     /// during which the user has completed at least one habit. This is derived
@@ -10,7 +9,6 @@ protocol AnalyticsServiceProtocol {
     func habitsDoneToday(for userId: UUID) async throws -> Int
 }
 
-@MainActor
 final class AnalyticsService: AnalyticsServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
 
@@ -44,4 +42,3 @@ final class AnalyticsService: AnalyticsServiceProtocol {
         return try await self.habitRepository.fetchHabitStats(userId: userId).habitsDoneToday
     }
 }
-

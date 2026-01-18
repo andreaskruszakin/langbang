@@ -113,6 +113,5 @@ struct SignInView: View {
 #Preview {
     let deps = AppDependencies()
     return SignInView(dependencies: deps)
-        .environmentObject(AuthFlowManager.shared)
         .withAppDependencies(deps)
 }

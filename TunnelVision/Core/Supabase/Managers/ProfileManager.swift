@@ -8,12 +8,14 @@ import Combine
 final class ProfileManager {
     private let store: AuthStore
     private let service: ProfileService
+    private let authFlowManager: AuthFlowManager
     private var cancellables = Set<AnyCancellable>()
     private static let profileImageCacheKey = "ProfileManager.profileImageURL"
 
-    init(store: AuthStore, service: ProfileService) {
+    init(store: AuthStore, service: ProfileService, authFlowManager: AuthFlowManager) {
         self.store = store
         self.service = service
+        self.authFlowManager = authFlowManager
         
         // Listen for session start to trigger fetch
         NotificationCenter.default.publisher(for: .userSessionStarted)
@@ -164,7 +166,7 @@ final class ProfileManager {
                         }
                         self?.store.update(isLoading: false)
                         if let username = profile?.username {
-                            AuthFlowManager.shared.proceedToNotificationPermission(username: username)
+                            self?.authFlowManager.proceedToNotificationPermission(username: username)
                         }
                         completion(true, nil)
                     }

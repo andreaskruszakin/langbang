@@ -92,7 +92,6 @@ func calculateStreakWithHabitActivity(
     /// Fetches dates where user completed at least one habit.
     func fetchCompletedHabitDates(userId: UUID, fromDate: String, toDate: String) async -> Set<String> {
         do {
-            guard let habitRepository else { return [] }
             let completedDays = try await habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: toDate).map(\.dayKey)
             // Filter only those within the [fromDate, toDate] range
             return Set(completedDays.filter { $0 >= fromDate && $0 <= toDate })

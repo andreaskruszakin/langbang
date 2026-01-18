@@ -43,11 +43,19 @@ struct PaywallView: View {
     // MARK: - Properties
     
     let context: PaywallContext
-    @StateObject private var viewModel = PaywallViewModel()
+    @StateObject private var viewModel: PaywallViewModel
     @Environment(\.dismiss) private var dismiss
     
-    init(context: PaywallContext = .generic) {
+    @MainActor
+    init(
+        context: PaywallContext = .generic,
+        dependencies: AppDependencies? = nil,
+        subscriptionManager: SubscriptionManager? = nil
+    ) {
         self.context = context
+        let deps = dependencies ?? AppDependencies()
+        let manager = subscriptionManager ?? deps.subscriptionManager
+        _viewModel = StateObject(wrappedValue: PaywallViewModel(subscriptionManager: manager))
     }
     
     // MARK: - Body

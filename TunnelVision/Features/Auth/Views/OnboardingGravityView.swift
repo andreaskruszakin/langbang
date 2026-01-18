@@ -97,6 +97,7 @@ struct OnboardingGravityView: View {
 }
 
 #Preview {
-    OnboardingGravityView()
-        .environmentObject(AuthFlowManager.shared)
+    let deps = AppDependencies()
+    return OnboardingGravityView()
+        .withAppDependencies(deps)
 }

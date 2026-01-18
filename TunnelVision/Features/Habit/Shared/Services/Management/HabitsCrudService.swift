@@ -1,5 +1,4 @@
 import Foundation
-import Supabase
 
 /// Lightweight CRUD around `public.habits` using strongly typed models.
 /// Use alongside the existing `HabitService` (which handles creation from HabitDraft).

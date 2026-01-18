@@ -2,37 +2,11 @@ import SwiftUI
 import StoreKit
 import SuperwallKit
 
-// MARK: - Offer Type
-
-enum GiftCardOfferType {
-    case earlyMember   // First habit completed by free user
-    case limitedOffer  // User cancelled free trial
-    
-    var badge: String {
-        switch self {
-        case .earlyMember: return "EARLY MEMBER OFFER"
-        case .limitedOffer: return "Our last offer."
-        }
-    }
-    
-    var headline: String {
-        switch self {
-        case .earlyMember: return "Here is 50% off"
-        case .limitedOffer: return "Here is 50% off"
-        }
-    }
-    
-    var subtitle: String {
-        switch self {
-        case .earlyMember: return "Everyone deserves focus"
-        case .limitedOffer: return "Everyone deserves focus"
-        }
-    }
-}
-
 // MARK: - Gift Card Offer Sheet
 
 struct GiftCardOfferSheet: View {
+    @EnvironmentObject private var subscriptionManager: SubscriptionManager
+    @EnvironmentObject private var giftCardManager: GiftCardOfferManager
     let offerType: GiftCardOfferType
     var onDismiss: () -> Void = {}
     
@@ -175,7 +149,7 @@ struct GiftCardOfferSheet: View {
     
     private func handleDismiss() {
         // Mark offer as shown when dismissed
-        GiftCardOfferManager.shared.markOfferShown(offerType)
+        giftCardManager.markOfferShown(offerType)
         onDismiss()
     }
     
@@ -184,7 +158,7 @@ struct GiftCardOfferSheet: View {
     @ViewBuilder
     private var ctaButton: some View {
         if #available(iOS 26.0, *) {
-            Button(action: { viewModel.purchase() }) {
+            Button(action: { viewModel.purchase(subscriptionManager: subscriptionManager) }) {
                 HStack(spacing: 8) {
                     if viewModel.isPurchasing {
                         ProgressView()
@@ -201,7 +175,7 @@ struct GiftCardOfferSheet: View {
             .foregroundStyle(.black)
             .disabled(viewModel.isPurchasing || viewModel.isLoading)
         } else {
-            Button(action: { viewModel.purchase() }) {
+            Button(action: { viewModel.purchase(subscriptionManager: subscriptionManager) }) {
                 HStack(spacing: 8) {
                     if viewModel.isPurchasing {
                         ProgressView()
@@ -317,7 +291,7 @@ final class GiftCardOfferViewModel: ObservableObject {
         }
     }
     
-    func purchase() {
+    func purchase(subscriptionManager: SubscriptionManager) {
         guard let product = product else {
             errorMessage = "Product not loaded. Please try again."
             return
@@ -342,7 +316,7 @@ final class GiftCardOfferViewModel: ObservableObject {
                         SuperwallKit.Superwall.shared.subscriptionStatus = .active(Set([premiumEntitlement]))
                         
                         // Sync premium status to database so other users can see the PRO badge
-                        await SubscriptionManager.shared.syncPremiumStatusToDatabase()
+                        await subscriptionManager.syncPremiumStatusToDatabase()
                         
                         #if DEBUG
                         print("[GiftCardVM] Purchase successful with intro offer!")
@@ -372,133 +346,16 @@ final class GiftCardOfferViewModel: ObservableObject {
     }
 }
 
-// MARK: - Gift Card Offer Manager
-
-/// Manages when to show gift card offers based on user state
-@MainActor
-final class GiftCardOfferManager: ObservableObject {
-    static let shared = GiftCardOfferManager()
-    
-    private let defaults = UserDefaults.standard
-    
-    // UserDefaults keys
-    private enum Keys {
-        static let hasCompletedFirstHabit = "giftcard_hasCompletedFirstHabit"
-        static let hasShownEarlyMemberOffer = "giftcard_hasShownEarlyMemberOffer"
-        static let hasShownLimitedOffer = "giftcard_hasShownLimitedOffer"
-        static let wasInTrial = "giftcard_wasInTrial"
-    }
-    
-    @Published var shouldShowEarlyMemberOffer = false
-    @Published var shouldShowLimitedOffer = false
-    
-    private init() {}
-    
-    // MARK: - Early Member Offer (First Habit Completed)
-    
-    /// Call when user completes their first habit
-    func onFirstHabitCompleted() {
-        guard !defaults.bool(forKey: Keys.hasCompletedFirstHabit) else { return }
-        
-        // Mark first habit as completed
-        defaults.set(true, forKey: Keys.hasCompletedFirstHabit)
-        
-        // Check if should show offer
-        checkEarlyMemberOffer()
-    }
-    
-    /// Check if Early Member offer should show
-    func checkEarlyMemberOffer() {
-        // Don't show if already premium
-        guard !SubscriptionManager.shared.isPremium else { return }
-        
-        // Don't show if already shown
-        guard !defaults.bool(forKey: Keys.hasShownEarlyMemberOffer) else { return }
-        
-        // Only show if first habit was completed
-        guard defaults.bool(forKey: Keys.hasCompletedFirstHabit) else { return }
-        
-        shouldShowEarlyMemberOffer = true
-    }
-    
-    // MARK: - Limited Offer (Trial Cancelled)
-    
-    /// Call on app launch to track trial status
-    func trackTrialStatus() async {
-        // Check current subscription status
-        for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result {
-                if transaction.productID == PaywallProductIds.yearly ||
-                   transaction.productID == PaywallProductIds.monthly ||
-                   transaction.productID == PaywallProductIds.yearlyIntro {
-                    // User has active subscription - mark as was in trial if in trial period
-                    if let expirationDate = transaction.expirationDate,
-                       expirationDate > Date() {
-                        // Check if this is a trial (introductory offer)
-                        // Use offer.type for iOS 17.2+ compatibility
-                        if let offer = transaction.offer, offer.type == .introductory {
-                            defaults.set(true, forKey: Keys.wasInTrial)
-                        }
-                    }
-                    return
-                }
-            }
-        }
-        
-        // No active entitlement - check if user was previously in trial
-        if defaults.bool(forKey: Keys.wasInTrial) {
-            // User was in trial but no longer has subscription = cancelled
-            checkLimitedOffer()
-        }
-    }
-    
-    /// Check if Limited offer should show
-    func checkLimitedOffer() {
-        // Don't show if already premium
-        guard !SubscriptionManager.shared.isPremium else { return }
-        
-        // Don't show if already shown
-        guard !defaults.bool(forKey: Keys.hasShownLimitedOffer) else { return }
-        
-        // Only show if user was in trial before
-        guard defaults.bool(forKey: Keys.wasInTrial) else { return }
-        
-        shouldShowLimitedOffer = true
-    }
-    
-    // MARK: - Mark Shown
-    
-    func markOfferShown(_ type: GiftCardOfferType) {
-        switch type {
-        case .earlyMember:
-            defaults.set(true, forKey: Keys.hasShownEarlyMemberOffer)
-            shouldShowEarlyMemberOffer = false
-        case .limitedOffer:
-            defaults.set(true, forKey: Keys.hasShownLimitedOffer)
-            shouldShowLimitedOffer = false
-        }
-    }
-    
-    // MARK: - Reset (for testing)
-    
-    #if DEBUG
-    func resetAll() {
-        defaults.removeObject(forKey: Keys.hasCompletedFirstHabit)
-        defaults.removeObject(forKey: Keys.hasShownEarlyMemberOffer)
-        defaults.removeObject(forKey: Keys.hasShownLimitedOffer)
-        defaults.removeObject(forKey: Keys.wasInTrial)
-        shouldShowEarlyMemberOffer = false
-        shouldShowLimitedOffer = false
-    }
-    #endif
-}
-
 // MARK: - Preview
 
 #Preview("Early Member") {
-    GiftCardOfferSheet(offerType: .earlyMember)
+    let deps = AppDependencies()
+    return GiftCardOfferSheet(offerType: .earlyMember)
+        .withAppDependencies(deps)
 }
 
 #Preview("Limited Offer") {
-    GiftCardOfferSheet(offerType: .limitedOffer)
+    let deps = AppDependencies()
+    return GiftCardOfferSheet(offerType: .limitedOffer)
+        .withAppDependencies(deps)
 }

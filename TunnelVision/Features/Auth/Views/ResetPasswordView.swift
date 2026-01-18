@@ -1,5 +1,4 @@
 import SwiftUI
-import Supabase
 
 /// View shown when user opens a password reset link and we have a recovery session.
 struct ResetPasswordView: View {
@@ -100,6 +99,5 @@ struct ResetPasswordView: View {
 #Preview {
     let deps = AppDependencies()
     return ResetPasswordView()
-        .environmentObject(AuthFlowManager.shared)
         .withAppDependencies(deps)
 }

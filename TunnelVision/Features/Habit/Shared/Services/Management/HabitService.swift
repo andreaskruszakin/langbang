@@ -1,34 +1,32 @@
 import Foundation
-import Supabase
 
 /// Thin service responsible for creating and updating habit-like records
 /// in the existing `public.habits` table. This keeps habit creation
 /// logic out of views and allows unit testing in isolation.
-@MainActor
 final class HabitService {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
-    private let visionService: VisionService
+    private let defaultVisionProvider: DefaultVisionProviding
     
     /// Simple in-memory cache for habit drafts (keyed by habit ID)
-    private static var draftCache: [UUID: (draft: HabitDraft, timestamp: Date)] = [:]
+    private static let draftCache = HabitDraftCache()
     private static let cacheTTL: TimeInterval = 300 // 5 minutes
     
-    static func invalidateCache(for id: UUID) {
-        draftCache.removeValue(forKey: id)
+    static func invalidateCache(for id: UUID) async {
+        await draftCache.invalidate(id: id)
     }
 
     init(
         habitRepository: HabitRepositoryProtocol,
         visionRepository: VisionRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
-        visionService: VisionService
+        defaultVisionProvider: DefaultVisionProviding
     ) {
         self.habitRepository = habitRepository
         self.visionRepository = visionRepository
         self.sessionProvider = sessionProvider
-        self.visionService = visionService
+        self.defaultVisionProvider = defaultVisionProvider
     }
 
     // MARK: List
@@ -47,12 +45,11 @@ final class HabitService {
     /// Uses caching for instant loading when data is fresh.
     func loadHabitForEdit(id: UUID) async throws -> HabitDraft {
         // Check cache first
-        if let cached = Self.draftCache[id],
-           Date().timeIntervalSince(cached.timestamp) < Self.cacheTTL {
+        if let cached = await Self.draftCache.getValid(id: id, ttl: Self.cacheTTL) {
             #if DEBUG
             print("✅ [HabitService] Using cached draft for habit \(id)")
             #endif
-            return cached.draft
+            return cached
         }
         
         // Fetch all data at once using standard fetchHabit (which joins everything)
@@ -112,7 +109,7 @@ final class HabitService {
         }
         
         // Cache and return
-        Self.draftCache[id] = (draft: draft, timestamp: Date())
+        await Self.draftCache.set(draft, for: id)
         return draft
     }
     
@@ -226,7 +223,7 @@ final class HabitService {
         }
         
         // Invalidate cache after update
-        Self.invalidateCache(for: id)
+        await Self.invalidateCache(for: id)
 
         return try await self.habitRepository.fetchHabit(id: id)
     }
@@ -310,14 +307,14 @@ final class HabitService {
         guard result.visionId == nil else { return result }
 
         // Resolve or create the per-user default vision group via the injected service.
-        let defaultVision = try await visionService.ensureDefaultVisionGroup()
+        let defaultVision = try await defaultVisionProvider.ensureDefaultVisionGroup()
         result.visionId = defaultVision.id
 
         if (result.visionTag?.isEmpty ?? true) {
             result.visionTag = defaultVision.name
         }
         if (result.visionEmoji?.isEmpty ?? true) {
-            result.visionEmoji = defaultVision.emoji ?? VisionService.defaultVisionEmoji
+            result.visionEmoji = defaultVision.emoji ?? VisionDefaults.emoji
         }
 
         return result
@@ -496,3 +493,22 @@ final class HabitService {
     }
 }
 
+private actor HabitDraftCache {
+    private var storage: [UUID: (draft: HabitDraft, timestamp: Date)] = [:]
+
+    func getValid(id: UUID, ttl: TimeInterval) -> HabitDraft? {
+        guard let entry = storage[id],
+              Date().timeIntervalSince(entry.timestamp) < ttl else {
+            return nil
+        }
+        return entry.draft
+    }
+
+    func set(_ draft: HabitDraft, for id: UUID) {
+        storage[id] = (draft: draft, timestamp: Date())
+    }
+
+    func invalidate(id: UUID) {
+        storage.removeValue(forKey: id)
+    }
+}

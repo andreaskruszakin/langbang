@@ -41,7 +41,7 @@ struct ProfileView: View {
                         .accessibilityLabel("Friends")
                     }
                     // Only show premium badge if user is not already premium
-                    if !SubscriptionManager.shared.isPremium {
+                    if !dependencies.subscriptionManager.isPremium {
                         if #available(iOS 26.0, *) {
                             ToolbarItem(placement: .topBarTrailing) {
                                 Button {
@@ -199,7 +199,7 @@ struct ProfileView: View {
                         avatarURL: vm.avatarURL,
                         isNameLoaded: vm.isNameLoaded,
                         percentileRank: vm.percentileRank,
-                        isPremium: SubscriptionManager.shared.isPremium
+                        isPremium: dependencies.subscriptionManager.isPremium
                     )
 
                     GlassButton(title: "Share Profile", systemImage: "square.and.arrow.up.fill", action: shareProfile)

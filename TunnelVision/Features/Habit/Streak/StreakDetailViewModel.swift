@@ -29,6 +29,7 @@ final class StreakDetailViewModel: ObservableObject {
     
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
+    private let loginStreakService: LoginStreakService
     
     private static let monthYearFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -43,12 +44,14 @@ final class StreakDetailViewModel: ObservableObject {
     init(
         streakCount: Int,
         habitRepository: HabitRepositoryProtocol,
-        sessionProvider: AuthSessionProviding
+        sessionProvider: AuthSessionProviding,
+        loginStreakService: LoginStreakService
     ) {
         self.streakCount = streakCount
         self.currentMonth = Date()
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
+        self.loginStreakService = loginStreakService
         calculateCurrentStreakDays()
         loadActivityDays()
         recalculateStreakIfNeeded()
@@ -58,7 +61,7 @@ final class StreakDetailViewModel: ObservableObject {
     private func recalculateStreakIfNeeded() {
         Task {
             do {
-                let correctedStreak = try await LoginStreakService.shared.recalculateStreak()
+                let correctedStreak = try await loginStreakService.recalculateStreak()
                 await MainActor.run {
                     if correctedStreak != self.streakCount {
                         #if DEBUG

@@ -138,7 +138,7 @@ extension HabitDetailViewModel {
         let dayKey = DayKeyUtils.dayKey(date)
         // Only clear auto-start prevention, NOT the reset tracker
         // HabitResetStateTracker must persist so timer mode is used for late starts
-        HabitScheduleAutoStartService.shared.clearResetMark(habitId: habitId, dayKey: dayKey)
+        autoStartService.clearResetMark(habitId: habitId, dayKey: dayKey)
         // Note: Do NOT clear HabitResetStateTracker here - it's needed for timer mode UI
         
         let snapshot = snapshotState()
@@ -148,7 +148,7 @@ extension HabitDetailViewModel {
             do {
                 try await feedService.start(habitId: habitId, date: date, ifUnchangedSince: nil)
                 if let instance = currentInstance {
-                    await HabitBlockingService.shared.startBlockingIfNeeded(for: instance)
+                    await blockingService.startBlockingIfNeeded(for: instance)
                 }
                 // Note: Don't post .habitUpdated here - it would trigger applyOptimisticToggle
                 // which incorrectly assumes "updated = completed". The list view will update
@@ -185,14 +185,14 @@ extension HabitDetailViewModel {
         Task {
             do {
                 _ = try await feedService.complete(habitId: habitId, date: date, ifUnchangedSince: nil)
-                HabitBlockingService.shared.stopBlocking(for: habitId)
+                blockingService.stopBlocking(for: habitId)
                 await loadProgressSnapshot()
                 await refreshStreakCount()
                 await refreshHabitStats()
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)
                 
                 // Trigger Early Member offer check on first habit completion
-                GiftCardOfferManager.shared.onFirstHabitCompleted()
+                giftCardManager.onFirstHabitCompleted()
             } catch ServiceError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
@@ -232,7 +232,7 @@ extension HabitDetailViewModel {
         if kind == .schedule {
             let dayKey = DayKeyUtils.dayKey(date)
             HabitResetStateTracker.markAsReset(habitId: habitId, dayKey: dayKey)
-            HabitScheduleAutoStartService.shared.markAsReset(habitId: habitId, dayKey: dayKey)
+            autoStartService.markAsReset(habitId: habitId, dayKey: dayKey)
         }
         
         NotificationCenter.default.post(name: .habitUndone, object: habitId)
@@ -278,7 +278,7 @@ extension HabitDetailViewModel {
         guard !isMutating else { return }
         isMutating = true
 
-        HabitBlockingService.shared.stopBlocking(for: habitId)
+        blockingService.stopBlocking(for: habitId)
 
         isSkipped = true
         isCompleted = false

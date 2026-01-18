@@ -32,7 +32,7 @@ final class AuthViewModel: ObservableObject {
         keychain: KeychainStore? = nil
     ) {
         self.authManager = dependencies.authManager
-        self.authFlowManager = authFlowManager ?? .shared
+        self.authFlowManager = authFlowManager ?? dependencies.authFlowManager
         self.keychain = keychain ?? .shared
         self.profileManager = dependencies.profileManager
         preloadSavedCredentials()

@@ -1,5 +1,4 @@
 import Foundation
-import Supabase
 
 // MARK: - Protocol
 
@@ -10,7 +9,6 @@ protocol HabitFeedQueryServiceType {
 
 // MARK: - Implementation
 
-@MainActor
 final class HabitFeedQueryService: HabitFeedQueryServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding

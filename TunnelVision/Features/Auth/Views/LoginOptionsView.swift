@@ -98,6 +98,5 @@ struct LoginOptionsView: View {
 #Preview {
     let deps = AppDependencies()
     return LoginOptionsView(dependencies: deps)
-        .environmentObject(AuthFlowManager.shared)
         .withAppDependencies(deps)
 }

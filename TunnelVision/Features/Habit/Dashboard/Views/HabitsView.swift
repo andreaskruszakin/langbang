@@ -37,11 +37,14 @@ struct HabitsView: View {
         let resolved: HabitServices
         if let services {
             resolved = services
-            _vm = StateObject(wrappedValue: HabitsViewModel(services: resolved, dependencies: deps))
         } else {
             resolved = HabitServices.live(deps: deps)
-            _vm = StateObject(wrappedValue: HabitsViewModel(services: resolved, dependencies: deps))
         }
+        _vm = StateObject(wrappedValue: HabitsViewModel(
+            services: resolved,
+            dependencies: deps,
+            giftCardManager: deps.giftCardOfferManager
+        ))
         self.services = resolved
         self.dependencies = deps
     }
@@ -132,9 +135,9 @@ struct HabitsView: View {
     /// Handles add habit tap with paywall check. Accessible to extensions.
     func handleAddHabitTap() {
         Task {
-            let habitCount = await SubscriptionManager.shared.fetchHabitCount()
+            let habitCount = await dependencies.subscriptionManager.fetchHabitCount()
             await MainActor.run {
-                if SubscriptionManager.shared.canCreateHabit(currentCount: habitCount) {
+                if dependencies.subscriptionManager.canCreateHabit(currentCount: habitCount) {
                     showHabitSelection = true
                 } else {
                     showPaywall = true

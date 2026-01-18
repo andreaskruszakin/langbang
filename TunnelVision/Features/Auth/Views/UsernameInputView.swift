@@ -77,6 +77,5 @@ struct UsernameInputView: View {
 #Preview {
     let deps = AppDependencies()
     return UsernameInputView(dependencies: deps)
-        .environmentObject(AuthFlowManager.shared)
         .withAppDependencies(deps)
 }

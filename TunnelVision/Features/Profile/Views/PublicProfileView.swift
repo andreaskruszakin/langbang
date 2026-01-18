@@ -194,9 +194,9 @@ struct PublicProfileView: View {
         
         Task {
             // Check habit limit before allowing copy
-            let habitCount = await SubscriptionManager.shared.fetchHabitCount()
+            let habitCount = await dependencies.subscriptionManager.fetchHabitCount()
             
-            guard SubscriptionManager.shared.canCreateHabit(currentCount: habitCount) else {
+            guard dependencies.subscriptionManager.canCreateHabit(currentCount: habitCount) else {
                 await MainActor.run {
                     isLoadingCopy = false
                     showPaywall = true

@@ -1,9 +1,7 @@
 import Foundation
-import Supabase
 import UIKit
 import CryptoKit
 
-@MainActor
 final class ProfileService {
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
@@ -192,3 +190,5 @@ final class ProfileService {
         )
     }
 }
+
+extension ProfileService: ProfileStatusProviding {}

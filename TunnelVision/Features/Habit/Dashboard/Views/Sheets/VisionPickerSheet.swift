@@ -345,7 +345,7 @@ struct VisionPickerSheet: View {
                 self.fallbackVision = (
                     id: fallbackVisionGroup.id,
                     name: fallbackVisionGroup.name,
-                    emoji: fallbackVisionGroup.emoji ?? VisionService.defaultVisionEmoji
+                    emoji: fallbackVisionGroup.emoji ?? VisionDefaults.emoji
                 )
                 self.otherHabitsInVisionCount = otherCount
             }

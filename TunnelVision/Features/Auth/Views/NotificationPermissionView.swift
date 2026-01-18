@@ -167,6 +167,7 @@ struct NotificationPermissionView: View {
 }
 
 #Preview {
-    NotificationPermissionView()
-        .environmentObject(AuthFlowManager.shared)
+    let deps = AppDependencies()
+    return NotificationPermissionView()
+        .withAppDependencies(deps)
 }

@@ -1,9 +1,7 @@
 import Foundation
-import Supabase
 
 // Supabase-backed implementation of LeaderboardServiceProtocol
 // Fetches login streaks and habits done for the current user and accepted friends
-@MainActor
 final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
     private let friendRepository: FriendRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
@@ -26,17 +24,17 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
         // 1) Get accepted friends (ids)
-        let friendsService = FriendsService(friendRepository: friendRepository, profileRepository: profileRepository, sessionProvider: sessionProvider)
-        let friends = try await friendsService.fetchFriends()
+        let friendships = try await friendRepository.fetchFriends(userId: currentUserId)
         
         #if DEBUG
-        print("🏆 [Leaderboard] fetchFriends returned \(friends.count) friends")
-        for f in friends {
-            print("   → friend id=\(f.id) username=\(f.username)")
-        }
+        print("🏆 [Leaderboard] fetchFriends returned \(friendships.count) rows")
         #endif
         
-        let friendIds: [UUID] = friends.compactMap { UUID(uuidString: $0.id) }
+        let friendIds: [UUID] = friendships.compactMap { fr in
+            if fr.requesterId == currentUserId { return fr.addresseeId }
+            if fr.addresseeId == currentUserId { return fr.requesterId }
+            return nil
+        }
         
         #if DEBUG
         print("🏆 [Leaderboard] Converted to \(friendIds.count) UUIDs")
@@ -148,5 +146,4 @@ final class SupabaseLeaderboardService: LeaderboardServiceProtocol {
         return (AppDateFormatters.dayKeyUTC.string(from: monday), AppDateFormatters.dayKeyUTC.string(from: sunday))
     }
 }
-
 

@@ -5,24 +5,25 @@ import SuperwallKit
 /// Uses custom PaywallView for paywall presentation instead of Superwall placements.
 @MainActor
 final class SubscriptionManager: ObservableObject {
-    static let shared = SubscriptionManager()
-    
     /// Free tier limits
     static let freeHabitLimit = 3
     static let freeVisionLimit = 1
     
-    private var visionRepository: VisionRepositoryProtocol?
-    private var profileRepository: ProfileRepositoryProtocol?
-    private var habitRepository: HabitRepositoryProtocol?
-    private var authStore: AuthStore = .shared
+    private let visionRepository: VisionRepositoryProtocol
+    private let profileRepository: ProfileRepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
+    private let authStore: AuthStore
     
-    private init() {}
-
-    func configure(dependencies: AppDependencies) {
-        visionRepository = dependencies.repositoryRegistry.visionRepository
-        profileRepository = dependencies.repositoryRegistry.profileRepository
-        habitRepository = dependencies.repositoryRegistry.habitRepository
-        authStore = dependencies.authStore
+    init(
+        visionRepository: VisionRepositoryProtocol,
+        profileRepository: ProfileRepositoryProtocol,
+        habitRepository: HabitRepositoryProtocol,
+        authStore: AuthStore
+    ) {
+        self.visionRepository = visionRepository
+        self.profileRepository = profileRepository
+        self.habitRepository = habitRepository
+        self.authStore = authStore
     }
     
     // MARK: - Subscription Status
@@ -52,7 +53,6 @@ final class SubscriptionManager: ObservableObject {
     
     /// Fetch total habit count for the current user.
     func fetchHabitCount() async -> Int {
-        guard let habitRepository else { return 0 }
         guard let userId = authStore.currentUser?.id else { return 0 }
         do {
             let habits = try await habitRepository.fetchHabits(userId: userId)
@@ -67,7 +67,6 @@ final class SubscriptionManager: ObservableObject {
     
     /// Fetch total vision count for the current user.
     func fetchVisionCount() async -> Int {
-        guard let visionRepository else { return 0 }
         guard let userId = authStore.currentUser?.id else { return 0 }
         do {
             let groups = try await visionRepository.fetchVisionGroups(userId: userId)
@@ -85,7 +84,6 @@ final class SubscriptionManager: ObservableObject {
     /// Sync premium status to the database so other users can see the PRO badge.
     /// Call this after purchase success or on app launch when subscription is active.
     func syncPremiumStatusToDatabase() async {
-        guard let profileRepository else { return }
         guard let userId = authStore.currentUser?.id else { return }
         
         do {

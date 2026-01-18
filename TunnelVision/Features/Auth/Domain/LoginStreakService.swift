@@ -5,15 +5,11 @@ import Foundation
 /// The streak continues as long as there's activity on consecutive days.
 @MainActor
 final class LoginStreakService {
-    static let shared = LoginStreakService()
+    let habitRepository: HabitRepositoryProtocol
+    private let profileRepository: ProfileRepositoryProtocol
+    private let sessionProvider: AuthSessionProviding
     
-    public private(set) var habitRepository: HabitRepositoryProtocol?
-    private var profileRepository: ProfileRepositoryProtocol?
-    private var sessionProvider: AuthSessionProviding?
-    
-    private init() {}
-
-    func configure(
+    init(
         habitRepository: HabitRepositoryProtocol,
         profileRepository: ProfileRepositoryProtocol,
         sessionProvider: AuthSessionProviding
@@ -30,8 +26,7 @@ final class LoginStreakService {
     /// Returns the updated streak count.
     @discardableResult
     func recordAppOpen() async throws -> Int {
-        guard let sessionProvider,
-              let userId = sessionProvider.getCurrentSession()?.userId else {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else {
             throw ServiceError.notAuthenticated
         }
         
@@ -67,8 +62,7 @@ final class LoginStreakService {
     
     /// Fetches the current streak without updating it.
     func fetchCurrentStreak() async throws -> Int {
-        guard let sessionProvider,
-              let userId = sessionProvider.getCurrentSession()?.userId else {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else {
             throw ServiceError.notAuthenticated
         }
         
@@ -80,8 +74,7 @@ final class LoginStreakService {
     /// Use this to fix incorrect streak counts.
     @discardableResult
     func recalculateStreak() async throws -> Int {
-        guard let sessionProvider,
-              let userId = sessionProvider.getCurrentSession()?.userId else {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else {
             throw ServiceError.notAuthenticated
         }
         
@@ -130,13 +123,11 @@ final class LoginStreakService {
     // MARK: - Private Helpers
     
     private func fetchCurrentStats(userId: UUID) async throws -> UserStats {
-        guard let profileRepository else { throw ServiceError.notAuthenticated }
         let profile = try await profileRepository.fetchProfile(id: userId)
         return profile.stats
     }
     
     private func updateStats(userId: UUID, currentStats: UserStats, newStreak: Int, today: String) async throws {
-        guard let profileRepository else { throw ServiceError.notAuthenticated }
         let updatedStats = UserStats(
             activeVisions: currentStats.activeVisions,
             identities: currentStats.identities,

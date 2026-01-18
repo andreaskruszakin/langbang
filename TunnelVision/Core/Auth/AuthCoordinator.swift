@@ -6,10 +6,12 @@ import Combine
 @MainActor
 public final class AuthCoordinator: ObservableObject {
     private let authStore: AuthStore
+    private let authFlowManager: AuthFlowManager
     private var cancellables = Set<AnyCancellable>()
     
-    public init(authStore: AuthStore) {
+    public init(authStore: AuthStore, authFlowManager: AuthFlowManager) {
         self.authStore = authStore
+        self.authFlowManager = authFlowManager
         setupObservations()
     }
     
@@ -25,12 +27,12 @@ public final class AuthCoordinator: ObservableObject {
         // Observe authentication changes for forced sign-outs
         authStore.$isAuthenticated
             .dropFirst()
-            .sink { isAuthenticated in
+            .sink { [weak self] isAuthenticated in
                 if !isAuthenticated {
                     #if DEBUG
                     print("🚪 [AuthCoordinator] User unauthenticated - ensuring state reset")
                     #endif
-                    AuthFlowManager.shared.reset()
+                    self?.authFlowManager.reset()
                 }
             }
             .store(in: &cancellables)

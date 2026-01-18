@@ -4,18 +4,14 @@ import Foundation
 /// Handles both schedule and timer habits on app launch or return from background.
 @MainActor
 final class RetroactiveCompletionService {
-    static let shared = RetroactiveCompletionService()
-
-    var sessionProvider: AuthSessionProviding?
-    var habitRepository: HabitRepositoryProtocol?
+    let sessionProvider: AuthSessionProviding
+    let habitRepository: HabitRepositoryProtocol
     
     private var isRunning = false
     private var lastRunTime: Date?
     private let minimumInterval: TimeInterval = 1.0
     
-    private init() {}
-
-    func configure(sessionProvider: AuthSessionProviding, habitRepository: HabitRepositoryProtocol) {
+    init(sessionProvider: AuthSessionProviding, habitRepository: HabitRepositoryProtocol) {
         self.sessionProvider = sessionProvider
         self.habitRepository = habitRepository
     }
@@ -30,8 +26,7 @@ final class RetroactiveCompletionService {
         defer { isRunning = false }
         lastRunTime = Date()
         
-        guard let sessionProvider,
-              let userId = sessionProvider.getCurrentSession()?.userId else {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else {
             #if DEBUG
             print("⏰ [RetroComplete] Not authenticated, skipping")
             #endif

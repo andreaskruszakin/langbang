@@ -7,8 +7,6 @@ import Combine
 /// Persisted queue for occurrence mutations; auto-flushes when connectivity returns.
 @MainActor
 final class OfflineMutationQueue: ObservableObject {
-    static let shared = OfflineMutationQueue()
-
     enum MutationType: Codable, Equatable {
         case start
         case complete
@@ -36,21 +34,32 @@ final class OfflineMutationQueue: ObservableObject {
     @Published private(set) var isOnline: Bool = true
 
     private let storage = MutationStorage()
-    private let monitor = NWPathMonitor()
+    private let monitor: NWPathMonitor
     private let monitorQueue = DispatchQueue(label: "habit.offline.monitor", qos: .utility)
     private let maxRetries = 5
     private var flushTask: Task<Void, Never>?
-    private var habitRepository: HabitRepositoryProtocol?
-    private var edgeRepository: EdgeRepositoryProtocol?
-    private var habitSummaryRepository: HabitSummaryRepositoryProtocol?
-    private var sessionProvider: AuthSessionProviding?
+    private let habitRepository: HabitRepositoryProtocol
+    private let edgeRepository: EdgeRepositoryProtocol
+    private let habitSummaryRepository: HabitSummaryRepositoryProtocol
+    private let sessionProvider: AuthSessionProviding
 
     private var fileURL: URL? {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
             .appendingPathComponent("habit_offline_queue.json")
     }
 
-    init() {
+    init(
+        habitRepository: HabitRepositoryProtocol,
+        edgeRepository: EdgeRepositoryProtocol,
+        habitSummaryRepository: HabitSummaryRepositoryProtocol,
+        sessionProvider: AuthSessionProviding,
+        monitor: NWPathMonitor = NWPathMonitor()
+    ) {
+        self.habitRepository = habitRepository
+        self.edgeRepository = edgeRepository
+        self.habitSummaryRepository = habitSummaryRepository
+        self.sessionProvider = sessionProvider
+        self.monitor = monitor
         Task { await loadFromDisk() }
         startNetworkMonitor()
     }
@@ -129,18 +138,6 @@ final class OfflineMutationQueue: ObservableObject {
         }
     }
 
-    func configure(
-        habitRepository: HabitRepositoryProtocol,
-        edgeRepository: EdgeRepositoryProtocol,
-        habitSummaryRepository: HabitSummaryRepositoryProtocol,
-        sessionProvider: AuthSessionProviding
-    ) {
-        self.habitRepository = habitRepository
-        self.edgeRepository = edgeRepository
-        self.habitSummaryRepository = habitSummaryRepository
-        self.sessionProvider = sessionProvider
-    }
-
     // MARK: - Network monitoring
 
     private func startNetworkMonitor() {
@@ -163,12 +160,6 @@ final class OfflineMutationQueue: ObservableObject {
         flushTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s debounce
             guard let self, !Task.isCancelled else { return }
-            guard let habitRepository,
-                  let edgeRepository,
-                  let habitSummaryRepository,
-                  let sessionProvider else {
-                return
-            }
             let service = HabitOccurrenceMutationService(
                 habitRepository: habitRepository,
                 edgeRepository: edgeRepository,

@@ -28,13 +28,8 @@ struct HabitDetailView: View {
         services: HabitServices? = nil,
         dependencies: AppDependencies? = nil
     ) {
-        let resolved: HabitServices
-        if let services {
-            resolved = services
-        } else {
-            let deps = dependencies ?? AppDependencies()
-            resolved = HabitServices.live(deps: deps)
-        }
+        let deps = dependencies ?? AppDependencies()
+        let resolved = services ?? HabitServices.live(deps: deps)
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: habitId,
             kind: kind,
@@ -43,7 +38,10 @@ struct HabitDetailView: View {
             dataService: resolved.detailDataService,
             progressService: resolved.detailProgressService,
             queryService: resolved.queryService,
-            habitService: resolved.habitService
+            habitService: resolved.habitService,
+            blockingService: resolved.blockingService,
+            autoStartService: resolved.autoStartService,
+            giftCardManager: deps.giftCardOfferManager
         ))
     }
     
@@ -58,13 +56,8 @@ struct HabitDetailView: View {
             }
         }()
         let initialData = HabitDetailViewModel.InitialData(from: item)
-        let resolved: HabitServices
-        if let services {
-            resolved = services
-        } else {
-            let deps = dependencies ?? AppDependencies()
-            resolved = HabitServices.live(deps: deps)
-        }
+        let deps = dependencies ?? AppDependencies()
+        let resolved = services ?? HabitServices.live(deps: deps)
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,
@@ -74,7 +67,10 @@ struct HabitDetailView: View {
             dataService: resolved.detailDataService,
             progressService: resolved.detailProgressService,
             queryService: resolved.queryService,
-            habitService: resolved.habitService
+            habitService: resolved.habitService,
+            blockingService: resolved.blockingService,
+            autoStartService: resolved.autoStartService,
+            giftCardManager: deps.giftCardOfferManager
         ))
     }
 

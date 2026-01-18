@@ -2,7 +2,6 @@ import Foundation
 
 // MARK: - Protocol
 
-@MainActor
 protocol HabitScheduleAutoStartServiceType {
     func scheduleAutoStart(_ requests: [ScheduleAutoStartRequest]) async
     func markAsReset(habitId: UUID, dayKey: String)
@@ -19,18 +18,13 @@ struct ScheduleAutoStartRequest {
 
 // MARK: - Implementation
 
-@MainActor
 final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
-    static let shared = HabitScheduleAutoStartService()
-    
-    private var habitRepository: HabitRepositoryProtocol?
+    private let habitRepository: HabitRepositoryProtocol
     private let buffer = ScheduleAutoActionBuffer()
     /// Tracks habits that were manually reset - prevents auto-start until user manually starts
     private let resetTracker = ResetCooldownTracker()
 
-    private init() {}
-
-    func configure(habitRepository: HabitRepositoryProtocol) {
+    init(habitRepository: HabitRepositoryProtocol) {
         self.habitRepository = habitRepository
     }
 
@@ -73,7 +67,6 @@ final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
     // MARK: - Private
 
     private func persistStart(for request: ScheduleAutoStartRequest) async throws {
-        guard let habitRepository else { return }
         let normalizedKey = DayKeyUtils.sanitize(request.dayKey)
         do {
             _ = try await habitRepository.createHabitOccurrence(

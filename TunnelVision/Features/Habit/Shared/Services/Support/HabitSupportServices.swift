@@ -64,6 +64,11 @@ protocol HabitRealtimeServiceType {
     func stop(reason: String) async
 }
 
+final class NoopHabitRealtimeService: HabitRealtimeServiceType {
+    func subscribe(to dayKey: String, onChange: @escaping @MainActor () -> Void) async {}
+    func stop(reason: String) async {}
+}
+
 @MainActor
 final class HabitRealtimeService: HabitRealtimeServiceType {
     private var subscription: RealtimeSubscription?

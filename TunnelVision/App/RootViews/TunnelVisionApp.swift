@@ -25,8 +25,9 @@ struct TunnelVisionApp: App {
     @Environment(\.scenePhase) private var scenePhase
     
     // MARK: - Core Dependencies (Composition Root)
-    @StateObject private var appDependencies = AppDependencies()
-    @StateObject private var authManager = AuthFlowManager.shared
+    @StateObject private var appDependencies: AppDependencies
+    @StateObject private var authManager: AuthFlowManager
+    @StateObject private var subscriptionManager: SubscriptionManager
     
     /// Convenience accessor for authStore
     private var authStore: AuthStore { appDependencies.authStore }
@@ -58,7 +59,12 @@ struct TunnelVisionApp: App {
     /// Set to `false` to skip Superwall (and avoid Apple ID sign-in prompt) during development
     private static let enableSuperwallInDebug = true
     
+    @MainActor
     init() {
+        let deps = AppDependencies()
+        _appDependencies = StateObject(wrappedValue: deps)
+        _authManager = StateObject(wrappedValue: deps.authFlowManager)
+        _subscriptionManager = StateObject(wrappedValue: deps.subscriptionManager)
         // ✅ Configure Superwall SDK
         // Note: Superwall checks StoreKit on configure, which may show Apple ID sign-in on real devices
         // For testing without prompts: Use a StoreKit Configuration File or sign in with Sandbox Account
@@ -98,6 +104,9 @@ struct TunnelVisionApp: App {
             .environment(\.appDependencies, appDependencies)
             .environmentObject(appDependencies.authStore)
             .environmentObject(authManager)
+            .environmentObject(subscriptionManager)
+            .environmentObject(appDependencies.giftCardOfferManager)
+            .environmentObject(appDependencies.deepLinkManager)
             .onAppear {
                 AppDependencyContainer.shared.set(appDependencies)
                 startMinSplashTimer()
@@ -269,7 +278,7 @@ struct TunnelVisionApp: App {
         if !scheduleManagerInitialized {
             scheduleManagerInitialized = true
             Task { @MainActor in
-                await ScheduleBlockingManager.shared.reconcileOnLaunch()
+                await appDependencies.scheduleBlockingManager.reconcileOnLaunch()
             }
         }
     }
@@ -288,7 +297,7 @@ struct TunnelVisionApp: App {
         }
         
         Task { @MainActor in
-            await ScheduleBlockingManager.shared.reconcileOnLaunch()
+            await appDependencies.scheduleBlockingManager.reconcileOnLaunch()
         }
         
         // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
@@ -314,7 +323,7 @@ struct TunnelVisionApp: App {
             print("⚠️ [Habits] No user id yet; running local timer recovery only")
             #endif
             Task {
-                await HabitBlockingService.shared.reconcileActiveTimerBlocks()
+                await appDependencies.habitBlockingService.reconcileActiveTimerBlocks()
             }
             return
         }
@@ -323,15 +332,15 @@ struct TunnelVisionApp: App {
         hasReconciledTimerBlocks = true
         
         Task {
-            await ScheduleRetroactiveCompletionService.shared.completeMissedScheduleHabits()
-            await HabitBlockingService.shared.reconcileActiveTimerBlocks()
+            await appDependencies.retroactiveCompletionService.completeMissedScheduleHabits()
+            await appDependencies.habitBlockingService.reconcileActiveTimerBlocks()
             
             await MainActor.run {
                 NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
             }
             
             do {
-                try await LoginStreakService.shared.recordAppOpen()
+                try await appDependencies.loginStreakService.recordAppOpen()
             } catch {
                 #if DEBUG
                 print("⚠️ [LoginStreak] Failed: \(error)")
@@ -352,15 +361,15 @@ struct TunnelVisionApp: App {
         // ✅ Track trial status and check for gift card offers
         // ✅ Sync premium status to database (for PRO badge visibility to friends)
         Task {
-            await GiftCardOfferManager.shared.trackTrialStatus()
-            await SubscriptionManager.shared.syncPremiumStatusToDatabase()
+            await appDependencies.giftCardOfferManager.trackTrialStatus()
+            await subscriptionManager.syncPremiumStatusToDatabase()
         }
         
         guard !hasInitializedSchedules else { return }
         hasInitializedSchedules = true
         
         Task { @MainActor in
-            await ScheduleBlockingManager.shared.syncSchedules()
+            await appDependencies.scheduleBlockingManager.syncSchedules()
         }
     }
     
@@ -375,7 +384,7 @@ struct TunnelVisionApp: App {
     
     private func syncSchedulesIfNeeded() {
         Task { @MainActor in
-            await ScheduleBlockingManager.shared.syncSchedules()
+            await appDependencies.scheduleBlockingManager.syncSchedules()
         }
     }
     
@@ -387,7 +396,7 @@ struct TunnelVisionApp: App {
             return
         }
         
-        if DeepLinkManager.shared.handleURL(url) {
+        if appDependencies.deepLinkManager.handleURL(url) {
             return
         }
         Task {

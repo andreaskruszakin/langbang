@@ -4,11 +4,11 @@ struct MainTabView: View {
     // Note: We don't persist tab selection - always start on Habits tab
     @Environment(\.appDependencies) private var dependencies
     @EnvironmentObject private var authStore: AuthStore
+    @EnvironmentObject private var deepLinkManager: DeepLinkManager
+    @EnvironmentObject private var giftCardManager: GiftCardOfferManager
 
     @StateObject private var viewModel: MainTabViewModel
     @StateObject private var profileRouter = ProfileRoutingManager()
-    @StateObject private var deepLinkManager = DeepLinkManager.shared
-    @StateObject private var giftCardManager = GiftCardOfferManager.shared
     @State private var showGiftCardOffer: GiftCardOfferType?
 
     init() {
@@ -28,7 +28,6 @@ struct MainTabView: View {
             }
         )
         .environmentObject(profileRouter)
-        .environmentObject(deepLinkManager)
         .sheet(item: $profileRouter.activeRoute) { route in
             NavigationStack {
                 PublicProfileView(

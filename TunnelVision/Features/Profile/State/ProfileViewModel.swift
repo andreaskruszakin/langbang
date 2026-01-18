@@ -57,6 +57,7 @@ final class ProfileViewModel: ObservableObject {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let edgeRepository: EdgeRepositoryProtocol
+    private let loginStreakService: LoginStreakService
     private var cancellables: Set<AnyCancellable> = []
 
     init(
@@ -71,6 +72,7 @@ final class ProfileViewModel: ObservableObject {
         self.habitRepository = habitRepository ?? deps.repositoryRegistry.habitRepository
         self.visionRepository = visionRepository ?? deps.repositoryRegistry.visionRepository
         self.edgeRepository = edgeRepository ?? deps.repositoryRegistry.edgeRepository
+        self.loginStreakService = deps.loginStreakService
         bindProfileUpdates()
     }
 
@@ -184,9 +186,10 @@ final class ProfileViewModel: ObservableObject {
             let currentStreak = self.streakDays
             Task { @MainActor [weak self] in
                 do {
-                    let correctedStreak = try await LoginStreakService.shared.recalculateStreak()
+                    guard let self else { return }
+                    let correctedStreak = try await self.loginStreakService.recalculateStreak()
                     if currentStreak != correctedStreak {
-                        self?.streakDays = correctedStreak
+                        self.streakDays = correctedStreak
                         #if DEBUG
                         print("🔄 [ProfileVM] Streak updated: \(correctedStreak)")
                         #endif
@@ -384,4 +387,3 @@ final class ProfileViewModel: ObservableObject {
         }
     }
 }
-

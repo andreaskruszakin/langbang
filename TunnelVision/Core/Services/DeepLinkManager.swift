@@ -3,7 +3,6 @@ import SwiftUI
 /// Manages deep link routing for the app, including habit detail navigation from shield actions.
 @MainActor
 final class DeepLinkManager: ObservableObject {
-    static let shared = DeepLinkManager()
     
     /// Route for presenting habit detail from deep link
     struct HabitRoute: Identifiable, Equatable {
@@ -17,7 +16,7 @@ final class DeepLinkManager: ObservableObject {
     private let haptics = UIImpactFeedbackGenerator(style: .light)
     #endif
     
-    private init() {}
+    init() {}
     
     // MARK: - URL Handling
     

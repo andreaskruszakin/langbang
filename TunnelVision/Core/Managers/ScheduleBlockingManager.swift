@@ -9,39 +9,36 @@ import UserNotifications
 /// Also schedules daily start-time reminders for scheduled habits.
 @MainActor
 final class ScheduleBlockingManager: ObservableObject {
-    static let shared = ScheduleBlockingManager()
-    
     @Published private(set) var registeredSchedules: Int = 0
     
     // Dependencies
     private let center: DeviceActivityCenter
     private let store: ScheduleBlockingStore
-    private var habitRepository: HabitRepositoryProtocol?
-    private var authStore: AuthStore = .shared
+    private let habitRepository: HabitRepositoryProtocol
+    private let authStore: AuthStore
     private let tokenService: FamilyTokenService
     private let managedStore: ManagedSettingsStore
     private let notificationCenter: UNUserNotificationCenter
     
-    private init(
+    init(
         center: DeviceActivityCenter = DeviceActivityCenter(),
         store: ScheduleBlockingStore = .shared,
-        tokenService: FamilyTokenService = .shared,
+        tokenService: FamilyTokenService = FamilyTokenService(),
         managedStore: ManagedSettingsStore = ManagedSettingsStore(),
-        notificationCenter: UNUserNotificationCenter = .current()
+        notificationCenter: UNUserNotificationCenter = .current(),
+        habitRepository: HabitRepositoryProtocol,
+        authStore: AuthStore
     ) {
         self.center = center
         self.store = store
         self.tokenService = tokenService
         self.managedStore = managedStore
         self.notificationCenter = notificationCenter
+        self.habitRepository = habitRepository
+        self.authStore = authStore
         
         // Always enabled
         store.isEnabled = true
-    }
-
-    func configure(habitRepository: HabitRepositoryProtocol, authStore: AuthStore) {
-        self.habitRepository = habitRepository
-        self.authStore = authStore
     }
     
     // MARK: - Public API
@@ -128,7 +125,6 @@ final class ScheduleBlockingManager: ObservableObject {
     // MARK: - Private Helpers
     
     private func buildSchedulesFromHabits() async throws -> [ScheduleBlockingStore.ScheduledBlock] {
-        guard let habitRepository else { return [] }
         guard let userId = authStore.currentUser?.id else {
             return []
         }

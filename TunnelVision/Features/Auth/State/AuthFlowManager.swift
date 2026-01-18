@@ -1,6 +1,17 @@
 import SwiftUI
 import Combine
 
+// MARK: - Dependencies
+
+protocol ProfileStatusProviding {
+    func profileStatus(for id: UUID) async throws -> ProfileService.ProfileStatus
+}
+
+@MainActor
+protocol OnboardingVisionProviding {
+    func setOnboardingVision(name: String?, emoji: String?)
+}
+
 /// Possible states in the authentication/onboarding flow.
 public enum AuthState: Equatable {
     case login              // Initial login/signup screen
@@ -23,10 +34,6 @@ public enum AuthState: Equatable {
 /// Manages authentication flow state and coordinates with auth/profile services.
 @MainActor
 public final class AuthFlowManager: ObservableObject {
-    // MARK: - Singleton
-
-    public static let shared = AuthFlowManager()
-    
     // MARK: - Persistence Keys
     
     private static let currentStateKey = "AuthFlowManager.currentState"
@@ -60,9 +67,9 @@ public final class AuthFlowManager: ObservableObject {
 
     // MARK: - Private
 
-    private var authStore: AuthStore?
-    private var profileService: ProfileService?
-    private var visionService: VisionService?
+    private let authStore: AuthStore
+    private let profileStatusProvider: ProfileStatusProviding
+    private let visionProvider: OnboardingVisionProviding
     private var cancellables = Set<AnyCancellable>()
     private var isObservingAuth = false
     
@@ -73,7 +80,14 @@ public final class AuthFlowManager: ObservableObject {
 
     // MARK: - Init
 
-    private init() {
+    init(
+        authStore: AuthStore,
+        profileStatusProvider: ProfileStatusProviding,
+        visionProvider: OnboardingVisionProviding
+    ) {
+        self.authStore = authStore
+        self.profileStatusProvider = profileStatusProvider
+        self.visionProvider = visionProvider
         // ✅ Restore state from persistence on cold launch
         if wasProfileComplete {
             currentState = .complete
@@ -81,16 +95,6 @@ public final class AuthFlowManager: ObservableObject {
             print("🔄 AuthFlowManager: Restored .complete from persistence")
             #endif
         }
-    }
-
-    func configure(
-        authStore: AuthStore,
-        profileService: ProfileService,
-        visionService: VisionService
-    ) {
-        self.authStore = authStore
-        self.profileService = profileService
-        self.visionService = visionService
         observeAuthState()
     }
     
@@ -102,7 +106,7 @@ public final class AuthFlowManager: ObservableObject {
     // MARK: - Auth State Observation
 
     private func observeAuthState() {
-        guard !isObservingAuth, let authStore else { return }
+        guard !isObservingAuth else { return }
         isObservingAuth = true
         authStore.$isAuthenticated
             .receive(on: DispatchQueue.main)
@@ -135,7 +139,7 @@ public final class AuthFlowManager: ObservableObject {
     // MARK: - Profile Status Check
 
     private func checkUserProfileStatus() {
-        guard let authStore, let userId = authStore.currentUser?.id else {
+        guard let userId = authStore.currentUser?.id else {
             currentState = .login
             isCheckingProfile = false
             return
@@ -147,11 +151,7 @@ public final class AuthFlowManager: ObservableObject {
         Task { [weak self] in
             guard let self else { return }
             do {
-                guard let profileService else {
-                    self.isCheckingProfile = false
-                    return
-                }
-                let status = try await profileService.profileStatus(for: userId)
+                let status = try await profileStatusProvider.profileStatus(for: userId)
                 self.isCheckingProfile = false
                 switch status {
                 case .needsInfo:
@@ -226,7 +226,7 @@ public final class AuthFlowManager: ObservableObject {
     func completeProfileCreation() {
         // ✅ Pass the user's vision selection to VisionService
         // This will be used when creating their first vision (instead of default "Better Me")
-        visionService?.setOnboardingVision(
+        visionProvider.setOnboardingVision(
             name: selectedVision,
             emoji: selectedVisionEmoji
         )

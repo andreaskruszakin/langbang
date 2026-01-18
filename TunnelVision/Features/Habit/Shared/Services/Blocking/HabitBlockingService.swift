@@ -4,12 +4,10 @@ import Foundation
 /// Integrates with AppBlockingManager and HabitBlockConfigService.
 @MainActor
 final class HabitBlockingService {
-    static let shared = HabitBlockingService()
-    
-    private let blockingManager = AppBlockingManager.shared
-    private var blockConfigService: HabitBlockConfigService?
-    private var habitRepository: HabitRepositoryProtocol?
-    private var sessionProvider: AuthSessionProviding?
+    private let blockingManager: AppBlockingManager
+    private let blockConfigService: HabitBlockConfigService
+    private let habitRepository: HabitRepositoryProtocol
+    private let sessionProvider: AuthSessionProviding
     
     /// Tracks which habits have active blocking (habitId set)
     private var activeHabitBlocks: Set<UUID> = []
@@ -18,13 +16,13 @@ final class HabitBlockingService {
     private var isReconciling = false
     private var hasReconciledThisLaunch = false
     
-    private init() {}
-
-    func configure(
+    init(
+        blockingManager: AppBlockingManager,
         blockConfigService: HabitBlockConfigService,
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding
     ) {
+        self.blockingManager = blockingManager
         self.blockConfigService = blockConfigService
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
@@ -50,7 +48,6 @@ final class HabitBlockingService {
         // Fetch habit-level blocks
         let payloads: [HabitBlockPayload]
         do {
-            guard let blockConfigService else { return true }
             payloads = try await blockConfigService.fetchBlocks(for: habit.id)
         } catch {
             #if DEBUG
@@ -192,9 +189,7 @@ final class HabitBlockingService {
             await reconcileFromLocalPersistence()
             
             // ✅ STEP 2: Then verify/sync with database (authoritative)
-            guard let sessionProvider,
-                  let habitRepository,
-                  let userId = sessionProvider.getCurrentSession()?.userId else { return }
+            guard let userId = sessionProvider.getCurrentSession()?.userId else { return }
             
             // Calculate today's day_key to filter only current occurrences
             let todayKey = Date().tv_dayKey(timeZone: nil)

@@ -50,6 +50,9 @@ final class HabitDetailViewModel: ObservableObject {
     let progressService: HabitDetailProgressServiceType
     let queryService: HabitQueryServiceType
     let habitService: HabitService
+    let blockingService: HabitBlockingService
+    let autoStartService: HabitScheduleAutoStartServiceType
+    let giftCardManager: GiftCardOfferManaging
     let ticker: HabitTickerType
     let dayKeyProvider: DayKeyProviderType
     
@@ -170,6 +173,9 @@ final class HabitDetailViewModel: ObservableObject {
         progressService: HabitDetailProgressServiceType,
         queryService: HabitQueryServiceType,
         habitService: HabitService,
+        blockingService: HabitBlockingService,
+        autoStartService: HabitScheduleAutoStartServiceType,
+        giftCardManager: GiftCardOfferManaging,
         ticker: HabitTickerType = HabitTicker(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider()
     ) {
@@ -182,6 +188,9 @@ final class HabitDetailViewModel: ObservableObject {
         self.progressService = progressService
         self.queryService = queryService
         self.habitService = habitService
+        self.blockingService = blockingService
+        self.autoStartService = autoStartService
+        self.giftCardManager = giftCardManager
         self.ticker = ticker
         self.dayKeyProvider = dayKeyProvider
         self.shouldLoadMeta = initialData == nil

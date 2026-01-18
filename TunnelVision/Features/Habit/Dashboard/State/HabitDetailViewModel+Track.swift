@@ -59,7 +59,7 @@ extension HabitDetailViewModel {
                 
                 // Trigger Early Member offer check on first habit completion
                 if isComplete {
-                    GiftCardOfferManager.shared.onFirstHabitCompleted()
+                    giftCardManager.onFirstHabitCompleted()
                 }
             } catch {
                 #if DEBUG

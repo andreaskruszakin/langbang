@@ -74,7 +74,7 @@ private extension VisionPickerMenu {
     /// Handles "New Vision" tap with paywall gating.
     func handleNewVisionTap() {
         let currentCount = visions.count
-        if SubscriptionManager.shared.canCreateVision(currentCount: currentCount) {
+        if dependencies.subscriptionManager.canCreateVision(currentCount: currentCount) {
             onCreateNewVision()
         } else {
             onShowPaywall?()

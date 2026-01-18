@@ -19,19 +19,26 @@ private actor DefaultVisionCache {
     }
 }
 
+// MARK: - Defaults + Protocol
+
+struct VisionDefaults {
+    static let name = "Better Me"
+    static let emoji = "⛰️"
+}
+
+protocol DefaultVisionProviding {
+    func ensureDefaultVisionGroup() async throws -> VisionGroup
+}
+
 // MARK: - Vision Service
 
 /// Unified service for vision group operations.
 /// Merged from VisionService + VisionGroupsService.
 @MainActor
-final class VisionService {
+final class VisionService: DefaultVisionProviding {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
-    
-    /// Default vision name and emoji for new users
-    static let defaultVisionName = "Better Me"
-    static let defaultVisionEmoji = "⛰️"
     
     /// Legacy name to migrate from
     private static let legacyVisionName = "Foundation"
@@ -171,12 +178,12 @@ final class VisionService {
         // Check for legacy "Foundation" group and migrate
         let foundationGroups = groups.filter { $0.name.localizedCaseInsensitiveContains(Self.legacyVisionName) }
         if let legacyGroup = foundationGroups.first {
-            return try await rename(id: legacyGroup.id, name: Self.defaultVisionName, emoji: Self.defaultVisionEmoji)
+            return try await rename(id: legacyGroup.id, name: VisionDefaults.name, emoji: VisionDefaults.emoji)
         }
 
         // Create first vision based on onboarding selection or fallback
-        let visionName = onboardingVisionName ?? Self.defaultVisionName
-        let visionEmoji = onboardingVisionEmoji ?? Self.defaultVisionEmoji
+        let visionName = onboardingVisionName ?? VisionDefaults.name
+        let visionEmoji = onboardingVisionEmoji ?? VisionDefaults.emoji
         
         #if DEBUG
         if onboardingVisionName != nil {
@@ -200,6 +207,8 @@ final class VisionService {
         try await ensureDefaultVisionGroup()
     }
 }
+
+extension VisionService: OnboardingVisionProviding {}
 
 // MARK: - VisionManaging Protocol Conformance
 

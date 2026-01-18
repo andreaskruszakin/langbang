@@ -1,6 +1,5 @@
 import Foundation
 
-@MainActor
 final class FriendsService {
     private let friendRepository: FriendRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol

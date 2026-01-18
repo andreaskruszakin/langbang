@@ -17,7 +17,7 @@ extension HabitDetailViewModel {
         breakDuration = 0
         
         // Stop app blocking during break
-        HabitBlockingService.shared.stopBlocking(for: habitId)
+        blockingService.stopBlocking(for: habitId)
         
         #if DEBUG
         print("⏸️ [HabitDetailVM] Break started for \(title)")
@@ -37,7 +37,7 @@ extension HabitDetailViewModel {
         // Restart app blocking
         if let instance = currentInstance {
             Task {
-                await HabitBlockingService.shared.startBlockingIfNeeded(for: instance)
+                await blockingService.startBlockingIfNeeded(for: instance)
             }
         }
         
@@ -69,11 +69,11 @@ extension HabitDetailViewModel {
         }
         
         // Stop blocking
-        HabitBlockingService.shared.stopBlocking(for: habitId)
+        blockingService.stopBlocking(for: habitId)
         
         // Mark as reset to prevent auto-start and enable timer mode
         let dayKey = DayKeyUtils.dayKey(date)
-        HabitScheduleAutoStartService.shared.markAsReset(habitId: habitId, dayKey: dayKey)
+        autoStartService.markAsReset(habitId: habitId, dayKey: dayKey)
         
         // For scheduled habits, mark as reset so next start uses timer mode
         if kind == .schedule {

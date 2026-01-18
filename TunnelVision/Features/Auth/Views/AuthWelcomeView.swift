@@ -251,6 +251,5 @@ private struct WelcomeButton: View {
 #Preview {
     let deps = AppDependencies()
     return AuthWelcomeView(dependencies: deps)
-        .environmentObject(AuthFlowManager.shared)
         .withAppDependencies(deps)
 }

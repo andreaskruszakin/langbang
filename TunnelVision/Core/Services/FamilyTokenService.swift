@@ -4,12 +4,9 @@ import ManagedSettings
 
 /// Service for encoding and decoding FamilyControls tokens (Application, Category).
 public final class FamilyTokenService {
-    public static let shared = FamilyTokenService()
-    
     private let decoder = JSONDecoder()
-    private let encoder = JSONEncoder()
     
-    private init() {}
+    public init() {}
     
     /// Decodes a list of base64 strings into a Set of ApplicationTokens
     public func decodeAppTokens(from base64Strings: [String]) -> Set<ApplicationToken> {

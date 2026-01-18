@@ -12,6 +12,11 @@ struct HabitServices {
     let realtimeService: HabitRealtimeServiceType
     let detailDataService: HabitDetailDataServiceType
     let detailProgressService: HabitDetailProgressServiceType
+    let autoStartService: HabitScheduleAutoStartServiceType
+    let blockingService: HabitBlockingService
+    let retroactiveCompletionService: RetroactiveCompletionService
+    let loginStreakService: LoginStreakService
+    let offlineQueue: OfflineMutationQueue
 
     @MainActor
     static func live(deps: AppDependencies) -> HabitServices {
@@ -25,8 +30,12 @@ struct HabitServices {
             visionService: deps.visionService,
             habitsCrudService: deps.habitsCrudService,
             blockConfigService: deps.blockConfigService,
-            realtimeRegistry: deps.realtimeRegistry,
-            analyticsService: deps.analyticsService
+            analyticsService: deps.analyticsService,
+            autoStartService: deps.habitScheduleAutoStartService,
+            blockingService: deps.habitBlockingService,
+            retroactiveCompletionService: deps.retroactiveCompletionService,
+            loginStreakService: deps.loginStreakService,
+            offlineQueue: deps.offlineMutationQueue
         )
     }
 
@@ -40,11 +49,13 @@ struct HabitServices {
         visionService: VisionService,
         habitsCrudService: HabitsCrudService,
         blockConfigService: HabitBlockConfigService,
-        realtimeRegistry: RealtimeRegistry,
-        analyticsService: AnalyticsService
+        analyticsService: AnalyticsService,
+        autoStartService: HabitScheduleAutoStartServiceType,
+        blockingService: HabitBlockingService,
+        retroactiveCompletionService: RetroactiveCompletionService,
+        loginStreakService: LoginStreakService,
+        offlineQueue: OfflineMutationQueue
     ) -> HabitServices {
-        let autoStartService = HabitScheduleAutoStartService.shared
-        autoStartService.configure(habitRepository: habitRepository)
         let feedQueryService = HabitFeedQueryService(
             habitRepository: habitRepository,
             habitSummaryRepository: habitSummaryRepository,
@@ -76,16 +87,16 @@ struct HabitServices {
             sessionProvider: authStore
         )
 
-        let occurrenceService = QueuedOccurrenceService(base: occurrenceBase, queue: .shared)
+        let occurrenceService = QueuedOccurrenceService(base: occurrenceBase, queue: offlineQueue)
 
         let habitService = HabitService(
             habitRepository: habitRepository,
             visionRepository: visionRepository,
             sessionProvider: authStore,
-            visionService: visionService
+            defaultVisionProvider: visionService
         )
 
-        let realtimeService = HabitRealtimeService(realtimeRegistry: realtimeRegistry)
+        let realtimeService = NoopHabitRealtimeService()
 
         let detailDataService = SupabaseHabitDetailDataService(habitRepository: habitRepository)
         let detailProgressService = SupabaseHabitDetailProgressService(feed: feedService)
@@ -101,7 +112,12 @@ struct HabitServices {
             authStore: authStore,
             realtimeService: realtimeService,
             detailDataService: detailDataService,
-            detailProgressService: detailProgressService
+            detailProgressService: detailProgressService,
+            autoStartService: autoStartService,
+            blockingService: blockingService,
+            retroactiveCompletionService: retroactiveCompletionService,
+            loginStreakService: loginStreakService,
+            offlineQueue: offlineQueue
         )
     }
 }

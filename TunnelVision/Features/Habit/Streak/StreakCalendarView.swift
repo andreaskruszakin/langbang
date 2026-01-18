@@ -199,7 +199,8 @@ private struct StreakGroup {
             viewModel: StreakDetailViewModel(
                 streakCount: 18,
                 habitRepository: deps.repositoryRegistry.habitRepository,
-                sessionProvider: deps.authStore
+                sessionProvider: deps.authStore,
+                loginStreakService: deps.loginStreakService
             )
         )
         .padding()

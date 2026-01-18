@@ -4,6 +4,7 @@ import FamilyControls
 /// Container for creating a habit with segmented editors (Schedule/Track/Timer).
 struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var subscriptionManager: SubscriptionManager
     @StateObject private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var showAppBlockingPicker: Bool = false
@@ -201,7 +202,7 @@ struct HabitCreationView: View {
             if viewModel.draft.type == .schedule || viewModel.draft.type == .timer {
             BlockAppsPickerRow(
                     onTap: {
-                        if viewModel.draft.type == .schedule && !SubscriptionManager.shared.canUseScheduleAppBlocking {
+                        if viewModel.draft.type == .schedule && !subscriptionManager.canUseScheduleAppBlocking {
                             showPaywall = true
                         } else {
                             showAppBlockingPicker = true

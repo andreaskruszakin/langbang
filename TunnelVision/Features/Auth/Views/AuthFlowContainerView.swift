@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Root container that switches between auth flow screens based on state.
 struct AuthFlowContainerView: View {
-    @ObservedObject private var authManager = AuthFlowManager.shared
+    @EnvironmentObject private var authManager: AuthFlowManager
     @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
@@ -22,31 +22,24 @@ struct AuthFlowContainerView: View {
         switch authManager.currentState {
         case .login:
             AuthWelcomeView(dependencies: dependencies)
-                .environmentObject(authManager)
 
         case .passwordReset:
             ResetPasswordView()
-                .environmentObject(authManager)
 
         case .profileUsername:
             UsernameInputView(dependencies: dependencies)
-                .environmentObject(authManager)
 
         case .profileNotifications:
             NotificationPermissionView()
-                .environmentObject(authManager)
 
         case .profileFriends:
             FriendInviteView()
-                .environmentObject(authManager)
 
         case .addFriends:
             AddFriendsView()
-                .environmentObject(authManager)
 
         case .profileGravity:
             OnboardingGravityView()
-                .environmentObject(authManager)
 
         case .profileScreenTime:
             ScreenTimePermissionView(
@@ -61,11 +54,9 @@ struct AuthFlowContainerView: View {
 
         case .profilePaywall:
             OnboardingPaywallView()
-                .environmentObject(authManager)
 
         case .profileStreak:
             OnboardingStreakView()
-                .environmentObject(authManager)
 
         case .complete:
             // Transition state — TunnelVisionApp handles navigation.
@@ -80,6 +71,7 @@ struct AuthFlowContainerView: View {
 }
 
 #Preview {
-    AuthFlowContainerView()
-        .withAppDependencies(AppDependencies())
+    let deps = AppDependencies()
+    return AuthFlowContainerView()
+        .withAppDependencies(deps)
 }

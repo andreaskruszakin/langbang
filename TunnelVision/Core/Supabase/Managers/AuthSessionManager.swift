@@ -59,6 +59,7 @@ private func isNetworkError(_ error: Error) -> Bool {
 final class AuthSessionManager {
     private let client: SupabaseClient
     private let store: AuthStore
+    private let authFlowManager: AuthFlowManager?
     private var appleSignInCoordinator: AppleSignInCoordinator?
 
     private static var bootstrappedClientIds = Set<ObjectIdentifier>()
@@ -98,9 +99,10 @@ final class AuthSessionManager {
         appleSignInCoordinator = nil
     }
 
-    init(client: SupabaseClient, store: AuthStore) {
+    init(client: SupabaseClient, store: AuthStore, authFlowManager: AuthFlowManager? = nil) {
         self.client = client
         self.store = store
+        self.authFlowManager = authFlowManager
     }
 
     func bootstrapSession() {
@@ -265,7 +267,14 @@ final class AuthSessionManager {
         request.requestedScopes = [.fullName, .email]
         request.nonce = CryptoUtils.sha256(nonce)
 
-        let coordinator = AppleSignInCoordinator(client: client, store: store, manager: self, nonce: nonce, completion: completion)
+        let coordinator = AppleSignInCoordinator(
+            client: client,
+            store: store,
+            manager: self,
+            authFlowManager: authFlowManager,
+            nonce: nonce,
+            completion: completion
+        )
         appleSignInCoordinator = coordinator
 
         let controller = ASAuthorizationController(authorizationRequests: [request])
@@ -295,7 +304,7 @@ final class AuthSessionManager {
                     await self.updateAuthState(user: existingSession?.user)
                 }
 
-                AuthFlowManager.shared.currentState = .profileUsername
+                authFlowManager?.currentState = .profileUsername
                 completion(true, nil)
             } catch {
                 completion(false, error.localizedDescription)
@@ -309,7 +318,7 @@ final class AuthSessionManager {
             do {
                 let result = try await self.client.auth.signIn(email: email, password: password)
                 await self.updateAuthState(user: result.user)
-                AuthFlowManager.shared.currentState = .complete
+                authFlowManager?.currentState = .complete
                 completion(true, nil)
             } catch {
                 completion(false, error.localizedDescription)
@@ -343,7 +352,7 @@ final class AuthSessionManager {
             let isRecovery = url.absoluteString.lowercased().contains("type=recovery")
             if isRecovery {
                 await MainActor.run {
-                    AuthFlowManager.shared.currentState = .passwordReset
+                    authFlowManager?.currentState = .passwordReset
                 }
             }
             let session = try await client.auth.session(from: url)
@@ -490,13 +499,22 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
     private let client: SupabaseClient
     private let store: AuthStore
     private weak var manager: AuthSessionManager?
+    private weak var authFlowManager: AuthFlowManager?
     private let nonce: String
     private let completion: (Bool, String?) -> Void
 
-    init(client: SupabaseClient, store: AuthStore, manager: AuthSessionManager, nonce: String, completion: @escaping (Bool, String?) -> Void) {
+    init(
+        client: SupabaseClient,
+        store: AuthStore,
+        manager: AuthSessionManager,
+        authFlowManager: AuthFlowManager?,
+        nonce: String,
+        completion: @escaping (Bool, String?) -> Void
+    ) {
         self.client = client
         self.store = store
         self.manager = manager
+        self.authFlowManager = authFlowManager
         self.nonce = nonce
         self.completion = completion
     }
@@ -530,14 +548,14 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
                 do {
                     let status = try await manager.checkProfileCompletion(userId: user.id)
                     await MainActor.run {
-                        AuthFlowManager.shared.currentState = (status == .needsProfile) ? .profileUsername : .complete
+                        self.authFlowManager?.currentState = (status == .needsProfile) ? AuthState.profileUsername : AuthState.complete
                         self.completion(true, nil)
                         manager.clearAppleCoordinator()
                     }
                 } catch {
                     await MainActor.run {
                         self.completion(false, "Unable to load profile.")
-                        AuthFlowManager.shared.reset()
+                        self.authFlowManager?.reset()
                         manager.clearAppleCoordinator()
                     }
                 }

@@ -104,7 +104,7 @@ extension View {
     }
     
     private func habitDetailSheet(view: HabitsView, route: HabitDetailRoute) -> some View {
-        HabitDetailView(item: route.item, date: route.date, services: view.services)
+        HabitDetailView(item: route.item, date: route.date, services: view.services, dependencies: view.dependencies)
             .id(route.id)
             .presentationDetents([.fraction(0.75), .large])
             .presentationDragIndicator(.visible)

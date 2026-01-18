@@ -65,9 +65,9 @@
 Schedule and timer habits can block distracting apps when linked to a Vision that has app blocks configured.
 
 ### Components
-- `HabitBlockingService`: Singleton that manages blocking lifecycle per habit. Fetches vision's blocked apps, starts/stops blocking via `AppBlockingManager`.
+- `HabitBlockingService`: Service owned by `AppDependencies` that manages blocking lifecycle per habit. Fetches vision's blocked apps, starts/stops blocking via `AppBlockingManager`.
 - `AppBlockingManager`: Interfaces with iOS Screen Time API (`ManagedSettingsStore`). Applies/removes shields on app tokens.
-- `ScheduleBlockingManager`: Handles background scheduling via `DeviceActivityMonitor`. Ensures blocking works even when app is closed.
+- `ScheduleBlockingManager`: Manager owned by `AppDependencies` that handles background scheduling via `DeviceActivityMonitor`. Ensures blocking works even when app is closed.
 - `ShieldContextStore`: Persists active habit info for the Shield UI extension to display context.
 
 ### Blocking Flow

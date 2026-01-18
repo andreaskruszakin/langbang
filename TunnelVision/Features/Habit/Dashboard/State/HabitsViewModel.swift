@@ -1,6 +1,5 @@
 import Foundation
 import SwiftUI
-import Supabase
 import Combine
 
 // MARK: - ViewModel for HabitsView
@@ -30,11 +29,14 @@ final class HabitsViewModel: ObservableObject {
     let occurrenceService: OccurrenceServiceType
     let habitService: HabitService
     let realtimeService: HabitRealtimeServiceType
+    let blockingService: HabitBlockingService
+    let retroactiveCompletionService: RetroactiveCompletionService
+    let loginStreakService: LoginStreakService
     let eventsBus: HabitEventsBusType
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
     let visionInsightsService = VisionInsightsService()
-    @StateObject private var giftCardManager = GiftCardOfferManager.shared
+    private let giftCardManager: GiftCardOfferManaging
     private let reminderScheduler: ReminderScheduler
     private var cancellables: Set<AnyCancellable> = []
     private var mutatingHabits: Set<UUID> = []
@@ -53,23 +55,26 @@ final class HabitsViewModel: ObservableObject {
         occurrenceService: OccurrenceServiceType? = nil,
         habitService: HabitService? = nil,
         realtimeService: HabitRealtimeServiceType? = nil,
+        blockingService: HabitBlockingService? = nil,
+        retroactiveCompletionService: RetroactiveCompletionService? = nil,
+        loginStreakService: LoginStreakService? = nil,
+        giftCardManager: GiftCardOfferManaging? = nil,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
         reminderScheduler: ReminderScheduler = LocalReminderScheduler()
     ) {
-        let resolved: HabitServices
-        if let services {
-            resolved = services
-        } else {
-            let deps = dependencies ?? AppDependencies()
-            resolved = HabitServices.live(deps: deps)
-        }
+        let deps = dependencies ?? AppDependencies()
+        let resolved = services ?? HabitServices.live(deps: deps)
         
         self.queryService = queryService ?? resolved.queryService
         self.occurrenceService = occurrenceService ?? resolved.occurrenceService
         self.habitService = habitService ?? resolved.habitService
         self.realtimeService = realtimeService ?? resolved.realtimeService
+        self.blockingService = blockingService ?? resolved.blockingService
+        self.retroactiveCompletionService = retroactiveCompletionService ?? resolved.retroactiveCompletionService
+        self.loginStreakService = loginStreakService ?? resolved.loginStreakService
+        self.giftCardManager = giftCardManager ?? deps.giftCardOfferManager
         self.sessionProvider = resolved.authStore
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
@@ -172,11 +177,12 @@ final class HabitsViewModel: ObservableObject {
             
             // 3) Background tasks (non-blocking, lower priority)
             Task.detached(priority: .utility) { [weak self] in
+                guard let self else { return }
                 // Retroactively complete missed habits
-                await ScheduleRetroactiveCompletionService.shared.completeMissedScheduleHabits()
+                await self.retroactiveCompletionService.completeMissedScheduleHabits()
                 
                 // Flush any pending offline operations
-                if let queued = await self?.occurrenceService as? QueuedOccurrenceService {
+                if let queued = await self.occurrenceService as? QueuedOccurrenceService {
                     await queued.flushPending()
                 }
             }
@@ -304,7 +310,7 @@ final class HabitsViewModel: ObservableObject {
                 try await occurrenceService.start(habitId: habitId, date: selectedDate)
                 // Start app blocking for timer/schedule habits with vision apps
                 if let habit {
-                    await HabitBlockingService.shared.startBlockingIfNeeded(for: habit)
+                    await blockingService.startBlockingIfNeeded(for: habit)
                 }
                 // Skip full reload - optimistic update already applied
             } catch {
@@ -336,14 +342,14 @@ final class HabitsViewModel: ObservableObject {
             do {
                 try await occurrenceService.complete(habitId: habitId, date: selectedDate)
                 // Stop app blocking when habit completes
-                HabitBlockingService.shared.stopBlocking(for: habitId)
+                blockingService.stopBlocking(for: habitId)
                 // Skip enqueueMutationReload() - optimistic update is already applied
                 // This prevents flickering when server data has different ordering
                 await refreshDayStreak(asOf: selectedDate)
                 // Login streak is updated on app open, not habit completion
                 
                 // Trigger Early Member offer check on first habit completion
-                GiftCardOfferManager.shared.onFirstHabitCompleted()
+                giftCardManager.onFirstHabitCompleted()
             } catch {
                 self.error = error.localizedDescription
                 // Roll back to server truth on failure
@@ -359,7 +365,7 @@ final class HabitsViewModel: ObservableObject {
         // Optimistic: move to skipped immediately
         applyOptimisticSkip(habitId: habitId)
         // Stop app blocking when habit is skipped
-        HabitBlockingService.shared.stopBlocking(for: habitId)
+        blockingService.stopBlocking(for: habitId)
         // Note: Currently skipped habits are stored locally only (not synced to server)
         // The skip state will reset on reload. For persistence, a database column would be needed.
         mutatingHabits.remove(habitId)

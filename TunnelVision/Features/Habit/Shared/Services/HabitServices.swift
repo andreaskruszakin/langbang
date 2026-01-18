@@ -1,5 +1,4 @@
 import Foundation
-import Supabase
 
 // MARK: - Protocols
 
@@ -57,7 +56,6 @@ extension OccurrenceServiceType {
 
 /// Adapter around SupabaseHabitsFeedService and Analytics for reads.
 /// Also provides stats methods (merged from HabitStatsService).
-@MainActor
 final class SupabaseHabitQueryService: HabitQueryServiceType {
     private let feed: SupabaseHabitsFeedService
     private let habitRepository: HabitRepositoryProtocol

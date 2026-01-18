@@ -30,7 +30,7 @@ struct SettingsView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
                         // Premium Status or Upgrade Banner
-                        if SubscriptionManager.shared.isPremium {
+                        if dependencies.subscriptionManager.isPremium {
                             SettingsPremiumStatusCard()
                                 .padding(.top, 16)
                         } else {
