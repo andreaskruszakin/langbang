@@ -322,30 +322,6 @@ extension HabitsViewModel {
         #endif
     }
 
-    // MARK: - Realtime
-    func subscribeRealtime(for day: Date) {
-        let dayKey = dayKeyProvider.dayKey(for: day, timeZone: nil)
-        guard !dayKey.isEmpty else { return }
-        let hasHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
-        guard hasHabits else {
-            Task { await realtimeService.stop(reason: "no-habits") }
-            return
-        }
-        Task { [weak self] in
-            guard let self else { return }
-            await self.realtimeService.subscribe(to: dayKey) { [weak self] in
-                self?.scheduleReload()
-            }
-        }
-    }
-
-    func scheduleReload() {
-        reloadScheduler.scheduleRealtimeReload { [weak self] in
-            guard let self else { return }
-            await self.load(force: true)
-        }
-    }
-
     /// Coalesces mutation-triggered reloads to avoid rapid duplicate fetches.
     func enqueueMutationReload() {
         reloadScheduler.enqueueMutationReload { [weak self] in
@@ -385,14 +361,6 @@ extension HabitsViewModel {
             isStale = false
         }
 
-        if hasHabits {
-            if !previousHasHabits {
-                subscribeRealtime(for: selectedDate)
-            }
-        } else {
-            Task { await realtimeService.stop(reason: "no-habits") }
-        }
-        
         // Auto-start blocking for schedule habits that are in "now" (active window)
         autoStartBlockingForActiveSchedules(bundle.now)
     }

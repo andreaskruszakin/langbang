@@ -64,7 +64,6 @@ struct HabitsView: View {
         .toolbarTitleDisplayMode(.large)
         .toolbar { toolbarContent }
         .onAppear { vm.onAppear() }
-        .onDisappear { vm.stopRealtime() }
         .habitsSheets(view: self)
         .deleteConfirmationAlert(view: self)
     }

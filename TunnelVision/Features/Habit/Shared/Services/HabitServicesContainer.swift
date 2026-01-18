@@ -9,7 +9,6 @@ struct HabitServices {
     let habitsCrudService: HabitsCrudService
     let blockConfigService: HabitBlockConfigService
     let authStore: AuthStore
-    let realtimeService: HabitRealtimeServiceType
     let detailDataService: HabitDetailDataServiceType
     let detailProgressService: HabitDetailProgressServiceType
     let autoStartService: HabitScheduleAutoStartServiceType
@@ -96,8 +95,6 @@ struct HabitServices {
             defaultVisionProvider: visionService
         )
 
-        let realtimeService = NoopHabitRealtimeService()
-
         let detailDataService = SupabaseHabitDetailDataService(habitRepository: habitRepository)
         let detailProgressService = SupabaseHabitDetailProgressService(feed: feedService)
 
@@ -110,7 +107,6 @@ struct HabitServices {
             habitsCrudService: habitsCrudService,
             blockConfigService: blockConfigService,
             authStore: authStore,
-            realtimeService: realtimeService,
             detailDataService: detailDataService,
             detailProgressService: detailProgressService,
             autoStartService: autoStartService,

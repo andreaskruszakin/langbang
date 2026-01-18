@@ -28,7 +28,6 @@ final class HabitsViewModel: ObservableObject {
     let queryService: HabitQueryServiceType
     let occurrenceService: OccurrenceServiceType
     let habitService: HabitService
-    let realtimeService: HabitRealtimeServiceType
     let blockingService: HabitBlockingService
     let retroactiveCompletionService: RetroactiveCompletionService
     let loginStreakService: LoginStreakService
@@ -54,7 +53,6 @@ final class HabitsViewModel: ObservableObject {
         queryService: HabitQueryServiceType? = nil,
         occurrenceService: OccurrenceServiceType? = nil,
         habitService: HabitService? = nil,
-        realtimeService: HabitRealtimeServiceType? = nil,
         blockingService: HabitBlockingService? = nil,
         retroactiveCompletionService: RetroactiveCompletionService? = nil,
         loginStreakService: LoginStreakService? = nil,
@@ -80,7 +78,6 @@ final class HabitsViewModel: ObservableObject {
         self.queryService = queryService ?? resolved.queryService
         self.occurrenceService = occurrenceService ?? resolved.occurrenceService
         self.habitService = habitService ?? resolved.habitService
-        self.realtimeService = realtimeService ?? resolved.realtimeService
         self.blockingService = blockingService ?? resolved.blockingService
         self.retroactiveCompletionService = retroactiveCompletionService ?? resolved.retroactiveCompletionService
         self.loginStreakService = loginStreakService ?? resolved.loginStreakService
@@ -177,7 +174,6 @@ final class HabitsViewModel: ObservableObject {
         Task {
             // 2) Load habits (priority - this is what user sees)
             if hasLoadedOnce {
-                subscribeRealtime(for: selectedDate)
                 Task.detached(priority: .utility) { [weak self] in
                     await self?.silentRefresh()
                 }
@@ -275,7 +271,6 @@ final class HabitsViewModel: ObservableObject {
             isLoading = true
         }
 
-        subscribeRealtime(for: day)
         Task {
             await load(force: cached != nil)
             await refreshDayStreak(asOf: day)
@@ -291,18 +286,6 @@ final class HabitsViewModel: ObservableObject {
             async let minDelay: () = { try? await Task.sleep(nanoseconds: 400_000_000) }() // 400ms minimum
             _ = await (loadTask, minDelay)
         }
-    }
-
-    func stopRealtime(reason: String = "teardown") {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            await self.realtimeService.stop(reason: reason)
-        }
-    }
-
-    deinit {
-        let service = realtimeService
-        Task { await service.stop(reason: "deinit") }
     }
 
     func start(habitId: UUID) {

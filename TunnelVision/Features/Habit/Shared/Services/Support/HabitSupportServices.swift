@@ -1,6 +1,5 @@
 import Foundation
 import Combine
-import Realtime
 
 // MARK: - Day key
 
@@ -57,80 +56,14 @@ final class HabitEventsBus: HabitEventsBusType {
     }
 }
 
-// MARK: - Realtime
-
-protocol HabitRealtimeServiceType {
-    func subscribe(to dayKey: String, onChange: @escaping @MainActor () -> Void) async
-    func stop(reason: String) async
-}
-
-final class NoopHabitRealtimeService: HabitRealtimeServiceType {
-    func subscribe(to dayKey: String, onChange: @escaping @MainActor () -> Void) async {}
-    func stop(reason: String) async {}
-}
-
-@MainActor
-final class HabitRealtimeService: HabitRealtimeServiceType {
-    private var subscription: RealtimeSubscription?
-    private var activeDayKey: String?
-    private let realtimeRegistry: RealtimeRegistry
-
-    init(realtimeRegistry: RealtimeRegistry) {
-        self.realtimeRegistry = realtimeRegistry
-    }
-
-    func subscribe(to dayKey: String, onChange: @escaping @MainActor () -> Void) async {
-        guard !dayKey.isEmpty else { return }
-        if activeDayKey == dayKey, subscription != nil {
-            return
-        }
-        await stop(reason: "switch-day")
-        let key = RealtimeChannelKey(schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)")
-        do {
-            let sub = try await realtimeRegistry.makeSubscription(key: key, source: "HabitsViewModel") { channel in
-                channel.onPostgresChange(InsertAction.self, schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)") { _ in
-                    Task { @MainActor in onChange() }
-                }
-                channel.onPostgresChange(UpdateAction.self, schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)") { _ in
-                    Task { @MainActor in onChange() }
-                }
-                channel.onPostgresChange(DeleteAction.self, schema: "public", table: "habit_occurrences", filter: "day_key=eq.\(dayKey)") { _ in
-                    Task { @MainActor in onChange() }
-                }
-            }
-            subscription = sub
-            activeDayKey = dayKey
-        } catch {
-HabitLogger.error("HabitRealtimeService: failed to subscribe: \(error.localizedDescription)")
-        }
-    }
-
-    func stop(reason: String) async {
-        guard let subscription else { return }
-        self.subscription = nil
-        activeDayKey = nil
-        await subscription.cancel(reason: reason)
-    }
-}
-
 // MARK: - Reload scheduling
 
 protocol HabitReloadSchedulerType {
-    func scheduleRealtimeReload(_ load: @escaping @MainActor () async -> Void)
     func enqueueMutationReload(_ load: @escaping @MainActor () async -> Void)
 }
 
 final class HabitReloadScheduler: HabitReloadSchedulerType {
-    private var reloadDebounce: Task<Void, Never>?
     private var mutationReload: Task<Void, Never>?
-
-    func scheduleRealtimeReload(_ load: @escaping @MainActor () async -> Void) {
-        reloadDebounce?.cancel()
-        reloadDebounce = Task {
-            try? await Task.sleep(nanoseconds: 250_000_000)
-            await load()
-        }
-    }
 
     func enqueueMutationReload(_ load: @escaping @MainActor () async -> Void) {
         mutationReload?.cancel()
