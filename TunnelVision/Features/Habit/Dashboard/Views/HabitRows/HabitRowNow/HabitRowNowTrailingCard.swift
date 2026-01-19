@@ -7,6 +7,7 @@ struct HabitRowNowTrailingCard: View {
     let liveTrackCountText: String
     let mainCardHeight: CGFloat
     let onTap: () -> Void
+    let accessibilityLabel: String
 
     /// Match the main card height (fallback to 72 on first render).
     private var cardSize: CGFloat {
@@ -33,6 +34,7 @@ struct HabitRowNowTrailingCard: View {
         .contentShape(.rect(cornerRadius: 16))
         .animation(.easeInOut(duration: 0.15), value: isDragging)
         .onTapGesture(perform: onTap)
+        .accessibilityLabel(accessibilityLabel)
     }
 }
 
@@ -44,11 +46,11 @@ struct HabitRowNowTrailingCard: View {
             isDragging: true,
             liveTrackCountText: "5/8",
             mainCardHeight: 100,
-            onTap: {}
+            onTap: {},
+            accessibilityLabel: "Complete habit"
         )
         .padding()
     }
     .preferredColorScheme(.dark)
 }
-
 

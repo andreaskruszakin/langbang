@@ -3,6 +3,7 @@ import SwiftUI
 /// Renders active "Now" habits (no header, always visible).
 struct HabitsNowSection: View {
     let items: [HabitInstance]
+    let now: Date
     let isPastDay: Bool
     let streakCount: Int
     let showRecurrenceLabel: Bool
@@ -16,6 +17,7 @@ struct HabitsNowSection: View {
             ForEach(items) { item in
                 HabitRowNowView(
                     item: item,
+                    now: now,
                     showRecurrenceLabel: showRecurrenceLabel,
                     showNowHeader: true,
                     streakCount: streakCount,
@@ -40,6 +42,7 @@ struct HabitsNowSection: View {
 struct HabitsUpcomingSection: View {
     let items: [HabitInstance]
     @Binding var isExpanded: Bool
+    let now: Date
     let isPastDay: Bool
     let isFutureDay: Bool
     let showRecurrenceLabel: Bool
@@ -71,6 +74,7 @@ struct HabitsUpcomingSection: View {
                 ForEach(items) { item in
                     HabitRowUpcomingView(
                         item: item,
+                        now: now,
                         showRecurrenceLabel: showRecurrenceLabel,
                         onStart: { id in
                             if isPastDay {
@@ -96,6 +100,7 @@ struct HabitsUpcomingSection: View {
 struct HabitsInProgressSection: View {
     let items: [HabitInstance]
     let nowIds: Set<UUID>
+    let now: Date
     let isPastDay: Bool
     let isFutureDay: Bool
     let streakCount: Int
@@ -112,6 +117,7 @@ struct HabitsInProgressSection: View {
                 if nowIds.contains(item.id) {
                     HabitRowNowView(
                         item: item,
+                        now: now,
                         showRecurrenceLabel: showRecurrenceLabel,
                         showNowHeader: true,
                         streakCount: streakCount,
@@ -130,6 +136,7 @@ struct HabitsInProgressSection: View {
                 } else {
                     HabitRowUpcomingView(
                         item: item,
+                        now: now,
                         showRecurrenceLabel: showRecurrenceLabel,
                         onStart: { id in
                             if isPastDay {
@@ -272,9 +279,11 @@ struct HabitsSkippedSection: View {
         friends: []
     )
     return ScrollView {
+        let nowTick = Date()
         HabitsInProgressSection(
             items: [now, upcoming],
             nowIds: [now.id],
+            now: nowTick,
             isPastDay: false,
             isFutureDay: false,
             streakCount: 5,

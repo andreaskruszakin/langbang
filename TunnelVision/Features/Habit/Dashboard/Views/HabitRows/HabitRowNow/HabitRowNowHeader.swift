@@ -17,14 +17,14 @@ extension HabitRowNowView {
     ) -> some View {
         HStack(spacing: 8) {
             if let breakStart = breakStartTime {
-                onBreakPill(since: breakStart)
+                onBreakPill(since: breakStart, nowTick: nowTick)
             } else if item.type == .schedule, let startAt = item.startAt, nowTick < startAt {
                 startingInPill(until: startAt, nowTick: nowTick)
             } else if isHabitActive(item: item), let remaining = remainingTime(item: item, nowTick: nowTick), remaining > 0 {
                 // Show "Remaining XX:XX:XX" for active timer/schedule habits
                 remainingTimePill(remaining: remaining)
             } else {
-                Text(detailsText(
+                Text(HabitRowDetailsFormatter.detailsText(
                     item: item,
                     showRecurrenceLabel: showRecurrenceLabel,
                     dragProgress: dragProgress
@@ -87,8 +87,8 @@ extension HabitRowNowView {
     // MARK: - On Break Pill
     
     @ViewBuilder
-    func onBreakPill(since breakStart: Date) -> some View {
-        let duration = HabitBreakStateReader.breakDuration(from: breakStart)
+    func onBreakPill(since breakStart: Date, nowTick: Date) -> some View {
+        let duration = nowTick.timeIntervalSince(breakStart)
         let text = HabitBreakStateReader.formatBreakDuration(duration)
         
         HStack(spacing: 4) {
@@ -114,41 +114,5 @@ extension HabitRowNowView {
             .contentTransition(.numericText())
     }
     
-    /// Details text showing frequency and duration/time
-    func detailsText(
-        item: HabitInstance,
-        showRecurrenceLabel: Bool,
-        dragProgress: CGFloat?
-    ) -> String {
-        let prefix = showRecurrenceLabel ? item.frequencyLabel : ""
-        switch item.type {
-        case .schedule:
-            guard let s = item.startAt, let e = item.endAt else { return prefix }
-            
-            // Check if habit was reset - show duration instead of schedule times
-            let dayKey = Date().tv_dayKey()
-            if HabitResetStateTracker.wasResetToday(habitId: item.id, dayKey: dayKey) {
-                let duration = e.timeIntervalSince(s)
-                return prefix.appending(detail: TimeFormatters.prettyHM(duration))
-            }
-            
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "en_US_POSIX")
-            f.dateFormat = "H:mm"
-            return prefix.appending(detail: "\(f.string(from: s)) – \(f.string(from: e))")
-        case .track:
-            if case .reps(_, let total) = item.progress, total > 1 {
-                let ratio = dragProgress ?? CGFloat(item.progress.ratio)
-                let liveDone = max(0, min(total, Int(round(ratio * CGFloat(total)))))
-                return prefix.appending(detail: "\(liveDone)/\(total)")
-            }
-            return prefix
-        case .timer:
-            if case .time(let total, _) = item.progress {
-                return prefix.appending(detail: TimeFormatters.prettyHM(total))
-            }
-            return prefix
-        }
-    }
     // Note: combine() moved to String.appending(detail:) extension in Core/Utils/String+Extensions.swift
 }

@@ -42,36 +42,12 @@ struct HabitRowSkippedView: View {
     // MARK: - Header
     private var headerLine: some View {
         HStack(spacing: 4) {
-            Text(detailsText)
+            Text(HabitRowDetailsFormatter.detailsText(
+                item: item,
+                showRecurrenceLabel: showRecurrenceLabel
+            ))
                 .foregroundStyle(.gray)
                 .font(.footnote)
-        }
-    }
-
-    private var detailsText: String {
-        let prefix = showRecurrenceLabel ? item.frequencyLabel : ""
-        switch item.type {
-        case .schedule:
-            guard let s = item.startAt, let e = item.endAt else { return prefix }
-            
-            // Check if habit was reset - show duration instead of schedule times
-            let dayKey = Date().tv_dayKey()
-            if HabitResetStateTracker.wasResetToday(habitId: item.id, dayKey: dayKey) {
-                let duration = e.timeIntervalSince(s)
-                return prefix.appending(detail: TimeFormatters.prettyHM(duration))
-            }
-            
-            return prefix.appending(detail: AppDateFormatters.formatTimeRange(from: s, to: e))
-        case .track:
-            if case .reps(let done, let total) = item.progress, total > 1 {
-                return prefix.appending(detail: "\(done)/\(total)")
-            }
-            return prefix
-        case .timer:
-            if case .time(let total, _) = item.progress {
-                return prefix.appending(detail: TimeFormatters.prettyHM(total))
-            }
-            return prefix
         }
     }
     // Note: combine() moved to String.appending(detail:) extension in Core/Utils/String+Extensions.swift

@@ -1,10 +1,10 @@
 import SwiftUI
-import Combine
 
 // MARK: - HabitRowUpcomingView
 // Upcoming habit row: single main card + trailing play card; no progress bar
 struct HabitRowUpcomingView: View {
     let item: HabitInstance
+    let now: Date
     var showRecurrenceLabel: Bool = true
     var onStart: ((UUID) -> Void)? = nil
     var onOpenDetail: (() -> Void)? = nil
@@ -14,10 +14,6 @@ struct HabitRowUpcomingView: View {
     @State private var mainCardHeight: CGFloat = 72 // Default height to prevent layout jump
     @State private var mainCardWidth: CGFloat = 0
     
-    // Timer for "Starting in" countdown
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-    @State private var nowTick: Date = Date()
-
     /// Whether to show the trailing play/start button
     private var showPlayButton: Bool {
         !isFutureDay  // Show for today and past days, hide for future
@@ -38,14 +34,6 @@ struct HabitRowUpcomingView: View {
             mainCardHeight = 72
             mainCardWidth = 0
         }
-        // Ticking for "Starting in" countdown on scheduled habits (only for today, not future days)
-        .onReceive(timer) { now in
-            guard !isFutureDay else { return } // No countdown needed for future days
-            if item.type == .schedule, let startAt = item.startAt, now < startAt {
-                nowTick = now
-            }
-        }
-        .onAppear { nowTick = Date() }
         // Ensure proper rendering for context menu preview (prevents clipping)
         .compositingGroup()
     }
@@ -94,6 +82,14 @@ struct HabitRowUpcomingView: View {
         }
         .buttonStyle(.plain)
         .glassCardInteractive()
+        .accessibilityLabel(actionAccessibilityLabel)
+    }
+
+    private var actionAccessibilityLabel: String {
+        if isPastDay {
+            return "Complete \(item.name)"
+        }
+        return "Start \(item.name)"
     }
 
     private func updateSizeIfNeeded(_ size: CGSize) {
@@ -117,11 +113,14 @@ extension HabitRowUpcomingView {
         HStack(spacing: 8) {
             // For scheduled habits on TODAY that haven't started yet, show "Starting in" countdown
             // For FUTURE days, show the actual time range (e.g., "9:00 - 17:00")
-            if item.type == .schedule, let startAt = item.startAt, nowTick < startAt, !isFutureDay {
-                startingInPill(until: startAt)
+            if item.type == .schedule, let startAt = item.startAt, now < startAt, !isFutureDay {
+                startingInPill(until: startAt, nowTick: now)
             } else {
                 // Details text (e.g., "Daily, 9:00 - 17:00" or "Daily, 4h")
-                Text(detailsText)
+                Text(HabitRowDetailsFormatter.detailsText(
+                    item: item,
+                    showRecurrenceLabel: showRecurrenceLabel
+                ))
                     .foregroundStyle(.gray)
                     .font(.footnote)
             }
@@ -129,7 +128,7 @@ extension HabitRowUpcomingView {
     }
     
     @ViewBuilder
-    private func startingInPill(until startAt: Date) -> some View {
+    private func startingInPill(until startAt: Date, nowTick: Date) -> some View {
         let remaining = startAt.timeIntervalSince(nowTick)
         let text = TimeFormatters.startingIn(remaining)
         
@@ -137,39 +136,6 @@ extension HabitRowUpcomingView {
             .font(.footnote)
             .foregroundStyle(.gray)
             .contentTransition(.numericText())
-    }
-    
-    /// Details text showing frequency and duration/time (e.g., "Daily, 4h" or "4h" when recurrence is hidden)
-    private var detailsText: String {
-        let prefix = showRecurrenceLabel ? item.frequencyLabel : ""
-        switch item.type {
-        case .schedule:
-            if let s = item.startAt, let e = item.endAt {
-                // Check if habit was reset - show duration instead of schedule times
-                let dayKey = Date().tv_dayKey()
-                if HabitResetStateTracker.wasResetToday(habitId: item.id, dayKey: dayKey) {
-                    let duration = e.timeIntervalSince(s)
-                    return prefix.appending(detail: TimeFormatters.prettyHM(duration))
-                }
-                
-                let f = DateFormatter()
-                f.locale = Locale(identifier: "en_US_POSIX")
-                f.dateFormat = "H:mm"
-                return prefix.appending(detail: "\(f.string(from: s)) – \(f.string(from: e))")
-            }
-            return prefix
-        case .track:
-            if case .reps(let done, let total) = item.progress, total > 1 {
-                // Only show progress if there's a real goal (total > 1)
-                return prefix.appending(detail: "\(done)/\(total)")
-            }
-            return prefix
-        case .timer:
-            if case .time(let total, _) = item.progress {
-                return prefix.appending(detail: TimeFormatters.prettyHM(total))
-            }
-            return prefix
-        }
     }
     // Note: combine() moved to String.appending(detail:) extension in Core/Utils/String+Extensions.swift
 }
@@ -191,13 +157,13 @@ extension HabitRowUpcomingView {
     return ZStack {
         AppBackground()
         VStack(spacing: 16) {
-            HabitRowUpcomingView(item: sched)
+            HabitRowUpcomingView(item: sched, now: now)
                 .padding(.horizontal, 16)
-            HabitRowUpcomingView(item: track)
+            HabitRowUpcomingView(item: track, now: now)
                 .padding(.horizontal, 16)
-            HabitRowUpcomingView(item: timer)
+            HabitRowUpcomingView(item: timer, now: now)
                 .padding(.horizontal, 16)
-            HabitRowUpcomingView(item: noFriends)
+            HabitRowUpcomingView(item: noFriends, now: now)
                 .padding(.horizontal, 16)
         }
         .padding(.vertical, 16)

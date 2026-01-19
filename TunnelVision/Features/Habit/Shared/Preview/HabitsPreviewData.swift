@@ -32,6 +32,7 @@ struct HabitsPreviewEmpty: View {
 /// Preview showing populated state with sample habits.
 struct HabitsPreviewPopulated: View {
     var body: some View {
+        let now = Date()
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 DayCalendarView(
@@ -41,6 +42,7 @@ struct HabitsPreviewPopulated: View {
                 
                 HabitsNowSection(
                     items: PreviewHabitData.nowItems,
+                    now: now,
                     isPastDay: false,
                     streakCount: 5,
                     showRecurrenceLabel: false,
@@ -53,6 +55,7 @@ struct HabitsPreviewPopulated: View {
                 HabitsUpcomingSection(
                     items: PreviewHabitData.upcomingItems,
                     isExpanded: .constant(true),
+                    now: now,
                     isPastDay: false,
                     isFutureDay: false,
                     showRecurrenceLabel: false,
@@ -197,4 +200,3 @@ enum PreviewHabitData {
     NavigationStack { HabitsPreviewPopulated() }
         .preferredColorScheme(.dark)
 }
-

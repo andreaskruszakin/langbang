@@ -66,6 +66,7 @@ extension HabitsView {
         HabitsInProgressSection(
             items: inProgressItems,
             nowIds: Set(viewModel.nowItems.map(\.id)),
+            now: nowTick,
             isPastDay: dayContext.isPast,
             isFutureDay: dayContext.isFuture,
             streakCount: viewModel.dayStreak,
@@ -83,6 +84,7 @@ extension HabitsView {
     private var nowSection: some View {
         HabitsNowSection(
             items: viewModel.nowItems,
+            now: nowTick,
             isPastDay: false,
             streakCount: viewModel.dayStreak,
             showRecurrenceLabel: false,
@@ -97,6 +99,7 @@ extension HabitsView {
         HabitsUpcomingSection(
             items: upcomingItemsSorted,
             isExpanded: $isUpcomingExpanded,
+            now: nowTick,
             isPastDay: false,
             isFutureDay: false,
             showRecurrenceLabel: false,
@@ -154,4 +157,3 @@ extension HabitsView {
         )
     }
 }
-

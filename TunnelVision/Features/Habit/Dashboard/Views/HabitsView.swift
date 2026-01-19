@@ -6,6 +6,7 @@ import SwiftUI
 /// Supports horizontal day paging and pull-to-refresh.
 struct HabitsView: View {
     @StateObject private var vm: HabitsViewModel
+    @StateObject private var timeTicker = HabitRowTimeTicker()
     let services: HabitServices
     let dependencies: AppDependencies
     
@@ -174,6 +175,7 @@ struct HabitsView: View {
     // MARK: - Accessors for Extensions
     
     var viewModel: HabitsViewModel { vm }
+    var nowTick: Date { timeTicker.now }
 }
 
 // MARK: - Previews

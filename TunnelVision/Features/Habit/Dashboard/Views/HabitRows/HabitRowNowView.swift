@@ -1,11 +1,11 @@
 import SwiftUI
-import Combine
 
 // MARK: - HabitRowNowView (orchestrator)
 // Slim container that composes subviews and manages interaction + celebration
 
 struct HabitRowNowView: View {
     let item: HabitInstance
+    let now: Date
     var showRecurrenceLabel: Bool = true
     var showNowHeader: Bool = true
     /// Day-streak value (consecutive days with at least one completed habit)
@@ -23,8 +23,6 @@ struct HabitRowNowView: View {
     @State private var dragProgress: CGFloat? = nil
     @State private var dragStartRatio: CGFloat = 0
     @Namespace private var glassNS
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-    @State private var nowTick: Date = Date()
     @State private var breakStartTime: Date? = nil
 
     var body: some View {
@@ -36,19 +34,11 @@ struct HabitRowNowView: View {
         .compositingGroup()
         // Ticking for timer/schedule habits; keeps countdown and background progress in sync
         // SKIP timer updates for past days - state should be determined immediately
-        .onReceive(timer) { now in
+        .onChange(of: now) { _, newNow in
             guard !isPastDay else { return } // No live updates for past days
-            
-            nowTick = now
-            
-            // Check for break state updates (live countdown in list)
-            breakStartTime = HabitBreakStateReader.breakStartTime(habitId: item.id)
-            
-            // Update for timer habits with active countdown
-            if hasTimeCountdown, item.startAt != nil {
-                if timerRemaining(at: now) <= 0 {
-                    startCompletionIfPossible()
-                }
+            updateBreakState(now: newNow)
+            if hasTimeCountdown, item.startAt != nil, timerRemaining(at: newNow) <= 0 {
+                startCompletionIfPossible()
             }
         }
         .onChange(of: item.id) { _, _ in
@@ -57,14 +47,13 @@ struct HabitRowNowView: View {
             mainCardWidth = 0
             // Re-check break state for new item (only for current day)
             if !isPastDay {
-                breakStartTime = HabitBreakStateReader.breakStartTime(habitId: item.id)
+                updateBreakState(now: now)
             }
         }
         .onAppear {
-            nowTick = Date()
             // Only check break state for current day (not past days)
             if !isPastDay {
-                breakStartTime = HabitBreakStateReader.breakStartTime(habitId: item.id)
+                updateBreakState(now: now)
             }
         }
     }
@@ -82,7 +71,8 @@ struct HabitRowNowView: View {
                 isDragging: isDragging,
                 liveTrackCountText: liveTrackCountText,
                 mainCardHeight: mainCardHeight,
-                onTap: { startCompletionIfPossible() }
+                onTap: { startCompletionIfPossible() },
+                accessibilityLabel: "Complete \(item.name)"
             )
             .fixedSize() // Trailing card should not grow beyond its intrinsic size
         }
@@ -101,7 +91,7 @@ struct HabitRowNowView: View {
         
         switch item.progress {
         case .time:
-            return CGFloat(timerProgress(at: nowTick))
+            return CGFloat(timerProgress(at: now))
         case .reps:
             return dragProgress ?? CGFloat(item.progress.ratio)
         }
@@ -222,10 +212,14 @@ struct HabitRowNowView: View {
         makeHeaderNow(
             item: item,
             breakStartTime: breakStartTime,
-            nowTick: nowTick,
+            nowTick: now,
             showRecurrenceLabel: showRecurrenceLabel,
             dragProgress: dragProgress
         )
+    }
+
+    private func updateBreakState(now: Date) {
+        breakStartTime = HabitBreakStateReader.breakStartTime(habitId: item.id, for: now)
     }
 
     private func startCompletionIfPossible() {
@@ -243,7 +237,8 @@ struct HabitRowNowView: View {
         ZStack {
             AppBackground()
             HabitRowNowView(
-                item: .init(id: UUID(), visionGroupId: nil, name: "Drink Water", emoji: "💧", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 3, total: 8), completed: false, friends: [])
+                item: .init(id: UUID(), visionGroupId: nil, name: "Drink Water", emoji: "💧", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 3, total: 8), completed: false, friends: []),
+                now: Date()
             )
             .preferredColorScheme(.dark)
             .padding()
@@ -252,7 +247,8 @@ struct HabitRowNowView: View {
         ZStack {
             AppBackground()
             HabitRowNowView(
-                item: .init(id: UUID(), visionGroupId: nil, name: "Work Time", emoji: "💻", type: .timer, startAt: Date(), endAt: Date().addingTimeInterval(3600), progress: .time(total: 3600, remaining: 1800), completed: false, friends: [])
+                item: .init(id: UUID(), visionGroupId: nil, name: "Work Time", emoji: "💻", type: .timer, startAt: Date(), endAt: Date().addingTimeInterval(3600), progress: .time(total: 3600, remaining: 1800), completed: false, friends: []),
+                now: Date()
             )
             .preferredColorScheme(.dark)
             .padding()
