@@ -84,6 +84,11 @@ final class VisionService: DefaultVisionProviding {
         let groups = try await visionRepository.fetchVisionGroups(userId: userId)
         return groups.map { VisionGroupMetaRow(id: $0.id, name: $0.name, emoji: $0.emoji) }
     }
+
+    func countHabits(in visionId: UUID) async throws -> Int {
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        return try await habitRepository.fetchHabitCount(userId: uid, visionGroupId: visionId)
+    }
     
     func create(name: String, emoji: String?) async throws -> VisionGroup {
         guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }

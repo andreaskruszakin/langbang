@@ -754,14 +754,24 @@ public final class HabitRepository: HabitRepositoryProtocol {
     // MARK: - Shared Methods (used by HabitMutationService)
     
     public func insertHabit(payload: [String: AnyCodable]) async throws -> UUID {
+        var payloadWithId = payload
+        let createdId = habitId(from: payloadWithId) ?? UUID()
+        payloadWithId["id"] = AnyCodable(createdId.uuidString)
         DBCallCounter.increment()
-        let dto: PublicSchema.HabitsSelect = try await client.from("habits").insert(payload).select("id").single().execute().value
-        return dto.id
+        _ = try await client.from("habits").insert(payloadWithId).execute()
+        return createdId
     }
     
     public func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws {
         DBCallCounter.increment()
         _ = try await client.from("habits").update(payload).eq("id", value: id).execute()
+    }
+
+    private func habitId(from payload: [String: AnyCodable]) -> UUID? {
+        guard let rawValue = payload["id"]?.value else { return nil }
+        if let uuid = rawValue as? UUID { return uuid }
+        if let stringValue = rawValue as? String { return UUID(uuidString: stringValue) }
+        return nil
     }
     
     // MARK: - Leaderboard Query

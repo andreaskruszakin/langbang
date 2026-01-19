@@ -42,7 +42,9 @@ Task {
     _ = try await deps.profileService.fetchProfile(id: userId)
 
     // Habits
-    let habits = try await deps.habitsCrudService.listMine()
+    let services = HabitServices.live(deps: deps)
+    let (bundle, _) = try await services.queryService.loadDayWithProgress(date: Date())
+    let habits = bundle.now + bundle.upcoming + bundle.completed + bundle.skipped
 }
 ```
 

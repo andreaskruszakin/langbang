@@ -7,7 +7,6 @@ struct HabitServices {
     let habitDraftService: HabitDraftService
     let habitMutationService: HabitMutationService
     let visionService: VisionService
-    let habitsCrudService: HabitsCrudService
     let blockConfigService: HabitBlockConfigService
     let authStore: AuthStore
     let detailDataService: HabitDetailDataServiceType
@@ -29,7 +28,6 @@ struct HabitServices {
             authStore: deps.authStore,
             habitDraftCache: deps.habitDraftCache,
             visionService: deps.visionService,
-            habitsCrudService: deps.habitsCrudService,
             blockConfigService: deps.blockConfigService,
             analyticsService: deps.analyticsService,
             autoStartService: deps.habitScheduleAutoStartService,
@@ -49,7 +47,6 @@ struct HabitServices {
         authStore: AuthStore,
         habitDraftCache: HabitDraftCache,
         visionService: VisionService,
-        habitsCrudService: HabitsCrudService,
         blockConfigService: HabitBlockConfigService,
         analyticsService: AnalyticsService,
         autoStartService: HabitScheduleAutoStartServiceType,
@@ -114,7 +111,6 @@ struct HabitServices {
             habitDraftService: habitDraftService,
             habitMutationService: habitMutationService,
             visionService: visionService,
-            habitsCrudService: habitsCrudService,
             blockConfigService: blockConfigService,
             authStore: authStore,
             detailDataService: detailDataService,

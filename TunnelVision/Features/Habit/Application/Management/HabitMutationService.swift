@@ -35,7 +35,9 @@ final class HabitMutationService {
                 payload.habit_type = nil
             }
 
+            let createdId = UUID()
             let habitPayload: [String: AnyCodable] = [
+                "id": AnyCodable(createdId.uuidString),
                 "user_id": AnyCodable(payload.user_id),
                 "title": AnyCodable(payload.title as Any),
                 "emoji": AnyCodable(payload.emoji as Any),
@@ -45,7 +47,7 @@ final class HabitMutationService {
                 "vision_group_id": AnyCodable(payload.vision_group_id as Any)
             ]
 
-            let createdId = try await habitRepository.insertHabit(payload: habitPayload)
+            _ = try await habitRepository.insertHabit(payload: habitPayload)
 
             // Run auxiliary operations in parallel for speed
             // These are independent and can execute concurrently

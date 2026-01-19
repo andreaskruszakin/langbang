@@ -186,13 +186,6 @@ final class AppDependencies: ObservableObject {
         )
     }()
     
-    lazy var habitsCrudService: HabitsCrudService = {
-        HabitsCrudService(
-            habitRepository: repositoryRegistry.habitRepository,
-            sessionProvider: authStore
-        )
-    }()
-    
     lazy var friendsService: FriendsService = {
         FriendsService(
             friendRepository: repositoryRegistry.friendRepository,
