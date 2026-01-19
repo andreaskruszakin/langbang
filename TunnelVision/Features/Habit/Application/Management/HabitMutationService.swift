@@ -21,129 +21,135 @@ final class HabitMutationService {
 
     // MARK: - Insert
     func createHabit(from draft: HabitDraft) async throws -> Habit {
-        guard let userId = sessionProvider.getCurrentSession()?.userId else {
-            throw ServiceError.notAuthenticated
-        }
-
-        // Resolve vision in parallel with nothing (this is the first network call)
-        let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
-
-        // Insert the base habit row - this must complete first as other tables depend on habit_id
-        var payload = HabitInsertPayload(userId: userId, draft: sanitizedDraft)
-        if requiresAuxiliaryRow(for: sanitizedDraft.type) {
-            payload.habit_type = nil
-        }
-
-        let habitPayload: [String: AnyCodable] = [
-            "user_id": AnyCodable(payload.user_id),
-            "title": AnyCodable(payload.title as Any),
-            "emoji": AnyCodable(payload.emoji as Any),
-            "frequency_type": AnyCodable(payload.frequency_type as Any),
-            "habit_type": AnyCodable(payload.habit_type as Any),
-            "timezone": AnyCodable(payload.timezone as Any),
-            "vision_group_id": AnyCodable(payload.vision_group_id as Any)
-        ]
-
-        let createdDTO = try await habitRepository.insertHabit(payload: habitPayload)
-
-        // Run auxiliary operations in parallel for speed
-        // These are independent and can execute concurrently
-        try await withThrowingTaskGroup(of: Void.self) { group in
-            // 1. Auxiliary rows (schedule/timer/track goal + persist type)
-            group.addTask {
-                try await self.upsertAuxiliaryRows(for: createdDTO.id, with: sanitizedDraft, createdType: sanitizedDraft.type)
+        try await withDBCallCount(label: "HabitMutationService.createHabit") {
+            guard let userId = sessionProvider.getCurrentSession()?.userId else {
+                throw ServiceError.notAuthenticated
             }
 
-            // 2. Recurrence (frequency + days)
-            group.addTask {
-                try await self.upsertRecurrence(for: createdDTO.id, selectedDays: sanitizedDraft.selectedDays)
+            // Resolve vision in parallel with nothing (this is the first network call)
+            let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
+
+            // Insert the base habit row - this must complete first as other tables depend on habit_id
+            var payload = HabitInsertPayload(userId: userId, draft: sanitizedDraft)
+            if requiresAuxiliaryRow(for: sanitizedDraft.type) {
+                payload.habit_type = nil
             }
 
-            // 3. Reminder
-            group.addTask {
-                try await self.upsertReminder(for: createdDTO.id, with: sanitizedDraft)
+            let habitPayload: [String: AnyCodable] = [
+                "user_id": AnyCodable(payload.user_id),
+                "title": AnyCodable(payload.title as Any),
+                "emoji": AnyCodable(payload.emoji as Any),
+                "frequency_type": AnyCodable(payload.frequency_type as Any),
+                "habit_type": AnyCodable(payload.habit_type as Any),
+                "timezone": AnyCodable(payload.timezone as Any),
+                "vision_group_id": AnyCodable(payload.vision_group_id as Any)
+            ]
+
+            let createdId = try await habitRepository.insertHabit(payload: habitPayload)
+
+            // Run auxiliary operations in parallel for speed
+            // These are independent and can execute concurrently
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                // 1. Auxiliary rows (schedule/timer/track goal + persist type)
+                group.addTask {
+                    try await self.upsertAuxiliaryRows(for: createdId, with: sanitizedDraft, createdType: sanitizedDraft.type)
+                }
+
+                // 2. Recurrence (frequency + days)
+                group.addTask {
+                    try await self.upsertRecurrence(for: createdId, selectedDays: sanitizedDraft.selectedDays)
+                }
+
+                // 3. Reminder
+                group.addTask {
+                    try await self.upsertReminder(for: createdId, with: sanitizedDraft)
+                }
+
+                // Wait for all tasks to complete
+                try await group.waitForAll()
             }
 
-            // Wait for all tasks to complete
-            try await group.waitForAll()
+            return try await habitRepository.fetchHabit(id: createdId)
         }
-
-        return try await habitRepository.fetchHabit(id: createdDTO.id)
     }
 
     // MARK: - Update
     /// Updates an existing habit row by id with fields from the draft.
     func updateHabit(id: UUID, from draft: HabitDraft) async throws -> Habit {
-        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        try await withDBCallCount(label: "HabitMutationService.updateHabit") {
+            guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
-        let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
-        let newType = sanitizedDraft.type
+            let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
+            let newType = sanitizedDraft.type
 
-        // Fetch the current habit type to detect type changes
-        let oldType = try await fetchCurrentHabitType(id: id)
-        let typeIsChanging = oldType != nil && oldType != newType
+            // Fetch the current habit type to detect type changes
+            let oldType = try await fetchCurrentHabitType(id: id)
+            let typeIsChanging = oldType != nil && oldType != newType
 
-        // If type is changing, we need a specific order to satisfy DB constraints:
-        // 1. Clear habit_type to NULL (so habit doesn't require old child row)
-        // 2. Delete old auxiliary row
-        // 3. Create new auxiliary row
-        // 4. Set habit_type to new value (persistHabitType does this)
-        if typeIsChanging, let old = oldType {
-            // Step 1: Clear habit_type to NULL
-            try await clearHabitType(id: id)
-            // Step 2: Delete old auxiliary row
-            switch old {
-            case .timer: try await habitRepository.deleteHabitTimer(habitId: id)
-            case .schedule: try await habitRepository.deleteHabitSchedule(habitId: id)
-            case .track: try await habitRepository.deleteHabitTrackGoal(habitId: id)
+            // If type is changing, we need a specific order to satisfy DB constraints:
+            // 1. Clear habit_type to NULL (so habit doesn't require old child row)
+            // 2. Delete old auxiliary row
+            // 3. Create new auxiliary row
+            // 4. Set habit_type to new value (persistHabitType does this)
+            if typeIsChanging, let old = oldType {
+                // Step 1: Clear habit_type to NULL
+                try await clearHabitType(id: id)
+                // Step 2: Delete old auxiliary row
+                switch old {
+                case .timer: try await habitRepository.deleteHabitTimer(habitId: id)
+                case .schedule: try await habitRepository.deleteHabitSchedule(habitId: id)
+                case .track: try await habitRepository.deleteHabitTrackGoal(habitId: id)
+                }
             }
+
+            // Update the habit row (without changing habit_type - that's done by persistHabitType later)
+            let payload = HabitUpdatePayload(draft: sanitizedDraft, clearHabitType: true)
+
+            let habitPayload: [String: AnyCodable] = [
+                "title": AnyCodable(payload.title as Any),
+                "emoji": AnyCodable(payload.emoji as Any),
+                "frequency_type": AnyCodable(payload.frequency_type as Any),
+                "habit_type": AnyCodable(payload.habit_type as Any),
+                "timezone": AnyCodable(payload.timezone as Any),
+                "vision_group_id": AnyCodable(payload.vision_group_id as Any)
+            ]
+
+            try await habitRepository.updateHabit(id: id, payload: habitPayload)
+
+            // Run auxiliary operations in parallel
+            // Note: upsertAuxiliaryRows will create the child row THEN call persistHabitType
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    try await self.upsertAuxiliaryRows(for: id, with: sanitizedDraft, createdType: newType)
+                }
+                group.addTask {
+                    try await self.upsertRecurrence(for: id, selectedDays: sanitizedDraft.selectedDays)
+                }
+                group.addTask {
+                    try await self.upsertReminder(for: id, with: sanitizedDraft)
+                }
+                try await group.waitForAll()
+            }
+
+            // Invalidate cache after update
+            await draftCache.invalidate(id: id)
+
+            return try await habitRepository.fetchHabit(id: id)
         }
-
-        // Update the habit row (without changing habit_type - that's done by persistHabitType later)
-        let payload = HabitUpdatePayload(draft: sanitizedDraft, clearHabitType: true)
-
-        let habitPayload: [String: AnyCodable] = [
-            "title": AnyCodable(payload.title as Any),
-            "emoji": AnyCodable(payload.emoji as Any),
-            "frequency_type": AnyCodable(payload.frequency_type as Any),
-            "habit_type": AnyCodable(payload.habit_type as Any),
-            "timezone": AnyCodable(payload.timezone as Any),
-            "vision_group_id": AnyCodable(payload.vision_group_id as Any)
-        ]
-
-        _ = try await habitRepository.updateHabit(id: id, payload: habitPayload)
-
-        // Run auxiliary operations in parallel
-        // Note: upsertAuxiliaryRows will create the child row THEN call persistHabitType
-        try await withThrowingTaskGroup(of: Void.self) { group in
-            group.addTask {
-                try await self.upsertAuxiliaryRows(for: id, with: sanitizedDraft, createdType: newType)
-            }
-            group.addTask {
-                try await self.upsertRecurrence(for: id, selectedDays: sanitizedDraft.selectedDays)
-            }
-            group.addTask {
-                try await self.upsertReminder(for: id, with: sanitizedDraft)
-            }
-            try await group.waitForAll()
-        }
-
-        // Invalidate cache after update
-        await draftCache.invalidate(id: id)
-
-        return try await habitRepository.fetchHabit(id: id)
     }
 
     // MARK: - Delete
     /// Deletes a habit and all its related data (schedule, timer, track goal, recurrence, occurrences, progress).
     /// Relies on FK cascade for occurrences → progress; removes other children explicitly.
     func deleteHabit(id: UUID) async throws {
-        guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
-        try await habitRepository.deleteHabit(id: id)
-        await draftCache.invalidate(id: id)
-        #if DEBUG
-        print("✅ [HabitMutationService] Deleted habit \(id) and all related data")
-        #endif
+        try await withDBCallCount(label: "HabitMutationService.deleteHabit") {
+            guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
+            try await habitRepository.deleteHabit(id: id)
+            await draftCache.invalidate(id: id)
+            #if DEBUG
+            print("✅ [HabitMutationService] Deleted habit \(id) and all related data")
+            #endif
+        }
     }
 
     // MARK: - Helpers
@@ -156,7 +162,7 @@ final class HabitMutationService {
 
     /// Clears the habit_type to NULL (used during type changes)
     private func clearHabitType(id: UUID) async throws {
-        _ = try await habitRepository.updateHabit(id: id, payload: ["habit_type": AnyCodable(NSNull())])
+        try await habitRepository.updateHabit(id: id, payload: ["habit_type": AnyCodable(NSNull())])
     }
 
     // MARK: DTO (existing insert/update payloads)
@@ -329,7 +335,7 @@ final class HabitMutationService {
     }
 
     private func persistHabitType(_ type: HabitType, habitId: UUID) async throws {
-        _ = try await habitRepository.updateHabit(id: habitId, payload: ["habit_type": AnyCodable(type.rawValue)])
+        try await habitRepository.updateHabit(id: habitId, payload: ["habit_type": AnyCodable(type.rawValue)])
         #if DEBUG
         let verify = try await habitRepository.fetchHabit(id: habitId)
         if verify.habitType != type {
@@ -354,7 +360,7 @@ final class HabitMutationService {
         let frequency = PublicSchema.FrequencyType(rawValue: freqStr) ?? .daily
 
         let recurrence = Habit.RecurrenceData(frequency: frequency, days: selectedDays)
-        _ = try await habitRepository.updateHabitRecurrence(recurrence, habitId: habitId)
+        try await habitRepository.updateHabitRecurrence(recurrence, habitId: habitId)
     }
 
     /// Upserts or deletes the reminder for a habit based on the draft settings.
@@ -396,6 +402,16 @@ final class HabitMutationService {
 
         #if DEBUG
         print("📅 [HabitMutationService] Created reminder for habit \(habitId): at_time=\(atTime.asString)")
+        #endif
+    }
+
+    private func withDBCallCount<T>(label: String, _ operation: () async throws -> T) async rethrows -> T {
+        #if DEBUG
+        let (result, count) = try await DBCallCounter.withCount(label: label, operation: operation)
+        print("🧮 [DB] \(label) used \(count) calls")
+        return result
+        #else
+        return try await operation()
         #endif
     }
 }

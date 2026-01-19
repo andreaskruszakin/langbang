@@ -10,7 +10,6 @@ public protocol HabitRepositoryProtocol {
     func fetchHabits(userId: UUID) async throws -> [Habit]
     func fetchHabits(userId: UUID, forceRefresh: Bool) async throws -> [Habit]
     func createHabit(_ item: Habit) async throws -> Habit
-    func updateHabit(_ item: Habit) async throws -> Habit
     func deleteHabit(id: UUID) async throws
 
     // MARK: - Specialized Blocking Query
@@ -61,7 +60,7 @@ public protocol HabitRepositoryProtocol {
     // Recurrence
     func fetchHabitRecurrence(habitId: UUID) async throws -> Habit.RecurrenceData?
     func createHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws -> Habit.RecurrenceData
-    func updateHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws -> Habit.RecurrenceData
+    func updateHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws
     func deleteHabitRecurrence(habitId: UUID) async throws
     
     // Reminders
@@ -88,8 +87,8 @@ public protocol HabitRepositoryProtocol {
     func updateHabitOccurrence(id: UUID, startAt: Date?, endAt: Date?) async throws -> HabitOccurrence
     
     // MARK: - Shared Methods (used by HabitMutationService)
-    func insertHabit(payload: [String: AnyCodable]) async throws -> Habit
-    func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws -> Habit
+    func insertHabit(payload: [String: AnyCodable]) async throws -> UUID
+    func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws
     
     // MARK: - Leaderboard Query
     func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitProgressRow]

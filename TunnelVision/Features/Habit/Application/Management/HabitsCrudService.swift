@@ -64,7 +64,7 @@ final class HabitsCrudService {
     }
 
     /// Updates mutable fields for a habit the caller owns.
-    func update(id: UUID, title: String?, emoji: String?, frequency: FrequencyType?, type: DBHabitType?, timezone: String?, visibility: DBVisibility? = nil, visionGroupId: UUID? = nil) async throws -> Habit {
+    func update(id: UUID, title: String?, emoji: String?, frequency: FrequencyType?, type: DBHabitType?, timezone: String?, visibility: DBVisibility? = nil, visionGroupId: UUID? = nil) async throws {
         var payload: [String: AnyCodable] = [:]
         if let title { payload["title"] = AnyCodable(title) }
         if let emoji { payload["emoji"] = AnyCodable(normalizedEmoji(emoji)) }
@@ -74,11 +74,9 @@ final class HabitsCrudService {
         if let visibility { payload["visibility"] = AnyCodable(visibility.rawValue) }
         if let visionGroupId { payload["vision_group_id"] = AnyCodable(visionGroupId.uuidString) }
 
-        if payload.isEmpty {
-            return try await self.habitRepository.fetchHabit(id: id)
-        }
+        guard !payload.isEmpty else { return }
 
-        return try await self.habitRepository.updateHabit(id: id, payload: payload)
+        try await self.habitRepository.updateHabit(id: id, payload: payload)
     }
 
     /// Deletes a habit the caller owns. Child rows may cascade depending on FK setup.

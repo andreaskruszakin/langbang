@@ -93,13 +93,6 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
         return created
     }
 
-    func updateHabit(_ item: Habit) async throws -> Habit {
-        let updated = try await remote.updateHabit(item)
-        invalidateLists(for: updated.userId, habitId: updated.id)
-        cacheHabitDetail(updated)
-        return updated
-    }
-
     func deleteHabit(id: UUID) async throws {
         try await remote.deleteHabit(id: id)
         invalidateHabit(id: id)
@@ -246,7 +239,7 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
         try await remote.createHabitRecurrence(item, habitId: habitId)
     }
 
-    func updateHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws -> Habit.RecurrenceData {
+    func updateHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws {
         try await remote.updateHabitRecurrence(item, habitId: habitId)
     }
 
@@ -331,18 +324,19 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
 
     // MARK: - Shared Methods (used by HabitMutationService)
 
-    func insertHabit(payload: [String: AnyCodable]) async throws -> Habit {
-        let created = try await remote.insertHabit(payload: payload)
-        cacheHabitDetail(created)
-        invalidateLists(for: created.userId, habitId: created.id)
-        return created
+    func insertHabit(payload: [String: AnyCodable]) async throws -> UUID {
+        let createdId = try await remote.insertHabit(payload: payload)
+        if let userId = userId(from: payload) {
+            invalidateLists(for: userId, habitId: createdId)
+        } else {
+            invalidateHabit(id: createdId)
+        }
+        return createdId
     }
 
-    func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws -> Habit {
-        let updated = try await remote.updateHabit(id: id, payload: payload)
-        invalidateLists(for: updated.userId, habitId: updated.id)
-        cacheHabitDetail(updated)
-        return updated
+    func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws {
+        try await remote.updateHabit(id: id, payload: payload)
+        invalidateHabit(id: id)
     }
 
     // MARK: - Leaderboard Query
@@ -430,6 +424,14 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
             tags.insert(habitTag(habit.id))
         }
         return Array(tags)
+    }
+
+    private func userId(from payload: [String: AnyCodable]) -> UUID? {
+        guard let value = payload["user_id"]?.value else { return nil }
+        if let stringValue = value as? String {
+            return UUID(uuidString: stringValue)
+        }
+        return value as? UUID
     }
 
     private func listKey(for userId: UUID) -> String {
