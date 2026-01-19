@@ -3,17 +3,6 @@ import SwiftUI
 
 @MainActor
 extension HabitsViewModel {
-    /// Invalidate both memory and disk cache for the current day.
-    func invalidateCacheForCurrentDay() {
-        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
-        cacheService.invalidate(dayKey: dayKey)
-        hasValidCache = false // ✅ Mark cache as invalid
-        
-        #if DEBUG
-        print("🗑️ [HabitsVM] Cache invalidated for \(dayKey)")
-        #endif
-    }
-
     /// Instantly toggle a habit between completed/non-completed in local state.
     /// This provides immediate visual feedback before the server sync completes.
     func applyOptimisticToggle(habitId: UUID) {
@@ -333,29 +322,6 @@ extension HabitsViewModel {
         #endif
     }
 
-    // MARK: - Realtime
-    func subscribeRealtime(for day: Date) {
-        let dayKey = dayKeyProvider.dayKey(for: day, timeZone: nil)
-        guard !dayKey.isEmpty else { return }
-        guard hasAnyHabits else {
-            Task { await realtimeService.stop(reason: "no-habits") }
-            return
-        }
-        Task { [weak self] in
-            guard let self else { return }
-            await self.realtimeService.subscribe(to: dayKey) { [weak self] in
-                self?.scheduleReload()
-            }
-        }
-    }
-
-    func scheduleReload() {
-        reloadScheduler.scheduleRealtimeReload { [weak self] in
-            guard let self else { return }
-            await self.load(force: true)
-        }
-    }
-
     /// Coalesces mutation-triggered reloads to avoid rapid duplicate fetches.
     func enqueueMutationReload() {
         reloadScheduler.enqueueMutationReload { [weak self] in
@@ -365,7 +331,6 @@ extension HabitsViewModel {
     }
 
     func apply(bundle: HabitDayBundle, dayProgress: [DayProgress]) {
-        let previousHasHabits = hasAnyHabits
         withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
             nowItems = bundle.now
             upcomingItems = bundle.upcoming
@@ -388,16 +353,12 @@ extension HabitsViewModel {
         print("[HabitsViewModel] apply now=\(nowItems.count) upcoming=\(upcomingItems.count) completed=\(completedItems.count) skipped=\(skippedItems.count)")
 #endif
         visionInsights = visionInsightsService.insights(from: bundle)
-        hasAnyHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
-
-        if hasAnyHabits {
-            if !previousHasHabits {
-                subscribeRealtime(for: selectedDate)
-            }
+        if let cacheProvider = queryService as? HabitQueryCacheProviding {
+            isStale = cacheProvider.lastLoadWasStale
         } else {
-            Task { await realtimeService.stop(reason: "no-habits") }
+            isStale = false
         }
-        
+
         // Auto-start blocking for schedule habits that are in "now" (active window)
         autoStartBlockingForActiveSchedules(bundle.now)
     }
@@ -419,7 +380,7 @@ extension HabitsViewModel {
         
         Task {
             for habit in scheduleHabits {
-                await HabitBlockingService.shared.autoStartBlockingForSchedule(habit)
+                await blockingService.autoStartBlockingForSchedule(habit)
             }
         }
     }
@@ -437,7 +398,8 @@ extension HabitsViewModel {
     /// Shows cached value immediately, then recalculates in background.
     func refreshLoginStreak() async {
         // 1) Show cached value immediately for instant UI
-        if let cachedStreak = AuthStore.shared.userProfile?.stats.loginStreak {
+        if let authStore = sessionProvider as? AuthStore,
+           let cachedStreak = authStore.userProfile?.stats.loginStreak {
             loginStreak = cachedStreak
             #if DEBUG
             print("🔥 [HabitsVM] Login streak from cache: \(cachedStreak)")
@@ -448,9 +410,10 @@ extension HabitsViewModel {
         let currentStreak = loginStreak
         Task { @MainActor [weak self] in
             do {
-                let correctedStreak = try await LoginStreakService.shared.recalculateStreak()
+                guard let self else { return }
+                let correctedStreak = try await self.loginStreakService.recalculateStreak()
                 if currentStreak != correctedStreak {
-                    self?.loginStreak = correctedStreak
+                    self.loginStreak = correctedStreak
                     #if DEBUG
                     print("🔄 [HabitsVM] Login streak updated: \(correctedStreak)")
                     #endif

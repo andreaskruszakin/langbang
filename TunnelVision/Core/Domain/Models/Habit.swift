@@ -19,6 +19,7 @@ public struct Habit: Identifiable, Codable, Equatable, Sendable {
     public let visionGroupId: UUID?
     public let createdAt: Date
     public let updatedAt: Date
+    public var cacheMetadata: CacheMetadata?
 
     // Type-specific data (only one will be populated based on habitType)
     public let schedule: ScheduleData?
@@ -46,7 +47,8 @@ public struct Habit: Identifiable, Codable, Equatable, Sendable {
         timer: TimerData?,
         trackGoal: TrackGoalData?,
         recurrence: RecurrenceData,
-        reminders: [ReminderData]
+        reminders: [ReminderData],
+        cacheMetadata: CacheMetadata? = nil
     ) {
         self.id = id
         self.userId = userId
@@ -63,6 +65,25 @@ public struct Habit: Identifiable, Codable, Equatable, Sendable {
         self.trackGoal = trackGoal
         self.recurrence = recurrence
         self.reminders = reminders
+        self.cacheMetadata = cacheMetadata
+    }
+
+    public static func == (lhs: Habit, rhs: Habit) -> Bool {
+        lhs.id == rhs.id &&
+        lhs.userId == rhs.userId &&
+        lhs.title == rhs.title &&
+        lhs.emoji == rhs.emoji &&
+        lhs.habitType == rhs.habitType &&
+        lhs.timezone == rhs.timezone &&
+        lhs.visibility == rhs.visibility &&
+        lhs.visionGroupId == rhs.visionGroupId &&
+        lhs.createdAt == rhs.createdAt &&
+        lhs.updatedAt == rhs.updatedAt &&
+        lhs.schedule == rhs.schedule &&
+        lhs.timer == rhs.timer &&
+        lhs.trackGoal == rhs.trackGoal &&
+        lhs.recurrence == rhs.recurrence &&
+        lhs.reminders == rhs.reminders
     }
 }
 
@@ -152,6 +173,14 @@ public extension Habit {
         public func toDateComponents() -> DateComponents {
             DateComponents(hour: hour, minute: minute)
         }
+    }
+}
+
+public extension Habit {
+    func withoutCacheMetadata() -> Habit {
+        var copy = self
+        copy.cacheMetadata = nil
+        return copy
     }
 }
 

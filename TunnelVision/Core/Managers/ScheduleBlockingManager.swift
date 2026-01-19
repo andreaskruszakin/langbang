@@ -9,33 +9,33 @@ import UserNotifications
 /// Also schedules daily start-time reminders for scheduled habits.
 @MainActor
 final class ScheduleBlockingManager: ObservableObject {
-    static let shared = ScheduleBlockingManager()
-    
     @Published private(set) var registeredSchedules: Int = 0
     
     // Dependencies
     private let center: DeviceActivityCenter
     private let store: ScheduleBlockingStore
     private let habitRepository: HabitRepositoryProtocol
+    private let authStore: AuthStore
     private let tokenService: FamilyTokenService
     private let managedStore: ManagedSettingsStore
     private let notificationCenter: UNUserNotificationCenter
     
-    private init(
+    init(
         center: DeviceActivityCenter = DeviceActivityCenter(),
         store: ScheduleBlockingStore = .shared,
-        habitRepository: HabitRepositoryProtocol? = nil,
-        tokenService: FamilyTokenService = .shared,
+        tokenService: FamilyTokenService = FamilyTokenService(),
         managedStore: ManagedSettingsStore = ManagedSettingsStore(),
-        notificationCenter: UNUserNotificationCenter = .current()
+        notificationCenter: UNUserNotificationCenter = .current(),
+        habitRepository: HabitRepositoryProtocol,
+        authStore: AuthStore
     ) {
         self.center = center
         self.store = store
-        // Resolve repository inside init to avoid non-isolated evaluation of MainActor property
-        self.habitRepository = habitRepository ?? SupabaseManager.shared.repositoryRegistry.habitRepository
         self.tokenService = tokenService
         self.managedStore = managedStore
         self.notificationCenter = notificationCenter
+        self.habitRepository = habitRepository
+        self.authStore = authStore
         
         // Always enabled
         store.isEnabled = true
@@ -125,10 +125,10 @@ final class ScheduleBlockingManager: ObservableObject {
     // MARK: - Private Helpers
     
     private func buildSchedulesFromHabits() async throws -> [ScheduleBlockingStore.ScheduledBlock] {
-        guard let userId = AuthStore.shared.currentUser?.id else {
+        guard let userId = authStore.currentUser?.id else {
             return []
         }
-        
+
         let habitsWithBlocks = try await habitRepository.fetchHabitsWithBlocks(userId: userId)
         
         return habitsWithBlocks.compactMap { (habit: Habit, blocks: [HabitBlock]) -> ScheduleBlockingStore.ScheduledBlock? in

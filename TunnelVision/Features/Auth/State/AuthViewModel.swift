@@ -19,34 +19,22 @@ final class AuthViewModel: ObservableObject {
     
     // MARK: - Dependencies
     
-    private let supabaseManager: SupabaseManager
+    private let authManager: AuthSessionManager
     private let authFlowManager: AuthFlowManager
     private let keychain: KeychainStore
+    private let profileManager: ProfileManager
 
     // MARK: - Init
 
     init(
-        supabaseManager: SupabaseManager? = nil,
+        dependencies: AppDependencies,
         authFlowManager: AuthFlowManager? = nil,
         keychain: KeychainStore? = nil
     ) {
-        if let supabaseManager {
-            self.supabaseManager = supabaseManager
-        } else {
-            self.supabaseManager = .shared
-        }
-        
-        if let authFlowManager {
-            self.authFlowManager = authFlowManager
-        } else {
-            self.authFlowManager = .shared
-        }
-        
-        if let keychain {
-            self.keychain = keychain
-        } else {
-            self.keychain = .shared
-        }
+        self.authManager = dependencies.authManager
+        self.authFlowManager = authFlowManager ?? dependencies.authFlowManager
+        self.keychain = keychain ?? .shared
+        self.profileManager = dependencies.profileManager
         preloadSavedCredentials()
     }
     
@@ -94,7 +82,7 @@ final class AuthViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        supabaseManager.signUp(email: trimmedEmail, password: password) { [weak self] success, error in
+        authManager.signUp(email: trimmedEmail, password: password) { [weak self] success, error in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.isLoading = false
@@ -123,7 +111,7 @@ final class AuthViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        supabaseManager.signIn(email: trimmedEmail, password: password) { [weak self] success, error in
+        authManager.signIn(email: trimmedEmail, password: password) { [weak self] success, error in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.isLoading = false
@@ -141,7 +129,7 @@ final class AuthViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        supabaseManager.signInWithApple { [weak self] success, error in
+        authManager.signInWithApple { [weak self] success, error in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.isLoading = false
@@ -167,7 +155,7 @@ final class AuthViewModel: ObservableObject {
         errorMessage = nil
         successMessage = nil
         
-        supabaseManager.sendPasswordReset(email: trimmed) { [weak self] success, error in
+        authManager.sendPasswordReset(email: trimmed) { [weak self] success, error in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.isLoading = false
@@ -192,7 +180,7 @@ final class AuthViewModel: ObservableObject {
         errorMessage = nil
         hideKeyboard()
         
-        supabaseManager.createUserProfile(username: trimmedUsername, displayName: trimmedUsername) { [weak self] success, error in
+        profileManager.createUserProfile(username: trimmedUsername, displayName: trimmedUsername) { [weak self] success, error in
             Task { @MainActor in
                 self?.isLoading = false
                 if success {
@@ -256,4 +244,3 @@ final class AuthViewModel: ObservableObject {
         password = saved.password
     }
 }
-

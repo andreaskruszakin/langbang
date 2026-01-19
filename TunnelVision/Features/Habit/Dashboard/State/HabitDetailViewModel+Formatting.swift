@@ -54,9 +54,9 @@ extension HabitDetailViewModel {
         if wasStartedEarly {
             windowStart = Self.formatTime(actualStart)
         } else {
-            windowStart = Self.hm(f)
+            windowStart = f.hourMinute
         }
-        windowEnd = Self.hm(t)
+        windowEnd = t.hourMinute
 
         // For schedule habits, isActive should only be true if actually started (has startAt)
         let hasBeenStarted = currentInstance?.startAt != nil
@@ -64,13 +64,13 @@ extension HabitDetailViewModel {
         if now < actualStart {
             // Before start: show countdown to start
             let diff = Int(actualStart.timeIntervalSince(now))
-            countdownText = Self.hms(diff)
+            countdownText = TimeFormatters.hms(diff)
             isActive = false
             progressFraction = 0
         } else if now <= end {
             // During schedule window: show remaining time to end
             let diff = Int(end.timeIntervalSince(now))
-            countdownText = Self.hms(diff)
+            countdownText = TimeFormatters.hms(diff)
             // Only mark as active if habit was actually started
             isActive = hasBeenStarted
             // Progress: elapsed / total (from actual start to scheduled end)
@@ -111,11 +111,11 @@ extension HabitDetailViewModel {
                 windowEnd = Self.formatTime(endAt)
             } else {
                 windowStart = "0m"
-                windowEnd = Self.prettyDuration(seconds: total)
+                windowEnd = TimeFormatters.prettyHM(total)
             }
 
             // Just the time, no "Ends in" prefix
-            countdownText = remaining > 0 ? Self.hms(Int(remaining)) : "00:00:00"
+            countdownText = remaining > 0 ? TimeFormatters.hms(Int(remaining)) : "00:00:00"
 
         case .track:
             guard let instance = currentInstance,
@@ -156,7 +156,7 @@ extension HabitDetailViewModel {
             }
         case .timer:
             if let instance = currentInstance, case .time(let total, _) = instance.progress {
-                summaryText = "\(Self.prettyDuration(seconds: total)) · \(frequencyLabel)"
+                summaryText = "\(TimeFormatters.prettyHM(total)) · \(frequencyLabel)"
 #if DEBUG
                 print("🧭 [HabitDetailVM] summary timer: habit=\(habitId) days=\(recurrenceDays.sorted()) label=\(frequencyLabel) total=\(total)")
 #endif
@@ -165,7 +165,7 @@ extension HabitDetailViewModel {
             }
         case .schedule:
             if let from = scheduleFromTime, let to = scheduleToTime {
-                summaryText = "\(Self.hm(from)) - \(Self.hm(to)) · \(frequencyLabel)"
+                summaryText = "\(from.hourMinute) - \(to.hourMinute) · \(frequencyLabel)"
 #if DEBUG
                 print("🧭 [HabitDetailVM] summary schedule: habit=\(habitId) days=\(recurrenceDays.sorted()) label=\(frequencyLabel)")
 #endif
@@ -176,32 +176,6 @@ extension HabitDetailViewModel {
     }
 
     // MARK: - Formatting helpers
-
-    static func hm(_ timeString: String) -> String {
-        let comps = timeString.split(separator: ":")
-        guard comps.count >= 2 else { return timeString }
-        return "\(comps[0]):\(comps[1])"
-    }
-
-    static func hms(_ seconds: Int) -> String {
-        let h = seconds / 3600
-        let m = (seconds % 3600) / 60
-        let s = seconds % 60
-        return String(format: "%02d:%02d:%02d", h, m, s)
-    }
-
-    static func prettyDuration(seconds: TimeInterval) -> String {
-        let total = Int(seconds)
-        let hours = total / 3600
-        let minutes = (total % 3600) / 60
-        let secs = total % 60
-
-        if hours > 0 {
-            return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
-        }
-        if minutes > 0 {
-            return secs > 0 ? "\(minutes)m \(secs)s" : "\(minutes)m"
-        }
-        return "\(secs)s"
-    }
+    // Note: hm() moved to String.hourMinute extension in Core/Utils/String+Extensions.swift
+    // Note: hms() and prettyDuration() moved to TimeFormatters in Core/Utils/TimeFormatters.swift
 }

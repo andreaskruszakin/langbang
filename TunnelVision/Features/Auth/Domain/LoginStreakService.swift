@@ -1,26 +1,22 @@
 import Foundation
-import Supabase
 
 /// Tracks consecutive days of activity (streak).
 /// Activity = opening the app OR completing at least one habit.
 /// The streak continues as long as there's activity on consecutive days.
 @MainActor
 final class LoginStreakService {
-    static let shared = LoginStreakService()
-    
-    public let habitRepository: HabitRepositoryProtocol
+    let habitRepository: HabitRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     
     init(
-        habitRepository: HabitRepositoryProtocol? = nil,
-        profileRepository: ProfileRepositoryProtocol? = nil,
-        sessionProvider: AuthSessionProviding? = nil
+        habitRepository: HabitRepositoryProtocol,
+        profileRepository: ProfileRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
     ) {
-        let supabase = SupabaseManager.shared
-        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
-        self.profileRepository = profileRepository ?? supabase.repositoryRegistry.profileRepository
-        self.sessionProvider = sessionProvider ?? supabase.authStore
+        self.habitRepository = habitRepository
+        self.profileRepository = profileRepository
+        self.sessionProvider = sessionProvider
     }
 
     // MARK: - Public API
@@ -127,7 +123,7 @@ final class LoginStreakService {
     // MARK: - Private Helpers
     
     private func fetchCurrentStats(userId: UUID) async throws -> UserStats {
-        let profile = try await self.profileRepository.fetchProfile(id: userId)
+        let profile = try await profileRepository.fetchProfile(id: userId)
         return profile.stats
     }
     
@@ -141,13 +137,13 @@ final class LoginStreakService {
             lastLoginDate: today
         )
         
-        var profile = try await self.profileRepository.fetchProfile(id: userId)
+        var profile = try await profileRepository.fetchProfile(id: userId)
         profile.stats = updatedStats
-        _ = try await self.profileRepository.updateProfile(profile)
+        _ = try await profileRepository.updateProfile(profile)
         
         // Update local profile cache
         await MainActor.run {
-            let authStore = SupabaseManager.shared.authStore
+            guard let authStore = (sessionProvider as? AuthStore) else { return }
             if let profile = authStore.userProfile {
                 let newProfile = UserProfile(
                     id: profile.id,

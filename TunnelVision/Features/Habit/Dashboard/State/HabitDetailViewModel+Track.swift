@@ -59,7 +59,7 @@ extension HabitDetailViewModel {
                 
                 // Trigger Early Member offer check on first habit completion
                 if isComplete {
-                    GiftCardOfferManager.shared.onFirstHabitCompleted()
+                    giftCardManager.onFirstHabitCompleted()
                 }
             } catch {
                 #if DEBUG
@@ -82,14 +82,7 @@ extension HabitDetailViewModel {
     
     /// Refresh momentum and completions count from server
     func refreshHabitStats() async {
-        let cache = HabitStatsCache.shared
         let previousMomentum = momentumCount
-        
-        // 1. Try loading from cache first for instant display
-        if let cached = cache.load(habitId: habitId) {
-            momentumCount = cached.momentum
-            completionsCount = cached.completions
-        }
         
         // 2. Fetch fresh values from server
         do {
@@ -99,9 +92,6 @@ extension HabitDetailViewModel {
             let (momentum, completions) = try await (momentumTask, completionsTask)
             momentumCount = momentum
             completionsCount = completions
-            
-            // 3. Update cache with fresh values
-            cache.save(habitId: habitId, momentum: momentum, completions: completions)
             
             // 4. Refresh notifications on streak milestones
             await refreshNotificationsOnMilestone(previousStreak: previousMomentum, newStreak: momentum)
@@ -133,9 +123,8 @@ extension HabitDetailViewModel {
     
     /// Refresh notification for this habit with updated context
     private func refreshHabitNotifications(currentStreak: Int) async {
-        // Load reminder settings from HabitService
-        let habitService = SupabaseManager.shared.habitsService
-        guard let draft = try? await habitService.loadHabitForEdit(id: habitId),
+        // Load reminder settings from HabitDraftService
+        guard let draft = try? await habitDraftService.loadHabitForEdit(id: habitId),
               draft.reminderOn,
               let reminderTime = draft.reminderAt else {
             return
@@ -165,13 +154,6 @@ extension HabitDetailViewModel {
         #endif
     }
     
-    // MARK: - Invalidate Stats Cache
-    
-    /// Invalidate stats cache when habit is completed/updated
-    func invalidateStatsCache() {
-        HabitStatsCache.shared.invalidate(habitId: habitId)
-    }
-    
     // MARK: - Recalculate Progress
     
     /// Recalculate progress display from an instance
@@ -185,7 +167,7 @@ extension HabitDetailViewModel {
         case .time(let total, let remaining):
             let elapsed = total - remaining
             progressFraction = total > 0 ? elapsed / total : 0
-            countdownText = instance.completed ? "Completed" : (remaining > 0 ? "Ends in \(Self.hms(Int(remaining)))" : "Today")
+            countdownText = instance.completed ? "Completed" : (remaining > 0 ? "Ends in \(TimeFormatters.hms(Int(remaining)))" : "Today")
         }
     }
 }

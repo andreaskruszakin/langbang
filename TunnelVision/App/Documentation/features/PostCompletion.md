@@ -20,7 +20,7 @@
 ## 4. Technical Notes
 - View: `PostCompletionView` + components (`PostCompletionButton`, `PostCompletionImagePreview`).
 - ViewModel: `PostCompletionViewModel` (habit loading, selection, persistence).
-- Services: `SupabaseManager.createPost`.
+- Services: post creation pipeline (TBD).
 
 ## 5. Design Notes
 - Dark-only UI; glass prominent button style on iOS 26+.

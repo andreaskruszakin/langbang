@@ -18,4 +18,3 @@ final class RealtimeHub {
         self.registry = RealtimeRegistry(client: client, diagnostics: self.diagnostics)
     }
 }
-

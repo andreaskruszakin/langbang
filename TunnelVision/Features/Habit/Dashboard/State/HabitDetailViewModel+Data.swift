@@ -28,7 +28,7 @@ extension HabitDetailViewModel {
         loadTask = Task { [weak self] in
             guard let self else { return }
             
-            if self.initialData == nil && !self.hasAppliedCachedInstance {
+            if self.initialData == nil {
                 self.isLoading = true
             }
             
@@ -78,8 +78,8 @@ extension HabitDetailViewModel {
             if let schedule = schedule {
                 self.scheduleFromTime = schedule.from
                 self.scheduleToTime = schedule.to
-                self.windowStart = Self.hm(schedule.from)
-                self.windowEnd = Self.hm(schedule.to)
+                self.windowStart = schedule.from.hourMinute
+                self.windowEnd = schedule.to.hourMinute
             }
             
             if let trackGoal = trackGoal {

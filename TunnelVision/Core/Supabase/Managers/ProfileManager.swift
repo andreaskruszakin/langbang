@@ -8,11 +8,21 @@ import Combine
 final class ProfileManager {
     private let store: AuthStore
     private let service: ProfileService
+    private let authFlowManager: AuthFlowManager
+    private let avatarStore: AvatarStore
     private var cancellables = Set<AnyCancellable>()
+    private static let profileImageCacheKey = "ProfileManager.profileImageURL"
 
-    init(store: AuthStore, service: ProfileService) {
+    init(
+        store: AuthStore,
+        service: ProfileService,
+        authFlowManager: AuthFlowManager,
+        avatarStore: AvatarStore
+    ) {
         self.store = store
         self.service = service
+        self.authFlowManager = authFlowManager
+        self.avatarStore = avatarStore
         
         // Listen for session start to trigger fetch
         NotificationCenter.default.publisher(for: .userSessionStarted)
@@ -34,9 +44,9 @@ final class ProfileManager {
                     if let profile {
                         store.update(profile: profile)
                         if let url = profile.profileImageUrl, !url.isEmpty {
-                            UserDefaults.standard.setValue(url, forKey: SupabaseManager.profileImageCacheKey)
+                            UserDefaults.standard.setValue(url, forKey: Self.profileImageCacheKey)
                         }
-                        AvatarStore.shared.upsert(
+                        avatarStore.upsert(
                             userId: profile.id,
                             url: profile.profileImageUrl,
                             username: profile.username,
@@ -73,7 +83,7 @@ final class ProfileManager {
                         isPremium: profile.isPremium
                     )
                     store.update(profile: updated, isLoading: false)
-                    AvatarStore.shared.upsert(
+                    avatarStore.upsert(
                         userId: updated.id,
                         url: updated.profileImageUrl,
                         username: updated.username,
@@ -138,6 +148,42 @@ final class ProfileManager {
             }
         } else {
             performProfileUpdate(username: username, displayName: displayName, completion: completion)
+        }
+    }
+
+    /// Creates or updates a user profile after registration.
+    func createUserProfile(username: String, displayName: String, completion: @escaping (Bool, String?) -> Void) {
+        checkUsernameAvailability(username) { [weak self] isAvailable, error in
+            if let error { completion(false, error); return }
+            if !isAvailable { completion(false, "Username already taken"); return }
+
+            self?.store.update(isLoading: true)
+            Task { [weak self] in
+                do {
+                    let profile = try await self?.service.upsertProfile(username: username, displayName: displayName)
+                    await MainActor.run { [weak self] in
+                        if let profile {
+                            self?.store.update(profile: profile)
+                            self?.avatarStore.upsert(
+                                userId: profile.id,
+                                url: profile.profileImageUrl,
+                                username: profile.username,
+                                displayName: profile.displayName
+                            )
+                        }
+                        self?.store.update(isLoading: false)
+                        if let username = profile?.username {
+                            self?.authFlowManager.proceedToNotificationPermission(username: username)
+                        }
+                        completion(true, nil)
+                    }
+                } catch {
+                    await MainActor.run { [weak self] in
+                        self?.store.update(isLoading: false, error: error.localizedDescription)
+                        completion(false, error.localizedDescription)
+                    }
+                }
+            }
         }
     }
 
@@ -282,7 +328,7 @@ final class ProfileManager {
                         isPremium: profile.isPremium
                     )
                     store.update(profile: updated, isLoading: false)
-                    AvatarStore.shared.upsert(
+                    avatarStore.upsert(
                         userId: updated.id,
                         url: updated.profileImageUrl,
                         username: updated.username,
@@ -316,7 +362,7 @@ final class ProfileManager {
                         isPremium: profile.isPremium
                     )
                     store.update(profile: updated, isLoading: false)
-                    AvatarStore.shared.upsert(
+                    avatarStore.upsert(
                         userId: updated.id,
                         url: updated.profileImageUrl,
                         username: updated.username,
@@ -346,7 +392,7 @@ final class ProfileManager {
                 isPremium: profile.isPremium
             )
             store.update(profile: updated)
-            AvatarStore.shared.upsert(
+            avatarStore.upsert(
                 userId: updated.id,
                 url: updated.profileImageUrl,
                 username: updated.username,
@@ -363,14 +409,13 @@ final class ProfileManager {
                 isPremium: false
             )
             store.update(profile: fallback)
-            AvatarStore.shared.upsert(
+            avatarStore.upsert(
                 userId: fallback.id,
                 url: fallback.profileImageUrl,
                 username: fallback.username,
                 displayName: fallback.displayName
             )
         }
-        UserDefaults.standard.setValue(url, forKey: SupabaseManager.profileImageCacheKey)
+        UserDefaults.standard.setValue(url, forKey: Self.profileImageCacheKey)
     }
 }
-

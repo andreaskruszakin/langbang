@@ -24,7 +24,9 @@ final class HabitCreationViewModel: ObservableObject {
     private let originalVisionId: UUID?
     private var didLoadDefaultVision = false
 
-    private let habitService: HabitService
+    private let habitMutationService: HabitMutationService
+    let visionService: VisionService
+    private let sessionProvider: AuthSessionProviding
     private let reminderScheduler: ReminderScheduler
     private let blockConfigService: HabitBlockConfigService
     private var cancellables: Set<AnyCancellable> = []
@@ -32,21 +34,30 @@ final class HabitCreationViewModel: ObservableObject {
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }
 
+    @MainActor
     init(
-        habitService: HabitService? = nil,
+        services: HabitServices? = nil,
+        dependencies: AppDependencies? = nil,
+        habitMutationService: HabitMutationService? = nil,
+        visionService: VisionService? = nil,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
         blockConfigService: HabitBlockConfigService? = nil,
         initial: HabitDraft = HabitDraft()
     ) {
-        let supabase = SupabaseManager.shared
-        self.habitService = habitService ?? HabitService(
-            habitRepository: supabase.repositoryRegistry.habitRepository,
-            visionRepository: supabase.repositoryRegistry.visionRepository,
-            sessionProvider: supabase.authStore,
-            visionService: supabase.visionService
-        )
+        let resolved: HabitServices
+        if let services {
+            resolved = services
+        } else {
+            guard let dependencies else {
+                preconditionFailure("HabitCreationViewModel requires dependencies when services are not provided.")
+            }
+            resolved = HabitServices.live(deps: dependencies)
+        }
+        self.habitMutationService = habitMutationService ?? resolved.habitMutationService
+        self.visionService = visionService ?? resolved.visionService
+        self.sessionProvider = resolved.authStore
         self.reminderScheduler = reminderScheduler
-        self.blockConfigService = blockConfigService ?? supabase.blockConfigService
+        self.blockConfigService = blockConfigService ?? resolved.blockConfigService
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
@@ -70,7 +81,7 @@ final class HabitCreationViewModel: ObservableObject {
         defer { isLoadingVision = false }
         
         do {
-            let vision = try await SupabaseManager.shared.visionService.fetchLastUsedVision()
+            let vision = try await visionService.fetchLastUsedVision()
             // Only update if still no vision (user might have picked one while loading)
             if visionIdLocal == nil {
                 visionIdLocal = vision.id
@@ -152,6 +163,10 @@ final class HabitCreationViewModel: ObservableObject {
         get { visionIdLocal }
         set { visionIdLocal = newValue }
     }
+
+    var currentUserId: UUID? {
+        sessionProvider.getCurrentSession()?.userId
+    }
     
     /// True when current draft differs from the original snapshot (ignores transient id)
     var hasUnsavedChanges: Bool {
@@ -199,13 +214,13 @@ final class HabitCreationViewModel: ObservableObject {
             let habitId: UUID
             if let existingId = draft.existingHabitId {
                 // UPDATE existing habit
-                let updated = try await habitService.updateHabit(id: existingId, from: draft)
+                let updated = try await habitMutationService.updateHabit(id: existingId, from: draft)
                 habitId = updated.id
                 // Post notification so lists refresh
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)
             } else {
                 // CREATE new habit
-                let created = try await habitService.createHabit(from: draft)
+                let created = try await habitMutationService.createHabit(from: draft)
                 habitId = created.id
                 NotificationCenter.default.post(name: .habitCreated, object: habitId)
             }
@@ -228,9 +243,7 @@ final class HabitCreationViewModel: ObservableObject {
                 let defaultTime = DateComponents(hour: 9, minute: 0)
                 let time = draft.reminderAt ?? draft.fromTime ?? defaultTime
                 
-                // Get cached momentum/streak for personalized notifications
-                let cachedStats = HabitStatsCache.shared.load(habitId: habitId)
-                let streak = cachedStats?.momentum ?? 0
+                let streak = 0
                 
                 // Build goal text for track habits
                 var goalText: String?

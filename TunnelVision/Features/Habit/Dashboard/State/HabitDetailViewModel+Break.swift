@@ -17,7 +17,7 @@ extension HabitDetailViewModel {
         breakDuration = 0
         
         // Stop app blocking during break
-        HabitBlockingService.shared.stopBlocking(for: habitId)
+        blockingService.stopBlocking(for: habitId)
         
         #if DEBUG
         print("⏸️ [HabitDetailVM] Break started for \(title)")
@@ -37,7 +37,7 @@ extension HabitDetailViewModel {
         // Restart app blocking
         if let instance = currentInstance {
             Task {
-                await HabitBlockingService.shared.startBlockingIfNeeded(for: instance)
+                await blockingService.startBlockingIfNeeded(for: instance)
             }
         }
         
@@ -69,11 +69,11 @@ extension HabitDetailViewModel {
         }
         
         // Stop blocking
-        HabitBlockingService.shared.stopBlocking(for: habitId)
+        blockingService.stopBlocking(for: habitId)
         
         // Mark as reset to prevent auto-start and enable timer mode
         let dayKey = DayKeyUtils.dayKey(date)
-        HabitScheduleAutoStartService.shared.markAsReset(habitId: habitId, dayKey: dayKey)
+        autoStartService.markAsReset(habitId: habitId, dayKey: dayKey)
         
         // For scheduled habits, mark as reset so next start uses timer mode
         if kind == .schedule {
@@ -90,11 +90,6 @@ extension HabitDetailViewModel {
             do {
                 try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
                 
-                // Invalidate cache so subsequent opens get fresh data
-                let dayKey = DayKeyUtils.dayKey(date)
-                cacheService?.invalidate(dayKey: dayKey)
-                
-                invalidateStatsCache()
                 await refreshHabitStats()
                 
                 #if DEBUG
@@ -161,7 +156,7 @@ extension HabitDetailViewModel {
             countdownText = "Ready"
             windowStart = "0m"
             if let instance = currentInstance, case .time(let total, _) = instance.progress {
-                windowEnd = Self.prettyDuration(seconds: total)
+                windowEnd = TimeFormatters.prettyHM(total)
             }
         case .track:
             if let instance = currentInstance, case .reps(_, let total) = instance.progress {

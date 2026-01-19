@@ -27,6 +27,12 @@ struct ProfileTabIcon: View {
             .task(id: observer.url ?? fallbackURL ?? "__nil__") {
                 await loadImage()
             }
+            .onChange(of: userId) { _, newValue in
+                observer.update(userId: newValue, fallbackURL: fallbackURL)
+            }
+            .onChange(of: fallbackURL) { _, newValue in
+                observer.update(userId: userId, fallbackURL: newValue)
+            }
     }
 
     private var placeholder: UIImage {
@@ -84,10 +90,16 @@ private final class ProfileTabAvatarObserver: ObservableObject {
     private var cancellable: AnyCancellable?
 
     init(userId: String?, fallbackURL: String?) {
+        update(userId: userId, fallbackURL: fallbackURL)
+    }
+    
+    func update(userId: String?, fallbackURL: String?) {
+        cancellable?.cancel()
+        observer = nil
         if let userId {
             let observer = AvatarObserver(userId: userId, fallbackURL: fallbackURL)
             self.observer = observer
-            self.url = observer.url
+            self.url = observer.url ?? fallbackURL
             self.cancellable = observer.$url
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] newURL in
@@ -100,4 +112,3 @@ private final class ProfileTabAvatarObserver: ObservableObject {
 
     deinit { cancellable?.cancel() }
 }
-

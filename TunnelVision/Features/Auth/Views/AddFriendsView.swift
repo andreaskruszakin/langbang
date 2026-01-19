@@ -213,10 +213,11 @@ struct AddFriendsView: View {
 }
 
 #Preview {
-    AddFriendsView(mockContacts: [
+    let deps = AppDependencies()
+    return AddFriendsView(mockContacts: [
         ContactItem(id: "1", name: "Jack Doe", initials: "JD"),
         ContactItem(id: "2", name: "Jane Smith", initials: "JS"),
         ContactItem(id: "3", name: "Jessica Rabbit", initials: "JR")
     ])
-    .environmentObject(AuthFlowManager.shared)
+    .withAppDependencies(deps)
 }

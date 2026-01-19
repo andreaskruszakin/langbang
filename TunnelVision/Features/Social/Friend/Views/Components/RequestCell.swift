@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct RequestCell: View {
-    let user: SupabaseManager.UserSearchResult
+    let user: UserSearchResult
     let onAccept: () -> Void
     let onDecline: () -> Void
     var onProfileTap: (() -> Void)?

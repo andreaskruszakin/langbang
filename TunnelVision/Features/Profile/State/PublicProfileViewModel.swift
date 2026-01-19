@@ -40,13 +40,9 @@ final class PublicProfileViewModel: ObservableObject {
     @Published var isFriend: Bool = false
     @Published var isBlocked: Bool = false
 
-    private let manager = SupabaseManager.shared
-    
-    private lazy var friendsService = FriendsService(
-        friendRepository: manager.repositoryRegistry.friendRepository,
-        profileRepository: manager.repositoryRegistry.profileRepository,
-        sessionProvider: manager.authStore
-    )
+    private let authStore: AuthStore
+    private let profileService: ProfileService
+    private let friendsService: FriendsService
     private let analytics: AnalyticsServiceProtocol
     private let avatarStore: AvatarStore
     private let habitRepository: HabitRepositoryProtocol
@@ -55,6 +51,7 @@ final class PublicProfileViewModel: ObservableObject {
 
     init(
         userId: UUID,
+        dependencies: AppDependencies,
         habitRepository: HabitRepositoryProtocol? = nil,
         profileRepository: ProfileRepositoryProtocol? = nil,
         visionRepository: VisionRepositoryProtocol? = nil,
@@ -62,12 +59,15 @@ final class PublicProfileViewModel: ObservableObject {
         avatarStore: AvatarStore,
         prefill: PublicProfilePrefill? = nil
     ) {
-        let supabase = SupabaseManager.shared
+        let deps = dependencies
         self.userId = userId
-        self.habitRepository = habitRepository ?? supabase.repositoryRegistry.habitRepository
-        self.profileRepository = profileRepository ?? supabase.repositoryRegistry.profileRepository
-        self.visionRepository = visionRepository ?? supabase.repositoryRegistry.visionRepository
-        self.analytics = analytics ?? AnalyticsService.shared
+        self.authStore = deps.authStore
+        self.profileService = deps.profileService
+        self.friendsService = deps.friendsService
+        self.habitRepository = habitRepository ?? deps.repositoryRegistry.habitRepository
+        self.profileRepository = profileRepository ?? deps.repositoryRegistry.profileRepository
+        self.visionRepository = visionRepository ?? deps.repositoryRegistry.visionRepository
+        self.analytics = analytics ?? deps.analyticsService
         self.avatarStore = avatarStore
         applyPrefill(prefill)
         prefillFromAvatarCache()
@@ -75,6 +75,7 @@ final class PublicProfileViewModel: ObservableObject {
 
     convenience init(
         userId: UUID,
+        dependencies: AppDependencies,
         habitRepository: HabitRepositoryProtocol? = nil,
         profileRepository: ProfileRepositoryProtocol? = nil,
         visionRepository: VisionRepositoryProtocol? = nil,
@@ -83,11 +84,12 @@ final class PublicProfileViewModel: ObservableObject {
     ) {
         self.init(
             userId: userId,
+            dependencies: dependencies,
             habitRepository: habitRepository,
             profileRepository: profileRepository,
             visionRepository: visionRepository,
             analytics: analytics,
-            avatarStore: .shared,
+            avatarStore: dependencies.avatarStore,
             prefill: prefill
         )
     }
@@ -137,7 +139,7 @@ final class PublicProfileViewModel: ObservableObject {
         if !(self.displayName.isEmpty && self.username.isEmpty) {
             self.isNameLoaded = true
         }
-        AvatarStore.shared.upsert(
+        avatarStore.upsert(
             userId: userId.supabaseString,
             url: prefill.avatarURL,
             username: prefill.username,
@@ -163,7 +165,7 @@ final class PublicProfileViewModel: ObservableObject {
         print("📌 [PublicProfileViewModel] loading profile for: \(userId.supabaseString)")
         #endif
         do {
-            guard let profile = try await manager.profileService.fetchProfile(id: userId) else {
+            guard let profile = try await profileService.fetchProfile(id: userId) else {
                 return
             }
             let username = profile.username.trimmed
@@ -177,7 +179,7 @@ final class PublicProfileViewModel: ObservableObject {
             withAnimation(.easeInOut(duration: 0.2)) {
                 self.isNameLoaded = hasName || self.isNameLoaded
             }
-            AvatarStore.shared.upsert(
+            avatarStore.upsert(
                 userId: userId.supabaseString,
                 url: profile.profileImageUrl,
                 username: username,
@@ -226,7 +228,7 @@ final class PublicProfileViewModel: ObservableObject {
             
             // Filter habits based on visibility (viewer's perspective)
             let visibleHabits = habits.filter { h in
-                if h.userId == manager.authStore.currentUser?.id { return true }
+                if h.userId == authStore.currentUser?.id { return true }
                 return h.visibility == .public
             }
 
@@ -254,7 +256,7 @@ final class PublicProfileViewModel: ObservableObject {
             var result: [SetupGroup] = groups.map { group in
                 SetupGroup(
                     id: group.id,
-                    title: normalizedTitle(group.name, fallback: "Vision"),
+                    title: group.name.orDefault("Vision"),
                     emoji: group.emoji,
                     items: groupedItems[group.id] ?? []
                 )
@@ -282,10 +284,7 @@ final class PublicProfileViewModel: ObservableObject {
         }
     }
 
-    private func normalizedTitle(_ raw: String?, fallback: String) -> String {
-        let trimmed = raw?.trimmed ?? ""
-        return trimmed.isEmpty ? fallback : trimmed
-    }
+    // Note: normalizedTitle() moved to String.orDefault() extension in Core/Utils/String+Extensions.swift
 
     /// Returns true for cancellation-style errors where it's safe to silently
     /// bail out without treating the load as a hard failure.
@@ -302,11 +301,11 @@ final class PublicProfileViewModel: ObservableObject {
         switch habit.habitType {
         case .schedule:
             if let schedule = habit.schedule { 
-                return "\(dayPrefix), \(hm(from: schedule.fromTime.asString)) – \(hm(from: schedule.toTime.asString))" 
+                return "\(dayPrefix), \(schedule.fromTime.asString.hourMinute) – \(schedule.toTime.asString.hourMinute)" 
             }
             return dayPrefix
         case .track:
-            if let goal = habit.trackGoal { return "\(dayPrefix), \(goal.goalValue) \(unitLabel(goal.goalUnit))" }
+            if let goal = habit.trackGoal { return "\(dayPrefix), \(goal.goalValue) \(goal.goalUnit.orDefault("units"))" }
             return dayPrefix
         case .timer:
             if let timer = habit.timer { return "\(dayPrefix), \(TimeFormatters.prettyHM(timer.durationSeconds))" }
@@ -334,18 +333,8 @@ final class PublicProfileViewModel: ObservableObject {
         }
     }
 
-    private func hm(from timeString: String) -> String {
-        let components = timeString.split(separator: ":")
-        if components.count >= 2 {
-            return "\(components[0]):\(components[1])"
-        }
-        return timeString
-    }
-
-    private func unitLabel(_ unit: String) -> String {
-        let trimmed = unit.trimmed
-        return trimmed.isEmpty ? "units" : trimmed
-    }
+    // Note: hm() moved to String.hourMinute extension in Core/Utils/String+Extensions.swift
+    // Note: unitLabel() replaced with String.orDefault("units") extension
     
     // MARK: - Copy Habit
     
@@ -430,5 +419,3 @@ final class PublicProfileViewModel: ObservableObject {
         try await friendsService.reportUser(userId, reason: reason, details: details)
     }
 }
-
-

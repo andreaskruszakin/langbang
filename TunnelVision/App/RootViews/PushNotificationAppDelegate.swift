@@ -5,6 +5,9 @@ import UIKit
 
 /// Bridges SwiftUI `App` lifecycle with UIKit push notification APIs.
 final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    @MainActor
+    weak var dependencies: AppDependencies?
+
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil
@@ -31,7 +34,9 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
         let token = deviceToken.map { String(format: "%02x", $0) }.joined()
-        SupabaseManager.shared.registerPushDeviceToken(token)
+        Task { @MainActor in
+            dependencies?.authManager.registerPushDeviceToken(token)
+        }
     }
 
     func application(
@@ -89,5 +94,3 @@ extension Notification.Name {
     /// Posted when user taps a habit reminder notification. Object is the habit UUID.
     static let openHabitFromNotification = Notification.Name("openHabitFromNotification")
 }
-
-

@@ -129,30 +129,26 @@ extension HabitRowNowView {
             let dayKey = Date().tv_dayKey()
             if HabitResetStateTracker.wasResetToday(habitId: item.id, dayKey: dayKey) {
                 let duration = e.timeIntervalSince(s)
-                return combine(prefix, TimeFormatters.prettyHM(duration))
+                return prefix.appending(detail: TimeFormatters.prettyHM(duration))
             }
             
             let f = DateFormatter()
             f.locale = Locale(identifier: "en_US_POSIX")
             f.dateFormat = "H:mm"
-            return combine(prefix, "\(f.string(from: s)) – \(f.string(from: e))")
+            return prefix.appending(detail: "\(f.string(from: s)) – \(f.string(from: e))")
         case .track:
             if case .reps(_, let total) = item.progress, total > 1 {
                 let ratio = dragProgress ?? CGFloat(item.progress.ratio)
                 let liveDone = max(0, min(total, Int(round(ratio * CGFloat(total)))))
-                return combine(prefix, "\(liveDone)/\(total)")
+                return prefix.appending(detail: "\(liveDone)/\(total)")
             }
             return prefix
         case .timer:
             if case .time(let total, _) = item.progress {
-                return combine(prefix, TimeFormatters.prettyHM(total))
+                return prefix.appending(detail: TimeFormatters.prettyHM(total))
             }
             return prefix
         }
     }
-    
-    func combine(_ prefix: String, _ detail: String?) -> String {
-        guard let detail, !detail.isEmpty else { return prefix }
-        return prefix.isEmpty ? detail : "\(prefix), \(detail)"
-    }
+    // Note: combine() moved to String.appending(detail:) extension in Core/Utils/String+Extensions.swift
 }

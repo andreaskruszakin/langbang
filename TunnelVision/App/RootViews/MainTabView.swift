@@ -2,13 +2,13 @@ import SwiftUI
 
 struct MainTabView: View {
     // Note: We don't persist tab selection - always start on Habits tab
-    @EnvironmentObject private var supabaseManager: SupabaseManager
+    @Environment(\.appDependencies) private var dependencies
     @EnvironmentObject private var authStore: AuthStore
+    @EnvironmentObject private var deepLinkManager: DeepLinkManager
+    @EnvironmentObject private var giftCardManager: GiftCardOfferManager
 
     @StateObject private var viewModel: MainTabViewModel
     @StateObject private var profileRouter = ProfileRoutingManager()
-    @StateObject private var deepLinkManager = DeepLinkManager.shared
-    @StateObject private var giftCardManager = GiftCardOfferManager.shared
     @State private var showGiftCardOffer: GiftCardOfferType?
 
     init() {
@@ -28,11 +28,13 @@ struct MainTabView: View {
             }
         )
         .environmentObject(profileRouter)
-        .environmentObject(deepLinkManager)
         .sheet(item: $profileRouter.activeRoute) { route in
             NavigationStack {
-                PublicProfileView(userId: route.userId, prefill: route.prefill)
-                    .environmentObject(SupabaseManager.shared)
+                PublicProfileView(
+                    userId: route.userId,
+                    prefill: route.prefill,
+                    dependencies: dependencies
+                )
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
@@ -62,6 +64,7 @@ struct MainTabView: View {
             if let offerType = showGiftCardOffer {
                 GiftCardOfferSheet(
                     offerType: offerType,
+                    subscriptionManager: dependencies.subscriptionManager,
                     onDismiss: {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                             showGiftCardOffer = nil
@@ -88,6 +91,7 @@ struct MainTabView: View {
 }
 
 #Preview {
-    MainTabView()
-        .environmentObject(SupabaseManager.shared)
+    let deps = AppDependencies()
+    return MainTabView()
+        .withAppDependencies(deps)
 }

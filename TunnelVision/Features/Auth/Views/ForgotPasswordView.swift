@@ -3,7 +3,13 @@ import SwiftUI
 /// Password reset screen.
 struct ForgotPasswordView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var vm = AuthViewModel()
+    private let dependencies: AppDependencies
+    @StateObject private var vm: AuthViewModel
+
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _vm = StateObject(wrappedValue: AuthViewModel(dependencies: dependencies))
+    }
 
     var body: some View {
         ScrollView {
@@ -70,6 +76,7 @@ struct ForgotPasswordView: View {
 }
 
 #Preview {
-    ForgotPasswordView()
+    let deps = AppDependencies()
+    return ForgotPasswordView(dependencies: deps)
+        .withAppDependencies(deps)
 }
-

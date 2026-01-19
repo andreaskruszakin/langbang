@@ -18,8 +18,7 @@ struct EditHabitSheet: View {
     @State private var isLoading = true
     @State private var isDeleting = false
     @Environment(\.dismiss) private var dismiss
-    
-    private let service: HabitService
+    @Environment(\.appDependencies) private var dependencies
 
     init(
         habitId: UUID,
@@ -42,12 +41,6 @@ struct EditHabitSheet: View {
         self.onDeleted = onDeleted
         self.onSaved = onSaved
         
-        let supabase = SupabaseManager.shared
-        self.service = HabitService(
-            habitRepository: supabase.repositoryRegistry.habitRepository,
-            visionRepository: supabase.repositoryRegistry.visionRepository,
-            sessionProvider: supabase.authStore
-        )
     }
 
     // MARK: - Body
@@ -119,10 +112,11 @@ struct EditHabitSheet: View {
     
     private func loadHabitData() async {
         do {
-            let draft = try await service.loadHabitForEdit(id: habitId)
+            let draft = try await dependencies.habitDraftService.loadHabitForEdit(id: habitId)
             await MainActor.run {
                 vmEdit = HabitCreationViewModel(
-                    habitService: service,
+                    dependencies: dependencies,
+                    habitMutationService: dependencies.habitMutationService,
                     initial: draft
                 )
                 isLoading = false
@@ -153,7 +147,8 @@ struct EditHabitSheet: View {
         )
         await MainActor.run {
             vmEdit = HabitCreationViewModel(
-                habitService: service,
+                dependencies: dependencies,
+                habitMutationService: dependencies.habitMutationService,
                 initial: draft
             )
             isLoading = false
@@ -166,7 +161,7 @@ struct EditHabitSheet: View {
         isDeleting = true
         Task {
             do {
-                try await service.deleteHabit(id: habitId)
+                try await dependencies.habitMutationService.deleteHabit(id: habitId)
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: habitId)
                     NotificationsManager.cancelForHabit(identifier: habitId.uuidString)

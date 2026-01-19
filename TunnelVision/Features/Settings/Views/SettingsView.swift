@@ -4,7 +4,8 @@ import SuperwallKit
 
 // MARK: - Settings Container View
 struct SettingsView: View {
-    @StateObject private var vm = SettingsViewModel()
+    private let dependencies: AppDependencies
+    @StateObject private var vm: SettingsViewModel
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showSignOutAlert = false
     @State private var showUsernameSheet = false
@@ -17,6 +18,11 @@ struct SettingsView: View {
         return "v\(version) (\(build))"
     }
 
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _vm = StateObject(wrappedValue: SettingsViewModel(dependencies: dependencies))
+    }
+
     var body: some View {
         ZStack {
             Color(red: 0.10588, green: 0.10588, blue: 0.1106).ignoresSafeArea()
@@ -24,7 +30,7 @@ struct SettingsView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
                         // Premium Status or Upgrade Banner
-                        if SubscriptionManager.shared.isPremium {
+                        if dependencies.subscriptionManager.isPremium {
                             SettingsPremiumStatusCard()
                                 .padding(.top, 16)
                         } else {
@@ -108,7 +114,8 @@ struct SettingsView: View {
                         }
                         .padding(.top, 24)
 
-                        DangerButton(title: "Log Out", isBusy: false) { showSignOutAlert = true }
+                        DestructiveButton(title: "Log Out", isLoading: false) { showSignOutAlert = true }
+                            .padding(.horizontal, 16)
                             .padding(.top, 40)
 
                         Spacer(minLength: 60)
@@ -139,7 +146,8 @@ struct SettingsView: View {
 }
 
 #Preview {
-    SettingsView().preferredColorScheme(.dark)
+    let deps = AppDependencies()
+    return SettingsView(dependencies: deps)
+        .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }
-
-

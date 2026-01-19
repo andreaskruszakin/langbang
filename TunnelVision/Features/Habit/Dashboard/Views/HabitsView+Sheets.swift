@@ -7,7 +7,7 @@ extension View {
     func habitsSheets(view: HabitsView) -> some View {
         self
             .sheet(isPresented: view.$showStreakDetail) {
-                StreakDetailSheet(streakCount: view.viewModel.loginStreak)
+                StreakDetailSheet(streakCount: view.viewModel.loginStreak, dependencies: view.dependencies)
             }
             .sheet(isPresented: view.$showHabitSelection) {
                 habitSelectionSheet(view: view)
@@ -16,10 +16,10 @@ extension View {
                 suggestionsSheet(view: view)
             }
             .sheet(item: view.$suggestionDraft) { draft in
-                habitCreationSheet(draft: draft)
+                habitCreationSheet(view: view, draft: draft)
             }
             .sheet(item: view.$detailRoute) { route in
-                habitDetailSheet(route: route)
+                habitDetailSheet(view: view, route: route)
             }
             .sheet(item: view.$editRoute) { route in
                 habitEditSheet(route: route)
@@ -58,6 +58,7 @@ extension View {
     
     private func habitSelectionSheet(view: HabitsView) -> some View {
         HabitSelectionView(
+            services: view.services,
             onOpenSuggestions: {
                 view.showHabitSelection = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -87,17 +88,14 @@ extension View {
         .presentationDragIndicator(.visible)
     }
     
-    private func habitCreationSheet(draft: HabitDraft) -> some View {
-        let supabase = SupabaseManager.shared
-        let authStore = supabase.authStore
-        let habitService = HabitService(
-            habitRepository: supabase.repositoryRegistry.habitRepository,
-            visionRepository: supabase.repositoryRegistry.visionRepository,
-            sessionProvider: authStore
-        )
+    private func habitCreationSheet(view: HabitsView, draft: HabitDraft) -> some View {
         return NavigationStack {
             HabitCreationView(
-                viewModel: HabitCreationViewModel(habitService: habitService, initial: draft),
+                viewModel: HabitCreationViewModel(
+                    services: view.services,
+                    habitMutationService: view.services.habitMutationService,
+                    initial: draft
+                ),
                 autoFocusName: true
             )
         }
@@ -105,8 +103,8 @@ extension View {
         .presentationDragIndicator(.visible)
     }
     
-    private func habitDetailSheet(route: HabitDetailRoute) -> some View {
-        HabitDetailView(item: route.item, date: route.date)
+    private func habitDetailSheet(view: HabitsView, route: HabitDetailRoute) -> some View {
+        HabitDetailView(item: route.item, date: route.date, services: view.services, dependencies: view.dependencies)
             .id(route.id)
             .presentationDetents([.fraction(0.75), .large])
             .presentationDragIndicator(.visible)
@@ -119,4 +117,3 @@ extension View {
         .presentationDragIndicator(.visible)
     }
 }
-

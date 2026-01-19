@@ -50,14 +50,14 @@ extension HabitDetailViewModel {
             self.windowEnd = Self.formatTime(endAt)
         } else {
             self.windowStart = "0m"
-            self.windowEnd = Self.prettyDuration(seconds: total)
+            self.windowEnd = TimeFormatters.prettyHM(total)
         }
         
         if data.completed {
             self.countdownText = "00:00:00"
             self.progressFraction = 1.0
         } else if remaining > 0 {
-            self.countdownText = Self.hms(Int(remaining))
+            self.countdownText = TimeFormatters.hms(Int(remaining))
             self.isActive = data.startAt != nil
         } else {
             self.countdownText = "Ready"
@@ -97,46 +97,19 @@ extension HabitDetailViewModel {
             self.windowStart = Self.formatTime(startAt)
             self.windowEnd = Self.formatTime(endAt)
         } else {
-            self.windowStart = Self.prettyDuration(seconds: elapsed)
-            self.windowEnd = Self.prettyDuration(seconds: total)
+            self.windowStart = TimeFormatters.prettyHM(elapsed)
+            self.windowEnd = TimeFormatters.prettyHM(total)
         }
         
         if data.completed {
             self.countdownText = "00:00:00"
             self.progressFraction = 1.0
         } else if remaining > 0 {
-            self.countdownText = Self.hms(Int(remaining))
+            self.countdownText = TimeFormatters.hms(Int(remaining))
             self.isActive = data.startAt != nil
         } else {
             self.countdownText = "Ready"
         }
-    }
-    
-    // MARK: - Apply Cached Instance
-    
-    /// Try to hydrate the view model from cached day data for instant load
-    func applyCachedInstanceIfAvailable() {
-        guard !hasAppliedCachedInstance, initialData == nil, let cacheService else { return }
-        
-        let dayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
-        guard let entry = cacheService.load(dayKey: dayKey) else { return }
-        
-        let all = entry.bundle.now + entry.bundle.upcoming + entry.bundle.completed + entry.bundle.skipped
-        guard let instance = all.first(where: { $0.id == habitId }) else { return }
-        
-        let snapshot = InitialData(from: instance)
-        currentInstance = instance
-        applyInitialData(snapshot)
-        hasAppliedCachedInstance = true
-        shouldLoadMeta = false
-        
-        if !instance.recurrenceDays.isEmpty {
-            shouldLoadRecurrence = false
-        }
-        
-        lastSeenEtag = instance.etag
-        updateSummaryText()
-        refreshProgressUI(now: Date())
     }
     
     // MARK: - Break State Persistence

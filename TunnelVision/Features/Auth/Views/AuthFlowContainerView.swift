@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Root container that switches between auth flow screens based on state.
 struct AuthFlowContainerView: View {
-    @ObservedObject private var authManager = AuthFlowManager.shared
+    @EnvironmentObject private var authManager: AuthFlowManager
+    @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
         ZStack {
@@ -20,32 +21,25 @@ struct AuthFlowContainerView: View {
     private var currentScreen: some View {
         switch authManager.currentState {
         case .login:
-            AuthWelcomeView()
-                .environmentObject(authManager)
+            AuthWelcomeView(dependencies: dependencies)
 
         case .passwordReset:
             ResetPasswordView()
-                .environmentObject(authManager)
 
         case .profileUsername:
-            UsernameInputView()
-                .environmentObject(authManager)
+            UsernameInputView(dependencies: dependencies)
 
         case .profileNotifications:
             NotificationPermissionView()
-                .environmentObject(authManager)
 
         case .profileFriends:
             FriendInviteView()
-                .environmentObject(authManager)
 
         case .addFriends:
             AddFriendsView()
-                .environmentObject(authManager)
 
         case .profileGravity:
             OnboardingGravityView()
-                .environmentObject(authManager)
 
         case .profileScreenTime:
             ScreenTimePermissionView(
@@ -60,17 +54,15 @@ struct AuthFlowContainerView: View {
 
         case .profilePaywall:
             OnboardingPaywallView()
-                .environmentObject(authManager)
 
         case .profileStreak:
             OnboardingStreakView()
-                .environmentObject(authManager)
 
         case .complete:
             // Transition state — TunnelVisionApp handles navigation.
             // If we ever get here unauthenticated, reset to login to avoid a blank screen.
             Color.clear.onAppear {
-                if !AuthStore.shared.isAuthenticated {
+                if !dependencies.authStore.isAuthenticated {
                     authManager.reset()
                 }
             }
@@ -79,5 +71,7 @@ struct AuthFlowContainerView: View {
 }
 
 #Preview {
-    AuthFlowContainerView()
+    let deps = AppDependencies()
+    return AuthFlowContainerView()
+        .withAppDependencies(deps)
 }

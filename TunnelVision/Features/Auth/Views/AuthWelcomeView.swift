@@ -3,11 +3,18 @@ import SwiftUI
 /// Initial welcome/onboarding screen with sign-in options.
 struct AuthWelcomeView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
-    @StateObject private var vm = AuthViewModel()
+    private let dependencies: AppDependencies
+    @StateObject private var vm: AuthViewModel
     @State private var showEmailSignUp = false
     
     /// Callback to switch to login sheet (handled by parent)
     var onSwitchToLogin: (() -> Void)?
+
+    init(dependencies: AppDependencies, onSwitchToLogin: (() -> Void)? = nil) {
+        self.dependencies = dependencies
+        self.onSwitchToLogin = onSwitchToLogin
+        _vm = StateObject(wrappedValue: AuthViewModel(dependencies: dependencies))
+    }
 
     var body: some View {
         ZStack {
@@ -41,7 +48,7 @@ struct AuthWelcomeView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showEmailSignUp) {
-            LoginOptionsView()
+            LoginOptionsView(dependencies: dependencies)
                 .environmentObject(authManager)
                 .presentationDetents([.large])
                 
@@ -242,6 +249,7 @@ private struct WelcomeButton: View {
 // MARK: - Preview
 
 #Preview {
-    AuthWelcomeView()
-        .environmentObject(AuthFlowManager.shared)
+    let deps = AppDependencies()
+    return AuthWelcomeView(dependencies: deps)
+        .withAppDependencies(deps)
 }

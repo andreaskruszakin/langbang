@@ -19,25 +19,26 @@ private actor DefaultVisionCache {
     }
 }
 
+// MARK: - Defaults + Protocol
+
+struct VisionDefaults {
+    static let name = "Better Me"
+    static let emoji = "⛰️"
+}
+
+protocol DefaultVisionProviding {
+    func ensureDefaultVisionGroup() async throws -> VisionGroup
+}
+
 // MARK: - Vision Service
 
 /// Unified service for vision group operations.
 /// Merged from VisionService + VisionGroupsService.
 @MainActor
-final class VisionService {
-    static let shared = VisionService(
-        habitRepository: SupabaseManager.shared.repositoryRegistry.habitRepository,
-        visionRepository: SupabaseManager.shared.repositoryRegistry.visionRepository,
-        sessionProvider: AuthStore.shared
-    )
-    
+final class VisionService: DefaultVisionProviding {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
-    
-    /// Default vision name and emoji for new users
-    static let defaultVisionName = "Better Me"
-    static let defaultVisionEmoji = "⛰️"
     
     /// Legacy name to migrate from
     private static let legacyVisionName = "Foundation"
@@ -52,7 +53,7 @@ final class VisionService {
     init(
         habitRepository: HabitRepositoryProtocol,
         visionRepository: VisionRepositoryProtocol,
-        sessionProvider: AuthSessionProviding,
+        sessionProvider: AuthSessionProviding
     ) {
         self.habitRepository = habitRepository
         self.visionRepository = visionRepository 
@@ -82,6 +83,11 @@ final class VisionService {
     func listVisionGroupMetas(userId: UUID) async throws -> [VisionGroupMetaRow] {
         let groups = try await visionRepository.fetchVisionGroups(userId: userId)
         return groups.map { VisionGroupMetaRow(id: $0.id, name: $0.name, emoji: $0.emoji) }
+    }
+
+    func countHabits(in visionId: UUID) async throws -> Int {
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        return try await habitRepository.fetchHabitCount(userId: uid, visionGroupId: visionId)
     }
     
     func create(name: String, emoji: String?) async throws -> VisionGroup {
@@ -177,12 +183,12 @@ final class VisionService {
         // Check for legacy "Foundation" group and migrate
         let foundationGroups = groups.filter { $0.name.localizedCaseInsensitiveContains(Self.legacyVisionName) }
         if let legacyGroup = foundationGroups.first {
-            return try await rename(id: legacyGroup.id, name: Self.defaultVisionName, emoji: Self.defaultVisionEmoji)
+            return try await rename(id: legacyGroup.id, name: VisionDefaults.name, emoji: VisionDefaults.emoji)
         }
 
         // Create first vision based on onboarding selection or fallback
-        let visionName = onboardingVisionName ?? Self.defaultVisionName
-        let visionEmoji = onboardingVisionEmoji ?? Self.defaultVisionEmoji
+        let visionName = onboardingVisionName ?? VisionDefaults.name
+        let visionEmoji = onboardingVisionEmoji ?? VisionDefaults.emoji
         
         #if DEBUG
         if onboardingVisionName != nil {
@@ -206,6 +212,8 @@ final class VisionService {
         try await ensureDefaultVisionGroup()
     }
 }
+
+extension VisionService: OnboardingVisionProviding {}
 
 // MARK: - VisionManaging Protocol Conformance
 

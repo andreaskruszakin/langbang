@@ -3,7 +3,13 @@ import SwiftUI
 /// Onboarding-specific paywall that advances to streak screen when dismissed or purchased.
 struct OnboardingPaywallView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
-    @StateObject private var viewModel = PaywallViewModel()
+    @StateObject private var viewModel: PaywallViewModel
+    
+    @MainActor
+    init(dependencies: AppDependencies? = nil) {
+        let deps = dependencies ?? AppDependencies()
+        _viewModel = StateObject(wrappedValue: PaywallViewModel(subscriptionManager: deps.subscriptionManager))
+    }
     
     var body: some View {
         NavigationView {
@@ -77,7 +83,7 @@ struct OnboardingPaywallView: View {
 }
 
 #Preview {
-    OnboardingPaywallView()
-        .environmentObject(AuthFlowManager.shared)
+    let deps = AppDependencies()
+    return OnboardingPaywallView(dependencies: deps)
+        .withAppDependencies(deps)
 }
-

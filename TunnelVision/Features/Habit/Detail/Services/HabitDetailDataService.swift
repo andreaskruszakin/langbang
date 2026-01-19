@@ -1,5 +1,4 @@
 import Foundation
-import Supabase
 
 // MARK: - Data Contracts
 
@@ -125,7 +124,8 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
     // MARK: - Load Momentum
     
     func loadMomentum(habitId: UUID) async throws -> Int {
-        try await momentumService.loadMomentum(habitId: habitId)
+        let momentum = try await momentumService.loadMomentum(habitId: habitId)
+        return momentum
     }
 }
 

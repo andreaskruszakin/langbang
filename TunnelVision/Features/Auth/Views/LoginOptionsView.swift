@@ -4,8 +4,14 @@ import SwiftUI
 struct LoginOptionsView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var authManager: AuthFlowManager
-    @StateObject private var vm = AuthViewModel()
+    private let dependencies: AppDependencies
+    @StateObject private var vm: AuthViewModel
     @State private var showSignIn: Bool = false
+
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _vm = StateObject(wrappedValue: AuthViewModel(dependencies: dependencies))
+    }
 
     var body: some View {
         NavigationStack {
@@ -37,7 +43,7 @@ struct LoginOptionsView: View {
             Text(vm.errorMessage ?? "")
         }
         .sheet(isPresented: $showSignIn) {
-            SignInView()
+            SignInView(dependencies: dependencies)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -90,6 +96,7 @@ struct LoginOptionsView: View {
 }
 
 #Preview {
-    LoginOptionsView()
-        .environmentObject(AuthFlowManager.shared)
+    let deps = AppDependencies()
+    return LoginOptionsView(dependencies: deps)
+        .withAppDependencies(deps)
 }

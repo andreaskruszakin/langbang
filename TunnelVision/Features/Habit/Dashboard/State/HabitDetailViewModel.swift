@@ -48,10 +48,13 @@ final class HabitDetailViewModel: ObservableObject {
     let feedService: HabitsFeedService
     let dataService: HabitDetailDataServiceType
     let progressService: HabitDetailProgressServiceType
-    let queryService: SupabaseHabitQueryService
+    let queryService: HabitQueryServiceType
+    let habitDraftService: HabitDraftService
+    let blockingService: HabitBlockingService
+    let autoStartService: HabitScheduleAutoStartServiceType
+    let giftCardManager: GiftCardOfferManaging
     let ticker: HabitTickerType
     let dayKeyProvider: DayKeyProviderType
-    let cacheService: HabitCacheServiceType?
     
     // MARK: - Published State
     
@@ -112,7 +115,6 @@ final class HabitDetailViewModel: ObservableObject {
     var shouldLoadMeta: Bool
     var shouldLoadRecurrence: Bool
     var hasRequestedRecurrenceFallback = false
-    var hasAppliedCachedInstance = false
     var isMutating: Bool = false
     var lastSeenEtag: Date?
     
@@ -169,10 +171,13 @@ final class HabitDetailViewModel: ObservableObject {
         feedService: HabitsFeedService,
         dataService: HabitDetailDataServiceType,
         progressService: HabitDetailProgressServiceType,
-        queryService: SupabaseHabitQueryService,
+        queryService: HabitQueryServiceType,
+        habitDraftService: HabitDraftService,
+        blockingService: HabitBlockingService,
+        autoStartService: HabitScheduleAutoStartServiceType,
+        giftCardManager: GiftCardOfferManaging,
         ticker: HabitTickerType = HabitTicker(),
-        dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
-        cacheService: HabitCacheServiceType?
+        dayKeyProvider: DayKeyProviderType = DayKeyProvider()
     ) {
         self.habitId = habitId
         self.kind = kind
@@ -182,27 +187,20 @@ final class HabitDetailViewModel: ObservableObject {
         self.dataService = dataService
         self.progressService = progressService
         self.queryService = queryService
+        self.habitDraftService = habitDraftService
+        self.blockingService = blockingService
+        self.autoStartService = autoStartService
+        self.giftCardManager = giftCardManager
         self.ticker = ticker
         self.dayKeyProvider = dayKeyProvider
-        self.cacheService = cacheService
         self.shouldLoadMeta = initialData == nil
         self.shouldLoadRecurrence = true
-        
-        // Load stats from cache synchronously
-        if let cached = HabitStatsCache.shared.load(habitId: habitId) {
-            self.momentumCount = cached.momentum
-            self.completionsCount = cached.completions
-        }
         
         // Apply initial data immediately
         if let data = initialData {
             applyInitialData(data)
         }
         
-        // Try cache hydration
-        if initialData == nil {
-            applyCachedInstanceIfAvailable()
-        }
     }
     
     deinit {
@@ -213,14 +211,13 @@ final class HabitDetailViewModel: ObservableObject {
     // MARK: - Lifecycle
     
     func onAppear() {
-        applyCachedInstanceIfAvailable()
         restoreBreakState()
         startTicking()
         
         guard !hasLoadedOnce else { return }
         hasLoadedOnce = true
         
-        if initialData != nil || hasAppliedCachedInstance {
+        if initialData != nil {
             refreshInBackground()
         } else {
             refreshAll()

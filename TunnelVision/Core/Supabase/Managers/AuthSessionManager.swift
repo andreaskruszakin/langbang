@@ -1,6 +1,7 @@
 import Foundation
 import AuthenticationServices
 import Supabase
+import Auth
 import UIKit
 
 // MARK: - Error Logging Helper
@@ -58,7 +59,13 @@ private func isNetworkError(_ error: Error) -> Bool {
 final class AuthSessionManager {
     private let client: SupabaseClient
     private let store: AuthStore
+    private let authFlowManager: AuthFlowManager?
+    private let avatarStore: AvatarStore
     private var appleSignInCoordinator: AppleSignInCoordinator?
+
+    private static var bootstrappedClientIds = Set<ObjectIdentifier>()
+    private static var listenerClientIds = Set<ObjectIdentifier>()
+    private var clientId: ObjectIdentifier { ObjectIdentifier(client) }
     
     /// Key for persisting "was authenticated" flag
     private nonisolated static let wasAuthenticatedKey = "AuthSessionManager.wasAuthenticated"
@@ -93,12 +100,20 @@ final class AuthSessionManager {
         appleSignInCoordinator = nil
     }
 
-    init(client: SupabaseClient, store: AuthStore) {
+    init(
+        client: SupabaseClient,
+        store: AuthStore,
+        authFlowManager: AuthFlowManager? = nil,
+        avatarStore: AvatarStore
+    ) {
         self.client = client
         self.store = store
+        self.authFlowManager = authFlowManager
+        self.avatarStore = avatarStore
     }
 
     func bootstrapSession() {
+        guard Self.bootstrappedClientIds.insert(clientId).inserted else { return }
         Task { [weak self] in
             guard let self else { return }
             
@@ -186,6 +201,7 @@ final class AuthSessionManager {
     }
 
     func setupAuthStateListener() {
+        guard Self.listenerClientIds.insert(clientId).inserted else { return }
         Task { [weak self] in
             guard let self else { return }
             for await (event, session) in self.client.auth.authStateChanges {
@@ -253,12 +269,19 @@ final class AuthSessionManager {
         #if DEBUG
         print("📲 [AuthSessionManager] Starting Sign in with Apple")
         #endif
-        let nonce = SupabaseManager.randomNonceString()
+        let nonce = CryptoUtils.randomNonceString()
         let request = ASAuthorizationAppleIDProvider().createRequest()
         request.requestedScopes = [.fullName, .email]
-        request.nonce = SupabaseManager.sha256(nonce)
+        request.nonce = CryptoUtils.sha256(nonce)
 
-        let coordinator = AppleSignInCoordinator(client: client, store: store, manager: self, nonce: nonce, completion: completion)
+        let coordinator = AppleSignInCoordinator(
+            client: client,
+            store: store,
+            manager: self,
+            authFlowManager: authFlowManager,
+            nonce: nonce,
+            completion: completion
+        )
         appleSignInCoordinator = coordinator
 
         let controller = ASAuthorizationController(authorizationRequests: [request])
@@ -288,7 +311,7 @@ final class AuthSessionManager {
                     await self.updateAuthState(user: existingSession?.user)
                 }
 
-                AuthFlowManager.shared.currentState = .profileUsername
+                authFlowManager?.currentState = .profileUsername
                 completion(true, nil)
             } catch {
                 completion(false, error.localizedDescription)
@@ -302,7 +325,7 @@ final class AuthSessionManager {
             do {
                 let result = try await self.client.auth.signIn(email: email, password: password)
                 await self.updateAuthState(user: result.user)
-                AuthFlowManager.shared.currentState = .complete
+                authFlowManager?.currentState = .complete
                 completion(true, nil)
             } catch {
                 completion(false, error.localizedDescription)
@@ -326,6 +349,130 @@ final class AuthSessionManager {
             }
         }
     }
+    
+    // MARK: - Deep Link Handling
+    
+    /// Handles deep link URLs for auth callbacks (password reset, OAuth).
+    @discardableResult
+    func handleAuthURL(_ url: URL) async -> Bool {
+        do {
+            let isRecovery = url.absoluteString.lowercased().contains("type=recovery")
+            if isRecovery {
+                await MainActor.run {
+                    authFlowManager?.currentState = .passwordReset
+                }
+            }
+            let session = try await client.auth.session(from: url)
+            await updateAuthState(user: session.user)
+            return true
+        } catch {
+            #if DEBUG
+            print("❌ handleAuthURL failed: \(error.localizedDescription)")
+            #endif
+            return false
+        }
+    }
+    
+    /// Updates the user's password.
+    func updatePassword(_ newPassword: String) async throws {
+        try await client.auth.update(user: UserAttributes(password: newPassword))
+    }
+    
+    /// Refreshes session with retry logic for transient failures.
+    func refreshSessionWithRetry(retries: Int = 1, delay: TimeInterval = 2, completion: ((Bool, String?) -> Void)? = nil) {
+        refreshSession { [weak self] success, error in
+            guard !success, retries > 0 else {
+                completion?(success, error)
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.refreshSession { successRetry, errorRetry in
+                    completion?(successRetry, errorRetry)
+                }
+            }
+        }
+    }
+
+    // MARK: - Profile Completion
+
+    enum ProfileCompletionStatus {
+        case complete
+        case needsProfile
+    }
+
+    func checkProfileCompletion(userId: UUID) async throws -> ProfileCompletionStatus {
+        struct ProfileRow: Decodable {
+            let username: String?
+            let displayName: String?
+        }
+
+        let rows: [ProfileRow] = try await client.from("user_profiles")
+            .select("id, username, displayName")
+            .eq("id", value: userId.uuidString)
+            .limit(1)
+            .execute()
+            .value
+
+        guard let row = rows.first else { return .needsProfile }
+        let trimmedUsername = row.username?.trimmed ?? ""
+        let trimmedDisplayName = row.displayName?.trimmed ?? ""
+        let isDefaultUsername = trimmedUsername.lowercased().hasPrefix("user_")
+        let isDefaultDisplay = trimmedDisplayName.isEmpty || trimmedDisplayName.lowercased() == "new user"
+
+        if !trimmedUsername.isEmpty,
+           !trimmedDisplayName.isEmpty,
+           !isDefaultUsername,
+           !isDefaultDisplay {
+            return .complete
+        }
+        return .needsProfile
+    }
+
+    // MARK: - Push Notifications
+
+    /// Registers this device's APNs token with Supabase.
+    func registerPushDeviceToken(_ token: String) {
+        #if DEBUG
+        print("📲 [AuthSessionManager] Registering device token: \(token)")
+        #endif
+        Task { [client, weak self] in
+            guard let userId = self?.store.currentUser?.id else {
+                #if DEBUG
+                print("⚠️ [AuthSessionManager] No user; skipping token registration")
+                #endif
+                return
+            }
+
+            do {
+                struct TokenPayload: Encodable {
+                    let user_id: String
+                    let token: String
+                    let platform: String
+                    let updated_at: String
+                }
+
+                let now = Date().toISO8601()
+                let payload = TokenPayload(
+                    user_id: userId.uuidString,
+                    token: token,
+                    platform: "ios",
+                    updated_at: now
+                )
+
+                _ = try await client.from("device_tokens")
+                    .upsert(payload, onConflict: "user_id,token")
+                    .execute()
+
+                #if DEBUG
+                print("✅ [AuthSessionManager] Device token registered")
+                #endif
+            } catch {
+                #if DEBUG
+                print("❌ [AuthSessionManager] Token registration failed: \(error.localizedDescription)")
+                #endif
+            }
+        }
+    }
 
     // MARK: - Private helpers
 
@@ -344,7 +491,7 @@ final class AuthSessionManager {
             // Senior Perspective: Use a notification or an observer in ProfileManager.
             NotificationCenter.default.post(name: .userSessionStarted, object: user.id)
         } else {
-            AvatarStore.shared.reset()
+            avatarStore.reset()
         }
     }
 }
@@ -359,13 +506,22 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
     private let client: SupabaseClient
     private let store: AuthStore
     private weak var manager: AuthSessionManager?
+    private weak var authFlowManager: AuthFlowManager?
     private let nonce: String
     private let completion: (Bool, String?) -> Void
 
-    init(client: SupabaseClient, store: AuthStore, manager: AuthSessionManager, nonce: String, completion: @escaping (Bool, String?) -> Void) {
+    init(
+        client: SupabaseClient,
+        store: AuthStore,
+        manager: AuthSessionManager,
+        authFlowManager: AuthFlowManager?,
+        nonce: String,
+        completion: @escaping (Bool, String?) -> Void
+    ) {
         self.client = client
         self.store = store
         self.manager = manager
+        self.authFlowManager = authFlowManager
         self.nonce = nonce
         self.completion = completion
     }
@@ -396,17 +552,19 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
                 
                 // Coordination: We need to check if profile exists. 
                 // Using shared manager for now as a bridge, or moving this logic to coordinator.
-                SupabaseManager.shared.checkIfUserProfileExists(userId: user.id.uuidString) { success, message in
-                    guard success else {
-                        self.completion(false, message ?? "Unable to load profile.")
-                        AuthFlowManager.shared.reset()
+                do {
+                    let status = try await manager.checkProfileCompletion(userId: user.id)
+                    await MainActor.run {
+                        self.authFlowManager?.currentState = (status == .needsProfile) ? AuthState.profileUsername : AuthState.complete
+                        self.completion(true, nil)
                         manager.clearAppleCoordinator()
-                        return
                     }
-
-                    AuthFlowManager.shared.currentState = (message == "profile_needed") ? .profileUsername : .complete
-                    self.completion(true, nil)
-                    manager.clearAppleCoordinator()
+                } catch {
+                    await MainActor.run {
+                        self.completion(false, "Unable to load profile.")
+                        self.authFlowManager?.reset()
+                        manager.clearAppleCoordinator()
+                    }
                 }
             } catch {
                 logAuthError("❌ [AppleSignInCoordinator] signInWithApple failed", error)

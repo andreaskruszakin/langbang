@@ -2,7 +2,8 @@ import SwiftUI
 import SuperwallKit
 
 struct ProfileView: View {
-    @StateObject private var vm = ProfileViewModel()
+    private let dependencies: AppDependencies
+    @StateObject private var vm: ProfileViewModel
     @State private var showFriends = false
     @State private var showSettings = false
     @State private var editRoute: HabitEditRoute?
@@ -18,6 +19,11 @@ struct ProfileView: View {
     // @State private var activeCommentsRoute: CommentsSheetRoute?
     // @State private var deleteConfirmPost: ProfileViewModel.PostItem?
     
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _vm = StateObject(wrappedValue: ProfileViewModel(dependencies: dependencies))
+    }
+
     var body: some View {
         NavigationStack {
             content
@@ -35,7 +41,7 @@ struct ProfileView: View {
                         .accessibilityLabel("Friends")
                     }
                     // Only show premium badge if user is not already premium
-                    if !SubscriptionManager.shared.isPremium {
+                    if !dependencies.subscriptionManager.isPremium {
                         if #available(iOS 26.0, *) {
                             ToolbarItem(placement: .topBarTrailing) {
                                 Button {
@@ -69,12 +75,12 @@ struct ProfileView: View {
                 }
         }
         .sheet(isPresented: $showFriends) {
-            FriendsView()
+            FriendsView(dependencies: dependencies)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView()
+            SettingsView(dependencies: dependencies)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -103,7 +109,6 @@ struct ProfileView: View {
         //         PostCommentsView(
         //             source: .feedEntry(route.entry)
         //         )
-        //         .environmentObject(SupabaseManager.shared)
         //         .navigationBarBackButtonHidden(true)
         //     }
         // }
@@ -194,7 +199,7 @@ struct ProfileView: View {
                         avatarURL: vm.avatarURL,
                         isNameLoaded: vm.isNameLoaded,
                         percentileRank: vm.percentileRank,
-                        isPremium: SubscriptionManager.shared.isPremium
+                        isPremium: dependencies.subscriptionManager.isPremium
                     )
 
                     GlassButton(title: "Share Profile", systemImage: "square.and.arrow.up.fill", action: shareProfile)
@@ -296,18 +301,15 @@ struct ProfileView: View {
     private func openEdit(for item: ProfileViewModel.SetupItem) {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
-            let supabase = SupabaseManager.shared
-            let habitService = HabitService(
-                habitRepository: supabase.repositoryRegistry.habitRepository,
-                visionRepository: supabase.repositoryRegistry.visionRepository,
-                sessionProvider: supabase.authStore
-            )
+            let habitDraftService = dependencies.habitDraftService
+            let habitMutationService = dependencies.habitMutationService
             
             do {
                 // Use the comprehensive loadHabitForEdit that fetches everything
-                let draft = try await habitService.loadHabitForEdit(id: item.id)
+                let draft = try await habitDraftService.loadHabitForEdit(id: item.id)
                 let viewModel = HabitCreationViewModel(
-                    habitService: habitService,
+                    dependencies: dependencies,
+                    habitMutationService: habitMutationService,
                     initial: draft
                 )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
@@ -326,7 +328,8 @@ struct ProfileView: View {
                     reminderOn: false
                 )
                 let viewModel = HabitCreationViewModel(
-                    habitService: habitService,
+                    dependencies: dependencies,
+                    habitMutationService: habitMutationService,
                     initial: draft
                 )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
@@ -341,12 +344,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                let supabase = SupabaseManager.shared
-                try await HabitService(
-                    habitRepository: supabase.repositoryRegistry.habitRepository,
-                    visionRepository: supabase.repositoryRegistry.visionRepository,
-                    sessionProvider: supabase.authStore
-                ).deleteHabit(id: item.id)
+                try await dependencies.habitMutationService.deleteHabit(id: item.id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: item.id)
@@ -369,12 +367,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                let supabase = SupabaseManager.shared
-                try await HabitService(
-                    habitRepository: supabase.repositoryRegistry.habitRepository,
-                    visionRepository: supabase.repositoryRegistry.visionRepository,
-                    sessionProvider: supabase.authStore
-                ).deleteHabit(id: id)
+                try await dependencies.habitMutationService.deleteHabit(id: id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: id)
@@ -397,6 +390,8 @@ struct ProfileView: View {
 
 
 #Preview {
-    ZStack { AppBackground(); ProfileView() }
+    let deps = AppDependencies()
+    return ZStack { AppBackground(); ProfileView(dependencies: deps) }
         .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }

@@ -216,13 +216,15 @@ private struct PricingOptionRow: View {
 
 struct PaywallPricingView_Previews: PreviewProvider {
     static var previews: some View {
+        let deps = AppDependencies()
         ZStack {
             Color.black.edgesIgnoringSafeArea(.all)
             PaywallPricingView(
-                viewModel: PaywallViewModel(),
+                viewModel: PaywallViewModel(subscriptionManager: deps.subscriptionManager),
                 selectedPlan: .constant(.yearly),
                 onContinue: {}
             )
+            .withAppDependencies(deps)
         }
     }
 }

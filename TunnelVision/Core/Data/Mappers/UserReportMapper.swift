@@ -1,19 +1,21 @@
 import Foundation
 
 enum UserReportMapper {
+    // Uses centralized AppDateFormatters from Core/Utils/DateFormatters.swift
+
     static func toDomain(_ dto: PublicSchema.UserReportsSelect) -> UserReport {
-        return UserReport(
+        UserReport(
             id: dto.id,
             reporterId: dto.reporterId,
             reportedUserId: dto.reportedUserId,
             reason: dto.reason,
             details: dto.details,
-            createdAt: parseDate(dto.createdAt ?? "")
+            createdAt: (dto.createdAt ?? "").iso8601ToDate() ?? Date()
         )
     }
 
     static func toInsertDTO(_ report: UserReport) -> PublicSchema.UserReportsInsert {
-        return PublicSchema.UserReportsInsert(
+        PublicSchema.UserReportsInsert(
             createdAt: nil, // Server-side default
             details: report.details,
             id: report.id,
@@ -21,15 +23,5 @@ enum UserReportMapper {
             reportedUserId: report.reportedUserId,
             reporterId: report.reporterId
         )
-    }
-
-    private static func parseDate(_ dateString: String) -> Date {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: dateString) {
-            return date
-        }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: dateString) ?? Date()
     }
 }

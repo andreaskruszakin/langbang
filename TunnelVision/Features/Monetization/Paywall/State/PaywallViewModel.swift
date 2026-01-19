@@ -41,6 +41,8 @@ final class PaywallViewModel: ObservableObject {
     @Published private(set) var yearlyProduct: SKProduct?
     @Published private(set) var monthlyProduct: SKProduct?
     
+    private let subscriptionManager: SubscriptionManager
+    
     // MARK: - Computed Properties
     
     /// Check if user already has premium via Superwall
@@ -55,7 +57,8 @@ final class PaywallViewModel: ObservableObject {
     
     // MARK: - Init
     
-    init() {
+    init(subscriptionManager: SubscriptionManager) {
+        self.subscriptionManager = subscriptionManager
         // Don't auto-load products - wait until paywall is shown
         // This prevents Apple ID sign-in prompt on app launch
     }
@@ -230,7 +233,7 @@ final class PaywallViewModel: ObservableObject {
         Superwall.shared.subscriptionStatus = .active(Set([premiumEntitlement]))
         
         // Sync premium status to database so other users can see the PRO badge
-        await SubscriptionManager.shared.syncPremiumStatusToDatabase()
+        await subscriptionManager.syncPremiumStatusToDatabase()
         
         #if DEBUG
         print("[PaywallVM] Updated Superwall status to active")

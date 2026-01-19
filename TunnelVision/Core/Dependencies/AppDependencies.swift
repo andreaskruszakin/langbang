@@ -1,0 +1,287 @@
+import Foundation
+import Supabase
+import SwiftUI
+
+/// Central composition root for the application.
+/// 
+/// This class owns all core dependencies and wires them together at app launch.
+/// It replaces scattered singleton usages with explicit dependency injection.
+///
+/// ## Usage
+/// - Created once in TunnelVisionApp
+/// - Injected via SwiftUI Environment
+/// - ViewModels receive dependencies via init parameters or Environment
+///
+/// ## Architecture
+/// ```
+/// AppDependencies (composition root)
+/// ├── SupabaseClientProvider (client + realtime)
+/// ├── AuthStore (auth state)
+/// ├── RepositoryRegistry (data access)
+/// └── Feature Services (business logic)
+/// ```
+@MainActor
+final class AppDependencies: ObservableObject {
+    
+    // MARK: - Core Infrastructure
+    
+    /// Supabase client and realtime hub
+    let clientProvider: SupabaseClientProvider
+    
+    /// Auth state management
+    let authStore: AuthStore
+    
+    /// Auth session manager
+    lazy var authManager: AuthSessionManager = {
+        AuthSessionManager(
+            client: clientProvider.client,
+            store: authStore,
+            authFlowManager: authFlowManager,
+            avatarStore: avatarStore
+        )
+    }()
+    
+    /// Auth bootstrapper (handles session restore and state listener)
+    lazy var authBootstrapper: AuthBootstrapper = {
+        AuthBootstrapper(authManager: authManager)
+    }()
+    
+    /// Auth coordinator (handles auth flow state)
+    lazy var authCoordinator: AuthCoordinator = {
+        AuthCoordinator(authStore: authStore, authFlowManager: authFlowManager)
+    }()
+    
+    // MARK: - Repositories
+    
+    /// Repository registry for data access
+    lazy var repositoryRegistry: RepositoryRegistry = {
+        RepositoryRegistry(client: clientProvider.client)
+    }()
+    
+    // MARK: - Convenience Accessors
+    
+    var client: SupabaseClient { clientProvider.client }
+    // MARK: - Feature Services
+    
+    lazy var authService: AuthService = {
+        AuthService(client: clientProvider.client)
+    }()
+    
+    lazy var profileService: ProfileService = {
+        ProfileService(
+            profileRepository: repositoryRegistry.profileRepository,
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore
+        )
+    }()
+    
+    lazy var profileManager: ProfileManager = {
+        ProfileManager(
+            store: authStore,
+            service: profileService,
+            authFlowManager: authFlowManager,
+            avatarStore: avatarStore
+        )
+    }()
+
+    lazy var authFlowManager: AuthFlowManager = {
+        AuthFlowManager(
+            authStore: authStore,
+            profileStatusProvider: profileService,
+            visionProvider: visionService
+        )
+    }()
+    
+    lazy var visionService: VisionService = {
+        VisionService(
+            habitRepository: repositoryRegistry.habitRepository,
+            visionRepository: repositoryRegistry.visionRepository,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var analyticsService: AnalyticsService = {
+        AnalyticsService(habitRepository: repositoryRegistry.habitRepository)
+    }()
+
+    lazy var subscriptionManager: SubscriptionManager = {
+        SubscriptionManager(
+            visionRepository: repositoryRegistry.visionRepository,
+            profileRepository: repositoryRegistry.profileRepository,
+            habitRepository: repositoryRegistry.habitRepository,
+            authStore: authStore
+        )
+    }()
+
+    lazy var avatarStore: AvatarStore = {
+        AvatarStore.shared
+    }()
+    
+    lazy var giftCardOfferManager: GiftCardOfferManager = {
+        GiftCardOfferManager()
+    }()
+
+    lazy var habitScheduleAutoStartService: HabitScheduleAutoStartService = {
+        HabitScheduleAutoStartService(habitRepository: repositoryRegistry.habitRepository)
+    }()
+
+    lazy var habitBlockingService: HabitBlockingService = {
+        HabitBlockingService(
+            blockingManager: AppBlockingManager.shared,
+            blockConfigService: blockConfigService,
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var retroactiveCompletionService: RetroactiveCompletionService = {
+        RetroactiveCompletionService(
+            sessionProvider: authStore,
+            habitRepository: repositoryRegistry.habitRepository
+        )
+    }()
+
+    lazy var loginStreakService: LoginStreakService = {
+        LoginStreakService(
+            habitRepository: repositoryRegistry.habitRepository,
+            profileRepository: repositoryRegistry.profileRepository,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var offlineMutationQueue: OfflineMutationQueue = {
+        OfflineMutationQueue(
+            habitRepository: repositoryRegistry.habitRepository,
+            edgeRepository: repositoryRegistry.edgeRepository,
+            habitSummaryRepository: repositoryRegistry.habitSummaryRepository,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var scheduleBlockingManager: ScheduleBlockingManager = {
+        ScheduleBlockingManager(
+            habitRepository: repositoryRegistry.habitRepository,
+            authStore: authStore
+        )
+    }()
+    
+    lazy var habitDraftCache: HabitDraftCache = {
+        HabitDraftCache()
+    }()
+
+    lazy var habitDraftService: HabitDraftService = {
+        HabitDraftService(
+            habitRepository: repositoryRegistry.habitRepository,
+            visionRepository: repositoryRegistry.visionRepository,
+            cache: habitDraftCache
+        )
+    }()
+
+    lazy var habitMutationService: HabitMutationService = {
+        HabitMutationService(
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore,
+            defaultVisionProvider: visionService,
+            draftCache: habitDraftCache
+        )
+    }()
+    
+    lazy var friendsService: FriendsService = {
+        FriendsService(
+            friendRepository: repositoryRegistry.friendRepository,
+            profileRepository: repositoryRegistry.profileRepository,
+            sessionProvider: authStore
+        )
+    }()
+    
+    lazy var blockConfigService: HabitBlockConfigService = {
+        HabitBlockConfigService(
+            habitRepository: repositoryRegistry.habitRepository
+        )
+    }()
+    
+    lazy var deepLinkManager: DeepLinkManager = {
+        DeepLinkManager()
+    }()
+    
+    // MARK: - Init
+    
+    /// Creates the composition root with all dependencies.
+    /// 
+    /// - Parameters:
+    ///   - clientProvider: Custom client provider (for testing)
+    ///   - authStore: Custom auth store (for testing)
+    init(
+        clientProvider: SupabaseClientProvider? = nil,
+        authStore: AuthStore? = nil
+    ) {
+        self.clientProvider = clientProvider ?? SupabaseClientProvider.shared
+        self.authStore = authStore ?? AuthStore()
+        
+        // Configure URLCache on background thread
+        DispatchQueue.global(qos: .utility).async {
+            let memoryCapacity = 100 * 1024 * 1024 // 100 MB
+            let diskCapacity = 500 * 1024 * 1024   // 500 MB
+            let cache = URLCache(
+                memoryCapacity: memoryCapacity,
+                diskCapacity: diskCapacity,
+                diskPath: "tunnelvision_urlcache"
+            )
+            DispatchQueue.main.async {
+                URLCache.shared = cache
+            }
+        }
+        
+        // Trigger lazy init of auth coordinator to start observation
+        _ = authCoordinator
+        // Ensure profile manager is initialized to observe session events
+        _ = profileManager
+        
+        // Bootstrap auth
+        Task { [weak self] in
+            guard let self else { return }
+            self.authBootstrapper.bootstrap()
+        }
+
+    }
+}
+
+// MARK: - Environment Key
+
+private struct AppDependenciesKey: EnvironmentKey {
+    static let defaultValue: AppDependencies? = nil
+}
+
+extension EnvironmentValues {
+    @MainActor
+    var appDependencies: AppDependencies {
+        get {
+            // 1. Check if explicitly set in environment
+            if let deps = self[AppDependenciesKey.self] {
+                return deps
+            }
+            // 2. Fallback: create default (for Previews and tests)
+            #if DEBUG
+            print("⚠️ [AppDependencies] Creating fallback instance (likely Preview)")
+            #endif
+            let fallback = AppDependencies()
+            return fallback
+        }
+        set { self[AppDependenciesKey.self] = newValue }
+    }
+}
+
+// MARK: - Convenience Extensions for Views
+
+extension View {
+    /// Injects app dependencies into the environment.
+    @MainActor
+    func withAppDependencies(_ dependencies: AppDependencies) -> some View {
+        self.environment(\.appDependencies, dependencies)
+            .environmentObject(dependencies.authStore)
+            .environmentObject(dependencies.authFlowManager)
+            .environmentObject(dependencies.subscriptionManager)
+            .environmentObject(dependencies.giftCardOfferManager)
+            .environmentObject(dependencies.deepLinkManager)
+    }
+}

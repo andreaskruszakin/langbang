@@ -1,9 +1,9 @@
 import SwiftUI
-import Supabase
 
 /// View shown when user opens a password reset link and we have a recovery session.
 struct ResetPasswordView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
+    @Environment(\.appDependencies) private var dependencies
     @State private var newPassword: String = ""
     @State private var confirmPassword: String = ""
     @State private var isLoading = false
@@ -85,7 +85,7 @@ struct ResetPasswordView: View {
         errorMessage = nil
         successMessage = nil
         do {
-            try await SupabaseManager.shared.updatePassword(newPassword)
+            try await dependencies.authManager.updatePassword(newPassword)
             successMessage = "Password updated. Signing you in…"
             // Proceed to the normal authenticated flow
             authManager.currentState = .complete
@@ -97,6 +97,7 @@ struct ResetPasswordView: View {
 }
 
 #Preview {
-    ResetPasswordView()
-        .environmentObject(AuthFlowManager.shared)
+    let deps = AppDependencies()
+    return ResetPasswordView()
+        .withAppDependencies(deps)
 }

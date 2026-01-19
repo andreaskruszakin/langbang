@@ -5,7 +5,9 @@ import SwiftUI
 /// Main habits view showing daily habits organized by Now/Upcoming/Completed sections.
 /// Supports horizontal day paging and pull-to-refresh.
 struct HabitsView: View {
-    @StateObject private var vm = HabitsViewModel()
+    @StateObject private var vm: HabitsViewModel
+    let services: HabitServices
+    let dependencies: AppDependencies
     
     // MARK: - Sheet States
     @State var showHabitSelection: Bool = false
@@ -29,6 +31,24 @@ struct HabitsView: View {
 
     // MARK: - Body
 
+    @MainActor
+    init(services: HabitServices? = nil, dependencies: AppDependencies? = nil) {
+        let deps = dependencies ?? AppDependencies()
+        let resolved: HabitServices
+        if let services {
+            resolved = services
+        } else {
+            resolved = HabitServices.live(deps: deps)
+        }
+        _vm = StateObject(wrappedValue: HabitsViewModel(
+            services: resolved,
+            dependencies: deps,
+            giftCardManager: deps.giftCardOfferManager
+        ))
+        self.services = resolved
+        self.dependencies = deps
+    }
+
     var body: some View {
         GeometryReader { outerGeo in
             ScrollView {
@@ -44,7 +64,6 @@ struct HabitsView: View {
         .toolbarTitleDisplayMode(.large)
         .toolbar { toolbarContent }
         .onAppear { vm.onAppear() }
-        .onDisappear { vm.stopRealtime() }
         .habitsSheets(view: self)
         .deleteConfirmationAlert(view: self)
     }
@@ -115,9 +134,9 @@ struct HabitsView: View {
     /// Handles add habit tap with paywall check. Accessible to extensions.
     func handleAddHabitTap() {
         Task {
-            let habitCount = await SubscriptionManager.shared.fetchHabitCount()
+            let habitCount = await dependencies.subscriptionManager.fetchHabitCount()
             await MainActor.run {
-                if SubscriptionManager.shared.canCreateHabit(currentCount: habitCount) {
+                if dependencies.subscriptionManager.canCreateHabit(currentCount: habitCount) {
                     showHabitSelection = true
                 } else {
                     showPaywall = true

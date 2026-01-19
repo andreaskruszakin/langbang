@@ -132,6 +132,7 @@ struct FriendInviteView: View {
 }
 
 #Preview {
-    FriendInviteView()
-        .environmentObject(AuthFlowManager.shared)
+    let deps = AppDependencies()
+    return FriendInviteView()
+        .withAppDependencies(deps)
 }

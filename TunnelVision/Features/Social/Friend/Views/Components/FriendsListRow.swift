@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct FriendsListRow: View {
-    let friend: SupabaseManager.UserSearchResult
+    let friend: UserSearchResult
     let onTap: () -> Void
 
     var body: some View {

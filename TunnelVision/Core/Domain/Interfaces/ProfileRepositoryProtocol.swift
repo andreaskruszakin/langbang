@@ -8,6 +8,13 @@ public protocol ProfileRepositoryProtocol {
     func fetchCurrentProfile() async throws -> AppUser?
     func createProfile(_ user: AppUser) async throws -> AppUser
     func updateProfile(_ user: AppUser) async throws -> AppUser
+    func updateProfileFields(
+        id: UUID,
+        username: String?,
+        displayName: String?,
+        profileImageUrl: String?,
+        showHabitsOnPublicProfile: Bool?
+    ) async throws -> AppUser
     func deleteProfile(id: UUID) async throws
     func createUserReport(_ report: UserReport) async throws -> UserReport
 

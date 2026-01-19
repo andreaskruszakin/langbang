@@ -5,11 +5,12 @@ import SwiftUI
 @MainActor
 final class FriendsViewModel: ObservableObject {
     // Dependencies
-    private let supabase: SupabaseManager
+    private let friendsService: FriendsService
+    private let avatarStore: AvatarStore
 
     // Data
-    @Published var pendingRequests: [(SupabaseManager.FriendRequest, SupabaseManager.UserSearchResult)] = []
-    @Published var friends: [SupabaseManager.UserSearchResult] = []
+    @Published var pendingRequests: [(FriendRequest, UserSearchResult)] = []
+    @Published var friends: [UserSearchResult] = []
     @Published var contacts: [ContactItem] = []
 
     // UI State
@@ -21,8 +22,9 @@ final class FriendsViewModel: ObservableObject {
     // Navigation intents
     @Published var selectedProfileId: UUID? = nil
 
-    init(supabase: SupabaseManager) {
-        self.supabase = supabase
+    init(dependencies: AppDependencies) {
+        self.friendsService = dependencies.friendsService
+        self.avatarStore = dependencies.avatarStore
     }
 
     // MARK: - Public API
@@ -37,29 +39,27 @@ final class FriendsViewModel: ObservableObject {
         loadFriends()
     }
 
-    func accept(request: SupabaseManager.FriendRequest) {
+    func accept(request: FriendRequest) {
         guard let id = request.id else { return }
-        supabase.acceptFriendRequest(requestId: id) { [weak self] success, error in
-            DispatchQueue.main.async {
-                if success {
-                    self?.pendingRequests.removeAll { $0.0.id == id }
-                    self?.loadFriends()
-                } else {
-                    self?.alertMessage = error ?? "Failed to accept request"
-                }
+        Task {
+            do {
+                try await friendsService.accept(requestId: id)
+                pendingRequests.removeAll { $0.0.id == id }
+                loadFriends()
+            } catch {
+                alertMessage = error.localizedDescription
             }
         }
     }
 
-    func decline(request: SupabaseManager.FriendRequest) {
+    func decline(request: FriendRequest) {
         guard let id = request.id else { return }
-        supabase.declineFriendRequest(requestId: id) { [weak self] success, error in
-            DispatchQueue.main.async {
-                if success {
-                    self?.pendingRequests.removeAll { $0.0.id == id }
-                } else {
-                    self?.alertMessage = error ?? "Failed to decline request"
-                }
+        Task {
+            do {
+                try await friendsService.decline(requestId: id)
+                pendingRequests.removeAll { $0.0.id == id }
+            } catch {
+                alertMessage = error.localizedDescription
             }
         }
     }
@@ -75,51 +75,48 @@ final class FriendsViewModel: ObservableObject {
     // MARK: - Loads
     private func loadRequests() {
         isLoadingRequests = true
-        supabase.fetchPendingFriendRequestsWithDetails { [weak self] pairs, error in
-            DispatchQueue.main.async {
-                self?.isLoadingRequests = false
-                if let pairs = pairs {
-                    self?.pendingRequests = pairs
-                    pairs.forEach { _, user in
-                        AvatarStore.shared.upsert(
-                            userId: user.id,
-                            url: user.profile_image_url,
-                            username: user.username,
-                            displayName: user.displayName
-                        )
-                    }
-                } else if let error = error {
-                    self?.alertMessage = error
+        Task {
+            do {
+                let pairs = try await friendsService.fetchPendingRequestsWithDetails()
+                pendingRequests = pairs
+                pairs.forEach { _, user in
+                    avatarStore.upsert(
+                        userId: user.id,
+                        url: user.profile_image_url,
+                        username: user.username,
+                        displayName: user.displayName
+                    )
                 }
+            } catch {
+                alertMessage = error.localizedDescription
             }
+            isLoadingRequests = false
         }
     }
 
     private func loadFriends() {
         isLoadingFriends = true
-        supabase.fetchFriends { [weak self] list, error in
-            DispatchQueue.main.async {
-                self?.isLoadingFriends = false
-                if var list = list {
-                    // Sort alphabetically by displayName, fallback to username
-                    list.sort { a, b in
-                        let lhs = a.displayName.isEmpty ? a.username : a.displayName
-                        let rhs = b.displayName.isEmpty ? b.username : b.displayName
-                        return lhs.localizedCaseInsensitiveCompare(rhs) == .orderedAscending
-                    }
-                    self?.friends = list
-                    list.forEach { friend in
-                        AvatarStore.shared.upsert(
-                            userId: friend.id,
-                            url: friend.profile_image_url,
-                            username: friend.username,
-                            displayName: friend.displayName
-                        )
-                    }
-                } else if let error = error {
-                    self?.alertMessage = error
+        Task {
+            do {
+                var list = try await friendsService.fetchFriends()
+                list.sort { a, b in
+                    let lhs = a.displayName.isEmpty ? a.username : a.displayName
+                    let rhs = b.displayName.isEmpty ? b.username : b.displayName
+                    return lhs.localizedCaseInsensitiveCompare(rhs) == .orderedAscending
                 }
+                friends = list
+                list.forEach { friend in
+                    avatarStore.upsert(
+                        userId: friend.id,
+                        url: friend.profile_image_url,
+                        username: friend.username,
+                        displayName: friend.displayName
+                    )
+                }
+            } catch {
+                alertMessage = error.localizedDescription
             }
+            isLoadingFriends = false
         }
     }
 
@@ -170,5 +167,3 @@ struct ContactItem: Identifiable, Hashable {
     let name: String
     let initials: String
 }
-
-

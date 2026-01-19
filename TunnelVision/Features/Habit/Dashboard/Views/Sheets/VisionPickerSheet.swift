@@ -14,6 +14,7 @@ struct VisionPickerSheet: View {
     private let onSave: (UUID, String, String) -> Void
     private let onDelete: ((VisionFallback?) -> Void)?
     private let currentHabitName: String?
+    private let fallbackVisionService: VisionService?
     
     @Environment(\.dismiss) private var dismiss
     @State private var isEmojiFirstResponder = false
@@ -35,6 +36,7 @@ struct VisionPickerSheet: View {
         initialEmoji: String,
         userId: UUID?,
         service: VisionManaging,
+        fallbackVisionService: VisionService? = nil,
         currentHabitName: String? = nil,
         onSave: @escaping (UUID, String, String) -> Void,
         onDelete: ((VisionFallback?) -> Void)? = nil
@@ -51,6 +53,7 @@ struct VisionPickerSheet: View {
         self.currentHabitName = currentHabitName
         self.onSave = onSave
         self.onDelete = onDelete
+        self.fallbackVisionService = fallbackVisionService
     }
 
     var body: some View {
@@ -322,12 +325,15 @@ struct VisionPickerSheet: View {
             // Get the most recent vision (excluding the one being deleted) as fallback
             // Only creates "Better Me" if no other visions exist
             guard let currentVisionId = viewModel.currentVisionId else { return }
-            
-            let fallbackVisionGroup = try await SupabaseManager.shared.visionService
+            guard let visionService = fallbackVisionService else {
+                return
+            }
+
+            let fallbackVisionGroup = try await visionService
                 .fetchMostRecentVision(excluding: currentVisionId)
 
             // Count how many OTHER habits are in this vision (excluding current one)
-            let totalInVision = try await SupabaseManager.shared.habitsCrudService.countHabitsInVision(currentVisionId)
+            let totalInVision = try await visionService.countHabits(in: currentVisionId)
             // Subtract 1 for the current habit being edited
             let otherCount = max(0, totalInVision - 1)
 
@@ -335,7 +341,7 @@ struct VisionPickerSheet: View {
                 self.fallbackVision = (
                     id: fallbackVisionGroup.id,
                     name: fallbackVisionGroup.name,
-                    emoji: fallbackVisionGroup.emoji ?? VisionService.defaultVisionEmoji
+                    emoji: fallbackVisionGroup.emoji ?? VisionDefaults.emoji
                 )
                 self.otherHabitsInVisionCount = otherCount
             }
@@ -357,6 +363,7 @@ struct VisionPickerSheet: View {
         initialEmoji: "⛰️",
         userId: UUID(),
         service: NoopVisionService(),
+        fallbackVisionService: nil,
         onSave: { _, _, _ in }
     )
 }

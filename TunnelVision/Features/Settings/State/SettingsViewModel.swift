@@ -8,7 +8,9 @@ import Combine
 @MainActor
 final class SettingsViewModel: ObservableObject {
     // Inputs
-    private let supabase: SupabaseManager
+    private let authStore: AuthStore
+    private let profileManager: ProfileManager
+    private let authSignOutProvider: AuthSignOutProviding
 
     // Published UI state
     @Published var username: String = ""
@@ -23,12 +25,10 @@ final class SettingsViewModel: ObservableObject {
 
     private var cancellables: Set<AnyCancellable> = []
 
-    init(supabase: SupabaseManager? = nil) {
-        if let supabase {
-            self.supabase = supabase
-        } else {
-            self.supabase = .shared
-        }
+    init(dependencies: AppDependencies) {
+        self.authStore = dependencies.authStore
+        self.profileManager = dependencies.profileManager
+        self.authSignOutProvider = dependencies.authManager
         bindProfile()
     }
 
@@ -40,10 +40,10 @@ final class SettingsViewModel: ObservableObject {
     // MARK: - Profile Binding
     private func bindProfile() {
         // Seed immediately
-        updateFromProfile(supabase.authStore.userProfile)
-        email = supabase.authStore.currentUser?.email ?? ""
+        updateFromProfile(authStore.userProfile)
+        email = authStore.currentUser?.email ?? ""
 
-        supabase.authStore.$userProfile
+        authStore.$userProfile
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] profile in
@@ -51,7 +51,7 @@ final class SettingsViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        supabase.authStore.$currentUser
+        authStore.$currentUser
             .receive(on: DispatchQueue.main)
             .sink { [weak self] user in
                 self?.email = user?.email ?? ""
@@ -60,7 +60,7 @@ final class SettingsViewModel: ObservableObject {
     }
 
     private func updateFromProfile(_ profile: UserProfile?) {
-        userId = profile?.id ?? (supabase.authStore.currentUser?.id.uuidString ?? "")
+        userId = profile?.id ?? (authStore.currentUser?.id.uuidString ?? "")
         username = profile?.username ?? ""
         profileImageURL = profile?.profileImageUrl
         showHabitsOnPublicProfile = profile?.showHabitsOnPublicProfile ?? true
@@ -83,7 +83,7 @@ final class SettingsViewModel: ObservableObject {
                     #if DEBUG
                     print("[SettingsViewModel] handlePhotoPicked: Image loaded, size=\(image.size)")
                     #endif
-                    supabase.uploadProfileImage(image) { [weak self] success, url in
+                    profileManager.uploadProfileImage(image) { [weak self] success, url in
                         DispatchQueue.main.async {
                             guard let self else { return }
                             self.isUploadingPhoto = false
@@ -147,7 +147,7 @@ final class SettingsViewModel: ObservableObject {
     // MARK: - Privacy Settings
     func updateShowHabitsOnPublicProfile(_ show: Bool) {
         showHabitsOnPublicProfile = show
-        supabase.updateShowHabitsOnPublicProfile(show) { [weak self] success, errorMessage in
+        profileManager.updateShowHabitsOnPublicProfile(show) { [weak self] success, errorMessage in
             DispatchQueue.main.async {
                 if !success {
                     // Revert on failure
@@ -162,8 +162,6 @@ final class SettingsViewModel: ObservableObject {
 
     // MARK: - Sign Out
     func signOut(completion: @escaping () -> Void) {
-        supabase.signOut { _, _ in completion() }
+        authSignOutProvider.signOut { _, _ in completion() }
     }
 }
-
-

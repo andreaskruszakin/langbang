@@ -12,6 +12,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
     // MARK: - Standard Habit CRUD
 
     public func fetchHabit(id: UUID) async throws -> Habit {
+        DBCallCounter.increment()
         let habitDTO: PublicSchema.HabitsSelect = try await client
             .from("habits")
             .select()
@@ -20,12 +21,27 @@ public final class HabitRepository: HabitRepositoryProtocol {
             .execute()
             .value
 
-        let schedule: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().eq("habit_id", value: id).execute().value
-        let timer: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().eq("habit_id", value: id).execute().value
-        let trackGoal: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().eq("habit_id", value: id).execute().value
-        let recurrence: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().eq("habit_id", value: id).execute().value
-        let recurrenceDays: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().eq("habit_id", value: id).execute().value
-        let reminders: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().eq("habit_id", value: id).execute().value
+        DBCallCounter.increment()
+        async let scheduleTask: [PublicSchema.HabitScheduleSelect] = client.from("habit_schedule").select().eq("habit_id", value: id).execute().value
+        DBCallCounter.increment()
+        async let timerTask: [PublicSchema.HabitTimerSelect] = client.from("habit_timer").select().eq("habit_id", value: id).execute().value
+        DBCallCounter.increment()
+        async let trackGoalTask: [PublicSchema.HabitTrackGoalSelect] = client.from("habit_track_goal").select().eq("habit_id", value: id).execute().value
+        DBCallCounter.increment()
+        async let recurrenceTask: [PublicSchema.HabitRecurrencesSelect] = client.from("habit_recurrences").select().eq("habit_id", value: id).execute().value
+        DBCallCounter.increment()
+        async let recurrenceDaysTask: [PublicSchema.HabitRecurrenceDaysSelect] = client.from("habit_recurrence_days").select().eq("habit_id", value: id).execute().value
+        DBCallCounter.increment()
+        async let remindersTask: [PublicSchema.HabitRemindersSelect] = client.from("habit_reminders").select().eq("habit_id", value: id).execute().value
+
+        let (schedule, timer, trackGoal, recurrence, recurrenceDays, reminders) = try await (
+            scheduleTask,
+            timerTask,
+            trackGoalTask,
+            recurrenceTask,
+            recurrenceDaysTask,
+            remindersTask
+        )
 
         return HabitMapper.toDomain(
             habitDTO,
@@ -40,13 +56,50 @@ public final class HabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabits(ids: [UUID]) async throws -> [Habit] {
         guard !ids.isEmpty else { return [] }
-        var result: [Habit] = []
-        for id in ids {
-            if let habit = try? await fetchHabit(id: id) {
-                result.append(habit)
-            }
+        let habitDTOs: [PublicSchema.HabitsSelect] = try await client
+            .from("habits")
+            .select()
+            .in("id", values: ids)
+            .execute()
+            .value
+
+        guard !habitDTOs.isEmpty else { return [] }
+        let habitIds = habitDTOs.map { $0.id }
+
+        async let schedulesTask: [PublicSchema.HabitScheduleSelect] = client.from("habit_schedule").select().in("habit_id", values: habitIds).execute().value
+        async let timersTask: [PublicSchema.HabitTimerSelect] = client.from("habit_timer").select().in("habit_id", values: habitIds).execute().value
+        async let trackGoalsTask: [PublicSchema.HabitTrackGoalSelect] = client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute().value
+        async let recurrencesTask: [PublicSchema.HabitRecurrencesSelect] = client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute().value
+        async let recurrenceDaysTask: [PublicSchema.HabitRecurrenceDaysSelect] = client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute().value
+        async let remindersTask: [PublicSchema.HabitRemindersSelect] = client.from("habit_reminders").select().in("habit_id", values: habitIds).execute().value
+
+        let (schedules, timers, trackGoals, recurrences, recurrenceDays, reminders) = try await (
+            schedulesTask,
+            timersTask,
+            trackGoalsTask,
+            recurrencesTask,
+            recurrenceDaysTask,
+            remindersTask
+        )
+
+        let scheduleDict = Dictionary(grouping: schedules, by: { $0.habitId })
+        let timerDict = Dictionary(grouping: timers, by: { $0.habitId })
+        let trackGoalDict = Dictionary(grouping: trackGoals, by: { $0.habitId })
+        let recurrenceDict = Dictionary(grouping: recurrences, by: { $0.habitId })
+        let recurrenceDaysDict = Dictionary(grouping: recurrenceDays, by: { $0.habitId })
+        let remindersDict = Dictionary(grouping: reminders, by: { $0.habitId })
+
+        return habitDTOs.map { dto in
+            HabitMapper.toDomain(
+                dto,
+                schedule: scheduleDict[dto.id]?.first,
+                timer: timerDict[dto.id]?.first,
+                trackGoal: trackGoalDict[dto.id]?.first,
+                recurrence: recurrenceDict[dto.id]?.first,
+                recurrenceDays: recurrenceDaysDict[dto.id] ?? [],
+                reminders: remindersDict[dto.id] ?? []
+            )
         }
-        return result
     }
 
     public func fetchHabits(userId: UUID) async throws -> [Habit] {
@@ -60,12 +113,21 @@ public final class HabitRepository: HabitRepositoryProtocol {
         guard !habitDTOs.isEmpty else { return [] }
         let habitIds = habitDTOs.map { $0.id }
         
-        let schedules: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().in("habit_id", values: habitIds).execute().value
-        let timers: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().in("habit_id", values: habitIds).execute().value
-        let trackGoals: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute().value
-        let recurrences: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute().value
-        let recurrenceDays: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute().value
-        let reminders: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().in("habit_id", values: habitIds).execute().value
+        async let schedulesTask: [PublicSchema.HabitScheduleSelect] = client.from("habit_schedule").select().in("habit_id", values: habitIds).execute().value
+        async let timersTask: [PublicSchema.HabitTimerSelect] = client.from("habit_timer").select().in("habit_id", values: habitIds).execute().value
+        async let trackGoalsTask: [PublicSchema.HabitTrackGoalSelect] = client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute().value
+        async let recurrencesTask: [PublicSchema.HabitRecurrencesSelect] = client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute().value
+        async let recurrenceDaysTask: [PublicSchema.HabitRecurrenceDaysSelect] = client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute().value
+        async let remindersTask: [PublicSchema.HabitRemindersSelect] = client.from("habit_reminders").select().in("habit_id", values: habitIds).execute().value
+
+        let (schedules, timers, trackGoals, recurrences, recurrenceDays, reminders) = try await (
+            schedulesTask,
+            timersTask,
+            trackGoalsTask,
+            recurrencesTask,
+            recurrenceDaysTask,
+            remindersTask
+        )
         
         let scheduleDict = Dictionary(grouping: schedules, by: { $0.habitId })
         let timerDict = Dictionary(grouping: timers, by: { $0.habitId })
@@ -101,37 +163,28 @@ public final class HabitRepository: HabitRepositoryProtocol {
             visibility: item.visibility.rawValue,
             visionGroupId: item.visionGroupId
         )
+        DBCallCounter.increment()
         _ = try await client.from("habits").insert(insert).execute()
-        return try await fetchHabit(id: item.id)
-    }
-
-    public func updateHabit(_ item: Habit) async throws -> Habit {
-        let update = PublicSchema.HabitsUpdate(
-            createdAt: nil,
-            emoji: item.emoji,
-            frequencyType: item.recurrence.frequency,
-            habitType: PublicSchema.HabitType(rawValue: item.habitType.rawValue),
-            id: nil,
-            timezone: item.timezone,
-            title: item.title,
-            updatedAt: nil,
-            userId: item.userId,
-            visibility: item.visibility.rawValue,
-            visionGroupId: item.visionGroupId
-        )
-        _ = try await client.from("habits").update(update).eq("id", value: item.id).execute()
         return try await fetchHabit(id: item.id)
     }
 
     public func deleteHabit(id: UUID) async throws {
         let habitIdStr = id.uuidString
+        DBCallCounter.increment()
         _ = try? await client.from("habit_occurrences").delete().eq("habit_id", value: habitIdStr).execute()
+        DBCallCounter.increment()
         _ = try? await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitIdStr).execute()
+        DBCallCounter.increment()
         _ = try? await client.from("habit_recurrences").delete().eq("habit_id", value: habitIdStr).execute()
+        DBCallCounter.increment()
         _ = try? await client.from("habit_schedule").delete().eq("habit_id", value: habitIdStr).execute()
+        DBCallCounter.increment()
         _ = try? await client.from("habit_timer").delete().eq("habit_id", value: habitIdStr).execute()
+        DBCallCounter.increment()
         _ = try? await client.from("habit_track_goal").delete().eq("habit_id", value: habitIdStr).execute()
+        DBCallCounter.increment()
         _ = try? await client.from("habit_reminders").delete().eq("habit_id", value: habitIdStr).execute()
+        DBCallCounter.increment()
         try await client.from("habits").delete().eq("id", value: habitIdStr).execute()
     }
 
@@ -419,116 +472,138 @@ public final class HabitRepository: HabitRepositoryProtocol {
     // MARK: - Standard Habit Component CRUD
 
     public func fetchHabitTrackGoal(habitId: UUID) async throws -> Habit.TrackGoalData? {
+        DBCallCounter.increment()
         let dtos: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().eq("habit_id", value: habitId).execute().value
         return dtos.first.map { HabitMapper.toDomain($0) }
     }
 
     public func createHabitTrackGoal(_ item: Habit.TrackGoalData, habitId: UUID) async throws -> Habit.TrackGoalData {
         let insert = PublicSchema.HabitTrackGoalInsert(goalUnit: item.goalUnit, goalValue: Int32(item.goalValue), habitId: habitId)
+        DBCallCounter.increment()
         let dto: PublicSchema.HabitTrackGoalSelect = try await client.from("habit_track_goal").insert(insert).select().single().execute().value
         return HabitMapper.toDomain(dto)
     }
 
     public func updateHabitTrackGoal(_ item: Habit.TrackGoalData, habitId: UUID) async throws -> Habit.TrackGoalData {
         let update = PublicSchema.HabitTrackGoalUpdate(goalUnit: item.goalUnit, goalValue: Int32(item.goalValue), habitId: nil)
+        DBCallCounter.increment()
         let dto: PublicSchema.HabitTrackGoalSelect = try await client.from("habit_track_goal").update(update).eq("habit_id", value: habitId).select().single().execute().value
         return HabitMapper.toDomain(dto)
     }
 
     public func deleteHabitTrackGoal(habitId: UUID) async throws {
+        DBCallCounter.increment()
         _ = try await client.from("habit_track_goal").delete().eq("habit_id", value: habitId).execute()
     }
 
     public func fetchHabitSchedule(habitId: UUID) async throws -> Habit.ScheduleData? {
+        DBCallCounter.increment()
         let dtos: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().eq("habit_id", value: habitId).execute().value
         return dtos.first.flatMap { HabitMapper.toDomain($0) }
     }
 
     public func createHabitSchedule(_ item: Habit.ScheduleData, habitId: UUID) async throws -> Habit.ScheduleData {
         let insert = PublicSchema.HabitScheduleInsert(fromTime: item.fromTime.asString, habitId: habitId, toTime: item.toTime.asString)
+        DBCallCounter.increment()
         let dto: PublicSchema.HabitScheduleSelect = try await client.from("habit_schedule").insert(insert).select().single().execute().value
         return HabitMapper.toDomain(dto) ?? item
     }
 
     public func updateHabitSchedule(_ item: Habit.ScheduleData, habitId: UUID) async throws -> Habit.ScheduleData {
         let update = PublicSchema.HabitScheduleUpdate(fromTime: item.fromTime.asString, habitId: nil, toTime: item.toTime.asString)
+        DBCallCounter.increment()
         let dto: PublicSchema.HabitScheduleSelect = try await client.from("habit_schedule").update(update).eq("habit_id", value: habitId).select().single().execute().value
         return HabitMapper.toDomain(dto) ?? item
     }
 
     public func deleteHabitSchedule(habitId: UUID) async throws {
+        DBCallCounter.increment()
         _ = try await client.from("habit_schedule").delete().eq("habit_id", value: habitId).execute()
     }
 
     public func fetchHabitTimer(habitId: UUID) async throws -> Habit.TimerData? {
+        DBCallCounter.increment()
         let dtos: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().eq("habit_id", value: habitId).execute().value
         return dtos.first.map { HabitMapper.toDomain($0) }
     }
 
     public func createHabitTimer(_ item: Habit.TimerData, habitId: UUID) async throws -> Habit.TimerData {
         let insert = PublicSchema.HabitTimerInsert(durationSeconds: Int32(item.durationSeconds), habitId: habitId)
+        DBCallCounter.increment()
         let dto: PublicSchema.HabitTimerSelect = try await client.from("habit_timer").insert(insert).select().single().execute().value
         return HabitMapper.toDomain(dto)
     }
 
     public func updateHabitTimer(_ item: Habit.TimerData, habitId: UUID) async throws -> Habit.TimerData {
         let update = PublicSchema.HabitTimerUpdate(durationSeconds: Int32(item.durationSeconds), habitId: nil)
+        DBCallCounter.increment()
         let dto: PublicSchema.HabitTimerSelect = try await client.from("habit_timer").update(update).eq("habit_id", value: habitId).select().single().execute().value
         return HabitMapper.toDomain(dto)
     }
 
     public func deleteHabitTimer(habitId: UUID) async throws {
+        DBCallCounter.increment()
         _ = try await client.from("habit_timer").delete().eq("habit_id", value: habitId).execute()
     }
 
     public func fetchHabitRecurrence(habitId: UUID) async throws -> Habit.RecurrenceData? {
+        DBCallCounter.increment()
         let dtos: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().eq("habit_id", value: habitId).execute().value
         guard let dto = dtos.first else { return nil }
+        DBCallCounter.increment()
         let days: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().eq("habit_id", value: habitId).execute().value
         return HabitMapper.toDomain(dto, days: days)
     }
 
     public func createHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws -> Habit.RecurrenceData {
         let insert = PublicSchema.HabitRecurrencesInsert(frequency: item.frequency, habitId: habitId, rules: nil, updatedAt: nil)
+        DBCallCounter.increment()
         _ = try await client.from("habit_recurrences").insert(insert).execute()
         try await replaceHabitRecurrenceDays(habitId: habitId, dows: item.days.sorted().map { Int16($0) })
         return try await fetchHabitRecurrence(habitId: habitId) ?? item
     }
 
-    public func updateHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws -> Habit.RecurrenceData {
+    public func updateHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws {
         let update = PublicSchema.HabitRecurrencesUpdate(frequency: item.frequency, habitId: nil, rules: nil, updatedAt: nil)
+        DBCallCounter.increment()
         _ = try await client.from("habit_recurrences").update(update).eq("habit_id", value: habitId).execute()
         try await replaceHabitRecurrenceDays(habitId: habitId, dows: item.days.sorted().map { Int16($0) })
-        return try await fetchHabitRecurrence(habitId: habitId) ?? item
     }
 
     public func deleteHabitRecurrence(habitId: UUID) async throws {
+        DBCallCounter.increment()
         _ = try await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitId).execute()
+        DBCallCounter.increment()
         _ = try await client.from("habit_recurrences").delete().eq("habit_id", value: habitId).execute()
     }
 
     public func fetchHabitReminders(habitId: UUID) async throws -> [Habit.ReminderData] {
+        DBCallCounter.increment()
         let dtos: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().eq("habit_id", value: habitId).execute().value
         return dtos.compactMap { HabitMapper.toDomain($0) }
     }
 
     public func createHabitReminder(_ item: Habit.ReminderData, habitId: UUID) async throws -> Habit.ReminderData {
         let insert = PublicSchema.HabitRemindersInsert(atTime: item.atTime.asString, enabled: item.enabled, habitId: habitId, id: item.id)
+        DBCallCounter.increment()
         let dto: PublicSchema.HabitRemindersSelect = try await client.from("habit_reminders").insert(insert).select().single().execute().value
         return HabitMapper.toDomain(dto) ?? item
     }
 
     public func updateHabitReminder(_ item: Habit.ReminderData) async throws -> Habit.ReminderData {
         let update = PublicSchema.HabitRemindersUpdate(atTime: item.atTime.asString, enabled: item.enabled, habitId: nil, id: nil)
+        DBCallCounter.increment()
         let dto: PublicSchema.HabitRemindersSelect = try await client.from("habit_reminders").update(update).eq("id", value: item.id).select().single().execute().value
         return HabitMapper.toDomain(dto) ?? item
     }
 
     public func deleteHabitReminder(id: UUID) async throws {
+        DBCallCounter.increment()
         _ = try await client.from("habit_reminders").delete().eq("id", value: id).execute()
     }
 
     public func deleteHabitReminders(habitId: UUID) async throws {
+        DBCallCounter.increment()
         _ = try await client.from("habit_reminders").delete().eq("habit_id", value: habitId).execute()
     }
 
@@ -667,23 +742,36 @@ public final class HabitRepository: HabitRepositoryProtocol {
 
     private func replaceHabitRecurrenceDays(habitId: UUID, dows: [Int16]) async throws {
         let habitIdStr = habitId.supabaseString
+        DBCallCounter.increment()
         _ = try await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitIdStr).execute()
         guard !dows.isEmpty else { return }
         struct Day: Encodable { let habit_id: String; let dow: Int16 }
         let rows = dows.map { Day(habit_id: habitIdStr, dow: $0) }
+        DBCallCounter.increment()
         try await client.from("habit_recurrence_days").insert(rows).execute()
     }
     
-    // MARK: - Legacy Methods (for backward compatibility with HabitService)
+    // MARK: - Shared Methods (used by HabitMutationService)
     
-    public func insertHabit(payload: [String: AnyCodable]) async throws -> Habit {
-        let dto: PublicSchema.HabitsSelect = try await client.from("habits").insert(payload).select().single().execute().value
-        return try await fetchHabit(id: dto.id)
+    public func insertHabit(payload: [String: AnyCodable]) async throws -> UUID {
+        var payloadWithId = payload
+        let createdId = habitId(from: payloadWithId) ?? UUID()
+        payloadWithId["id"] = AnyCodable(createdId.uuidString)
+        DBCallCounter.increment()
+        _ = try await client.from("habits").insert(payloadWithId).execute()
+        return createdId
     }
     
-    public func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws -> Habit {
-        let dto: PublicSchema.HabitsSelect = try await client.from("habits").update(payload).eq("id", value: id).select().single().execute().value
-        return try await fetchHabit(id: dto.id)
+    public func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws {
+        DBCallCounter.increment()
+        _ = try await client.from("habits").update(payload).eq("id", value: id).execute()
+    }
+
+    private func habitId(from payload: [String: AnyCodable]) -> UUID? {
+        guard let rawValue = payload["id"]?.value else { return nil }
+        if let uuid = rawValue as? UUID { return uuid }
+        if let stringValue = rawValue as? String { return UUID(uuidString: stringValue) }
+        return nil
     }
     
     // MARK: - Leaderboard Query

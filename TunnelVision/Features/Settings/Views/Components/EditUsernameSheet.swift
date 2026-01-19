@@ -5,6 +5,8 @@ struct EditUsernameSheet: View {
     @Binding var username: String
     let onSave: (String) -> Void
     let onCancel: () -> Void
+
+    @Environment(\.appDependencies) private var dependencies
     
     @State private var draft: String = ""
     @State private var isLoading: Bool = false
@@ -155,7 +157,7 @@ struct EditUsernameSheet: View {
         errorMessage = nil
         
         // Check availability first
-        SupabaseManager.shared.checkUsernameAvailability(trimmed) { isAvailable, error in
+        dependencies.profileManager.checkUsernameAvailability(trimmed) { isAvailable, error in
             DispatchQueue.main.async {
                 if let error {
                     self.errorMessage = error
@@ -170,7 +172,7 @@ struct EditUsernameSheet: View {
                 }
                 
                 // Update profile
-                SupabaseManager.shared.updateProfile(username: trimmed, displayName: trimmed) { success, errorMsg in
+                dependencies.profileManager.updateProfile(username: trimmed, displayName: trimmed) { success, errorMsg in
                     DispatchQueue.main.async {
                         self.isLoading = false
                         if success {
@@ -187,9 +189,11 @@ struct EditUsernameSheet: View {
 }
 
 #Preview {
-    EditUsernameSheet(
+    let deps = AppDependencies()
+    return EditUsernameSheet(
         username: .constant("pukhadavid"),
         onSave: { _ in },
         onCancel: {}
     )
+    .withAppDependencies(deps)
 }

@@ -1,6 +1,17 @@
 import SwiftUI
 import Combine
 
+// MARK: - Dependencies
+
+protocol ProfileStatusProviding {
+    func profileStatus(for id: UUID) async throws -> ProfileService.ProfileStatus
+}
+
+@MainActor
+protocol OnboardingVisionProviding {
+    func setOnboardingVision(name: String?, emoji: String?)
+}
+
 /// Possible states in the authentication/onboarding flow.
 public enum AuthState: Equatable {
     case login              // Initial login/signup screen
@@ -20,13 +31,9 @@ public enum AuthState: Equatable {
     }
 }
 
-/// Manages authentication flow state and coordinates with SupabaseManager.
+/// Manages authentication flow state and coordinates with auth/profile services.
 @MainActor
 public final class AuthFlowManager: ObservableObject {
-    // MARK: - Singleton
-
-    public static let shared = AuthFlowManager()
-    
     // MARK: - Persistence Keys
     
     private static let currentStateKey = "AuthFlowManager.currentState"
@@ -60,8 +67,11 @@ public final class AuthFlowManager: ObservableObject {
 
     // MARK: - Private
 
-    private let supabaseManager: SupabaseManager
+    private let authStore: AuthStore
+    private let profileStatusProvider: ProfileStatusProviding
+    private let visionProvider: OnboardingVisionProviding
     private var cancellables = Set<AnyCancellable>()
+    private var isObservingAuth = false
     
     /// Returns true if profile was previously completed (offline fallback)
     private var wasProfileComplete: Bool {
@@ -70,8 +80,14 @@ public final class AuthFlowManager: ObservableObject {
 
     // MARK: - Init
 
-    private init() {
-        self.supabaseManager = .shared
+    init(
+        authStore: AuthStore,
+        profileStatusProvider: ProfileStatusProviding,
+        visionProvider: OnboardingVisionProviding
+    ) {
+        self.authStore = authStore
+        self.profileStatusProvider = profileStatusProvider
+        self.visionProvider = visionProvider
         // ✅ Restore state from persistence on cold launch
         if wasProfileComplete {
             currentState = .complete
@@ -90,7 +106,9 @@ public final class AuthFlowManager: ObservableObject {
     // MARK: - Auth State Observation
 
     private func observeAuthState() {
-        supabaseManager.authStore.$isAuthenticated
+        guard !isObservingAuth else { return }
+        isObservingAuth = true
+        authStore.$isAuthenticated
             .receive(on: DispatchQueue.main)
             .sink { [weak self] isAuthenticated in
                 self?.handleAuthChange(isAuthenticated: isAuthenticated)
@@ -121,7 +139,7 @@ public final class AuthFlowManager: ObservableObject {
     // MARK: - Profile Status Check
 
     private func checkUserProfileStatus() {
-        guard let userId = supabaseManager.authStore.currentUser?.id.description else {
+        guard let userId = authStore.currentUser?.id else {
             currentState = .login
             isCheckingProfile = false
             return
@@ -130,27 +148,30 @@ public final class AuthFlowManager: ObservableObject {
         // ✅ Keep isCheckingProfile = true (set in handleAuthChange)
         // Don't set currentState here - wait for async result to avoid race condition
 
-        supabaseManager.checkIfUserProfileExists(userId: userId) { [weak self] success, message in
+        Task { [weak self] in
             guard let self else { return }
-            
-            self.isCheckingProfile = false
-
-            if success {
-                self.currentState = (message == "profile_needed") ? .profileUsername : .complete
-            } else {
+            do {
+                let status = try await profileStatusProvider.profileStatus(for: userId)
+                self.isCheckingProfile = false
+                switch status {
+                case .needsInfo:
+                    self.currentState = .profileUsername
+                case .complete:
+                    self.currentState = .complete
+                }
+            } catch {
+                self.isCheckingProfile = false
                 #if DEBUG
-                print("⚠️ AuthFlowManager: Profile check failed: \(message ?? "unknown")")
+                print("⚠️ AuthFlowManager: Profile check failed: \(error.localizedDescription)")
                 #endif
                 // Network failed - use cached state as offline fallback
-                if self.supabaseManager.authStore.isAuthenticated {
+                if authStore.isAuthenticated {
                     if self.wasProfileComplete {
-                        // ✅ Only trust wasProfileComplete when network fails (offline fallback)
                         #if DEBUG
                         print("📶 AuthFlowManager: Using cached complete state (offline)")
                         #endif
                         self.currentState = .complete
                     } else {
-                        // No cached state - assume profile needed to be safe
                         #if DEBUG
                         print("📶 AuthFlowManager: No cached state, assuming profile needed")
                         #endif
@@ -205,7 +226,7 @@ public final class AuthFlowManager: ObservableObject {
     func completeProfileCreation() {
         // ✅ Pass the user's vision selection to VisionService
         // This will be used when creating their first vision (instead of default "Better Me")
-        SupabaseManager.shared.visionService.setOnboardingVision(
+        visionProvider.setOnboardingVision(
             name: selectedVision,
             emoji: selectedVisionEmoji
         )
@@ -230,4 +251,3 @@ public final class AuthFlowManager: ObservableObject {
         clearPersistedState()
     }
 }
-

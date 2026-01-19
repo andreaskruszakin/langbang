@@ -277,6 +277,7 @@ private struct WeekDay {
 }
 
 #Preview {
-    OnboardingStreakView()
-        .environmentObject(AuthFlowManager.shared)
+    let deps = AppDependencies()
+    return OnboardingStreakView()
+        .withAppDependencies(deps)
 }

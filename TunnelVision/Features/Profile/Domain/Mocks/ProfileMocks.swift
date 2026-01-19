@@ -3,7 +3,7 @@ import Foundation
 @MainActor
 enum ProfileMocks {
     static func viewModel() -> ProfileViewModel {
-        let vm = ProfileViewModel()
+        let vm = ProfileViewModel(dependencies: AppDependencies())
         vm.setPreviewData()
         return vm
     }
@@ -23,5 +23,4 @@ enum ProfileMocks {
         ]
     }
 }
-
 

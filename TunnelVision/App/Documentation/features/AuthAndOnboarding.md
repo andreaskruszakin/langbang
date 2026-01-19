@@ -21,7 +21,7 @@
 
 ## 4. Technical Notes (key files, dependencies, architecture)
 - Views: `SignUp/*` folder (`LoginOptionsView`, `SignInView`, `ForgotPasswordView`, `NameInputView`, `UsernameInputView`, `NotificationPermissionView`, `AuthFlowContainerView`).
-- Services: `Supabase/AuthService.swift`, `SupabaseManager.swift` (session management), `AutoProfileCreator.swift` (bootstrap).
+- Services: `Supabase/AuthService.swift`, `Core/Auth/AuthSessionManager.swift` (session management), `Core/Auth/AuthBootstrapper.swift` (bootstrap).
 - Models: `UserProfile`.
 - Dependencies: Supabase Auth; deep linking for password reset TBD.
 - Testing: unit tests around `AuthService` and preview flows for each screen.
