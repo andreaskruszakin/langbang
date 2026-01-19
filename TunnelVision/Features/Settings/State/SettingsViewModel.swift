@@ -10,7 +10,7 @@ final class SettingsViewModel: ObservableObject {
     // Inputs
     private let authStore: AuthStore
     private let profileManager: ProfileManager
-    private let authManager: AuthSessionManager
+    private let authSignOutProvider: AuthSignOutProviding
 
     // Published UI state
     @Published var username: String = ""
@@ -28,7 +28,7 @@ final class SettingsViewModel: ObservableObject {
     init(dependencies: AppDependencies) {
         self.authStore = dependencies.authStore
         self.profileManager = dependencies.profileManager
-        self.authManager = dependencies.authManager
+        self.authSignOutProvider = dependencies.authManager
         bindProfile()
     }
 
@@ -162,6 +162,6 @@ final class SettingsViewModel: ObservableObject {
 
     // MARK: - Sign Out
     func signOut(completion: @escaping () -> Void) {
-        authManager.signOut { _, _ in completion() }
+        authSignOutProvider.signOut { _, _ in completion() }
     }
 }
