@@ -5,6 +5,8 @@ Use this checklist before merging any change.
 - [ ] No service-to-service calls across features
 - [ ] Repositories are used only in services
 - [ ] Mutations use partial update APIs (no full model update)
+- [ ] Caching lives in repositories only; features do not add caches
+- [ ] Write operations invalidate related cache tags
 - [ ] No new .shared usage in feature code
 - [ ] AppDependencies used only as composition root
 - [ ] Auth logic stays in Core/Auth or Features/Auth

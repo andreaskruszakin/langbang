@@ -22,6 +22,11 @@ This document defines the boundaries for a production-safe codebase. All feature
 - Views and view models should never call repositories directly.
 - Use partial updates; avoid fetch-modify-send full models.
 
+## Caching
+- Cache behavior lives in repository decorators only.
+- Features and services do not own caches.
+- Tag-based invalidation is required for related reads.
+
 ## Dependency Injection
 - AppDependencies is the composition root only.
 - Features receive explicit protocols or service bundles.
