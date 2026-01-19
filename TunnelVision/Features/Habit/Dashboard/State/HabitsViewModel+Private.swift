@@ -331,7 +331,6 @@ extension HabitsViewModel {
     }
 
     func apply(bundle: HabitDayBundle, dayProgress: [DayProgress]) {
-        let previousHasHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
         withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
             nowItems = bundle.now
             upcomingItems = bundle.upcoming
@@ -354,7 +353,6 @@ extension HabitsViewModel {
         print("[HabitsViewModel] apply now=\(nowItems.count) upcoming=\(upcomingItems.count) completed=\(completedItems.count) skipped=\(skippedItems.count)")
 #endif
         visionInsights = visionInsightsService.insights(from: bundle)
-        let hasHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
         if let cacheProvider = queryService as? HabitQueryCacheProviding {
             isStale = cacheProvider.lastLoadWasStale
         } else {

@@ -61,10 +61,6 @@ final class AppDependencies: ObservableObject {
     // MARK: - Convenience Accessors
     
     var client: SupabaseClient { clientProvider.client }
-    var realtimeHub: RealtimeHub { clientProvider.realtimeHub }
-    var realtimeClient: RealtimeClientV2 { clientProvider.realtimeClient }
-    var realtimeRegistry: RealtimeRegistry { clientProvider.realtimeRegistry }
-    
     // MARK: - Feature Services
     
     lazy var authService: AuthService = {

@@ -164,7 +164,7 @@ final class ProfileManager {
                     await MainActor.run { [weak self] in
                         if let profile {
                             self?.store.update(profile: profile)
-                            avatarStore.upsert(
+                            self?.avatarStore.upsert(
                                 userId: profile.id,
                                 url: profile.profileImageUrl,
                                 username: profile.username,

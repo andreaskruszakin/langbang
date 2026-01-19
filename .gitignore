@@ -16,5 +16,5 @@ Sources/
 .cursorignore
 
 !Docs/
-!Docs/Architecture.md
-!Docs/PR_CHECKLIST.md
+!Docs/**
+Docs/.DS_Store

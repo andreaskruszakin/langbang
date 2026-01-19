@@ -37,6 +37,10 @@ This document defines the boundaries for a production-safe codebase. All feature
 - All auth logic lives in Core/Auth or Features/Auth.
 - Other features consume AuthSessionProviding or AuthStoreProtocol only.
 
+## Realtime
+- Realtime is disabled by default and must be justified per feature.
+- If added, document schema/table/filter and teardown behavior.
+
 ## Previews and Tests
 - Use mocks or preview dependencies.
 - Do not access production DB or network in previews.
