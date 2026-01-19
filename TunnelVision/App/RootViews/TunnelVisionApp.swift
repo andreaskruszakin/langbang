@@ -65,6 +65,9 @@ struct TunnelVisionApp: App {
         _appDependencies = StateObject(wrappedValue: deps)
         _authManager = StateObject(wrappedValue: deps.authFlowManager)
         _subscriptionManager = StateObject(wrappedValue: deps.subscriptionManager)
+#if canImport(UIKit)
+        pushDelegate.dependencies = deps
+#endif
         // ✅ Configure Superwall SDK
         // Note: Superwall checks StoreKit on configure, which may show Apple ID sign-in on real devices
         // For testing without prompts: Use a StoreKit Configuration File or sign in with Sandbox Account
@@ -108,7 +111,6 @@ struct TunnelVisionApp: App {
             .environmentObject(appDependencies.giftCardOfferManager)
             .environmentObject(appDependencies.deepLinkManager)
             .onAppear {
-                AppDependencyContainer.shared.set(appDependencies)
                 startMinSplashTimer()
             }
             // ✅ Listen to AuthStore state changes

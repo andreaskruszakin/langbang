@@ -271,18 +271,11 @@ extension EnvironmentValues {
             if let deps = self[AppDependenciesKey.self] {
                 return deps
             }
-            // 2. Check global container (set by TunnelVisionApp)
-            if let deps = AppDependencyContainer.shared.get() {
-                return deps
-            }
-            // 3. Fallback: create default (for Previews and tests)
-            // Note: We don't assert here because Previews legitimately
-            // access this before the app lifecycle sets it up.
+            // 2. Fallback: create default (for Previews and tests)
             #if DEBUG
             print("⚠️ [AppDependencies] Creating fallback instance (likely Preview)")
             #endif
             let fallback = AppDependencies()
-            AppDependencyContainer.shared.set(fallback)
             return fallback
         }
         set { self[AppDependenciesKey.self] = newValue }

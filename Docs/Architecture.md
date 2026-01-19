@@ -31,6 +31,7 @@ This document defines the boundaries for a production-safe codebase. All feature
 - AppDependencies is the composition root only.
 - Features receive explicit protocols or service bundles.
 - Avoid .shared usage in feature code.
+- Avoid global dependency containers; pass dependencies explicitly at app entry points.
 
 ## Auth Isolation
 - All auth logic lives in Core/Auth or Features/Auth.
