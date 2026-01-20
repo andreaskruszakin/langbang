@@ -60,7 +60,7 @@ struct HabitServices {
             habitSummaryRepository: habitSummaryRepository,
             sessionProvider: authStore,
             autoStartService: autoStartService,
-            mappingService: HabitFeedMappingService(habitRepository: habitRepository)
+            mappingService: HabitFeedMappingService()
         )
 
         let occurrenceBase = HabitOccurrenceMutationService(

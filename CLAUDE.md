@@ -1,95 +1,186 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for AI assistants working with this iOS codebase.
 
-## Build & Run Commands
+## Build Commands
 
 ```bash
-# Build the main app
-xcodebuild build -scheme TunnelVision
-
-# Run all tests
-xcodebuild test -scheme TunnelVision
-
-# Build for release
-xcodebuild build -scheme TunnelVision -configuration Release
+xcodebuild build -scheme TunnelVision                    # Build
+xcodebuild test -scheme TunnelVision                     # Test
+xcodebuild build -scheme TunnelVision -configuration Release  # Release
 ```
 
-**Targets**: TunnelVision (main app), TunnelVisionMonitor (DeviceActivityMonitor extension), TunnelVisionShield (ShieldConfiguration extension), TunnelVisionTests, TunnelVisionUITests
+**Targets:** TunnelVision, TunnelVisionMonitor, TunnelVisionShield, TunnelVisionTests
 
-## Architecture Overview
+## Architecture
 
-TunnelVision is a SwiftUI iOS 18+ habit tracking app using **Feature-Sliced Design** with MVVM + PMR (Presentation-Model-Repository) patterns.
+SwiftUI iOS 18+ habit tracking app using **Feature-Sliced Design** with clean MVVM architecture.
 
 ### Project Structure
 
 ```
 TunnelVision/
-├── App/                    # Root app, MainTab navigation, documentation
+├── App/                    # Root app, navigation, documentation
 ├── Core/                   # Shared infrastructure
-│   ├── Supabase/          # Backend integration (SupabaseManager, services)
-│   ├── Data/              # Repository layer (interfaces, DB entities)
-│   ├── Domain/            # Shared business entities
-│   └── Managers/          # Global managers (Auth, Notifications)
-├── Features/              # Feature modules
-│   ├── Habit/             # Complex habit system (track/timer/schedule types)
-│   ├── Vision/            # Vision picker & grouping
-│   ├── Feed/              # Home feed, posts, camera, comments
-│   ├── Social/            # Friends, leaderboard
-│   └── ...                # Auth, Profile, Settings, etc.
-└── DesignSystem/          # Design components
+│   ├── Auth/              # AuthStore, session management
+│   ├── Cache/             # CacheStore, CacheRegistry
+│   ├── Data/              # DTOs, Mappers, Repositories
+│   ├── Domain/            # Interfaces (protocols), shared models
+│   ├── Managers/          # App blocking, notifications
+│   ├── Services/          # DeepLink, Storage
+│   ├── Supabase/          # Client provider, realtime, services
+│   └── Utils/             # Formatters, extensions, helpers
+├── Features/              # Feature modules (see below)
+└── DesignSystem/          # Tokens + atomic components
 ```
 
-### Feature Layer Structure (mandatory for each feature)
+### Dependency Injection
 
-Every feature under `Features/` follows this 3-layer pattern:
+`AppDependencies` is the composition root, created once and injected via SwiftUI Environment:
 
-1. **`Views/`** - Pure SwiftUI components, no business logic
-2. **`State/`** - `@MainActor` ViewModels with `@Published` properties
-3. **`Domain/`** - Shadow Entities (pure Swift structs), services, business rules
+```swift
+// Access in views
+@Environment(\.appDependencies) private var deps
 
-**Dependency flow**: Views → State (ViewModels) → Domain (Services) → Core/Data
+// ViewModels receive dependencies via init
+init(habitRepository: HabitRepositoryProtocol, sessionProvider: AuthSessionProviding)
+```
+
+Key dependencies:
+- `SupabaseClientProvider.shared` → Supabase client + realtime
+- `RepositoryRegistry` → all data repositories
+- `AuthStore` → auth state (ObservableObject)
+
+### Feature Structure
+
+Each feature in `Features/` follows a 3-layer pattern:
+
+| Layer | Purpose | Contains |
+|-------|---------|----------|
+| **Views/** | Pure SwiftUI, no business logic | Views, Components, Sheets |
+| **State/** | UI state management | `@MainActor` ViewModels with `@Published` |
+| **Domain/** | Business logic | Shadow Entities, Services, Models |
+
+**Dependency flow:** Views → State (ViewModels) → Domain (Services) → Core/Data
+
+**Complex features** (like Habit) may have additional folders:
+- `Application/` — orchestration services (blocking, mutation, retroactive)
+- `Creation/` — creation flow views + viewmodel
+- `Dashboard/` — main list views
+- `Detail/` — detail views + services
+- `Data/` — query services
 
 ### Key Patterns
 
-- **Shadow Entities**: Pure Swift structs consumed by UI (e.g., `HabitInstance`, `HabitDayBundle`), mapped from DB rows
-- **DB Entities**: `Codable` structs in `Core/Data/Entities/` mapping 1:1 to Supabase tables—never used directly in Views
-- **Service Protocols**: Protocol-based dependency injection for testability (e.g., `HabitQueryServiceType`)
-- **Cache-first rendering**: `HabitCacheService` provides instant load with eventual Supabase consistency
-- **Optimistic UI**: Mutations update UI immediately, rollback on error
-- **OfflineMutationQueue**: Actor-backed, disk-persisted, exponential backoff (5 retries), auto-flush via NWPathMonitor
+| Pattern | Description |
+|---------|-------------|
+| **Shadow Entities** | Pure Swift structs for UI (e.g., `Habit`, `HabitOccurrence`). Never use DB types in Views. |
+| **Mappers** | Convert DB responses → Domain models in `Core/Data/Mappers/` |
+| **Repository Protocols** | Defined in `Core/Domain/Interfaces/`, implemented in `Core/Data/Repositories/` |
+| **Cache-first** | `CachedHabitRepository` provides instant load with eventual consistency |
+| **Optimistic UI** | Mutations update UI immediately, rollback on error |
+| **Offline Queue** | `OfflineMutationQueue` — actor-backed, disk-persisted, auto-retry |
+
+### ViewModel Pattern
+
+```swift
+@MainActor
+final class FeatureViewModel: ObservableObject {
+    @Published private(set) var items: [Item] = []
+    @Published private(set) var isLoading = false
+    @Published var error: Error?
+    
+    private let repository: ItemRepositoryProtocol
+    
+    init(repository: ItemRepositoryProtocol) {
+        self.repository = repository
+    }
+    
+    func load() async { ... }
+}
+```
 
 ### Habit System
 
-Three habit types with different progress semantics:
-- **Track**: Count-based (reps, glasses of water). Progress = `done/total`
-- **Timer**: Duration-based focus. Progress = elapsed/total seconds with countdown
-- **Schedule**: Time window occupancy (e.g., 8-9 AM workout). Progress = window remaining
+Three habit types:
+- **Track** — count-based (reps). Progress = done/total
+- **Timer** — duration-based. Progress = elapsed/total seconds
+- **Schedule** — time window (8-9 AM). Progress = window remaining
 
-**DayKey**: Always uses habit's timezone (`yyyy-MM-dd`), not device timezone.
+**DayKey:** Always uses habit's timezone (`yyyy-MM-dd`), not device timezone.
 
-**App Blocking**: Schedule/timer habits linked to Visions can block apps via Screen Time API. Components: `HabitBlockingService`, `AppBlockingManager`, `ScheduleBlockingManager`, `TunnelVisionMonitor` extension.
+**App Blocking:** Schedule/timer habits can block apps via Screen Time API. Components: `HabitBlockingService`, `AppBlockingManager`, `ScheduleBlockingManager`, `TunnelVisionMonitor` extension.
+
+### DesignSystem
+
+Token-based design system in `DesignSystem/`:
+
+```
+DesignSystem/
+├── Tokens/         # Colors, Spacing, Typography, Dimensions
+├── Buttons/        # PrimaryButton, SecondaryButton, GlassButton
+├── Cards/          # GlassCardModifier, CardTokens
+├── Inputs/         # StyledTextField, SearchField
+├── Feedback/       # LoadingView, ErrorView, EmptyStateView
+├── Rows/           # ListRow, ToggleRow, PickerRow
+└── Sheets/         # SheetContainer, SheetHeader
+```
+
+Use design system components. Don't create custom buttons/cards/inputs unless necessary.
 
 ### Supabase Integration
 
-- Single source: `SupabaseManager.shared` vends all services
-- Realtime: Use `RealtimeHub.registry.makeSubscription()`, never call `client.realtimeV2.channel` directly
+```swift
+// ✅ Correct: Use repository via AppDependencies
+let habits = try await deps.repositoryRegistry.habitRepository.fetchHabits(for: userId)
+
+// ✅ Correct: Decode with proper date handling
+let decoder = JSONDecoder.tv()
+```
+
+- All repositories accessed via `RepositoryRegistry`
+- Realtime via `SupabaseClientProvider.shared.realtimeRegistry`
 - Decoding: Always use `JSONDecoder.tv()` for date handling
-- Services ≤ 300 LOC; methods ≤ 40 LOC
 
-### Recurrence Formatting
+## Code Health Signals
 
-`RecurrenceLabelFormatter` rules: Daily (7 days), Weekdays (1-5), Weekends (6-7), "Every Tue" (single), "Every Tue, Thu" (≤3), "N×/week" (4-6), "Custom" (empty).
+| Signal | Action |
+|--------|--------|
+| Method too long (> ~40 LOC) | Extract helper functions |
+| File hard to navigate | Split via extensions (`ViewModel+Section.swift`) |
+| Too many init parameters | Use config struct or builder |
+| Deeply nested logic | Early returns, guard statements |
+| Repeated code | Extract to shared service or extension |
 
-Days use ISO standard: 1=Monday...7=Sunday. Week calculations use Monday as first day.
+Use protocol-based DI for testability.
 
 ## Testing
 
-Test files in `/TunnelVisionTests/`. Key test patterns:
-- `@testable import TunnelVision`
-- Mock services injected into ViewModels
-- `@MainActor` annotation for UI tests
+```swift
+@testable import TunnelVision
 
-## Feature Documentation
+@MainActor
+final class FeatureViewModelTests: XCTestCase {
+    func testLoad() async {
+        let mockRepo = MockItemRepository()
+        let vm = FeatureViewModel(repository: mockRepo)
+        await vm.load()
+        XCTAssertEqual(vm.items.count, 2)
+    }
+}
+```
 
-Detailed specs live in `/TunnelVision/App/Documentation/features/`. Follow `FEATURE_TEMPLATE.md` when documenting new features.
+Test files in `TunnelVisionTests/`. Mock services injected into ViewModels.
+
+## Adding a New Feature
+
+1. Create `Features/FeatureName/` with `Views/`, `State/`, `Domain/`
+2. Define Shadow Entity in `Domain/FeatureModels.swift`
+3. Create ViewModel in `State/FeatureViewModel.swift`
+4. Build views in `Views/FeatureView.swift`
+5. If needed, add repository protocol to `Core/Domain/Interfaces/`
+6. Add to Xcode project target
+
+## Documentation
+
+Feature specs in `TunnelVision/App/Documentation/features/`.

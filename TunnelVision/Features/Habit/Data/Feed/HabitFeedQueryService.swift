@@ -55,17 +55,21 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
         let tEnsure = CFAbsoluteTimeGetCurrent()
         #endif
 
-        var rows = try await queryInProgressRows(userId: userId, fromDayKey: weekWindow.fromKey, toDayKey: weekWindow.toKey)
+        let queryResult = try await queryInProgressRows(userId: userId, fromDayKey: weekWindow.fromKey, toDayKey: weekWindow.toKey)
+        var rows = queryResult.rows
+        var habits = queryResult.habits
         #if DEBUG
         let tQuery = CFAbsoluteTimeGetCurrent()
         #endif
-        HabitLogger.debug("queryInProgressRows: \(rows.count) rows")
+        HabitLogger.debug("queryInProgressRows: \(rows.count) rows, \(habits.count) habits")
 
         rows = deduplicateRows(rows)
 
         if rows.isEmpty {
             HabitLogger.debug("No rows - fallback to direct habit fetch")
-            rows = try await fetchHabitsAsFallback(userId: userId, selectedDate: date)
+            let fallbackResult = try await fetchHabitsAsFallback(userId: userId, selectedDate: date)
+            rows = fallbackResult.rows
+            habits = fallbackResult.habits
         }
         #if DEBUG
         let tFallback = CFAbsoluteTimeGetCurrent()
@@ -84,8 +88,11 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
         let selectedKey = DayKeyUtils.dayKey(date)
         let dayRows = rows.filter { $0.day_key == selectedKey }
         let feedRows = dayRows.map { toFeedRow($0) }
-        let instances = try await mappingService.mapRowsToInstances(
+        
+        // Pass pre-fetched habits to avoid N+1 queries in mapping service
+        let instances = await mappingService.mapRowsToInstances(
             feedRows,
+            habits: habits,
             selectedDate: date,
             allowedDays: recurrenceData.allowedDays,
             autoStartHandler: { [autoStartService] reqs in
@@ -179,14 +186,20 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
 
     // MARK: - Querying
 
-    private func queryInProgressRows(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [InProgressRow] {
+    /// Query result containing both rows and the original habits (to avoid re-fetching)
+    private struct QueryResult {
+        let rows: [InProgressRow]
+        let habits: [Habit]
+    }
+    
+    private func queryInProgressRows(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> QueryResult {
         async let habitsTask = self.habitRepository.fetchHabits(userId: userId)
         async let occsTask = self.habitRepository.fetchHabitOccurrences(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
         
         let (habits, occs) = try await (habitsTask, occsTask)
         let habitMap = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, $0) })
 
-        return occs.compactMap { occ -> InProgressRow? in
+        let rows = occs.compactMap { occ -> InProgressRow? in
             guard let habit = habitMap[occ.habitId] else { return nil }
             return InProgressRow(
                 habit_id: habit.id,
@@ -207,12 +220,13 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
                 completed_at: occ.progress?.completedAt
             )
         }
+        return QueryResult(rows: rows, habits: habits)
     }
 
-    private func fetchHabitsAsFallback(userId: UUID, selectedDate: Date) async throws -> [InProgressRow] {
+    private func fetchHabitsAsFallback(userId: UUID, selectedDate: Date) async throws -> QueryResult {
         let habits = try await self.habitRepository.fetchHabits(userId: userId)
         let dayKey = DayKeyUtils.dayKey(selectedDate)
-        return habits.map { h in
+        let rows = habits.map { h in
             InProgressRow(
                 habit_id: h.id,
                 user_id: h.userId,
@@ -232,6 +246,7 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
                 completed_at: nil
             )
         }
+        return QueryResult(rows: rows, habits: habits)
     }
 
     // MARK: - Deduplication & filtering
