@@ -268,40 +268,12 @@ struct HabitDetailView: View {
     // MARK: - Start Handler
     
     func handleStartTap() {
-        guard vm.kind == .schedule,
-              let fromTime = vm.scheduleFromTime, !fromTime.isEmpty else {
+        switch vm.determineStartAction() {
+        case .startImmediately:
             vm.start()
-            return
-        }
-        
-        let cal = Calendar.current
-        let now = Date()
-        let dayComponents = cal.dateComponents([.year, .month, .day], from: vm.date)
-        let parts = fromTime.split(separator: ":")
-        
-        guard parts.count >= 2,
-              let hour = Int(parts[0]),
-              let minute = Int(parts[1]) else {
-            vm.start()
-            return
-        }
-        
-        var components = dayComponents
-        components.hour = hour
-        components.minute = minute
-        components.second = 0
-        
-        guard let scheduledStart = cal.date(from: components) else {
-            vm.start()
-            return
-        }
-        
-        if now < scheduledStart {
-            let diff = scheduledStart.timeIntervalSince(now)
-            earlyStartMessage = "This habit starts in \(formatTimeUntil(diff)). Start now?"
+        case .confirmEarlyStart(let message):
+            earlyStartMessage = message
             showEarlyStartConfirm = true
-        } else {
-            vm.start()
         }
     }
 
