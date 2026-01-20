@@ -35,6 +35,33 @@ final class HabitsViewModel: ObservableObject {
         }
         return nowItems + upcomingSorted + completedItems + skippedItems
     }
+    
+    /// All unique habits for reorder sheet (deduplicated by ID)
+    var habitOrderItems: [HabitOrderItem] {
+        let allItems = nowItems + upcomingItems + completedItems + skippedItems
+        var seen = Set<UUID>()
+        var result: [HabitOrderItem] = []
+        
+        // Use saved order if available
+        let orderedItems = HabitOrderStore.shared.sortedByOrder(allItems, idKeyPath: \.id)
+        
+        for item in orderedItems {
+            if !seen.contains(item.id) {
+                seen.insert(item.id)
+                result.append(HabitOrderItem(id: item.id, emoji: item.emoji, title: item.name))
+            }
+        }
+        return result
+    }
+    
+    /// Saves the user-defined habit order
+    func saveHabitOrder(_ ids: [UUID]) {
+        HabitOrderStore.shared.saveOrder(ids)
+        // Trigger refresh to apply new order
+        Task {
+            await load(force: true)
+        }
+    }
 
     let queryService: HabitQueryServiceType
     let occurrenceService: OccurrenceServiceType

@@ -21,6 +21,9 @@ extension View {
             .sheet(item: view.$editRoute) { route in
                 habitEditSheet(route: route)
             }
+            .sheet(isPresented: view.$showReorderSheet) {
+                reorderHabitsSheet(view: view)
+            }
             .fullScreenCover(isPresented: view.$showPaywall) {
                 PaywallView(context: .habitLimit)
             }
@@ -111,6 +114,17 @@ extension View {
         NavigationStack {
             HabitCreationView(viewModel: route.viewModel)
         }
+        .presentationDragIndicator(.visible)
+    }
+    
+    private func reorderHabitsSheet(view: HabitsView) -> some View {
+        ReorderHabitsView(
+            habits: view.viewModel.habitOrderItems,
+            onSave: { newOrder in
+                view.viewModel.saveHabitOrder(newOrder)
+            }
+        )
+        .presentationDetents([.fraction(0.85), .large])
         .presentationDragIndicator(.visible)
     }
 }

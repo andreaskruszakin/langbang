@@ -19,6 +19,7 @@ struct HabitsView: View {
     @State var deleteConfirmItem: HabitInstance?
     @State var isDeleting: Bool = false
     @State var showPaywall: Bool = false
+    @State var showReorderSheet: Bool = false
     
     // MARK: - Paging States
     @State var currentPageDate: Date?
@@ -147,7 +148,7 @@ struct HabitsView: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             HStack(spacing: 12) {
-                Button(action: {}) {
+                Button(action: { showReorderSheet = true }) {
                     Image(systemName: "arrow.up.arrow.down")
                         .font(.system(size: 14, weight: .semibold))
                 }

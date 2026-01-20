@@ -331,11 +331,12 @@ extension HabitsViewModel {
     }
 
     func apply(bundle: HabitDayBundle, dayProgress: [DayProgress]) {
+        let orderStore = HabitOrderStore.shared
         withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
-            nowItems = bundle.now
-            upcomingItems = bundle.upcoming
-            completedItems = bundle.completed
-            skippedItems = bundle.skipped
+            nowItems = orderStore.sortedByOrder(bundle.now, idKeyPath: \.id)
+            upcomingItems = orderStore.sortedByOrder(bundle.upcoming, idKeyPath: \.id)
+            completedItems = orderStore.sortedByOrder(bundle.completed, idKeyPath: \.id)
+            skippedItems = orderStore.sortedByOrder(bundle.skipped, idKeyPath: \.id)
             progressStore.update(progresses: dayProgress)
             // Ensure the selected day's progress matches the on-screen bundle counts
             let totalForSelected = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
