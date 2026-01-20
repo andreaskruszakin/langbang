@@ -154,6 +154,65 @@ let decoder = JSONDecoder.tv()
 
 Use protocol-based DI for testability.
 
+## View Logic Rules
+
+**Views must be "dumb"** — render-only with no business logic. All logic belongs in ViewModels.
+
+### What Belongs in Views
+
+| ✅ Allowed | Example |
+|-----------|---------|
+| Layout & styling | `VStack`, `padding`, `font` |
+| Local UI state | `@State var isExpanded` |
+| Animations | `withAnimation { }` |
+| View composition | Breaking into smaller views |
+| Simple conditional rendering | `if vm.isLoading { LoadingView() }` |
+
+### What Must Move to ViewModel
+
+| ❌ Not Allowed in Views | Move To |
+|------------------------|---------|
+| Date calculations | `ViewModel+Display.swift` |
+| Business rule checks | ViewModel computed properties |
+| Progress/state determination | ViewModel |
+| Data filtering/sorting | ViewModel |
+| Time parsing/formatting with logic | ViewModel |
+| Anything that could be unit tested | ViewModel |
+
+### Pattern: Thin View Extensions
+
+When Views need computed properties, create thin delegation layers:
+
+```swift
+// ❌ Bad: Logic in View
+extension HabitDetailView {
+    var isScheduleActive: Bool {
+        guard vm.kind == .schedule else { return false }
+        return vm.currentInstance?.hasBeenStarted == true  // Logic!
+    }
+}
+
+// ✅ Good: View delegates to ViewModel
+extension HabitDetailView {
+    var isScheduleActive: Bool { vm.isScheduleActive }  // Delegation only
+}
+
+// ✅ Good: Logic lives in ViewModel
+extension HabitDetailViewModel {
+    var isScheduleActive: Bool {
+        guard kind == .schedule else { return false }
+        return currentInstance?.hasBeenStarted == true
+    }
+}
+```
+
+### Benefits
+
+- **Testable**: ViewModels can be unit tested without UI
+- **Previewable**: Views work with mock data instantly
+- **Maintainable**: Single source of truth for state
+- **Debuggable**: Logic errors are in one place
+
 ## Testing
 
 ```swift
