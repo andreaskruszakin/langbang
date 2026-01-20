@@ -223,159 +223,183 @@ private struct CompletedTogglePill: View {
     }
 }
 
-#Preview("Main Habits View") {
-    NavigationStack {
-        let items: [HabitInstance] = [
-            HabitInstance(
-                id: UUID(),
-                visionGroupId: nil,
-                name: "Call grandpa",
-                emoji: "📞",
-                type: .track,
-                startAt: nil,
-                endAt: nil,
-                progress: .reps(done: 0, total: 1),
-                completed: false,
-                friends: [],
-                hasBeenStarted: false,
-                recurrenceDays: Set(1...7)
-            ),
-            HabitInstance(
-                id: UUID(),
-                visionGroupId: nil,
-                name: "Completed Stretch",
-                emoji: "🧘",
-                type: .track,
-                startAt: nil,
-                endAt: nil,
-                progress: .reps(done: 1, total: 1),
-                completed: true,
-                friends: [],
-                hasBeenStarted: false,
-                recurrenceDays: Set(1...7)
-            ),
-            HabitInstance(
-                id: UUID(),
-                visionGroupId: nil,
-                name: "Study",
-                emoji: "📚",
-                type: .track,
-                startAt: nil,
-                endAt: nil,
-                progress: .reps(done: 0, total: 3),
-                completed: false,
-                friends: [],
-                hasBeenStarted: false,
-                recurrenceDays: Set(1...7),
-                trackGoalUnit: HabitUnit.times.rawValue
-            ),
-            HabitInstance(
-                id: UUID(),
-                visionGroupId: nil,
-                name: "Study",
-                emoji: "📚",
-                type: .track,
-                startAt: nil,
-                endAt: nil,
-                progress: .reps(done: 1, total: 3),
-                completed: false,
-                friends: [],
-                hasBeenStarted: false,
-                recurrenceDays: Set(1...7),
-                trackGoalUnit: HabitUnit.times.rawValue
-            ),
-            HabitInstance(
-                id: UUID(),
-                visionGroupId: nil,
-                name: "Study",
-                emoji: "📚",
-                type: .timer,
-                startAt: Date(),
-                endAt: Date().addingTimeInterval(3600),
-                progress: .time(total: 3600, remaining: 600),
-                completed: false,
-                friends: [],
-                hasBeenStarted: true,
-                recurrenceDays: Set(1...7)
-            ),
-            HabitInstance(
-                id: UUID(),
-                visionGroupId: nil,
-                name: "Gym",
-                emoji: "🏋️",
-                type: .schedule,
-                startAt: Date(),
-                endAt: Date().addingTimeInterval(3600),
-                progress: .time(total: 3600, remaining: 3600),
-                completed: false,
-                friends: [],
-                hasBeenStarted: false,
-                recurrenceDays: [1, 2, 3, 4, 5]
-            )
-        ]
-        HabitsMainView(
-            titlePrefix: "Today",
-            titleSuffix: ", 13 Jan",
-            streakCount: 37,
-            rows: [
-                HabitsMainRow(
-                    id: items[0].id,
-                    emoji: items[0].emoji,
-                    title: items[0].name,
-                    subtitleParts: HabitRowDetailsFormatter.mainSubtitleParts(item: items[0], showRecurrenceLabel: true),
-                    actionStyle: .complete,
-                    actionAccessibilityLabel: "Complete \(items[0].name)",
-                    isCompleted: false
-                ),
-                HabitsMainRow(
-                    id: items[1].id,
-                    emoji: items[1].emoji,
-                    title: items[1].name,
-                    subtitleParts: HabitRowDetailsFormatter.mainSubtitleParts(item: items[1], showRecurrenceLabel: true),
-                    actionStyle: .complete,
-                    actionAccessibilityLabel: "Complete \(items[1].name)",
-                    showsAction: false,
-                    cardStyle: .outline,
-                    isCompleted: true
-                ),
-                HabitsMainRow(
-                    id: items[2].id,
-                    emoji: items[2].emoji,
-                    title: items[2].name,
-                    subtitleParts: HabitRowDetailsFormatter.mainSubtitleParts(item: items[2], showRecurrenceLabel: false),
-                    actionStyle: .add,
-                    actionAccessibilityLabel: "Add \(items[2].name) progress"
-                ),
-                HabitsMainRow(
-                    id: items[3].id,
-                    emoji: items[3].emoji,
-                    title: items[3].name,
-                    subtitleParts: HabitRowDetailsFormatter.mainSubtitleParts(item: items[3], showRecurrenceLabel: false),
-                    actionStyle: .progressAdd(1.0 / 3.0),
-                    actionAccessibilityLabel: "Add \(items[3].name) progress"
-                ),
-                HabitsMainRow(
-                    id: items[4].id,
-                    emoji: items[4].emoji,
-                    title: items[4].name,
-                    subtitleParts: [.muted("Remaining "), .emphasized("9:46:31")],
-                    actionStyle: .progressComplete(0.6),
-                    actionAccessibilityLabel: "Complete \(items[4].name)"
-                ),
-                HabitsMainRow(
-                    id: items[5].id,
-                    emoji: items[5].emoji,
-                    title: items[5].name,
-                    subtitleParts: HabitRowDetailsFormatter.mainSubtitleParts(item: items[5], showRecurrenceLabel: true),
-                    actionStyle: .start,
-                    actionAccessibilityLabel: "Start \(items[5].name)"
-                )
-            ],
-            onMenuTap: {},
-            onAddTap: {},
-            onRowTap: { _ in },
-            onActionTap: { _ in }
+// MARK: - Interactive Preview
+
+private struct HabitsMainViewPreview: View {
+    @State private var lastAction: String = "Tap an action button"
+
+    private let items: [HabitInstance] = [
+        HabitInstance(
+            id: UUID(),
+            visionGroupId: nil,
+            name: "Call grandpa",
+            emoji: "📞",
+            type: .track,
+            startAt: nil,
+            endAt: nil,
+            progress: .reps(done: 0, total: 1),
+            completed: false,
+            friends: [],
+            hasBeenStarted: false,
+            recurrenceDays: Set(1...7)
+        ),
+        HabitInstance(
+            id: UUID(),
+            visionGroupId: nil,
+            name: "Completed Stretch",
+            emoji: "🧘",
+            type: .track,
+            startAt: nil,
+            endAt: nil,
+            progress: .reps(done: 1, total: 1),
+            completed: true,
+            friends: [],
+            hasBeenStarted: false,
+            recurrenceDays: Set(1...7)
+        ),
+        HabitInstance(
+            id: UUID(),
+            visionGroupId: nil,
+            name: "Study",
+            emoji: "📚",
+            type: .track,
+            startAt: nil,
+            endAt: nil,
+            progress: .reps(done: 0, total: 3),
+            completed: false,
+            friends: [],
+            hasBeenStarted: false,
+            recurrenceDays: Set(1...7),
+            trackGoalUnit: HabitUnit.times.rawValue
+        ),
+        HabitInstance(
+            id: UUID(),
+            visionGroupId: nil,
+            name: "Study",
+            emoji: "📚",
+            type: .track,
+            startAt: nil,
+            endAt: nil,
+            progress: .reps(done: 1, total: 3),
+            completed: false,
+            friends: [],
+            hasBeenStarted: false,
+            recurrenceDays: Set(1...7),
+            trackGoalUnit: HabitUnit.times.rawValue
+        ),
+        HabitInstance(
+            id: UUID(),
+            visionGroupId: nil,
+            name: "Study",
+            emoji: "📚",
+            type: .timer,
+            startAt: Date(),
+            endAt: Date().addingTimeInterval(3600),
+            progress: .time(total: 3600, remaining: 600),
+            completed: false,
+            friends: [],
+            hasBeenStarted: true,
+            recurrenceDays: Set(1...7)
+        ),
+        HabitInstance(
+            id: UUID(),
+            visionGroupId: nil,
+            name: "Gym",
+            emoji: "🏋️",
+            type: .schedule,
+            startAt: Date(),
+            endAt: Date().addingTimeInterval(3600),
+            progress: .time(total: 3600, remaining: 3600),
+            completed: false,
+            friends: [],
+            hasBeenStarted: false,
+            recurrenceDays: [1, 2, 3, 4, 5]
         )
+    ]
+
+    var body: some View {
+        NavigationStack {
+            ZStack(alignment: .bottom) {
+                HabitsMainView(
+                    titlePrefix: "Today",
+                    titleSuffix: ", 13 Jan",
+                    streakCount: 37,
+                    rows: [
+                        HabitsMainRow(
+                            id: items[0].id,
+                            emoji: items[0].emoji,
+                            title: items[0].name,
+                            subtitleParts: HabitRowDetailsFormatter.mainSubtitleParts(item: items[0], showRecurrenceLabel: true),
+                            actionStyle: .complete,
+                            actionAccessibilityLabel: "Complete \(items[0].name)",
+                            isCompleted: false
+                        ),
+                        HabitsMainRow(
+                            id: items[1].id,
+                            emoji: items[1].emoji,
+                            title: items[1].name,
+                            subtitleParts: HabitRowDetailsFormatter.mainSubtitleParts(item: items[1], showRecurrenceLabel: true),
+                            actionStyle: .complete,
+                            actionAccessibilityLabel: "Complete \(items[1].name)",
+                            showsAction: false,
+                            cardStyle: .outline,
+                            isCompleted: true
+                        ),
+                        HabitsMainRow(
+                            id: items[2].id,
+                            emoji: items[2].emoji,
+                            title: items[2].name,
+                            subtitleParts: HabitRowDetailsFormatter.mainSubtitleParts(item: items[2], showRecurrenceLabel: false),
+                            actionStyle: .add,
+                            actionAccessibilityLabel: "Add \(items[2].name) progress"
+                        ),
+                        HabitsMainRow(
+                            id: items[3].id,
+                            emoji: items[3].emoji,
+                            title: items[3].name,
+                            subtitleParts: HabitRowDetailsFormatter.mainSubtitleParts(item: items[3], showRecurrenceLabel: false),
+                            actionStyle: .progressAdd(1.0 / 3.0),
+                            actionAccessibilityLabel: "Add \(items[3].name) progress"
+                        ),
+                        HabitsMainRow(
+                            id: items[4].id,
+                            emoji: items[4].emoji,
+                            title: items[4].name,
+                            subtitleParts: [.muted("Remaining "), .emphasized("9:46:31")],
+                            actionStyle: .progressComplete(0.6),
+                            actionAccessibilityLabel: "Complete \(items[4].name)"
+                        ),
+                        HabitsMainRow(
+                            id: items[5].id,
+                            emoji: items[5].emoji,
+                            title: items[5].name,
+                            subtitleParts: HabitRowDetailsFormatter.mainSubtitleParts(item: items[5], showRecurrenceLabel: true),
+                            actionStyle: .start,
+                            actionAccessibilityLabel: "Start \(items[5].name)"
+                        )
+                    ],
+                    onMenuTap: { lastAction = "Menu tapped" },
+                    onAddTap: { lastAction = "Add tapped" },
+                    onRowTap: { row in lastAction = "Row: \(row.title)" },
+                    onActionTap: { row in lastAction = "✅ Action: \(row.title)" }
+                )
+
+                // Feedback toast
+                Text(lastAction)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(.bottom, 16)
+                    .animation(.spring(response: 0.3), value: lastAction)
+            }
+        }
+        .preferredColorScheme(.dark)
     }
-    .preferredColorScheme(.dark)
 }
+
+#Preview("Main Habits View") {
+    HabitsMainViewPreview()
+}
+

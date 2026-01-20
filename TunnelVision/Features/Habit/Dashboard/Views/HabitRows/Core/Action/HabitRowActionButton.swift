@@ -7,6 +7,8 @@ struct HabitRowActionButton: View {
     let accessibilityLabel: String
     let onTap: () -> Void
 
+    @State private var isPressed = false
+
     init(
         style: HabitRowActionStyle,
         size: CGFloat = HabitRowTokens.actionSize,
@@ -31,8 +33,29 @@ struct HabitRowActionButton: View {
                 .font(.system(size: symbolSize, weight: .heavy))
                 .foregroundStyle(.white)
         }
+        .scaleEffect(isPressed ? 0.85 : 1.0)
+        .opacity(isPressed ? 0.9 : 1.0)
+        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isPressed)
         .contentShape(Circle())
-        .onTapGesture(perform: onTap)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    if !isPressed {
+                        isPressed = true
+                    }
+                }
+                .onEnded { _ in
+                    isPressed = false
+                    triggerHaptic()
+                    onTap()
+                }
+        )
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private func triggerHaptic() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
     }
 }
