@@ -17,8 +17,17 @@ struct HabitsPreviewEmpty: View {
         .navigationTitle("Today")
         .toolbarTitleDisplayMode(.large)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: {}) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 14, weight: .semibold))
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
-                StreakBadge(count: 0, showStreakDetail: .constant(false))
+                Button(action: {}) {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: 14, weight: .semibold))
+                }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: {}) {
@@ -32,54 +41,54 @@ struct HabitsPreviewEmpty: View {
 /// Preview showing populated state with sample habits.
 struct HabitsPreviewPopulated: View {
     var body: some View {
-        let now = Date()
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 DayCalendarView(
                     selectedDate: .constant(Date()),
                     progressStore: DayProgressStore()
                 )
-                
-                HabitsNowSection(
-                    items: PreviewHabitData.nowItems,
-                    now: now,
-                    isPastDay: false,
-                    streakCount: 5,
-                    showRecurrenceLabel: false,
-                    onTrackProgress: { _, _ in },
-                    onComplete: { _ in },
+                HabitsListSection(
+                    items: PreviewHabitData.listItems,
+                    showRecurrenceLabel: true,
                     onOpenDetail: { _ in },
                     contextMenu: { _ in HabitContextMenu(onEdit: {}, onDelete: {}) }
                 )
                 
-                HabitsUpcomingSection(
-                    items: PreviewHabitData.upcomingItems,
-                    isExpanded: .constant(true),
-                    now: now,
-                    isPastDay: false,
-                    isFutureDay: false,
-                    showRecurrenceLabel: false,
-                    onStart: { _ in },
-                    onComplete: { _ in },
-                    onOpenDetail: { _ in },
-                    contextMenu: { _ in HabitContextMenu(onEdit: {}, onDelete: {}) }
-                )
-                
-                HabitsCompletedSection(
-                    title: "Completed",
-                    items: PreviewHabitData.completedItems,
-                    isExpanded: .constant(true),
-                    showRecurrenceLabel: false,
-                    onOpenDetail: { _ in },
-                    contextMenu: { _ in HabitContextMenu(onEdit: {}, onDelete: {}) }
-                )
+                Button(action: {}) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.gray)
+                        Text("New Habit")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(.gray)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .glassCard(
+                        cornerRadius: 999,
+                        style: .interactive
+                    )
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 24)
+                .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle("Today")
         .toolbarTitleDisplayMode(.large)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: {}) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 14, weight: .semibold))
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
-                StreakBadge(count: 5, showStreakDetail: .constant(false))
+                Button(action: {}) {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: 14, weight: .semibold))
+                }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: {}) {
@@ -122,7 +131,8 @@ enum PreviewHabitData {
             completed: false,
             friends: [],
             hasBeenStarted: false,
-            recurrenceDays: Set(1...7)
+            recurrenceDays: Set(1...7),
+            trackGoalUnit: HabitUnit.times.rawValue
         )
     ]
     
@@ -184,9 +194,14 @@ enum PreviewHabitData {
             completed: true,
             friends: [],
             hasBeenStarted: false,
-            recurrenceDays: Set(1...7)
+            recurrenceDays: Set(1...7),
+            trackGoalUnit: HabitUnit.times.rawValue
         )
     ]
+
+    static var listItems: [HabitInstance] {
+        nowItems + upcomingItems + completedItems
+    }
 }
 
 // MARK: - Preview Providers

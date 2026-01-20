@@ -34,6 +34,11 @@ struct HabitFeedRow {
 
 // MARK: - Implementation
 
+fileprivate struct TrackGoalSummary {
+    let value: Int
+    let unit: String?
+}
+
 @MainActor
 final class HabitFeedMappingService: HabitFeedMappingServiceType {
     private let habitRepository: HabitRepositoryProtocol
@@ -106,6 +111,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
                 hasBeenStarted: hasBeenStarted,
                 recurrenceDays: recurrence
             )
+            instance.trackGoalUnit = goals[r.habit_id]?.unit
             instance.occurrenceUpdatedAt = r.updated_at
             instance.progressUpdatedAt = r.progress_updated_at
             return instance
@@ -143,7 +149,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
     private func computeProgress(
         type: HabitType,
         row: HabitFeedRow,
-        goals: [UUID: Int],
+        goals: [UUID: TrackGoalSummary],
         timers: [UUID: Int],
         schedules: [UUID: ScheduleWindow],
         dayStart: Date?,
@@ -156,7 +162,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
     ) -> HabitProgress {
         switch type {
         case .track:
-            let total = goals[row.habit_id] ?? 1
+            let total = goals[row.habit_id]?.value ?? 1
             let done = Int((row.value ?? 0).rounded())
             return .reps(done: max(0, min(total, done)), total: total)
         case .timer:
@@ -256,9 +262,9 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
 
     // MARK: - Batch lookups (with short-lived cache)
 
-    private func fetchTrackGoalsMap(habitIds: [UUID]) async throws -> [UUID: Int] {
+    private func fetchTrackGoalsMap(habitIds: [UUID]) async throws -> [UUID: TrackGoalSummary] {
         guard !habitIds.isEmpty else { return [:] }
-        var result: [UUID: Int] = [:]
+        var result: [UUID: TrackGoalSummary] = [:]
         var missing: [UUID] = []
         for id in habitIds {
             if let cached = await cache.getGoal(for: id) { result[id] = cached }
@@ -270,8 +276,10 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
             do {
                 let habit = try await self.habitRepository.fetchHabit(id: id)
                 let goal = habit.trackGoal?.goalValue ?? 1
-                result[id] = goal
-                await cache.setGoal(goal, for: id)
+                let unit = habit.trackGoal?.goalUnit
+                let summary = TrackGoalSummary(value: goal, unit: unit)
+                result[id] = summary
+                await cache.setGoal(summary, for: id)
             } catch {
                 #if DEBUG
                 print("⚠️ [HabitFeedMappingService] No habit found for id \(id)")
@@ -280,6 +288,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
         return result
     }
+
 
     private func fetchTimersMap(habitIds: [UUID]) async throws -> [UUID: Int] {
         guard !habitIds.isEmpty else { return [:] }
@@ -364,7 +373,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
 
 private actor MappingLookupCache {
     private struct Entry<T> { let value: T; let cachedAt: Date }
-    private var goals: [UUID: Entry<Int>] = [:]
+    private var goals: [UUID: Entry<TrackGoalSummary>] = [:]
     private var timers: [UUID: Entry<Int>] = [:]
     private var schedules: [UUID: Entry<HabitFeedMappingService.ScheduleWindow>] = [:]
     private var visionGroups: [UUID: Entry<UUID?>] = [:]
@@ -375,10 +384,10 @@ private actor MappingLookupCache {
         return Date().timeIntervalSince(e.cachedAt) < ttl
     }
 
-    func getGoal(for id: UUID) -> Int? {
+    func getGoal(for id: UUID) -> TrackGoalSummary? {
         isValid(goals[id]) ? goals[id]?.value : nil
     }
-    func setGoal(_ value: Int, for id: UUID) {
+    func setGoal(_ value: TrackGoalSummary, for id: UUID) {
         goals[id] = Entry(value: value, cachedAt: Date())
     }
 

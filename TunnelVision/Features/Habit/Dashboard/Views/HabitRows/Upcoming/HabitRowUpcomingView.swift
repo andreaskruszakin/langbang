@@ -10,79 +10,50 @@ struct HabitRowUpcomingView: View {
     var onOpenDetail: (() -> Void)? = nil
     var isPastDay: Bool = false
     var isFutureDay: Bool = false  // Hide play button for future days
-
-    @State private var mainCardHeight: CGFloat = 72 // Default height to prevent layout jump
-    @State private var mainCardWidth: CGFloat = 0
     
     /// Whether to show the trailing play/start button
     private var showPlayButton: Bool {
         !isFutureDay  // Show for today and past days, hide for future
     }
 
+    private let style: HabitRowStyle = .normal
+
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            mainCard
-                .onTapGesture { onOpenDetail?() }
-                .layoutPriority(1) // Ensure main card takes available space
-            if showPlayButton {
+        HabitRowCard(
+            emoji: item.emoji,
+            showsTrailing: showPlayButton,
+            title: {
+                HabitRowTitle(text: item.name, color: style.titleColor)
+            },
+            subtitle: {
+                headerLine
+            },
+            trailing: {
                 trailingPlayCard
             }
-        }
+        )
+        .onTapGesture { onOpenDetail?() }
+        .layoutPriority(1) // Ensure main card takes available space
         .frame(minHeight: 72) // Ensure stable minimum height on cold launch
-        .onChange(of: item.id) { _, _ in
-            // Reset measurement when identity changes to avoid stale heights after reload/cold launch.
-            mainCardHeight = 72
-            mainCardWidth = 0
-        }
         // Ensure proper rendering for context menu preview (prevents clipping)
         .compositingGroup()
     }
 
-    private var mainCard: some View {
-        HStack(alignment: .top, spacing: 16) {
-            Text(item.emoji)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.name).font(.headline).lineLimit(1)
-                headerLine
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, 16.0)
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading) // Ensure stable minimum height on cold launch
-        .glassCard()
-        .background(
-            GeometryReader { geo in
-                Color.clear
-                    .onAppear { updateSizeIfNeeded(geo.size) }
-                    .onChange(of: geo.size) { _, newSize in
-                        updateSizeIfNeeded(newSize)
-                    }
-            }
-        )
-        .contentShape(.rect(cornerRadius: 16))
-    }
-
-    /// Trailing card size clamped to reasonable bounds (72-100)
-    private var trailingCardSize: CGFloat {
-        min(max(mainCardHeight, 72), 100)
-    }
+    /// Trailing action size
+    private let trailingCardSize: CGFloat = HabitRowTokens.actionSize
     
     private var trailingPlayCard: some View {
-        let cardSize: CGFloat = max(mainCardHeight, 72)
+        let cardSize = trailingCardSize
         let symbolSize: CGFloat = 18
-        return Button(action: { onStart?(item.id) }) {
-            ZStack {
-                Image(systemName: isPastDay ? "checkmark" : "play.fill")
-                    .font(.system(size: symbolSize, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
-            .frame(width: cardSize, height: cardSize, alignment: .center)
-            .contentShape(.rect(cornerRadius: 8))
+        let style: HabitRowActionStyle = isPastDay ? .complete : .start
+        return HabitRowActionButton(
+            style: style,
+            size: cardSize,
+            symbolSize: symbolSize,
+            accessibilityLabel: actionAccessibilityLabel
+        ) {
+            onStart?(item.id)
         }
-        .buttonStyle(.plain)
-        .glassCardInteractive()
-        .accessibilityLabel(actionAccessibilityLabel)
     }
 
     private var actionAccessibilityLabel: String {
@@ -92,18 +63,6 @@ struct HabitRowUpcomingView: View {
         return "Start \(item.name)"
     }
 
-    private func updateSizeIfNeeded(_ size: CGSize) {
-        guard size.height > 0 && size.height < 200 else { return }
-        guard size.width > 0 else { return }
-        let newHeight = size.height
-        let newWidth = size.width
-        if newHeight != mainCardHeight || newWidth != mainCardWidth {
-            DispatchQueue.main.async {
-                mainCardHeight = newHeight
-                mainCardWidth = newWidth
-            }
-        }
-    }
 }
 
 // MARK: - Header and helpers
@@ -117,12 +76,10 @@ extension HabitRowUpcomingView {
                 startingInPill(until: startAt, nowTick: now)
             } else {
                 // Details text (e.g., "Daily, 9:00 - 17:00" or "Daily, 4h")
-                Text(HabitRowDetailsFormatter.detailsText(
+                HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
                     item: item,
                     showRecurrenceLabel: showRecurrenceLabel
                 ))
-                    .foregroundStyle(.gray)
-                    .font(.footnote)
             }
         }
     }
@@ -132,9 +89,7 @@ extension HabitRowUpcomingView {
         let remaining = startAt.timeIntervalSince(nowTick)
         let text = TimeFormatters.startingIn(remaining)
         
-        Text("Starting in \(text)")
-            .font(.footnote)
-            .foregroundStyle(.gray)
+        HabitRowSubtitle(parts: [.muted("Starting in \(text)")])
             .contentTransition(.numericText())
     }
     // Note: combine() moved to String.appending(detail:) extension in Core/Utils/String+Extensions.swift

@@ -5,8 +5,8 @@ import SwiftUI
 /// Main habits view showing daily habits organized by Now/Upcoming/Completed sections.
 /// Supports horizontal day paging and pull-to-refresh.
 struct HabitsView: View {
+    @Environment(\.dismiss) private var dismiss
     @StateObject private var vm: HabitsViewModel
-    @StateObject private var timeTicker = HabitRowTimeTicker()
     let services: HabitServices
     let dependencies: AppDependencies
     
@@ -18,13 +18,7 @@ struct HabitsView: View {
     @State var editRoute: HabitEditRoute?
     @State var deleteConfirmItem: HabitInstance?
     @State var isDeleting: Bool = false
-    @State var showStreakDetail: Bool = false
     @State var showPaywall: Bool = false
-    
-    // MARK: - Section Expansion States
-    @AppStorage("HabitsView.isCompletedExpanded") var isCompletedExpanded: Bool = true
-    @AppStorage("HabitsView.isUpcomingExpanded") var isUpcomingExpanded: Bool = true
-    @AppStorage("HabitsView.isSkippedExpanded") var isSkippedExpanded: Bool = true
     
     // MARK: - Paging States
     @State var currentPageDate: Date?
@@ -52,13 +46,24 @@ struct HabitsView: View {
 
     var body: some View {
         GeometryReader { outerGeo in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    calendarSection
-                    dayPagerSection(geometry: outerGeo)
+            if #available(iOS 17.0, *) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        calendarSection
+                        dayPagerSection(geometry: outerGeo)
+                    }
                 }
+                .scrollIndicators(.hidden, axes: .vertical)
+                .refreshable { vm.refresh() }
+            } else {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        calendarSection
+                        dayPagerSection(geometry: outerGeo)
+                    }
+                }
+                .refreshable { vm.refresh() }
             }
-            .refreshable { vm.refresh() }
         }
         .onAppear { initializeScrollPosition() }
         .navigationTitle(titleFor(vm.selectedDate))
@@ -90,22 +95,43 @@ struct HabitsView: View {
             300
         )
         
-        return ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 0) {
-                            ForEach(pageableDates, id: \.self) { date in
-                                dayContent(for: date)
-                                    .frame(width: outerGeo.size.width, alignment: .top)
-                                    .frame(minHeight: minContentHeight)
-                        .contentShape(Rectangle())
-                                    .id(date)
-                            }
-                        }
-                        .scrollTargetLayout()
+        if #available(iOS 17.0, *) {
+            return ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    ForEach(pageableDates, id: \.self) { date in
+                        dayContent(for: date)
+                            .frame(width: outerGeo.size.width, alignment: .top)
+                            .frame(minHeight: minContentHeight)
+                            .contentShape(Rectangle())
+                            .id(date)
                     }
-                    .scrollTargetBehavior(.paging)
-                    .scrollPosition(id: $currentPageDate)
-                    .onChange(of: currentPageDate) { _, newDate in
-            handlePageChange(newDate)
+                }
+                .scrollTargetLayout()
+            }
+            .scrollIndicators(.hidden, axes: .horizontal)
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $currentPageDate)
+            .onChange(of: currentPageDate) { _, newDate in
+                handlePageChange(newDate)
+            }
+        } else {
+            return ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    ForEach(pageableDates, id: \.self) { date in
+                        dayContent(for: date)
+                            .frame(width: outerGeo.size.width, alignment: .top)
+                            .frame(minHeight: minContentHeight)
+                            .contentShape(Rectangle())
+                            .id(date)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $currentPageDate)
+            .onChange(of: currentPageDate) { _, newDate in
+                handlePageChange(newDate)
+            }
         }
     }
     
@@ -113,19 +139,21 @@ struct HabitsView: View {
     
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-            if #available(iOS 26.0, *) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    StreakBadge(count: vm.loginStreak, showStreakDetail: $showStreakDetail)
-                }
-                .sharedBackgroundVisibility(.hidden)
-            } else {
-                ToolbarItem(placement: .topBarTrailing) {
-                    StreakBadge(count: vm.loginStreak, showStreakDetail: $showStreakDetail)
-                }
+        ToolbarItem(placement: .topBarLeading) {
+            Button(action: { dismiss() }) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 14, weight: .semibold))
             }
-            ToolbarItem(placement: .topBarTrailing) {
-            Button(action: { handleAddHabitTap() }) {
-                Image(systemName: "plus").fontWeight(.semibold)
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            HStack(spacing: 12) {
+                Button(action: {}) {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: 14, weight: .semibold))
+                }
+                Button(action: { handleAddHabitTap() }) {
+                    Image(systemName: "plus").fontWeight(.semibold)
+                }
             }
         }
     }
@@ -175,7 +203,6 @@ struct HabitsView: View {
     // MARK: - Accessors for Extensions
     
     var viewModel: HabitsViewModel { vm }
-    var nowTick: Date { timeTicker.now }
 }
 
 // MARK: - Previews

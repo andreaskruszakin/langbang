@@ -46,6 +46,8 @@ struct HabitInstance: Identifiable, Codable, Equatable {
     /// Recurrence days (1=Mon … 7=Sun) used for frequency labels in list rows.
     /// Defaults to empty and is populated by `SupabaseHabitsFeedService`.
     var recurrenceDays: Set<Int> = []
+    /// Track goal unit for list rows (e.g., "times", "reps"); populated by feed mapping.
+    var trackGoalUnit: String? = nil
     /// Server-side updated_at for occurrence/progress (for conflict awareness).
     var occurrenceUpdatedAt: Date?
     var progressUpdatedAt: Date?
@@ -140,5 +142,4 @@ enum RecurrenceLabelFormatter {
         return "\(sorted.count)x/week"
     }
 }
-
 

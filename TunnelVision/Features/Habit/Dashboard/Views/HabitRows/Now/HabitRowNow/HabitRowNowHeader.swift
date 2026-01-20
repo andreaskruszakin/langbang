@@ -12,8 +12,7 @@ extension HabitRowNowView {
         item: HabitInstance,
         breakStartTime: Date?,
         nowTick: Date,
-        showRecurrenceLabel: Bool,
-        dragProgress: CGFloat?
+        showRecurrenceLabel: Bool
     ) -> some View {
         HStack(spacing: 8) {
             if let breakStart = breakStartTime {
@@ -24,13 +23,10 @@ extension HabitRowNowView {
                 // Show "Remaining XX:XX:XX" for active timer/schedule habits
                 remainingTimePill(remaining: remaining)
             } else {
-                Text(HabitRowDetailsFormatter.detailsText(
+                HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
                     item: item,
-                    showRecurrenceLabel: showRecurrenceLabel,
-                    dragProgress: dragProgress
+                    showRecurrenceLabel: showRecurrenceLabel
                 ))
-                .foregroundStyle(.gray)
-                .font(.footnote)
             }
         }
     }
@@ -73,14 +69,11 @@ extension HabitRowNowView {
     
     @ViewBuilder
     func remainingTimePill(remaining: TimeInterval) -> some View {
-        HStack(spacing: 4) {
-            Text("Remaining")
-                .foregroundStyle(.gray)
-            Text(TimeFormatters.remaining(remaining))
-                .foregroundStyle(.white)
-                .contentTransition(.numericText())
-        }
-        .font(.footnote)
+        HabitRowSubtitle(parts: [
+            .muted("Remaining "),
+            .emphasized(TimeFormatters.remaining(remaining))
+        ])
+        .contentTransition(.numericText())
     }
     
     
@@ -108,9 +101,7 @@ extension HabitRowNowView {
         let remaining = startAt.timeIntervalSince(nowTick)
         let text = TimeFormatters.startingIn(remaining)
         
-        Text("Starting in \(text)")
-            .font(.footnote)
-            .foregroundStyle(.gray)
+        HabitRowSubtitle(parts: [.muted("Starting in \(text)")])
             .contentTransition(.numericText())
     }
     

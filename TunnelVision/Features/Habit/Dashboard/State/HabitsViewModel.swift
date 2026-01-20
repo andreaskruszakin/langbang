@@ -25,6 +25,17 @@ final class HabitsViewModel: ObservableObject {
     @Published var hasNoHabits: Bool = false
     @Published var visionInsights: [VisionInsightsService.Insight] = []
 
+    var listItems: [HabitInstance] {
+        let upcomingSorted = upcomingItems.sorted { a, b in
+            let da = a.startAt ?? Date.distantFuture
+            let db = b.startAt ?? Date.distantFuture
+            if da != db { return da < db }
+            if a.name != b.name { return a.name < b.name }
+            return a.id.uuidString < b.id.uuidString
+        }
+        return nowItems + upcomingSorted + completedItems + skippedItems
+    }
+
     let queryService: HabitQueryServiceType
     let occurrenceService: OccurrenceServiceType
     let habitMutationService: HabitMutationService

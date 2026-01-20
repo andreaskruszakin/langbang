@@ -5,52 +5,31 @@ import SwiftUI
 struct HabitRowCompletedView: View {
     let item: HabitInstance
     var showRecurrenceLabel: Bool = true
-    
-    private let completedColor = Color(red: 0.64527, green: 0.98864, blue: 0.78765)
+    private let style: HabitRowStyle = .completed
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            Text(item.emoji)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.name).font(.headline).lineLimit(1).strikethrough().foregroundStyle(.gray)
+        HabitRowCard(
+            emoji: item.emoji,
+            title: {
+                HabitRowTitle(text: item.name, color: style.titleColor, isStrikethrough: style.isStrikethrough)
+            },
+            subtitle: {
                 headerLine
+            },
+            backgroundOverlay: {
+                style.backgroundOverlay
             }
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, 16.0)
-        .padding(.horizontal, 16)
-        .frame(minHeight: 72) // Ensure stable minimum height on cold launch
-        .glassCard()
-        // Subtle green gradient tint for completed state
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            completedColor.opacity(0.0),
-                            completedColor.opacity(0.1)
-                        ],
-                        startPoint: .center,
-                        endPoint: .bottom
-                    )
-                )
         )
-        .contentShape(.rect(cornerRadius: 16))
         // Ensure proper rendering for context menu preview (prevents clipping)
         .compositingGroup()
     }
 
     // MARK: - Header
     private var headerLine: some View {
-        HStack(spacing: 4) {
-            // Details text (e.g., "Daily, 4h" or "4h" when recurrence is hidden)
-            Text(HabitRowDetailsFormatter.detailsText(
-                item: item,
-                showRecurrenceLabel: showRecurrenceLabel
-            ))
-                .foregroundStyle(.gray)
-                .font(.footnote)
-        }
+        HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
+            item: item,
+            showRecurrenceLabel: showRecurrenceLabel
+        ))
     }
     // Note: combine() moved to String.appending(detail:) extension in Core/Utils/String+Extensions.swift
 }

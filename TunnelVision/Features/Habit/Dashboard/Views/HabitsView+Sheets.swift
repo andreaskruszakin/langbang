@@ -6,9 +6,6 @@ extension View {
     /// Attaches all habit-related sheet presentations.
     func habitsSheets(view: HabitsView) -> some View {
         self
-            .sheet(isPresented: view.$showStreakDetail) {
-                StreakDetailSheet(streakCount: view.viewModel.loginStreak, dependencies: view.dependencies)
-            }
             .sheet(isPresented: view.$showHabitSelection) {
                 habitSelectionSheet(view: view)
             }
