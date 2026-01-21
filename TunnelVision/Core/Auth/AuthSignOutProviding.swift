@@ -2,5 +2,6 @@ import Foundation
 
 @MainActor
 public protocol AuthSignOutProviding {
-    func signOut(completion: @escaping (Bool, String?) -> Void)
+    /// Performs sign out operation.
+    func signOut() async throws
 }

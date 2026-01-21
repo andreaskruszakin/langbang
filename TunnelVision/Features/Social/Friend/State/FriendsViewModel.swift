@@ -160,10 +160,3 @@ final class FriendsViewModel: ObservableObject {
         }
     }
 }
-
-// MARK: - Models
-struct ContactItem: Identifiable, Hashable {
-    let id: String
-    let name: String
-    let initials: String
-}

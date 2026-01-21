@@ -23,6 +23,13 @@ struct AuthFlowContainerView: View {
         case .login:
             AuthWelcomeView(dependencies: dependencies)
 
+        case .checkingProfile:
+            ZStack {
+                AppBackground()
+                ProgressView()
+                    .tint(.white)
+            }
+
         case .passwordReset:
             ResetPasswordView()
 

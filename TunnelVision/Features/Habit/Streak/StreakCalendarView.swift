@@ -193,7 +193,7 @@ private struct StreakGroup {
 
 #Preview {
     let deps = AppDependencies()
-    return ZStack {
+    ZStack {
         AppBackground()
         StreakCalendarView(
             viewModel: StreakDetailViewModel(
@@ -203,7 +203,5 @@ private struct StreakGroup {
                 loginStreakService: deps.loginStreakService
             )
         )
-        .padding()
     }
-    .preferredColorScheme(.dark)
 }

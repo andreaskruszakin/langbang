@@ -15,7 +15,7 @@ struct FriendInviteView: View {
                     Spacer()
                     Button {
                         // Skip friends flow but continue to vision selection
-                        authManager.proceedToGravity()
+                        authManager.proceed(to: .profileGravity)
                     } label: {
                         Text("Skip")
                             .font(.subheadline)
@@ -85,7 +85,7 @@ struct FriendInviteView: View {
                     title: "See Friends on Tunnelvision",
                     systemImage: "person.crop.circle.badge.plus",
                     action: {
-                        authManager.proceedToAddFriends()
+                        authManager.proceed(to: .addFriends)
                     }
                 )
                 .padding(.horizontal, 24)

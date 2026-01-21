@@ -36,19 +36,23 @@ final class AppDependencies: ObservableObject {
         AuthSessionManager(
             client: clientProvider.client,
             store: authStore,
-            authFlowManager: authFlowManager,
-            avatarStore: avatarStore
+            profileService: profileService,
+            appleSignInService: AppleSignInService()
         )
     }()
-    
-    /// Auth bootstrapper (handles session restore and state listener)
-    lazy var authBootstrapper: AuthBootstrapper = {
-        AuthBootstrapper(authManager: authManager)
+
+    /// Service for handling push device tokens
+    lazy var pushNotificationService: PushNotificationService = {
+        PushNotificationService(client: clientProvider.client)
     }()
     
     /// Auth coordinator (handles auth flow state)
     lazy var authCoordinator: AuthCoordinator = {
-        AuthCoordinator(authStore: authStore, authFlowManager: authFlowManager)
+        AuthCoordinator(
+            authStore: authStore,
+            avatarStore: avatarStore,
+            pushService: pushNotificationService
+        )
     }()
     
     // MARK: - Repositories
@@ -63,8 +67,14 @@ final class AppDependencies: ObservableObject {
     var client: SupabaseClient { clientProvider.client }
     // MARK: - Feature Services
     
-    lazy var authService: AuthService = {
-        AuthService(client: clientProvider.client)
+
+    
+    lazy var contactsService: ContactsServiceProtocol = {
+        ContactsService()
+    }()
+    
+    lazy var analyticsService: AnalyticsService = {
+        AnalyticsService(habitRepository: repositoryRegistry.habitRepository)
     }()
     
     lazy var profileService: ProfileService = {
@@ -79,8 +89,6 @@ final class AppDependencies: ObservableObject {
         ProfileManager(
             store: authStore,
             service: profileService,
-            authFlowManager: authFlowManager,
-            avatarStore: avatarStore
         )
     }()
 
@@ -98,10 +106,6 @@ final class AppDependencies: ObservableObject {
             visionRepository: repositoryRegistry.visionRepository,
             sessionProvider: authStore
         )
-    }()
-
-    lazy var analyticsService: AnalyticsService = {
-        AnalyticsService(habitRepository: repositoryRegistry.habitRepository)
     }()
 
     lazy var subscriptionManager: SubscriptionManager = {
@@ -141,8 +145,8 @@ final class AppDependencies: ObservableObject {
         )
     }()
 
-    lazy var loginStreakService: LoginStreakService = {
-        LoginStreakService(
+    lazy var loginStreakService: AuthLoginStreakService = {
+        AuthLoginStreakService(
             habitRepository: repositoryRegistry.habitRepository,
             profileRepository: repositoryRegistry.profileRepository,
             sessionProvider: authStore
@@ -240,7 +244,7 @@ final class AppDependencies: ObservableObject {
         // Bootstrap auth
         Task { [weak self] in
             guard let self else { return }
-            self.authBootstrapper.bootstrap()
+            self.authManager.bootstrapSession()
         }
 
     }

@@ -2,16 +2,20 @@ import SwiftUI
 import Combine
 
 /// Shared ViewModel for authentication screens.
-/// Handles validation, API calls, and state management for login/signup flows.
+/// Handles validation, API calls, and state management for login/signup/reset flows.
 @MainActor
 final class AuthViewModel: ObservableObject {
-    // MARK: - Form Fields
+    // MARK: - Form Fields (Unified)
     
     @Published var email: String = ""
     @Published var password: String = ""
     @Published var username: String = ""
     
-    // MARK: - State
+    // MARK: - Reset Specific Fields
+    @Published var newPassword: String = ""
+    @Published var confirmPassword: String = ""
+    
+    // MARK: - UI State
     
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
@@ -38,21 +42,18 @@ final class AuthViewModel: ObservableObject {
         preloadSavedCredentials()
     }
     
-    // MARK: - Validation
+    // MARK: - Validation Delegates
     
     var isEmailValid: Bool {
-        let trimmed = email.trimmed
-        guard !trimmed.isEmpty else { return false }
-        let pattern = #"^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$"#
-        return trimmed.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+        AuthValidator.isEmailValid(email)
     }
     
     var isPasswordValid: Bool {
-        password.count >= 6
+        AuthValidator.isPasswordValid(password)
     }
     
     var isUsernameValid: Bool {
-        !username.trimmed.isEmpty
+        AuthValidator.isUsernameValid(username)
     }
     
     var canCreateAccount: Bool {
@@ -60,88 +61,54 @@ final class AuthViewModel: ObservableObject {
     }
     
     var canSignIn: Bool {
-        !email.trimmed.isEmpty &&
-        !password.isEmpty &&
-        !isLoading
+        !email.isBlank && !password.isEmpty && !isLoading
     }
     
-    // MARK: - Actions
+    var canSubmitReset: Bool {
+        !newPassword.isEmpty && AuthValidator.isPasswordValid(newPassword) && newPassword == confirmPassword && !isLoading
+    }
+    
+    // MARK: - Primary Actions
     
     /// Create a new account with email and password
     func createAccount() {
         guard canCreateAccount else {
-            if !isEmailValid {
-                errorMessage = "Enter a valid email address."
-            } else if !isPasswordValid {
-                errorMessage = "Password must be at least 6 characters."
-            }
+            errorMessage = isEmailValid ? "Password must be at least \(AuthConstants.minPasswordLength) characters." : "Enter a valid email address."
             return
         }
         
         let trimmedEmail = email.trimmed
-        isLoading = true
-        errorMessage = nil
-        
-        authManager.signUp(email: trimmedEmail, password: password) { [weak self] success, error in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.isLoading = false
-                if !success {
-                    self.errorMessage = self.mapAuthError(error)
-                } else {
-                    self.persistCredentials(email: trimmedEmail, password: self.password)
-                }
-                // AuthFlowManager handles navigation on success
-            }
+        performAuthAction {
+            _ = try await self.authManager.signUp(email: trimmedEmail, password: self.password)
+            self.persistCredentials(email: trimmedEmail, password: self.password)
         }
     }
     
     /// Sign in with existing email and password
     func signIn() {
         guard canSignIn else {
-            if email.trimmed.isEmpty {
-                errorMessage = "Email is required."
-            } else if password.isEmpty {
-                errorMessage = "Password is required."
-            }
+            errorMessage = email.isBlank ? "Email is required." : "Password is required."
             return
         }
         
         let trimmedEmail = email.trimmed
-        isLoading = true
-        errorMessage = nil
-        
-        authManager.signIn(email: trimmedEmail, password: password) { [weak self] success, error in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.isLoading = false
-                if !success {
-                    self.errorMessage = self.mapAuthError(error)
-                } else {
-                    self.persistCredentials(email: trimmedEmail, password: self.password)
-                }
-            }
+        performAuthAction {
+            _ = try await self.authManager.signIn(email: trimmedEmail, password: self.password)
+            self.persistCredentials(email: trimmedEmail, password: self.password)
+            self.authFlowManager.proceed(to: .complete)
         }
     }
     
     /// Sign in/up with Apple
     func signInWithApple() {
-        isLoading = true
-        errorMessage = nil
-        
-        authManager.signInWithApple { [weak self] success, error in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.isLoading = false
-                if !success {
-                    self.errorMessage = self.mapAuthError(error)
-                } else {
-                    // Clear stored password when Apple sign-in succeeds.
-                    self.keychain.clear()
-                }
-            }
+        performAuthAction {
+            _ = try await self.authManager.signInWithApple()
+            // Profile status check is now handled automatically by AuthFlowManager observing the store
+            self.keychain.clear()
         }
     }
+    
+    // MARK: - Reset Actions
     
     /// Send password reset email
     func sendPasswordReset() {
@@ -151,24 +118,34 @@ final class AuthViewModel: ObservableObject {
             return
         }
         
-        isLoading = true
-        errorMessage = nil
-        successMessage = nil
-        
-        authManager.sendPasswordReset(email: trimmed) { [weak self] success, error in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.isLoading = false
-                if success {
-                    self.successMessage = "Check your email for a reset link."
-                } else {
-                    self.errorMessage = self.mapAuthError(error)
-                }
-            }
+        performAuthAction {
+            try await self.authManager.sendPasswordReset(email: trimmed)
+            self.successMessage = "Check your email for a reset link."
         }
     }
     
-    /// Create user profile with username (and use username as display name)
+    /// Update password (called from ResetPasswordView)
+    func updatePassword() {
+        guard canSubmitReset else {
+            if !AuthValidator.isPasswordValid(newPassword) { 
+                errorMessage = "Password must be at least \(AuthConstants.minPasswordLength) characters." 
+            }
+            else if newPassword != confirmPassword { 
+                errorMessage = "Passwords do not match." 
+            }
+            return
+        }
+        
+        performAuthAction {
+            try await self.authManager.updatePassword(self.newPassword)
+            self.successMessage = "Password updated. Signing you in…"
+            self.authFlowManager.proceed(to: .complete)
+        }
+    }
+    
+    // MARK: - Profile Actions
+    
+    /// Create user profile with username
     func createProfile() {
         let trimmedUsername = username.trimmed
         guard !trimmedUsername.isEmpty else {
@@ -180,15 +157,15 @@ final class AuthViewModel: ObservableObject {
         errorMessage = nil
         hideKeyboard()
         
-        profileManager.createUserProfile(username: trimmedUsername, displayName: trimmedUsername) { [weak self] success, error in
-            Task { @MainActor in
-                self?.isLoading = false
-                if success {
-                    self?.authFlowManager.proceedToNotificationPermission(username: trimmedUsername)
-                } else {
-                    self?.errorMessage = error ?? "Failed to create profile. Please try again."
-                }
+        Task {
+            do {
+                _ = try await profileManager.createUserProfile(username: trimmedUsername, displayName: trimmedUsername)
+                authFlowManager.sessionData.username = trimmedUsername
+                authFlowManager.proceed(to: .profileNotifications)
+            } catch {
+                self.errorMessage = AuthError.map(error).localizedDescription
             }
+            self.isLoading = false
         }
     }
     
@@ -197,40 +174,31 @@ final class AuthViewModel: ObservableObject {
         email = ""
         password = ""
         username = ""
+        newPassword = ""
+        confirmPassword = ""
         errorMessage = nil
         successMessage = nil
         isLoading = false
     }
     
-    // MARK: - Helpers
+    // MARK: - Private Helpers
+    
+    private func performAuthAction(_ action: @escaping () async throws -> Void) {
+        isLoading = true
+        errorMessage = nil
+        
+        Task {
+            do {
+                try await action()
+            } catch {
+                self.errorMessage = AuthError.map(error).localizedDescription
+            }
+            self.isLoading = false
+        }
+    }
     
     private func hideKeyboard() {
-        UIApplication.shared.sendAction(
-            #selector(UIResponder.resignFirstResponder),
-            to: nil, from: nil, for: nil
-        )
-    }
-
-    /// Maps Supabase/auth errors to user-friendly copy.
-    private func mapAuthError(_ raw: String?) -> String {
-        guard let raw = raw, !raw.isEmpty else { return "Something went wrong. Please try again." }
-        let lower = raw.lowercased()
-        if lower.contains("email") && lower.contains("not confirmed") {
-            return "Check your email to confirm your account, then sign in."
-        }
-        if lower.contains("invalid login") || lower.contains("invalid credentials") {
-            return "Invalid email or password."
-        }
-        if lower.contains("user already registered") || lower.contains("already exists") {
-            return "An account with this email already exists. Try signing in."
-        }
-        if lower.contains("rate limit") {
-            return "Too many attempts. Please wait a moment and try again."
-        }
-        if lower.contains("network") || lower.contains("offline") || lower.contains("connection") {
-            return "You appear offline. Check your connection and try again."
-        }
-        return raw
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     private func persistCredentials(email: String, password: String) {

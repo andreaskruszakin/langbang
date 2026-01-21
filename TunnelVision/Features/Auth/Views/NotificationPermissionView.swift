@@ -16,7 +16,7 @@ struct NotificationPermissionView: View {
                 HStack {
                     Spacer()
                     Button {
-                        authManager.proceedToFriendInvite()
+                        authManager.proceed(to: .profileFriends)
                     } label: {
                         Text("Skip")
                             .font(.subheadline)
@@ -160,7 +160,7 @@ struct NotificationPermissionView: View {
                 if granted {
                     UIApplication.shared.registerForRemoteNotifications()
                 }
-                authManager.proceedToFriendInvite()
+                authManager.proceed(to: .profileFriends)
             }
         }
     }

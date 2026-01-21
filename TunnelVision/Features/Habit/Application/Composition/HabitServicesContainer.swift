@@ -14,7 +14,7 @@ struct HabitServices {
     let autoStartService: HabitScheduleAutoStartServiceType
     let blockingService: HabitBlockingService
     let retroactiveCompletionService: RetroactiveCompletionService
-    let loginStreakService: LoginStreakService
+    let loginStreakService: AuthLoginStreakService
     let offlineQueue: OfflineMutationQueue
 
     @MainActor
@@ -52,7 +52,7 @@ struct HabitServices {
         autoStartService: HabitScheduleAutoStartServiceType,
         blockingService: HabitBlockingService,
         retroactiveCompletionService: RetroactiveCompletionService,
-        loginStreakService: LoginStreakService,
+        loginStreakService: AuthLoginStreakService,
         offlineQueue: OfflineMutationQueue
     ) -> HabitServices {
         let feedQueryService = HabitFeedQueryService(

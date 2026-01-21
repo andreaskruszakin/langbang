@@ -62,6 +62,43 @@ public extension String {
         let t = trimmed
         return t.isEmpty ? fallback : t
     }
+    
+    // MARK: - Day Key Math (Core/Utils/DateFormatters.swift dependencies)
+    
+    /// Returns true if this dayKey is exactly 1 day before the given reference key
+    func isYesterday(relativeTo referenceKey: String) -> Bool {
+        guard let refDate = referenceKey.dayKeyToDate(),
+              let myDate = self.dayKeyToDate() else { return false }
+        
+        // Use configured calendar from DateFormatters
+        let calendar = Date.tv_calendar
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: refDate) else { return false }
+        
+        return calendar.isDate(myDate, inSameDayAs: yesterday)
+    }
+    
+    /// Returns the number of days between this key and the end key
+    func daysBetween(to endKey: String) -> Int {
+        guard let startDate = self.dayKeyToDate(),
+              let endDate = endKey.dayKeyToDate() else { return 0 }
+        
+        let components = Date.tv_calendar.dateComponents([.day], from: startDate, to: endDate)
+        return components.day ?? 0
+    }
+    
+    /// Returns the next day's key
+    var nextDayKey: String? {
+        guard let date = self.dayKeyToDate(),
+              let next = Date.tv_calendar.date(byAdding: .day, value: 1, to: date) else { return nil }
+        return next.toDayKey()
+    }
+    
+    /// Returns the previous day's key
+    var previousDayKey: String? {
+        guard let date = self.dayKeyToDate(),
+              let prev = Date.tv_calendar.date(byAdding: .day, value: -1, to: date) else { return nil }
+        return prev.toDayKey()
+    }
 }
 
 // MARK: - Optional String Extensions

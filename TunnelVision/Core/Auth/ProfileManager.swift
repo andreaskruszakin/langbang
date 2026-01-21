@@ -1,0 +1,143 @@
+import Foundation
+import Combine
+
+/// Encapsulates profile fetch/update flows while coordinating with AuthStore state.
+@MainActor
+final class ProfileManager {
+    private let store: AuthStore
+    private let service: ProfileService
+    private var cancellables = Set<AnyCancellable>()
+    private static let profileImageCacheKey = "ProfileManager.profileImageURL"
+
+    init(
+        store: AuthStore,
+        service: ProfileService
+    ) {
+        self.store = store
+        self.service = service
+    }
+
+    // MARK: - Public API (Async)
+
+    func fetchUserProfile() {
+        guard let uid = store.currentUser?.id else { return }
+        
+        Task {
+            await performWithLoading {
+                do {
+                    if let profile = try await service.fetchProfile(id: uid) {
+                        updateLocalProfile(profile)
+                    }
+                } catch {
+                    store.update(error: error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    func updateProfile(username: String, displayName: String) async throws {
+        guard !username.trimmed.isEmpty, !displayName.trimmed.isEmpty else {
+            throw AuthError.unknown("Username and display name cannot be empty")
+        }
+
+        let needsUsernameCheck = store.userProfile?.username != username
+        if needsUsernameCheck {
+            let isAvailable = try await service.isUsernameAvailable(username)
+            guard isAvailable else {
+                throw AuthError.unknown("Username already taken")
+            }
+        }
+
+        try await performWithLoading {
+            try await service.updateProfile(username: username, displayName: displayName)
+            if let profile = store.userProfile {
+                let updated = profile.updated(username: username)
+                updateLocalProfile(updated)
+            }
+        }
+    }
+
+    /// Creates or updates a user profile after registration.
+    func createUserProfile(username: String, displayName: String) async throws -> UserProfile? {
+        let isAvailable = try await service.isUsernameAvailable(username)
+        guard isAvailable else {
+            throw AuthError.unknown("Username already taken")
+        }
+
+        return try await performWithLoading {
+            let profile = try await service.upsertProfile(username: username, displayName: displayName)
+            updateLocalProfile(profile)
+            return profile
+        }
+    }
+
+    func updateShowHabitsOnPublicProfile(_ show: Bool) async throws {
+        try await performWithLoading {
+            try await service.updateShowHabitsOnPublicProfile(show)
+            if let profile = store.userProfile {
+                let updated = profile.updated(showHabitsOnPublicProfile: show)
+                updateLocalProfile(updated)
+            }
+        }
+    }
+
+    /// Checks if a username is available for use.
+    func checkUsernameAvailability(_ username: String) async throws -> Bool {
+        try await service.isUsernameAvailable(username)
+    }
+
+    // MARK: - Private Helpers
+
+    /// Executes an async block while managing the global loading state.
+    private func performWithLoading<T>(_ block: () async throws -> T) async rethrows -> T {
+        store.update(isLoading: true)
+        defer { store.update(isLoading: false) }
+        return try await block()
+    }
+
+    private func updateLocalProfile(_ profile: UserProfile) {
+        store.update(profile: profile)
+        if let url = profile.profileImageUrl, !url.isEmpty {
+            UserDefaults.standard.setValue(url, forKey: Self.profileImageCacheKey)
+        }
+    }
+
+    // MARK: - Image Handling
+
+    /// Uploads profile image data and updates the user profile.
+    @discardableResult
+    func uploadProfileImage(data: Data) async throws -> String {
+        guard let uid = store.currentUser?.id else {
+            throw AuthError.unknown("User not authenticated")
+        }
+        
+        return try await performWithLoading {
+            let url = try await service.uploadAvatar(data, filePath: "")
+            let absolute = url.absoluteString
+            try await service.updateProfileImageURL(absolute)
+            
+            applyProfileImage(url: absolute, fallbackUserId: uid.uuidString)
+            ImageCache.shared.removeImage(for: "avatar_v2::" + absolute)
+            return absolute
+        }
+    }
+
+    @MainActor
+    private func applyProfileImage(url: String, fallbackUserId: String) {
+        let updatedProfile: UserProfile
+        if let profile = store.userProfile {
+            updatedProfile = profile.updated(profileImageUrl: url)
+        } else {
+            updatedProfile = UserProfile(
+                id: fallbackUserId,
+                username: "",
+                profileImageUrl: url,
+                createdAt: Date(),
+                stats: UserStats(activeVisions: 0, identities: 0),
+                showHabitsOnPublicProfile: true,
+                isPremium: false
+            )
+        }
+        updateLocalProfile(updatedProfile)
+    }
+}

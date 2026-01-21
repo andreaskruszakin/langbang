@@ -29,6 +29,19 @@ public struct UserStats: Codable, Equatable, Sendable {
         self.lastLoginDate = lastLoginDate
         self.percentileRank = percentileRank
     }
+    
+    /// Returns a new stats object with updated login info, preserving other metrics.
+    public func copy(withLoginStreak newStreak: Int, lastLoginDate newDate: String) -> UserStats {
+        UserStats(
+            activeVisions: self.activeVisions,
+            identities: self.identities,
+            dayStreak: self.dayStreak,
+            habitsDone: self.habitsDone,
+            loginStreak: newStreak,
+            lastLoginDate: newDate,
+            percentileRank: self.percentileRank
+        )
+    }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: DynamicCodingKeys.self)

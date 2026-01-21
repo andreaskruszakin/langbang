@@ -41,7 +41,7 @@ struct OnboardingGravityView: View {
                 HStack {
                     Spacer()
                     Button(action: {
-                        authManager.proceedToScreenTime()
+                        authManager.proceed(to: .profileScreenTime)
                     }) {
                         Text("Add my own later")
                             .font(.subheadline.weight(.medium))
@@ -74,10 +74,10 @@ struct OnboardingGravityView: View {
                     isDisabled: selectedChip == nil,
                     action: {
                         if let chip = selectedChip {
-                            authManager.selectedVision = chip.name
-                            authManager.selectedVisionEmoji = chip.emoji
+                            authManager.sessionData.selectedVision = chip.name
+                            authManager.sessionData.selectedVisionEmoji = chip.emoji
                         }
-                        authManager.proceedToScreenTime()
+                        authManager.proceed(to: .profileScreenTime)
                     }
                 )
                 .padding(.horizontal, 24)

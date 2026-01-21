@@ -156,14 +156,10 @@ struct EditUsernameSheet: View {
         isLoading = true
         errorMessage = nil
         
-        // Check availability first
-        dependencies.profileManager.checkUsernameAvailability(trimmed) { isAvailable, error in
-            DispatchQueue.main.async {
-                if let error {
-                    self.errorMessage = error
-                    self.isLoading = false
-                    return
-                }
+        Task {
+            do {
+                // Check availability first
+                let isAvailable = try await dependencies.profileManager.checkUsernameAvailability(trimmed)
                 
                 if !isAvailable {
                     self.errorMessage = "Username already taken"
@@ -172,17 +168,14 @@ struct EditUsernameSheet: View {
                 }
                 
                 // Update profile
-                dependencies.profileManager.updateProfile(username: trimmed, displayName: trimmed) { success, errorMsg in
-                    DispatchQueue.main.async {
-                        self.isLoading = false
-                        if success {
-                            self.username = trimmed
-                            self.onSave(trimmed)
-                        } else {
-                            self.errorMessage = errorMsg ?? "Failed to update username"
-                        }
-                    }
-                }
+                try await dependencies.profileManager.updateProfile(username: trimmed, displayName: trimmed)
+                
+                self.username = trimmed
+                self.isLoading = false
+                self.onSave(trimmed)
+            } catch {
+                self.errorMessage = error.localizedDescription
+                self.isLoading = false
             }
         }
     }

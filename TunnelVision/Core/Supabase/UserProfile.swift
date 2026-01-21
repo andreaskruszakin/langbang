@@ -43,4 +43,28 @@ public struct UserProfile: Codable, Equatable, Sendable {
     public var displayName: String {
         username
     }
+
+    /// Returns a new profile with updated fields.
+    public func updated(
+        username: String? = nil,
+        profileImageUrl: String? = nil,
+        stats: UserStats? = nil,
+        showHabitsOnPublicProfile: Bool? = nil,
+        isPremium: Bool? = nil
+    ) -> UserProfile {
+        UserProfile(
+            id: self.id,
+            username: username ?? self.username,
+            profileImageUrl: profileImageUrl ?? self.profileImageUrl,
+            createdAt: self.createdAt,
+            stats: stats ?? self.stats,
+            showHabitsOnPublicProfile: showHabitsOnPublicProfile ?? self.showHabitsOnPublicProfile,
+            isPremium: isPremium ?? self.isPremium
+        )
+    }
+    
+    /// Returns a new profile with updated stats, preserving all other fields.
+    public func copy(withStats newStats: UserStats) -> UserProfile {
+        updated(stats: newStats)
+    }
 }

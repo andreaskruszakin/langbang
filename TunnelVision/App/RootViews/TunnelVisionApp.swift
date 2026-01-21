@@ -114,7 +114,7 @@ struct TunnelVisionApp: App {
                 startMinSplashTimer()
             }
             // ✅ Listen to AuthStore state changes
-            .onReceive(authStore.$isInitialized) { isInitialized in
+            .onReceive(authStore.isInitializedPublisher) { isInitialized in
                 #if DEBUG
                 print("📡 [App] isInitialized changed to: \(isInitialized)")
                 #endif
@@ -124,20 +124,17 @@ struct TunnelVisionApp: App {
                     updateAppAuthState(forceInitialized: true)
                 }
             }
-            .onReceive(authStore.$isAuthenticated) { _ in
+            .onReceive(authStore.isAuthenticatedPublisher) { _ in
                 if authStore.isInitialized {
                     updateAppAuthState(forceInitialized: true)
                 }
             }
-            .onChange(of: scenePhase) { _, newPhase in
-                handleScenePhaseChange(newPhase)
-            }
-            .onChange(of: authStore.isAuthenticated) { _, isAuthenticated in
+            .onReceive(authStore.isAuthenticatedPublisher) { isAuthenticated in
                 handleAuthenticationChange(isAuthenticated)
             }
             // ✅ CRITICAL: Also use onReceive to catch initial authenticated state
             // (onChange doesn't fire for initial value, but onReceive does)
-            .onReceive(authStore.$isAuthenticated.first()) { isAuthenticated in
+            .onReceive(authStore.isAuthenticatedPublisher.first()) { isAuthenticated in
                 if isAuthenticated && authStore.isInitialized {
                     reconcileTimerBlockingIfAuthenticated()
                 }
@@ -290,19 +287,13 @@ struct TunnelVisionApp: App {
     private func handleScenePhaseChange(_ newPhase: ScenePhase) {
         switch newPhase {
         case .active:
-        appDependencies.authManager.refreshSessionWithRetry(retries: 1, delay: 2) { success, error in
-            if !success {
-                #if DEBUG
-                print("❌ Auth refresh failed: \(error ?? "unknown")")
-                #endif
+            appDependencies.authManager.refreshSessionWithRetry(retries: 1, delay: 2) { _, _ in }
+            
+            Task { @MainActor in
+                await appDependencies.scheduleBlockingManager.reconcileOnLaunch()
             }
-        }
-        
-        Task { @MainActor in
-            await appDependencies.scheduleBlockingManager.reconcileOnLaunch()
-        }
-        
-        // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
+            
+            // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
             // ✅ And reconcile timer blocking (critical for cold launch)
             reconcileTimerBlockingIfAuthenticated()
         case .inactive, .background:

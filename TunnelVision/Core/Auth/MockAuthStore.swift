@@ -28,19 +28,28 @@ public final class MockAuthStore: ObservableObject, AuthStoreProtocol {
         self.isInitialized = isInitialized
     }
     
-    /// Pre-configured mock for an authenticated user.
+    /// Pre-configured mock for an authenticated user with a complete profile.
     public static var authenticated: MockAuthStore {
         MockAuthStore(
             isAuthenticated: true,
             userProfile: UserProfile(
                 id: "mock-user-id",
                 username: "mock_user",
-                profileImageUrl: nil,
+                profileImageUrl: "https://example.com/avatar.jpg",
                 createdAt: Date(),
                 stats: UserStats(activeVisions: 3, identities: 2),
                 showHabitsOnPublicProfile: true,
                 isPremium: true
             ),
+            isInitialized: true
+        )
+    }
+    
+    /// Pre-configured mock for a new user without a profile yet.
+    public static var authenticatedNoProfile: MockAuthStore {
+        MockAuthStore(
+            isAuthenticated: true,
+            userProfile: nil,
             isInitialized: true
         )
     }
@@ -53,6 +62,17 @@ public final class MockAuthStore: ObservableObject, AuthStoreProtocol {
     /// Pre-configured mock for the loading/bootstrapping state.
     public static var loading: MockAuthStore {
         MockAuthStore(isLoading: true, isInitialized: false)
+    }
+    
+    /// Helper to update state in tests/previews
+    public func update(
+        isAuthenticated: Bool? = nil,
+        isLoading: Bool? = nil,
+        error: String? = nil
+    ) {
+        if let isAuthenticated = isAuthenticated { self.isAuthenticated = isAuthenticated }
+        if let isLoading = isLoading { self.isLoading = isLoading }
+        if let error = error { self.error = error }
     }
 }
 #endif

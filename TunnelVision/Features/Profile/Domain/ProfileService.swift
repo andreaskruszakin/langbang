@@ -157,7 +157,6 @@ final class ProfileService {
     }
     
     // MARK: Profile status
-    enum ProfileStatus { case complete, needsInfo }
 
     func profileStatus(for id: UUID) async throws -> ProfileStatus {
         let users = try await self.profileRepository.fetchProfiles(ids: [id])

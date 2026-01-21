@@ -43,7 +43,8 @@ final class SettingsViewModel: ObservableObject {
         updateFromProfile(authStore.userProfile)
         email = authStore.currentUser?.email ?? ""
 
-        authStore.$userProfile
+        authStore.$state
+            .map(\.userProfile)
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] profile in
@@ -51,7 +52,8 @@ final class SettingsViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        authStore.$currentUser
+        authStore.$state
+            .map(\.currentUser)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] user in
                 self?.email = user?.email ?? ""
@@ -83,24 +85,31 @@ final class SettingsViewModel: ObservableObject {
                     #if DEBUG
                     print("[SettingsViewModel] handlePhotoPicked: Image loaded, size=\(image.size)")
                     #endif
-                    profileManager.uploadProfileImage(image) { [weak self] success, url in
-                        DispatchQueue.main.async {
-                            guard let self else { return }
+                    
+                    // Convert to data for upload
+                    guard let imageData = image.jpegData(compressionQuality: 0.8) else {
+                        await MainActor.run { self.isUploadingPhoto = false }
+                        return
+                    }
+
+                    do {
+                        let newURL = try await profileManager.uploadProfileImage(data: imageData)
+                        await MainActor.run {
                             self.isUploadingPhoto = false
                             #if DEBUG
-                            print("[SettingsViewModel] handlePhotoPicked: Upload completed, success=\(success), url=\(url ?? "nil")")
+                            print("[SettingsViewModel] handlePhotoPicked: Upload completed, url=\(newURL)")
                             #endif
-                            if success, let newURL = url {
-                                // Clear old cached image if we had one
-                                if let oldURL = self.profileImageURL {
-                                    ImageCache.shared.removeImage(for: oldURL)
-                                }
-                                self.profileImageURL = newURL
-                                #if DEBUG
-                                print("[SettingsViewModel] handlePhotoPicked: Updated profileImageURL to \(newURL)")
-                                #endif
+                            // Clear old cached image if we had one
+                            if let oldURL = self.profileImageURL {
+                                ImageCache.shared.removeImage(for: oldURL)
                             }
+                            self.profileImageURL = newURL
                         }
+                    } catch {
+                        #if DEBUG
+                        print("[SettingsViewModel] handlePhotoPicked: Upload error - \(error.localizedDescription)")
+                        #endif
+                        await MainActor.run { self.isUploadingPhoto = false }
                     }
                 } else {
                     #if DEBUG
@@ -147,21 +156,28 @@ final class SettingsViewModel: ObservableObject {
     // MARK: - Privacy Settings
     func updateShowHabitsOnPublicProfile(_ show: Bool) {
         showHabitsOnPublicProfile = show
-        profileManager.updateShowHabitsOnPublicProfile(show) { [weak self] success, errorMessage in
-            DispatchQueue.main.async {
-                if !success {
-                    // Revert on failure
-                    self?.showHabitsOnPublicProfile = !show
-                    self?.errorMessage = errorMessage
-                } else {
-                    self?.errorMessage = nil
-                }
+        Task {
+            do {
+                try await profileManager.updateShowHabitsOnPublicProfile(show)
+                self.errorMessage = nil
+            } catch {
+                // Revert on failure
+                self.showHabitsOnPublicProfile = !show
+                self.errorMessage = error.localizedDescription
             }
         }
     }
 
     // MARK: - Sign Out
     func signOut(completion: @escaping () -> Void) {
-        authSignOutProvider.signOut { _, _ in completion() }
+        Task {
+            do {
+                try await authSignOutProvider.signOut()
+                completion()
+            } catch {
+                self.errorMessage = error.localizedDescription
+                completion()
+            }
+        }
     }
 }
