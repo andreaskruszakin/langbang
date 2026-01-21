@@ -3,6 +3,7 @@ import Foundation
 /// Possible states in the authentication/onboarding flow.
 public enum AuthState: String, Equatable {
     case login              // Initial login/signup screen
+    // case signIn             // Sign in screen
     case checkingProfile    // Atomic state for profile status check
     case passwordReset      // Reset password after recovery link
     case profileUsername    // Profile creation: username input

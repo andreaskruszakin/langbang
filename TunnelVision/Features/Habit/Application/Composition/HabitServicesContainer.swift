@@ -29,7 +29,6 @@ struct HabitServices {
             habitDraftCache: deps.habitDraftCache,
             visionService: deps.visionService,
             blockConfigService: deps.blockConfigService,
-            analyticsService: deps.analyticsService,
             autoStartService: deps.habitScheduleAutoStartService,
             blockingService: deps.habitBlockingService,
             retroactiveCompletionService: deps.retroactiveCompletionService,
@@ -48,7 +47,6 @@ struct HabitServices {
         habitDraftCache: HabitDraftCache,
         visionService: VisionService,
         blockConfigService: HabitBlockConfigService,
-        analyticsService: AnalyticsService,
         autoStartService: HabitScheduleAutoStartServiceType,
         blockingService: HabitBlockingService,
         retroactiveCompletionService: RetroactiveCompletionService,
@@ -78,8 +76,7 @@ struct HabitServices {
         let queryService = SupabaseHabitQueryService(
             feed: feedService,
             habitRepository: habitRepository,
-            sessionProvider: authStore,
-            analytics: analyticsService
+            sessionProvider: authStore
         )
         let cachedQueryService = CachedHabitQueryService(
             base: queryService,

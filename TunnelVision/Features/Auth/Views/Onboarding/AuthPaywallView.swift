@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Onboarding-specific paywall that advances to streak screen when dismissed or purchased.
-struct OnboardingPaywallView: View {
+struct AuthPaywallView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
     @StateObject private var viewModel: PaywallViewModel
     
@@ -34,7 +34,7 @@ struct OnboardingPaywallView: View {
                         },
                         onDismiss: {
                             // Skip paywall - proceed to streak
-                            authManager.proceedToStreakStart()
+                            authManager.proceed(to: .profileStreak)
                         }
                     )
                     .padding(.top, -32)
@@ -59,7 +59,7 @@ struct OnboardingPaywallView: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: {
                         // Skip paywall - proceed to streak
-                        authManager.proceedToStreakStart()
+                        authManager.proceed(to: .profileStreak)
                     }) {
                         Image(systemName: "xmark")
                             .font(.system(size: 12, weight: .semibold))
@@ -76,7 +76,7 @@ struct OnboardingPaywallView: View {
         .onChange(of: viewModel.purchaseSuccess) { _, success in
             if success {
                 // Purchase successful - proceed to streak
-                authManager.proceedToStreakStart()
+                authManager.proceed(to: .profileStreak)
             }
         }
     }
@@ -84,6 +84,6 @@ struct OnboardingPaywallView: View {
 
 #Preview {
     let deps = AppDependencies()
-    return OnboardingPaywallView(dependencies: deps)
+    AuthPaywallView(dependencies: deps)
         .withAppDependencies(deps)
 }

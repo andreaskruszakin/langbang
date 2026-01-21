@@ -1,15 +1,13 @@
 import SwiftUI
 
 /// Sign-in screen for returning users.
-struct SignInView: View {
+struct AuthSignInView: View {
     @Environment(\.dismiss) private var dismiss
-    private let dependencies: AppDependencies
-    @StateObject private var vm: AuthViewModel
+    @ObservedObject var viewModel: AuthViewModel
     @State private var showForgot: Bool = false
 
-    init(dependencies: AppDependencies) {
-        self.dependencies = dependencies
-        _vm = StateObject(wrappedValue: AuthViewModel(dependencies: dependencies))
+    init(viewModel: AuthViewModel) {
+        self.viewModel = viewModel
     }
 
     var body: some View {
@@ -45,7 +43,7 @@ struct SignInView: View {
             }
         }
         .sheet(isPresented: $showForgot) {
-            ForgotPasswordView(dependencies: dependencies)
+            AuthForgotPasswordView(viewModel: viewModel)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -57,16 +55,16 @@ struct SignInView: View {
         VStack(spacing: 16) {
             VStack(spacing: 24) {
                 VStack(spacing: 12) {
-                    AuthTextField(
+                    StyledTextField(
                         placeholder: "Your Email",
-                        text: $vm.email,
+                        text: $viewModel.email,
                         keyboardType: .emailAddress,
                         textContentType: .username
                     )
 
-                    AuthSecureField(
+                    StyledSecureField(
                         placeholder: "Your Password",
-                        text: $vm.password,
+                        text: $viewModel.password,
                         textContentType: .password
                     )
                 }
@@ -77,7 +75,7 @@ struct SignInView: View {
                         .foregroundStyle(AuthStyles.placeholderColor)
                 }
 
-                if let error = vm.errorMessage {
+                if let error = viewModel.errorMessage {
                     Text(error)
                         .font(.footnote)
                         .foregroundStyle(.red)
@@ -85,19 +83,23 @@ struct SignInView: View {
                 }
 
                 PrimaryButton(
-                    title: vm.isLoading ? "Signing in…" : "Sign in",
-                    isLoading: vm.isLoading,
-                    isDisabled: !vm.canSignIn
+                    title: viewModel.isLoading ? "Signing in…" : "Sign in",
+                    isLoading: viewModel.isLoading,
+                    isDisabled: !viewModel.canSignIn
                 ) {
-                    vm.signIn()
+                    viewModel.signIn()
                 }
             }
 
             AuthDivider()
 
             VStack(spacing: 32) {
-                AuthAppleButton(isLoading: vm.isLoading) {
-                    vm.signInWithApple()
+                AuthActionButton(
+                    title: "Sign in with Apple",
+                    style: .apple,
+                    isLoading: viewModel.isLoading
+                ) {
+                    viewModel.signInWithApple()
                 }
 
                 Button { dismiss() } label: {
@@ -112,6 +114,7 @@ struct SignInView: View {
 
 #Preview {
     let deps = AppDependencies()
-    return SignInView(dependencies: deps)
+    let viewModel = AuthViewModel(dependencies: deps)
+    AuthSignInView(viewModel: viewModel)
         .withAppDependencies(deps)
 }

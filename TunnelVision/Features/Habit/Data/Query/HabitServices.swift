@@ -60,18 +60,15 @@ final class SupabaseHabitQueryService: HabitQueryServiceType {
     private let feed: SupabaseHabitsFeedService
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
-    private let analytics: AnalyticsServiceProtocol
 
     init(
         feed: SupabaseHabitsFeedService,
         habitRepository: HabitRepositoryProtocol,
-        sessionProvider: AuthSessionProviding,
-        analytics: AnalyticsServiceProtocol
+        sessionProvider: AuthSessionProviding
     ) {
         self.feed = feed
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
-        self.analytics = analytics
     }
 
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
@@ -80,7 +77,19 @@ final class SupabaseHabitQueryService: HabitQueryServiceType {
 
     func refreshDayStreak(asOf date: Date) async throws -> Int {
         guard let userId = sessionProvider.getCurrentSession()?.userId else { return 0 }
-        return max(0, try await analytics.dayStreak(for: userId, asOf: date))
+        let dayKey = date.tv_dayKey()
+        let completedDays = Set(try await habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: dayKey).map(\.dayKey))
+
+        var streak = 0
+        var cursor = date.tv_midnightUTC()
+        let calendar = Date.tv_calendar
+
+        while completedDays.contains(cursor.tv_dayKey()) {
+            streak += 1
+            guard let prev = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
+            cursor = prev
+        }
+        return streak
     }
 
     func refreshTotalCompletedDays() async throws -> Int {
