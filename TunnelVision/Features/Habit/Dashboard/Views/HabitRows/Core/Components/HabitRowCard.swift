@@ -70,7 +70,7 @@ struct HabitRowCard<Title: View, Subtitle: View, Trailing: View, BackgroundOverl
                 trailing
             }
         }
-        .padding(.vertical, 20)
+        .padding(.vertical, 16)
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         .background(backgroundOverlay)
@@ -78,9 +78,17 @@ struct HabitRowCard<Title: View, Subtitle: View, Trailing: View, BackgroundOverl
 
         switch cardStyle {
         case .glass:
-            content.glassCard(cornerRadius: 24)
+            if #available(iOS 26.0, *) {
+                content.glassCard(cornerRadius: 24)
+            } else {
+                fallbackCard(content)
+            }
         case .glassInteractive:
-            content.glassCard(cornerRadius: 24, style: .interactive)
+            if #available(iOS 26.0, *) {
+                content.glassCard(cornerRadius: 24, style: .interactive)
+            } else {
+                fallbackCard(content)
+            }
         case .outline:
             content
                 .overlay(
@@ -88,5 +96,29 @@ struct HabitRowCard<Title: View, Subtitle: View, Trailing: View, BackgroundOverl
                         .stroke(Color.white.opacity(0.16), lineWidth: 1)
                 )
         }
+    }
+
+    private func fallbackCard<Content: View>(_ content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color.white.opacity(0.08))
+                    .blur(radius: 2)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.12), .clear],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 1
+                    )
+            )
     }
 }

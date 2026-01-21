@@ -98,21 +98,25 @@ extension HabitDetailViewModel {
                 progressFraction = 0
                 return
             }
-            let start = instance.startAt ?? now
+            guard instance.hasBeenStarted, let startAt = instance.startAt else {
+                countdownText = "Ready"
+                progressFraction = 0
+                isActive = false
+                windowStart = "0m"
+                windowEnd = TimeFormatters.prettyHM(total)
+                return
+            }
+            let start = startAt
             let elapsed = max(0, now.timeIntervalSince(start))
             let clampedElapsed = min(elapsed, total)
             let remaining = max(0, total - clampedElapsed)
             progressFraction = clampedElapsed / total
+            isActive = true
 
             // For timer: show start time → end time
-            if let startAt = instance.startAt {
-                let endAt = startAt.addingTimeInterval(total)
-                windowStart = Self.formatTime(startAt)
-                windowEnd = Self.formatTime(endAt)
-            } else {
-                windowStart = "0m"
-                windowEnd = TimeFormatters.prettyHM(total)
-            }
+            let endAt = startAt.addingTimeInterval(total)
+            windowStart = Self.formatTime(startAt)
+            windowEnd = Self.formatTime(endAt)
 
             // Just the time, no "Ends in" prefix
             countdownText = remaining > 0 ? TimeFormatters.hms(Int(remaining)) : "00:00:00"

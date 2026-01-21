@@ -50,6 +50,29 @@ enum HabitDetailActionButtons {
             .buttonStyle(.plain)
         }
     }
+
+    // MARK: - End Early Button
+
+    /// Button to end a scheduled habit early (completes the habit)
+    struct EndEarlyButton: View {
+        let action: () -> Void
+
+        var body: some View {
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.headline)
+                    Text("End early")
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .foregroundStyle(.white.opacity(0.7))
+            }
+            .buttonStyle(.plain)
+        }
+    }
     
     // MARK: - Skip Today Button
     
@@ -131,6 +154,21 @@ enum HabitDetailActionButtons {
             }
         }
     }
+
+    // MARK: - Paused Schedule Actions View
+
+    /// Actions shown when a scheduled habit is paused (Continue + End early)
+    struct PausedScheduleActionsView: View {
+        let onContinue: () -> Void
+        let onEndEarly: () -> Void
+
+        var body: some View {
+            VStack(spacing: 12) {
+                PrimaryButton(title: "Continue", icon: "play.fill", action: onContinue)
+                EndEarlyButton(action: onEndEarly)
+            }
+        }
+    }
     
     // MARK: - Active Actions View
     
@@ -143,6 +181,21 @@ enum HabitDetailActionButtons {
             VStack(spacing: 12) {
                 PrimaryButton(title: "Pause", icon: "pause.fill", action: onPause)
                 ResetButton(action: onReset)
+            }
+        }
+    }
+
+    // MARK: - Active Schedule Actions View
+
+    /// Actions shown when a scheduled habit is active (Pause + End early)
+    struct ActiveScheduleActionsView: View {
+        let onPause: () -> Void
+        let onEndEarly: () -> Void
+
+        var body: some View {
+            VStack(spacing: 12) {
+                PrimaryButton(title: "Pause", icon: "pause.fill", action: onPause)
+                EndEarlyButton(action: onEndEarly)
             }
         }
     }

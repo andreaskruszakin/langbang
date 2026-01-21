@@ -20,7 +20,7 @@ struct MainTabScaffold<ProfileIcon: View>: View {
 
     private func tabView(crewLabel: String) -> some View {
         TabView(selection: $selectedTab) {
-            NavigationStack { HabitsView(dependencies: dependencies) }
+            NavigationStack { HabitsMainScreen(dependencies: dependencies) }
                 .tabItem { Label("Habits", systemImage: "rectangle.stack.fill") }
                 .tag(MainTab.habits.rawValue)
 

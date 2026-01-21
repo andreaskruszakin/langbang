@@ -118,12 +118,17 @@ extension View {
     }
     
     private func reorderHabitsSheet(view: HabitsView) -> some View {
-        ReorderHabitsView(
-            habits: view.viewModel.habitOrderItems,
-            onSave: { newOrder in
-                view.viewModel.saveHabitOrder(newOrder)
-            }
-        )
+        NavigationStack {
+            ReorderHabitsView(
+                habits: view.viewModel.habitOrderItems,
+                loadHabits: {
+                    await view.viewModel.fetchAllHabitOrderItems()
+                },
+                onSave: { newOrder in
+                    view.viewModel.saveHabitOrder(newOrder)
+                }
+            )
+        }
         .presentationDetents([.fraction(0.85), .large])
         .presentationDragIndicator(.visible)
     }

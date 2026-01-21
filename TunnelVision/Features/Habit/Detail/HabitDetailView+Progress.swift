@@ -16,6 +16,9 @@ extension HabitDetailView {
     
     /// Check if schedule/timer habit is upcoming (not started)
     var isScheduleOrTimerUpcoming: Bool { vm.isScheduleOrTimerUpcoming }
+
+    /// True when the habit is a schedule type
+    var isScheduleHabit: Bool { vm.isScheduleHabit }
     
     /// Progress card kind from ViewModel
     var progressCardKind: ProgressCardKind { vm.progressCardKind }

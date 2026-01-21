@@ -26,14 +26,18 @@ final class HabitsViewModel: ObservableObject {
     @Published var visionInsights: [VisionInsightsService.Insight] = []
 
     var listItems: [HabitInstance] {
-        let upcomingSorted = upcomingItems.sorted { a, b in
-            let da = a.startAt ?? Date.distantFuture
-            let db = b.startAt ?? Date.distantFuture
-            if da != db { return da < db }
-            if a.name != b.name { return a.name < b.name }
-            return a.id.uuidString < b.id.uuidString
-        }
-        return nowItems + upcomingSorted + completedItems + skippedItems
+        let allItems = nowItems + upcomingItems + completedItems + skippedItems
+        return HabitOrderStore.shared.sortedByOrder(allItems, idKeyPath: \.id)
+    }
+
+    /// Active (not completed/skipped) items ordered by the saved habit order.
+    var orderedActiveItems: [HabitInstance] {
+        HabitOrderStore.shared.sortedByOrder(nowItems + upcomingItems, idKeyPath: \.id)
+    }
+
+    /// Completed + skipped items in their existing order.
+    var completedStackItems: [HabitInstance] {
+        completedItems + skippedItems
     }
     
     /// All unique habits for reorder sheet (deduplicated by ID)
@@ -74,6 +78,7 @@ final class HabitsViewModel: ObservableObject {
     let reloadScheduler: HabitReloadSchedulerType
     let visionInsightsService = VisionInsightsService()
     private let giftCardManager: GiftCardOfferManaging
+    let habitRepository: HabitRepositoryProtocol?
     private let reminderScheduler: ReminderScheduler
     private var cancellables: Set<AnyCancellable> = []
     private var mutatingHabits: Set<UUID> = []
@@ -88,6 +93,7 @@ final class HabitsViewModel: ObservableObject {
     init(
         services: HabitServices? = nil,
         dependencies: AppDependencies? = nil,
+        habitRepository: HabitRepositoryProtocol? = nil,
         queryService: HabitQueryServiceType? = nil,
         occurrenceService: OccurrenceServiceType? = nil,
         habitMutationService: HabitMutationService? = nil,
@@ -112,7 +118,7 @@ final class HabitsViewModel: ObservableObject {
         guard let resolvedGiftCardManager = giftCardManager ?? dependencies?.giftCardOfferManager else {
             preconditionFailure("HabitsViewModel requires a giftCardManager when dependencies are not provided.")
         }
-        
+
         self.queryService = queryService ?? resolved.queryService
         self.occurrenceService = occurrenceService ?? resolved.occurrenceService
         self.habitMutationService = habitMutationService ?? resolved.habitMutationService
@@ -121,6 +127,7 @@ final class HabitsViewModel: ObservableObject {
         self.loginStreakService = loginStreakService ?? resolved.loginStreakService
         self.giftCardManager = resolvedGiftCardManager
         self.sessionProvider = resolved.authStore
+        self.habitRepository = habitRepository ?? dependencies?.repositoryRegistry.habitRepository
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler

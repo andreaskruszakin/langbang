@@ -15,6 +15,7 @@ struct HabitDetailView: View {
     @State var showSkipConfirm: Bool = false
     @State var showUndoConfirm: Bool = false
     @State var showEarlyStartConfirm: Bool = false
+    @State var showEndEarlyConfirm: Bool = false
     @State var earlyStartMessage: String = ""
     @State private var deleteError: String?
     @State private var hasAppearedOnce: Bool = false
@@ -158,6 +159,12 @@ struct HabitDetailView: View {
         } message: {
             Text(earlyStartMessage)
         }
+        .alert("End early?", isPresented: $showEndEarlyConfirm) {
+            Button("End early", role: .destructive) { vm.complete() }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("This will complete the habit now and end the session early.")
+        }
     }
 
     // MARK: - Hero Section
@@ -225,18 +232,34 @@ struct HabitDetailView: View {
             )
             .padding(.horizontal, 16).padding(.vertical, 12)
         } else if vm.isPaused {
-            HabitDetailActionButtons.PausedActionsView(
-                onContinue: { vm.resumeFromBreak() },
-                onReset: { vm.reset() }
-            )
-            .padding(.horizontal, 16).padding(.vertical, 12)
+            if isScheduleHabit {
+                HabitDetailActionButtons.PausedScheduleActionsView(
+                    onContinue: { vm.resumeFromBreak() },
+                    onEndEarly: { showEndEarlyConfirm = true }
+                )
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            } else {
+                HabitDetailActionButtons.PausedActionsView(
+                    onContinue: { vm.resumeFromBreak() },
+                    onReset: { vm.reset() }
+                )
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            }
         } else if isScheduleOrTimerActive {
-            // Schedule/timer that HAS been started: show Pause + Reset
-            HabitDetailActionButtons.ActiveActionsView(
-                onPause: { vm.takeBreak() },
-                onReset: { vm.reset() }
-            )
-            .padding(.horizontal, 16).padding(.vertical, 12)
+            // Schedule/timer that HAS been started: show Pause + End Early (schedule) or Reset (timer)
+            if isScheduleHabit {
+                HabitDetailActionButtons.ActiveScheduleActionsView(
+                    onPause: { vm.takeBreak() },
+                    onEndEarly: { showEndEarlyConfirm = true }
+                )
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            } else {
+                HabitDetailActionButtons.ActiveActionsView(
+                    onPause: { vm.takeBreak() },
+                    onReset: { vm.reset() }
+                )
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            }
         } else if isScheduleOrTimerUpcoming {
             // Schedule/timer that has NOT been started: show Start + Skip
             // This check MUST come before vm.isActive to prevent "Complete" flicker

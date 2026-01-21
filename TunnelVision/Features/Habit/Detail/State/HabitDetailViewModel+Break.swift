@@ -128,14 +128,35 @@ extension HabitDetailViewModel {
             switch kind {
             case .schedule, .timer:
                 if case .time(let total, _) = instance.progress {
-                    instance.progress = .time(total: total, remaining: total)
+                    let updatedProgress = HabitProgress.time(total: total, remaining: total)
+                    currentInstance = HabitInstance(
+                        id: instance.id,
+                        visionGroupId: instance.visionGroupId,
+                        name: instance.name,
+                        emoji: instance.emoji,
+                        type: instance.type,
+                        startAt: nil,
+                        endAt: nil,
+                        progress: updatedProgress,
+                        completed: false,
+                        skipped: false,
+                        friends: instance.friends,
+                        hasBeenStarted: false,
+                        recurrenceDays: instance.recurrenceDays,
+                        trackGoalUnit: instance.trackGoalUnit,
+                        occurrenceUpdatedAt: instance.occurrenceUpdatedAt,
+                        progressUpdatedAt: instance.progressUpdatedAt
+                    )
+                } else {
+                    instance.startAt = nil
+                    currentInstance = instance
                 }
             case .track:
                 if case .reps(_, let total) = instance.progress {
                     instance.progress = .reps(done: 0, total: total)
                 }
+                currentInstance = instance
             }
-            currentInstance = instance
             
             #if DEBUG
             print("🔄 [Reset] After assignment: hasBeenStarted=\(currentInstance?.hasBeenStarted ?? false)")
@@ -154,6 +175,7 @@ extension HabitDetailViewModel {
             scheduleCountdown(now: Date(), fromTime: scheduleFromTime, toTime: scheduleToTime)
         case .timer:
             countdownText = "Ready"
+            isActive = false
             windowStart = "0m"
             if let instance = currentInstance, case .time(let total, _) = instance.progress {
                 windowEnd = TimeFormatters.prettyHM(total)

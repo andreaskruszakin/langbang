@@ -10,7 +10,7 @@ struct HabitRowTitle: View {
 
     var body: some View {
         Text(text)
-            .font(.title2.weight(.semibold))
+            .font(.title3.weight(.semibold))
             .lineLimit(1)
             .strikethrough(isStrikethrough)
             .foregroundStyle(color)

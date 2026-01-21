@@ -133,6 +133,10 @@ final class HabitDetailViewModel: ObservableObject {
     var isPastUncompleted: Bool {
         isPastDay && !isCompleted && !isSkipped
     }
+
+    var isScheduleHabit: Bool {
+        kind == .schedule
+    }
     
     var frequencyLabel: String {
         RecurrenceLabelFormatter.label(for: recurrenceDays)

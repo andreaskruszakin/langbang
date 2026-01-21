@@ -30,7 +30,7 @@ struct HabitRowActionRing<Content: View>: View {
         lineWidth: CGFloat = 3,
         dashPattern: [CGFloat] = [6, 6],
         useNativeProgressRing: Bool = true,
-        progressRingScale: CGFloat = 0.7,
+        progressRingScale: CGFloat = 0.64,
         @ViewBuilder content: () -> Content
     ) {
         self.size = size
@@ -46,6 +46,11 @@ struct HabitRowActionRing<Content: View>: View {
         self.content = content()
     }
 
+    private var clampedProgress: Double {
+        guard let progress else { return 0 }
+        return min(1, max(0, progress))
+    }
+
     var body: some View {
         let usesNativeGauge = useNativeProgressRing && progress != nil
         ZStack {
@@ -59,36 +64,37 @@ struct HabitRowActionRing<Content: View>: View {
             if let progress, progress > 0 {
                 if useNativeProgressRing {
                     if #available(iOS 16.0, *) {
-                        Gauge(value: min(1, max(0, progress))) {
+                        Gauge(value: clampedProgress) {
                             EmptyView()
                         }
                         .gaugeStyle(.accessoryCircularCapacity)
                         .tint(progressRingColor)
                         .frame(width: size, height: size)
                         .scaleEffect(progressRingScale)
+                        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: clampedProgress)
                     } else {
-                        Circle()
-                            .trim(from: 0, to: min(1, max(0, progress)))
-                            .stroke(
-                                progressRingColor,
-                                style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                            )
-                            .rotationEffect(.degrees(-90))
+                        progressCircle
                     }
                 } else {
-                    Circle()
-                        .trim(from: 0, to: min(1, max(0, progress)))
-                        .stroke(
-                            progressRingColor,
-                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                        )
-                        .rotationEffect(.degrees(-90))
+                    progressCircle
                 }
             }
 
             content
         }
         .frame(width: size, height: size)
+    }
+
+    @ViewBuilder
+    private var progressCircle: some View {
+        Circle()
+            .trim(from: 0, to: clampedProgress)
+            .stroke(
+                progressRingColor,
+                style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+            )
+            .rotationEffect(.degrees(-90))
+            .animation(.spring(response: 0.5, dampingFraction: 0.8), value: clampedProgress)
     }
 
     @ViewBuilder
@@ -108,3 +114,4 @@ struct HabitRowActionRing<Content: View>: View {
         }
     }
 }
+

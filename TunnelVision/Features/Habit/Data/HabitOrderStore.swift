@@ -40,11 +40,13 @@ final class HabitOrderStore {
         
         let orderMap = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
         
-        return items.sorted { a, b in
-            let aIndex = orderMap[a[keyPath: idKeyPath]] ?? Int.max
-            let bIndex = orderMap[b[keyPath: idKeyPath]] ?? Int.max
-            return aIndex < bIndex
+        return items.enumerated().sorted { lhs, rhs in
+            let lhsIndex = orderMap[lhs.element[keyPath: idKeyPath]] ?? Int.max
+            let rhsIndex = orderMap[rhs.element[keyPath: idKeyPath]] ?? Int.max
+            if lhsIndex != rhsIndex { return lhsIndex < rhsIndex }
+            return lhs.offset < rhs.offset
         }
+        .map { $0.element }
     }
     
     /// Clears the saved order.

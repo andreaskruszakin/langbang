@@ -1,0 +1,118 @@
+import Foundation
+
+enum HabitsMainRowMapper {
+    static func rows(
+        active: [HabitInstance],
+        completed: [HabitInstance],
+        dayKey: String,
+        now: Date
+    ) -> [HabitsMainRow] {
+        let activeRows = active.map { row(for: $0, isCompleted: false, dayKey: dayKey, now: now) }
+        let completedRows = completed.map { row(for: $0, isCompleted: true, dayKey: dayKey, now: now) }
+        return activeRows + completedRows
+    }
+
+    private static func row(
+        for item: HabitInstance,
+        isCompleted: Bool,
+        dayKey: String,
+        now: Date
+    ) -> HabitsMainRow {
+        let subtitle = subtitleParts(for: item, isCompleted: isCompleted, dayKey: dayKey, now: now)
+        let actionStyle = actionStyle(for: item, isCompleted: isCompleted, now: now)
+        let actionLabel = actionAccessibilityLabel(for: item, style: actionStyle)
+        return HabitsMainRow(
+            id: item.id,
+            emoji: item.emoji,
+            title: item.name,
+            subtitleParts: subtitle,
+            actionStyle: actionStyle,
+            actionAccessibilityLabel: actionLabel,
+            showsAction: !isCompleted,
+            cardStyle: .glassInteractive,
+            isCompleted: isCompleted
+        )
+    }
+
+    private static func subtitleParts(
+        for item: HabitInstance,
+        isCompleted: Bool,
+        dayKey: String,
+        now: Date
+    ) -> [HabitRowSubtitle.Part] {
+        if !isCompleted, let remaining = remainingTime(for: item, now: now), remaining > 0 {
+            return [
+                .muted("Remaining "),
+                .emphasized(TimeFormatters.remaining(remaining))
+            ]
+        }
+        return HabitRowDetailsFormatter.mainSubtitleParts(
+            item: item,
+            showRecurrenceLabel: false,
+            dayKey: dayKey
+        )
+    }
+
+    private static func actionStyle(
+        for item: HabitInstance,
+        isCompleted: Bool,
+        now: Date
+    ) -> HabitRowActionStyle {
+        guard !isCompleted else { return .complete }
+        switch item.type {
+        case .track:
+            return trackActionStyle(for: item)
+        case .timer, .schedule:
+            return timedActionStyle(for: item, now: now)
+        }
+    }
+
+    private static func trackActionStyle(for item: HabitInstance) -> HabitRowActionStyle {
+        guard case .reps(let done, let total) = item.progress else { return .add }
+        let normalizedTotal = max(total, 1)
+        if normalizedTotal <= 1 { return .complete }
+        let remaining = max(0, normalizedTotal - done)
+        let progress = item.progress.ratio
+        if remaining <= 1 {
+            return progress > 0 ? .progressComplete(progress) : .complete
+        }
+        return progress > 0 ? .progressAdd(progress) : .add
+    }
+
+    private static func timedActionStyle(for item: HabitInstance, now: Date) -> HabitRowActionStyle {
+        guard item.hasBeenStarted else { return .start }
+        let progress = timedProgressRatio(for: item, now: now)
+        if progress >= 1 { return .complete }
+        return .progressComplete(progress)
+    }
+
+    private static func timedProgressRatio(for item: HabitInstance, now: Date) -> Double {
+        guard item.hasBeenStarted else { return 0 }
+        guard case .time(let total, _) = item.progress, total > 0 else { return 0 }
+        guard let startAt = item.startAt else { return 0 }
+        let elapsed = now.timeIntervalSince(startAt)
+        return min(1, max(0, elapsed / total))
+    }
+
+    private static func remainingTime(for item: HabitInstance, now: Date) -> TimeInterval? {
+        guard item.hasBeenStarted else { return nil }
+        guard case .time(let total, _) = item.progress, total > 0 else { return nil }
+        guard let startAt = item.startAt else { return nil }
+        let elapsed = now.timeIntervalSince(startAt)
+        return max(0, total - elapsed)
+    }
+
+    private static func actionAccessibilityLabel(
+        for item: HabitInstance,
+        style: HabitRowActionStyle
+    ) -> String {
+        switch style {
+        case .start:
+            return "Start \(item.name)"
+        case .add, .progressAdd:
+            return "Add progress for \(item.name)"
+        case .complete, .progressComplete:
+            return "Complete \(item.name)"
+        }
+    }
+}

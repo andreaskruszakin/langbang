@@ -67,6 +67,7 @@ struct HabitsView: View {
             }
         }
         .onAppear { initializeScrollPosition() }
+        .navigationBarBackButtonHidden(true)
         .navigationTitle(titleFor(vm.selectedDate))
         .toolbarTitleDisplayMode(.large)
         .toolbar { toolbarContent }
@@ -147,14 +148,17 @@ struct HabitsView: View {
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            HStack(spacing: 12) {
-                Button(action: { showReorderSheet = true }) {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.system(size: 14, weight: .semibold))
-                }
-                Button(action: { handleAddHabitTap() }) {
-                    Image(systemName: "plus").fontWeight(.semibold)
-                }
+            Button(action: { showReorderSheet = true }) {
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.system(size: 14, weight: .semibold))
+            }
+        }
+        if #available(iOS 26.0, *) {
+            ToolbarSpacer(placement: .topBarTrailing)
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(action: { handleAddHabitTap() }) {
+                Image(systemName: "plus").fontWeight(.semibold)
             }
         }
     }
