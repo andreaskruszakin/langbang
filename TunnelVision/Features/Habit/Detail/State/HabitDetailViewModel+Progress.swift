@@ -27,14 +27,16 @@ extension HabitDetailViewModel {
     var isScheduleOrTimerActive: Bool {
         guard kind == .timer || kind == .schedule else { return false }
         guard !isCompleted && !isSkipped else { return false }
-        return currentInstance?.hasBeenStarted == true
+        guard let state = resolvedTimerState(for: currentInstance) else { return false }
+        return state.isActive
     }
     
     /// Check if schedule/timer habit is upcoming (not yet started)
     var isScheduleOrTimerUpcoming: Bool {
         guard kind == .timer || kind == .schedule else { return false }
         guard !isCompleted && !isSkipped else { return false }
-        return currentInstance?.hasBeenStarted != true
+        guard let state = resolvedTimerState(for: currentInstance) else { return false }
+        return state == .ready
     }
     
     // MARK: - Progress Card Kind
@@ -61,7 +63,14 @@ extension HabitDetailViewModel {
         }
         
         let (scheduledStart, scheduledEnd, startLabel, endLabel) = range
-        let isStarted = currentInstance?.hasBeenStarted == true
+        let resolvedState = resolvedTimerState(for: currentInstance)
+        let isRunning = resolvedState?.isActive ?? false
+        let resolvedStartAt: Date?
+        if case .running(let startAt, _) = resolvedState {
+            resolvedStartAt = startAt
+        } else {
+            resolvedStartAt = nil
+        }
         let now = Date()
         let plannedDuration = scheduledEnd.timeIntervalSince(scheduledStart)
         let dayKey = date.tv_dayKey()
@@ -70,19 +79,20 @@ extension HabitDetailViewModel {
         let wasReset = HabitResetStateTracker.wasResetToday(habitId: habitId, dayKey: dayKey)
         
         // Use timer mode if reset or late start (after window ended)
-        let shouldUseTimerMode = wasReset || (isStarted && now > scheduledEnd)
+        let shouldUseTimerMode = wasReset || (isRunning && now > scheduledEnd)
         
         if shouldUseTimerMode {
             return computeTimerModeForSchedule(
-                isStarted: isStarted,
+                isStarted: isRunning,
                 plannedDuration: plannedDuration,
-                now: now
+                now: now,
+                startAt: resolvedStartAt
             )
         }
         
         // Normal schedule-based progress
         return .schedule(
-            isStarted: isStarted,
+            isStarted: isRunning,
             startTime: scheduledStart,
             endTime: scheduledEnd,
             startLabel: startLabel,
@@ -93,9 +103,10 @@ extension HabitDetailViewModel {
     private func computeTimerModeForSchedule(
         isStarted: Bool,
         plannedDuration: TimeInterval,
-        now: Date
+        now: Date,
+        startAt: Date?
     ) -> ProgressCardKind {
-        if isStarted, let actualStartTime = currentInstance?.startAt {
+        if isStarted, let actualStartTime = startAt {
             let elapsed = now.timeIntervalSince(actualStartTime)
             let remaining = max(0, plannedDuration - elapsed)
             let actualEndTime = actualStartTime.addingTimeInterval(plannedDuration)
@@ -155,17 +166,29 @@ extension HabitDetailViewModel {
         // Priority 1: Current instance
         if let instance = currentInstance,
            case .time(let total, let remaining) = instance.progress {
-            return (total, remaining, instance.hasBeenStarted, instance.startAt)
+            let state = resolvedTimerState(for: instance)
+            let isStarted = state?.isActive ?? false
+            let normalizedRemaining = isStarted ? remaining : total
+            let startAt = isStarted ? instance.startAt : nil
+            return (total, normalizedRemaining, isStarted, startAt)
         }
         
         // Priority 2: Initial data
         if let initialData = initialData,
            case .time(let total, let remaining) = initialData.progress {
             let isStarted = initialData.startAt != nil && initialData.instance?.hasBeenStarted == true
-            return (total, remaining, isStarted, initialData.startAt)
+            let normalizedRemaining = isStarted ? remaining : total
+            let startAt = isStarted ? initialData.startAt : nil
+            return (total, normalizedRemaining, isStarted, startAt)
         }
         
         return nil
+    }
+
+    private func resolvedTimerState(for instance: HabitInstance?) -> TimerState? {
+        guard (kind == .timer || kind == .schedule), let instance else { return nil }
+        let dayKey = date.tv_dayKey()
+        return TimerStateResolver.resolve(instance: instance, dayKey: dayKey)
     }
     
     // MARK: - Schedule Time Range

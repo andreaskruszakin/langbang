@@ -221,7 +221,12 @@ struct HabitDetailView: View {
     @ViewBuilder
     private var bottomActionContent: some View {
         if vm.isCompleted || vm.isSkipped {
-            HabitDetailActionButtons.UndoButton(action: { showUndoConfirm = true })
+            HabitSecondaryActions(actions: [
+                HabitSecondaryAction(
+                    title: "Undo",
+                    action: { showUndoConfirm = true }
+                )
+            ])
                 .padding(.horizontal, 16).padding(.vertical, 12)
         } else if vm.isPastUncompleted {
             // Past day habit that wasn't completed: show Complete + Skip (no Start)
@@ -265,7 +270,8 @@ struct HabitDetailView: View {
             // This check MUST come before vm.isActive to prevent "Complete" flicker
             HabitDetailActionButtons.UpcomingActionsView(
                 onStart: { handleStartTap() },
-                onSkip: { showSkipConfirm = true }
+                onSkip: { showSkipConfirm = true },
+                startTitle: vm.startActionTitle
             )
             .padding(.horizontal, 16).padding(.vertical, 12)
         } else if vm.isActive || vm.kind == .track {
@@ -282,7 +288,8 @@ struct HabitDetailView: View {
             // Fallback for other upcoming habits
             HabitDetailActionButtons.UpcomingActionsView(
                 onStart: { handleStartTap() },
-                onSkip: { showSkipConfirm = true }
+                onSkip: { showSkipConfirm = true },
+                startTitle: vm.startActionTitle
             )
             .padding(.horizontal, 16).padding(.vertical, 12)
         }

@@ -21,7 +21,7 @@ final class CachedHabitQueryService: HabitQueryServiceType, HabitQueryCacheProvi
         sessionProvider: AuthSessionProviding,
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         store: CacheStore<HabitDayCachePayload> = CacheStore(namespace: "habit-day-cache"),
-        policy: CachePolicy = CachePolicy(ttl: 120, staleWhileRevalidate: 86400),
+        policy: CachePolicy = CacheConfiguration.habitDay,
         logger: CacheEventLogging? = CachePrintLogger()
     ) {
         self.base = base

@@ -100,15 +100,29 @@ extension HabitDetailViewModel {
         do {
             if let instance = try await progressService.loadProgressSnapshot(habitId: habitId, date: date) {
                 let dayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
-                let wasReset = (kind == .schedule || kind == .timer) && HabitResetStateTracker.wasResetToday(habitId: habitId, dayKey: dayKey)
                 
-                #if DEBUG
-                print("📊 [HabitDetailVM] loadProgressSnapshot: completed=\(instance.completed), skipped=\(instance.skipped), hasBeenStarted=\(instance.hasBeenStarted), startAt=\(String(describing: instance.startAt)), wasReset=\(wasReset)")
-                #endif
+                // Use centralized TimerStateResolver for consistent state derivation
+                let resolvedState: TimerState
+                if kind == .schedule || kind == .timer {
+                    resolvedState = TimerStateResolver.resolve(instance: instance, dayKey: dayKey)
+                    
+                    // Log transition for debugging async state issues
+                    TimerStateTransitionLogger.log(
+                        source: .detailVMLoadProgress,
+                        habitId: habitId,
+                        habitName: instance.name,
+                        dayKey: dayKey,
+                        before: nil,
+                        after: resolvedState
+                    )
+                } else {
+                    // Track habits don't need timer state resolution
+                    resolvedState = instance.completed ? .completed : .ready
+                }
                 
-                // For reset schedule/timer habits, ignore stale server data showing started state
-                // The server might not have processed the uncomplete yet
-                if wasReset && (instance.hasBeenStarted || instance.startAt != nil) {
+                // For reset habits, ignore stale server data showing started state
+                // Resolver returns .ready if habit was reset but server shows started
+                if case .ready = resolvedState, instance.hasBeenStarted {
                     #if DEBUG
                     print("📊 [HabitDetailVM] Ignoring stale server data for reset habit - keeping optimistic state")
                     #endif

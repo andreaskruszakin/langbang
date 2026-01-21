@@ -4,97 +4,6 @@ import SwiftUI
 
 /// Collection of action button views for the habit detail screen
 enum HabitDetailActionButtons {
-    
-    // MARK: - Undo Button
-    
-    /// Button to undo a completed or skipped habit
-    struct UndoButton: View {
-        let action: () -> Void
-        
-        var body: some View {
-            Button(action: action) {
-                HStack(spacing: 8) {
-                    Image(systemName: "arrowshape.turn.up.backward.fill")
-                        .font(.headline)
-                    Text("Undo")
-                        .font(.headline)
-                        .fontWeight(.semibold)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .foregroundStyle(.white.opacity(0.7))
-            }
-            .buttonStyle(.plain)
-        }
-    }
-    
-    // MARK: - Reset Button
-    
-    /// Button to reset habit progress
-    struct ResetButton: View {
-        let action: () -> Void
-        
-        var body: some View {
-            Button(action: action) {
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.counterclockwise")
-                        .font(.headline)
-                    Text("Reset")
-                        .font(.headline)
-                        .fontWeight(.semibold)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .foregroundStyle(.white.opacity(0.7))
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    // MARK: - End Early Button
-
-    /// Button to end a scheduled habit early (completes the habit)
-    struct EndEarlyButton: View {
-        let action: () -> Void
-
-        var body: some View {
-            Button(action: action) {
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.headline)
-                    Text("End early")
-                        .font(.headline)
-                        .fontWeight(.semibold)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .foregroundStyle(.white.opacity(0.7))
-            }
-            .buttonStyle(.plain)
-        }
-    }
-    
-    // MARK: - Skip Today Button
-    
-    /// Button to skip a habit for today
-    struct SkipTodayButton: View {
-        let action: () -> Void
-        
-        var body: some View {
-            Button(action: action) {
-                HStack(spacing: 6) {
-                    Image(systemName: "forward.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text("Skip today")
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                }
-                .foregroundStyle(.white.opacity(0.7))
-            }
-            .buttonStyle(.plain)
-        }
-    }
-    
     // MARK: - Primary Action Button
     
     /// Primary action button with iOS 26+ glass style or fallback
@@ -150,7 +59,9 @@ enum HabitDetailActionButtons {
         var body: some View {
             VStack(spacing: 12) {
                 PrimaryButton(title: "Continue", icon: "play.fill", action: onContinue)
-                ResetButton(action: onReset)
+                HabitSecondaryActions(actions: [
+                    HabitSecondaryAction(title: "Reset", action: onReset)
+                ])
             }
         }
     }
@@ -165,7 +76,9 @@ enum HabitDetailActionButtons {
         var body: some View {
             VStack(spacing: 12) {
                 PrimaryButton(title: "Continue", icon: "play.fill", action: onContinue)
-                EndEarlyButton(action: onEndEarly)
+                HabitSecondaryActions(actions: [
+                    HabitSecondaryAction(title: "End early", action: onEndEarly)
+                ])
             }
         }
     }
@@ -180,7 +93,9 @@ enum HabitDetailActionButtons {
         var body: some View {
             VStack(spacing: 12) {
                 PrimaryButton(title: "Pause", icon: "pause.fill", action: onPause)
-                ResetButton(action: onReset)
+                HabitSecondaryActions(actions: [
+                    HabitSecondaryAction(title: "Reset", action: onReset)
+                ])
             }
         }
     }
@@ -195,7 +110,9 @@ enum HabitDetailActionButtons {
         var body: some View {
             VStack(spacing: 12) {
                 PrimaryButton(title: "Pause", icon: "pause.fill", action: onPause)
-                EndEarlyButton(action: onEndEarly)
+                HabitSecondaryActions(actions: [
+                    HabitSecondaryAction(title: "End early", action: onEndEarly)
+                ])
             }
         }
     }
@@ -206,11 +123,14 @@ enum HabitDetailActionButtons {
     struct UpcomingActionsView: View {
         let onStart: () -> Void
         let onSkip: () -> Void
+        let startTitle: String
         
         var body: some View {
             VStack(spacing: 12) {
-                PrimaryButton(title: "Start", icon: "play.fill", action: onStart)
-                SkipTodayButton(action: onSkip)
+                PrimaryButton(title: startTitle, icon: "play.fill", action: onStart)
+                HabitSecondaryActions(actions: [
+                    HabitSecondaryAction(title: "Skip today", action: onSkip)
+                ])
             }
         }
     }
@@ -225,29 +145,10 @@ enum HabitDetailActionButtons {
         var body: some View {
             VStack(spacing: 12) {
                 PrimaryButton(title: "Complete", icon: "checkmark.circle.fill", action: onComplete)
-                SkipButton(action: onSkip)
+                HabitSecondaryActions(actions: [
+                    HabitSecondaryAction(title: "Skip", action: onSkip)
+                ])
             }
-        }
-    }
-    
-    // MARK: - Skip Button (for past habits)
-    
-    /// Skip button for past uncompleted habits
-    struct SkipButton: View {
-        let action: () -> Void
-        
-        var body: some View {
-            Button(action: action) {
-                HStack(spacing: 6) {
-                    Image(systemName: "forward.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text("Skip")
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                }
-                .foregroundStyle(.white.opacity(0.7))
-            }
-            .buttonStyle(.plain)
         }
     }
 }
@@ -256,9 +157,15 @@ enum HabitDetailActionButtons {
 
 #Preview {
     VStack(spacing: 20) {
-        HabitDetailActionButtons.UndoButton(action: {})
-        HabitDetailActionButtons.ResetButton(action: {})
-        HabitDetailActionButtons.SkipTodayButton(action: {})
+        HabitSecondaryActions(actions: [
+            HabitSecondaryAction(title: "Undo", action: {})
+        ])
+        HabitSecondaryActions(actions: [
+            HabitSecondaryAction(title: "Reset", action: {})
+        ])
+        HabitSecondaryActions(actions: [
+            HabitSecondaryAction(title: "Skip today", action: {})
+        ])
         HabitDetailActionButtons.PrimaryButton(title: "Start", icon: "play.fill", action: {})
         HabitDetailActionButtons.PausedActionsView(onContinue: {}, onReset: {})
     }

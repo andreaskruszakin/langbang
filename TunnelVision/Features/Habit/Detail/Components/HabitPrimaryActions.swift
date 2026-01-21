@@ -12,7 +12,9 @@ struct HabitPrimaryActions: View {
             if isActive {
                 // Active state: Complete button + Skip text button
                 primaryButton("Complete", icon: "checkmark.circle.fill", action: onComplete)
-                skipButton()
+                HabitSecondaryActions(actions: [
+                    HabitSecondaryAction(title: "Skip today", action: onSkip)
+                ])
             } else {
                 // Not started: just Start button
                 primaryButton("Start", icon: "play.fill", action: onStart)
@@ -60,19 +62,6 @@ struct HabitPrimaryActions: View {
         }
     }
 
-    private func skipButton() -> some View {
-        Button(action: onSkip) {
-            HStack(spacing: 6) {
-                Image(systemName: "forward.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                Text("Skip today")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-            }
-            .foregroundStyle(.white.opacity(0.7))
-        }
-        .buttonStyle(.plain)
-    }
 }
 
 #Preview {

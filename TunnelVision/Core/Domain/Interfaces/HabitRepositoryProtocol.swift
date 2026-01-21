@@ -86,6 +86,16 @@ public protocol HabitRepositoryProtocol {
     func createHabitOccurrence(habitId: UUID, dayKey: String, startAt: Date?) async throws -> HabitOccurrence
     func updateHabitOccurrence(id: UUID, startAt: Date?, endAt: Date?) async throws -> HabitOccurrence
     
+    // MARK: - Batch Operations (Performance Optimization)
+    
+    /// Batch-creates missing habit occurrences for all user habits within a date range.
+    /// Much faster than creating occurrences one-by-one on cold start.
+    /// - Parameters:
+    ///   - startDate: Start of the date range (inclusive)
+    ///   - endDate: End of the date range (inclusive)
+    /// - Returns: Number of occurrences created
+    func ensureOccurrences(startDate: Date, endDate: Date) async throws -> Int
+    
     // MARK: - Shared Methods (used by HabitMutationService)
     func insertHabit(payload: [String: AnyCodable]) async throws -> UUID
     func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws

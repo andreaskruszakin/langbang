@@ -139,6 +139,24 @@ extension HabitDetailViewModel {
         }
     }
 
+    // MARK: - Button Copy
+
+    var startActionTitle: String {
+        switch kind {
+        case .timer:
+            return "Start timer"
+        case .schedule:
+            switch determineStartAction() {
+            case .confirmEarlyStart:
+                return "Start earlier"
+            case .startImmediately:
+                return "Start"
+            }
+        case .track:
+            return "Start"
+        }
+    }
+
     func updateSummaryText() {
         switch kind {
         case .track:

@@ -60,19 +60,34 @@ extension HabitsViewModel {
     /// Optimistic update for starting a habit (play button).
     /// Moves from upcoming to the bottom of now list.
     func applyOptimisticStart(habitId: UUID) {
-        guard let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) else { return }
-        var habit = upcomingItems.remove(at: idx)
-        // Mark as started
-        habit.hasBeenStarted = true
-        if habit.type == .schedule {
-            // Preserve scheduled start for schedule habits when available.
-            if habit.startAt == nil { habit.startAt = Date() }
-        } else {
-            habit.startAt = Date()
+        let now = Date()
+        if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = upcomingItems.remove(at: idx)
+            // Mark as started
+            habit.hasBeenStarted = true
+            if habit.type == .schedule {
+                // Preserve scheduled start for schedule habits when available.
+                if habit.startAt == nil { habit.startAt = now }
+            } else {
+                habit.startAt = now
+            }
+            // Append to end - newest starts at bottom
+            nowItems.append(habit)
+            updateProgressStoreAfterOptimistic()
+            return
         }
-        // Append to end - newest starts at bottom
-        nowItems.append(habit)
-        updateProgressStoreAfterOptimistic()
+        
+        if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = nowItems[idx]
+            habit.hasBeenStarted = true
+            if habit.type == .schedule {
+                if habit.startAt == nil { habit.startAt = now }
+            } else {
+                habit.startAt = now
+            }
+            nowItems[idx] = habit
+            updateProgressStoreAfterOptimistic()
+        }
     }
     
     /// Optimistic update for completing a habit directly.
