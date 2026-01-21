@@ -31,10 +31,16 @@ final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
     func scheduleAutoStart(_ requests: [ScheduleAutoStartRequest]) async {
         guard !requests.isEmpty else { return }
         for req in requests {
-            // Skip if habit was recently reset by user
-            let isReset = await resetTracker.isReset(habitId: req.habitId, dayKey: req.dayKey)
-            if isReset {
-                HabitLogger.debug("auto-start skipped (user reset): habitId=\(req.habitId)")
+            // Check BOTH reset trackers for belt-and-suspenders protection:
+            // 1. In-memory actor (fast, but lost on restart)
+            // 2. UserDefaults-based (persisted, survives restart)
+            let isResetInMemory = await resetTracker.isReset(habitId: req.habitId, dayKey: req.dayKey)
+            let isResetPersisted = HabitResetStateTracker.wasResetToday(habitId: req.habitId, dayKey: req.dayKey)
+            
+            if isResetInMemory || isResetPersisted {
+                #if DEBUG
+                print("🚫 [AutoStart] Skipped (reset): habitId=\(req.habitId) dayKey=\(req.dayKey) inMemory=\(isResetInMemory) persisted=\(isResetPersisted)")
+                #endif
                 continue
             }
             
@@ -42,6 +48,9 @@ final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
             let allowed = await buffer.begin(key: key)
             guard allowed else { continue }
             do {
+                #if DEBUG
+                print("🚀 [AutoStart] Starting: habitId=\(req.habitId) dayKey=\(req.dayKey)")
+                #endif
                 try await persistStart(for: req)
             } catch {
                 HabitLogger.debug("auto-start failed habitId=\(req.habitId) error=\(error)")

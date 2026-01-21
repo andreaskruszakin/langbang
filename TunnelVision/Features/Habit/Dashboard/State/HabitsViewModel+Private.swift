@@ -355,16 +355,26 @@ extension HabitsViewModel {
         let orderStore = HabitOrderStore.shared
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
         
-        // Check for reset timer/schedule habits - if server shows started but was reset locally, override
-        // Only affects the habit's display state (hasBeenStarted), doesn't move between sections
+        // Use centralized TimerStateResolver to reconcile server data with local reset state
+        // This ensures consistent state derivation across all ViewModels
         let processedNow = bundle.now.map { habit -> HabitInstance in
-            if (habit.type == .timer || habit.type == .schedule) && habit.hasBeenStarted {
-                if HabitResetStateTracker.wasResetToday(habitId: habit.id, dayKey: dayKey) {
-                    #if DEBUG
-                    print("🔄 [HabitsVM] Overriding stale started state for reset habit: \(habit.name)")
-                    #endif
-                    return resetTimedHabit(habit)
-                }
+            guard habit.type == .timer || habit.type == .schedule else { return habit }
+            
+            let timerState = TimerStateResolver.resolve(instance: habit, dayKey: dayKey)
+            
+            // Log transition for debugging async state issues
+            TimerStateTransitionLogger.log(
+                source: .feedVMApply,
+                habitId: habit.id,
+                habitName: habit.name,
+                dayKey: dayKey,
+                before: nil,
+                after: timerState
+            )
+            
+            // If resolver says "ready" but server says "started", override to ready
+            if case .ready = timerState, habit.hasBeenStarted {
+                return resetTimedHabit(habit)
             }
             return habit
         }
