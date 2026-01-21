@@ -337,6 +337,10 @@ final class HabitsViewModel: ObservableObject {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
         
+        // Clear reset tracker when starting - ensures list won't reset habit back
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        HabitResetStateTracker.clearReset(habitId: habitId, dayKey: dayKey)
+        
         // Find the habit instance for blocking
         let habit = upcomingItems.first { $0.id == habitId }
             ?? nowItems.first { $0.id == habitId }

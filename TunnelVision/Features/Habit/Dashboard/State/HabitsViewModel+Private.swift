@@ -179,13 +179,9 @@ extension HabitsViewModel {
                 }
             }
             
-            // For schedule/timer, clear hasBeenStarted (full reset)
+            // For schedule/timer, fully reset start/end state
             if habit.type == .schedule || habit.type == .timer {
-                habit.hasBeenStarted = false
-                // Reset progress to full remaining
-                if case .time(let total, _) = habit.progress {
-                    habit.progress = .time(total: total, remaining: total)
-                }
+                habit = resetTimedHabit(habit)
             }
             
             withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
@@ -205,6 +201,9 @@ extension HabitsViewModel {
             var habit = skippedItems.remove(at: idx)
             habit.completed = false
             habit.skipped = false
+            if habit.type == .schedule || habit.type == .timer {
+                habit = resetTimedHabit(habit)
+            }
             
             withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
                 // Schedule/timer habits go to upcoming if not started
@@ -222,15 +221,9 @@ extension HabitsViewModel {
         if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
             var habit = nowItems[idx]
             
-            // For schedule/timer habits being reset, clear hasBeenStarted and move to upcoming
+            // For schedule/timer habits being reset, clear start/end and move to upcoming
             if habit.type == .schedule || habit.type == .timer {
-                habit.hasBeenStarted = false
-                // Reset progress to full remaining
-                if case .time(let total, _) = habit.progress {
-                    habit.progress = .time(total: total, remaining: total)
-                }
-                
-                // After reset, schedule/timer habits go to upcoming
+                habit = resetTimedHabit(habit)
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
                     nowItems.remove(at: idx)
                     upcomingItems.append(habit)
@@ -322,6 +315,34 @@ extension HabitsViewModel {
         #endif
     }
 
+    private func resetTimedHabit(_ habit: HabitInstance) -> HabitInstance {
+        guard habit.type == .schedule || habit.type == .timer else { return habit }
+        let resetProgress: HabitProgress
+        if case .time(let total, _) = habit.progress {
+            resetProgress = .time(total: total, remaining: total)
+        } else {
+            resetProgress = habit.progress
+        }
+        return HabitInstance(
+            id: habit.id,
+            visionGroupId: habit.visionGroupId,
+            name: habit.name,
+            emoji: habit.emoji,
+            type: habit.type,
+            startAt: nil,
+            endAt: nil,
+            progress: resetProgress,
+            completed: false,
+            skipped: false,
+            friends: habit.friends,
+            hasBeenStarted: false,
+            recurrenceDays: habit.recurrenceDays,
+            trackGoalUnit: habit.trackGoalUnit,
+            occurrenceUpdatedAt: habit.occurrenceUpdatedAt,
+            progressUpdatedAt: habit.progressUpdatedAt
+        )
+    }
+
     /// Coalesces mutation-triggered reloads to avoid rapid duplicate fetches.
     func enqueueMutationReload() {
         reloadScheduler.enqueueMutationReload { [weak self] in
@@ -332,8 +353,24 @@ extension HabitsViewModel {
 
     func apply(bundle: HabitDayBundle, dayProgress: [DayProgress]) {
         let orderStore = HabitOrderStore.shared
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        
+        // Check for reset timer/schedule habits - if server shows started but was reset locally, override
+        // Only affects the habit's display state (hasBeenStarted), doesn't move between sections
+        let processedNow = bundle.now.map { habit -> HabitInstance in
+            if (habit.type == .timer || habit.type == .schedule) && habit.hasBeenStarted {
+                if HabitResetStateTracker.wasResetToday(habitId: habit.id, dayKey: dayKey) {
+                    #if DEBUG
+                    print("🔄 [HabitsVM] Overriding stale started state for reset habit: \(habit.name)")
+                    #endif
+                    return resetTimedHabit(habit)
+                }
+            }
+            return habit
+        }
+        
         withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
-            nowItems = orderStore.sortedByOrder(bundle.now, idKeyPath: \.id)
+            nowItems = orderStore.sortedByOrder(processedNow, idKeyPath: \.id)
             upcomingItems = orderStore.sortedByOrder(bundle.upcoming, idKeyPath: \.id)
             completedItems = orderStore.sortedByOrder(bundle.completed, idKeyPath: \.id)
             skippedItems = orderStore.sortedByOrder(bundle.skipped, idKeyPath: \.id)

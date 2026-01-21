@@ -95,26 +95,62 @@ extension HabitDetailViewModel {
                 windowEnd = total > 1 ? "\(total)" : ""
                 countdownText = total > 1 ? "\(newDone) of \(total)" : "Today"
             }
-        } else if case .schedule = kind, var instance = currentInstance {
-            // For schedule habits, reset to 0% progress (will use timer mode after reset)
+        } else if case .schedule = kind, let instance = currentInstance {
+            // For schedule habits, fully reset to unstarted state
+            // CRITICAL: Must clear startAt/endAt or schedule will show as running
             progressFraction = 0
-            instance.hasBeenStarted = false
-            instance.completed = false
+            isActive = false
             if case .time(let total, _) = instance.progress {
-                instance.progress = .time(total: total, remaining: total)
+                currentInstance = HabitInstance(
+                    id: instance.id,
+                    visionGroupId: instance.visionGroupId,
+                    name: instance.name,
+                    emoji: instance.emoji,
+                    type: instance.type,
+                    startAt: nil,  // Clear start time
+                    endAt: nil,    // Clear end time
+                    progress: .time(total: total, remaining: total),
+                    completed: false,
+                    skipped: false,
+                    friends: instance.friends,
+                    hasBeenStarted: false,
+                    recurrenceDays: instance.recurrenceDays,
+                    trackGoalUnit: instance.trackGoalUnit,
+                    occurrenceUpdatedAt: instance.occurrenceUpdatedAt,
+                    progressUpdatedAt: instance.progressUpdatedAt
+                )
             }
-            currentInstance = instance
             countdownText = "Ready"
-        } else if case .timer = kind, var instance = currentInstance {
-            // For timer habits, reset to 0% progress
+        } else if case .timer = kind, let instance = currentInstance {
+            // For timer habits, fully reset to unstarted state
+            // CRITICAL: Must clear startAt/endAt or timer will show as running
             progressFraction = 0
-            instance.hasBeenStarted = false
-            instance.completed = false
+            isActive = false
             if case .time(let total, _) = instance.progress {
-                instance.progress = .time(total: total, remaining: total)
+                currentInstance = HabitInstance(
+                    id: instance.id,
+                    visionGroupId: instance.visionGroupId,
+                    name: instance.name,
+                    emoji: instance.emoji,
+                    type: instance.type,
+                    startAt: nil,  // Clear start time
+                    endAt: nil,    // Clear end time
+                    progress: .time(total: total, remaining: total),
+                    completed: false,
+                    skipped: false,
+                    friends: instance.friends,
+                    hasBeenStarted: false,
+                    recurrenceDays: instance.recurrenceDays,
+                    trackGoalUnit: instance.trackGoalUnit,
+                    occurrenceUpdatedAt: instance.occurrenceUpdatedAt,
+                    progressUpdatedAt: instance.progressUpdatedAt
+                )
             }
-            currentInstance = instance
             countdownText = "Ready"
+            windowStart = "0m"
+            if case .time(let total, _) = instance.progress {
+                windowEnd = TimeFormatters.prettyHM(total)
+            }
         } else if let instance = currentInstance {
             recalcProgress(from: instance)
         } else {
@@ -136,10 +172,10 @@ extension HabitDetailViewModel {
         #endif
         
         let dayKey = DayKeyUtils.dayKey(date)
-        // Only clear auto-start prevention, NOT the reset tracker
-        // HabitResetStateTracker must persist so timer mode is used for late starts
+        // Clear both auto-start prevention AND reset tracker when starting
+        // This ensures the list view won't reset the habit back to "not started"
         autoStartService.clearResetMark(habitId: habitId, dayKey: dayKey)
-        // Note: Do NOT clear HabitResetStateTracker here - it's needed for timer mode UI
+        HabitResetStateTracker.clearReset(habitId: habitId, dayKey: dayKey)
         
         let snapshot = snapshotState()
         applyOptimisticStart()
@@ -227,9 +263,9 @@ extension HabitDetailViewModel {
         }
         
         applyOptimisticUndo()
-        // For scheduled habits, mark as reset so next start uses timer mode
+        // For schedule/timer habits, mark as reset so stale server data is ignored
         // Also mark in auto-start service to prevent auto-completion
-        if kind == .schedule {
+        if kind == .schedule || kind == .timer {
             let dayKey = DayKeyUtils.dayKey(date)
             HabitResetStateTracker.markAsReset(habitId: habitId, dayKey: dayKey)
             autoStartService.markAsReset(habitId: habitId, dayKey: dayKey)

@@ -100,23 +100,21 @@ extension HabitDetailViewModel {
         do {
             if let instance = try await progressService.loadProgressSnapshot(habitId: habitId, date: date) {
                 let dayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
-                let wasReset = kind == .schedule && HabitResetStateTracker.wasResetToday(habitId: habitId, dayKey: dayKey)
+                let wasReset = (kind == .schedule || kind == .timer) && HabitResetStateTracker.wasResetToday(habitId: habitId, dayKey: dayKey)
                 
                 #if DEBUG
-                print("📊 [HabitDetailVM] loadProgressSnapshot: completed=\(instance.completed), skipped=\(instance.skipped), progress=\(instance.progress), wasReset=\(wasReset)")
+                print("📊 [HabitDetailVM] loadProgressSnapshot: completed=\(instance.completed), skipped=\(instance.skipped), hasBeenStarted=\(instance.hasBeenStarted), startAt=\(String(describing: instance.startAt)), wasReset=\(wasReset)")
                 #endif
                 
-                // For reset scheduled habits, don't blindly accept completed=true from server
-                // The server might have stale data from before the undo+start
-                if wasReset && instance.completed && instance.hasBeenStarted {
-                    // Check if this is actually a late-start make-up session
-                    // If so, ignore the completed flag from server - use local state
+                // For reset schedule/timer habits, ignore stale server data showing started state
+                // The server might not have processed the uncomplete yet
+                if wasReset && (instance.hasBeenStarted || instance.startAt != nil) {
                     #if DEBUG
-                    print("📊 [HabitDetailVM] Ignoring server completed=true for reset habit in make-up session")
+                    print("📊 [HabitDetailVM] Ignoring stale server data for reset habit - keeping optimistic state")
                     #endif
-                    self.currentInstance = instance
+                    // Keep the local optimistic state, just update etag for conflict detection
                     self.lastSeenEtag = instance.etag
-                    // Don't update isCompleted, isSkipped, progressFraction - keep optimistic state
+                    // Don't update currentInstance, isActive, etc. - keep optimistic reset state
                     return
                 }
                 

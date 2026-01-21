@@ -75,8 +75,8 @@ extension HabitDetailViewModel {
         let dayKey = DayKeyUtils.dayKey(date)
         autoStartService.markAsReset(habitId: habitId, dayKey: dayKey)
         
-        // For scheduled habits, mark as reset so next start uses timer mode
-        if kind == .schedule {
+        // For scheduled and timer habits, mark as reset so stale server data is ignored
+        if kind == .schedule || kind == .timer {
             HabitResetStateTracker.markAsReset(habitId: habitId, dayKey: dayKey)
         }
         

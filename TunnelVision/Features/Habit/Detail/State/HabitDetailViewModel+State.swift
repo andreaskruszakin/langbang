@@ -56,9 +56,12 @@ extension HabitDetailViewModel {
         if data.completed {
             self.countdownText = "00:00:00"
             self.progressFraction = 1.0
+        } else if data.startAt == nil {
+            self.countdownText = "Ready"
+            self.isActive = false
         } else if remaining > 0 {
             self.countdownText = TimeFormatters.hms(Int(remaining))
-            self.isActive = data.startAt != nil
+            self.isActive = true
         } else {
             self.countdownText = "Ready"
         }
