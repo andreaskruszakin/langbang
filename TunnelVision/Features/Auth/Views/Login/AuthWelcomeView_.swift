@@ -1,18 +1,18 @@
 import SwiftUI
 
-/// Login screen with identical layout to AuthWelcomeView but login-specific text and actions.
-struct AuthLoginView: View {
+/// Initial welcome/onboarding screen with sign-in options.
+struct AuthWelcomeView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
     private let dependencies: AppDependencies
     @StateObject private var vm: AuthViewModel
-    @State private var showEmailSignIn = false
+    @State private var showEmailSignUp = false
     
-    /// Callback to switch to sign-up sheet (handled by parent)
-    var onSwitchToSignUp: (() -> Void)?
+    /// Callback to switch to login sheet (handled by parent)
+    var onSwitchToLogin: (() -> Void)?
 
-    init(dependencies: AppDependencies, onSwitchToSignUp: (() -> Void)? = nil) {
+    init(dependencies: AppDependencies, onSwitchToLogin: (() -> Void)? = nil) {
         self.dependencies = dependencies
-        self.onSwitchToSignUp = onSwitchToSignUp
+        self.onSwitchToLogin = onSwitchToLogin
         _vm = StateObject(wrappedValue: AuthViewModel(dependencies: dependencies))
     }
 
@@ -47,9 +47,11 @@ struct AuthLoginView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $showEmailSignIn) {
-            SignInView(dependencies: dependencies)
+        .sheet(isPresented: $showEmailSignUp) {
+            AuthSignupOptionsView(viewModel: vm)
+                .environmentObject(authManager)
                 .presentationDetents([.large])
+                
         }
     }
 
@@ -67,12 +69,12 @@ struct AuthLoginView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             VStack(spacing: 8) {
-                Text("Welcome Back")
+                Text("Get Started")
                     .font(.system(size: 28, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                Text("Sign in to continue your journey.")
+                Text("Let's get started on your flow journey.")
                     .font(.system(size: 16))
                     .foregroundStyle(Color(.white))
                     .multilineTextAlignment(.leading)
@@ -88,8 +90,8 @@ struct AuthLoginView: View {
     private var buttonsSection: some View {
         VStack(spacing: 10) {
             // Continue with Apple (primary)
-            LoginButton(
-                title: "Continue with Apple",
+            WelcomeButton(
+                title: "Sign in with Apple",
                 icon: "apple.logo",
                 style: .primary,
                 isLoading: vm.isLoading
@@ -97,13 +99,13 @@ struct AuthLoginView: View {
                 vm.signInWithApple()
             }
 
-            // Sign in with email (secondary)
-            LoginButton(
+            // Sign up with email (secondary)
+            WelcomeButton(
                 title: "Continue with Email",
                 icon: "envelope.fill",
                 style: .secondary
             ) {
-                showEmailSignIn = true
+                showEmailSignUp = true
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -113,12 +115,12 @@ struct AuthLoginView: View {
 
     private var footerSection: some View {
         Button {
-            onSwitchToSignUp?()
+            onSwitchToLogin?()
         } label: {
-            (Text("Don't have an account? ")
+            (Text("Already have an account? ")
                 .foregroundStyle(Color(white: 0.5))
                 .fontWeight(.medium) +
-             Text("Sign up")
+             Text("Sign in")
                 .foregroundStyle(.white)
                 .fontWeight(.semibold))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -128,9 +130,9 @@ struct AuthLoginView: View {
     }
 }
 
-// MARK: - Login Button Component
+// MARK: - Welcome Button Component
 
-private struct LoginButton: View {
+private struct WelcomeButton: View {
     let title: String
     let icon: String
     let style: ButtonStyle
@@ -151,8 +153,8 @@ private struct LoginButton: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
-            .tint(tintColor)                // primary: white, secondary: systemGray5
-            .foregroundStyle(foreground26)  // primary: black, secondary: white
+            .tint(tintColor)               // primary: white, secondary: systemGray5
+            .foregroundStyle(foreground26) // primary: black, secondary: white
             .disabled(isLoading)
             .contentShape(Rectangle())
         } else {
@@ -169,7 +171,7 @@ private struct LoginButton: View {
         }
     }
 
-    // MARK: - Shared label (icon + text centered together)
+    // Center group: icon + text together, with invisible mirrors to keep perfect centering
     private var label: some View {
         ZStack {
             HStack(spacing: 8) {
@@ -178,7 +180,7 @@ private struct LoginButton: View {
                 Text(title)
                     .font(.system(size: 16, weight: .medium))
             }
-            .foregroundStyle(foregroundColor)
+            .foregroundStyle(pre26ForegroundColor)
             .frame(maxWidth: .infinity, alignment: .center)
 
             // Left mirror
@@ -211,30 +213,24 @@ private struct LoginButton: View {
     // iOS 26+ tint color
     private var tintColor: Color {
         switch style {
-        case .primary:
-            return .white
-        case .secondary:
-            return Color(.systemGray5)
+        case .primary:   return .white
+        case .secondary: return Color(.systemGray5)
         }
     }
 
     // iOS 26+ foreground for label
     private var foreground26: Color {
         switch style {
-        case .primary:
-            return .black
-        case .secondary:
-            return .white
+        case .primary:   return .black
+        case .secondary: return .white
         }
     }
 
     // Pre-iOS 26 label color (used in custom style)
-    private var foregroundColor: Color {
+    private var pre26ForegroundColor: Color {
         switch style {
-        case .primary:
-            return .black
-        case .secondary:
-            return .white
+        case .primary:   return .black
+        case .secondary: return .white
         }
     }
 
@@ -254,6 +250,6 @@ private struct LoginButton: View {
 
 #Preview {
     let deps = AppDependencies()
-    return AuthLoginView(dependencies: deps)
+    return AuthWelcomeView(dependencies: deps)
         .withAppDependencies(deps)
 }

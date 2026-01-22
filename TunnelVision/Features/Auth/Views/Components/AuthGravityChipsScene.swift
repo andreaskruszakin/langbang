@@ -12,7 +12,7 @@ struct ChipData: Equatable {
 
 /// SpriteKit scene that displays falling "chip" capsules with physics
 /// Design matches VisionSuggestionsBar chip styling exactly
-final class GravityChipsScene: SKScene {
+final class AuthGravityChipsScene: SKScene {
 
     let chipData: [ChipData]
     private let baseGravity: CGFloat = 9.8

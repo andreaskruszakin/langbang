@@ -3,7 +3,7 @@ import UserNotifications
 import UIKit
 
 /// Final onboarding step: Request notification permission.
-struct NotificationPermissionView: View {
+struct AuthNotificationView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
     @State private var animateNotification: Bool = false
     
@@ -15,14 +15,9 @@ struct NotificationPermissionView: View {
                 // Top Bar with Skip
                 HStack {
                     Spacer()
-                    Button {
-                        authManager.proceedToFriendInvite()
-                    } label: {
-                        Text("Skip")
-                            .font(.subheadline)
-                            .foregroundStyle(.gray)
+                    AuthActionButton(title: "Skip", style: .tertiary) {
+                        authManager.proceed(to: .profileFriends)
                     }
-                    .padding(.horizontal, 24)
                     .padding(.top, 16)
                 }
                 
@@ -154,13 +149,15 @@ struct NotificationPermissionView: View {
     }
 
     private func requestNotificationPermission() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
-            DispatchQueue.main.async {
-                // ✅ Register for remote push notifications if granted
-                if granted {
+        Task {
+            let granted = await NotificationsManager.requestAuthorization()
+            if granted {
+                await MainActor.run {
                     UIApplication.shared.registerForRemoteNotifications()
                 }
-                authManager.proceedToFriendInvite()
+            }
+            await MainActor.run {
+                authManager.proceed(to: .profileFriends)
             }
         }
     }
@@ -168,6 +165,6 @@ struct NotificationPermissionView: View {
 
 #Preview {
     let deps = AppDependencies()
-    return NotificationPermissionView()
+    AuthNotificationView()
         .withAppDependencies(deps)
 }

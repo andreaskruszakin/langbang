@@ -29,7 +29,7 @@ final class StreakDetailViewModel: ObservableObject {
     
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
-    private let loginStreakService: LoginStreakService
+    private let loginStreakService: AuthLoginStreakService
     
     private static let monthYearFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -45,7 +45,7 @@ final class StreakDetailViewModel: ObservableObject {
         streakCount: Int,
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
-        loginStreakService: LoginStreakService
+        loginStreakService: AuthLoginStreakService
     ) {
         self.streakCount = streakCount
         self.currentMonth = Date()

@@ -1,7 +1,7 @@
 import SwiftUI
 import SpriteKit
 
-struct OnboardingGravityView: View {
+struct AuthOnboardingGoalsView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
 
     // Chip data: (emoji, name) - matching VisionSuggestion format
@@ -21,7 +21,7 @@ struct OnboardingGravityView: View {
         ("🏃", "Run Marathon")
     ]
     
-    @State private var scene: GravityChipsScene?
+    @State private var scene: AuthGravityChipsScene?
     @State private var selectedChip: ChipData?
 
     var body: some View {
@@ -40,16 +40,11 @@ struct OnboardingGravityView: View {
                 // Top bar with skip button
                 HStack {
                     Spacer()
-                    Button(action: {
-                        authManager.proceedToScreenTime()
-                    }) {
-                        Text("Add my own later")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundColor(.gray)
+                    AuthActionButton(title: "Add my own later", style: .tertiary) {
+                        authManager.proceed(to: .profileScreenTime)
                     }
+                    .padding(.top, 16)
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 16)
                 
                 // Title + subtitle
                 VStack(spacing: 12) {
@@ -74,10 +69,10 @@ struct OnboardingGravityView: View {
                     isDisabled: selectedChip == nil,
                     action: {
                         if let chip = selectedChip {
-                            authManager.selectedVision = chip.name
-                            authManager.selectedVisionEmoji = chip.emoji
+                            authManager.sessionData.selectedVision = chip.name
+                            authManager.sessionData.selectedVisionEmoji = chip.emoji
                         }
-                        authManager.proceedToScreenTime()
+                        authManager.proceed(to: .profileScreenTime)
                     }
                 )
                 .padding(.horizontal, 24)
@@ -86,7 +81,7 @@ struct OnboardingGravityView: View {
         }
         .onAppear {
             if scene == nil {
-                let newScene = GravityChipsScene(chips: chips)
+                let newScene = AuthGravityChipsScene(chips: chips)
                 newScene.onChipSelected = { chip in
                     selectedChip = chip
                 }
@@ -98,6 +93,6 @@ struct OnboardingGravityView: View {
 
 #Preview {
     let deps = AppDependencies()
-    return OnboardingGravityView()
+    AuthOnboardingGoalsView()
         .withAppDependencies(deps)
 }

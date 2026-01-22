@@ -1,14 +1,12 @@
 import SwiftUI
 
 /// Password reset screen.
-struct ForgotPasswordView: View {
+struct AuthForgotPasswordView: View {
     @Environment(\.dismiss) private var dismiss
-    private let dependencies: AppDependencies
-    @StateObject private var vm: AuthViewModel
+    @ObservedObject var viewModel: AuthViewModel
 
-    init(dependencies: AppDependencies) {
-        self.dependencies = dependencies
-        _vm = StateObject(wrappedValue: AuthViewModel(dependencies: dependencies))
+    init(viewModel: AuthViewModel) {
+        self.viewModel = viewModel
     }
 
     var body: some View {
@@ -44,20 +42,20 @@ struct ForgotPasswordView: View {
 
     private var formSection: some View {
         VStack(spacing: 16) {
-            AuthTextField(
+            StyledTextField(
                 placeholder: "Your Email",
-                text: $vm.email,
+                text: $viewModel.email,
                 keyboardType: .emailAddress
             )
 
-            if let success = vm.successMessage {
+            if let success = viewModel.successMessage {
                 Text(success)
                     .font(.footnote)
                     .foregroundStyle(.green)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if let error = vm.errorMessage {
+            if let error = viewModel.errorMessage {
                 Text(error)
                     .font(.footnote)
                     .foregroundStyle(.red)
@@ -66,10 +64,10 @@ struct ForgotPasswordView: View {
 
             PrimaryButton(
                 title: "Reset password",
-                isLoading: vm.isLoading,
-                isDisabled: vm.email.trimmed.isEmpty
+                isLoading: viewModel.isLoading,
+                isDisabled: viewModel.email.trimmed.isEmpty
             ) {
-                vm.sendPasswordReset()
+                viewModel.sendPasswordReset()
             }
         }
     }
@@ -77,6 +75,7 @@ struct ForgotPasswordView: View {
 
 #Preview {
     let deps = AppDependencies()
-    return ForgotPasswordView(dependencies: deps)
+    let viewModel = AuthViewModel(dependencies: deps)
+    AuthForgotPasswordView(viewModel: viewModel)
         .withAppDependencies(deps)
 }

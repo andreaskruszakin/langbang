@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct FriendInviteView: View {
+struct AuthFriendInviteView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
     @StateObject private var profileRouter = ProfileRoutingManager() // Helper for LeaderboardRowView
     @State private var animatedRows: Int = 0
@@ -13,15 +13,10 @@ struct FriendInviteView: View {
                 // Top Bar with Skip
                 HStack {
                     Spacer()
-                    Button {
+                    AuthActionButton(title: "Skip", style: .tertiary) {
                         // Skip friends flow but continue to vision selection
-                        authManager.proceedToGravity()
-                    } label: {
-                        Text("Skip")
-                            .font(.subheadline)
-                            .foregroundStyle(.gray)
+                        authManager.proceed(to: .profileGravity)
                     }
-                    .padding(.horizontal, 24)
                     .padding(.top, 16)
                 }
                 
@@ -85,7 +80,7 @@ struct FriendInviteView: View {
                     title: "See Friends on Tunnelvision",
                     systemImage: "person.crop.circle.badge.plus",
                     action: {
-                        authManager.proceedToAddFriends()
+                        authManager.proceed(to: .addFriends)
                     }
                 )
                 .padding(.horizontal, 24)
@@ -133,6 +128,6 @@ struct FriendInviteView: View {
 
 #Preview {
     let deps = AppDependencies()
-    return FriendInviteView()
+    AuthFriendInviteView()
         .withAppDependencies(deps)
 }

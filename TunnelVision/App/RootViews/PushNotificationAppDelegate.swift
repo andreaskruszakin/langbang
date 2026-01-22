@@ -35,7 +35,7 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
     ) {
         let token = deviceToken.map { String(format: "%02x", $0) }.joined()
         Task { @MainActor in
-            dependencies?.authManager.registerPushDeviceToken(token)
+            dependencies?.authCoordinator.registerPushToken(token)
         }
     }
 

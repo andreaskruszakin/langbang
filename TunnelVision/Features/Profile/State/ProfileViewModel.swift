@@ -57,7 +57,7 @@ final class ProfileViewModel: ObservableObject {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let edgeRepository: EdgeRepositoryProtocol
-    private let loginStreakService: LoginStreakService
+    private let loginStreakService: AuthLoginStreakService
     private var cancellables: Set<AnyCancellable> = []
 
     init(
@@ -209,7 +209,8 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func bindProfileUpdates() {
-        authStore.$userProfile
+        authStore.$state
+            .map(\.userProfile)
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] profile in

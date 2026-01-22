@@ -14,7 +14,7 @@ struct HabitServices {
     let autoStartService: HabitScheduleAutoStartServiceType
     let blockingService: HabitBlockingService
     let retroactiveCompletionService: RetroactiveCompletionService
-    let loginStreakService: LoginStreakService
+    let loginStreakService: AuthLoginStreakService
     let offlineQueue: OfflineMutationQueue
 
     @MainActor
@@ -29,7 +29,6 @@ struct HabitServices {
             habitDraftCache: deps.habitDraftCache,
             visionService: deps.visionService,
             blockConfigService: deps.blockConfigService,
-            analyticsService: deps.analyticsService,
             autoStartService: deps.habitScheduleAutoStartService,
             blockingService: deps.habitBlockingService,
             retroactiveCompletionService: deps.retroactiveCompletionService,
@@ -48,11 +47,10 @@ struct HabitServices {
         habitDraftCache: HabitDraftCache,
         visionService: VisionService,
         blockConfigService: HabitBlockConfigService,
-        analyticsService: AnalyticsService,
         autoStartService: HabitScheduleAutoStartServiceType,
         blockingService: HabitBlockingService,
         retroactiveCompletionService: RetroactiveCompletionService,
-        loginStreakService: LoginStreakService,
+        loginStreakService: AuthLoginStreakService,
         offlineQueue: OfflineMutationQueue
     ) -> HabitServices {
         let feedQueryService = HabitFeedQueryService(
@@ -78,8 +76,7 @@ struct HabitServices {
         let queryService = SupabaseHabitQueryService(
             feed: feedService,
             habitRepository: habitRepository,
-            sessionProvider: authStore,
-            analytics: analyticsService
+            sessionProvider: authStore
         )
         let cachedQueryService = CachedHabitQueryService(
             base: queryService,

@@ -3,7 +3,7 @@ import RiveRuntime
 
 /// Onboarding screen showing the user's first day streak with flame animation.
 /// Design strictly matches StreakDetailSheet.swift styling.
-struct OnboardingStreakView: View {
+struct AuthStreakStartView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
     
     /// Golden streak gradient matching StreakDetailSheet
@@ -152,7 +152,7 @@ struct OnboardingStreakView: View {
         HStack(spacing: 0) {
             ForEach(weekDays, id: \.date) { day in
                 dayColumn(day)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: CGFloat.infinity)
             }
         }
         .padding(.vertical, 20)
@@ -163,7 +163,7 @@ struct OnboardingStreakView: View {
         )
     }
     
-    private func dayColumn(_ day: WeekDay) -> some View {
+    private func dayColumn(_ day: AuthOnboardingWeekDay) -> some View {
         VStack(spacing: 8) {
             // Day letter (T, W, T, F, S, S, M)
             Text(day.letter)
@@ -202,7 +202,8 @@ struct OnboardingStreakView: View {
                         .font(.system(size: 20, weight: .regular))
                         .foregroundStyle(.white.opacity(0.4))
                         .frame(width: 40, height: 40)
-                } else {
+                }
+                else {
                     // Past days - just the number
                     Text("\(day.number)")
                         .font(.system(size: 20, weight: .regular)) // Larger, bolder numbers
@@ -223,61 +224,13 @@ struct OnboardingStreakView: View {
     
     // MARK: - Week Days Data
     
-    private var weekDays: [WeekDay] {
-        // Get current week starting from today - 3 days to today + 3 days
-        var days: [WeekDay] = []
-        
-        // Logic to show a fixed 7-day week starting on Monday
-        // Find the Monday of the current week
-        let weekday = calendar.component(.weekday, from: today) // 1 = Sun, 2 = Mon ... 7 = Sat
-        // Calculate days to subtract to get to Monday.
-        // If today is Sunday (1), we subtract 6 days.
-        // If today is Monday (2), we subtract 0 days.
-        // If today is Tuesday (3), we subtract 1 day.
-        let daysToMonday = (weekday == 1) ? 6 : (weekday - 2)
-        
-        guard let startOfWeek = calendar.date(byAdding: .day, value: -daysToMonday, to: today) else { return [] }
-        
-
-        
-        for i in 0..<7 {
-            guard let date = calendar.date(byAdding: .day, value: i, to: startOfWeek) else { continue }
-            
-            let dayNumber = calendar.component(.day, from: date)
-            let weekdayIndex = calendar.component(.weekday, from: date)
-            let letters = ["S", "M", "T", "W", "T", "F", "S"]
-            let letter = letters[weekdayIndex - 1]
-            
-            // Determine relative time status safely
-            let isToday = calendar.isDate(date, inSameDayAs: today)
-            // If date is after today
-            let isFuture = date > today && !isToday
-            
-            days.append(WeekDay(
-                date: date,
-                letter: letter,
-                number: dayNumber,
-                isToday: isToday,
-                isFuture: isFuture
-            ))
-        }
-        
-        return days
+    private var weekDays: [AuthOnboardingWeekDay] {
+        AuthStreakCalculator.generateOnboardingWeek()
     }
-}
-
-// MARK: - Week Day Model
-
-private struct WeekDay {
-    let date: Date
-    let letter: String
-    let number: Int
-    let isToday: Bool
-    let isFuture: Bool
 }
 
 #Preview {
     let deps = AppDependencies()
-    return OnboardingStreakView()
+    AuthStreakStartView()
         .withAppDependencies(deps)
 }

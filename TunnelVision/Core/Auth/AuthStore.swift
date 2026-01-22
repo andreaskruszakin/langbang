@@ -1,11 +1,20 @@
 import Foundation
-import Auth
 import Combine
+import Auth
 
 /// Single source of truth for authentication state.
-/// Managed by AuthSessionManager and ProfileManager.
 @MainActor
 public final class AuthStore: ObservableObject, AuthStoreProtocol, AuthSessionProviding {
+    
+    public struct State: Equatable {
+        public var isAuthenticated = false
+        public var currentUser: User?
+        public var userProfile: UserProfile?
+        public var isLoading = true
+        public var error: String?
+        public var lastAuthError: AuthError?
+        public var isInitialized = false
+    }
     
     // MARK: - Singleton
     
@@ -13,82 +22,107 @@ public final class AuthStore: ObservableObject, AuthStoreProtocol, AuthSessionPr
     
     // MARK: - Published State
     
-    @Published public internal(set) var isAuthenticated = false
-    @Published public internal(set) var currentUser: User?
-    @Published public internal(set) var userProfile: UserProfile?
-    @Published public internal(set) var isLoading = true
-    @Published public internal(set) var error: String?
-    @Published public internal(set) var isInitialized = false
+    @Published public private(set) var state = State()
+    
+    // MARK: - Projected Publishers for UI
+    
+    /// Publisher for authentication state changes (projected from atomic state)
+    public var isAuthenticatedPublisher: AnyPublisher<Bool, Never> {
+        $state.map(\.isAuthenticated).removeDuplicates().eraseToAnyPublisher()
+    }
+    
+    /// Publisher for initialization state changes (projected from atomic state)
+    public var isInitializedPublisher: AnyPublisher<Bool, Never> {
+        $state.map(\.isInitialized).removeDuplicates().eraseToAnyPublisher()
+    }
+    
+    // MARK: - AuthStoreProtocol Accessors
+    
+    public var isAuthenticated: Bool { state.isAuthenticated }
+    public var currentUser: User? { state.currentUser }
+    public var userProfile: UserProfile? { state.userProfile }
+    public var isLoading: Bool { state.isLoading }
+    public var error: String? { state.error }
+    public var lastAuthError: AuthError? { state.lastAuthError }
+    public var isInitialized: Bool { state.isInitialized }
+    
+    // MARK: - Events
+    
+    /// Published when a new user session starts.
+    public let sessionStarted = PassthroughSubject<UUID, Never>()
     
     // MARK: - Init
     
     public init() {}
     
-    // MARK: - Identity & Snapshotting
+    // MARK: - Identity
     
-    /// Returns an immutable representation of the current session, if one exists.
     public var session: UserSession? {
         guard let user = currentUser else { return nil }
         return UserSession(userId: user.id, email: user.email)
     }
     
-    /// Conformance to AuthSessionProviding
     public nonisolated func getCurrentSession() -> UserSession? {
-        lock.lock()
-        defer { lock.unlock() }
-        return _currentSession
+        return sessionLock.withLock { _currentSession }
     }
 
-    private let lock = NSRecursiveLock()
+    private let sessionLock = NSLock()
     private nonisolated(unsafe) var _currentSession: UserSession?
-    
-    /// Captures a thread-safe snapshot of the current authentication state.
-    public func snapshot() -> AuthSnapshot {
-        AuthSnapshot(
-            isAuthenticated: isAuthenticated,
-            userId: currentUser?.id,
-            profile: userProfile,
-            isLoading: isLoading,
-            isInitialized: isInitialized,
-            error: error
-        )
-    }
     
     // MARK: - Internal Update Methods
     
-    /// Updates multiple properties at once to minimize UI refreshes.
+    /// Updates state atomically.
     func update(
         isAuthenticated: Bool? = nil,
         user: User? = nil,
         profile: UserProfile? = nil,
         isLoading: Bool? = nil,
         isInitialized: Bool? = nil,
-        error: String? = nil
+        error: String? = nil,
+        authError: AuthError? = nil,
+        clearUser: Bool = false,
+        clearProfile: Bool = false
     ) {
-        if let isAuthenticated = isAuthenticated { self.isAuthenticated = isAuthenticated }
-        if let user = user { 
-            self.currentUser = user 
-            lock.lock()
-            self._currentSession = UserSession(userId: user.id, email: user.email)
-            lock.unlock()
+        var next = state
+        
+        if let isAuthenticated = isAuthenticated { next.isAuthenticated = isAuthenticated }
+        
+        if clearUser {
+            next.currentUser = nil
+            sessionLock.withLock { self._currentSession = nil }
+        } else if let user = user { 
+            next.currentUser = user 
+            sessionLock.withLock {
+                self._currentSession = UserSession(userId: user.id, email: user.email)
+            }
         }
-        if let profile = profile { self.userProfile = profile }
-        if let isLoading = isLoading { self.isLoading = isLoading }
-        if let isInitialized = isInitialized { self.isInitialized = isInitialized }
-        if let error = error { self.error = error }
+        
+        if clearProfile {
+            next.userProfile = nil
+        } else if let profile = profile {
+            next.userProfile = profile
+        }
+        
+        if let isLoading = isLoading { next.isLoading = isLoading }
+        if let isInitialized = isInitialized { next.isInitialized = isInitialized }
+        
+        if let error = error { 
+            next.error = error 
+        } else if isAuthenticated == true || user != nil {
+            next.error = nil
+        }
+        
+        if let authError = authError { next.lastAuthError = authError }
+        
+        if next != state {
+            state = next
+        }
     }
     
     /// Resets state (e.g., on sign out).
     func reset() {
-        isAuthenticated = false
-        currentUser = nil
-        lock.lock()
-        _currentSession = nil
-        lock.unlock()
-        userProfile = nil
-        isLoading = false
-        isInitialized = true
-        error = nil
+        sessionLock.withLock { _currentSession = nil }
+        state = State(isLoading: false, isInitialized: true)
     }
 }
 

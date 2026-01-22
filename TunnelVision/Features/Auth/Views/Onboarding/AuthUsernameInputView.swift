@@ -1,15 +1,13 @@
 import SwiftUI
 
 /// Profile creation step 2: Username input.
-struct UsernameInputView: View {
+struct AuthUsernameInputView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
-    private let dependencies: AppDependencies
-    @StateObject private var vm: AuthViewModel
-    @FocusState private var isFocused: Bool
+    @ObservedObject var viewModel: AuthViewModel
+    @FocusState private var fieldFocused: Bool
 
-    init(dependencies: AppDependencies) {
-        self.dependencies = dependencies
-        _vm = StateObject(wrappedValue: AuthViewModel(dependencies: dependencies))
+    init(viewModel: AuthViewModel) {
+        self.viewModel = viewModel
     }
 
     var body: some View {
@@ -31,9 +29,9 @@ struct UsernameInputView: View {
             continueButton
         }
         .onAppear { 
-            isFocused = true 
-            if vm.username.isEmpty {
-                vm.username = "Visionary" + String(Int.random(in: 1000...9999))
+            fieldFocused = true 
+            if viewModel.username.isEmpty {
+                viewModel.username = AuthConstants.defaultUsernamePrefix + String(Int.random(in: 1000...9999))
             }
         }
     }
@@ -42,13 +40,13 @@ struct UsernameInputView: View {
 
     private var formSection: some View {
         VStack(spacing: 16) {
-            AuthTextField(
+            StyledTextField(
                 placeholder: "Your Username",
-                text: $vm.username,
-                isFocused: $isFocused
+                text: $viewModel.username,
+                isFocused: $fieldFocused
             )
 
-            if let error = vm.errorMessage {
+            if let error = viewModel.errorMessage {
                 Text(error)
                     .font(.footnote)
                     .foregroundStyle(.red)
@@ -62,10 +60,10 @@ struct UsernameInputView: View {
         VStack(spacing: 0) {
             PrimaryButton(
                 title: "Continue",
-                isLoading: vm.isLoading,
-                isDisabled: !vm.isUsernameValid
+                isLoading: viewModel.isLoading,
+                isDisabled: !viewModel.isUsernameValid
             ) {
-                vm.createProfile()
+                viewModel.createProfile()
             }
         }
         .padding(.horizontal, AuthStyles.horizontalPadding)
@@ -76,6 +74,7 @@ struct UsernameInputView: View {
 
 #Preview {
     let deps = AppDependencies()
-    return UsernameInputView(dependencies: deps)
+    let viewModel = AuthViewModel(dependencies: deps)
+    AuthUsernameInputView(viewModel: viewModel)
         .withAppDependencies(deps)
 }

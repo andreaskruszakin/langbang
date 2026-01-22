@@ -84,7 +84,7 @@ struct OnboardingView: View {
                         )
                         .transition(.opacity)
                     case .loginOptions:
-                        LoginOptionsView(dependencies: dependencies)
+                        AuthSignupOptionsView(viewModel: AuthViewModel(dependencies: dependencies))
                             .environmentObject(dependencies.authFlowManager)
                             .transition(.opacity)
                     }
@@ -92,7 +92,7 @@ struct OnboardingView: View {
             }
         }
         .sheet(isPresented: $showLoginSheet) {
-            AuthLoginView(dependencies: dependencies, onSwitchToSignUp: {
+            AuthLoginView(viewModel: AuthViewModel(dependencies: dependencies), onSwitchToSignUp: {
                 showLoginSheet = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     onboardingModalPage = .loginOptions

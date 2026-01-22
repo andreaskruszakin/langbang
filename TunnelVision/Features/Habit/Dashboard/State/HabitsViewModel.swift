@@ -103,7 +103,7 @@ final class HabitsViewModel: ObservableObject {
     let habitMutationService: HabitMutationService
     let blockingService: HabitBlockingService
     let retroactiveCompletionService: RetroactiveCompletionService
-    let loginStreakService: LoginStreakService
+    let loginStreakService: AuthLoginStreakService
     let eventsBus: HabitEventsBusType
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
@@ -134,7 +134,7 @@ final class HabitsViewModel: ObservableObject {
         habitMutationService: HabitMutationService? = nil,
         blockingService: HabitBlockingService? = nil,
         retroactiveCompletionService: RetroactiveCompletionService? = nil,
-        loginStreakService: LoginStreakService? = nil,
+        loginStreakService: AuthLoginStreakService? = nil,
         giftCardManager: GiftCardOfferManaging? = nil,
         subscriptionManager: SubscriptionManager? = nil,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
