@@ -27,8 +27,8 @@ public final class AuthFlowManager: ObservableObject {
     @Published public var currentState: AuthState = .login {
         didSet {
             // Persist completed state for cold launch
-            if currentState == .complete {
-                UserDefaults.standard.set(true, forKey: Keys.isProfileComplete)
+            if currentState == .complete, let userId = authStore.currentUser?.id ?? lastUserId {
+                UserDefaults.standard.set(true, forKey: profileCompletionKey(for: userId))
             }
         }
     }
@@ -43,9 +43,11 @@ public final class AuthFlowManager: ObservableObject {
     private let profileStatusProvider: ProfileStatusProviding
     private let visionProvider: OnboardingVisionProviding
     private var cancellables = Set<AnyCancellable>()
+    private var lastUserId: UUID?
     
     private var wasProfileComplete: Bool {
-        UserDefaults.standard.bool(forKey: Keys.isProfileComplete)
+        guard let userId = authStore.currentUser?.id ?? lastUserId else { return false }
+        return UserDefaults.standard.bool(forKey: profileCompletionKey(for: userId))
     }
 
     init(
@@ -56,9 +58,13 @@ public final class AuthFlowManager: ObservableObject {
         self.authStore = authStore
         self.profileStatusProvider = profileStatusProvider
         self.visionProvider = visionProvider
+        self.lastUserId = AuthSessionManager.lastAuthenticatedUserId()
+        
+        migrateLegacyProfileFlag()
         
         // Restore known state synchronously
-        if UserDefaults.standard.bool(forKey: Keys.isProfileComplete) {
+        if let userId = lastUserId,
+           UserDefaults.standard.bool(forKey: profileCompletionKey(for: userId)) {
             self.currentState = .complete
         }
         
@@ -71,6 +77,13 @@ public final class AuthFlowManager: ObservableObject {
                 self?.handleAuthChange(isAuthenticated: isAuthenticated)
             }
             .store(in: &cancellables)
+
+        authStore.$state
+            .map { ($0.isAuthenticated, $0.userProfile) }
+            .sink { [weak self] isAuthenticated, profile in
+                self?.handleProfileUpdate(isAuthenticated: isAuthenticated, profile: profile)
+            }
+            .store(in: &cancellables)
     }
 
     private func handleAuthChange(isAuthenticated: Bool) {
@@ -78,12 +91,42 @@ public final class AuthFlowManager: ObservableObject {
             if currentState != .login { reset() }
             return
         }
+        
+        if let userId = authStore.currentUser?.id {
+            lastUserId = userId
+        }
 
         // Avoid re-triggering check if we are already in the flow or complete
         guard currentState == .login else { return }
         
+        if let profile = authStore.userProfile, isProfileComplete(profile) {
+            currentState = .complete
+            return
+        }
+        
         currentState = .checkingProfile
         checkUserProfileStatus()
+    }
+
+    private func handleProfileUpdate(isAuthenticated: Bool, profile: UserProfile?) {
+        guard isAuthenticated else { return }
+        guard currentState == .login || currentState == .checkingProfile else { return }
+        guard let profile else { return }
+
+        if isProfileComplete(profile) {
+            currentState = .complete
+        }
+    }
+
+    private func isProfileComplete(_ profile: UserProfile) -> Bool {
+        let username = profile.username.trimmed
+        let displayName = profile.displayName.trimmed
+        let isDefaultUsername = username.lowercased().hasPrefix("user_")
+        let isDefaultDisplay: Bool = {
+            let lowered = displayName.lowercased()
+            return lowered.isEmpty || lowered == "new user"
+        }()
+        return (!username.isEmpty) && (!displayName.isEmpty) && !isDefaultUsername && !isDefaultDisplay
     }
 
     private func checkUserProfileStatus() {
@@ -130,6 +173,14 @@ public final class AuthFlowManager: ObservableObject {
         self.currentState = .profileStreak
     }
 
+    public func refreshIfAuthenticated() {
+        guard authStore.isAuthenticated else { return }
+        if currentState == .login || currentState == .checkingProfile {
+            currentState = .checkingProfile
+            checkUserProfileStatus()
+        }
+    }
+
     public func completeProfileCreation() {
         visionProvider.setOnboardingVision(
             name: sessionData.selectedVision,
@@ -141,6 +192,19 @@ public final class AuthFlowManager: ObservableObject {
     public func reset() {
         currentState = .login
         sessionData = OnboardingSessionData()
+        UserDefaults.standard.removeObject(forKey: Keys.isProfileComplete)
+        lastUserId = nil
+    }
+
+    private func profileCompletionKey(for userId: UUID) -> String {
+        "\(Keys.isProfileComplete).\(userId.uuidString)"
+    }
+    
+    private func migrateLegacyProfileFlag() {
+        guard UserDefaults.standard.bool(forKey: Keys.isProfileComplete) else { return }
+        if let userId = lastUserId {
+            UserDefaults.standard.set(true, forKey: profileCompletionKey(for: userId))
+        }
         UserDefaults.standard.removeObject(forKey: Keys.isProfileComplete)
     }
 }

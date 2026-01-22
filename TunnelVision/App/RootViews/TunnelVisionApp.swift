@@ -221,7 +221,7 @@ struct TunnelVisionApp: App {
                     }
             } else if authManager.currentState.isProfileCreation {
                 // Show profile flow if explicitly in profile creation state
-                AuthFlowContainerView()
+                AuthFlowContainerView(dependencies: appDependencies)
                     .onAppear {
                         #if DEBUG
                         print("🧩 Showing AuthFlowContainerView (profile setup)")
@@ -238,7 +238,7 @@ struct TunnelVisionApp: App {
             } else {
                 // ✅ Authenticated but currentState == .login means new user needs profile setup
                 // Show AuthFlowContainerView to start onboarding (NOT MainTabView)
-                AuthFlowContainerView()
+                AuthFlowContainerView(dependencies: appDependencies)
                     .onAppear {
                         #if DEBUG
                         print("🧩 Showing AuthFlowContainerView (new user)")
@@ -247,7 +247,7 @@ struct TunnelVisionApp: App {
             }
             
         case .unauthenticated:
-            AuthFlowContainerView()
+            AuthFlowContainerView(dependencies: appDependencies)
                 .onAppear {
                     #if DEBUG
                     print("🔐 Showing AuthFlowContainerView (login)")
@@ -349,7 +349,9 @@ struct TunnelVisionApp: App {
     
     private func handleAuthenticationChange(_ isAuthenticated: Bool) {
         guard isAuthenticated else { return }
-        
+
+        authManager.refreshIfAuthenticated()
+
         // ✅ Reconcile timer blocking when auth changes to true
         // This catches the case where scene became active before auth was ready
         reconcileTimerBlockingIfAuthenticated()

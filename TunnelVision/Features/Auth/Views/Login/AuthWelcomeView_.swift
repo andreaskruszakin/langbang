@@ -3,17 +3,16 @@ import SwiftUI
 /// Initial welcome/onboarding screen with sign-in options.
 struct AuthWelcomeView: View {
     @EnvironmentObject private var authManager: AuthFlowManager
-    private let dependencies: AppDependencies
-    @StateObject private var vm: AuthViewModel
+    @ObservedObject var viewModel: AuthViewModel
     @State private var showEmailSignUp = false
+    @State private var showLogin = false
     
     /// Callback to switch to login sheet (handled by parent)
     var onSwitchToLogin: (() -> Void)?
 
-    init(dependencies: AppDependencies, onSwitchToLogin: (() -> Void)? = nil) {
-        self.dependencies = dependencies
+    init(viewModel: AuthViewModel, onSwitchToLogin: (() -> Void)? = nil) {
+        self.viewModel = viewModel
         self.onSwitchToLogin = onSwitchToLogin
-        _vm = StateObject(wrappedValue: AuthViewModel(dependencies: dependencies))
     }
 
     var body: some View {
@@ -48,10 +47,22 @@ struct AuthWelcomeView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showEmailSignUp) {
-            AuthSignupOptionsView(viewModel: vm)
+            AuthSignupOptionsView(viewModel: viewModel)
                 .environmentObject(authManager)
                 .presentationDetents([.large])
-                
+        }
+        .sheet(isPresented: $showLogin) {
+            AuthLoginView(viewModel: viewModel)
+                .environmentObject(authManager)
+                .presentationDetents([.large])
+        }
+        .alert("Couldn't Sign In", isPresented: .init(
+            get: { viewModel.errorMessage != nil },
+            set: { if !$0 { viewModel.errorMessage = nil } }
+        )) {
+            Button("OK") { viewModel.errorMessage = nil }
+        } message: {
+            Text(viewModel.errorMessage ?? "")
         }
     }
 
@@ -94,9 +105,9 @@ struct AuthWelcomeView: View {
                 title: "Sign in with Apple",
                 icon: "apple.logo",
                 style: .primary,
-                isLoading: vm.isLoading
+                isLoading: viewModel.isLoading
             ) {
-                vm.signInWithApple()
+                viewModel.signInWithApple()
             }
 
             // Sign up with email (secondary)
@@ -115,7 +126,11 @@ struct AuthWelcomeView: View {
 
     private var footerSection: some View {
         Button {
-            onSwitchToLogin?()
+            if let onSwitchToLogin = onSwitchToLogin {
+                onSwitchToLogin()
+                return
+            }
+            showLogin = true
         } label: {
             (Text("Already have an account? ")
                 .foregroundStyle(Color(white: 0.5))
@@ -250,6 +265,7 @@ private struct WelcomeButton: View {
 
 #Preview {
     let deps = AppDependencies()
-    return AuthWelcomeView(dependencies: deps)
+    let viewModel = AuthViewModel(dependencies: deps)
+    return AuthWelcomeView(viewModel: viewModel)
         .withAppDependencies(deps)
 }

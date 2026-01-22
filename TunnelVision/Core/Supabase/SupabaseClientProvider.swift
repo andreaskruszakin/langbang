@@ -26,9 +26,13 @@ final class SupabaseClientProvider {
     ) {
         let url = supabaseURL ?? SupabaseConfig.url
         let key = supabaseKey ?? SupabaseConfig.anonKey
+        let options = SupabaseClientOptions(
+            auth: .init(emitLocalSessionAsInitialSession: true)
+        )
         self.client = SupabaseClient(
             supabaseURL: url,
-            supabaseKey: key
+            supabaseKey: key,
+            options: options
         )
         self.realtimeHub = RealtimeHub(client: client.realtimeV2)
     }

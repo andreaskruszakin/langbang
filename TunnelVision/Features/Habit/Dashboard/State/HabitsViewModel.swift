@@ -344,6 +344,8 @@ final class HabitsViewModel: ObservableObject {
                     print("✓ [HabitsVM] silentRefresh: No changes, keeping current display")
                     #endif
                 }
+                let totalHabits = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
+                hasNoHabits = totalHabits == 0
             }
         } catch {
             // Silent failure - don't surface errors for background refresh
@@ -620,6 +622,8 @@ final class HabitsViewModel: ObservableObject {
     private func prefillFromQueryCache() -> Bool {
         guard let cached = cachedDayBundle(for: selectedDate) else { return false }
         apply(bundle: cached.bundle, dayProgress: cached.progress)
+        let totalHabits = cached.bundle.now.count + cached.bundle.upcoming.count + cached.bundle.completed.count + cached.bundle.skipped.count
+        hasNoHabits = totalHabits == 0
         isLoading = false
         hasLoadedOnce = true
         return true

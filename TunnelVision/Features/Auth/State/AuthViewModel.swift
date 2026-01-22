@@ -191,7 +191,10 @@ final class AuthViewModel: ObservableObject {
             do {
                 try await action()
             } catch {
-                self.errorMessage = AuthError.map(error).localizedDescription
+                let mapped = AuthError.map(error)
+                if mapped != .canceled {
+                    self.errorMessage = mapped.errorDescription ?? mapped.localizedDescription
+                }
             }
             self.isLoading = false
         }

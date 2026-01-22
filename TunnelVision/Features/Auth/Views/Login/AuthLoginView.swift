@@ -3,7 +3,6 @@ import SwiftUI
 /// Login screen with identical layout to AuthWelcomeView but login-specific text and actions.
 struct AuthLoginView: View {
    @EnvironmentObject private var authManager: AuthFlowManager
-   @Environment(\.appDependencies) private var dependencies
    @ObservedObject var viewModel: AuthViewModel
    @State private var showEmailSignIn = false
    

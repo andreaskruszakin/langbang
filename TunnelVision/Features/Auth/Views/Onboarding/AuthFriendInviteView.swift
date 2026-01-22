@@ -28,6 +28,7 @@ struct AuthFriendInviteView: View {
                         .font(.title.weight(.bold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                     
                     Text("Connect with friends to get started!")
                         .font(.body)

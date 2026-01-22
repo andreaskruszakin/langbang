@@ -38,6 +38,15 @@ public enum AuthError: LocalizedError, Equatable {
         if let authError = error as? AuthError {
             return authError
         }
+        
+        if let appleError = error as? AppleSignInError {
+            switch appleError {
+            case .canceled:
+                return .canceled
+            case .invalidCredential, .invalidIdentityToken, .custom:
+                return .unknown(appleError.localizedDescription)
+            }
+        }
 
         let nsError = error as NSError
         
