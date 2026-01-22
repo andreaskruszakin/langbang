@@ -22,7 +22,7 @@ final class ProfileRoutingManager: ObservableObject {
             return
         }
         #if DEBUG
-        print("📌 [ProfileRoutingManager] presentProfile(userId=\(userId.uuidString.lowercased()), prefill=\(String(describing: prefill)))")
+        print("📌 [ProfileRoutingManager] presentProfile(userId=\(userId.supabaseString), prefill=\(String(describing: prefill)))")
         #endif
         if activeRoute?.userId == userId && activeRoute?.prefill == prefill { return }
         #if canImport(UIKit)

@@ -155,7 +155,7 @@ struct HabitStatsRow: View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         HabitStatsRow(momentum: 14, completions: 20)
             .padding()
     }

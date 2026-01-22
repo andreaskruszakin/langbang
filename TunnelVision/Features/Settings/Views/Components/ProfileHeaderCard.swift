@@ -36,11 +36,11 @@ struct ProfileHeaderCard: View {
                     .padding(.horizontal, 20)
                 }
 
-                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
+                StyledDivider(.subtle, padding: 20)
 
-                SettingsRow(icon: "app.badge.fill", title: "Username", value: username, action: onEditUsername)
+                ListRow(icon: "app.badge.fill", title: "Username", value: username, action: onEditUsername)
 
-                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
+                StyledDivider(.subtle, padding: 20)
 
                 HStack {
                     Image(systemName: "envelope.fill")
@@ -65,7 +65,7 @@ struct ProfileHeaderCard: View {
 }
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         ProfileHeaderCard(
             userId: UUID().uuidString,
             username: "john",

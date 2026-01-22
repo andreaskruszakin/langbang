@@ -1,69 +1,54 @@
 import Foundation
-import Supabase
 
 final class FriendsService {
-    private let client: SupabaseClient
-    private let getCurrentUserId: () -> UUID?
+    private let friendRepository: FriendRepositoryProtocol
+    private let profileRepository: ProfileRepositoryProtocol
+    private let sessionProvider: AuthSessionProviding
 
-    init(client: SupabaseClient, getCurrentUserId: @escaping () -> UUID?) {
-        self.client = client
-        self.getCurrentUserId = getCurrentUserId
+    init(
+        friendRepository: FriendRepositoryProtocol,
+        profileRepository: ProfileRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
+    ) {
+        self.friendRepository = friendRepository
+        self.profileRepository = profileRepository
+        self.sessionProvider = sessionProvider
     }
 
-    func searchUsers(query: String) async throws -> [SupabaseManager.UserSearchResult] {
-        let response = try await client.from("user_profiles")
-            .select("id, username, displayName, profile_image_url, is_premium")
-            .ilike("username", pattern: "%\(query)%")
-            .limit(20)
-            .execute()
-        let decoder = JSONDecoder.tv()
-        var users = try decoder.decode([SupabaseManager.UserSearchResult].self, from: response.data)
-        if let currentId = getCurrentUserId()?.uuidString {
-            users = users.filter { $0.id != currentId }
+    func searchUsers(query: String) async throws -> [UserSearchResult] {
+        let users = try await self.profileRepository.fetchProfiles(query: query, limit: 20)
+        var results = users.map { $0.asUserSearchResult }
+        if let currentId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
+            results = results.filter { $0.id.lowercased() != currentId }
         }
-        return users
+        return results
     }
 
     func sendFriendRequest(to addresseeId: UUID) async throws {
-        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let currentUserIdString = currentUserId.uuidString.lowercased()
-        let addresseeIdString = addresseeId.uuidString.lowercased()
-        // delete old declined
-        let existing = try await client.from("friends")
-            .select("id,status")
-            .or("and(requester_id.eq.\(currentUserIdString),addressee_id.eq.\(addresseeIdString)),and(requester_id.eq.\(addresseeIdString),addressee_id.eq.\(currentUserIdString))")
-            .execute()
-        if let arr = try? JSONSerialization.jsonObject(with: existing.data) as? [[String: Any]],
-           let first = arr.first, let status = first["status"] as? String, status == "declined",
-           let existingId = first["id"] as? String {
-            _ = try await client.from("friends").delete().eq("id", value: existingId).execute()
-        }
-        let request = SupabaseManager.FriendRequest(
-            id: nil,
-            requester_id: currentUserId,
-            addressee_id: addresseeId,
-            status: "pending",
-            created_at: nil
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        
+        // If a friendship already exists (pending, accepted, or blocked), we don't send a new request
+        // The repository sendFriendRequest will handle the insert
+        
+        _ = try await self.friendRepository.sendFriendRequest(
+            from: currentUserId,
+            to: addresseeId
         )
-        _ = try await client.from("friends").insert(request).execute()
     }
 
     func accept(requestId: UUID) async throws {
-        _ = try await client.from("friends").update(["status": "accepted"]).eq("id", value: requestId.uuidString).execute()
+        _ = try await self.friendRepository.acceptFriendRequest(friendId: requestId)
     }
 
     func decline(requestId: UUID) async throws {
-        _ = try await client.from("friends").update(["status": "declined"]).eq("id", value: requestId.uuidString).execute()
+        try await self.friendRepository.declineFriendRequest(friendId: requestId)
     }
 
     func remove(friendUserId: UUID) async throws {
-        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let currentUserIdString = currentUserId.uuidString.lowercased()
-        let friendUserIdString = friendUserId.uuidString.lowercased()
-        _ = try await client.from("friends")
-            .delete()
-            .or("and(requester_id.eq.\(currentUserIdString),addressee_id.eq.\(friendUserIdString)),and(requester_id.eq.\(friendUserIdString),addressee_id.eq.\(currentUserIdString))")
-            .execute()
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        if let existing = try await self.friendRepository.fetchFriendship(userId: currentUserId, otherUserId: friendUserId) {
+            try await self.friendRepository.removeFriend(friendId: existing.id)
+        }
     }
     
     // MARK: - Block User
@@ -71,34 +56,17 @@ final class FriendsService {
     /// Blocks a user. This updates any existing friendship to "blocked" status
     /// or creates a new blocked relationship.
     func blockUser(_ blockedUserId: UUID) async throws {
-        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let currentUserIdString = currentUserId.uuidString.lowercased()
-        let blockedUserIdString = blockedUserId.uuidString.lowercased()
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
         
-        // Check if there's an existing relationship
-        let existing = try await client.from("friends")
-            .select("id")
-            .or("and(requester_id.eq.\(currentUserIdString),addressee_id.eq.\(blockedUserIdString)),and(requester_id.eq.\(blockedUserIdString),addressee_id.eq.\(currentUserIdString))")
-            .execute()
-        
-        if let arr = try? JSONSerialization.jsonObject(with: existing.data) as? [[String: Any]],
-           let first = arr.first,
-           let existingId = first["id"] as? String {
+        if let existing = try await self.friendRepository.fetchFriendship(userId: currentUserId, otherUserId: blockedUserId) {
             // Update existing relationship to blocked
-            _ = try await client.from("friends")
-                .update(["status": "blocked", "requester_id": currentUserIdString, "addressee_id": blockedUserIdString])
-                .eq("id", value: existingId)
-                .execute()
+            try await self.friendRepository.blockUser(friendId: existing.id)
         } else {
             // Create new blocked relationship
-            let blocked = SupabaseManager.FriendRequest(
-                id: nil,
-                requester_id: currentUserId,
-                addressee_id: blockedUserId,
-                status: "blocked",
-                created_at: nil
-            )
-            _ = try await client.from("friends").insert(blocked).execute()
+            // For now, using sendFriendRequest and then updating to blocked if no direct createBlocked exists
+            // Actually, let's see if we should add createFriendship with status
+            let friend = try await self.friendRepository.sendFriendRequest(from: currentUserId, to: blockedUserId)
+            try await self.friendRepository.blockUser(friendId: friend.id)
         }
     }
     
@@ -106,95 +74,93 @@ final class FriendsService {
     
     /// Reports a user for abusive behavior
     func reportUser(_ reportedUserId: UUID, reason: String, details: String? = nil) async throws {
-        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        
-        struct ReportPayload: Encodable {
-            let reporter_id: String
-            let reported_user_id: String
-            let reason: String
-            let details: String?
-        }
-        
-        let payload = ReportPayload(
-            reporter_id: currentUserId.uuidString.lowercased(),
-            reported_user_id: reportedUserId.uuidString.lowercased(),
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        let report = UserReport(
+            reporterId: currentUserId,
+            reportedUserId: reportedUserId,
             reason: reason,
             details: details
         )
-        
-        _ = try await client.from("user_reports").insert(payload).execute()
+        _ = try await self.profileRepository.createUserReport(report)
     }
     
     // MARK: - Check Friendship Status
     
     /// Returns the friendship status with a user (nil if no relationship)
     func getFriendshipStatus(with userId: UUID) async throws -> String? {
-        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let currentUserIdString = currentUserId.uuidString.lowercased()
-        let userIdString = userId.uuidString.lowercased()
-        
-        let response = try await client.from("friends")
-            .select("status")
-            .or("and(requester_id.eq.\(currentUserIdString),addressee_id.eq.\(userIdString)),and(requester_id.eq.\(userIdString),addressee_id.eq.\(currentUserIdString))")
-            .limit(1)
-            .execute()
-        
-        if let arr = try? JSONSerialization.jsonObject(with: response.data) as? [[String: Any]],
-           let first = arr.first,
-           let status = first["status"] as? String {
-            return status
-        }
-        return nil
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        let friendship = try await self.friendRepository.fetchFriendship(userId: currentUserId, otherUserId: userId)
+        return friendship?.status.rawValue
     }
 
-    func fetchFriends() async throws -> [SupabaseManager.UserSearchResult] {
-        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let currentUserIdString = currentUserId.uuidString.lowercased()
-        let friendships = try await client.from("friends")
-            .select("id,requester_id,addressee_id,status,created_at")
-            .or("and(requester_id.eq.\(currentUserIdString),status.eq.accepted),and(addressee_id.eq.\(currentUserIdString),status.eq.accepted)")
-            .execute()
-        let decoder = JSONDecoder.tv()
-        let list = try decoder.decode([SupabaseManager.FriendRequest].self, from: friendships.data)
-        let friendIds: [String] = list.compactMap { fr in
-            if fr.requester_id == currentUserId { return fr.addressee_id.uuidString }
-            if fr.addressee_id == currentUserId { return fr.requester_id.uuidString }
+    func fetchFriends() async throws -> [UserSearchResult] {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        let list = try await self.friendRepository.fetchFriends(userId: currentUserId)
+        
+        #if DEBUG
+        print("👥 [FriendsService] fetchFriends: got \(list.count) friendship rows, currentUserId=\(currentUserId)")
+        #endif
+        
+        let friendIds: [UUID] = list.compactMap { fr in
+            if fr.requesterId == currentUserId { return fr.addresseeId }
+            if fr.addresseeId == currentUserId { return fr.requesterId }
             return nil
         }
+        
+        #if DEBUG
+        print("👥 [FriendsService] Extracted \(friendIds.count) friend IDs: \(friendIds.map { $0.uuidString })")
+        #endif
+        
         if friendIds.isEmpty { return [] }
-        let profiles = try await client.from("user_profiles")
-            .select("id, username, displayName, profile_image_url, is_premium")
-            .in("id", values: friendIds)
-            .execute()
-        var users = try decoder.decode([SupabaseManager.UserSearchResult].self, from: profiles.data)
-        for i in 0..<users.count { users[i].friendRequestStatus = .accepted }
-        return users
+        let users = try await self.profileRepository.fetchProfiles(ids: friendIds)
+        var results = users.map { $0.asUserSearchResult }
+        for i in 0..<results.count { results[i].friendRequestStatus = .accepted }
+        return results
     }
 
-    func fetchPendingRequestsWithDetails() async throws -> [(SupabaseManager.FriendRequest, SupabaseManager.UserSearchResult)] {
-        guard let currentUserId = getCurrentUserId() else { throw ServiceError.notAuthenticated }
-        let currentUserIdString = currentUserId.uuidString.lowercased()
-        let response = try await client.from("friends")
-            .select("id,requester_id,addressee_id,status,created_at")
-            .eq("addressee_id", value: currentUserIdString)
-            .eq("status", value: "pending")
-            .order("created_at", ascending: false)
-            .execute()
-        let decoder = JSONDecoder.tv()
-        let requests = try decoder.decode([SupabaseManager.FriendRequest].self, from: response.data)
+    func fetchPendingRequestsWithDetails() async throws -> [(FriendRequest, UserSearchResult)] {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        let requests = try await self.friendRepository.fetchPendingRequests(userId: currentUserId)
         if requests.isEmpty { return [] }
-        let requesterIds = requests.map { $0.requester_id.uuidString }
-        let usersResponse = try await client.from("user_profiles")
-            .select("id, username, displayName, profile_image_url, is_premium")
-            .in("id", values: requesterIds)
-            .execute()
-        let users = try decoder.decode([SupabaseManager.UserSearchResult].self, from: usersResponse.data)
-        var result: [(SupabaseManager.FriendRequest, SupabaseManager.UserSearchResult)] = []
+        
+        let requesterIds = requests.map { $0.requesterId }
+        let users = try await self.profileRepository.fetchProfiles(ids: requesterIds)
+        let results = users.map { $0.asUserSearchResult }
+        
+        var finalResult: [(FriendRequest, UserSearchResult)] = []
         for request in requests {
-            if let user = users.first(where: { $0.id.lowercased() == request.requester_id.uuidString.lowercased() }) {
-                result.append((request, user))
+            if let user = results.first(where: { $0.id.lowercased() == request.requesterId.supabaseString }) {
+                finalResult.append((request.asFriendRequest, user))
             }
         }
-        return result
+        return finalResult
+    }
+
+    
+
+    
+}
+
+private extension AppUser {
+    var asUserSearchResult: UserSearchResult {
+        UserSearchResult(
+            id: id.supabaseString,
+            username: username,
+            displayName: displayName,
+            profile_image_url: profileImageUrl,
+            isPremium: isPremium
+        )
+    }
+}
+
+private extension Friend {
+    var asFriendRequest: FriendRequest {
+        FriendRequest(
+            id: id,
+            requester_id: requesterId,
+            addressee_id: addresseeId,
+            status: status.rawValue,
+            created_at: createdAt
+        )
     }
 }

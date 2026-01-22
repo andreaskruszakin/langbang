@@ -3,16 +3,7 @@ import SwiftUI
 
 @MainActor
 extension HabitsViewModel {
-    /// Invalidate both memory and disk cache for the current day.
-    func invalidateCacheForCurrentDay() {
-        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
-        cacheService.invalidate(dayKey: dayKey)
-        hasValidCache = false // ✅ Mark cache as invalid
-        
-        #if DEBUG
-        print("🗑️ [HabitsVM] Cache invalidated for \(dayKey)")
-        #endif
-    }
+    // MARK: - Optimistic Updates
 
     /// Instantly toggle a habit between completed/non-completed in local state.
     /// This provides immediate visual feedback before the server sync completes.
@@ -71,19 +62,34 @@ extension HabitsViewModel {
     /// Optimistic update for starting a habit (play button).
     /// Moves from upcoming to the bottom of now list.
     func applyOptimisticStart(habitId: UUID) {
-        guard let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) else { return }
-        var habit = upcomingItems.remove(at: idx)
-        // Mark as started
-        habit.hasBeenStarted = true
-        if habit.type == .schedule {
-            // Preserve scheduled start for schedule habits when available.
-            if habit.startAt == nil { habit.startAt = Date() }
-        } else {
-            habit.startAt = Date()
+        let now = Date()
+        if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = upcomingItems.remove(at: idx)
+            // Mark as started
+            habit.hasBeenStarted = true
+            if habit.type == .schedule {
+                // Preserve scheduled start for schedule habits when available.
+                if habit.startAt == nil { habit.startAt = now }
+            } else {
+                habit.startAt = now
+            }
+            // Append to end - newest starts at bottom
+            nowItems.append(habit)
+            updateProgressStoreAfterOptimistic()
+            return
         }
-        // Append to end - newest starts at bottom
-        nowItems.append(habit)
-        updateProgressStoreAfterOptimistic()
+        
+        if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
+            var habit = nowItems[idx]
+            habit.hasBeenStarted = true
+            if habit.type == .schedule {
+                if habit.startAt == nil { habit.startAt = now }
+            } else {
+                habit.startAt = now
+            }
+            nowItems[idx] = habit
+            updateProgressStoreAfterOptimistic()
+        }
     }
     
     /// Optimistic update for completing a habit directly.
@@ -143,13 +149,28 @@ extension HabitsViewModel {
         #endif
     }
 
-    private func updateProgressStoreAfterOptimistic() {
+    // MARK: - Progress Store
+
+    func updateProgressStoreAfterOptimistic() {
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
         let total = nowItems.count + upcomingItems.count + completedItems.count + skippedItems.count
         if total > 0 {
             let override = DayProgress(dayKey: dayKey, total: total, completed: completedItems.count)
             progressStore.upsert(override)
         }
+        rebuildOrderedCaches()
+    }
+
+    func rebuildOrderedCaches() {
+        let orderStore = HabitOrderStore.shared
+        let allItems = nowItems + upcomingItems + completedItems + skippedItems
+        let orderedAll = orderStore.sortedByOrder(allItems, idKeyPath: \.id)
+        let activeIds = Set(nowItems.map(\.id) + upcomingItems.map(\.id))
+        setOrderedCaches(
+            listItems: orderedAll,
+            activeItems: orderedAll.filter { activeIds.contains($0.id) }
+        )
+        refreshMainRowSections(now: Date(), force: true)
     }
     
     /// Optimistic update for skipping a habit.
@@ -190,13 +211,9 @@ extension HabitsViewModel {
                 }
             }
             
-            // For schedule/timer, clear hasBeenStarted (full reset)
+            // For schedule/timer, fully reset start/end state
             if habit.type == .schedule || habit.type == .timer {
-                habit.hasBeenStarted = false
-                // Reset progress to full remaining
-                if case .time(let total, _) = habit.progress {
-                    habit.progress = .time(total: total, remaining: total)
-                }
+                habit = resetTimedHabit(habit)
             }
             
             withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
@@ -216,6 +233,9 @@ extension HabitsViewModel {
             var habit = skippedItems.remove(at: idx)
             habit.completed = false
             habit.skipped = false
+            if habit.type == .schedule || habit.type == .timer {
+                habit = resetTimedHabit(habit)
+            }
             
             withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
                 // Schedule/timer habits go to upcoming if not started
@@ -233,15 +253,9 @@ extension HabitsViewModel {
         if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
             var habit = nowItems[idx]
             
-            // For schedule/timer habits being reset, clear hasBeenStarted and move to upcoming
+            // For schedule/timer habits being reset, clear start/end and move to upcoming
             if habit.type == .schedule || habit.type == .timer {
-                habit.hasBeenStarted = false
-                // Reset progress to full remaining
-                if case .time(let total, _) = habit.progress {
-                    habit.progress = .time(total: total, remaining: total)
-                }
-                
-                // After reset, schedule/timer habits go to upcoming
+                habit = resetTimedHabit(habit)
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
                     nowItems.remove(at: idx)
                     upcomingItems.append(habit)
@@ -333,27 +347,32 @@ extension HabitsViewModel {
         #endif
     }
 
-    // MARK: - Realtime
-    func subscribeRealtime(for day: Date) {
-        let dayKey = dayKeyProvider.dayKey(for: day, timeZone: nil)
-        guard !dayKey.isEmpty else { return }
-        guard hasAnyHabits else {
-            Task { await realtimeService.stop(reason: "no-habits") }
-            return
+    private func resetTimedHabit(_ habit: HabitInstance) -> HabitInstance {
+        guard habit.type == .schedule || habit.type == .timer else { return habit }
+        let resetProgress: HabitProgress
+        if case .time(let total, _) = habit.progress {
+            resetProgress = .time(total: total, remaining: total)
+        } else {
+            resetProgress = habit.progress
         }
-        Task { [weak self] in
-            guard let self else { return }
-            await self.realtimeService.subscribe(to: dayKey) { [weak self] in
-                self?.scheduleReload()
-            }
-        }
-    }
-
-    func scheduleReload() {
-        reloadScheduler.scheduleRealtimeReload { [weak self] in
-            guard let self else { return }
-            await self.load(force: true)
-        }
+        return HabitInstance(
+            id: habit.id,
+            visionGroupId: habit.visionGroupId,
+            name: habit.name,
+            emoji: habit.emoji,
+            type: habit.type,
+            startAt: nil,
+            endAt: nil,
+            progress: resetProgress,
+            completed: false,
+            skipped: false,
+            friends: habit.friends,
+            hasBeenStarted: false,
+            recurrenceDays: habit.recurrenceDays,
+            trackGoalUnit: habit.trackGoalUnit,
+            occurrenceUpdatedAt: habit.occurrenceUpdatedAt,
+            progressUpdatedAt: habit.progressUpdatedAt
+        )
     }
 
     /// Coalesces mutation-triggered reloads to avoid rapid duplicate fetches.
@@ -365,15 +384,63 @@ extension HabitsViewModel {
     }
 
     func apply(bundle: HabitDayBundle, dayProgress: [DayProgress]) {
-        let previousHasHabits = hasAnyHabits
+        let orderStore = HabitOrderStore.shared
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        let isDisabled: (HabitInstance) -> Bool = { habit in
+            guard !habit.completed, !habit.skipped else { return false }
+            return HabitDisableStateStore.isDisabled(habitId: habit.id, dayKey: dayKey)
+        }
+        
+        // Use centralized TimerStateResolver to reconcile server data with local reset state
+        // This ensures consistent state derivation across all ViewModels
+        let processedNow = bundle.now.map { habit -> HabitInstance in
+            guard habit.type == .timer || habit.type == .schedule else { return habit }
+            
+            let timerState = TimerStateResolver.resolve(instance: habit, dayKey: dayKey)
+            
+            // Log transition for debugging async state issues
+            TimerStateTransitionLogger.log(
+                source: .feedVMApply,
+                habitId: habit.id,
+                habitName: habit.name,
+                dayKey: dayKey,
+                before: nil,
+                after: timerState
+            )
+            
+            // If resolver says "ready" but server says "started", override to ready
+            if case .ready = timerState, habit.hasBeenStarted {
+                return resetTimedHabit(habit)
+            }
+            return habit
+        }
+
+        let disabledNow = processedNow.filter(isDisabled).map(markSkipped)
+        let disabledUpcoming = bundle.upcoming.filter(isDisabled).map(markSkipped)
+        let filteredNow = processedNow.filter { !isDisabled($0) }
+        let filteredUpcoming = bundle.upcoming.filter { !isDisabled($0) }
+        let mergedSkipped = mergeSkipped(existing: bundle.skipped, added: disabledNow + disabledUpcoming)
+        let nowIds = Set(filteredNow.map(\.id))
+        let upcomingIds = Set(filteredUpcoming.map(\.id))
+        let completedIds = Set(bundle.completed.map(\.id))
+        let skippedIds = Set(mergedSkipped.map(\.id))
+        let orderedAll = orderStore.sortedByOrder(
+            filteredNow + filteredUpcoming + bundle.completed + mergedSkipped,
+            idKeyPath: \.id
+        )
+
         withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
-            nowItems = bundle.now
-            upcomingItems = bundle.upcoming
-            completedItems = bundle.completed
-            skippedItems = bundle.skipped
+            nowItems = orderedAll.filter { nowIds.contains($0.id) }
+            upcomingItems = orderedAll.filter { upcomingIds.contains($0.id) }
+            completedItems = orderedAll.filter { completedIds.contains($0.id) }
+            skippedItems = orderedAll.filter { skippedIds.contains($0.id) }
+            setOrderedCaches(
+                listItems: orderedAll,
+                activeItems: orderedAll.filter { nowIds.contains($0.id) || upcomingIds.contains($0.id) }
+            )
             progressStore.update(progresses: dayProgress)
             // Ensure the selected day's progress matches the on-screen bundle counts
-            let totalForSelected = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
+            let totalForSelected = filteredNow.count + filteredUpcoming.count + bundle.completed.count + mergedSkipped.count
             if totalForSelected > 0 {
                 let override = DayProgress(
                     dayKey: bundle.dateKey,
@@ -388,20 +455,41 @@ extension HabitsViewModel {
         print("[HabitsViewModel] apply now=\(nowItems.count) upcoming=\(upcomingItems.count) completed=\(completedItems.count) skipped=\(skippedItems.count)")
 #endif
         visionInsights = visionInsightsService.insights(from: bundle)
-        hasAnyHabits = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
-
-        if hasAnyHabits {
-            if !previousHasHabits {
-                subscribeRealtime(for: selectedDate)
-            }
+        if let cacheProvider = queryService as? HabitQueryCacheProviding {
+            isStale = cacheProvider.lastLoadWasStale
         } else {
-            Task { await realtimeService.stop(reason: "no-habits") }
+            isStale = false
         }
-        
+
         // Auto-start blocking for schedule habits that are in "now" (active window)
         autoStartBlockingForActiveSchedules(bundle.now)
+        refreshMainRowSections(now: Date(), force: true)
     }
     
+    // MARK: - Load Apply
+
+    private func markSkipped(_ habit: HabitInstance) -> HabitInstance {
+        // Used for both explicit skips and local disable windows in the list.
+        var updated = habit
+        updated.completed = false
+        updated.skipped = true
+        updated.hasBeenStarted = false
+        return updated
+    }
+
+    private func mergeSkipped(existing: [HabitInstance], added: [HabitInstance]) -> [HabitInstance] {
+        guard !added.isEmpty else { return existing }
+        var seen = Set(existing.map(\.id))
+        var merged = existing
+        for item in added where !seen.contains(item.id) {
+            merged.append(item)
+            seen.insert(item.id)
+        }
+        return merged
+    }
+    
+    // MARK: - Auto Blocking
+
     /// Auto-starts app blocking for schedule habits that are currently in their active window.
     private func autoStartBlockingForActiveSchedules(_ nowHabits: [HabitInstance]) {
         // Only process schedule habits that are not completed.
@@ -419,7 +507,7 @@ extension HabitsViewModel {
         
         Task {
             for habit in scheduleHabits {
-                await HabitBlockingService.shared.autoStartBlockingForSchedule(habit)
+                await blockingService.autoStartBlockingForSchedule(habit)
             }
         }
     }
@@ -429,7 +517,7 @@ extension HabitsViewModel {
     /// Refreshes the user's day-streak value (consecutive days with at least
     /// one completed habit) as of the given date.
     func refreshDayStreak(asOf date: Date) async {
-        let value = await statsService.refreshDayStreak(asOf: date)
+        let value = await queryService.dayStreak(asOf: date)
         dayStreak = value
     }
 
@@ -437,7 +525,8 @@ extension HabitsViewModel {
     /// Shows cached value immediately, then recalculates in background.
     func refreshLoginStreak() async {
         // 1) Show cached value immediately for instant UI
-        if let cachedStreak = SupabaseManager.shared.userProfile?.stats.loginStreak {
+        if let authStore = sessionProvider as? AuthStore,
+           let cachedStreak = authStore.userProfile?.stats.loginStreak {
             loginStreak = cachedStreak
             #if DEBUG
             print("🔥 [HabitsVM] Login streak from cache: \(cachedStreak)")
@@ -448,9 +537,10 @@ extension HabitsViewModel {
         let currentStreak = loginStreak
         Task { @MainActor [weak self] in
             do {
-                let correctedStreak = try await LoginStreakService.shared.recalculateStreak()
+                guard let self else { return }
+                let correctedStreak = try await self.loginStreakService.recalculateStreak()
                 if currentStreak != correctedStreak {
-                    self?.loginStreak = correctedStreak
+                    self.loginStreak = correctedStreak
                     #if DEBUG
                     print("🔄 [HabitsVM] Login streak updated: \(correctedStreak)")
                     #endif

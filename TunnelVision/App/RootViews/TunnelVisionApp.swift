@@ -24,10 +24,13 @@ struct TunnelVisionApp: App {
     // MARK: - Environment
     @Environment(\.scenePhase) private var scenePhase
     
-    // MARK: - Core Dependencies
-    @StateObject private var supabaseManager = SupabaseManager.shared
-    @StateObject private var authManager = AuthFlowManager.shared
-    @StateObject private var dataCache = DataCache.shared
+    // MARK: - Core Dependencies (Composition Root)
+    @StateObject private var appDependencies: AppDependencies
+    @StateObject private var authManager: AuthFlowManager
+    @StateObject private var subscriptionManager: SubscriptionManager
+    
+    /// Convenience accessor for authStore
+    private var authStore: AuthStore { appDependencies.authStore }
     
     // MARK: - App State
     @State private var appAuthState: AppAuthState = .loading
@@ -56,7 +59,18 @@ struct TunnelVisionApp: App {
     /// Set to `false` to skip Superwall (and avoid Apple ID sign-in prompt) during development
     private static let enableSuperwallInDebug = true
     
+    @MainActor
     init() {
+        let deps = AppDependencies()
+        _appDependencies = StateObject(wrappedValue: deps)
+        _authManager = StateObject(wrappedValue: deps.authFlowManager)
+        _subscriptionManager = StateObject(wrappedValue: deps.subscriptionManager)
+#if canImport(UIKit)
+        pushDelegate.dependencies = deps
+#endif
+        // ✅ Initialize cache prewarmer early for instant habit loading
+        HabitCachePrewarmer.initialize(dependencies: deps)
+        
         // ✅ Configure Superwall SDK
         // Note: Superwall checks StoreKit on configure, which may show Apple ID sign-in on real devices
         // For testing without prompts: Use a StoreKit Configuration File or sign in with Sandbox Account
@@ -93,14 +107,17 @@ struct TunnelVisionApp: App {
                 }
             }
             .appSpinnerStyle()
-            .environmentObject(supabaseManager)
+            .environment(\.appDependencies, appDependencies)
+            .environmentObject(appDependencies.authStore)
             .environmentObject(authManager)
-            .environmentObject(dataCache)
+            .environmentObject(subscriptionManager)
+            .environmentObject(appDependencies.giftCardOfferManager)
+            .environmentObject(appDependencies.deepLinkManager)
             .onAppear {
                 startMinSplashTimer()
             }
-            // ✅ Listen to Supabase auth state changes
-            .onReceive(supabaseManager.$isInitialized) { isInitialized in
+            // ✅ Listen to AuthStore state changes
+            .onReceive(authStore.isInitializedPublisher) { isInitialized in
                 #if DEBUG
                 print("📡 [App] isInitialized changed to: \(isInitialized)")
                 #endif
@@ -110,21 +127,18 @@ struct TunnelVisionApp: App {
                     updateAppAuthState(forceInitialized: true)
                 }
             }
-            .onReceive(supabaseManager.$isAuthenticated) { _ in
-                if supabaseManager.isInitialized {
+            .onReceive(authStore.isAuthenticatedPublisher) { _ in
+                if authStore.isInitialized {
                     updateAppAuthState(forceInitialized: true)
                 }
             }
-            .onChange(of: scenePhase) { _, newPhase in
-                handleScenePhaseChange(newPhase)
-            }
-            .onChange(of: supabaseManager.isAuthenticated) { _, isAuthenticated in
+            .onReceive(authStore.isAuthenticatedPublisher) { isAuthenticated in
                 handleAuthenticationChange(isAuthenticated)
             }
             // ✅ CRITICAL: Also use onReceive to catch initial authenticated state
             // (onChange doesn't fire for initial value, but onReceive does)
-            .onReceive(supabaseManager.$isAuthenticated.first()) { isAuthenticated in
-                if isAuthenticated && supabaseManager.isInitialized {
+            .onReceive(authStore.isAuthenticatedPublisher.first()) { isAuthenticated in
+                if isAuthenticated && authStore.isInitialized {
                     reconcileTimerBlockingIfAuthenticated()
                 }
             }
@@ -143,7 +157,7 @@ struct TunnelVisionApp: App {
     /// - Parameter forceInitialized: Pass `true` when called from `.onReceive` to avoid race condition
     ///   where the property hasn't updated yet when the publisher fires
     private func updateAppAuthState(forceInitialized: Bool = false) {
-        let isInitialized = forceInitialized || supabaseManager.isInitialized
+        let isInitialized = forceInitialized || authStore.isInitialized
         guard isInitialized else {
             appAuthState = .loading
             #if DEBUG
@@ -153,10 +167,10 @@ struct TunnelVisionApp: App {
         }
         
         #if DEBUG
-        print("🔐 [AppAuthState] Updating: isAuth=\(supabaseManager.isAuthenticated), minSplash=\(minSplashDurationPassed)")
+        print("🔐 [AppAuthState] Updating: isAuth=\(authStore.isAuthenticated), minSplash=\(minSplashDurationPassed)")
         #endif
         
-        if supabaseManager.isAuthenticated {
+        if authStore.isAuthenticated {
             appAuthState = .authenticated
             #if DEBUG
             print("🔐 [AppAuthState] → .authenticated")
@@ -194,7 +208,7 @@ struct TunnelVisionApp: App {
         switch appAuthState {
         case .loading:
             // Should not render (guarded above), but fallback
-            Color.black.ignoresSafeArea()
+            AppBackground()
             
         case .authenticated:
             // ✅ Show MainTabView ONLY if profile is confirmed complete
@@ -207,7 +221,7 @@ struct TunnelVisionApp: App {
                     }
             } else if authManager.currentState.isProfileCreation {
                 // Show profile flow if explicitly in profile creation state
-                AuthFlowContainerView()
+                AuthFlowContainerView(dependencies: appDependencies)
                     .onAppear {
                         #if DEBUG
                         print("🧩 Showing AuthFlowContainerView (profile setup)")
@@ -215,7 +229,7 @@ struct TunnelVisionApp: App {
                     }
             } else if authManager.isCheckingProfile {
                 // ✅ While checking profile, show placeholder (splash is likely still visible)
-                Color.black.ignoresSafeArea()
+                AppBackground()
                     .onAppear {
                         #if DEBUG
                         print("⏳ Waiting for profile check...")
@@ -224,7 +238,7 @@ struct TunnelVisionApp: App {
             } else {
                 // ✅ Authenticated but currentState == .login means new user needs profile setup
                 // Show AuthFlowContainerView to start onboarding (NOT MainTabView)
-                AuthFlowContainerView()
+                AuthFlowContainerView(dependencies: appDependencies)
                     .onAppear {
                         #if DEBUG
                         print("🧩 Showing AuthFlowContainerView (new user)")
@@ -233,7 +247,7 @@ struct TunnelVisionApp: App {
             }
             
         case .unauthenticated:
-            AuthFlowContainerView()
+            AuthFlowContainerView(dependencies: appDependencies)
                 .onAppear {
                     #if DEBUG
                     print("🔐 Showing AuthFlowContainerView (login)")
@@ -266,7 +280,7 @@ struct TunnelVisionApp: App {
         if !scheduleManagerInitialized {
             scheduleManagerInitialized = true
             Task { @MainActor in
-                await ScheduleBlockingManager.shared.reconcileOnLaunch()
+                await appDependencies.scheduleBlockingManager.reconcileOnLaunch()
             }
         }
     }
@@ -276,19 +290,13 @@ struct TunnelVisionApp: App {
     private func handleScenePhaseChange(_ newPhase: ScenePhase) {
         switch newPhase {
         case .active:
-        supabaseManager.refreshSessionWithRetry(retries: 1, delay: 2) { success, error in
-            if !success {
-                #if DEBUG
-                print("❌ Auth refresh failed: \(error ?? "unknown")")
-                #endif
+            appDependencies.authManager.refreshSessionWithRetry(retries: 1, delay: 2) { _, _ in }
+            
+            Task { @MainActor in
+                await appDependencies.scheduleBlockingManager.reconcileOnLaunch()
             }
-        }
-        
-        Task { @MainActor in
-            await ScheduleBlockingManager.shared.reconcileOnLaunch()
-        }
-        
-        // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
+            
+            // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
             // ✅ And reconcile timer blocking (critical for cold launch)
             reconcileTimerBlockingIfAuthenticated()
         case .inactive, .background:
@@ -304,14 +312,14 @@ struct TunnelVisionApp: App {
     private func reconcileTimerBlockingIfAuthenticated() {
         // ⛔ Prevent duplicate calls
         guard !hasReconciledTimerBlocks else { return }
-        guard supabaseManager.isAuthenticated else { return }
-        let userId = supabaseManager.currentUser?.id ?? supabaseManager.client.auth.currentUser?.id
+        guard authStore.isAuthenticated else { return }
+        let userId = authStore.currentUser?.id ?? appDependencies.client.auth.currentUser?.id
         if userId == nil {
             #if DEBUG
             print("⚠️ [Habits] No user id yet; running local timer recovery only")
             #endif
             Task {
-                await HabitBlockingService.shared.reconcileActiveTimerBlocks()
+                await appDependencies.habitBlockingService.reconcileActiveTimerBlocks()
             }
             return
         }
@@ -320,15 +328,15 @@ struct TunnelVisionApp: App {
         hasReconciledTimerBlocks = true
         
         Task {
-            await ScheduleRetroactiveCompletionService.shared.completeMissedScheduleHabits()
-            await HabitBlockingService.shared.reconcileActiveTimerBlocks()
+            await appDependencies.retroactiveCompletionService.completeMissedScheduleHabits()
+            await appDependencies.habitBlockingService.reconcileActiveTimerBlocks()
             
             await MainActor.run {
                 NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
             }
             
             do {
-                try await LoginStreakService.shared.recordAppOpen()
+                try await appDependencies.loginStreakService.recordAppOpen()
             } catch {
                 #if DEBUG
                 print("⚠️ [LoginStreak] Failed: \(error)")
@@ -341,7 +349,9 @@ struct TunnelVisionApp: App {
     
     private func handleAuthenticationChange(_ isAuthenticated: Bool) {
         guard isAuthenticated else { return }
-        
+
+        authManager.refreshIfAuthenticated()
+
         // ✅ Reconcile timer blocking when auth changes to true
         // This catches the case where scene became active before auth was ready
         reconcileTimerBlockingIfAuthenticated()
@@ -349,15 +359,15 @@ struct TunnelVisionApp: App {
         // ✅ Track trial status and check for gift card offers
         // ✅ Sync premium status to database (for PRO badge visibility to friends)
         Task {
-            await GiftCardOfferManager.shared.trackTrialStatus()
-            await SubscriptionManager.shared.syncPremiumStatusToDatabase()
+            await appDependencies.giftCardOfferManager.trackTrialStatus()
+            await subscriptionManager.syncPremiumStatusToDatabase()
         }
         
         guard !hasInitializedSchedules else { return }
         hasInitializedSchedules = true
         
         Task { @MainActor in
-            await ScheduleBlockingManager.shared.syncSchedules()
+            await appDependencies.scheduleBlockingManager.syncSchedules()
         }
     }
     
@@ -372,7 +382,7 @@ struct TunnelVisionApp: App {
     
     private func syncSchedulesIfNeeded() {
         Task { @MainActor in
-            await ScheduleBlockingManager.shared.syncSchedules()
+            await appDependencies.scheduleBlockingManager.syncSchedules()
         }
     }
     
@@ -384,11 +394,11 @@ struct TunnelVisionApp: App {
             return
         }
         
-        if DeepLinkManager.shared.handleURL(url) {
+        if appDependencies.deepLinkManager.handleURL(url) {
             return
         }
         Task {
-            _ = await supabaseManager.handleAuthURL(url)
+            _ = await appDependencies.authManager.handleAuthURL(url)
         }
     }
 }
@@ -416,12 +426,13 @@ private func performOneTimeCacheClear() {
     #endif
 }
 
-// MARK: - Loading View
+// MARK: - Splash Loading View
 
-struct LoadingView: View {
+/// Full-screen splash loading view with app branding (used during app startup)
+private struct SplashLoadingView: View {
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             VStack(spacing: 16) {
                 Image("logo")
                     .resizable()

@@ -2,7 +2,8 @@ import SwiftUI
 
 struct AddByVisionnameView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var supabase = SupabaseManager.shared
+    @EnvironmentObject private var authStore: AuthStore
+    @Environment(\.appDependencies) private var dependencies
 
     @State private var input: String = ""
     @State private var isSubmitting: Bool = false
@@ -33,7 +34,7 @@ struct AddByVisionnameView: View {
                         }
                     }
 
-                if let username = supabase.userProfile?.username, !username.isEmpty {
+                if let username = authStore.userProfile?.username, !username.isEmpty {
                     (
                         Text("By the way, your Vision Name is ")
                             .foregroundStyle(.gray)
@@ -98,10 +99,10 @@ struct AddByVisionnameView: View {
         .navigationTitle("Visionname or Referral Code")
     }
 
-    private var canSend: Bool { !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var canSend: Bool { !input.trimmed.isEmpty }
 
     private func send() {
-        let query = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = input.trimmed
         guard !query.isEmpty, !isSubmitting else { return }
         isSubmitting = true
         message = nil
@@ -110,43 +111,51 @@ struct AddByVisionnameView: View {
 
         // 1) Direct UUID path
         if let uid = UUID(uuidString: query) {
-            supabase.sendFriendRequest(to: uid.uuidString) { success, error in
-                DispatchQueue.main.async {
-                    self.isSubmitting = false
-                    if success { self.message = "Request sent"; self.input = "" } else { self.message = error ?? "Failed to send request" }
+            Task {
+                do {
+                    try await dependencies.friendsService.sendFriendRequest(to: uid)
+                    isSubmitting = false
+                    message = "Request sent"
+                    input = ""
+                } catch {
+                    isSubmitting = false
+                    message = error.localizedDescription
                 }
             }
             return
         }
 
         // 2) Username lookup
-        supabase.searchUsers(query: query) { results, error in
-            DispatchQueue.main.async {
-                if let users = results {
-                    if let exact = users.first(where: { $0.username.lowercased() == query.lowercased() }) ?? users.first, !users.isEmpty {
-                        self.supabase.sendFriendRequest(to: exact.id) { success, error in
-                            DispatchQueue.main.async {
-                                self.isSubmitting = false
-                                if success { self.message = "Request sent to @\(exact.username)"; self.input = "" } else { self.message = error ?? "Failed to send request" }
-                            }
-                        }
-                    } else {
-                        self.isSubmitting = false
-                        self.message = "User not found"
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
-                            self.showNoUserOverlay = true
-                        }
+        Task {
+            do {
+                let users = try await dependencies.friendsService.searchUsers(query: query)
+                if let exact = users.first(where: { $0.username.lowercased() == query.lowercased() }) ?? users.first, !users.isEmpty {
+                    guard let userId = UUID(uuidString: exact.id) else {
+                        isSubmitting = false
+                        message = "Invalid user id"
+                        return
                     }
+                    try await dependencies.friendsService.sendFriendRequest(to: userId)
+                    isSubmitting = false
+                    message = "Request sent to @\(exact.username)"
+                    input = ""
                 } else {
-                    self.isSubmitting = false
-                    self.message = error ?? "Search failed"
+                    isSubmitting = false
+                    message = "User not found"
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
-                        self.showNoUserOverlay = true
+                        showNoUserOverlay = true
                     }
+                }
+            } catch {
+                isSubmitting = false
+                message = error.localizedDescription
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                    showNoUserOverlay = true
                 }
             }
         }
     }
+
 
     // MARK: - Views
     private var noUserFoundOverlay: some View {
@@ -164,6 +173,8 @@ struct AddByVisionnameView: View {
 }
 
 #Preview {
-    NavigationStack { AddByVisionnameView() }
+    let deps = AppDependencies()
+    return NavigationStack { AddByVisionnameView() }
         .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }

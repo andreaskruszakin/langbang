@@ -2,66 +2,60 @@ import SwiftUI
 
 struct MockHabitListView: View {
     @State private var animatedRows: Int = 0
-    
+
+    private let mockRows: [MockHabitRowModel] = [
+        MockHabitRowModel(
+            emoji: "💧",
+            title: "Drink water",
+            subtitleParts: [
+                .emphasized("4"),
+                .muted("/8"),
+                .muted(" times")
+            ],
+            actionStyle: .progressAdd(0.5),
+            accessibilityLabel: "Add progress for Drink water"
+        ),
+        MockHabitRowModel(
+            emoji: "📝",
+            title: "Journal",
+            subtitleParts: [
+                .muted("Remaining "),
+                .emphasized("13:37")
+            ],
+            actionStyle: .progressComplete(0.3),
+            accessibilityLabel: "Complete Journal"
+        ),
+        MockHabitRowModel(
+            emoji: "🏃",
+            title: "Exercise",
+            subtitleParts: [
+                .muted("18:00 - 19:00")
+            ],
+            actionStyle: .start,
+            accessibilityLabel: "Start Exercise"
+        ),
+        MockHabitRowModel(
+            emoji: "🤬",
+            title: "Don't swear",
+            subtitleParts: [],
+            actionStyle: .complete,
+            accessibilityLabel: "Complete Don't swear"
+        )
+    ]
+
     var body: some View {
         ZStack(alignment: .bottom) {
-            VStack(spacing: 8) {
-                MockHabitRow(
-                    emoji: "💧",
-                    name: "Drink water",
-                    subtitle: "4/8",
-                    progress: 0.5,
-                    type: .track
-                )
-                .opacity(animatedRows >= 1 ? 1 : 0)
-                .scaleEffect(animatedRows >= 1 ? 1 : 0.95)
-                .offset(y: animatedRows >= 1 ? 0 : 10)
-                
-                MockHabitRow(
-                    emoji: "📝",
-                    name: "Journal",
-                    progress: 0.3,
-                    type: .timer
-                ) {
-                    HStack(spacing: 4) {
-                        Text("Remaining")
-                            .foregroundStyle(.gray)
-                        LiveCountdownView()
-                            .foregroundStyle(.white)
-                            .monospacedDigit()
-                    }
-                    .font(.footnote)
+            VStack(spacing: 16) {
+                ForEach(Array(mockRows.enumerated()), id: \.element.id) { index, row in
+                    MockHabitRowView(row: row)
+                        .opacity(animatedRows >= index + 1 ? 1 : 0)
+                        .scaleEffect(animatedRows >= index + 1 ? 1 : 0.95)
+                        .offset(y: animatedRows >= index + 1 ? 0 : 10)
                 }
-                .opacity(animatedRows >= 2 ? 1 : 0)
-                .scaleEffect(animatedRows >= 2 ? 1 : 0.95)
-                .offset(y: animatedRows >= 2 ? 0 : 10)
-                
-                MockHabitRow(
-                    emoji: "🏃",
-                    name: "Exercise",
-                    subtitle: "18:00 - 19:00",
-                    progress: 0,
-                    type: .schedule
-                )
-                .opacity(animatedRows >= 3 ? 1 : 0)
-                .scaleEffect(animatedRows >= 3 ? 1 : 0.95)
-                .offset(y: animatedRows >= 3 ? 0 : 10)
-                
-                MockHabitRow(
-                    emoji: "🤬",
-                    name: "Don't swear",
-                    subtitle: "",
-                    progress: 0,
-                    type: .track
-                )
-                .opacity(animatedRows >= 4 ? 1 : 0)
-                .scaleEffect(animatedRows >= 4 ? 1 : 0.95)
-                .offset(y: animatedRows >= 4 ? 0 : 10)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
-            
-            // Bottom black gradient to make habits fade out
+
             LinearGradient(
                 colors: [.black.opacity(0), .black.opacity(0.8), .black],
                 startPoint: .top,
@@ -74,9 +68,9 @@ struct MockHabitListView: View {
             animateRows()
         }
     }
-    
+
     private func animateRows() {
-        for i in 1...4 {
+        for i in 1...mockRows.count {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.12) {
                 withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
                     animatedRows = i
@@ -87,137 +81,53 @@ struct MockHabitListView: View {
 }
 
 // MARK: - Mock Habit Row Helper
-struct MockHabitRow<Subtitle: View>: View {
+
+private struct MockHabitRowModel: Identifiable {
+    let id = UUID()
     let emoji: String
-    let name: String
-    let progress: CGFloat
-    let type: HabitType
-    let subtitleContent: Subtitle
-    
-    init(
-        emoji: String,
-        name: String,
-        progress: CGFloat,
-        type: HabitType,
-        @ViewBuilder subtitle: () -> Subtitle
-    ) {
-        self.emoji = emoji
-        self.name = name
-        self.progress = progress
-        self.type = type
-        self.subtitleContent = subtitle()
-    }
-    
-    var body: some View {
-        HStack(spacing: 8) {
-            // Main Card
-            HStack(alignment: .top, spacing: 16) {
-                Text(emoji)
-                    .font(.system(size: 24))
-                
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(name)
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                    
-                    subtitleContent
-                }
-                
-                Spacer()
-            }
-            .padding(16)
-            .background(alignment: .bottom) {
-                if type == .timer || type == .schedule {
-                    MockProgressStrip(progress: progress)
-                }
-            }
-            .modifier(MainCardGlass())
-            
-            // Trailing Checkmark Card
-            ZStack {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.9))
-            }
-            .frame(width: 72, height: 72)
-            .modifier(TrailingCardGlass())
-        }
-    }
+    let title: String
+    let subtitleParts: [HabitRowSubtitlePart]
+    let actionStyle: HabitRowActionStyle
+    let accessibilityLabel: String
 }
 
-extension MockHabitRow where Subtitle == Text {
-    init(
-        emoji: String,
-        name: String,
-        subtitle: String,
-        progress: CGFloat,
-        type: HabitType
-    ) {
-        self.init(
-            emoji: emoji,
-            name: name,
-            progress: progress,
-            type: type
-        ) {
-            Text(subtitle)
-                .font(.footnote)
-                .foregroundStyle(.gray)
-        }
-    }
-}
+private struct MockHabitRowView: View {
+    let row: MockHabitRowModel
 
-struct LiveCountdownView: View {
-    // 13:43 = 823 seconds
-    @State private var timeRemaining: Int = 823
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-    
     var body: some View {
-        Text(formattedTime)
-            .onReceive(timer) { _ in
-                if timeRemaining > 0 {
-                    timeRemaining -= 1
-                }
+        HabitRowCard(
+            emoji: row.emoji,
+            showsTrailing: true,
+            cardStyle: .glassInteractive,
+            title: {
+                HabitRowTitle(text: row.title, color: .white)
+            },
+            subtitle: {
+                subtitleView
+            },
+            trailing: {
+                HabitRowActionButton(
+                    style: row.actionStyle,
+                    accessibilityLabel: row.accessibilityLabel,
+                    onTap: {}
+                )
             }
+        )
     }
-    
-    private var formattedTime: String {
-        let minutes = timeRemaining / 60
-        let seconds = timeRemaining % 60
-        return String(format: "%02d:%02d", minutes, seconds)
-    }
-}
 
-struct MockProgressStrip: View {
-    let progress: CGFloat
-    
-    var body: some View {
-        GeometryReader { geo in
-            VStack(spacing: 0) {
-                Spacer()
-                ZStack(alignment: .leading) {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.15))
-                        .frame(height: 1)
-                    
-                    Rectangle()
-                        .fill(
-                            LinearGradient(
-                                colors: [.white, Color(red: 0.6, green: 0.83, blue: 0.96)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: max(0, progress) * geo.size.width)
-                        .frame(height: 1)
-                }
-            }
+    @ViewBuilder
+    private var subtitleView: some View {
+        if row.subtitleParts.isEmpty {
+            EmptyView()
+        } else {
+            HabitRowSubtitle(parts: row.subtitleParts)
         }
     }
 }
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         MockHabitListView()
             .padding()
     }

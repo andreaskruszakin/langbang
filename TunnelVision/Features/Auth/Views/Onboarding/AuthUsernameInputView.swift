@@ -1,0 +1,80 @@
+import SwiftUI
+
+/// Profile creation step 2: Username input.
+struct AuthUsernameInputView: View {
+    @EnvironmentObject private var authManager: AuthFlowManager
+    @ObservedObject var viewModel: AuthViewModel
+    @FocusState private var fieldFocused: Bool
+
+    init(viewModel: AuthViewModel) {
+        self.viewModel = viewModel
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 40) {
+                AuthHeader(
+                    headline: "What should we call you?",
+                    subtitle: "Choose a unique username for the community."
+                )
+
+                formSection
+            }
+            .padding(.horizontal, AuthStyles.horizontalPadding)
+            .frame(maxWidth: .infinity, alignment: .top)
+        }
+        .scrollDisabled(true)
+        .authBackground()
+        .safeAreaInset(edge: .bottom) {
+            continueButton
+        }
+        .onAppear { 
+            fieldFocused = true 
+            if viewModel.username.isEmpty {
+                viewModel.username = AuthConstants.defaultUsernamePrefix + String(Int.random(in: 1000...9999))
+            }
+        }
+    }
+
+    // MARK: - Form
+
+    private var formSection: some View {
+        VStack(spacing: 16) {
+            StyledTextField(
+                placeholder: "Your Username",
+                text: $viewModel.username,
+                isFocused: $fieldFocused
+            )
+
+            if let error = viewModel.errorMessage {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
+    // MARK: - Continue Button
+
+    private var continueButton: some View {
+        VStack(spacing: 0) {
+            PrimaryButton(
+                title: "Continue",
+                isLoading: viewModel.isLoading,
+                isDisabled: !viewModel.isUsernameValid
+            ) {
+                viewModel.createProfile()
+            }
+        }
+        .padding(.horizontal, AuthStyles.horizontalPadding)
+        .padding(.bottom, 8)
+        .background(Color.black)
+    }
+}
+
+#Preview {
+    let deps = AppDependencies()
+    let viewModel = AuthViewModel(dependencies: deps)
+    AuthUsernameInputView(viewModel: viewModel)
+        .withAppDependencies(deps)
+}

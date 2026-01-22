@@ -32,10 +32,6 @@ struct HabitProgressCard: View {
     @State var currentTime: Date = Date()
     @State var timerCountdown: TimeInterval = 0
     
-    // MARK: - Timer
-    
-    private let countdownTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-    
     // MARK: - Computed Properties
     
     var isTrackHabit: Bool {
@@ -109,10 +105,15 @@ struct HabitProgressCard: View {
         .padding(16)
         .background(Color.white.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .onReceive(countdownTimer) { _ in
-            currentTime = Date()
-            if case .timer(let isStarted, _, _, _, _) = kind, isStarted, timerCountdown > 0 {
-                timerCountdown = max(0, timerCountdown - 1)
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                await MainActor.run {
+                    currentTime = Date()
+                    if case .timer(let isStarted, _, _, _, _) = kind, isStarted, timerCountdown > 0 {
+                        timerCountdown = max(0, timerCountdown - 1)
+                    }
+                }
             }
         }
         .onChange(of: progress) { _, newValue in

@@ -10,24 +10,16 @@ protocol AnalyticsServiceProtocol {
 }
 
 final class AnalyticsService: AnalyticsServiceProtocol {
-    static let shared = AnalyticsService()
+    private let habitRepository: HabitRepositoryProtocol
 
-    private init() {}
+    init(habitRepository: HabitRepositoryProtocol) {
+        self.habitRepository = habitRepository
+    }
 
     func dayStreak(for userId: UUID, asOf: Date) async throws -> Int {
-        let client = SupabaseManager.shared.client
         let dayKey = asOf.tv_dayKey()
-        let res = try await client
-            .from("v_habits_in_progress")
-            .select("day_key,completed")
-            .eq("user_id", value: userId.uuidString.lowercased())
-            .eq("completed", value: true)
-            .lte("day_key", value: dayKey)
-            .execute()
-
-        struct Row: Decodable { let day_key: String }
-        let rows = try JSONDecoder.tv().decode([Row].self, from: res.data)
-        let completedDays = Set(rows.map(\.day_key))
+        let completedDaysList = try await self.habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: dayKey).map(\.dayKey)
+        let completedDays = Set(completedDaysList)
 
         // Walk backwards from `asOf` counting consecutive days with completions.
         var streak = 0
@@ -47,15 +39,6 @@ final class AnalyticsService: AnalyticsServiceProtocol {
     }
 
     func habitsDoneToday(for userId: UUID) async throws -> Int {
-        let response = try await SupabaseManager.shared.client
-            .rpc("habits_done_today", params: ["user_uuid": userId.uuidString])
-            .execute()
-        if let dict = try JSONSerialization.jsonObject(with: response.data) as? [[String: Any]],
-           let value = dict.first?["habits_done_today"] as? Int {
-            return value
-        }
-        return 0
+        return try await self.habitRepository.fetchHabitStats(userId: userId).habitsDoneToday
     }
 }
-
-

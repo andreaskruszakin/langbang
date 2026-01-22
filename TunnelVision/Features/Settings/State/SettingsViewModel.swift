@@ -8,7 +8,9 @@ import Combine
 @MainActor
 final class SettingsViewModel: ObservableObject {
     // Inputs
-    private let supabase: SupabaseManager
+    private let authStore: AuthStore
+    private let profileManager: ProfileManager
+    private let authSignOutProvider: AuthSignOutProviding
 
     // Published UI state
     @Published var username: String = ""
@@ -23,8 +25,10 @@ final class SettingsViewModel: ObservableObject {
 
     private var cancellables: Set<AnyCancellable> = []
 
-    init(supabase: SupabaseManager = .shared) {
-        self.supabase = supabase
+    init(dependencies: AppDependencies) {
+        self.authStore = dependencies.authStore
+        self.profileManager = dependencies.profileManager
+        self.authSignOutProvider = dependencies.authManager
         bindProfile()
     }
 
@@ -36,10 +40,11 @@ final class SettingsViewModel: ObservableObject {
     // MARK: - Profile Binding
     private func bindProfile() {
         // Seed immediately
-        updateFromProfile(supabase.userProfile)
-        email = supabase.currentUser?.email ?? ""
+        updateFromProfile(authStore.userProfile)
+        email = authStore.currentUser?.email ?? ""
 
-        supabase.$userProfile
+        authStore.$state
+            .map(\.userProfile)
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] profile in
@@ -47,7 +52,8 @@ final class SettingsViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        supabase.$currentUser
+        authStore.$state
+            .map(\.currentUser)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] user in
                 self?.email = user?.email ?? ""
@@ -56,7 +62,7 @@ final class SettingsViewModel: ObservableObject {
     }
 
     private func updateFromProfile(_ profile: UserProfile?) {
-        userId = profile?.id ?? (supabase.currentUser?.id.uuidString ?? "")
+        userId = profile?.id ?? (authStore.currentUser?.id.uuidString ?? "")
         username = profile?.username ?? ""
         profileImageURL = profile?.profileImageUrl
         showHabitsOnPublicProfile = profile?.showHabitsOnPublicProfile ?? true
@@ -79,24 +85,31 @@ final class SettingsViewModel: ObservableObject {
                     #if DEBUG
                     print("[SettingsViewModel] handlePhotoPicked: Image loaded, size=\(image.size)")
                     #endif
-                    supabase.uploadProfileImage(image) { [weak self] success, url in
-                        DispatchQueue.main.async {
-                            guard let self else { return }
+                    
+                    // Convert to data for upload
+                    guard let imageData = image.jpegData(compressionQuality: 0.8) else {
+                        await MainActor.run { self.isUploadingPhoto = false }
+                        return
+                    }
+
+                    do {
+                        let newURL = try await profileManager.uploadProfileImage(data: imageData)
+                        await MainActor.run {
                             self.isUploadingPhoto = false
                             #if DEBUG
-                            print("[SettingsViewModel] handlePhotoPicked: Upload completed, success=\(success), url=\(url ?? "nil")")
+                            print("[SettingsViewModel] handlePhotoPicked: Upload completed, url=\(newURL)")
                             #endif
-                            if success, let newURL = url {
-                                // Clear old cached image if we had one
-                                if let oldURL = self.profileImageURL {
-                                    ImageCache.shared.removeImage(for: oldURL)
-                                }
-                                self.profileImageURL = newURL
-                                #if DEBUG
-                                print("[SettingsViewModel] handlePhotoPicked: Updated profileImageURL to \(newURL)")
-                                #endif
+                            // Clear old cached image if we had one
+                            if let oldURL = self.profileImageURL {
+                                ImageCache.shared.removeImage(for: oldURL)
                             }
+                            self.profileImageURL = newURL
                         }
+                    } catch {
+                        #if DEBUG
+                        print("[SettingsViewModel] handlePhotoPicked: Upload error - \(error.localizedDescription)")
+                        #endif
+                        await MainActor.run { self.isUploadingPhoto = false }
                     }
                 } else {
                     #if DEBUG
@@ -143,23 +156,28 @@ final class SettingsViewModel: ObservableObject {
     // MARK: - Privacy Settings
     func updateShowHabitsOnPublicProfile(_ show: Bool) {
         showHabitsOnPublicProfile = show
-        supabase.updateShowHabitsOnPublicProfile(show) { [weak self] success, errorMessage in
-            DispatchQueue.main.async {
-                if !success {
-                    // Revert on failure
-                    self?.showHabitsOnPublicProfile = !show
-                    self?.errorMessage = errorMessage
-                } else {
-                    self?.errorMessage = nil
-                }
+        Task {
+            do {
+                try await profileManager.updateShowHabitsOnPublicProfile(show)
+                self.errorMessage = nil
+            } catch {
+                // Revert on failure
+                self.showHabitsOnPublicProfile = !show
+                self.errorMessage = error.localizedDescription
             }
         }
     }
 
     // MARK: - Sign Out
     func signOut(completion: @escaping () -> Void) {
-        supabase.signOut { _, _ in completion() }
+        Task {
+            do {
+                try await authSignOutProvider.signOut()
+                completion()
+            } catch {
+                self.errorMessage = error.localizedDescription
+                completion()
+            }
+        }
     }
 }
-
-

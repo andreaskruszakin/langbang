@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct RequestCell: View {
-    let user: SupabaseManager.UserSearchResult
+    let user: UserSearchResult
     let onAccept: () -> Void
     let onDecline: () -> Void
     var onProfileTap: (() -> Void)?
@@ -92,9 +92,9 @@ private extension View {
 
 #if DEBUG
 #Preview {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         RequestCell(
-            user: .init(previewId: UUID().uuidString, username: "lisa", displayName: "Lisa Simpson", avatar: nil),
+            user: .init(id: UUID().uuidString, username: "lisa", displayName: "Lisa Simpson", profile_image_url: nil, isPremium: false),
             onAccept: {},
             onDecline: {},
             onProfileTap: {}

@@ -11,25 +11,25 @@ final class StreakDetailViewModel: ObservableObject {
     @Published var currentMonth: Date
     @Published var isLoading: Bool = false
     
+    var monthYearString: String {
+        Self.monthYearFormatter.string(from: currentMonth)
+    }
+    
+    var calendarRows: [[CalendarDay]] {
+        generateCalendarRows()
+    }
+    
     /// Set of date keys (yyyy-MM-dd) representing ALL days with activity (habit completions)
     @Published private(set) var activityDays: Set<String> = []
     
     /// Set of date keys for the current consecutive streak (for highlighting differently if needed)
     @Published private(set) var currentStreakDays: Set<String> = []
     
-    // MARK: - Computed Properties
-    
-    /// Formatted month and year string (e.g., "December, 2025")
-    var monthYearString: String {
-        Self.monthYearFormatter.string(from: currentMonth)
-    }
-    
-    /// Calendar days organized into rows (weeks) for display
-    var calendarRows: [[CalendarDay]] {
-        generateCalendarRows()
-    }
-    
     // MARK: - Private Properties
+    
+    private let habitRepository: HabitRepositoryProtocol
+    private let sessionProvider: AuthSessionProviding
+    private let loginStreakService: AuthLoginStreakService
     
     private static let monthYearFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -37,18 +37,21 @@ final class StreakDetailViewModel: ObservableObject {
         return f
     }()
     
-    private static let dayKeyFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        f.timeZone = .current
-        return f
-    }()
+    // Uses centralized AppDateFormatters.dayKey instead of local formatter
     
     // MARK: - Init
     
-    init(streakCount: Int) {
+    init(
+        streakCount: Int,
+        habitRepository: HabitRepositoryProtocol,
+        sessionProvider: AuthSessionProviding,
+        loginStreakService: AuthLoginStreakService
+    ) {
         self.streakCount = streakCount
         self.currentMonth = Date()
+        self.habitRepository = habitRepository
+        self.sessionProvider = sessionProvider
+        self.loginStreakService = loginStreakService
         calculateCurrentStreakDays()
         loadActivityDays()
         recalculateStreakIfNeeded()
@@ -58,7 +61,7 @@ final class StreakDetailViewModel: ObservableObject {
     private func recalculateStreakIfNeeded() {
         Task {
             do {
-                let correctedStreak = try await LoginStreakService.shared.recalculateStreak()
+                let correctedStreak = try await loginStreakService.recalculateStreak()
                 await MainActor.run {
                     if correctedStreak != self.streakCount {
                         #if DEBUG
@@ -111,7 +114,7 @@ final class StreakDetailViewModel: ObservableObject {
         
         for i in 0..<streakCount {
             if let date = calendar.date(byAdding: .day, value: -i, to: today) {
-                days.insert(Self.dayKeyFormatter.string(from: date))
+                days.insert(date.toDayKey())
             }
         }
         
@@ -145,7 +148,7 @@ final class StreakDetailViewModel: ObservableObject {
     
     /// Fetches all days where user completed at least one habit
     private func fetchAllActivityDays() async throws -> Set<String> {
-        guard let userId = SupabaseManager.shared.currentUser?.id else {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else {
             return []
         }
         
@@ -156,29 +159,18 @@ final class StreakDetailViewModel: ObservableObject {
             return []
         }
         
-        let fromDateKey = Self.dayKeyFormatter.string(from: sixMonthsAgo)
-        let toDateKey = Self.dayKeyFormatter.string(from: today)
+        let fromDateKey = sixMonthsAgo.toDayKey()
+        let toDateKey = today.toDayKey()
         
-        let response = try await SupabaseManager.shared.client
-            .from("v_habits_in_progress")
-            .select("day_key")
-            .eq("user_id", value: userId.uuidString.lowercased())
-            .eq("completed", value: true)
-            .gte("day_key", value: fromDateKey)
-            .lte("day_key", value: toDateKey)
-            .execute()
-        
-        struct CompletionRow: Decodable {
-            let day_key: String
-        }
-        
-        let rows = try JSONDecoder.tv().decode([CompletionRow].self, from: response.data)
+        let completedDays = try await self.habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: toDateKey).map(\.dayKey)
+        // Filter only those within the [fromDateKey, toDateKey] range
+        let filteredDays = completedDays.filter { $0 >= fromDateKey && $0 <= toDateKey }
         
         #if DEBUG
-        print("📅 [StreakDetailVM] Loaded \(rows.count) activity days from \(fromDateKey) to \(toDateKey)")
+        print("📅 [StreakDetailVM] Loaded \(filteredDays.count) activity days from \(fromDateKey) to \(toDateKey)")
         #endif
         
-        return Set(rows.map { $0.day_key })
+        return Set(filteredDays)
     }
     
     /// Generate calendar days organized into rows (weeks)
@@ -199,7 +191,7 @@ final class StreakDetailViewModel: ObservableObject {
         
         var allDays: [CalendarDay] = []
         let today = Date()
-        let todayKey = Self.dayKeyFormatter.string(from: today)
+        let todayKey = today.toDayKey()
         
         // Add empty days for padding (before first day of month)
         for _ in 1..<mondayBasedWeekday {
@@ -215,7 +207,7 @@ final class StreakDetailViewModel: ObservableObject {
         // Add actual days
         for day in range {
             guard let date = calendar.date(byAdding: .day, value: day - 1, to: firstOfMonth) else { continue }
-            let dayKey = Self.dayKeyFormatter.string(from: date)
+            let dayKey = date.toDayKey()
             let isActivityDay = activityDays.contains(dayKey)
             let isCurrentStreak = currentStreakDays.contains(dayKey)
             let isToday = dayKey == todayKey

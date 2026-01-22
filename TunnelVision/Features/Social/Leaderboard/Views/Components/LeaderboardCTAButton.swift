@@ -38,7 +38,7 @@ struct LeaderboardCTAButton: View {
 }
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea() }
+    ZStack { AppBackground() }
         .overlay(
             LeaderboardCTAButton(title: "See New Friends", action: {})
                 .padding(.horizontal, 16)

@@ -4,6 +4,7 @@ import SwiftUI
 /// Used for deep linking from shield "Leave the flow" action.
 struct HabitDetailViewFromDeepLink: View {
     let habitId: UUID
+    @Environment(\.appDependencies) private var dependencies
     
     @State private var habitKind: HabitDetailViewModel.HabitKind?
     @State private var isLoading = true
@@ -14,7 +15,7 @@ struct HabitDetailViewFromDeepLink: View {
             if isLoading {
                 loadingView
             } else if let habitKind {
-                HabitDetailView(habitId: habitId, kind: habitKind, date: Date())
+                HabitDetailView(habitId: habitId, kind: habitKind, date: Date(), dependencies: dependencies)
             } else if let error {
                 errorView(error)
             } else {
@@ -29,24 +30,13 @@ struct HabitDetailViewFromDeepLink: View {
     // MARK: - Subviews
     
     private var loadingView: some View {
-        VStack(spacing: 16) {
-            ProgressView()
-                .scaleEffect(1.2)
-            Text("Loading habit...")
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        LoadingView(size: .large, message: "Loading habit...")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     
     private func errorView(_ message: String) -> some View {
-        VStack(spacing: 16) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.largeTitle)
-                .foregroundStyle(.orange)
-            Text(message)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ErrorView(message: message)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     
     // MARK: - Data Loading
@@ -55,27 +45,17 @@ struct HabitDetailViewFromDeepLink: View {
         defer { isLoading = false }
         
         do {
-            let client = SupabaseManager.shared.client
+            let habitRepository = dependencies.repositoryRegistry.habitRepository
             
-            struct HabitRow: Decodable {
-                let type: String
-            }
-            
-            let response = try await client.from("habits")
-                .select("type")
-                .eq("id", value: habitId.uuidString.lowercased())
-                .single()
-                .execute()
-            
-            let row = try JSONDecoder().decode(HabitRow.self, from: response.data)
+            let habit = try await habitRepository.fetchHabit(id: habitId)
             
             // Map to HabitKind
-            switch row.type {
-            case "timer":
+            switch habit.habitType {
+            case .timer:
                 habitKind = .timer
-            case "schedule":
+            case .schedule:
                 habitKind = .schedule
-            default:
+            case .track:
                 habitKind = .track
             }
             
@@ -89,5 +69,7 @@ struct HabitDetailViewFromDeepLink: View {
 }
 
 #Preview {
-    HabitDetailViewFromDeepLink(habitId: UUID())
+    let deps = AppDependencies()
+    return HabitDetailViewFromDeepLink(habitId: UUID())
+        .withAppDependencies(deps)
 }

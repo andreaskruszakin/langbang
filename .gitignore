@@ -14,3 +14,7 @@ Docs/
 Sources/
 
 .cursorignore
+
+!Docs/
+!Docs/**
+Docs/.DS_Store

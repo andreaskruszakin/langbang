@@ -5,14 +5,16 @@ struct HabitPrimaryActions: View {
     let isActive: Bool
     var onStart: () -> Void
     var onComplete: () -> Void
-    var onSkip: () -> Void
+    var onDisable: () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
             if isActive {
-                // Active state: Complete button + Skip text button
+                // Active state: Complete button + Disable text button
                 primaryButton("Complete", icon: "checkmark.circle.fill", action: onComplete)
-                skipButton()
+                HabitSecondaryActions(actions: [
+                    HabitSecondaryAction(title: "Disable for a while", action: onDisable)
+                ])
             } else {
                 // Not started: just Start button
                 primaryButton("Start", icon: "play.fill", action: onStart)
@@ -60,32 +62,19 @@ struct HabitPrimaryActions: View {
         }
     }
 
-    private func skipButton() -> some View {
-        Button(action: onSkip) {
-            HStack(spacing: 6) {
-                Image(systemName: "forward.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                Text("Skip today")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-            }
-            .foregroundStyle(.white.opacity(0.7))
-        }
-        .buttonStyle(.plain)
-    }
 }
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VStack(spacing: 32) {
             VStack {
                 Text("Not started").foregroundStyle(.gray)
-                HabitPrimaryActions(kind: .timer, isActive: false, onStart: {}, onComplete: {}, onSkip: {})
+                HabitPrimaryActions(kind: .timer, isActive: false, onStart: {}, onComplete: {}, onDisable: {})
             }
             VStack {
                 Text("Active").foregroundStyle(.gray)
-                HabitPrimaryActions(kind: .timer, isActive: true, onStart: {}, onComplete: {}, onSkip: {})
+                HabitPrimaryActions(kind: .timer, isActive: true, onStart: {}, onComplete: {}, onDisable: {})
             }
         }
         .padding()

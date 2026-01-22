@@ -91,54 +91,40 @@ private struct InfiniteScrollRow: View {
     
     enum Direction { case left, right }
     
-    @State private var offset: CGFloat = 0
-    @State private var isAnimating = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var startDate = Date()
     
     private var rowWidth: CGFloat {
         let pillWidth: CGFloat = 130
-        return CGFloat(pills.count) * pillWidth
-    }
-    
-    /// Duration for one full cycle (adjusts based on speed)
-    private var animationDuration: Double {
-        // Higher speed = faster animation
-        Double(rowWidth) / Double(speed * 60) // ~60 "frames" worth of movement
+        let pillSpacing: CGFloat = 10
+        let totalSpacing = CGFloat(max(pills.count - 1, 0)) * pillSpacing
+        return CGFloat(pills.count) * pillWidth + totalSpacing
     }
     
     var body: some View {
-        GeometryReader { geo in
+        TimelineView(.animation) { timeline in
+            let elapsed = timeline.date.timeIntervalSince(startDate)
+            let pointsPerSecond: CGFloat = reduceMotion ? 0 : speed * 30
+            let travel = CGFloat(elapsed) * pointsPerSecond
+            let cycle = max(rowWidth, 1)
+            let shift = travel.truncatingRemainder(dividingBy: cycle)
+            let directionMultiplier: CGFloat = direction == .left ? -1 : 1
+            let offset = directionMultiplier * shift + initialOffset
+
             HStack(spacing: 10) {
                 // Triple the content for seamless infinite scrolling
-                ForEach(0..<3, id: \.self) { index in
+                ForEach(0..<3, id: \.self) { _ in
                     ForEach(pills) { pill in
                         HabitPillView(pill: pill)
                     }
                 }
             }
             .offset(x: offset)
-            .onAppear {
-                // Set initial offset
-                offset = direction == .left ? 0 : -rowWidth
-                
-                // Start continuous animation after brief delay
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    startContinuousAnimation()
-                }
-            }
         }
         .frame(height: 44)
         .clipped()
-    }
-    
-    private func startContinuousAnimation() {
-        guard !isAnimating else { return }
-        isAnimating = true
-        
-        // Calculate target offset for one full cycle
-        let targetOffset: CGFloat = direction == .left ? -rowWidth : 0
-        
-        withAnimation(.linear(duration: animationDuration).repeatForever(autoreverses: false)) {
-            offset = targetOffset
+        .onAppear {
+            startDate = Date()
         }
     }
 }
@@ -170,7 +156,7 @@ private struct HabitPillView: View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         ScrollingHabitPillsView()
             .frame(height: 400)
     }

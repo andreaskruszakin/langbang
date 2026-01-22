@@ -200,7 +200,7 @@ private struct FlameIconView: View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         MockLeaderboardListView()
     }
 }

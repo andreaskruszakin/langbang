@@ -5,6 +5,8 @@ struct EditUsernameSheet: View {
     @Binding var username: String
     let onSave: (String) -> Void
     let onCancel: () -> Void
+
+    @Environment(\.appDependencies) private var dependencies
     
     @State private var draft: String = ""
     @State private var isLoading: Bool = false
@@ -12,18 +14,18 @@ struct EditUsernameSheet: View {
     @FocusState private var isFocused: Bool
     
     private var isValid: Bool {
-        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = draft.trimmed
         return trimmed.count >= 3 && trimmed.count <= 30
     }
     
     private var hasChanges: Bool {
-        draft.trimmingCharacters(in: .whitespacesAndNewlines) != username
+        draft.trimmed != username
     }
     
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                AppBackground()
                 
                 ScrollView {
                     VStack(spacing: 40) {
@@ -148,20 +150,16 @@ struct EditUsernameSheet: View {
     // MARK: - Actions
     
     private func save() {
-        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = draft.trimmed
         guard isValid, hasChanges else { return }
         
         isLoading = true
         errorMessage = nil
         
-        // Check availability first
-        SupabaseManager.shared.checkUsernameAvailability(trimmed) { isAvailable, error in
-            DispatchQueue.main.async {
-                if let error {
-                    self.errorMessage = error
-                    self.isLoading = false
-                    return
-                }
+        Task {
+            do {
+                // Check availability first
+                let isAvailable = try await dependencies.profileManager.checkUsernameAvailability(trimmed)
                 
                 if !isAvailable {
                     self.errorMessage = "Username already taken"
@@ -170,26 +168,25 @@ struct EditUsernameSheet: View {
                 }
                 
                 // Update profile
-                SupabaseManager.shared.updateProfile(username: trimmed, displayName: trimmed) { success, errorMsg in
-                    DispatchQueue.main.async {
-                        self.isLoading = false
-                        if success {
-                            self.username = trimmed
-                            self.onSave(trimmed)
-                        } else {
-                            self.errorMessage = errorMsg ?? "Failed to update username"
-                        }
-                    }
-                }
+                try await dependencies.profileManager.updateProfile(username: trimmed, displayName: trimmed)
+                
+                self.username = trimmed
+                self.isLoading = false
+                self.onSave(trimmed)
+            } catch {
+                self.errorMessage = error.localizedDescription
+                self.isLoading = false
             }
         }
     }
 }
 
 #Preview {
-    EditUsernameSheet(
+    let deps = AppDependencies()
+    return EditUsernameSheet(
         username: .constant("pukhadavid"),
         onSave: { _ in },
         onCancel: {}
     )
+    .withAppDependencies(deps)
 }

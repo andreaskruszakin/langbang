@@ -56,7 +56,7 @@ enum VisionSuggestionsData {
     
     /// Filters suggestions by query text (case-insensitive)
     static func filtered(by query: String) -> [VisionSuggestion] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmed = query.trimmed.lowercased()
         guard !trimmed.isEmpty else { return all }
         return all.filter { $0.name.lowercased().contains(trimmed) }
     }

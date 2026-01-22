@@ -65,7 +65,7 @@ struct PaywallPricingView: View {
         .padding([.horizontal, .vertical])
         .frame(maxWidth: .infinity)
         .background(Color(red: 0.10588, green: 0.10588, blue: 0.1106))
-        .cornerRadius(32, corners: [.topLeft, .topRight])
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32))
         .alert("Purchase Successful!", isPresented: $viewModel.purchaseSuccess) {
             Button("OK") {
                 onDismiss?()
@@ -95,14 +95,8 @@ struct PaywallPricingView: View {
     }
     
     private var loadingSection: some View {
-        VStack(spacing: 12) {
-            ProgressView()
-                .tint(.white)
-            Text("Loading prices...")
-                .font(.subheadline)
-                .foregroundColor(.gray)
-        }
-        .frame(height: 160)
+        LoadingView(message: "Loading prices...")
+            .frame(height: 160)
     }
     
     
@@ -127,7 +121,7 @@ struct PaywallPricingView: View {
     }
     
     private var ctaButton: some View {
-        AuthPrimaryButton(
+        PrimaryButton(
             title: ctaButtonTitle,
             tintColor: .blue,
             foregroundColor: .white,
@@ -253,13 +247,15 @@ private struct PricingOptionRow: View {
 
 struct PaywallPricingView_Previews: PreviewProvider {
     static var previews: some View {
+        let deps = AppDependencies()
         ZStack {
             Color.black.edgesIgnoringSafeArea(.all)
             PaywallPricingView(
-                viewModel: PaywallViewModel(),
+                viewModel: PaywallViewModel(subscriptionManager: deps.subscriptionManager),
                 selectedPlan: .constant(.yearly),
                 onContinue: {}
             )
+            .withAppDependencies(deps)
         }
     }
 }

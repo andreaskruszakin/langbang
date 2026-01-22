@@ -1,11 +1,13 @@
 import SwiftUI
 
 struct HabitSelectionView: View {
+    let services: HabitServices?
     var onSelect: ((HabitType) -> Void)?
     /// Called when user taps "Browse Suggestions" - parent should dismiss this sheet and show SuggestionsView
     var onOpenSuggestions: (() -> Void)?
 
     @State private var presentedType: HabitType?
+    @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
         NavigationStack {
@@ -81,7 +83,7 @@ struct HabitSelectionView: View {
                 .stroke(.quaternary)
         }
         // Removed extra clipShape here to avoid double-masking with glassEffect(in:)
-        .modifier(CardGlassIfAvailable(cornerRadius: 16))
+        .glassCard(cornerRadius: 16, tint: CardTokens.glassTintStrong, style: .interactive)
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .circular))
         .onTapGesture {
             tap()
@@ -95,7 +97,11 @@ struct HabitSelectionView: View {
 
     @ViewBuilder
     private func creationDestination(for type: HabitType) -> some View {
+        let resolved = services ?? HabitServices.live(deps: dependencies)
+        let habitMutationService = resolved.habitMutationService
         let viewModel = HabitCreationViewModel(
+            services: resolved,
+            habitMutationService: habitMutationService,
             initial: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type)
         )
         NavigationStack {
@@ -104,24 +110,9 @@ struct HabitSelectionView: View {
     }
 }
 
-private struct CardGlassIfAvailable: ViewModifier {
-    let cornerRadius: CGFloat
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content
-                .glassEffect(
-                    .regular
-                        .tint(Color.black.opacity(0.35)) // Apply subtle black tint
-                        .interactive(),
-                    in: RoundedRectangle(cornerRadius: cornerRadius, style: .circular)
-                )
-        } else {
-            content
-        }
-    }
-}
-
 #Preview {
-    HabitSelectionView { _ in }
+    let deps = AppDependencies()
+    return HabitSelectionView(services: nil) { _ in }
         .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }

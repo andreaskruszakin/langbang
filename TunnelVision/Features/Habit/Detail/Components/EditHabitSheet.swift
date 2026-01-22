@@ -18,11 +18,30 @@ struct EditHabitSheet: View {
     @State private var isLoading = true
     @State private var isDeleting = false
     @Environment(\.dismiss) private var dismiss
-    
-    private let service = HabitService(
-        client: SupabaseManager.shared.client,
-        getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-    )
+    @Environment(\.appDependencies) private var dependencies
+
+    init(
+        habitId: UUID,
+        kind: HabitDetailViewModel.HabitKind,
+        title: String,
+        emoji: String,
+        recurrenceDays: Set<Int>,
+        showDeleteConfirm: Binding<Bool>,
+        deleteError: Binding<String?>,
+        onDeleted: @escaping () -> Void,
+        onSaved: @escaping () -> Void
+    ) {
+        self.habitId = habitId
+        self.kind = kind
+        self.title = title
+        self.emoji = emoji
+        self.recurrenceDays = recurrenceDays
+        self._showDeleteConfirm = showDeleteConfirm
+        self._deleteError = deleteError
+        self.onDeleted = onDeleted
+        self.onSaved = onSaved
+        
+    }
 
     // MARK: - Body
     
@@ -57,13 +76,9 @@ struct EditHabitSheet: View {
     // MARK: - Subviews
     
     private var loadingView: some View {
-        VStack(spacing: 16) {
-            ProgressView()
-            Text("Loading habit...")
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
+        LoadingView(message: "Loading habit...")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
     }
     
     private func editView(vm: HabitCreationViewModel) -> some View {
@@ -97,9 +112,13 @@ struct EditHabitSheet: View {
     
     private func loadHabitData() async {
         do {
-            let draft = try await service.loadHabitForEdit(id: habitId)
+            let draft = try await dependencies.habitDraftService.loadHabitForEdit(id: habitId)
             await MainActor.run {
-                vmEdit = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
+                vmEdit = HabitCreationViewModel(
+                    dependencies: dependencies,
+                    habitMutationService: dependencies.habitMutationService,
+                    initial: draft
+                )
                 isLoading = false
             }
         } catch {
@@ -127,7 +146,11 @@ struct EditHabitSheet: View {
             reminderOn: false
         )
         await MainActor.run {
-            vmEdit = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
+            vmEdit = HabitCreationViewModel(
+                dependencies: dependencies,
+                habitMutationService: dependencies.habitMutationService,
+                initial: draft
+            )
             isLoading = false
         }
     }
@@ -138,7 +161,7 @@ struct EditHabitSheet: View {
         isDeleting = true
         Task {
             do {
-                try await service.deleteHabit(id: habitId)
+                try await dependencies.habitMutationService.deleteHabit(id: habitId)
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: habitId)
                     NotificationsManager.cancelForHabit(identifier: habitId.uuidString)

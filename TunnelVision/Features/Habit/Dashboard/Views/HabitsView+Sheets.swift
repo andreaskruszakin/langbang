@@ -6,9 +6,6 @@ extension View {
     /// Attaches all habit-related sheet presentations.
     func habitsSheets(view: HabitsView) -> some View {
         self
-            .sheet(isPresented: view.$showStreakDetail) {
-                StreakDetailSheet(streakCount: view.viewModel.loginStreak)
-            }
             .sheet(isPresented: view.$showHabitSelection) {
                 habitSelectionSheet(view: view)
             }
@@ -16,13 +13,16 @@ extension View {
                 suggestionsSheet(view: view)
             }
             .sheet(item: view.$suggestionDraft) { draft in
-                habitCreationSheet(draft: draft)
+                habitCreationSheet(view: view, draft: draft)
             }
             .sheet(item: view.$detailRoute) { route in
-                habitDetailSheet(route: route)
+                habitDetailSheet(view: view, route: route)
             }
             .sheet(item: view.$editRoute) { route in
                 habitEditSheet(route: route)
+            }
+            .sheet(isPresented: view.$showReorderSheet) {
+                reorderHabitsSheet(view: view)
             }
             .fullScreenCover(isPresented: view.$showPaywall) {
                 PaywallView(context: .habitLimit)
@@ -33,13 +33,19 @@ extension View {
     func deleteConfirmationAlert(view: HabitsView) -> some View {
         self.alert("Delete Habit", isPresented: .init(
             get: { view.deleteConfirmItem != nil },
-            set: { if !$0 { view.deleteConfirmItem = nil } }
-        )) {
-            Button("Cancel", role: .cancel) { view.deleteConfirmItem = nil }
-            Button("Delete", role: .destructive) {
-                if let item = view.deleteConfirmItem {
-                    view.deleteHabit(item)
+            set: { newValue in
+                // Only clear when SwiftUI dismisses (sets to false)
+                // Don't redundantly clear - prevents animator crash
+                if !newValue && view.deleteConfirmItem != nil {
+                    view.deleteConfirmItem = nil
                 }
+            }
+        )) {
+            Button("Cancel", role: .cancel) { }
+            Button("Delete", role: .destructive) {
+                // Capture item before alert dismisses
+                guard let item = view.deleteConfirmItem else { return }
+                view.deleteHabit(item)
             }
         } message: {
             if let item = view.deleteConfirmItem {
@@ -52,6 +58,7 @@ extension View {
     
     private func habitSelectionSheet(view: HabitsView) -> some View {
         HabitSelectionView(
+            services: view.services,
             onOpenSuggestions: {
                 view.showHabitSelection = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -81,10 +88,14 @@ extension View {
         .presentationDragIndicator(.visible)
     }
     
-    private func habitCreationSheet(draft: HabitDraft) -> some View {
-        NavigationStack {
+    private func habitCreationSheet(view: HabitsView, draft: HabitDraft) -> some View {
+        return NavigationStack {
             HabitCreationView(
-                viewModel: HabitCreationViewModel(initial: draft),
+                viewModel: HabitCreationViewModel(
+                    services: view.services,
+                    habitMutationService: view.services.habitMutationService,
+                    initial: draft
+                ),
                 autoFocusName: true
             )
         }
@@ -92,8 +103,8 @@ extension View {
         .presentationDragIndicator(.visible)
     }
     
-    private func habitDetailSheet(route: HabitDetailRoute) -> some View {
-        HabitDetailView(item: route.item, date: route.date)
+    private func habitDetailSheet(view: HabitsView, route: HabitDetailRoute) -> some View {
+        HabitDetailView(item: route.item, date: route.date, services: view.services, dependencies: view.dependencies)
             .id(route.id)
             .presentationDetents([.fraction(0.75), .large])
             .presentationDragIndicator(.visible)
@@ -105,5 +116,20 @@ extension View {
         }
         .presentationDragIndicator(.visible)
     }
+    
+    private func reorderHabitsSheet(view: HabitsView) -> some View {
+        NavigationStack {
+            ReorderHabitsView(
+                habits: view.viewModel.habitOrderItems,
+                loadHabits: {
+                    await view.viewModel.fetchAllHabitOrderItems()
+                },
+                onSave: { newOrder in
+                    view.viewModel.saveHabitOrder(newOrder)
+                }
+            )
+        }
+        .presentationDetents([.fraction(0.85), .large])
+        .presentationDragIndicator(.visible)
+    }
 }
-

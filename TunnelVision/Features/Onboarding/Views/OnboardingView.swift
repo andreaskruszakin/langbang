@@ -3,6 +3,7 @@ import UIKit
 
 /// Primary onboarding hero screen inspired by the latest figma reference.
 struct OnboardingView: View {
+    @Environment(\.appDependencies) private var dependencies
     @Environment(\.dismiss) private var dismiss
     var onboardingCompleted: () -> Void
     
@@ -18,7 +19,7 @@ struct OnboardingView: View {
     
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             
             VStack(spacing: 0) {
                 // Scrolling habit pills visual
@@ -59,14 +60,14 @@ struct OnboardingView: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
-            .background(Color.black.opacity(0.001))
+            .background(BackgroundTokens.touchTarget)
         }
         .fullScreenCover(isPresented: Binding(
             get: { onboardingModalPage != nil },
             set: { if !$0 { onboardingModalPage = nil } }
         )) {
             ZStack {
-                Color.black.ignoresSafeArea()
+                AppBackground()
                 
                 if let page = onboardingModalPage {
                     switch page {
@@ -83,21 +84,21 @@ struct OnboardingView: View {
                         )
                         .transition(.opacity)
                     case .loginOptions:
-                        LoginOptionsView()
-                            .environmentObject(AuthFlowManager.shared)
+                        AuthSignupOptionsView(viewModel: AuthViewModel(dependencies: dependencies))
+                            .environmentObject(dependencies.authFlowManager)
                             .transition(.opacity)
                     }
                 }
             }
         }
         .sheet(isPresented: $showLoginSheet) {
-            AuthLoginView(onSwitchToSignUp: {
+            AuthLoginView(viewModel: AuthViewModel(dependencies: dependencies), onSwitchToSignUp: {
                 showLoginSheet = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     onboardingModalPage = .loginOptions
                 }
             })
-            .environmentObject(AuthFlowManager.shared)
+            .environmentObject(dependencies.authFlowManager)
             .presentationDetents([.medium])
         }
     }
@@ -173,5 +174,7 @@ struct OnboardingView: View {
 }
 
 #Preview {
-    OnboardingView(onboardingCompleted: {})
+    let deps = AppDependencies()
+    return OnboardingView(onboardingCompleted: {})
+        .withAppDependencies(deps)
 }

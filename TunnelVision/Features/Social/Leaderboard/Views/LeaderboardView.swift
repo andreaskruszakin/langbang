@@ -1,25 +1,36 @@
 import SwiftUI
 
 struct LeaderboardView: View {
+    private let dependencies: AppDependencies
     @StateObject private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
     @EnvironmentObject private var profileRouter: ProfileRoutingManager
+    @EnvironmentObject private var authStore: AuthStore
 
     // Default initializer uses Supabase-backed service
-    init() {
-        let supa = SupabaseManager.shared
-        let svc = SupabaseLeaderboardService(client: supa.client) { supa.currentUser?.id }
-        _vm = StateObject(wrappedValue: LeaderboardViewModel(service: svc))
+    @MainActor
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        let base = SupabaseLeaderboardService(
+            friendRepository: dependencies.repositoryRegistry.friendRepository,
+            profileRepository: dependencies.repositoryRegistry.profileRepository,
+            habitRepository: dependencies.repositoryRegistry.habitRepository,
+            sessionProvider: dependencies.authStore,
+            avatarStore: dependencies.avatarStore
+        )
+        _vm = StateObject(wrappedValue: LeaderboardViewModel(service: base))
     }
 
     // Testability/DI initializer for previews and unit tests
-    init(service: LeaderboardServiceProtocol) {
+    @MainActor
+    init(service: LeaderboardServiceProtocol, dependencies: AppDependencies) {
+        self.dependencies = dependencies
         _vm = StateObject(wrappedValue: LeaderboardViewModel(service: service))
     }
 
     /// Current user's avatar for the center of the orbit
     private var currentUserAvatar: OrbitHeaderView.OrbitAvatar? {
-        guard let currentUserId = SupabaseManager.shared.currentUser?.id else { return nil }
+        guard let currentUserId = authStore.currentUser?.id else { return nil }
         
         // Try to find current user in entries
         if let entry = vm.entries.first(where: { $0.id == currentUserId }) {
@@ -30,7 +41,7 @@ struct LeaderboardView: View {
         }
         
         // Fallback to profile data if not in entries
-        if let profile = SupabaseManager.shared.userProfile {
+        if let profile = authStore.userProfile {
             return OrbitHeaderView.OrbitAvatar(
                 userId: currentUserId.uuidString,
                 fallbackURL: profile.profileImageUrl
@@ -42,7 +53,7 @@ struct LeaderboardView: View {
     
     /// Friends (excluding current user) for orbiting avatars
     private var orbitingAvatars: [OrbitHeaderView.OrbitAvatar] {
-        let currentUserId = SupabaseManager.shared.currentUser?.id
+        let currentUserId = authStore.currentUser?.id
         return vm.entries
             .filter { $0.id != currentUserId }
             .prefix(5)
@@ -81,9 +92,7 @@ struct LeaderboardView: View {
             return "tomorrow"
         }
         
-        let formatter = DateFormatter()
-        formatter.dateFormat = "EEE" // Short day name
-        return formatter.string(from: nextMonday)
+        return nextMonday.toWeekdayString()
     }
 
     var body: some View {
@@ -99,7 +108,7 @@ struct LeaderboardView: View {
                             subtitle: headerSubtitle,
                             animationTrigger: vm.metric.hashValue, // Pass the state that changes
                             onAvatarTap: { avatar in
-                                if let entry = vm.entries.first(where: { $0.id.uuidString.lowercased() == avatar.userId.lowercased() }) {
+                                if let entry = vm.entries.first(where: { $0.id.supabaseString == avatar.userId.lowercased() }) {
                                     profileRouter.presentProfile(
                                         userId: entry.id,
                                         prefill: PublicProfilePrefill(
@@ -120,13 +129,13 @@ struct LeaderboardView: View {
                         LeaderboardSegmentControl(metric: vm.metric) { vm.metric = $0 }
 
                         if vm.isLoading {
-                            ProgressView().padding(.top, 24)
+                            LoadingView()
+                                .padding(.top, 24)
                         } else if vm.entries.isEmpty {
                             VStack(spacing: 12) {
-                                Text("No friends yet").foregroundStyle(.secondary)
+                                EmptyStateView.friends()
                                 navigationCTA
                             }
-                            .padding(.vertical, 40)
                         } else {
                             LazyVStack(spacing: 0) {
                                 ForEach(vm.entries) { entry in
@@ -166,7 +175,7 @@ struct LeaderboardView: View {
             }
         }
         .sheet(isPresented: $showFriends) {
-            FriendsView()
+            FriendsView(dependencies: dependencies)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -182,15 +191,22 @@ struct LeaderboardView: View {
 
     // MARK: - Helpers
     private func isCurrentUser(_ entry: LeaderboardEntry) -> Bool {
-        if let me = SupabaseManager.shared.userProfile?.username {
+        if let me = authStore.userProfile?.username {
             return entry.username.lowercased() == me.lowercased()
         }
         return false
     }
 }
 
+@MainActor
+private func makeLeaderboardPreviewDependencies() -> AppDependencies {
+    AppDependencies()
+}
+
 #Preview {
-    LeaderboardView()
+    let deps = makeLeaderboardPreviewDependencies()
+    return LeaderboardView(dependencies: deps)
         .environmentObject(ProfileRoutingManager())
         .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }

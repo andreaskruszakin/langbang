@@ -20,7 +20,7 @@ struct ScreenTimePermissionView: View {
     
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             
             VStack(spacing: 0) {
                 // Main content
@@ -66,17 +66,11 @@ struct ScreenTimePermissionView: View {
             }
             
             // Skip button
-            Button {
+            AuthActionButton(title: "Skip", style: .tertiary) {
                 onSkip?() ?? onComplete()
-            } label: {
-                Text("Skip")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(.gray)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
             }
             .padding(.top, 16)
-            .padding(.trailing, 16)
+            .padding(.trailing, 8)
         }
     }
     

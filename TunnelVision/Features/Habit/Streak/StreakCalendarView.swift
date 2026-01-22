@@ -192,10 +192,16 @@ private struct StreakGroup {
 }
 
 #Preview {
+    let deps = AppDependencies()
     ZStack {
-        Color.black.ignoresSafeArea()
-        StreakCalendarView(viewModel: StreakDetailViewModel(streakCount: 18))
-            .padding()
+        AppBackground()
+        StreakCalendarView(
+            viewModel: StreakDetailViewModel(
+                streakCount: 18,
+                habitRepository: deps.repositoryRegistry.habitRepository,
+                sessionProvider: deps.authStore,
+                loginStreakService: deps.loginStreakService
+            )
+        )
     }
-    .preferredColorScheme(.dark)
 }

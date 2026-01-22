@@ -5,13 +5,26 @@ import SuperwallKit
 /// Uses custom PaywallView for paywall presentation instead of Superwall placements.
 @MainActor
 final class SubscriptionManager: ObservableObject {
-    static let shared = SubscriptionManager()
-    
     /// Free tier limits
     static let freeHabitLimit = 3
     static let freeVisionLimit = 1
     
-    private init() {}
+    private let visionRepository: VisionRepositoryProtocol
+    private let profileRepository: ProfileRepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
+    private let authStore: AuthStore
+    
+    init(
+        visionRepository: VisionRepositoryProtocol,
+        profileRepository: ProfileRepositoryProtocol,
+        habitRepository: HabitRepositoryProtocol,
+        authStore: AuthStore
+    ) {
+        self.visionRepository = visionRepository
+        self.profileRepository = profileRepository
+        self.habitRepository = habitRepository
+        self.authStore = authStore
+    }
     
     // MARK: - Subscription Status
     
@@ -40,14 +53,10 @@ final class SubscriptionManager: ObservableObject {
     
     /// Fetch total habit count for the current user.
     func fetchHabitCount() async -> Int {
-        guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
+        guard let userId = authStore.currentUser?.id else { return 0 }
         do {
-            let response = try await SupabaseManager.shared.client
-                .from("habits")
-                .select("id", head: true, count: .exact)
-                .eq("user_id", value: userId.uuidString.lowercased())
-                .execute()
-            return response.count ?? 0
+            let habits = try await habitRepository.fetchHabits(userId: userId)
+            return habits.count
         } catch {
             #if DEBUG
             print("[SubscriptionManager] Failed to fetch habit count: \(error)")
@@ -58,14 +67,10 @@ final class SubscriptionManager: ObservableObject {
     
     /// Fetch total vision count for the current user.
     func fetchVisionCount() async -> Int {
-        guard let userId = SupabaseManager.shared.currentUser?.id else { return 0 }
+        guard let userId = authStore.currentUser?.id else { return 0 }
         do {
-            let response = try await SupabaseManager.shared.client
-                .from("vision_groups")
-                .select("id", head: true, count: .exact)
-                .eq("user_id", value: userId.uuidString.lowercased())
-                .execute()
-            return response.count ?? 0
+            let groups = try await visionRepository.fetchVisionGroups(userId: userId)
+            return groups.count
         } catch {
             #if DEBUG
             print("[SubscriptionManager] Failed to fetch vision count: \(error)")
@@ -79,14 +84,12 @@ final class SubscriptionManager: ObservableObject {
     /// Sync premium status to the database so other users can see the PRO badge.
     /// Call this after purchase success or on app launch when subscription is active.
     func syncPremiumStatusToDatabase() async {
-        guard let userId = SupabaseManager.shared.currentUser?.id else { return }
+        guard let userId = authStore.currentUser?.id else { return }
         
         do {
-            try await SupabaseManager.shared.client
-                .from("user_profiles")
-                .update(["is_premium": isPremium])
-                .eq("id", value: userId.uuidString.lowercased())
-                .execute()
+            var profile = try await profileRepository.fetchProfile(id: userId)
+            profile.isPremium = isPremium
+            _ = try await profileRepository.updateProfile(profile)
             
             #if DEBUG
             print("[SubscriptionManager] Synced premium status: \(isPremium)")

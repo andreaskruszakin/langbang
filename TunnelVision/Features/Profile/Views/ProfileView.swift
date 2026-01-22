@@ -2,7 +2,8 @@ import SwiftUI
 import SuperwallKit
 
 struct ProfileView: View {
-    @StateObject private var vm = ProfileViewModel()
+    private let dependencies: AppDependencies
+    @StateObject private var vm: ProfileViewModel
     @State private var showFriends = false
     @State private var showSettings = false
     @State private var editRoute: HabitEditRoute?
@@ -18,6 +19,11 @@ struct ProfileView: View {
     // @State private var activeCommentsRoute: CommentsSheetRoute?
     // @State private var deleteConfirmPost: ProfileViewModel.PostItem?
     
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _vm = StateObject(wrappedValue: ProfileViewModel(dependencies: dependencies))
+    }
+
     var body: some View {
         NavigationStack {
             content
@@ -35,7 +41,7 @@ struct ProfileView: View {
                         .accessibilityLabel("Friends")
                     }
                     // Only show premium badge if user is not already premium
-                    if !SubscriptionManager.shared.isPremium {
+                    if !dependencies.subscriptionManager.isPremium {
                         if #available(iOS 26.0, *) {
                             ToolbarItem(placement: .topBarTrailing) {
                                 Button {
@@ -69,12 +75,12 @@ struct ProfileView: View {
                 }
         }
         .sheet(isPresented: $showFriends) {
-            FriendsView()
+            FriendsView(dependencies: dependencies)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView()
+            SettingsView(dependencies: dependencies)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -103,7 +109,6 @@ struct ProfileView: View {
         //         PostCommentsView(
         //             source: .feedEntry(route.entry)
         //         )
-        //         .environmentObject(SupabaseManager.shared)
         //         .navigationBarBackButtonHidden(true)
         //     }
         // }
@@ -142,13 +147,19 @@ struct ProfileView: View {
         }
         .alert("Delete Habit", isPresented: .init(
             get: { deleteConfirmItem != nil },
-            set: { if !$0 { deleteConfirmItem = nil } }
-        )) {
-            Button("Cancel", role: .cancel) { deleteConfirmItem = nil }
-            Button("Delete", role: .destructive) {
-                if let item = deleteConfirmItem {
-                    deleteHabit(item)
+            set: { newValue in
+                // Only clear when SwiftUI dismisses (sets to false)
+                // Don't redundantly clear - prevents animator crash
+                if !newValue && deleteConfirmItem != nil {
+                    deleteConfirmItem = nil
                 }
+            }
+        )) {
+            Button("Cancel", role: .cancel) { }
+            Button("Delete", role: .destructive) {
+                // Capture item before alert dismisses
+                guard let item = deleteConfirmItem else { return }
+                deleteHabit(item)
             }
         } message: {
             Text("Are you sure you want to delete this habit? This action cannot be undone.")
@@ -178,7 +189,7 @@ struct ProfileView: View {
 
     private var content: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     ProfileHeaderView(
@@ -188,7 +199,7 @@ struct ProfileView: View {
                         avatarURL: vm.avatarURL,
                         isNameLoaded: vm.isNameLoaded,
                         percentileRank: vm.percentileRank,
-                        isPremium: SubscriptionManager.shared.isPremium
+                        isPremium: dependencies.subscriptionManager.isPremium
                     )
 
                     GlassButton(title: "Share Profile", systemImage: "square.and.arrow.up.fill", action: shareProfile)
@@ -290,15 +301,17 @@ struct ProfileView: View {
     private func openEdit(for item: ProfileViewModel.SetupItem) {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
-            let service = HabitService(
-                client: SupabaseManager.shared.client,
-                getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-            )
+            let habitDraftService = dependencies.habitDraftService
+            let habitMutationService = dependencies.habitMutationService
             
             do {
                 // Use the comprehensive loadHabitForEdit that fetches everything
-                let draft = try await service.loadHabitForEdit(id: item.id)
-                let viewModel = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
+                let draft = try await habitDraftService.loadHabitForEdit(id: item.id)
+                let viewModel = HabitCreationViewModel(
+                    dependencies: dependencies,
+                    habitMutationService: habitMutationService,
+                    initial: draft
+                )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             } catch {
                 #if DEBUG
@@ -314,25 +327,28 @@ struct ProfileView: View {
                     selectedDays: Set(1...7),
                     reminderOn: false
                 )
-                let viewModel = HabitCreationViewModel(commandService: SupabaseHabitCommandService(), initial: draft)
+                let viewModel = HabitCreationViewModel(
+                    dependencies: dependencies,
+                    habitMutationService: habitMutationService,
+                    initial: draft
+                )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             }
         }
     }
     
     private func deleteHabit(_ item: ProfileViewModel.SetupItem) {
+        // Clear confirmItem first to let SwiftUI dismiss alert before async work
+        // This prevents "release paused property animator" crash from double-dismissal
+        deleteConfirmItem = nil
         isDeleting = true
         Task {
             do {
-                try await HabitService(
-                    client: SupabaseManager.shared.client,
-                    getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-                ).deleteHabit(id: item.id)
+                try await dependencies.habitMutationService.deleteHabit(id: item.id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: item.id)
                     NotificationsManager.cancelForHabit(identifier: item.id.uuidString)
-                    deleteConfirmItem = nil
                     isDeleting = false
                     // Refresh to update the list
                     vm.refresh()
@@ -340,7 +356,6 @@ struct ProfileView: View {
             } catch {
                 await MainActor.run {
                     isDeleting = false
-                    deleteConfirmItem = nil
                     vm.errorMessage = error.localizedDescription
                 }
             }
@@ -352,10 +367,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                try await HabitService(
-                    client: SupabaseManager.shared.client,
-                    getCurrentUserId: { SupabaseManager.shared.currentUser?.id }
-                ).deleteHabit(id: id)
+                try await dependencies.habitMutationService.deleteHabit(id: id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: id)
@@ -378,6 +390,8 @@ struct ProfileView: View {
 
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea(); ProfileView() }
+    let deps = AppDependencies()
+    return ZStack { AppBackground(); ProfileView(dependencies: deps) }
         .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }

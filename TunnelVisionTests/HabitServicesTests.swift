@@ -8,8 +8,9 @@ final class HabitFeedMappingServiceTests: XCTestCase {
     func testTrackHabitMapsCorrectly() async throws {
         let mockService = MockMappingService()
         let row = makeTrackRow(habitId: UUID(), dayKey: "2025-12-06", value: 3, completed: false)
-        let instances = try await mockService.mapRowsToInstances(
+        let instances = await mockService.mapRowsToInstances(
             [row],
+            habits: [],
             selectedDate: Date(),
             allowedDays: [:],
             autoStartHandler: { _ in }
@@ -28,8 +29,9 @@ final class HabitFeedMappingServiceTests: XCTestCase {
     func testTimerHabitMapsCorrectly() async throws {
         let mockService = MockMappingService()
         let row = makeTimerRow(habitId: UUID(), dayKey: "2025-12-06", value: 50, unit: "percent")
-        let instances = try await mockService.mapRowsToInstances(
+        let instances = await mockService.mapRowsToInstances(
             [row],
+            habits: [],
             selectedDate: Date(),
             allowedDays: [:],
             autoStartHandler: { _ in }
@@ -51,8 +53,9 @@ final class HabitFeedMappingServiceTests: XCTestCase {
         let row = makeScheduleRow(habitId: UUID(), dayKey: Date().tv_dayKey(), startAt: nil, completed: false)
         
         // Set schedule window to current time so auto-start triggers
-        _ = try await mockService.mapRowsToInstances(
+        _ = await mockService.mapRowsToInstances(
             [row],
+            habits: [],
             selectedDate: Date(),
             allowedDays: [:],
             autoStartHandler: { requests in
@@ -71,8 +74,9 @@ final class HabitFeedMappingServiceTests: XCTestCase {
         let row = makeTrackRow(habitId: habitId, dayKey: "2025-12-06", value: 0, completed: false)
         let allowedDays: [UUID: Set<Int16>] = [habitId: Set([1, 2, 3])] // Mon, Tue, Wed
         
-        let instances = try await mockService.mapRowsToInstances(
+        let instances = await mockService.mapRowsToInstances(
             [row],
+            habits: [],
             selectedDate: Date(),
             allowedDays: allowedDays,
             autoStartHandler: { _ in }
@@ -89,7 +93,7 @@ final class HabitFeedMappingServiceTests: XCTestCase {
             habit_id: habitId, user_id: UUID(), title: "Test Track", emoji: "📊",
             habit_type: "track", timezone: "UTC", day_key: dayKey,
             start_at: nil, end_at: nil, updated_at: nil, progress_updated_at: nil,
-            value: value, unit: "reps", completed: completed, completed_at: nil
+            value: value, unit: "reps", completed: completed, is_skipped: false, completed_at: nil
         )
     }
 
@@ -98,7 +102,7 @@ final class HabitFeedMappingServiceTests: XCTestCase {
             habit_id: habitId, user_id: UUID(), title: "Test Timer", emoji: "⏱️",
             habit_type: "timer", timezone: "UTC", day_key: dayKey,
             start_at: nil, end_at: nil, updated_at: nil, progress_updated_at: nil,
-            value: value, unit: unit, completed: false, completed_at: nil
+            value: value, unit: unit, completed: false, is_skipped: false, completed_at: nil
         )
     }
 
@@ -107,7 +111,7 @@ final class HabitFeedMappingServiceTests: XCTestCase {
             habit_id: habitId, user_id: UUID(), title: "Test Schedule", emoji: "📅",
             habit_type: "schedule", timezone: "UTC", day_key: dayKey,
             start_at: startAt, end_at: nil, updated_at: nil, progress_updated_at: nil,
-            value: completed ? 100 : 0, unit: "percent", completed: completed, completed_at: nil
+            value: completed ? 100 : 0, unit: "percent", completed: completed, is_skipped: false, completed_at: nil
         )
     }
 }
@@ -254,10 +258,11 @@ final class DayKeyUtilsTests: XCTestCase {
 private final class MockMappingService: HabitFeedMappingServiceType {
     func mapRowsToInstances(
         _ rows: [HabitFeedRow],
+        habits: [Habit],
         selectedDate: Date,
         allowedDays: [UUID: Set<Int16>],
         autoStartHandler: @escaping ([ScheduleAutoStartRequest]) async -> Void
-    ) async throws -> [HabitInstance] {
+    ) async -> [HabitInstance] {
         // Simplified mapping for testing
         return rows.map { row in
             let type = HabitType(rawValue: row.habit_type ?? "") ?? .schedule
@@ -518,9 +523,11 @@ private final class CountingOccurrenceService: OccurrenceServiceType {
         if shouldFail { throw failError }
         startCallCount += 1
     }
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
+    @discardableResult
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion {
         if shouldFail { throw failError }
         completeCallCount += 1
+        return HabitCompletion(id: UUID(), habitId: habitId, dateKey: date.tv_dayKey(), completedAt: Date())
     }
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
         if shouldFail { throw failError }
@@ -536,7 +543,8 @@ private final class FailingOccurrenceService: OccurrenceServiceType {
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
         throw URLError(.notConnectedToInternet)
     }
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
+    @discardableResult
+    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion {
         throw URLError(.notConnectedToInternet)
     }
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
@@ -554,5 +562,7 @@ private final class MockHabitQueryService2: HabitQueryServiceType {
     }
     func refreshDayStreak(asOf date: Date) async throws -> Int { 0 }
     func refreshTotalCompletedDays() async throws -> Int { 0 }
+    func dayStreak(asOf date: Date) async -> Int { 0 }
+    func totalCompletedDays() async -> Int { 0 }
     func clearCaches() async {}
 }

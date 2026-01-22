@@ -44,7 +44,7 @@
     - Aggregates client-side (habits done, streak days); parallel fetch for profiles+habits; assigns ranks.
 - Performance & egress:
   - Avatars via `SupabaseImageURL.transformed` (width/quality) + `CachedAsyncImage` with offline fallback.
-  - `ImageCache` uses SHA-256 keys; `CachedAsyncImage` pre-seeds from cache; `URLCache` configured in `SupabaseManager`.
+  - `ImageCache` uses SHA-256 keys; `CachedAsyncImage` pre-seeds from cache; `URLCache` configured in `AppDependencies`.
   - Global spinner `AppSpinner` replaces default progress style.
 - Accessibility:
   - Reduce Motion disables orbit animation; descriptive labels for rows and actions.

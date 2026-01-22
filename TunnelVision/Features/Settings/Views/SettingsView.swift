@@ -4,7 +4,8 @@ import SuperwallKit
 
 // MARK: - Settings Container View
 struct SettingsView: View {
-    @StateObject private var vm = SettingsViewModel()
+    private let dependencies: AppDependencies
+    @StateObject private var vm: SettingsViewModel
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showSignOutAlert = false
     @State private var showUsernameSheet = false
@@ -17,6 +18,11 @@ struct SettingsView: View {
         return "v\(version) (\(build))"
     }
 
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _vm = StateObject(wrappedValue: SettingsViewModel(dependencies: dependencies))
+    }
+
     var body: some View {
         ZStack {
             Color(red: 0.10588, green: 0.10588, blue: 0.1106).ignoresSafeArea()
@@ -24,7 +30,7 @@ struct SettingsView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
                         // Premium Status or Upgrade Banner
-                        if SubscriptionManager.shared.isPremium {
+                        if dependencies.subscriptionManager.isPremium {
                             SettingsPremiumStatusCard()
                                 .padding(.top, 16)
                         } else {
@@ -63,17 +69,17 @@ struct SettingsView: View {
                         // ABOUT
                         SettingsSection(title: "ABOUT") {
                             VStack(spacing: 1) {
-                                SettingsRow(icon: "square.and.arrow.up", title: "Share TUNNELVISION") {
+                                ListRow(icon: "square.and.arrow.up", title: "Share TUNNELVISION") {
                                     AppShareHelper.shareApp()
                                 }
-                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "star", title: "Rate TUNNELVISION") {
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "star", title: "Rate TUNNELVISION") {
                                     if let url = URL(string: AppShareHelper.appStoreURL) {
                                         UIApplication.shared.open(url)
                                     }
                                 }
-                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "info.circle", title: "About", value: appVersion) {}
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "info.circle", title: "About", value: appVersion) {}
                             }
                         }
                         .padding(.top, 24)
@@ -81,25 +87,25 @@ struct SettingsView: View {
                         // SUPPORT
                         SettingsSection(title: "SUPPORT") {
                             VStack(spacing: 1) {
-                                SettingsRow(icon: "lightbulb", title: "Suggest Improvements") {
+                                ListRow(icon: "lightbulb", title: "Suggest Improvements") {
                                     if let url = URL(string: "https://tunnelvision.userjot.com") {
                                         UIApplication.shared.open(url)
                                     }
                                 }
-                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "envelope", title: "Contact Us") {
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "envelope", title: "Contact Us") {
                                     if let url = URL(string: "mailto:wwwwedddd@icloud.com") {
                                         UIApplication.shared.open(url)
                                     }
                                 }
-                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "doc.text", title: "Terms of Service") {
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "doc.text", title: "Terms of Service") {
                                     if let url = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
                                         UIApplication.shared.open(url)
                                     }
                                 }
-                                Divider().background(Color.gray.opacity(0.3)).padding(.horizontal, 20)
-                                SettingsRow(icon: "hand.raised", title: "Privacy Policy") {
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "hand.raised", title: "Privacy Policy") {
                                     if let url = URL(string: "https://tunnelvision-one.notion.site/privacy") {
                                         UIApplication.shared.open(url)
                                     }
@@ -108,7 +114,8 @@ struct SettingsView: View {
                         }
                         .padding(.top, 24)
 
-                        DangerButton(title: "Log Out", isBusy: false) { showSignOutAlert = true }
+                        DestructiveButton(title: "Log Out", isLoading: false) { showSignOutAlert = true }
+                            .padding(.horizontal, 16)
                             .padding(.top, 40)
 
                         Spacer(minLength: 60)
@@ -139,7 +146,8 @@ struct SettingsView: View {
 }
 
 #Preview {
-    SettingsView().preferredColorScheme(.dark)
+    let deps = AppDependencies()
+    return SettingsView(dependencies: deps)
+        .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }
-
-

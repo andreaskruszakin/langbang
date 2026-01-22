@@ -1,161 +1,133 @@
 import SwiftUI
 
-/// Centralized design system for TunnelVision app
-/// Provides consistent spacing, colors, typography, and component dimensions
+/// Legacy DesignSystem wrapper that references the centralized tokens in DesignSystem/.
+/// New code should use DSColors, DSTypography, DSSpacing, DSDimensions directly.
+///
+/// @available(*, deprecated, message: "Use DSColors, DSTypography, DSSpacing, DSDimensions instead")
 struct DesignSystem {
     
-    // MARK: - Spacing
+    // MARK: - Spacing (references DSSpacing)
     struct Spacing {
-        static let xs: CGFloat = 4
-        static let small: CGFloat = 8
-        static let medium: CGFloat = 16
-        static let large: CGFloat = 24
-        static let xl: CGFloat = 32
-        static let xxl: CGFloat = 40
+        static var xs: CGFloat { DSSpacing.xs }
+        static var small: CGFloat { DSSpacing.sm }
+        static var medium: CGFloat { DSSpacing.md }
+        static var large: CGFloat { DSSpacing.lg }
+        static var xl: CGFloat { DSSpacing.xl }
+        static var xxl: CGFloat { DSSpacing.xxl }
         
-        // Specific spacing
-        static let cardSpacing: CGFloat = 40
-        static let tabBarPadding: CGFloat = 12
-        static let buttonPadding: CGFloat = 20
+        static var cardSpacing: CGFloat { DSSpacing.cardSpacing }
+        static var tabBarPadding: CGFloat { DSSpacing.tabBarPadding }
+        static var buttonPadding: CGFloat { DSSpacing.buttonPadding }
     }
     
-    // MARK: - Colors
+    // MARK: - Colors (references DSColors)
     struct Colors {
-        // Primary colors
-        static let background = Color.black
-        static let surface = Color.black
-        static let primary = Color.white
-        static let secondary = Color.gray
+        static var background: Color { DSColors.background }
+        static var surface: Color { DSColors.surface }
+        static var primary: Color { DSColors.textPrimary }
+        static var secondary: Color { DSColors.textSecondary }
         
-        // Text colors
-        static let textPrimary = Color.white
-        static let textSecondary = Color.gray
-        static let textTertiary = Color.gray.opacity(0.6)
+        static var textPrimary: Color { DSColors.textPrimary }
+        static var textSecondary: Color { DSColors.textSecondary }
+        static var textTertiary: Color { DSColors.textTertiary }
         
-        // Interactive colors
-        static let accent = Color.white
-        static let success = Color.green
-        static let warning = Color.orange
-        static let error = Color.red
+        static var accent: Color { DSColors.accent }
+        static var success: Color { DSColors.success }
+        static var warning: Color { DSColors.warning }
+        static var error: Color { DSColors.error }
         
-        // Overlay colors
-        static let overlay = Color.black.opacity(0.3)
-        static let cardBackground = Color.gray.opacity(0.2)
-        static let placeholderBackground = Color.gray.opacity(0.3)
+        static var overlay: Color { DSColors.overlay }
+        static var cardBackground: Color { DSColors.cardBackground }
+        static var placeholderBackground: Color { DSColors.placeholder }
     }
     
-    // MARK: - Typography
+    // MARK: - Typography (references DSTypography)
     struct Typography {
-        // Headers
-        static let largeTitle = Font.largeTitle.bold()
-        static let title = Font.title.bold()
-        static let headline = Font.headline.bold()
+        static var largeTitle: Font { DSTypography.largeTitle }
+        static var title: Font { DSTypography.title }
+        static var headline: Font { DSTypography.headline }
         
-        // Body text
-        static let body = Font.body
-        static let bodyMedium = Font.system(size: 15)
-        static let bodySmall = Font.system(size: 14)
+        static var body: Font { DSTypography.body }
+        static var bodyMedium: Font { DSTypography.bodyMedium }
+        static var bodySmall: Font { DSTypography.bodySmall }
         
-        // UI text
-        static let caption = Font.caption
-        static let small = Font.system(size: 12)
-        static let tiny = Font.system(size: 11)
+        static var caption: Font { DSTypography.caption }
+        static var small: Font { DSTypography.small }
+        static var tiny: Font { DSTypography.tiny }
         
-        // Custom sizes
-        static let tabBarText = Font.system(size: 12)
-        static let tabBarIcon = Font.system(size: 24)
+        static var tabBarText: Font { DSTypography.tabBarLabel }
+        static var tabBarIcon: Font { DSTypography.tabBarIcon }
         static let profileImageSmall = Font.system(size: 18)
     }
     
-    // MARK: - Component Dimensions
+    // MARK: - Dimensions (references DSDimensions)
     struct Dimensions {
-        // Vision Cards
-        static let visionCardWidth: CGFloat = 120
-        static let visionCardHeight: CGFloat = 160
+        static var visionCardWidth: CGFloat { DSDimensions.visionCardWidth }
+        static var visionCardHeight: CGFloat { DSDimensions.visionCardHeight }
         static let visionCardCornerRadius: CGFloat = 8
         
-        // Post Cards
-        static let postCardHeight: CGFloat = 520
+        static var postCardHeight: CGFloat { DSDimensions.postCardHeight }
         static let postCardCornerRadius: CGFloat = 16
         static let frontCameraOverlayWidth: CGFloat = 120
         static let frontCameraOverlayHeight: CGFloat = 160
         
-        // Profile Images
-        static let profileImageSmall: CGFloat = 24  // Tab bar
-        static let profileImageMedium: CGFloat = 36 // Post headers
-        static let profileImageLarge: CGFloat = 80  // Profile views
+        static var profileImageSmall: CGFloat { DSDimensions.avatarSm }
+        static var profileImageMedium: CGFloat { DSDimensions.avatarMd }
+        static var profileImageLarge: CGFloat { DSDimensions.avatarLg }
         
-        // Tab Bar
-        static let tabBarIconSize: CGFloat = 24
-        static let tabBarHeight: CGFloat = 60
+        static var tabBarIconSize: CGFloat { DSDimensions.tabBarIcon }
+        static var tabBarHeight: CGFloat { DSDimensions.tabBarHeight }
         
-        // Camera Button
         static let cameraButtonWidth: CGFloat = 16.46543
         static let cameraButtonHeight: CGFloat = 19
         static let cameraButtonPadding: CGFloat = 20
         static let cameraButtonCornerRadius: CGFloat = 24
         
-        // Generic
-        static let cornerRadiusSmall: CGFloat = 8
-        static let cornerRadiusMedium: CGFloat = 16
-        static let cornerRadiusLarge: CGFloat = 24
-        static let borderWidthThin: CGFloat = 1
-        static let borderWidthMedium: CGFloat = 1.5
-        static let borderWidthThick: CGFloat = 2
+        static var cornerRadiusSmall: CGFloat { DSDimensions.cornerRadiusSm }
+        static var cornerRadiusMedium: CGFloat { DSDimensions.cornerRadiusMd }
+        static var cornerRadiusLarge: CGFloat { DSDimensions.cornerRadiusLg }
+        static var borderWidthThin: CGFloat { DSDimensions.borderThin }
+        static var borderWidthMedium: CGFloat { DSDimensions.borderMedium }
+        static var borderWidthThick: CGFloat { DSDimensions.borderThick }
     }
     
-    // MARK: - Animation
+    // MARK: - Animation (references DSAnimation)
     struct Animation {
-        static let fast = SwiftUI.Animation.easeInOut(duration: 0.2)
-        static let medium = SwiftUI.Animation.easeInOut(duration: 0.4)
-        static let slow = SwiftUI.Animation.easeInOut(duration: 0.6)
+        static var fast: SwiftUI.Animation { DSAnimation.fast }
+        static var medium: SwiftUI.Animation { DSAnimation.medium }
+        static var slow: SwiftUI.Animation { DSAnimation.slow }
         
-        // Carousel specific
-        static let carouselSpring = SwiftUI.Animation.spring(response: 0.6, dampingFraction: 0.8)
-        static let carouselTransition = SwiftUI.Animation.spring(response: 0.4, dampingFraction: 0.8)
+        static var carouselSpring: SwiftUI.Animation { DSAnimation.spring }
+        static var carouselTransition: SwiftUI.Animation { DSAnimation.snappySpring }
     }
     
     // MARK: - Layout
     struct Layout {
-        static let screenPadding: CGFloat = 16
-        static let cardPadding: CGFloat = 16
-        static let sectionSpacing: CGFloat = 32
+        static var screenPadding: CGFloat { DSSpacing.screenPadding }
+        static var cardPadding: CGFloat { DSSpacing.md }
+        static var sectionSpacing: CGFloat { DSSpacing.sectionSpacing }
         
-        // Carousel
         static let carouselHeight: CGFloat = 300
-        static let carouselCardSpacing: CGFloat = 40
+        static var carouselCardSpacing: CGFloat { DSSpacing.cardSpacing }
         
-        // Grid
-        static let gridSpacing: CGFloat = 16
+        static var gridSpacing: CGFloat { DSSpacing.gridSpacing }
         static let gridColumns = 2
     }
 }
 
-// MARK: - Convenience Extensions
+// MARK: - Convenience Extensions (legacy compatibility)
 extension View {
-    /// Apply standard screen padding
-    func screenPadding() -> some View {
-        self.padding(.horizontal, DesignSystem.Layout.screenPadding)
-    }
-    
-    /// Apply standard card styling
-    func cardStyle() -> some View {
-        self
-            .background(DesignSystem.Colors.cardBackground)
-            .cornerRadius(DesignSystem.Dimensions.cornerRadiusMedium)
-    }
-    
-    /// Apply primary text styling
+    /// Apply primary text styling (legacy)
     func primaryText() -> some View {
         self
-            .foregroundColor(DesignSystem.Colors.textPrimary)
-            .font(DesignSystem.Typography.body)
+            .foregroundColor(DSColors.textPrimary)
+            .font(DSTypography.body)
     }
     
-    /// Apply secondary text styling
+    /// Apply secondary text styling (legacy)
     func secondaryText() -> some View {
         self
-            .foregroundColor(DesignSystem.Colors.textSecondary)
-            .font(DesignSystem.Typography.bodySmall)
+            .foregroundColor(DSColors.textSecondary)
+            .font(DSTypography.bodySmall)
     }
 } 

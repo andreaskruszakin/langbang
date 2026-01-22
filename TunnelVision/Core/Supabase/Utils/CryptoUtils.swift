@@ -37,17 +37,3 @@ enum CryptoUtils {
         return hashed.compactMap { String(format: "%02x", $0) }.joined()
     }
 }
-
-// MARK: - SupabaseManager Compatibility
-
-extension SupabaseManager {
-    /// Generates a random nonce string for authentication.
-    static func randomNonceString(length: Int = 32) -> String {
-        CryptoUtils.randomNonceString(length: length)
-    }
-    
-    /// Computes SHA256 hash of the input string.
-    static func sha256(_ input: String) -> String {
-        CryptoUtils.sha256(input)
-    }
-}

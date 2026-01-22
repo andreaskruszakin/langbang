@@ -1,231 +1,210 @@
 import SwiftUI
 import Combine
 
-/// Possible states in the authentication/onboarding flow.
-public enum AuthState: Equatable {
-    case login              // Initial login/signup screen
-    case passwordReset      // Reset password after recovery link
-    case profileUsername    // Profile creation: username input
-    case profileNotifications // Notification permission step
-    case profileFriends     // Friend invite / Leaderboard mock step
-    case addFriends         // Real contact integration step
-    case profileGravity     // Focus scenario selection (falling chips)
-    case profileScreenTime  // Screen Time permission step
-    case profilePaywall     // Premium offer before streak
-    case profileStreak      // Final streak start animation screen
-    case complete           // Auth flow complete
+// MARK: - Dependencies
 
-    public var isProfileCreation: Bool {
-        self == .profileUsername || self == .profileNotifications || self == .profileFriends || self == .addFriends || self == .profileGravity || self == .profileScreenTime || self == .profilePaywall || self == .profileStreak
-    }
+public enum ProfileStatus {
+    case complete
+    case needsInfo
 }
 
-/// Manages authentication flow state and coordinates with SupabaseManager.
+protocol ProfileStatusProviding {
+    func profileStatus(for id: UUID) async throws -> ProfileStatus
+}
+
+@MainActor
+protocol OnboardingVisionProviding {
+    func setOnboardingVision(name: String?, emoji: String?)
+}
+
+/// Manages authentication flow state and coordinates with auth/profile services.
+@MainActor
 public final class AuthFlowManager: ObservableObject {
-    // MARK: - Singleton
-
-    public static let shared = AuthFlowManager()
-    
-    // MARK: - Persistence Keys
-    
-    private static let currentStateKey = "AuthFlowManager.currentState"
-    private static let isProfileCompleteKey = "AuthFlowManager.isProfileComplete"
-
-    // MARK: - Published State
+    private enum Keys {
+        static let isProfileComplete = "AuthFlowManager.isProfileComplete"
+    }
 
     @Published public var currentState: AuthState = .login {
         didSet {
-            #if DEBUG
-            print("🔄 AuthFlowManager: \(oldValue) → \(currentState)")
-            #endif
             // Persist completed state for cold launch
-            if currentState == .complete {
-                UserDefaults.standard.set(true, forKey: Self.isProfileCompleteKey)
+            if currentState == .complete, let userId = authStore.currentUser?.id ?? lastUserId {
+                UserDefaults.standard.set(true, forKey: profileCompletionKey(for: userId))
             }
         }
     }
-    
-    /// True while checking profile status (prevents showing wrong UI)
-    @Published public var isCheckingProfile: Bool = false
 
-    /// User's display name (collected during profile creation)
-    @Published public var username: String?
-    
-    /// User's selected vision/goal from gravity chips (e.g. "Get Fit", "Build Wealth")
-    @Published public var selectedVision: String?
-    
-    /// User's selected vision emoji from gravity chips (e.g. "💪", "💰")
-    @Published public var selectedVisionEmoji: String?
+    @Published public var sessionData = OnboardingSessionData()
 
-    // MARK: - Private
-
-    private let supabaseManager = SupabaseManager.shared
-    private var cancellables = Set<AnyCancellable>()
-    
-    /// Returns true if profile was previously completed (offline fallback)
-    private var wasProfileComplete: Bool {
-        UserDefaults.standard.bool(forKey: Self.isProfileCompleteKey)
+    public var isCheckingProfile: Bool {
+        currentState == .checkingProfile
     }
 
-    // MARK: - Init
+    private let authStore: AuthStore
+    private let profileStatusProvider: ProfileStatusProviding
+    private let visionProvider: OnboardingVisionProviding
+    private var cancellables = Set<AnyCancellable>()
+    private var lastUserId: UUID?
+    
+    private var wasProfileComplete: Bool {
+        guard let userId = authStore.currentUser?.id ?? lastUserId else { return false }
+        return UserDefaults.standard.bool(forKey: profileCompletionKey(for: userId))
+    }
 
-    private init() {
-        // ✅ Restore state from persistence on cold launch
-        if wasProfileComplete {
-            currentState = .complete
-            #if DEBUG
-            print("🔄 AuthFlowManager: Restored .complete from persistence")
-            #endif
+    init(
+        authStore: AuthStore,
+        profileStatusProvider: ProfileStatusProviding,
+        visionProvider: OnboardingVisionProviding
+    ) {
+        self.authStore = authStore
+        self.profileStatusProvider = profileStatusProvider
+        self.visionProvider = visionProvider
+        self.lastUserId = AuthSessionManager.lastAuthenticatedUserId()
+        
+        migrateLegacyProfileFlag()
+        
+        // Restore known state synchronously
+        if let userId = lastUserId,
+           UserDefaults.standard.bool(forKey: profileCompletionKey(for: userId)) {
+            self.currentState = .complete
         }
+        
         observeAuthState()
     }
     
-    /// Clears persisted state (call on sign out)
-    public func clearPersistedState() {
-        UserDefaults.standard.removeObject(forKey: Self.isProfileCompleteKey)
-    }
-
-    // MARK: - Auth State Observation
-
     private func observeAuthState() {
-        supabaseManager.$isAuthenticated
-            .receive(on: DispatchQueue.main)
+        authStore.isAuthenticatedPublisher
             .sink { [weak self] isAuthenticated in
                 self?.handleAuthChange(isAuthenticated: isAuthenticated)
+            }
+            .store(in: &cancellables)
+
+        authStore.$state
+            .map { ($0.isAuthenticated, $0.userProfile) }
+            .sink { [weak self] isAuthenticated, profile in
+                self?.handleProfileUpdate(isAuthenticated: isAuthenticated, profile: profile)
             }
             .store(in: &cancellables)
     }
 
     private func handleAuthChange(isAuthenticated: Bool) {
-        // If we're in the middle of password reset, don't auto-redirect
-        if currentState == .passwordReset { return }
-        
-        // ✅ If already in profile creation flow, don't interrupt it
-        // (profile exists but user hasn't completed onboarding yet)
-        if currentState.isProfileCreation { return }
-        
-        if isAuthenticated {
-            // ✅ Set isCheckingProfile immediately to prevent UI flash
-            // This ensures TunnelVisionApp shows placeholder while we check
-            isCheckingProfile = true
-            checkUserProfileStatus()
+        if !isAuthenticated {
+            if currentState != .login { reset() }
             return
         }
+        
+        if let userId = authStore.currentUser?.id {
+            lastUserId = userId
+        }
 
-        // Always reset when unauthenticated to avoid blank states.
-        reset()
+        // Avoid re-triggering check if we are already in the flow or complete
+        guard currentState == .login else { return }
+        
+        if let profile = authStore.userProfile, isProfileComplete(profile) {
+            currentState = .complete
+            return
+        }
+        
+        currentState = .checkingProfile
+        checkUserProfileStatus()
     }
 
-    // MARK: - Profile Status Check
+    private func handleProfileUpdate(isAuthenticated: Bool, profile: UserProfile?) {
+        guard isAuthenticated else { return }
+        guard currentState == .login || currentState == .checkingProfile else { return }
+        guard let profile else { return }
+
+        if isProfileComplete(profile) {
+            currentState = .complete
+        }
+    }
+
+    private func isProfileComplete(_ profile: UserProfile) -> Bool {
+        let username = profile.username.trimmed
+        let displayName = profile.displayName.trimmed
+        let isDefaultUsername = username.lowercased().hasPrefix("user_")
+        let isDefaultDisplay: Bool = {
+            let lowered = displayName.lowercased()
+            return lowered.isEmpty || lowered == "new user"
+        }()
+        return (!username.isEmpty) && (!displayName.isEmpty) && !isDefaultUsername && !isDefaultDisplay
+    }
 
     private func checkUserProfileStatus() {
-        guard let userId = supabaseManager.currentUser?.id.description else {
+        guard let userId = authStore.currentUser?.id else {
             currentState = .login
-            isCheckingProfile = false
             return
         }
-        
-        // ✅ Keep isCheckingProfile = true (set in handleAuthChange)
-        // Don't set currentState here - wait for async result to avoid race condition
 
-        supabaseManager.checkIfUserProfileExists(userId: userId) { [weak self] success, message in
-            guard let self else { return }
-            
-            self.isCheckingProfile = false
-
-            if success {
-                self.currentState = (message == "profile_needed") ? .profileUsername : .complete
-            } else {
-                #if DEBUG
-                print("⚠️ AuthFlowManager: Profile check failed: \(message ?? "unknown")")
-                #endif
-                // Network failed - use cached state as offline fallback
-                if self.supabaseManager.isAuthenticated {
-                    if self.wasProfileComplete {
-                        // ✅ Only trust wasProfileComplete when network fails (offline fallback)
-                        #if DEBUG
-                        print("📶 AuthFlowManager: Using cached complete state (offline)")
-                        #endif
-                        self.currentState = .complete
-                    } else {
-                        // No cached state - assume profile needed to be safe
-                        #if DEBUG
-                        print("📶 AuthFlowManager: No cached state, assuming profile needed")
-                        #endif
-                        self.currentState = .profileUsername
-                    }
-                } else {
-                    self.currentState = .login
+        Task {
+            do {
+                let status = try await profileStatusProvider.profileStatus(for: userId)
+                switch status {
+                case .needsInfo:
+                    self.currentState = .profileUsername
+                case .complete:
+                    self.currentState = .complete
                 }
+            } catch {
+                // Offline fallback: use persisted state
+                self.currentState = wasProfileComplete ? .complete : .profileUsername
             }
         }
     }
 
     // MARK: - Flow Progression
 
-    /// Advance to notification permission step.
-    func proceedToNotificationPermission(username: String) {
-        self.username = username
-        currentState = .profileNotifications
-    }
-    
-    /// Advance to friend invite step.
-    func proceedToFriendInvite() {
-        currentState = .profileFriends
+    public var selectedVision: String {
+        sessionData.selectedVision ?? ""
     }
 
-    /// Advance to add friends (contacts) step.
-    func proceedToAddFriends() {
-        currentState = .addFriends
+    public func proceedToGravity() {
+        proceed(to: .profileGravity)
     }
 
-    /// Advance to gravity chips (focus scenario) step.
-    func proceedToGravity() {
-        currentState = .profileGravity
+    public func proceedToPaywall() {
+        proceed(to: .profilePaywall)
     }
 
-    /// Advance to Screen Time permission step.
-    func proceedToScreenTime() {
-        currentState = .profileScreenTime
-    }
-    
-    /// Advance to Paywall step.
-    func proceedToPaywall() {
-        currentState = .profilePaywall
-    }
-    
-    /// Advance to Streak Start screen.
-    func proceedToStreakStart() {
-        currentState = .profileStreak
+    public func proceed(to nextState: AuthState) {
+        self.currentState = nextState
     }
 
-    /// Complete the entire auth/onboarding flow.
-    func completeProfileCreation() {
-        // ✅ Pass the user's vision selection to VisionGroupsService
-        // This will be used when creating their first vision (instead of default "Better Me")
-        SupabaseManager.shared.visionGroupsService.setOnboardingVision(
-            name: selectedVision,
-            emoji: selectedVisionEmoji
-        )
-        
-        #if DEBUG
-        if let name = selectedVision, let emoji = selectedVisionEmoji {
-            print("🎯 [AuthFlow] Completing with selected vision: \(emoji) \(name)")
-        } else {
-            print("🎯 [AuthFlow] Completing with default vision (Better Me)")
+    public func proceedToStreakStart() {
+        self.currentState = .profileStreak
+    }
+
+    public func refreshIfAuthenticated() {
+        guard authStore.isAuthenticated else { return }
+        if currentState == .login || currentState == .checkingProfile {
+            currentState = .checkingProfile
+            checkUserProfileStatus()
         }
-        #endif
-        
+    }
+
+    public func completeProfileCreation() {
+        visionProvider.setOnboardingVision(
+            name: sessionData.selectedVision,
+            emoji: sessionData.selectedVisionEmoji
+        )
         currentState = .complete
     }
 
-    /// Reset flow to initial state.
-    func reset() {
+    public func reset() {
         currentState = .login
-        username = nil
-        selectedVision = nil
-        selectedVisionEmoji = nil
-        clearPersistedState()
+        sessionData = OnboardingSessionData()
+        UserDefaults.standard.removeObject(forKey: Keys.isProfileComplete)
+        lastUserId = nil
+    }
+
+    private func profileCompletionKey(for userId: UUID) -> String {
+        "\(Keys.isProfileComplete).\(userId.uuidString)"
+    }
+    
+    private func migrateLegacyProfileFlag() {
+        guard UserDefaults.standard.bool(forKey: Keys.isProfileComplete) else { return }
+        if let userId = lastUserId {
+            UserDefaults.standard.set(true, forKey: profileCompletionKey(for: userId))
+        }
+        UserDefaults.standard.removeObject(forKey: Keys.isProfileComplete)
     }
 }
-

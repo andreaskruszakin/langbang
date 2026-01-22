@@ -25,7 +25,7 @@ struct OnboardingFlowView: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Color.black.ignoresSafeArea()
+            AppBackground()
 
             content
                 .padding(.horizontal, shouldApplyPadding ? horizontalPadding : 0)

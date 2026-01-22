@@ -4,8 +4,6 @@ import SwiftUI
 protocol VisionManaging {
     func deleteVision(id: UUID) async throws
     func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String) async throws -> UUID
-    func replaceBlocks(for visionId: UUID, payloads: [VisionBlockPayload]) async throws
-    func fetchBlocks(for visionId: UUID) async throws -> [VisionBlockPayload]
 }
 
 /// Sheet view model responsible for creating or editing a vision.
@@ -107,7 +105,7 @@ final class VisionPickerViewModel: ObservableObject {
     // MARK: - Save
 
     func saveVision() async {
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = name.trimmed
         guard !trimmedName.isEmpty else {
             errorMessage = "Please provide a name for this vision."
             return

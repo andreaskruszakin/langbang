@@ -12,11 +12,12 @@ extension HabitsView {
     /// Opens the edit sheet for a habit, loading full data first.
     func openEdit(for item: HabitInstance) {
         Task { @MainActor in
-            let commandService = SupabaseHabitCommandService()
+            let habitDraftService = services.habitDraftService
+            let habitMutationService = services.habitMutationService
             
             do {
-                let draft = try await commandService.loadHabitForEdit(id: item.id)
-                let viewModel = HabitCreationViewModel(commandService: commandService, initial: draft)
+                let draft = try await habitDraftService.loadHabitForEdit(id: item.id)
+                let viewModel = HabitCreationViewModel(services: services, habitMutationService: habitMutationService, initial: draft)
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             } catch {
                 #if DEBUG
@@ -31,7 +32,7 @@ extension HabitsView {
                     selectedDays: Set(1...7),
                     reminderOn: false
                 )
-                let viewModel = HabitCreationViewModel(commandService: commandService, initial: draft)
+                let viewModel = HabitCreationViewModel(services: services, habitMutationService: habitMutationService, initial: draft)
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             }
         }
@@ -39,6 +40,9 @@ extension HabitsView {
     
     /// Deletes a habit after confirmation.
     func deleteHabit(_ item: HabitInstance) {
+        // Clear confirmItem first to let SwiftUI dismiss alert before async work
+        // This prevents "release paused property animator" crash from double-dismissal
+        deleteConfirmItem = nil
         isDeleting = true
         Task {
             do {
@@ -47,8 +51,6 @@ extension HabitsView {
                 viewModel.error = error.localizedDescription
             }
             isDeleting = false
-            deleteConfirmItem = nil
         }
     }
 }
-

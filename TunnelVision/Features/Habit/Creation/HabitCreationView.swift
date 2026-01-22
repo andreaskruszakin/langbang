@@ -4,6 +4,7 @@ import FamilyControls
 /// Container for creating a habit with segmented editors (Schedule/Track/Timer).
 struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var subscriptionManager: SubscriptionManager
     @StateObject private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var showAppBlockingPicker: Bool = false
@@ -106,8 +107,9 @@ struct HabitCreationView: View {
                 mode: viewModel.visionId.map { .edit(id: $0) } ?? .create,
                 initialName: viewModel.draft.visionTag ?? "",
                 initialEmoji: viewModel.visionEmoji ?? "⛰️",
-                userId: SupabaseManager.shared.currentUser?.id,
-                service: VisionService.shared,
+                userId: viewModel.currentUserId,
+                service: viewModel.visionService,
+                fallbackVisionService: viewModel.visionService,
                 currentHabitName: viewModel.draft.name.isEmpty ? nil : viewModel.draft.name,
                 onSave: { visionId, name, emoji in
                     viewModel.draft.visionTag = name.isEmpty ? nil : name
@@ -199,7 +201,7 @@ struct HabitCreationView: View {
             if viewModel.draft.type == .schedule || viewModel.draft.type == .timer {
             BlockAppsPickerRow(
                     onTap: {
-                        if viewModel.draft.type == .schedule && !SubscriptionManager.shared.canUseScheduleAppBlocking {
+                        if viewModel.draft.type == .schedule && !subscriptionManager.canUseScheduleAppBlocking {
                             showPaywall = true
                         } else {
                             showAppBlockingPicker = true
@@ -335,6 +337,13 @@ struct HabitCreationView: View {
 }
 
 #Preview {
-    let vm = HabitCreationViewModel(initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track))
-    return NavigationStack { HabitCreationView(viewModel: vm) }.preferredColorScheme(.dark)
+    let deps = AppDependencies()
+    let vm = HabitCreationViewModel(
+        dependencies: deps,
+        habitMutationService: deps.habitMutationService,
+        initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track)
+    )
+    return NavigationStack { HabitCreationView(viewModel: vm) }
+        .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
 }

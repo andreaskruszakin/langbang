@@ -1,6 +1,5 @@
 import Foundation
 import SwiftUI
-import Supabase
 import Combine
 
 // MARK: - ViewModel for HabitsView
@@ -8,6 +7,8 @@ import Combine
 @MainActor
 final class HabitsViewModel: ObservableObject {
     
+    // MARK: - Published State
+
     @Published var selectedDate: Date = Date()
     @Published var nowItems: [HabitInstance] = []
     @Published var upcomingItems: [HabitInstance] = []
@@ -25,55 +26,160 @@ final class HabitsViewModel: ObservableObject {
     /// True when we've successfully loaded but found no habits for the user
     @Published var hasNoHabits: Bool = false
     @Published var visionInsights: [VisionInsightsService.Insight] = []
+    @Published private(set) var orderedListItems: [HabitInstance] = []
+    @Published private(set) var orderedActiveItemsCache: [HabitInstance] = []
+    @Published private(set) var mainRowSectionsCache = HabitsViewModel.HabitsMainRowSections(activeRows: [], completedRows: [])
+
+    // MARK: - Derived State
+
+    var listItems: [HabitInstance] {
+        orderedListItems
+    }
+
+    /// Active (not completed/skipped) items ordered by the saved habit order.
+    var orderedActiveItems: [HabitInstance] {
+        orderedActiveItemsCache
+    }
+
+    /// Active items for the main view (excludes locally disabled habits).
+    var mainActiveItems: [HabitInstance] {
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        return orderedActiveItems.filter { !isDisabled($0, dayKey: dayKey) }
+    }
+
+    /// Completed + skipped items in their existing order.
+    var completedStackItems: [HabitInstance] {
+        completedItems + skippedItems
+    }
+
+    /// Completed + skipped items for the main view (excludes locally disabled habits).
+    var mainCompletedItems: [HabitInstance] {
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        return completedStackItems.filter { !isDisabled($0, dayKey: dayKey) }
+    }
+
+    /// Whether the main view needs a timer tick.
+    var mainNeedsTimerTick: Bool {
+        mainActiveItems.contains { item in
+            guard !item.completed, !item.skipped else { return false }
+            guard item.hasBeenStarted else { return false }
+            return item.type == .timer || item.type == .schedule
+        }
+    }
+
+    private func isDisabled(_ item: HabitInstance, dayKey: String) -> Bool {
+        HabitDisableStateStore.isDisabled(habitId: item.id, dayKey: dayKey)
+    }
+    
+    // MARK: - Ordering
+
+    /// All unique habits for reorder sheet (deduplicated by ID)
+    var habitOrderItems: [HabitOrderItem] {
+        var seen = Set<UUID>()
+        var result: [HabitOrderItem] = []
+        
+        for item in orderedListItems {
+            if !seen.contains(item.id) {
+                seen.insert(item.id)
+                result.append(HabitOrderItem(id: item.id, emoji: item.emoji, title: item.name))
+            }
+        }
+        return result
+    }
+    
+    /// Saves the user-defined habit order
+    func saveHabitOrder(_ ids: [UUID]) {
+        HabitOrderStore.shared.saveOrder(ids)
+        // Trigger refresh to apply new order
+        Task {
+            await load(force: true)
+        }
+    }
+
+    // MARK: - Dependencies
 
     let queryService: HabitQueryServiceType
     let occurrenceService: OccurrenceServiceType
-    let commandService: HabitCommandServiceType
-    let cacheService: HabitCacheServiceType
-    let realtimeService: HabitRealtimeServiceType
+    let habitMutationService: HabitMutationService
+    let blockingService: HabitBlockingService
+    let retroactiveCompletionService: RetroactiveCompletionService
+    let loginStreakService: AuthLoginStreakService
     let eventsBus: HabitEventsBusType
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
-    let statsService: HabitStatsServiceType
     let visionInsightsService = VisionInsightsService()
+    private let giftCardManager: GiftCardOfferManaging
+    private let subscriptionManager: SubscriptionManager
+    let habitRepository: HabitRepositoryProtocol
     private let reminderScheduler: ReminderScheduler
     private var cancellables: Set<AnyCancellable> = []
     private var mutatingHabits: Set<UUID> = []
-    var hasAnyHabits: Bool = false
     /// Tracks whether initial load has been triggered to prevent duplicate calls
     private var hasLoadedOnce: Bool = false
     /// Currently loading day key to deduplicate concurrent requests
     private var currentlyLoadingKey: String?
-    /// ✅ Tracks if we have valid cached data displayed (prevents "Loading habits..." on repeat launches)
-    /// Note: Internal setter to allow extension to update when invalidating cache
-    var hasValidCache: Bool = false
+    var mainRowSectionsDayKey: String?
     let progressStore = DayProgressStore()
+    internal let sessionProvider: AuthSessionProviding
 
+    // MARK: - Initialization
+
+    @MainActor
     init(
-        queryService: HabitQueryServiceType = SupabaseHabitQueryService(),
-        occurrenceService: OccurrenceServiceType = QueuedOccurrenceService(),
-        commandService: HabitCommandServiceType = SupabaseHabitCommandService(),
-        cacheService: HabitCacheServiceType = HabitCacheService(),
-        realtimeService: HabitRealtimeServiceType = HabitRealtimeService(),
+        services: HabitServices? = nil,
+        dependencies: AppDependencies? = nil,
+        habitRepository: HabitRepositoryProtocol? = nil,
+        queryService: HabitQueryServiceType? = nil,
+        occurrenceService: OccurrenceServiceType? = nil,
+        habitMutationService: HabitMutationService? = nil,
+        blockingService: HabitBlockingService? = nil,
+        retroactiveCompletionService: RetroactiveCompletionService? = nil,
+        loginStreakService: AuthLoginStreakService? = nil,
+        giftCardManager: GiftCardOfferManaging? = nil,
+        subscriptionManager: SubscriptionManager? = nil,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
-        statsService: HabitStatsServiceType? = nil,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler()
     ) {
-        self.queryService = queryService
-        self.occurrenceService = occurrenceService
-        self.commandService = commandService
-        self.cacheService = cacheService
-        self.realtimeService = realtimeService
+        let resolved: HabitServices
+        if let services {
+            resolved = services
+        } else {
+            guard let dependencies else {
+                preconditionFailure("HabitsViewModel requires dependencies when services are not provided.")
+            }
+            resolved = HabitServices.live(deps: dependencies)
+        }
+        guard let resolvedGiftCardManager = giftCardManager ?? dependencies?.giftCardOfferManager else {
+            preconditionFailure("HabitsViewModel requires a giftCardManager when dependencies are not provided.")
+        }
+        guard let resolvedSubscriptionManager = subscriptionManager ?? dependencies?.subscriptionManager else {
+            preconditionFailure("HabitsViewModel requires a subscriptionManager when dependencies are not provided.")
+        }
+        guard let resolvedHabitRepository = habitRepository ?? dependencies?.repositoryRegistry.habitRepository else {
+            preconditionFailure("HabitsViewModel requires a habitRepository when dependencies are not provided.")
+        }
+
+        self.queryService = queryService ?? resolved.queryService
+        self.occurrenceService = occurrenceService ?? resolved.occurrenceService
+        self.habitMutationService = habitMutationService ?? resolved.habitMutationService
+        self.blockingService = blockingService ?? resolved.blockingService
+        self.retroactiveCompletionService = retroactiveCompletionService ?? resolved.retroactiveCompletionService
+        self.loginStreakService = loginStreakService ?? resolved.loginStreakService
+        self.giftCardManager = resolvedGiftCardManager
+        self.subscriptionManager = resolvedSubscriptionManager
+        self.sessionProvider = resolved.authStore
+        self.habitRepository = resolvedHabitRepository
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
-        self.statsService = statsService ?? HabitStatsService(queryService: queryService)
         self.reminderScheduler = reminderScheduler
 
+        // MARK: - Event Wiring
+
         // Refresh list when habits are created, updated, or deleted
-        eventsBus.events
+        self.eventsBus.events
             .receive(on: DispatchQueue.main)
             .sink { [weak self] event in
                 guard let self else { return }
@@ -84,7 +190,6 @@ final class HabitsViewModel: ObservableObject {
                         // Habit metadata was updated (name, emoji, schedule, etc.)
                         // Do NOT call applyOptimisticToggle - that's for completion toggling only!
                         // Instead, invalidate cache and reload to get fresh habit data
-                        self.invalidateCacheForCurrentDay()
                         await self.queryService.clearCaches()
                         await self.load(force: true)
                         #if DEBUG
@@ -97,20 +202,17 @@ final class HabitsViewModel: ObservableObject {
                         if let id = habitId {
                             self.applyOptimisticSkip(habitId: id)
                         }
-                        self.invalidateCacheForCurrentDay()
                     case .undone(let habitId):
                         // Apply optimistic undo immediately - move from completed/skipped back to now
                         if let id = habitId {
                             self.applyOptimisticUndo(habitId: id)
                         }
-                        self.invalidateCacheForCurrentDay()
                     case .started(let habitId):
                         // Started means habit was started (e.g., from detail view)
                         // Move from upcoming to now, but do NOT complete
                         if let id = habitId {
                             self.applyOptimisticStart(habitId: id)
                         }
-                        self.invalidateCacheForCurrentDay()
                     case .progressUpdated(let habitId, let progress, let completed):
                         #if DEBUG
                         print("📩 [HabitsVM] Received progressUpdated: \(habitId), progress=\(progress)")
@@ -119,11 +221,9 @@ final class HabitsViewModel: ObservableObject {
                         self.applyOptimisticProgressUpdate(habitId: habitId, progress: progress, completed: completed)
                         // Only invalidate cache - don't trigger full reload to avoid flicker
                         // The optimistic update is already applied and server is already synced
-                        self.invalidateCacheForCurrentDay()
                         // Skip enqueueMutationReload() - progress is already updated optimistically
                     case .created, .deleted:
                         // For create/delete, do a full reload
-                        self.invalidateCacheForCurrentDay()
                         await self.queryService.clearCaches()
                         await self.load(force: true)
                     }
@@ -131,6 +231,8 @@ final class HabitsViewModel: ObservableObject {
                 }
                 .store(in: &cancellables)
         
+        // MARK: - Notification Wiring
+
         // Listen for auto-completed habits (when app becomes active)
         NotificationCenter.default.publisher(for: .habitsAutoCompleted)
             .receive(on: DispatchQueue.main)
@@ -141,7 +243,6 @@ final class HabitsViewModel: ObservableObject {
                 #endif
                 Task { @MainActor in
                     // Force reload to pick up auto-completed habits
-                    self.invalidateCacheForCurrentDay()
                     await self.queryService.clearCaches()
                     await self.load(force: true)
                     await self.refreshDayStreak(asOf: self.selectedDate)
@@ -149,69 +250,51 @@ final class HabitsViewModel: ObservableObject {
             }
             .store(in: &cancellables)
         
-        // ✅ Check if cache preload was successful
-        hasValidCache = prefillFromCache()
-        
         #if DEBUG
-        print("📦 [HabitsVM] init: hasValidCache=\(hasValidCache), hasAnyHabits=\(hasAnyHabits)")
+        print("📦 [HabitsVM] init")
         #endif
+
+        _ = prefillFromQueryCache()
     }
-    
-    /// ✅ Prefill from cache for instant display. Returns true if cache was loaded successfully.
-    @discardableResult
-    private func prefillFromCache() -> Bool {
-        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
-        if let cached = cacheService.load(dayKey: dayKey) {
-            apply(bundle: cached.bundle, dayProgress: cached.progress)
-            hasLoadedOnce = true
-            hasAnyHabits = !(cached.bundle.now.isEmpty && cached.bundle.upcoming.isEmpty && cached.bundle.completed.isEmpty && cached.bundle.skipped.isEmpty)
-            
-            #if DEBUG
-            print("✅ [HabitsVM] Cache preloaded: now=\(cached.bundle.now.count) upcoming=\(cached.bundle.upcoming.count) completed=\(cached.bundle.completed.count)")
-            #endif
-            
-            return true // ✅ Cache loaded successfully
-        }
-        return false // ✅ No cache available
+
+    // MARK: - View Lifecycle
+
+    // MARK: - Cached State Updates
+
+    func setOrderedCaches(listItems: [HabitInstance], activeItems: [HabitInstance]) {
+        orderedListItems = listItems
+        orderedActiveItemsCache = activeItems
+    }
+
+    func setMainRowSectionsCache(_ sections: HabitsViewModel.HabitsMainRowSections, dayKey: String) {
+        mainRowSectionsCache = sections
+        mainRowSectionsDayKey = dayKey
     }
 
     func onAppear() {
         // 1) Show cached streak immediately (sync, non-blocking)
-        if let cachedStreak = SupabaseManager.shared.userProfile?.stats.loginStreak {
+        if let cachedStreak = (sessionProvider as? AuthStore)?.userProfile?.stats.loginStreak {
             loginStreak = cachedStreak
         }
         
         Task {
             // 2) Load habits (priority - this is what user sees)
-            if hasValidCache && hasAnyHabits {
-                // We have cached data displayed - just setup realtime listening
-                subscribeRealtime(for: selectedDate)
-                
-                #if DEBUG
-                print("✅ [HabitsVM] onAppear: Using cached data")
-                #endif
-                
-                // Silent background refresh (non-blocking)
+            if hasLoadedOnce {
                 Task.detached(priority: .utility) { [weak self] in
                     await self?.silentRefresh()
                 }
             } else {
-                // No cache - do full load
-                #if DEBUG
-                print("⏳ [HabitsVM] onAppear: No valid cache, loading from network")
-                #endif
-                
-                hasLoadedOnce = true
                 await load()
             }
             
             // 3) Background tasks (non-blocking, lower priority)
             Task.detached(priority: .utility) { [weak self] in
+                guard let self else { return }
                 // Retroactively complete missed habits
-                await ScheduleRetroactiveCompletionService.shared.completeMissedScheduleHabits()
+                await self.retroactiveCompletionService.completeMissedScheduleHabits()
                 
                 // Flush any pending offline operations
-                if let queued = await self?.occurrenceService as? QueuedOccurrenceService {
+                if let queued = await self.occurrenceService as? QueuedOccurrenceService {
                     await queued.flushPending()
                 }
             }
@@ -234,7 +317,7 @@ final class HabitsViewModel: ObservableObject {
         #endif
         
         do {
-            let (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate)
+            let (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate, forceRefresh: true)
             
             // Only update if still on the same day (user might have navigated away)
             guard dayKeyProvider.dayKey(for: selectedDate, timeZone: nil) == key else {
@@ -255,14 +338,14 @@ final class HabitsViewModel: ObservableObject {
                     #if DEBUG
                     print("📊 [HabitsVM] silentRefresh: Changes detected, updating display")
                     #endif
-                    
-                    cacheService.save(dayKey: key, bundle: bundle, progress: progress)
                     apply(bundle: bundle, dayProgress: progress)
                 } else {
                     #if DEBUG
                     print("✓ [HabitsVM] silentRefresh: No changes, keeping current display")
                     #endif
                 }
+                let totalHabits = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
+                hasNoHabits = totalHabits == 0
             }
         } catch {
             // Silent failure - don't surface errors for background refresh
@@ -271,6 +354,8 @@ final class HabitsViewModel: ObservableObject {
             #endif
         }
     }
+
+    // MARK: - User Actions
 
     func onChangeDay(_ day: Date) {
         // Skip if same day selected
@@ -282,46 +367,26 @@ final class HabitsViewModel: ObservableObject {
             selectedDate = day
         }
 
-        // Instant UI: show cached bundle for the target day, or clear lists to avoid stale rows.
-        if let cached = cacheService.load(dayKey: newKey) {
+        let cached = cachedDayBundle(for: day)
+        if let cached {
             apply(bundle: cached.bundle, dayProgress: cached.progress)
             isLoading = false
-            isStale = false
-            hasLoadedOnce = true
-            hasValidCache = true // ✅ Mark cache as valid for new day
-            hasAnyHabits = !(cached.bundle.now.isEmpty && cached.bundle.upcoming.isEmpty && cached.bundle.completed.isEmpty && cached.bundle.skipped.isEmpty)
-            
-            #if DEBUG
-            print("✅ [HabitsVM] onChangeDay: Instant display from cache for \(newKey)")
-            #endif
         } else {
-            hasValidCache = false // ✅ No cache for this day
             withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
                 nowItems = []
                 upcomingItems = []
                 completedItems = []
                 skippedItems = []
             }
+            rebuildOrderedCaches()
             isLoading = true
         }
 
-        subscribeRealtime(for: day)
         Task {
-            // ✅ For day changes, we want to ensure fresh data
-            // Reset hasValidCache so load() will fetch from network
-            if hasValidCache {
-                // Cache exists - do silent background refresh
-                Task.detached(priority: .utility) { [weak self] in
-                    await self?.silentRefresh()
-                }
-            } else {
-                // No cache - do full load
-                await load()
-            }
+            await load(force: cached != nil)
             await refreshDayStreak(asOf: day)
             // Note: loginStreak doesn't need refresh on day change
             // since it's updated on app open, not day-specific navigation
-            await prefetchAdjacentDays(center: day)
         }
     }
 
@@ -334,21 +399,27 @@ final class HabitsViewModel: ObservableObject {
         }
     }
 
-    func stopRealtime(reason: String = "teardown") {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            await self.realtimeService.stop(reason: reason)
-        }
+    // MARK: - Add Habit Gating
+
+    enum AddHabitGate {
+        case selection
+        case paywall
     }
 
-    deinit {
-        let service = realtimeService
-        Task { await service.stop(reason: "deinit") }
+    func addHabitGate() async -> AddHabitGate {
+        let habitCount = await subscriptionManager.fetchHabitCount()
+        return subscriptionManager.canCreateHabit(currentCount: habitCount) ? .selection : .paywall
     }
+
+    // MARK: - Mutations
 
     func start(habitId: UUID) {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
+        
+        // Clear reset tracker when starting - ensures list won't reset habit back
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        HabitResetStateTracker.clearReset(habitId: habitId, dayKey: dayKey)
         
         // Find the habit instance for blocking
         let habit = upcomingItems.first { $0.id == habitId }
@@ -361,12 +432,11 @@ final class HabitsViewModel: ObservableObject {
                 try await occurrenceService.start(habitId: habitId, date: selectedDate)
                 // Start app blocking for timer/schedule habits with vision apps
                 if let habit {
-                    await HabitBlockingService.shared.startBlockingIfNeeded(for: habit)
+                    await blockingService.startBlockingIfNeeded(for: habit)
                 }
                 // Skip full reload - optimistic update already applied
-                invalidateCacheForCurrentDay()
             } catch {
-                self.error = error.localizedDescription
+                handleMutationError(error, context: "start")
                 // Rollback: reload from server on error
                 await load(force: true)
             }
@@ -394,17 +464,16 @@ final class HabitsViewModel: ObservableObject {
             do {
                 try await occurrenceService.complete(habitId: habitId, date: selectedDate)
                 // Stop app blocking when habit completes
-                HabitBlockingService.shared.stopBlocking(for: habitId)
+                blockingService.stopBlocking(for: habitId)
                 // Skip enqueueMutationReload() - optimistic update is already applied
                 // This prevents flickering when server data has different ordering
-                invalidateCacheForCurrentDay()
                 await refreshDayStreak(asOf: selectedDate)
                 // Login streak is updated on app open, not habit completion
                 
                 // Trigger Early Member offer check on first habit completion
-                GiftCardOfferManager.shared.onFirstHabitCompleted()
+                giftCardManager.onFirstHabitCompleted()
             } catch {
-                self.error = error.localizedDescription
+                handleMutationError(error, context: "complete")
                 // Roll back to server truth on failure
                 await load(force: true)
             }
@@ -418,7 +487,7 @@ final class HabitsViewModel: ObservableObject {
         // Optimistic: move to skipped immediately
         applyOptimisticSkip(habitId: habitId)
         // Stop app blocking when habit is skipped
-        HabitBlockingService.shared.stopBlocking(for: habitId)
+        blockingService.stopBlocking(for: habitId)
         // Note: Currently skipped habits are stored locally only (not synced to server)
         // The skip state will reset on reload. For persistence, a database column would be needed.
         mutatingHabits.remove(habitId)
@@ -430,22 +499,19 @@ final class HabitsViewModel: ObservableObject {
         applyOptimisticDelete(habitId: habitId)
         
         // 2. Delete from backend
-        try await commandService.deleteHabit(id: habitId)
+        try await habitMutationService.deleteHabit(id: habitId)
         
         // 3. Cancel any local notifications for this habit
         await reminderScheduler.cancel(id: habitId)
         
-        // 4. Remove from disk cache
-        cacheService.removeHabit(habitId)
-        
-        // 5. Clear query caches (including recurrence cache) so ensureOccurrences
+        // 4. Clear query caches (including recurrence cache) so ensureOccurrences
         // doesn't try to create occurrences for the deleted habit
         await queryService.clearCaches()
         
-        // 6. Notify other parts of the app
+        // 5. Notify other parts of the app
         NotificationCenter.default.post(name: .habitDeleted, object: habitId)
         
-        // 7. Reload the list (will use fresh recurrence data without deleted habit)
+        // 6. Reload the list (will use fresh recurrence data without deleted habit)
         await load(force: true)
     }
     
@@ -455,6 +521,7 @@ final class HabitsViewModel: ObservableObject {
         upcomingItems.removeAll { $0.id == habitId }
         completedItems.removeAll { $0.id == habitId }
         skippedItems.removeAll { $0.id == habitId }
+        updateProgressStoreAfterOptimistic()
     }
 
     func updateTrackProgress(habitId: UUID, ratio: Double) {
@@ -464,11 +531,21 @@ final class HabitsViewModel: ObservableObject {
             do {
                 try await occurrenceService.setTrackProgress(habitId: habitId, date: selectedDate, ratio: ratio)
                 // Skip full reload - progress is already updated optimistically via event bus
-                invalidateCacheForCurrentDay()
             } catch {
-                self.error = error.localizedDescription
+                handleMutationError(error, context: "track_progress")
             }
             mutatingHabits.remove(habitId)
+        }
+    }
+
+    // MARK: - Error Handling
+
+    private func handleMutationError(_ error: Error, context: String) {
+        #if DEBUG
+        print("❌ [HabitsVM] Mutation failed (\(context)): \(error)")
+        #endif
+        if let message = HabitsErrorMessage.mutation(error) {
+            self.error = message
         }
     }
 
@@ -488,29 +565,6 @@ final class HabitsViewModel: ObservableObject {
             return
         }
         
-        // ✅ If not forcing and we have valid cache, exit immediately
-        // This prevents redundant network requests
-        if !force && hasValidCache {
-            #if DEBUG
-            print("✓ [HabitsVM] load: Valid cache exists, skipping network fetch")
-            #endif
-            return
-        }
-
-        // ✅ Check cache one more time if this is a new day or forced refresh
-        if !force, let cached = cacheService.load(dayKey: key) {
-            #if DEBUG
-            print("📂 [HabitsVM] load: Found cache for \(key)")
-            #endif
-            
-            apply(bundle: cached.bundle, dayProgress: cached.progress)
-            hasLoadedOnce = true
-            hasAnyHabits = !(cached.bundle.now.isEmpty && cached.bundle.upcoming.isEmpty && cached.bundle.completed.isEmpty && cached.bundle.skipped.isEmpty)
-            hasValidCache = true
-            
-            return // ✅ CRITICAL: EXIT here - don't continue to network fetch
-        }
-
         // At this point, we need to fetch from network
         currentlyLoadingKey = key
         
@@ -525,7 +579,7 @@ final class HabitsViewModel: ObservableObject {
         error = nil
 
         do {
-            let (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate)
+            let (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate, forceRefresh: force)
             // Only apply if we're still on the same day (user might have switched)
             guard dayKeyProvider.dayKey(for: selectedDate, timeZone: nil) == key else {
                 #if DEBUG
@@ -535,12 +589,9 @@ final class HabitsViewModel: ObservableObject {
                 isLoading = false
                 return
             }
-            cacheService.save(dayKey: key, bundle: bundle, progress: progress)
             apply(bundle: bundle, dayProgress: progress)
             isLoading = false
-            isStale = false
             hasLoadedOnce = true
-            hasValidCache = true // ✅ Mark cache as valid
 
             // Track if user has no habits at all
             let totalHabits = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
@@ -550,10 +601,7 @@ final class HabitsViewModel: ObservableObject {
             print("✅ [HabitsVM] load: Success - now=\(bundle.now.count) upcoming=\(bundle.upcoming.count) completed=\(bundle.completed.count)")
             #endif
         } catch {
-            #if DEBUG
-            print("❌ [HabitsViewModel] load error: \(error)")
-            #endif
-            self.error = error.localizedDescription
+            handleLoadError(error)
             isLoading = false
             isStale = true
             // Don't set hasNoHabits on error - we don't know if they have habits
@@ -561,27 +609,35 @@ final class HabitsViewModel: ObservableObject {
         currentlyLoadingKey = nil
     }
 
+    private func handleLoadError(_ error: Error) {
+        #if DEBUG
+        print("❌ [HabitsViewModel] load error: \(error)")
+        #endif
+        if let message = HabitsErrorMessage.load(error) {
+            self.error = message
+        }
+    }
+
+    @discardableResult
+    private func prefillFromQueryCache() -> Bool {
+        guard let cached = cachedDayBundle(for: selectedDate) else { return false }
+        apply(bundle: cached.bundle, dayProgress: cached.progress)
+        let totalHabits = cached.bundle.now.count + cached.bundle.upcoming.count + cached.bundle.completed.count + cached.bundle.skipped.count
+        hasNoHabits = totalHabits == 0
+        isLoading = false
+        hasLoadedOnce = true
+        return true
+    }
+
+    private func cachedDayBundle(for date: Date) -> (bundle: HabitDayBundle, progress: [DayProgress])? {
+        guard let cacheProvider = queryService as? HabitQueryCacheProviding else { return nil }
+        return cacheProvider.cachedDayWithProgress(date: date)
+    }
+
     func fraction(for dayKey: String) -> Double {
         progressStore.fraction(for: dayKey)
     }
 
-    /// Prefetch previous and next day bundles to warm cache and reduce flicker.
-    private func prefetchAdjacentDays(center: Date) async {
-        let cal = Date.tv_calendar
-        let offsets = [-1, 1]
-        for offset in offsets {
-            guard let day = cal.date(byAdding: .day, value: offset, to: center) else { continue }
-            let key = dayKeyProvider.dayKey(for: day, timeZone: nil)
-            // Skip if already cached
-            if cacheService.load(dayKey: key) != nil { continue }
-        do {
-                let (bundle, progress) = try await queryService.loadDayWithProgress(date: day)
-                cacheService.save(dayKey: key, bundle: bundle, progress: progress)
-        } catch {
-                // Ignore prefetch failures to avoid surfacing noise in UI
-            }
-        }
-    }
 }
 
 extension Notification.Name {
@@ -593,13 +649,12 @@ extension Notification.Name {
     static let habitProgressUpdated = Notification.Name("habitProgressUpdated")
     static let habitDeleted = Notification.Name("habitDeleted")
     static let habitsAutoCompleted = Notification.Name("habitsAutoCompleted")
+    static let habitBreakStateChanged = Notification.Name("habitBreakStateChanged")
 }
 
 /// Payload for progress update notifications
-struct HabitProgressUpdatePayload {
+struct HabitProgressUpdatePayloadNotification {
     let habitId: UUID
     let progress: HabitProgress
     let completed: Bool
 }
-
-

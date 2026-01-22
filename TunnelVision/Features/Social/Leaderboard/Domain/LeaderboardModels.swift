@@ -2,7 +2,7 @@ import Foundation
 
 // Lightweight models for the Leaderboard feature
 
-public enum LeaderboardMetric: CaseIterable, Equatable {
+public enum LeaderboardMetric: CaseIterable, Equatable, Codable, Sendable {
     case streaks
     case habitsDone
 
@@ -14,7 +14,7 @@ public enum LeaderboardMetric: CaseIterable, Equatable {
     }
 }
 
-public struct LeaderboardEntry: Identifiable, Equatable {
+public struct LeaderboardEntry: Identifiable, Equatable, Codable, Sendable {
     public let id: UUID
     public let username: String
     public let avatarURL: URL?
@@ -37,6 +37,5 @@ public struct LeaderboardEntry: Identifiable, Equatable {
         self.isPremium = isPremium
     }
 }
-
 
 

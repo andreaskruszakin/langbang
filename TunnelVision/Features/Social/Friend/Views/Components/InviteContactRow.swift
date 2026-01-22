@@ -59,7 +59,7 @@ struct InviteContactRow: View {
     }
 
     private var initials: String {
-        let trimmed = contact.initials.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = contact.initials.trimmed
         return trimmed.isEmpty ? String(contact.name.prefix(2)).uppercased() : trimmed.uppercased()
     }
     private var avatar: some View {
@@ -80,7 +80,7 @@ struct InviteContactRow: View {
 }
 
 #Preview {
-    ZStack { Color.black.ignoresSafeArea()
+    ZStack { AppBackground()
         InviteContactRow(contact: .init(id: "1", name: "Jane Doe", initials: "JD"))
             .padding()
     }

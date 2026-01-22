@@ -36,7 +36,7 @@ struct VisionAppsCard: View {
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        AppBackground()
         VisionAppsCard(onEdit: {})
             .padding()
     }

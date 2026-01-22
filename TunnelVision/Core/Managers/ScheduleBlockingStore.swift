@@ -7,7 +7,6 @@ final class ScheduleBlockingStore {
     
     // MARK: - Constants
     
-    private static let appGroupId = "group.com.davidpukha.TunnelVision"
     private static let schedulesKey = "scheduledHabitBlocks"
     private static let enabledKey = "scheduleBlockingEnabled"
     
@@ -24,7 +23,8 @@ final class ScheduleBlockingStore {
         let startMinute: Int
         let endHour: Int
         let endMinute: Int
-        /// Days of week (1 = Sunday, 7 = Saturday) on which this schedule is active
+        /// Days of week (1 = Monday, 7 = Sunday in our app domain) on which this schedule is active
+        /// Note: DeviceActivityMonitor uses 1=Sunday, 7=Saturday. We must reconcile.
         let recurrenceDays: Set<Int>
         /// Encoded app/category tokens as base64 strings
         let appTokens: [String]
@@ -33,46 +33,33 @@ final class ScheduleBlockingStore {
     
     // MARK: - Private Properties
     
-    private let defaults: UserDefaults?
-    private let encoder = JSONEncoder()
-    private let decoder = JSONDecoder()
+    private let appGroup: AppGroupManager
     
-    private init() {
-        defaults = UserDefaults(suiteName: Self.appGroupId)
-        #if DEBUG
-        if defaults == nil {
-            print("⚠️ [ScheduleBlockingStore] Failed to access App Group UserDefaults")
-        }
-        #endif
+    private init(appGroup: AppGroupManager = .shared) {
+        self.appGroup = appGroup
     }
     
     // MARK: - Public API
     
     /// Whether schedule-based blocking is enabled
     var isEnabled: Bool {
-        get { defaults?.bool(forKey: Self.enabledKey) ?? true }
+        get { 
+            let val = appGroup.getRaw(forKey: Self.enabledKey) as? Bool
+            return val ?? true
+        }
         set {
-            defaults?.set(newValue, forKey: Self.enabledKey)
-            defaults?.synchronize()
+            appGroup.setRaw(newValue, forKey: Self.enabledKey)
         }
     }
     
     /// Gets all scheduled blocks
     func getSchedules() -> [ScheduledBlock] {
-        guard let data = defaults?.data(forKey: Self.schedulesKey) else { return [] }
-        return (try? decoder.decode([ScheduledBlock].self, from: data)) ?? []
+        appGroup.get(forKey: Self.schedulesKey) ?? []
     }
     
     /// Saves all scheduled blocks (replaces existing)
     func saveSchedules(_ schedules: [ScheduledBlock]) {
-        guard let data = try? encoder.encode(schedules) else {
-            #if DEBUG
-            print("⚠️ [ScheduleBlockingStore] Failed to encode schedules")
-            #endif
-            return
-        }
-        defaults?.set(data, forKey: Self.schedulesKey)
-        defaults?.synchronize()
+        appGroup.set(schedules, forKey: Self.schedulesKey)
         #if DEBUG
         print("📅 [ScheduleBlockingStore] Saved \(schedules.count) schedules")
         #endif
@@ -98,8 +85,7 @@ final class ScheduleBlockingStore {
     
     /// Clears all schedules
     func clearAll() {
-        defaults?.removeObject(forKey: Self.schedulesKey)
-        defaults?.synchronize()
+        appGroup.remove(forKey: Self.schedulesKey)
         #if DEBUG
         print("📅 [ScheduleBlockingStore] Cleared all schedules")
         #endif
@@ -119,14 +105,18 @@ final class ScheduleBlockingStore {
               let minute = components.minute,
               let weekday = components.weekday else { return false }
         
-        // Check if today is a recurrence day
-        guard schedule.recurrenceDays.contains(weekday) else { return false }
+        // Reconcile weekday: app domain (1=Mon...7=Sun) vs iOS (1=Sun...7=Sat)
+        // If your app already uses iOS format in recurrenceDays, this is simpler.
+        // Assuming app uses 1=Mon...7=Sun based on existing Managers.
+        let iosWeekdayToAppWeekday = [1: 7, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6]
+        let appWeekday = iosWeekdayToAppWeekday[weekday] ?? weekday
+        
+        guard schedule.recurrenceDays.contains(appWeekday) else { return false }
         
         let currentMinutes = hour * 60 + minute
         let startMinutes = schedule.startHour * 60 + schedule.startMinute
         let endMinutes = schedule.endHour * 60 + schedule.endMinute
         
-        // Handle overnight schedules (e.g., 23:00 - 01:00)
         if endMinutes <= startMinutes {
             return currentMinutes >= startMinutes || currentMinutes < endMinutes
         }

@@ -12,7 +12,7 @@ struct VisionPickerMenu: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
 
-    private var supabase: SupabaseManager { SupabaseManager.shared }
+    @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
         Menu {
@@ -74,7 +74,7 @@ private extension VisionPickerMenu {
     /// Handles "New Vision" tap with paywall gating.
     func handleNewVisionTap() {
         let currentCount = visions.count
-        if SubscriptionManager.shared.canCreateVision(currentCount: currentCount) {
+        if dependencies.subscriptionManager.canCreateVision(currentCount: currentCount) {
             onCreateNewVision()
         } else {
             onShowPaywall?()
@@ -115,9 +115,9 @@ private extension VisionPickerMenu {
         do {
             // Ensure the per-user default "Better Me" group exists so it
             // always appears as an option in the picker.
-            _ = try await supabase.visionGroupsService.ensureDefaultVisionGroup()
-            let groups = try await supabase.visionGroupsService.listMine()
-            let trimmed = groups.map { VisionGroup(dbModel: $0) }
+            _ = try await dependencies.visionService.ensureDefaultVisionGroup()
+            let groups = try await dependencies.visionService.listMine()
+            let trimmed = groups
             await MainActor.run {
                 visions = trimmed
                 #if DEBUG
@@ -160,5 +160,6 @@ private extension VisionPickerMenu {
         }
     }
 
-    return Demo()
+    let deps = AppDependencies()
+    return Demo().withAppDependencies(deps)
 }
