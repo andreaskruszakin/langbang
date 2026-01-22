@@ -318,14 +318,18 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
         let inProgress = instances.filter { !$0.completed && !$0.skipped }
         
         if isToday {
+            let now = Date()
             // Active = not completed/skipped AND (track habit OR timer/schedule that has been started)
             let active = inProgress.filter { instance in
                 switch instance.type {
                 case .track:
                     return true  // Track habits are always "now"
-                case .timer, .schedule:
-                    // Timer/schedule is "now" only if user has actually started it
+                case .timer:
+                    // Timer is "now" only if user has actually started it
                     return instance.hasBeenStarted
+                case .schedule:
+                    // Schedule is "now" if user started it OR we're inside the schedule window.
+                    return instance.hasBeenStarted || isScheduleWindowActive(instance, now: now)
                 }
             }
             let upcoming = inProgress.filter { !active.contains($0) }
@@ -360,6 +364,12 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
         case .track:
             return false
         }
+    }
+
+    private func isScheduleWindowActive(_ instance: HabitInstance, now: Date) -> Bool {
+        guard instance.type == .schedule else { return false }
+        guard let startAt = instance.startAt, let endAt = instance.endAt else { return false }
+        return now >= startAt && now < endAt
     }
 }
 

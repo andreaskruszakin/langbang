@@ -6,6 +6,7 @@ final class HabitMutationService {
     private let sessionProvider: AuthSessionProviding
     private let defaultVisionProvider: DefaultVisionProviding
     private let draftCache: HabitDraftCache
+    private let calendar = Date.tv_calendar
 
     init(
         habitRepository: HabitRepositoryProtocol,
@@ -70,6 +71,9 @@ final class HabitMutationService {
                 // Wait for all tasks to complete
                 try await group.waitForAll()
             }
+
+            // Ensure occurrences exist for the current week so the new habit appears immediately.
+            await ensureOccurrencesForCurrentWeek()
 
             return try await habitRepository.fetchHabit(id: createdId)
         }
@@ -155,6 +159,20 @@ final class HabitMutationService {
     }
 
     // MARK: - Helpers
+
+    /// Ensures occurrences exist for the current week window (Mon → Sun).
+    /// This prevents newly created habits from missing the feed until a refresh.
+    func ensureOccurrencesForCurrentWeek() async {
+        let start = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())) ?? Date().tv_midnightUTC()
+        let end = calendar.date(byAdding: .day, value: 6, to: start) ?? start
+        do {
+            _ = try await habitRepository.ensureOccurrences(startDate: start, endDate: end)
+        } catch {
+            #if DEBUG
+            print("⚠️ [HabitMutationService] ensureOccurrencesForCurrentWeek failed: \(error.localizedDescription)")
+            #endif
+        }
+    }
 
     /// Fetches the current habit type from the database
     private func fetchCurrentHabitType(id: UUID) async throws -> HabitType? {

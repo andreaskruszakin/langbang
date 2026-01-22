@@ -304,23 +304,26 @@ final class ProfileViewModel: ObservableObject {
         let dayPrefix = daySummary(habit: habit)
         switch habit.habitType {
         case .schedule:
-            if let schedule = habit.schedule { 
-                return "\(dayPrefix), \(schedule.fromTime.asString.hourMinute) – \(schedule.toTime.asString.hourMinute)" 
+            if let schedule = habit.schedule {
+                let timeRange = "\(schedule.fromTime.asString.hourMinute) – \(schedule.toTime.asString.hourMinute)"
+                return dayPrefix.isEmpty ? timeRange : "\(dayPrefix), \(timeRange)"
             }
             return dayPrefix
         case .track:
-            if let goal = habit.trackGoal { return "\(dayPrefix), \(goal.goalValue) \(goal.goalUnit.orDefault("units"))" }
             return dayPrefix
         case .timer:
-            if let timer = habit.timer { return "\(dayPrefix), \(TimeFormatters.prettyHM(timer.durationSeconds))" }
             return dayPrefix
         }
     }
 
     private func daySummary(habit: Habit) -> String {
+        let days = habit.recurrence.days
+        if !days.isEmpty {
+            return RecurrenceLabelFormatter.label(for: days, placeholder: "")
+        }
         switch habit.recurrence.frequency {
         case .daily:
-            return "Every day"
+            return "Daily"
         case .weekdays:
             return "Weekdays"
         case .weekends:
@@ -328,12 +331,9 @@ final class ProfileViewModel: ObservableObject {
         case .weekly:
             return "Weekly"
         case .custom:
-            let days = habit.recurrence.days
-            if days.isEmpty { return "Custom" }
-            let labels: [Int: String] = [1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun"]
-            return days.sorted().compactMap { labels[$0] }.joined(separator: ", ")
+            return "Custom"
         case .none:
-            return "None"
+            return ""
         }
     }
 
