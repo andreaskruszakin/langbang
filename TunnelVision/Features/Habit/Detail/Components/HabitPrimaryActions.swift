@@ -5,15 +5,15 @@ struct HabitPrimaryActions: View {
     let isActive: Bool
     var onStart: () -> Void
     var onComplete: () -> Void
-    var onSkip: () -> Void
+    var onDisable: () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
             if isActive {
-                // Active state: Complete button + Skip text button
+                // Active state: Complete button + Disable text button
                 primaryButton("Complete", icon: "checkmark.circle.fill", action: onComplete)
                 HabitSecondaryActions(actions: [
-                    HabitSecondaryAction(title: "Skip today", action: onSkip)
+                    HabitSecondaryAction(title: "Disable for a while", action: onDisable)
                 ])
             } else {
                 // Not started: just Start button
@@ -70,11 +70,11 @@ struct HabitPrimaryActions: View {
         VStack(spacing: 32) {
             VStack {
                 Text("Not started").foregroundStyle(.gray)
-                HabitPrimaryActions(kind: .timer, isActive: false, onStart: {}, onComplete: {}, onSkip: {})
+                HabitPrimaryActions(kind: .timer, isActive: false, onStart: {}, onComplete: {}, onDisable: {})
             }
             VStack {
                 Text("Active").foregroundStyle(.gray)
-                HabitPrimaryActions(kind: .timer, isActive: true, onStart: {}, onComplete: {}, onSkip: {})
+                HabitPrimaryActions(kind: .timer, isActive: true, onStart: {}, onComplete: {}, onDisable: {})
             }
         }
         .padding()

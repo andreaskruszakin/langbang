@@ -33,7 +33,7 @@ enum HabitRowDetailsFormatter {
         item: HabitInstance,
         showRecurrenceLabel: Bool,
         dayKey: String = Date().tv_dayKey()
-    ) -> [HabitRowSubtitle.Part] {
+    ) -> [HabitRowSubtitlePart] {
         let prefix = showRecurrenceLabel ? item.frequencyLabel : ""
         switch item.type {
         case .track:
@@ -42,7 +42,7 @@ enum HabitRowDetailsFormatter {
                     return prefix.isEmpty ? [] : [.muted(prefix)]
                 }
                 let done = max(0, min(total, Int(round(item.progress.ratio * Double(total)))))
-                var parts: [HabitRowSubtitle.Part] = []
+                var parts: [HabitRowSubtitlePart] = []
                 if !prefix.isEmpty {
                     parts.append(.muted("\(prefix),"))
                 }
@@ -63,7 +63,7 @@ enum HabitRowDetailsFormatter {
         item: HabitInstance,
         showRecurrenceLabel: Bool,
         dayKey: String = Date().tv_dayKey()
-    ) -> [HabitRowSubtitle.Part] {
+    ) -> [HabitRowSubtitlePart] {
         if case .reps(_, let total) = item.progress, total <= 1 {
             return []
         }

@@ -331,6 +331,36 @@ extension HabitDetailViewModel {
             isMutating = false
         }
     }
+
+    // MARK: - Disable
+
+    /// Disable the habit for a number of days starting today.
+    /// Persists a local disable window and skips today to keep momentum neutral.
+    func disableForDays(_ days: Int) {
+        let clampedDays = max(1, days)
+        let calendar = Date.tv_calendar
+        let endDate = calendar.date(byAdding: .day, value: clampedDays - 1, to: date) ?? date
+        let untilDayKey = dayKeyProvider.dayKey(for: endDate, timeZone: nil)
+        HabitDisableStateStore.disable(habitId: habitId, untilDayKey: untilDayKey)
+
+        if isSkipped {
+            NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+        } else {
+            skip()
+        }
+    }
+
+    /// Disable the habit indefinitely until manually re-enabled.
+    /// Persists a local disable marker and skips today to keep momentum neutral.
+    func disableIndefinitely() {
+        HabitDisableStateStore.disableIndefinitely(habitId: habitId)
+
+        if isSkipped {
+            NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+        } else {
+            skip()
+        }
+    }
     
     // MARK: - Secondary Action
     

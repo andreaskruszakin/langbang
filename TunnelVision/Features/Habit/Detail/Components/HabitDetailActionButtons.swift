@@ -51,14 +51,14 @@ enum HabitDetailActionButtons {
     
     // MARK: - Paused Actions View
     
-    /// Actions shown when habit is paused (Continue + Reset)
+    /// Actions shown when habit is paused (End break + Reset)
     struct PausedActionsView: View {
         let onContinue: () -> Void
         let onReset: () -> Void
         
         var body: some View {
             VStack(spacing: 12) {
-                PrimaryButton(title: "Continue", icon: "play.fill", action: onContinue)
+                PrimaryButton(title: "End break", icon: "play.fill", action: onContinue)
                 HabitSecondaryActions(actions: [
                     HabitSecondaryAction(title: "Reset", action: onReset)
                 ])
@@ -68,16 +68,16 @@ enum HabitDetailActionButtons {
 
     // MARK: - Paused Schedule Actions View
 
-    /// Actions shown when a scheduled habit is paused (Continue + End early)
+    /// Actions shown when a scheduled habit is paused (End break + Complete early)
     struct PausedScheduleActionsView: View {
         let onContinue: () -> Void
         let onEndEarly: () -> Void
 
         var body: some View {
             VStack(spacing: 12) {
-                PrimaryButton(title: "Continue", icon: "play.fill", action: onContinue)
+                PrimaryButton(title: "End break", icon: "play.fill", action: onContinue)
                 HabitSecondaryActions(actions: [
-                    HabitSecondaryAction(title: "End early", action: onEndEarly)
+                    HabitSecondaryAction(title: "Complete early", action: onEndEarly)
                 ])
             }
         }
@@ -85,14 +85,14 @@ enum HabitDetailActionButtons {
     
     // MARK: - Active Actions View
     
-    /// Actions shown when schedule/timer habit is active (Pause + Reset)
+    /// Actions shown when schedule/timer habit is active (Take a break + Reset)
     struct ActiveActionsView: View {
-        let onPause: () -> Void
+        let onTakeBreak: () -> Void
         let onReset: () -> Void
         
         var body: some View {
             VStack(spacing: 12) {
-                PrimaryButton(title: "Pause", icon: "pause.fill", action: onPause)
+                PrimaryButton(title: "Take a break", icon: "pause.fill", action: onTakeBreak)
                 HabitSecondaryActions(actions: [
                     HabitSecondaryAction(title: "Reset", action: onReset)
                 ])
@@ -102,16 +102,16 @@ enum HabitDetailActionButtons {
 
     // MARK: - Active Schedule Actions View
 
-    /// Actions shown when a scheduled habit is active (Pause + End early)
+    /// Actions shown when a scheduled habit is active (Take a break + Complete early)
     struct ActiveScheduleActionsView: View {
-        let onPause: () -> Void
+        let onTakeBreak: () -> Void
         let onEndEarly: () -> Void
 
         var body: some View {
             VStack(spacing: 12) {
-                PrimaryButton(title: "Pause", icon: "pause.fill", action: onPause)
+                PrimaryButton(title: "Take a break", icon: "pause.fill", action: onTakeBreak)
                 HabitSecondaryActions(actions: [
-                    HabitSecondaryAction(title: "End early", action: onEndEarly)
+                    HabitSecondaryAction(title: "Complete early", action: onEndEarly)
                 ])
             }
         }
@@ -119,17 +119,17 @@ enum HabitDetailActionButtons {
     
     // MARK: - Upcoming Actions View
     
-    /// Actions shown for upcoming habits (Start + Skip Today)
+    /// Actions shown for upcoming habits (Start + Disable)
     struct UpcomingActionsView: View {
         let onStart: () -> Void
-        let onSkip: () -> Void
+        let onDisable: () -> Void
         let startTitle: String
         
         var body: some View {
             VStack(spacing: 12) {
                 PrimaryButton(title: startTitle, icon: "play.fill", action: onStart)
                 HabitSecondaryActions(actions: [
-                    HabitSecondaryAction(title: "Skip today", action: onSkip)
+                    HabitSecondaryAction(title: "Disable for a while", action: onDisable)
                 ])
             }
         }
@@ -137,16 +137,16 @@ enum HabitDetailActionButtons {
     
     // MARK: - Past Uncompleted Actions View
     
-    /// Actions shown for past uncompleted habits (Complete + Skip - no Start since window is over)
+    /// Actions shown for past uncompleted habits (Complete + Disable - no Start since window is over)
     struct PastUncompletedActionsView: View {
         let onComplete: () -> Void
-        let onSkip: () -> Void
+        let onDisable: () -> Void
         
         var body: some View {
             VStack(spacing: 12) {
                 PrimaryButton(title: "Complete", icon: "checkmark.circle.fill", action: onComplete)
                 HabitSecondaryActions(actions: [
-                    HabitSecondaryAction(title: "Skip", action: onSkip)
+                    HabitSecondaryAction(title: "Disable for a while", action: onDisable)
                 ])
             }
         }
@@ -164,7 +164,7 @@ enum HabitDetailActionButtons {
             HabitSecondaryAction(title: "Reset", action: {})
         ])
         HabitSecondaryActions(actions: [
-            HabitSecondaryAction(title: "Skip today", action: {})
+            HabitSecondaryAction(title: "Disable for a while", action: {})
         ])
         HabitDetailActionButtons.PrimaryButton(title: "Start", icon: "play.fill", action: {})
         HabitDetailActionButtons.PausedActionsView(onContinue: {}, onReset: {})

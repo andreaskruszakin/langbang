@@ -3,6 +3,8 @@ import SwiftUI
 
 @MainActor
 extension HabitsViewModel {
+    // MARK: - Optimistic Updates
+
     /// Instantly toggle a habit between completed/non-completed in local state.
     /// This provides immediate visual feedback before the server sync completes.
     func applyOptimisticToggle(habitId: UUID) {
@@ -147,13 +149,28 @@ extension HabitsViewModel {
         #endif
     }
 
-    private func updateProgressStoreAfterOptimistic() {
+    // MARK: - Progress Store
+
+    func updateProgressStoreAfterOptimistic() {
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
         let total = nowItems.count + upcomingItems.count + completedItems.count + skippedItems.count
         if total > 0 {
             let override = DayProgress(dayKey: dayKey, total: total, completed: completedItems.count)
             progressStore.upsert(override)
         }
+        rebuildOrderedCaches()
+    }
+
+    func rebuildOrderedCaches() {
+        let orderStore = HabitOrderStore.shared
+        let allItems = nowItems + upcomingItems + completedItems + skippedItems
+        let orderedAll = orderStore.sortedByOrder(allItems, idKeyPath: \.id)
+        let activeIds = Set(nowItems.map(\.id) + upcomingItems.map(\.id))
+        setOrderedCaches(
+            listItems: orderedAll,
+            activeItems: orderedAll.filter { activeIds.contains($0.id) }
+        )
+        refreshMainRowSections(now: Date(), force: true)
     }
     
     /// Optimistic update for skipping a habit.
@@ -369,6 +386,10 @@ extension HabitsViewModel {
     func apply(bundle: HabitDayBundle, dayProgress: [DayProgress]) {
         let orderStore = HabitOrderStore.shared
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        let isDisabled: (HabitInstance) -> Bool = { habit in
+            guard !habit.completed, !habit.skipped else { return false }
+            return HabitDisableStateStore.isDisabled(habitId: habit.id, dayKey: dayKey)
+        }
         
         // Use centralized TimerStateResolver to reconcile server data with local reset state
         // This ensures consistent state derivation across all ViewModels
@@ -393,15 +414,33 @@ extension HabitsViewModel {
             }
             return habit
         }
-        
+
+        let disabledNow = processedNow.filter(isDisabled).map(markSkipped)
+        let disabledUpcoming = bundle.upcoming.filter(isDisabled).map(markSkipped)
+        let filteredNow = processedNow.filter { !isDisabled($0) }
+        let filteredUpcoming = bundle.upcoming.filter { !isDisabled($0) }
+        let mergedSkipped = mergeSkipped(existing: bundle.skipped, added: disabledNow + disabledUpcoming)
+        let nowIds = Set(filteredNow.map(\.id))
+        let upcomingIds = Set(filteredUpcoming.map(\.id))
+        let completedIds = Set(bundle.completed.map(\.id))
+        let skippedIds = Set(mergedSkipped.map(\.id))
+        let orderedAll = orderStore.sortedByOrder(
+            filteredNow + filteredUpcoming + bundle.completed + mergedSkipped,
+            idKeyPath: \.id
+        )
+
         withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
-            nowItems = orderStore.sortedByOrder(processedNow, idKeyPath: \.id)
-            upcomingItems = orderStore.sortedByOrder(bundle.upcoming, idKeyPath: \.id)
-            completedItems = orderStore.sortedByOrder(bundle.completed, idKeyPath: \.id)
-            skippedItems = orderStore.sortedByOrder(bundle.skipped, idKeyPath: \.id)
+            nowItems = orderedAll.filter { nowIds.contains($0.id) }
+            upcomingItems = orderedAll.filter { upcomingIds.contains($0.id) }
+            completedItems = orderedAll.filter { completedIds.contains($0.id) }
+            skippedItems = orderedAll.filter { skippedIds.contains($0.id) }
+            setOrderedCaches(
+                listItems: orderedAll,
+                activeItems: orderedAll.filter { nowIds.contains($0.id) || upcomingIds.contains($0.id) }
+            )
             progressStore.update(progresses: dayProgress)
             // Ensure the selected day's progress matches the on-screen bundle counts
-            let totalForSelected = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
+            let totalForSelected = filteredNow.count + filteredUpcoming.count + bundle.completed.count + mergedSkipped.count
             if totalForSelected > 0 {
                 let override = DayProgress(
                     dayKey: bundle.dateKey,
@@ -424,8 +463,33 @@ extension HabitsViewModel {
 
         // Auto-start blocking for schedule habits that are in "now" (active window)
         autoStartBlockingForActiveSchedules(bundle.now)
+        refreshMainRowSections(now: Date(), force: true)
     }
     
+    // MARK: - Load Apply
+
+    private func markSkipped(_ habit: HabitInstance) -> HabitInstance {
+        // Used for both explicit skips and local disable windows in the list.
+        var updated = habit
+        updated.completed = false
+        updated.skipped = true
+        updated.hasBeenStarted = false
+        return updated
+    }
+
+    private func mergeSkipped(existing: [HabitInstance], added: [HabitInstance]) -> [HabitInstance] {
+        guard !added.isEmpty else { return existing }
+        var seen = Set(existing.map(\.id))
+        var merged = existing
+        for item in added where !seen.contains(item.id) {
+            merged.append(item)
+            seen.insert(item.id)
+        }
+        return merged
+    }
+    
+    // MARK: - Auto Blocking
+
     /// Auto-starts app blocking for schedule habits that are currently in their active window.
     private func autoStartBlockingForActiveSchedules(_ nowHabits: [HabitInstance]) {
         // Only process schedule habits that are not completed.

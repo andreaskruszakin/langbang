@@ -81,13 +81,20 @@ extension HabitRowNowView {
     
     @ViewBuilder
     func onBreakPill(since breakStart: Date, nowTick: Date) -> some View {
-        let duration = nowTick.timeIntervalSince(breakStart)
-        let text = HabitBreakStateReader.formatBreakDuration(duration)
+        let text: String = {
+            // Try to get remaining time (if break has an end time)
+            if let remaining = HabitBreakStateReader.remainingBreakTime(habitId: item.id, now: nowTick), remaining > 0 {
+                return HabitBreakStateReader.formatRemainingBreakTime(remaining)
+            }
+            // Fallback to elapsed time if no end time set
+            let elapsed = nowTick.timeIntervalSince(breakStart)
+            return HabitBreakStateReader.formatBreakDuration(elapsed)
+        }()
         
         HStack(spacing: 4) {
             Image(systemName: "pause.fill")
                 .font(.system(size: 10))
-            Text("On a break · \(text)")
+            Text("On a break for \(text)")
                 .contentTransition(.numericText())
         }
         .font(.footnote)

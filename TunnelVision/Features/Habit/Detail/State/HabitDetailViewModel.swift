@@ -94,14 +94,37 @@ final class HabitDetailViewModel: ObservableObject {
     @Published var breakStartTime: Date? {
         didSet { persistBreakState() }
     }
+    @Published var breakEndTime: Date? {
+        didSet { persistBreakState() }
+    }
+    @Published var breakDurationMinutes: Int = 5 {
+        didSet { persistBreakState() }
+    }
     @Published var breakDuration: TimeInterval = 0
     
+    /// Text showing remaining break time (countdown format)
     var breakDurationText: String {
-        let seconds = Int(breakDuration)
-        let h = seconds / 3600
-        let m = (seconds % 3600) / 60
-        let s = seconds % 60
-        return h > 0 ? String(format: "%02d:%02d:%02d", h, m, s) : String(format: "%02d:%02d", m, s)
+        guard let endTime = breakEndTime else {
+            // Fallback to elapsed time if no end time set
+            let seconds = Int(breakDuration)
+            let m = seconds / 60
+            let s = seconds % 60
+            return String(format: "%d:%02d", m, s)
+        }
+        
+        let remaining = max(0, endTime.timeIntervalSince(Date()))
+        let minutes = Int(remaining) / 60
+        let seconds = Int(remaining) % 60
+        return String(format: "%d:%02d", minutes, seconds)
+    }
+    
+    /// Progress fraction for break (0.0 = just started, 1.0 = break over)
+    var breakProgress: Double {
+        guard let startTime = breakStartTime, let endTime = breakEndTime else { return 0 }
+        let total = endTime.timeIntervalSince(startTime)
+        guard total > 0 else { return 1 }
+        let elapsed = Date().timeIntervalSince(startTime)
+        return min(1.0, elapsed / total)
     }
     
     // MARK: - Internal State

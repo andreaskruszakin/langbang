@@ -15,16 +15,15 @@ struct HabitsMainScreen: View {
     @State var showStreakDetail: Bool = false
 
     @MainActor
-    init(services: HabitServices? = nil, dependencies: AppDependencies? = nil) {
-        let deps = dependencies ?? AppDependencies()
-        let resolved: HabitServices = services ?? HabitServices.live(deps: deps)
+    init(services: HabitServices? = nil, dependencies: AppDependencies) {
+        let resolved: HabitServices = services ?? HabitServices.live(deps: dependencies)
         _vm = StateObject(wrappedValue: HabitsViewModel(
             services: resolved,
-            dependencies: deps,
-            giftCardManager: deps.giftCardOfferManager
+            dependencies: dependencies,
+            giftCardManager: dependencies.giftCardOfferManager
         ))
         self.services = resolved
-        self.dependencies = deps
+        self.dependencies = dependencies
     }
 
     var body: some View {
@@ -45,21 +44,14 @@ struct HabitsMainScreen: View {
     }
 
     private var needsTimerTick: Bool {
-        vm.listItems.contains { item in
-            guard !item.completed, !item.skipped else { return false }
-            guard item.hasBeenStarted else { return false }
-            return item.type == .timer || item.type == .schedule
-        }
+        vm.mainNeedsTimerTick
     }
 
     @ViewBuilder
     private func content(now: Date) -> some View {
-        let dayKey = vm.dayKeyProvider.dayKey(for: vm.selectedDate, timeZone: nil)
-        let activeItems = vm.orderedActiveItems
-        let completedItems = vm.completedStackItems
-        let rows = HabitsMainRowMapper.rows(active: activeItems, completed: completedItems, dayKey: dayKey, now: now)
-        let itemsById = Dictionary(uniqueKeysWithValues: (activeItems + completedItems).map { ($0.id, $0) })
-        let titleParts = mainTitleParts(for: vm.selectedDate)
+        let sections = vm.mainRowSectionsSnapshot(now: now)
+        let itemsById = vm.mainItemsById
+        let titleParts = vm.mainTitleParts(for: vm.selectedDate)
 
         ZStack {
             HabitsMainView(
@@ -67,7 +59,8 @@ struct HabitsMainScreen: View {
                 titleSuffix: titleParts.suffix,
                 streakCount: vm.loginStreak,
                 showStreakDetail: $showStreakDetail,
-                rows: rows,
+                activeRows: sections.activeRows,
+                completedRows: sections.completedRows,
                 onMenuTap: { showListView = true },
                 onAddTap: { handleAddHabitTap() },
                 onRowTap: { row in
@@ -99,28 +92,17 @@ struct HabitsMainScreen: View {
         }
     }
 
-    private func mainTitleParts(for date: Date) -> (prefix: String, suffix: String) {
-        let calendar = Date.tv_calendar
-        let suffix = ", \(date.toMonthDayString())"
-        if calendar.isDateInToday(date) { return ("Today", suffix) }
-        if calendar.isDateInYesterday(date) { return ("Yesterday", suffix) }
-        if calendar.isDateInTomorrow(date) { return ("Tomorrow", suffix) }
-        return (date.toMonthDayString(), "")
-    }
-
     private func openDetail(for item: HabitInstance) {
         detailRoute = HabitDetailRoute(item: item, date: vm.selectedDate)
     }
 
     private func handleAddHabitTap() {
         Task {
-            let habitCount = await dependencies.subscriptionManager.fetchHabitCount()
-            await MainActor.run {
-                if dependencies.subscriptionManager.canCreateHabit(currentCount: habitCount) {
-                    showHabitSelection = true
-                } else {
-                    showPaywall = true
-                }
+            switch await vm.addHabitGate() {
+            case .selection:
+                showHabitSelection = true
+            case .paywall:
+                showPaywall = true
             }
         }
     }

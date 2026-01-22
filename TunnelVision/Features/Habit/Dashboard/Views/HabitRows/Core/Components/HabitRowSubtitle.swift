@@ -4,31 +4,13 @@ import UIKit
 struct HabitRowSubtitle: View {
     static let lineHeight: CGFloat = UIFont.systemFont(ofSize: 16, weight: .medium).lineHeight
 
-    struct Part: Equatable {
-        enum Style {
-            case muted
-            case emphasized
-        }
-
-        let text: String
-        let style: Style
-
-        static func muted(_ text: String) -> Part {
-            Part(text: text, style: .muted)
-        }
-
-        static func emphasized(_ text: String) -> Part {
-            Part(text: text, style: .emphasized)
-        }
-    }
-
-    let parts: [Part]
+    let parts: [HabitRowSubtitlePart]
 
     init(text: String) {
-        self.parts = [Part.muted(text)]
+        self.parts = [HabitRowSubtitlePart.muted(text)]
     }
 
-    init(parts: [Part]) {
+    init(parts: [HabitRowSubtitlePart]) {
         self.parts = parts.filter { !$0.text.isEmpty }
     }
 

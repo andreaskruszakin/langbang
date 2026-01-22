@@ -34,8 +34,8 @@ struct HabitSecondaryActions: View {
 
 #Preview {
     HabitSecondaryActions(actions: [
-        HabitSecondaryAction(title: "Skip today", action: {}),
-        HabitSecondaryAction(title: "End early", action: {})
+        HabitSecondaryAction(title: "Disable for a while", action: {}),
+        HabitSecondaryAction(title: "Complete early", action: {})
     ])
     .padding()
     .background(Color.black)

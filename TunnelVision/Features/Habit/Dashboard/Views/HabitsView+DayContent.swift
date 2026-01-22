@@ -43,8 +43,10 @@ extension HabitsView {
         VStack(spacing: 16) {
             HabitsListSection(
                 items: viewModel.listItems,
-                showRecurrenceLabel: true,
-                onOpenDetail: { openDetail(for: $0) },
+                displayProvider: { item in
+                    viewModel.listRowDisplay(for: item, showRecurrenceLabel: true)
+                },
+                onOpenDetail: { handleListTap(for: $0) },
                 contextMenu: { contextMenu(for: $0) }
             )
 
@@ -89,5 +91,14 @@ extension HabitsView {
             onEdit: { openEdit(for: item) },
             onDelete: { deleteConfirmItem = item }
         )
+    }
+
+    private func handleListTap(for item: HabitInstance) {
+        switch viewModel.listTapAction(for: item) {
+        case .openDetail:
+            openDetail(for: item)
+        case .showDisabled(let info):
+            disabledAlert = info
+        }
     }
 }

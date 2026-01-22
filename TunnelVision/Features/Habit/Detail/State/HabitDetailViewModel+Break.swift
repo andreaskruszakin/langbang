@@ -8,19 +8,29 @@ extension HabitDetailViewModel {
     
     // MARK: - Take Break
     
-    /// Take a break - pauses the habit and stops app blocking
-    func takeBreak() {
+    /// Take a break with specified duration - pauses the habit and stops app blocking
+    /// - Parameter minutes: Break duration in minutes (1-15)
+    func takeBreak(minutes: Int) {
         guard !isPaused else { return }
         
+        let clampedMinutes = max(1, min(minutes, 15))
+        let now = Date()
+        let endTime = now.addingTimeInterval(TimeInterval(clampedMinutes * 60))
+        
         isPaused = true
-        breakStartTime = Date()
+        breakStartTime = now
+        breakEndTime = endTime
+        breakDurationMinutes = clampedMinutes
         breakDuration = 0
         
         // Stop app blocking during break
         blockingService.stopBlocking(for: habitId)
         
+        // Notify list view to update
+        NotificationCenter.default.post(name: .habitBreakStateChanged, object: habitId)
+        
         #if DEBUG
-        print("⏸️ [HabitDetailVM] Break started for \(title)")
+        print("⏸️ [HabitDetailVM] Break started for \(title) - \(clampedMinutes) min until \(endTime)")
         #endif
     }
     
@@ -32,6 +42,7 @@ extension HabitDetailViewModel {
         
         isPaused = false
         breakStartTime = nil
+        breakEndTime = nil
         breakDuration = 0
         
         // Restart app blocking
@@ -41,6 +52,9 @@ extension HabitDetailViewModel {
             }
         }
         
+        // Notify list view to update
+        NotificationCenter.default.post(name: .habitBreakStateChanged, object: habitId)
+        
         #if DEBUG
         print("▶️ [HabitDetailVM] Break ended, resuming \(title)")
         #endif
@@ -48,10 +62,27 @@ extension HabitDetailViewModel {
     
     // MARK: - Update Break Duration
     
-    /// Update break duration (called from ticker)
+    /// Update break duration and check for auto-resume (called from ticker)
     func updateBreakDuration() {
         guard isPaused, let startTime = breakStartTime else { return }
         breakDuration = Date().timeIntervalSince(startTime)
+        
+        // Check if break has expired → auto-resume
+        if let endTime = breakEndTime, Date() >= endTime {
+            #if DEBUG
+            print("⏰ [HabitDetailVM] Break expired, auto-resuming \(title)")
+            #endif
+            resumeFromBreak()
+        }
+    }
+    
+    /// Check if break has expired (call on appear)
+    func checkBreakExpiration() {
+        guard isPaused, let endTime = breakEndTime, Date() >= endTime else { return }
+        #if DEBUG
+        print("⏰ [HabitDetailVM] Break expired on appear, auto-resuming \(title)")
+        #endif
+        resumeFromBreak()
     }
     
     // MARK: - Reset
@@ -65,6 +96,7 @@ extension HabitDetailViewModel {
         if isPaused {
             isPaused = false
             breakStartTime = nil
+            breakEndTime = nil
             breakDuration = 0
         }
         

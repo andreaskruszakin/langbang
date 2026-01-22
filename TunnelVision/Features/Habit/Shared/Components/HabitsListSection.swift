@@ -2,16 +2,17 @@ import SwiftUI
 
 struct HabitsListSection: View {
     let items: [HabitInstance]
-    let showRecurrenceLabel: Bool
+    let displayProvider: (HabitInstance) -> HabitsViewModel.HabitListRowDisplay
     let onOpenDetail: (HabitInstance) -> Void
     let contextMenu: (HabitInstance) -> HabitContextMenu
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(items) { item in
+                let display = displayProvider(item)
                 HabitRowChevronView(
                     item: item,
-                    showRecurrenceLabel: showRecurrenceLabel,
+                    display: display,
                     onOpenDetail: { onOpenDetail(item) }
                 )
                 .padding(.horizontal, 16)

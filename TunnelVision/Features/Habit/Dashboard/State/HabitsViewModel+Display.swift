@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 // MARK: - Display Helpers Extension
 
@@ -6,7 +7,74 @@ import Foundation
 /// Moved from HabitsView+Helpers.swift to keep Views dumb
 @MainActor
 extension HabitsViewModel {
-    
+
+    // MARK: - Display Models
+
+    struct HabitListRowDisplay {
+        let subtitleText: String
+        let titleColor: Color
+        let isStrikethrough: Bool
+        let emojiOpacity: Double
+    }
+
+    struct DisabledHabitInfo: Identifiable {
+        let id: UUID
+        let title: String
+        let message: String
+    }
+
+    enum HabitListTapAction {
+        case openDetail
+        case showDisabled(DisabledHabitInfo)
+    }
+
+    // MARK: - Main View Display
+
+    struct HabitsMainRowDisplay: Identifiable, Equatable {
+        let row: HabitsMainRow
+        let titleColor: Color
+        let isStrikethrough: Bool
+        let emojiOpacity: Double
+        let subtitleParts: [HabitRowSubtitlePart]
+        let showsAction: Bool
+        let cardStyle: HabitRowCardStyle
+
+        var id: UUID { row.id }
+        var isCompleted: Bool { row.isCompleted }
+    }
+
+    struct HabitsMainRowSections {
+        let activeRows: [HabitsMainRowDisplay]
+        let completedRows: [HabitsMainRowDisplay]
+    }
+
+    enum HabitsMainRowDisplayMapper {
+        static func sections(from rows: [HabitsMainRow]) -> HabitsMainRowSections {
+            let activeRows = rows.filter { !$0.isCompleted }.map(display)
+            let completedRows = rows.filter { $0.isCompleted }.map(display)
+            return HabitsMainRowSections(activeRows: activeRows, completedRows: completedRows)
+        }
+
+        static func display(for row: HabitsMainRow) -> HabitsMainRowDisplay {
+            let isCompleted = row.isCompleted
+            let titleColor: Color = isCompleted ? .gray : .white
+            let subtitleParts = isCompleted
+                ? row.subtitleParts.map { .muted($0.text) }
+                : row.subtitleParts
+            let showsAction = isCompleted ? false : row.showsAction
+            let cardStyle = isCompleted ? HabitRowCardStyle.outline : row.cardStyle
+            return HabitsMainRowDisplay(
+                row: row,
+                titleColor: titleColor,
+                isStrikethrough: isCompleted,
+                emojiOpacity: isCompleted ? 0.7 : 1.0,
+                subtitleParts: subtitleParts,
+                showsAction: showsAction,
+                cardStyle: cardStyle
+            )
+        }
+    }
+
     // MARK: - Date Range for Pager
     
     /// Date range for horizontal pager: 3 weeks (last + current + next).
@@ -30,6 +98,141 @@ extension HabitsViewModel {
         if cal.isDateInYesterday(date) { return "Yesterday" }
         if cal.isDateInTomorrow(date) { return "Tomorrow" }
         return date.toMonthDayString()
+    }
+
+    // MARK: - Main View Data
+
+    func mainTitleParts(for date: Date) -> (prefix: String, suffix: String) {
+        let calendar = Date.tv_calendar
+        let suffix = ", \(date.toMonthDayString())"
+        if calendar.isDateInToday(date) { return ("Today", suffix) }
+        if calendar.isDateInYesterday(date) { return ("Yesterday", suffix) }
+        if calendar.isDateInTomorrow(date) { return ("Tomorrow", suffix) }
+        return (date.toMonthDayString(), "")
+    }
+
+    var mainItemsById: [UUID: HabitInstance] {
+        var itemsById: [UUID: HabitInstance] = [:]
+        for item in mainActiveItems + mainCompletedItems {
+            itemsById[item.id] = item
+        }
+        return itemsById
+    }
+
+    func refreshMainRowSections(now: Date, force: Bool = false) {
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        if !force,
+           !mainNeedsTimerTick,
+           mainRowSectionsDayKey == dayKey,
+           (!mainRowSectionsCache.activeRows.isEmpty || !mainRowSectionsCache.completedRows.isEmpty) {
+            return
+        }
+        let rows = HabitsMainRowMapper.rows(
+            active: mainActiveItems,
+            completed: mainCompletedItems,
+            dayKey: dayKey,
+            now: now
+        )
+        let sections = HabitsMainRowDisplayMapper.sections(from: rows)
+        setMainRowSectionsCache(sections, dayKey: dayKey)
+    }
+
+    func mainRowSectionsSnapshot(now: Date) -> HabitsMainRowSections {
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        if !mainNeedsTimerTick,
+           mainRowSectionsDayKey == dayKey,
+           (!mainRowSectionsCache.activeRows.isEmpty || !mainRowSectionsCache.completedRows.isEmpty) {
+            return mainRowSectionsCache
+        }
+        let rows = HabitsMainRowMapper.rows(
+            active: mainActiveItems,
+            completed: mainCompletedItems,
+            dayKey: dayKey,
+            now: now
+        )
+        return HabitsMainRowDisplayMapper.sections(from: rows)
+    }
+
+    func mainRowSections(from rows: [HabitsMainRow]) -> HabitsMainRowSections {
+        HabitsMainRowDisplayMapper.sections(from: rows)
+    }
+
+    // MARK: - List Row Display
+
+    func listRowDisplay(for item: HabitInstance, showRecurrenceLabel: Bool) -> HabitListRowDisplay {
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        let disabledUntilKey = HabitDisableStateStore.disabledUntilDayKey(habitId: item.id, dayKey: dayKey)
+        let isDisabled = disabledUntilKey != nil
+
+        let subtitleText: String = {
+            guard let disabledUntilKey else {
+                return HabitRowDetailsFormatter.listSubtitleText(
+                    item: item,
+                    showRecurrenceLabel: showRecurrenceLabel,
+                    dayKey: dayKey
+                )
+            }
+            if HabitDisableStateStore.isIndefiniteDayKey(disabledUntilKey) {
+                return "Disabled"
+            }
+            if let date = disabledUntilKey.dayKeyToDate() {
+                return "Disabled until \(date.toMonthDayString())"
+            }
+            return "Disabled"
+        }()
+
+        let titleColor: Color = isDisabled ? .gray : ((item.completed || item.skipped) ? .gray : .white)
+        let isStrikethrough = isDisabled ? false : (item.completed || item.skipped)
+        let emojiOpacity = isDisabled ? 0.7 : (item.completed ? 0.7 : 1.0)
+
+        return HabitListRowDisplay(
+            subtitleText: subtitleText,
+            titleColor: titleColor,
+            isStrikethrough: isStrikethrough,
+            emojiOpacity: emojiOpacity
+        )
+    }
+
+    func listTapAction(for item: HabitInstance) -> HabitListTapAction {
+        if let info = disabledAlertInfo(for: item) {
+            return .showDisabled(info)
+        }
+        return .openDetail
+    }
+
+    func enableDisabledHabit(habitId: UUID) {
+        HabitDisableStateStore.clear(habitId: habitId)
+        Task { await load(force: true) }
+    }
+
+    private func disabledAlertInfo(for item: HabitInstance) -> DisabledHabitInfo? {
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        guard let disabledUntilKey = HabitDisableStateStore.disabledUntilDayKey(habitId: item.id, dayKey: dayKey) else {
+            return nil
+        }
+
+        if HabitDisableStateStore.isIndefiniteDayKey(disabledUntilKey) {
+            return DisabledHabitInfo(
+                id: item.id,
+                title: "Disabled",
+                message: "Hope you have a good time off!"
+            )
+        }
+
+        let title: String
+        let message: String
+        if let disabledDate = disabledUntilKey.dayKeyToDate(),
+           let currentDate = dayKey.dayKeyToDate() {
+            title = "Disabled until \(disabledDate.toMonthDayString())"
+            let daysRemaining = max(1, Date.tv_calendar.dateComponents([.day], from: currentDate, to: disabledDate).day ?? 1)
+            let dayLabel = daysRemaining == 1 ? "day" : "days"
+            message = "Hope you have a good time off! This habit will automatically be enabled in \(daysRemaining) \(dayLabel)."
+        } else {
+            title = "Disabled"
+            message = "Hope you have a good time off!"
+        }
+
+        return DisabledHabitInfo(id: item.id, title: title, message: message)
     }
     
     // MARK: - Week Calculations

@@ -1,6 +1,8 @@
 import Foundation
 
 enum HabitsMainRowMapper {
+    // MARK: - Row Mapping
+
     static func rows(
         active: [HabitInstance],
         completed: [HabitInstance],
@@ -34,12 +36,20 @@ enum HabitsMainRowMapper {
         )
     }
 
+    // MARK: - Subtitles
+
     private static func subtitleParts(
         for item: HabitInstance,
         isCompleted: Bool,
         dayKey: String,
         now: Date
-    ) -> [HabitRowSubtitle.Part] {
+    ) -> [HabitRowSubtitlePart] {
+        if !isCompleted, let remaining = HabitBreakStateReader.breakRemainingSeconds(habitId: item.id, now: now) {
+            return [
+                .muted("On a break for "),
+                .emphasized(breakRemainingText(remaining))
+            ]
+        }
         if !isCompleted, let remaining = remainingTime(for: item, now: now), remaining > 0 {
             return [
                 .muted("Remaining "),
@@ -52,6 +62,8 @@ enum HabitsMainRowMapper {
             dayKey: dayKey
         )
     }
+
+    // MARK: - Actions
 
     private static func actionStyle(
         for item: HabitInstance,
@@ -66,6 +78,8 @@ enum HabitsMainRowMapper {
             return timedActionStyle(for: item, now: now)
         }
     }
+
+    // MARK: - Timers
 
     private static func trackActionStyle(for item: HabitInstance) -> HabitRowActionStyle {
         guard case .reps(let done, let total) = item.progress else { return .add }
@@ -101,6 +115,18 @@ enum HabitsMainRowMapper {
         let elapsed = now.timeIntervalSince(startAt)
         return max(0, total - elapsed)
     }
+
+    private static func breakRemainingText(_ seconds: TimeInterval) -> String {
+        let total = max(0, Int(seconds))
+        let minutes = total / 60
+        let secs = total % 60
+        if minutes > 0 {
+            return String(format: "%dm %02ds", minutes, secs)
+        }
+        return "\(secs)s"
+    }
+
+    // MARK: - Accessibility
 
     private static func actionAccessibilityLabel(
         for item: HabitInstance,

@@ -20,6 +20,7 @@ struct HabitsView: View {
     @State var isDeleting: Bool = false
     @State var showPaywall: Bool = false
     @State var showReorderSheet: Bool = false
+    @State var disabledAlert: HabitsViewModel.DisabledHabitInfo?
     
     // MARK: - Paging States
     @State var currentPageDate: Date?
@@ -28,21 +29,15 @@ struct HabitsView: View {
     // MARK: - Body
 
     @MainActor
-    init(services: HabitServices? = nil, dependencies: AppDependencies? = nil) {
-        let deps = dependencies ?? AppDependencies()
-        let resolved: HabitServices
-        if let services {
-            resolved = services
-        } else {
-            resolved = HabitServices.live(deps: deps)
-        }
+    init(services: HabitServices? = nil, dependencies: AppDependencies) {
+        let resolved: HabitServices = services ?? HabitServices.live(deps: dependencies)
         _vm = StateObject(wrappedValue: HabitsViewModel(
             services: resolved,
-            dependencies: deps,
-            giftCardManager: deps.giftCardOfferManager
+            dependencies: dependencies,
+            giftCardManager: dependencies.giftCardOfferManager
         ))
         self.services = resolved
-        self.dependencies = deps
+        self.dependencies = dependencies
     }
 
     var body: some View {
@@ -74,6 +69,14 @@ struct HabitsView: View {
         .onAppear { vm.onAppear() }
         .habitsSheets(view: self)
         .deleteConfirmationAlert(view: self)
+        .alert(item: $disabledAlert) { info in
+            Alert(
+                title: Text(info.title),
+                message: Text(info.message),
+                primaryButton: .default(Text("Enable")) { vm.enableDisabledHabit(habitId: info.id) },
+                secondaryButton: .cancel(Text("Dismiss"))
+            )
+        }
     }
     
     // MARK: - Calendar Section
@@ -168,13 +171,11 @@ struct HabitsView: View {
     /// Handles add habit tap with paywall check. Accessible to extensions.
     func handleAddHabitTap() {
         Task {
-            let habitCount = await dependencies.subscriptionManager.fetchHabitCount()
-            await MainActor.run {
-                if dependencies.subscriptionManager.canCreateHabit(currentCount: habitCount) {
-                    showHabitSelection = true
-                } else {
-                    showPaywall = true
-                }
+            switch await vm.addHabitGate() {
+            case .selection:
+                showHabitSelection = true
+            case .paywall:
+                showPaywall = true
             }
         }
     }

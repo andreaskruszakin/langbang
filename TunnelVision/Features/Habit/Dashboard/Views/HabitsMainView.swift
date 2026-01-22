@@ -5,7 +5,8 @@ struct HabitsMainView: View {
     let titleSuffix: String
     let streakCount: Int
     @Binding var showStreakDetail: Bool
-    let rows: [HabitsMainRow]
+    let activeRows: [HabitsViewModel.HabitsMainRowDisplay]
+    let completedRows: [HabitsViewModel.HabitsMainRowDisplay]
     let onMenuTap: () -> Void
     let onAddTap: () -> Void
     let onRowTap: (HabitsMainRow) -> Void
@@ -13,25 +14,14 @@ struct HabitsMainView: View {
     @State private var showCompleted: Bool = false
 
     var body: some View {
-        // Prepare data
-        let activeRows = rows.enumerated()
-            .filter { !$0.element.isCompleted }
-            .sorted { $0.offset < $1.offset }
-            .map(\.element)
-            
-        let completedRows = rows.enumerated()
-            .filter { $0.element.isCompleted }
-            .sorted { $0.offset < $1.offset }
-            .map(\.element)
-
         ScrollView(showsIndicators: false) {
             LazyVStack(spacing: 16) {
                 // Active Habits Section
                 ForEach(Array(activeRows.enumerated()), id: \.element.id) { index, row in
                     HabitsMainRowView(
-                        row: row,
-                        onTap: { onRowTap(row) },
-                        onActionTap: { onActionTap(row) }
+                        display: row,
+                        onTap: { onRowTap(row.row) },
+                        onActionTap: { onActionTap(row.row) }
                     )
                     .transition(.scale(scale: 0.95, anchor: .center).combined(with: .opacity))
                     .zIndex(Double(1000 - index))
@@ -45,9 +35,9 @@ struct HabitsMainView: View {
                         if showCompleted {
                             ForEach(Array(completedRows.enumerated()), id: \.element.id) { index, row in
                                 HabitsMainRowView(
-                                    row: row,
-                                    onTap: { onRowTap(row) },
-                                    onActionTap: { onActionTap(row) }
+                                    display: row,
+                                    onTap: { onRowTap(row.row) },
+                                    onActionTap: { onActionTap(row.row) }
                                 )
                                 .transition(.scale(scale: 0.95, anchor: .center).combined(with: .opacity))
                                 .zIndex(Double(index))
@@ -121,110 +111,66 @@ struct HabitsMainView: View {
     }
 }
 
-struct HabitsMainRow: Identifiable, Equatable {
-    let id: UUID
-    let emoji: String
-    let title: String
-    let subtitleParts: [HabitRowSubtitle.Part]
-    let actionStyle: HabitRowActionStyle
-    let actionAccessibilityLabel: String
-    let showsAction: Bool
-    let cardStyle: HabitRowCardStyle
-    let isCompleted: Bool
-
-    init(
-        id: UUID = UUID(),
-        emoji: String,
-        title: String,
-        subtitleParts: [HabitRowSubtitle.Part],
-        actionStyle: HabitRowActionStyle,
-        actionAccessibilityLabel: String,
-        showsAction: Bool = true,
-        cardStyle: HabitRowCardStyle = .glassInteractive,
-        isCompleted: Bool = false
-    ) {
-        self.id = id
-        self.emoji = emoji
-        self.title = title
-        self.subtitleParts = subtitleParts
-        self.actionStyle = actionStyle
-        self.actionAccessibilityLabel = actionAccessibilityLabel
-        self.showsAction = showsAction
-        self.cardStyle = cardStyle
-        self.isCompleted = isCompleted
-    }
-}
-
 private struct HabitsMainRowView: View {
-    let row: HabitsMainRow
+    let display: HabitsViewModel.HabitsMainRowDisplay
     let onTap: () -> Void
     let onActionTap: () -> Void
 
     @State private var isPressed = false
 
     var body: some View {
-        let isCompleted = row.isCompleted
-        let titleColor: Color = isCompleted ? .gray : .white
-        let titleStrikethrough = isCompleted
-        let emojiOpacity: Double = isCompleted ? 0.7 : 1.0
-        let subtitleParts = row.isCompleted
-            ? row.subtitleParts.map { .muted($0.text) }
-            : row.subtitleParts
-        let showsAction = isCompleted ? false : row.showsAction
-        let cardStyle = isCompleted ? HabitRowCardStyle.outline : row.cardStyle
-
         Group {
-            if subtitleParts.isEmpty {
+            if display.subtitleParts.isEmpty {
                 HabitRowCard(
-                    emoji: row.emoji,
-                    showsTrailing: showsAction,
-                    cardStyle: cardStyle,
-                    emojiOpacity: emojiOpacity,
+                    emoji: display.row.emoji,
+                    showsTrailing: display.showsAction,
+                    cardStyle: display.cardStyle,
+                    emojiOpacity: display.emojiOpacity,
                     title: {
-                        HabitRowTitle(text: row.title, color: titleColor, isStrikethrough: titleStrikethrough)
+                        HabitRowTitle(text: display.row.title, color: display.titleColor, isStrikethrough: display.isStrikethrough)
                     },
                     subtitle: { EmptyView() },
                     trailing: {
                         HabitRowActionButton(
-                            style: row.actionStyle,
-                            accessibilityLabel: row.actionAccessibilityLabel,
+                            style: display.row.actionStyle,
+                            accessibilityLabel: display.row.actionAccessibilityLabel,
                             onTap: onActionTap
                         )
                     }
                 )
             } else {
                 HabitRowCard(
-                    emoji: row.emoji,
-                    showsTrailing: showsAction,
-                    cardStyle: cardStyle,
-                    emojiOpacity: emojiOpacity,
+                    emoji: display.row.emoji,
+                    showsTrailing: display.showsAction,
+                    cardStyle: display.cardStyle,
+                    emojiOpacity: display.emojiOpacity,
                     title: {
-                        HabitRowTitle(text: row.title, color: titleColor, isStrikethrough: titleStrikethrough)
+                        HabitRowTitle(text: display.row.title, color: display.titleColor, isStrikethrough: display.isStrikethrough)
                     },
                     subtitle: {
-                        HabitRowSubtitle(parts: subtitleParts)
+                        HabitRowSubtitle(parts: display.subtitleParts)
                     },
                     trailing: {
                         HabitRowActionButton(
-                            style: row.actionStyle,
-                            accessibilityLabel: row.actionAccessibilityLabel,
+                            style: display.row.actionStyle,
+                            accessibilityLabel: display.row.actionAccessibilityLabel,
                             onTap: onActionTap
                         )
                     }
                 )
             }
         }
-        .scaleEffect(isCompleted && isPressed ? 0.96 : 1.0)
+        .scaleEffect(display.row.isCompleted && isPressed ? 0.96 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isPressed)
         .onTapGesture {
             onTap() // Always trigger tap
         }
         .onLongPressGesture(minimumDuration: 0.01, maximumDistance: 12, pressing: { pressing in
-            if isCompleted {
+            if display.row.isCompleted {
                 isPressed = pressing
             }
         }, perform: {
-            if isCompleted {
+            if display.row.isCompleted {
                 let generator = UIImpactFeedbackGenerator(style: .light)
                 generator.impactOccurred()
             }
@@ -337,7 +283,7 @@ private struct HabitsMainViewPreview: View {
         index: Int,
         emoji: String,
         title: String,
-        subtitle: [HabitRowSubtitle.Part],
+        subtitle: [HabitRowSubtitlePart],
         baseStyle: HabitRowActionStyle
     ) -> HabitsMainRow {
         let id = habitIds[index]
@@ -384,12 +330,14 @@ private struct HabitsMainViewPreview: View {
 
     var body: some View {
         NavigationStack {
+            let sections = HabitsViewModel.HabitsMainRowDisplayMapper.sections(from: previewRows)
             HabitsMainView(
                 titlePrefix: "Today",
                 titleSuffix: ", 20 Jan",
                 streakCount: 37,
                 showStreakDetail: .constant(false),
-                rows: previewRows,
+                activeRows: sections.activeRows,
+                completedRows: sections.completedRows,
                 onMenuTap: {},
                 onAddTap: {},
                 onRowTap: { _ in },

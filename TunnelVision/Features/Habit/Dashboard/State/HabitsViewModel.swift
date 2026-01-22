@@ -7,6 +7,8 @@ import Combine
 @MainActor
 final class HabitsViewModel: ObservableObject {
     
+    // MARK: - Published State
+
     @Published var selectedDate: Date = Date()
     @Published var nowItems: [HabitInstance] = []
     @Published var upcomingItems: [HabitInstance] = []
@@ -24,32 +26,59 @@ final class HabitsViewModel: ObservableObject {
     /// True when we've successfully loaded but found no habits for the user
     @Published var hasNoHabits: Bool = false
     @Published var visionInsights: [VisionInsightsService.Insight] = []
+    @Published private(set) var orderedListItems: [HabitInstance] = []
+    @Published private(set) var orderedActiveItemsCache: [HabitInstance] = []
+    @Published private(set) var mainRowSectionsCache = HabitsViewModel.HabitsMainRowSections(activeRows: [], completedRows: [])
+
+    // MARK: - Derived State
 
     var listItems: [HabitInstance] {
-        let allItems = nowItems + upcomingItems + completedItems + skippedItems
-        return HabitOrderStore.shared.sortedByOrder(allItems, idKeyPath: \.id)
+        orderedListItems
     }
 
     /// Active (not completed/skipped) items ordered by the saved habit order.
     var orderedActiveItems: [HabitInstance] {
-        HabitOrderStore.shared.sortedByOrder(nowItems + upcomingItems, idKeyPath: \.id)
+        orderedActiveItemsCache
+    }
+
+    /// Active items for the main view (excludes locally disabled habits).
+    var mainActiveItems: [HabitInstance] {
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        return orderedActiveItems.filter { !isDisabled($0, dayKey: dayKey) }
     }
 
     /// Completed + skipped items in their existing order.
     var completedStackItems: [HabitInstance] {
         completedItems + skippedItems
     }
+
+    /// Completed + skipped items for the main view (excludes locally disabled habits).
+    var mainCompletedItems: [HabitInstance] {
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        return completedStackItems.filter { !isDisabled($0, dayKey: dayKey) }
+    }
+
+    /// Whether the main view needs a timer tick.
+    var mainNeedsTimerTick: Bool {
+        mainActiveItems.contains { item in
+            guard !item.completed, !item.skipped else { return false }
+            guard item.hasBeenStarted else { return false }
+            return item.type == .timer || item.type == .schedule
+        }
+    }
+
+    private func isDisabled(_ item: HabitInstance, dayKey: String) -> Bool {
+        HabitDisableStateStore.isDisabled(habitId: item.id, dayKey: dayKey)
+    }
     
+    // MARK: - Ordering
+
     /// All unique habits for reorder sheet (deduplicated by ID)
     var habitOrderItems: [HabitOrderItem] {
-        let allItems = nowItems + upcomingItems + completedItems + skippedItems
         var seen = Set<UUID>()
         var result: [HabitOrderItem] = []
         
-        // Use saved order if available
-        let orderedItems = HabitOrderStore.shared.sortedByOrder(allItems, idKeyPath: \.id)
-        
-        for item in orderedItems {
+        for item in orderedListItems {
             if !seen.contains(item.id) {
                 seen.insert(item.id)
                 result.append(HabitOrderItem(id: item.id, emoji: item.emoji, title: item.name))
@@ -67,6 +96,8 @@ final class HabitsViewModel: ObservableObject {
         }
     }
 
+    // MARK: - Dependencies
+
     let queryService: HabitQueryServiceType
     let occurrenceService: OccurrenceServiceType
     let habitMutationService: HabitMutationService
@@ -78,7 +109,8 @@ final class HabitsViewModel: ObservableObject {
     let reloadScheduler: HabitReloadSchedulerType
     let visionInsightsService = VisionInsightsService()
     private let giftCardManager: GiftCardOfferManaging
-    let habitRepository: HabitRepositoryProtocol?
+    private let subscriptionManager: SubscriptionManager
+    let habitRepository: HabitRepositoryProtocol
     private let reminderScheduler: ReminderScheduler
     private var cancellables: Set<AnyCancellable> = []
     private var mutatingHabits: Set<UUID> = []
@@ -86,8 +118,11 @@ final class HabitsViewModel: ObservableObject {
     private var hasLoadedOnce: Bool = false
     /// Currently loading day key to deduplicate concurrent requests
     private var currentlyLoadingKey: String?
+    var mainRowSectionsDayKey: String?
     let progressStore = DayProgressStore()
     internal let sessionProvider: AuthSessionProviding
+
+    // MARK: - Initialization
 
     @MainActor
     init(
@@ -101,6 +136,7 @@ final class HabitsViewModel: ObservableObject {
         retroactiveCompletionService: RetroactiveCompletionService? = nil,
         loginStreakService: LoginStreakService? = nil,
         giftCardManager: GiftCardOfferManaging? = nil,
+        subscriptionManager: SubscriptionManager? = nil,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
@@ -118,6 +154,12 @@ final class HabitsViewModel: ObservableObject {
         guard let resolvedGiftCardManager = giftCardManager ?? dependencies?.giftCardOfferManager else {
             preconditionFailure("HabitsViewModel requires a giftCardManager when dependencies are not provided.")
         }
+        guard let resolvedSubscriptionManager = subscriptionManager ?? dependencies?.subscriptionManager else {
+            preconditionFailure("HabitsViewModel requires a subscriptionManager when dependencies are not provided.")
+        }
+        guard let resolvedHabitRepository = habitRepository ?? dependencies?.repositoryRegistry.habitRepository else {
+            preconditionFailure("HabitsViewModel requires a habitRepository when dependencies are not provided.")
+        }
 
         self.queryService = queryService ?? resolved.queryService
         self.occurrenceService = occurrenceService ?? resolved.occurrenceService
@@ -126,12 +168,15 @@ final class HabitsViewModel: ObservableObject {
         self.retroactiveCompletionService = retroactiveCompletionService ?? resolved.retroactiveCompletionService
         self.loginStreakService = loginStreakService ?? resolved.loginStreakService
         self.giftCardManager = resolvedGiftCardManager
+        self.subscriptionManager = resolvedSubscriptionManager
         self.sessionProvider = resolved.authStore
-        self.habitRepository = habitRepository ?? dependencies?.repositoryRegistry.habitRepository
+        self.habitRepository = resolvedHabitRepository
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
         self.reminderScheduler = reminderScheduler
+
+        // MARK: - Event Wiring
 
         // Refresh list when habits are created, updated, or deleted
         self.eventsBus.events
@@ -186,6 +231,8 @@ final class HabitsViewModel: ObservableObject {
                 }
                 .store(in: &cancellables)
         
+        // MARK: - Notification Wiring
+
         // Listen for auto-completed habits (when app becomes active)
         NotificationCenter.default.publisher(for: .habitsAutoCompleted)
             .receive(on: DispatchQueue.main)
@@ -208,6 +255,20 @@ final class HabitsViewModel: ObservableObject {
         #endif
 
         _ = prefillFromQueryCache()
+    }
+
+    // MARK: - View Lifecycle
+
+    // MARK: - Cached State Updates
+
+    func setOrderedCaches(listItems: [HabitInstance], activeItems: [HabitInstance]) {
+        orderedListItems = listItems
+        orderedActiveItemsCache = activeItems
+    }
+
+    func setMainRowSectionsCache(_ sections: HabitsViewModel.HabitsMainRowSections, dayKey: String) {
+        mainRowSectionsCache = sections
+        mainRowSectionsDayKey = dayKey
     }
 
     func onAppear() {
@@ -292,6 +353,8 @@ final class HabitsViewModel: ObservableObject {
         }
     }
 
+    // MARK: - User Actions
+
     func onChangeDay(_ day: Date) {
         // Skip if same day selected
         let newKey = dayKeyProvider.dayKey(for: day, timeZone: nil)
@@ -313,6 +376,7 @@ final class HabitsViewModel: ObservableObject {
                 completedItems = []
                 skippedItems = []
             }
+            rebuildOrderedCaches()
             isLoading = true
         }
 
@@ -332,6 +396,20 @@ final class HabitsViewModel: ObservableObject {
             _ = await (loadTask, minDelay)
         }
     }
+
+    // MARK: - Add Habit Gating
+
+    enum AddHabitGate {
+        case selection
+        case paywall
+    }
+
+    func addHabitGate() async -> AddHabitGate {
+        let habitCount = await subscriptionManager.fetchHabitCount()
+        return subscriptionManager.canCreateHabit(currentCount: habitCount) ? .selection : .paywall
+    }
+
+    // MARK: - Mutations
 
     func start(habitId: UUID) {
         guard !mutatingHabits.contains(habitId) else { return }
@@ -356,7 +434,7 @@ final class HabitsViewModel: ObservableObject {
                 }
                 // Skip full reload - optimistic update already applied
             } catch {
-                self.error = error.localizedDescription
+                handleMutationError(error, context: "start")
                 // Rollback: reload from server on error
                 await load(force: true)
             }
@@ -393,7 +471,7 @@ final class HabitsViewModel: ObservableObject {
                 // Trigger Early Member offer check on first habit completion
                 giftCardManager.onFirstHabitCompleted()
             } catch {
-                self.error = error.localizedDescription
+                handleMutationError(error, context: "complete")
                 // Roll back to server truth on failure
                 await load(force: true)
             }
@@ -441,6 +519,7 @@ final class HabitsViewModel: ObservableObject {
         upcomingItems.removeAll { $0.id == habitId }
         completedItems.removeAll { $0.id == habitId }
         skippedItems.removeAll { $0.id == habitId }
+        updateProgressStoreAfterOptimistic()
     }
 
     func updateTrackProgress(habitId: UUID, ratio: Double) {
@@ -451,9 +530,20 @@ final class HabitsViewModel: ObservableObject {
                 try await occurrenceService.setTrackProgress(habitId: habitId, date: selectedDate, ratio: ratio)
                 // Skip full reload - progress is already updated optimistically via event bus
             } catch {
-                self.error = error.localizedDescription
+                handleMutationError(error, context: "track_progress")
             }
             mutatingHabits.remove(habitId)
+        }
+    }
+
+    // MARK: - Error Handling
+
+    private func handleMutationError(_ error: Error, context: String) {
+        #if DEBUG
+        print("❌ [HabitsVM] Mutation failed (\(context)): \(error)")
+        #endif
+        if let message = HabitsErrorMessage.mutation(error) {
+            self.error = message
         }
     }
 
@@ -509,15 +599,21 @@ final class HabitsViewModel: ObservableObject {
             print("✅ [HabitsVM] load: Success - now=\(bundle.now.count) upcoming=\(bundle.upcoming.count) completed=\(bundle.completed.count)")
             #endif
         } catch {
-            #if DEBUG
-            print("❌ [HabitsViewModel] load error: \(error)")
-            #endif
-            self.error = error.localizedDescription
+            handleLoadError(error)
             isLoading = false
             isStale = true
             // Don't set hasNoHabits on error - we don't know if they have habits
         }
         currentlyLoadingKey = nil
+    }
+
+    private func handleLoadError(_ error: Error) {
+        #if DEBUG
+        print("❌ [HabitsViewModel] load error: \(error)")
+        #endif
+        if let message = HabitsErrorMessage.load(error) {
+            self.error = message
+        }
     }
 
     @discardableResult
@@ -549,6 +645,7 @@ extension Notification.Name {
     static let habitProgressUpdated = Notification.Name("habitProgressUpdated")
     static let habitDeleted = Notification.Name("habitDeleted")
     static let habitsAutoCompleted = Notification.Name("habitsAutoCompleted")
+    static let habitBreakStateChanged = Notification.Name("habitBreakStateChanged")
 }
 
 /// Payload for progress update notifications

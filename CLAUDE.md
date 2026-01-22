@@ -151,6 +151,7 @@ let decoder = JSONDecoder.tv()
 | Too many init parameters | Use config struct or builder |
 | Deeply nested logic | Early returns, guard statements |
 | Repeated code | Extract to shared service or extension |
+| Adding new files or large extensions | Add `// MARK: -` sections for navigation |
 
 Use protocol-based DI for testability.
 

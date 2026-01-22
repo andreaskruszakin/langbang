@@ -49,7 +49,14 @@ struct HabitsPreviewPopulated: View {
                 )
                 HabitsListSection(
                     items: PreviewHabitData.listItems,
-                    showRecurrenceLabel: true,
+                    displayProvider: { item in
+                        HabitsViewModel.HabitListRowDisplay(
+                            subtitleText: HabitRowDetailsFormatter.listSubtitleText(item: item, showRecurrenceLabel: true),
+                            titleColor: (item.completed || item.skipped) ? .gray : .white,
+                            isStrikethrough: item.completed || item.skipped,
+                            emojiOpacity: item.completed ? 0.7 : 1.0
+                        )
+                    },
                     onOpenDetail: { _ in },
                     contextMenu: { _ in HabitContextMenu(onEdit: {}, onDelete: {}) }
                 )

@@ -2,10 +2,10 @@ import Foundation
 
 @MainActor
 extension HabitsViewModel {
+    // MARK: - Reorder Data
+
     func fetchAllHabitOrderItems() async -> [HabitOrderItem] {
-        guard let habitRepository,
-              let userId = sessionProvider.getCurrentSession()?.userId
-        else { return habitOrderItems }
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { return habitOrderItems }
 
         do {
             let habits = try await habitRepository.fetchHabits(userId: userId)
