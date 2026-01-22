@@ -87,15 +87,17 @@ Schedule and timer habits can block distracting apps when linked to a Vision tha
 ### Overview
 Users can skip a habit for the day without affecting their momentum streak.
 
+**Note:** The UI now uses “Disable for a while” instead of “Skip today.” Disable still performs a skip for **today** (to keep momentum neutral), and stores a local disable window for future days.
+
 ### Data Model
 - `habit_progress.is_skipped`: Boolean column in Supabase (default false)
 - `HabitInstance.skipped`: Boolean property
 - `HabitDayBundle.skipped`: Array of skipped instances
 
 ### UX Flow
-1. User taps "Skip today" on upcoming or active habit
-2. Native iOS alert confirms: "Skip this habit today?"
-3. On confirm: `is_skipped = true`, `completed = false` in database
+1. User taps “Disable for a while” and picks a duration
+2. For **today**: `is_skipped = true`, `completed = false` in database
+3. For future days: habit is locally hidden in main view and labeled as disabled in list
 4. Habit moves to "SKIPPED" section in list view
 5. Detail view shows "Skipped" label, hides progress interaction, shows "Undo" button
 6. Momentum is **not** affected (neither increased nor decreased)
@@ -156,6 +158,13 @@ Timer and schedule habits support a "Take a Break" mode that temporarily disable
    - Feed service writes to Supabase using habit timezone for dayKey; reload scheduled with short debounce.
    - Progress updates use `.habitProgressUpdated` to avoid full reload and flickering.
    - CAS RPCs available but temporarily bypassed on client until timestamp precision is aligned end-to-end.
+
+## Habits UI Flow (Main vs List)
+1) **HabitsMainScreen** builds “active” + “completed/skipped” sections via display helpers and renders `HabitsMainView`.
+2) **HabitsMainView** is render-only and receives display-ready rows (no sorting/filtering logic).
+3) **HabitsView** shows the full list with recurrence labels and secondary actions, and routes taps through `HabitsViewModel` display helpers.
+4) **Disabled habits** are hidden in the main view but shown in the list with a “Disabled” subtitle and a native alert on tap.
+5) **Detail** is never opened for disabled habits from the list; users must re-enable first.
 
 ## Creation Flow
 - Inputs: name, emoji, type (track/timer/schedule), recurrenceDays, timezone (default user TZ), vision link (optional), reminders (time + enabled), goals:

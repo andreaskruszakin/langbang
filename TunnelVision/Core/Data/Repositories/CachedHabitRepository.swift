@@ -12,8 +12,8 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
         remote: HabitRepositoryProtocol,
         detailStore: CacheStore<Habit> = CacheStore(namespace: "habit-detail-cache"),
         listStore: CacheStore<[Habit]> = CacheStore(namespace: "habit-list-cache"),
-        detailPolicy: CachePolicy = CachePolicy(ttl: 120, staleWhileRevalidate: 86400),
-        listPolicy: CachePolicy = CachePolicy(ttl: 120, staleWhileRevalidate: 86400),
+        detailPolicy: CachePolicy = CacheConfiguration.habitDetail,
+        listPolicy: CachePolicy = CacheConfiguration.habitList,
         logger: CacheEventLogging? = CachePrintLogger()
     ) {
         self.remote = remote
@@ -468,5 +468,12 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
         duration: TimeInterval? = nil
     ) {
         logger?.log(CacheEvent(namespace: namespace, operation: operation, key: key, result: result, duration: duration))
+    }
+    
+    // MARK: - Batch Operations
+    
+    func ensureOccurrences(startDate: Date, endDate: Date) async throws -> Int {
+        // Forward to remote - no caching for batch operations
+        try await remote.ensureOccurrences(startDate: startDate, endDate: endDate)
     }
 }

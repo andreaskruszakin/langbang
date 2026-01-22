@@ -3,12 +3,20 @@ import Foundation
 // MARK: - Protocol
 
 protocol HabitFeedMappingServiceType {
+    /// Maps raw feed rows to HabitInstance models.
+    /// - Parameters:
+    ///   - rows: Raw feed rows from the query service
+    ///   - habits: Pre-fetched habits (avoids N+1 queries)
+    ///   - selectedDate: The date being loaded
+    ///   - allowedDays: Recurrence data per habit
+    ///   - autoStartHandler: Callback for schedule auto-start requests
     func mapRowsToInstances(
         _ rows: [HabitFeedRow],
+        habits: [Habit],
         selectedDate: Date,
         allowedDays: [UUID: Set<Int16>],
         autoStartHandler: @escaping ([ScheduleAutoStartRequest]) async -> Void
-    ) async throws -> [HabitInstance]
+    ) async -> [HabitInstance]
 }
 
 // MARK: - Feed row data
@@ -34,30 +42,31 @@ struct HabitFeedRow {
 
 // MARK: - Implementation
 
+fileprivate struct TrackGoalSummary {
+    let value: Int
+    let unit: String?
+}
+
 @MainActor
 final class HabitFeedMappingService: HabitFeedMappingServiceType {
-    private let habitRepository: HabitRepositoryProtocol
-    private let cache = MappingLookupCache()
 
-    init(
-        habitRepository: HabitRepositoryProtocol
-    ) {
-        self.habitRepository = habitRepository
-    }
+    init() {}
 
     func mapRowsToInstances(
         _ rows: [HabitFeedRow],
+        habits: [Habit],
         selectedDate: Date,
         allowedDays: [UUID: Set<Int16>],
         autoStartHandler: @escaping ([ScheduleAutoStartRequest]) async -> Void
-    ) async throws -> [HabitInstance] {
+    ) async -> [HabitInstance] {
         guard !rows.isEmpty else { return [] }
-        let habitIds = Array(Set(rows.map { $0.habit_id }))
-        async let goalsAsync = fetchTrackGoalsMap(habitIds: habitIds)
-        async let timersAsync = fetchTimersMap(habitIds: habitIds)
-        async let schedulesAsync = fetchScheduleWindowsMap(habitIds: habitIds)
-        async let visionGroupsAsync = fetchHabitVisionGroupMap(habitIds: habitIds)
-        let (goals, timers, schedules, visionGroups) = try await (goalsAsync, timersAsync, schedulesAsync, visionGroupsAsync)
+        
+        // Build lookup dictionaries from pre-fetched habits (no N+1 queries)
+        let habitById = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, $0) })
+        let goals = buildTrackGoalsMap(from: habitById)
+        let timers = buildTimersMap(from: habitById)
+        let schedules = buildScheduleWindowsMap(from: habitById)
+        let visionGroups = buildVisionGroupMap(from: habitById)
 
         let isViewingToday = Date.tv_calendar.isDateInToday(selectedDate)
         var autoStartRequests: [ScheduleAutoStartRequest] = []
@@ -106,6 +115,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
                 hasBeenStarted: hasBeenStarted,
                 recurrenceDays: recurrence
             )
+            instance.trackGoalUnit = goals[r.habit_id]?.unit
             instance.occurrenceUpdatedAt = r.updated_at
             instance.progressUpdatedAt = r.progress_updated_at
             return instance
@@ -143,7 +153,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
     private func computeProgress(
         type: HabitType,
         row: HabitFeedRow,
-        goals: [UUID: Int],
+        goals: [UUID: TrackGoalSummary],
         timers: [UUID: Int],
         schedules: [UUID: ScheduleWindow],
         dayStart: Date?,
@@ -156,7 +166,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
     ) -> HabitProgress {
         switch type {
         case .track:
-            let total = goals[row.habit_id] ?? 1
+            let total = goals[row.habit_id]?.value ?? 1
             let done = Int((row.value ?? 0).rounded())
             return .reps(done: max(0, min(total, done)), total: total)
         case .timer:
@@ -254,152 +264,45 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
     }
 
-    // MARK: - Batch lookups (with short-lived cache)
+    // MARK: - Build lookup maps from pre-fetched habits (no network calls)
 
-    private func fetchTrackGoalsMap(habitIds: [UUID]) async throws -> [UUID: Int] {
-        guard !habitIds.isEmpty else { return [:] }
-        var result: [UUID: Int] = [:]
-        var missing: [UUID] = []
-        for id in habitIds {
-            if let cached = await cache.getGoal(for: id) { result[id] = cached }
-            else { missing.append(id) }
-        }
-        guard !missing.isEmpty else { return result }
-        
-        for id in missing {
-            do {
-                let habit = try await self.habitRepository.fetchHabit(id: id)
-                let goal = habit.trackGoal?.goalValue ?? 1
-                result[id] = goal
-                await cache.setGoal(goal, for: id)
-            } catch {
-                #if DEBUG
-                print("⚠️ [HabitFeedMappingService] No habit found for id \(id)")
-                #endif
-            }
+    private func buildTrackGoalsMap(from habitById: [UUID: Habit]) -> [UUID: TrackGoalSummary] {
+        var result: [UUID: TrackGoalSummary] = [:]
+        for (id, habit) in habitById {
+            guard habit.habitType == .track else { continue }
+            let goal = habit.trackGoal?.goalValue ?? 1
+            let unit = habit.trackGoal?.goalUnit
+            result[id] = TrackGoalSummary(value: goal, unit: unit)
         }
         return result
     }
 
-    private func fetchTimersMap(habitIds: [UUID]) async throws -> [UUID: Int] {
-        guard !habitIds.isEmpty else { return [:] }
+    private func buildTimersMap(from habitById: [UUID: Habit]) -> [UUID: Int] {
         var result: [UUID: Int] = [:]
-        var missing: [UUID] = []
-        for id in habitIds {
-            if let cached = await cache.getTimer(for: id) { result[id] = cached }
-            else { missing.append(id) }
-        }
-        guard !missing.isEmpty else { return result }
-        
-        for id in missing {
-            do {
-                let habit = try await self.habitRepository.fetchHabit(id: id)
-                let duration = habit.timer?.durationSeconds ?? 0
-                result[id] = duration
-                await cache.setTimer(duration, for: id)
-            } catch {
-                #if DEBUG
-                print("⚠️ [HabitFeedMappingService] No habit found for id \(id)")
-                #endif
-            }
+        for (id, habit) in habitById {
+            guard habit.habitType == .timer else { continue }
+            result[id] = habit.timer?.durationSeconds ?? 0
         }
         return result
     }
 
-    private func fetchScheduleWindowsMap(habitIds: [UUID]) async throws -> [UUID: ScheduleWindow] {
-        guard !habitIds.isEmpty else { return [:] }
+    private func buildScheduleWindowsMap(from habitById: [UUID: Habit]) -> [UUID: ScheduleWindow] {
         var result: [UUID: ScheduleWindow] = [:]
-        var missing: [UUID] = []
-        for id in habitIds {
-            if let cached = await cache.getSchedule(for: id) { result[id] = cached }
-            else { missing.append(id) }
-        }
-        guard !missing.isEmpty else { return result }
-        
-        for id in missing {
-            do {
-                let habit = try await self.habitRepository.fetchHabit(id: id)
-                guard let schedule = habit.schedule else { continue }
-                guard let from = HabitDateFormatter.secondsSinceMidnight(schedule.fromTime.asString),
-                      let to = HabitDateFormatter.secondsSinceMidnight(schedule.toTime.asString) else { continue }
-                let window = ScheduleWindow(fromSeconds: from, toSeconds: to)
-                result[id] = window
-                await cache.setSchedule(window, for: id)
-            } catch {
-                #if DEBUG
-                print("⚠️ [HabitFeedMappingService] No habit found for id \(id)")
-                #endif
-            }
+        for (id, habit) in habitById {
+            guard habit.habitType == .schedule,
+                  let schedule = habit.schedule,
+                  let from = HabitDateFormatter.secondsSinceMidnight(schedule.fromTime.asString),
+                  let to = HabitDateFormatter.secondsSinceMidnight(schedule.toTime.asString) else { continue }
+            result[id] = ScheduleWindow(fromSeconds: from, toSeconds: to)
         }
         return result
     }
 
-    private func fetchHabitVisionGroupMap(habitIds: [UUID]) async throws -> [UUID: UUID?] {
-        guard !habitIds.isEmpty else { return [:] }
+    private func buildVisionGroupMap(from habitById: [UUID: Habit]) -> [UUID: UUID?] {
         var result: [UUID: UUID?] = [:]
-        var missing: [UUID] = []
-        for id in habitIds {
-            if let cached = await cache.getVisionGroup(for: id) { result[id] = cached }
-            else { missing.append(id) }
-        }
-        guard !missing.isEmpty else { return result }
-        
-        for id in missing {
-            do {
-                let habit = try await self.habitRepository.fetchHabit(id: id)
-                result[id] = habit.visionGroupId
-                await cache.setVisionGroup(habit.visionGroupId, for: id)
-            } catch {
-                #if DEBUG
-                print("⚠️ [HabitFeedMappingService] No habit found for id \(id)")
-                #endif
-            }
+        for (id, habit) in habitById {
+            result[id] = habit.visionGroupId
         }
         return result
-    }
-}
-
-
-// MARK: - Mapping Lookup Cache
-
-private actor MappingLookupCache {
-    private struct Entry<T> { let value: T; let cachedAt: Date }
-    private var goals: [UUID: Entry<Int>] = [:]
-    private var timers: [UUID: Entry<Int>] = [:]
-    private var schedules: [UUID: Entry<HabitFeedMappingService.ScheduleWindow>] = [:]
-    private var visionGroups: [UUID: Entry<UUID?>] = [:]
-    private let ttl: TimeInterval = 5 // 5-second TTL for in-cycle caching
-
-    private func isValid<T>(_ entry: Entry<T>?) -> Bool {
-        guard let e = entry else { return false }
-        return Date().timeIntervalSince(e.cachedAt) < ttl
-    }
-
-    func getGoal(for id: UUID) -> Int? {
-        isValid(goals[id]) ? goals[id]?.value : nil
-    }
-    func setGoal(_ value: Int, for id: UUID) {
-        goals[id] = Entry(value: value, cachedAt: Date())
-    }
-
-    func getTimer(for id: UUID) -> Int? {
-        isValid(timers[id]) ? timers[id]?.value : nil
-    }
-    func setTimer(_ value: Int, for id: UUID) {
-        timers[id] = Entry(value: value, cachedAt: Date())
-    }
-
-    func getSchedule(for id: UUID) -> HabitFeedMappingService.ScheduleWindow? {
-        isValid(schedules[id]) ? schedules[id]?.value : nil
-    }
-    func setSchedule(_ value: HabitFeedMappingService.ScheduleWindow, for id: UUID) {
-        schedules[id] = Entry(value: value, cachedAt: Date())
-    }
-
-    func getVisionGroup(for id: UUID) -> UUID?? {
-        isValid(visionGroups[id]) ? visionGroups[id]?.value : nil
-    }
-    func setVisionGroup(_ value: UUID?, for id: UUID) {
-        visionGroups[id] = Entry(value: value, cachedAt: Date())
     }
 }

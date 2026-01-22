@@ -805,4 +805,37 @@ public final class HabitRepository: HabitRepositoryProtocol {
             HabitProgressRow(user_id: dto.habits.user_id, habit_id: dto.habit_id, day_key: dto.day_key)
         }
     }
+    
+    // MARK: - Batch Operations
+    
+    public func ensureOccurrences(startDate: Date, endDate: Date) async throws -> Int {
+        // Format dates as YYYY-MM-DD for the SQL function
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        
+        struct EnsureParams: Encodable {
+            let p_start_date: String
+            let p_end_date: String
+        }
+        
+        let params = EnsureParams(
+            p_start_date: formatter.string(from: startDate),
+            p_end_date: formatter.string(from: endDate)
+        )
+        
+        let response = try await client
+            .rpc("ensure_habit_occurrences", params: params)
+            .execute()
+        
+        // Parse the integer result
+        if let count = try? JSONDecoder().decode(Int.self, from: response.data) {
+            #if DEBUG
+            print("✅ [BatchOccurrences] Created \(count) occurrences")
+            #endif
+            return count
+        }
+        
+        return 0
+    }
 }

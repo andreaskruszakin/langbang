@@ -5,6 +5,7 @@ import SwiftUI
 /// Main habits view showing daily habits organized by Now/Upcoming/Completed sections.
 /// Supports horizontal day paging and pull-to-refresh.
 struct HabitsView: View {
+    @Environment(\.dismiss) private var dismiss
     @StateObject private var vm: HabitsViewModel
     let services: HabitServices
     let dependencies: AppDependencies
@@ -17,13 +18,9 @@ struct HabitsView: View {
     @State var editRoute: HabitEditRoute?
     @State var deleteConfirmItem: HabitInstance?
     @State var isDeleting: Bool = false
-    @State var showStreakDetail: Bool = false
     @State var showPaywall: Bool = false
-    
-    // MARK: - Section Expansion States
-    @AppStorage("HabitsView.isCompletedExpanded") var isCompletedExpanded: Bool = true
-    @AppStorage("HabitsView.isUpcomingExpanded") var isUpcomingExpanded: Bool = true
-    @AppStorage("HabitsView.isSkippedExpanded") var isSkippedExpanded: Bool = true
+    @State var showReorderSheet: Bool = false
+    @State var disabledAlert: HabitsViewModel.DisabledHabitInfo?
     
     // MARK: - Paging States
     @State var currentPageDate: Date?
@@ -32,40 +29,54 @@ struct HabitsView: View {
     // MARK: - Body
 
     @MainActor
-    init(services: HabitServices? = nil, dependencies: AppDependencies? = nil) {
-        let deps = dependencies ?? AppDependencies()
-        let resolved: HabitServices
-        if let services {
-            resolved = services
-        } else {
-            resolved = HabitServices.live(deps: deps)
-        }
+    init(services: HabitServices? = nil, dependencies: AppDependencies) {
+        let resolved: HabitServices = services ?? HabitServices.live(deps: dependencies)
         _vm = StateObject(wrappedValue: HabitsViewModel(
             services: resolved,
-            dependencies: deps,
-            giftCardManager: deps.giftCardOfferManager
+            dependencies: dependencies,
+            giftCardManager: dependencies.giftCardOfferManager
         ))
         self.services = resolved
-        self.dependencies = deps
+        self.dependencies = dependencies
     }
 
     var body: some View {
         GeometryReader { outerGeo in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    calendarSection
-                    dayPagerSection(geometry: outerGeo)
+            if #available(iOS 17.0, *) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        calendarSection
+                        dayPagerSection(geometry: outerGeo)
+                    }
                 }
+                .scrollIndicators(.hidden, axes: .vertical)
+                .refreshable { vm.refresh() }
+            } else {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        calendarSection
+                        dayPagerSection(geometry: outerGeo)
+                    }
+                }
+                .refreshable { vm.refresh() }
             }
-            .refreshable { vm.refresh() }
         }
         .onAppear { initializeScrollPosition() }
+        .navigationBarBackButtonHidden(true)
         .navigationTitle(titleFor(vm.selectedDate))
         .toolbarTitleDisplayMode(.large)
         .toolbar { toolbarContent }
         .onAppear { vm.onAppear() }
         .habitsSheets(view: self)
         .deleteConfirmationAlert(view: self)
+        .alert(item: $disabledAlert) { info in
+            Alert(
+                title: Text(info.title),
+                message: Text(info.message),
+                primaryButton: .default(Text("Enable")) { vm.enableDisabledHabit(habitId: info.id) },
+                secondaryButton: .cancel(Text("Dismiss"))
+            )
+        }
     }
     
     // MARK: - Calendar Section
@@ -89,22 +100,43 @@ struct HabitsView: View {
             300
         )
         
-        return ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 0) {
-                            ForEach(pageableDates, id: \.self) { date in
-                                dayContent(for: date)
-                                    .frame(width: outerGeo.size.width, alignment: .top)
-                                    .frame(minHeight: minContentHeight)
-                        .contentShape(Rectangle())
-                                    .id(date)
-                            }
-                        }
-                        .scrollTargetLayout()
+        if #available(iOS 17.0, *) {
+            return ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    ForEach(pageableDates, id: \.self) { date in
+                        dayContent(for: date)
+                            .frame(width: outerGeo.size.width, alignment: .top)
+                            .frame(minHeight: minContentHeight)
+                            .contentShape(Rectangle())
+                            .id(date)
                     }
-                    .scrollTargetBehavior(.paging)
-                    .scrollPosition(id: $currentPageDate)
-                    .onChange(of: currentPageDate) { _, newDate in
-            handlePageChange(newDate)
+                }
+                .scrollTargetLayout()
+            }
+            .scrollIndicators(.hidden, axes: .horizontal)
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $currentPageDate)
+            .onChange(of: currentPageDate) { _, newDate in
+                handlePageChange(newDate)
+            }
+        } else {
+            return ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    ForEach(pageableDates, id: \.self) { date in
+                        dayContent(for: date)
+                            .frame(width: outerGeo.size.width, alignment: .top)
+                            .frame(minHeight: minContentHeight)
+                            .contentShape(Rectangle())
+                            .id(date)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $currentPageDate)
+            .onChange(of: currentPageDate) { _, newDate in
+                handlePageChange(newDate)
+            }
         }
     }
     
@@ -112,17 +144,22 @@ struct HabitsView: View {
     
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-            if #available(iOS 26.0, *) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    StreakBadge(count: vm.loginStreak, showStreakDetail: $showStreakDetail)
-                }
-                .sharedBackgroundVisibility(.hidden)
-            } else {
-                ToolbarItem(placement: .topBarTrailing) {
-                    StreakBadge(count: vm.loginStreak, showStreakDetail: $showStreakDetail)
-                }
+        ToolbarItem(placement: .topBarLeading) {
+            Button(action: { dismiss() }) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 14, weight: .semibold))
             }
-            ToolbarItem(placement: .topBarTrailing) {
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(action: { showReorderSheet = true }) {
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.system(size: 14, weight: .semibold))
+            }
+        }
+        if #available(iOS 26.0, *) {
+            ToolbarSpacer(placement: .topBarTrailing)
+        }
+        ToolbarItem(placement: .topBarTrailing) {
             Button(action: { handleAddHabitTap() }) {
                 Image(systemName: "plus").fontWeight(.semibold)
             }
@@ -134,13 +171,11 @@ struct HabitsView: View {
     /// Handles add habit tap with paywall check. Accessible to extensions.
     func handleAddHabitTap() {
         Task {
-            let habitCount = await dependencies.subscriptionManager.fetchHabitCount()
-            await MainActor.run {
-                if dependencies.subscriptionManager.canCreateHabit(currentCount: habitCount) {
-                    showHabitSelection = true
-                } else {
-                    showPaywall = true
-                }
+            switch await vm.addHabitGate() {
+            case .selection:
+                showHabitSelection = true
+            case .paywall:
+                showPaywall = true
             }
         }
     }

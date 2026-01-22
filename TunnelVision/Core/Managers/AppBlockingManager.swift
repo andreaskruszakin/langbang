@@ -149,13 +149,17 @@ final class AppBlockingManager: ObservableObject {
         print("🛡️ [AppBlockingManager] Applying shield to ManagedSettingsStore...")
         #endif
         
-        if !appTokens.isEmpty {
+        if appTokens.isEmpty {
+            store.shield.applications = nil
+        } else {
             store.shield.applications = appTokens
             #if DEBUG
             print("   ✅ Applied \(appTokens.count) app shields")
             #endif
         }
-        if !categoryTokens.isEmpty {
+        if categoryTokens.isEmpty {
+            store.shield.applicationCategories = nil
+        } else {
             store.shield.applicationCategories = .specific(categoryTokens)
             #if DEBUG
             print("   ✅ Applied \(categoryTokens.count) category shields")

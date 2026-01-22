@@ -6,9 +6,6 @@ extension View {
     /// Attaches all habit-related sheet presentations.
     func habitsSheets(view: HabitsView) -> some View {
         self
-            .sheet(isPresented: view.$showStreakDetail) {
-                StreakDetailSheet(streakCount: view.viewModel.loginStreak, dependencies: view.dependencies)
-            }
             .sheet(isPresented: view.$showHabitSelection) {
                 habitSelectionSheet(view: view)
             }
@@ -23,6 +20,9 @@ extension View {
             }
             .sheet(item: view.$editRoute) { route in
                 habitEditSheet(route: route)
+            }
+            .sheet(isPresented: view.$showReorderSheet) {
+                reorderHabitsSheet(view: view)
             }
             .fullScreenCover(isPresented: view.$showPaywall) {
                 PaywallView(context: .habitLimit)
@@ -114,6 +114,22 @@ extension View {
         NavigationStack {
             HabitCreationView(viewModel: route.viewModel)
         }
+        .presentationDragIndicator(.visible)
+    }
+    
+    private func reorderHabitsSheet(view: HabitsView) -> some View {
+        NavigationStack {
+            ReorderHabitsView(
+                habits: view.viewModel.habitOrderItems,
+                loadHabits: {
+                    await view.viewModel.fetchAllHabitOrderItems()
+                },
+                onSave: { newOrder in
+                    view.viewModel.saveHabitOrder(newOrder)
+                }
+            )
+        }
+        .presentationDetents([.fraction(0.85), .large])
         .presentationDragIndicator(.visible)
     }
 }

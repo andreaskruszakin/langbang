@@ -12,12 +12,14 @@ struct HabitDetailView: View {
     @StateObject var vm: HabitDetailViewModel
     @State private var isEditing: Bool = false
     @State private var showDeleteConfirm: Bool = false
-    @State var showSkipConfirm: Bool = false
     @State var showUndoConfirm: Bool = false
     @State var showEarlyStartConfirm: Bool = false
+    @State var showEndEarlyConfirm: Bool = false
     @State var earlyStartMessage: String = ""
     @State private var deleteError: String?
     @State private var hasAppearedOnce: Bool = false
+    @State private var showBreakSheet: Bool = false
+    @State private var showDisableSheet: Bool = false
 
     /// Initialize with just IDs (will fetch data)
     @MainActor
@@ -26,10 +28,9 @@ struct HabitDetailView: View {
         kind: HabitDetailViewModel.HabitKind,
         date: Date = Date(),
         services: HabitServices? = nil,
-        dependencies: AppDependencies? = nil
+        dependencies: AppDependencies
     ) {
-        let deps = dependencies ?? AppDependencies()
-        let resolved = services ?? HabitServices.live(deps: deps)
+        let resolved = services ?? HabitServices.live(deps: dependencies)
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: habitId,
             kind: kind,
@@ -41,13 +42,13 @@ struct HabitDetailView: View {
             habitDraftService: resolved.habitDraftService,
             blockingService: resolved.blockingService,
             autoStartService: resolved.autoStartService,
-            giftCardManager: deps.giftCardOfferManager
+            giftCardManager: dependencies.giftCardOfferManager
         ))
     }
     
     /// Initialize with cached HabitInstance for instant loading
     @MainActor
-    init(item: HabitInstance, date: Date = Date(), services: HabitServices? = nil, dependencies: AppDependencies? = nil) {
+    init(item: HabitInstance, date: Date = Date(), services: HabitServices? = nil, dependencies: AppDependencies) {
         let kind: HabitDetailViewModel.HabitKind = {
             switch item.type {
             case .schedule: return .schedule
@@ -56,8 +57,7 @@ struct HabitDetailView: View {
             }
         }()
         let initialData = HabitDetailViewModel.InitialData(from: item)
-        let deps = dependencies ?? AppDependencies()
-        let resolved = services ?? HabitServices.live(deps: deps)
+        let resolved = services ?? HabitServices.live(deps: dependencies)
         _vm = StateObject(wrappedValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,
@@ -70,7 +70,7 @@ struct HabitDetailView: View {
             habitDraftService: resolved.habitDraftService,
             blockingService: resolved.blockingService,
             autoStartService: resolved.autoStartService,
-            giftCardManager: deps.giftCardOfferManager
+            giftCardManager: dependencies.giftCardOfferManager
         ))
     }
 
@@ -111,6 +111,7 @@ struct HabitDetailView: View {
             .transaction { if !hasAppearedOnce { $0.animation = nil; $0.disablesAnimations = true } }
             .onAppear {
                 vm.onAppear()
+                vm.checkBreakExpiration() // Auto-resume if break expired while away
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { hasAppearedOnce = true }
             }
             .onDisappear { vm.onDisappear() }
@@ -140,12 +141,6 @@ struct HabitDetailView: View {
         } message: {
             Text(deleteError ?? "Unknown error")
         }
-        .alert(vm.isPastDay ? "Skip this habit?" : "Skip this habit today?", isPresented: $showSkipConfirm) {
-            Button("Skip", role: .destructive) { vm.skip() }
-            Button("Cancel", role: .cancel) { }
-        } message: {
-            Text("Skipping won't affect your momentum streak.")
-        }
         .alert("Undo this action?", isPresented: $showUndoConfirm) {
             Button("Undo", role: .destructive) { vm.undo() }
             Button("Cancel", role: .cancel) { }
@@ -157,6 +152,27 @@ struct HabitDetailView: View {
             Button("Cancel", role: .cancel) { }
         } message: {
             Text(earlyStartMessage)
+        }
+        .alert("Complete early?", isPresented: $showEndEarlyConfirm) {
+            Button("Complete early", role: .destructive) { vm.complete() }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("This will complete the habit now and end the session early.")
+        }
+        .sheet(isPresented: $showBreakSheet) {
+            TakeBreakSheet { minutes in
+                vm.takeBreak(minutes: minutes)
+            }
+        }
+        .sheet(isPresented: $showDisableSheet) {
+            DisableHabitSheet(
+                onDisableForDays: { days in
+                    vm.disableForDays(days)
+                },
+                onDisableIndefinitely: {
+                    vm.disableIndefinitely()
+                }
+            )
         }
     }
 
@@ -214,52 +230,75 @@ struct HabitDetailView: View {
     @ViewBuilder
     private var bottomActionContent: some View {
         if vm.isCompleted || vm.isSkipped {
-            HabitDetailActionButtons.UndoButton(action: { showUndoConfirm = true })
+            HabitSecondaryActions(actions: [
+                HabitSecondaryAction(
+                    title: "Undo",
+                    action: { showUndoConfirm = true }
+                )
+            ])
                 .padding(.horizontal, 16).padding(.vertical, 12)
         } else if vm.isPastUncompleted {
-            // Past day habit that wasn't completed: show Complete + Skip (no Start)
-            // Time window is over, so user can only confirm or skip after the fact
+            // Past day habit that wasn't completed: show Complete + Disable (no Start)
+            // Time window is over, so user can only confirm or disable after the fact
             HabitDetailActionButtons.PastUncompletedActionsView(
                 onComplete: { vm.complete() },
-                onSkip: { showSkipConfirm = true }
+                onDisable: { showDisableSheet = true }
             )
             .padding(.horizontal, 16).padding(.vertical, 12)
         } else if vm.isPaused {
-            HabitDetailActionButtons.PausedActionsView(
-                onContinue: { vm.resumeFromBreak() },
-                onReset: { vm.reset() }
-            )
-            .padding(.horizontal, 16).padding(.vertical, 12)
+            if isScheduleHabit {
+                HabitDetailActionButtons.PausedScheduleActionsView(
+                    onContinue: { vm.resumeFromBreak() },
+                    onEndEarly: { showEndEarlyConfirm = true }
+                )
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            } else {
+                HabitDetailActionButtons.PausedActionsView(
+                    onContinue: { vm.resumeFromBreak() },
+                    onReset: { vm.reset() }
+                )
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            }
         } else if isScheduleOrTimerActive {
-            // Schedule/timer that HAS been started: show Pause + Reset
-            HabitDetailActionButtons.ActiveActionsView(
-                onPause: { vm.takeBreak() },
-                onReset: { vm.reset() }
-            )
-            .padding(.horizontal, 16).padding(.vertical, 12)
+            // Schedule/timer that HAS been started: show Take a break + Complete early (schedule) or Reset (timer)
+            if isScheduleHabit {
+                HabitDetailActionButtons.ActiveScheduleActionsView(
+                    onTakeBreak: { showBreakSheet = true },
+                    onEndEarly: { showEndEarlyConfirm = true }
+                )
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            } else {
+                HabitDetailActionButtons.ActiveActionsView(
+                    onTakeBreak: { showBreakSheet = true },
+                    onReset: { vm.reset() }
+                )
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            }
         } else if isScheduleOrTimerUpcoming {
-            // Schedule/timer that has NOT been started: show Start + Skip
+            // Schedule/timer that has NOT been started: show Start + Disable
             // This check MUST come before vm.isActive to prevent "Complete" flicker
             HabitDetailActionButtons.UpcomingActionsView(
                 onStart: { handleStartTap() },
-                onSkip: { showSkipConfirm = true }
+                onDisable: { showDisableSheet = true },
+                startTitle: vm.startActionTitle
             )
             .padding(.horizontal, 16).padding(.vertical, 12)
         } else if vm.isActive || vm.kind == .track {
-            // Active track habits or other active habits: show Complete + Skip
+            // Active track habits or other active habits: show Complete + Disable
             HabitPrimaryActions(
                 kind: vm.kind,
                 isActive: true,
                 onStart: { vm.start() },
                 onComplete: { vm.complete() },
-                onSkip: { showSkipConfirm = true }
+                onDisable: { showDisableSheet = true }
             )
             .padding(.horizontal, 16).padding(.vertical, 12)
         } else {
             // Fallback for other upcoming habits
             HabitDetailActionButtons.UpcomingActionsView(
                 onStart: { handleStartTap() },
-                onSkip: { showSkipConfirm = true }
+                onDisable: { showDisableSheet = true },
+                startTitle: vm.startActionTitle
             )
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
@@ -268,40 +307,12 @@ struct HabitDetailView: View {
     // MARK: - Start Handler
     
     func handleStartTap() {
-        guard vm.kind == .schedule,
-              let fromTime = vm.scheduleFromTime, !fromTime.isEmpty else {
+        switch vm.determineStartAction() {
+        case .startImmediately:
             vm.start()
-            return
-        }
-        
-        let cal = Calendar.current
-        let now = Date()
-        let dayComponents = cal.dateComponents([.year, .month, .day], from: vm.date)
-        let parts = fromTime.split(separator: ":")
-        
-        guard parts.count >= 2,
-              let hour = Int(parts[0]),
-              let minute = Int(parts[1]) else {
-            vm.start()
-            return
-        }
-        
-        var components = dayComponents
-        components.hour = hour
-        components.minute = minute
-        components.second = 0
-        
-        guard let scheduledStart = cal.date(from: components) else {
-            vm.start()
-            return
-        }
-        
-        if now < scheduledStart {
-            let diff = scheduledStart.timeIntervalSince(now)
-            earlyStartMessage = "This habit starts in \(formatTimeUntil(diff)). Start now?"
+        case .confirmEarlyStart(let message):
+            earlyStartMessage = message
             showEarlyStartConfirm = true
-        } else {
-            vm.start()
         }
     }
 
@@ -332,5 +343,5 @@ struct HabitDetailView: View {
 // MARK: - Preview
 
 #Preview {
-    HabitDetailView(habitId: UUID(), kind: .schedule)
+    HabitDetailView(habitId: UUID(), kind: .schedule, dependencies: AppDependencies())
 }

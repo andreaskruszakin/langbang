@@ -201,7 +201,13 @@ final class ScheduleBlockingManager: ObservableObject {
                 events[eventName] = event
             }
             
-            try? center.startMonitoring(activityName, during: deviceSchedule, events: events)
+            do {
+                try center.startMonitoring(activityName, during: deviceSchedule, events: events)
+            } catch {
+                #if DEBUG
+                print("⚠️ [ScheduleBlockingManager] Failed to register \(activityName.rawValue): \(error)")
+                #endif
+            }
         }
     }
     
@@ -209,12 +215,8 @@ final class ScheduleBlockingManager: ObservableObject {
         let appTokens = tokenService.decodeAppTokens(from: schedule.appTokens)
         let categoryTokens = tokenService.decodeCategoryTokens(from: schedule.categoryTokens)
         
-        if !appTokens.isEmpty {
-            managedStore.shield.applications = appTokens
-        }
-        if !categoryTokens.isEmpty {
-            managedStore.shield.applicationCategories = .specific(categoryTokens)
-        }
+        managedStore.shield.applications = appTokens.isEmpty ? nil : appTokens
+        managedStore.shield.applicationCategories = categoryTokens.isEmpty ? nil : .specific(categoryTokens)
     }
     
     // MARK: - Notifications

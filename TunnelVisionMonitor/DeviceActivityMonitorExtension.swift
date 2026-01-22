@@ -18,9 +18,14 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     private static let schedulesKey = "scheduledHabitBlocks"
     private static let activeHabitNameKey = "activeHabitName"
     private static let activeHabitEmojiKey = "activeHabitEmoji"
+    private static let activeTimersKey = "activeTimers"
+    private static let breakStartPrefix = "habitBreak_"
+    private static let breakEndPrefix = "habitBreakEnd_"
+    private static let breakMinutesPrefix = "habitBreakMinutes_"
     
     private let store = ManagedSettingsStore()
     private let logger = Logger(subsystem: "com.davidpukha.TunnelVision.Monitor", category: "DeviceActivity")
+    private var breakResumeTimers: [UUID: DispatchSourceTimer] = [:]
     
     private var defaults: UserDefaults? {
         UserDefaults(suiteName: Self.appGroupId)
@@ -63,11 +68,23 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
             return
         }
         
-        // Check if today is a recurrence day
-        let weekday = Calendar.current.component(.weekday, from: Date())
-        guard schedule.recurrenceDays.contains(weekday) else {
-            logger.info("⏭️ Skipping - not a recurrence day (today: \(weekday), allowed: \(schedule.recurrenceDays))")
-            writeDebugLog("SKIP: Not recurrence day (today=\(weekday))")
+        if let breakEnd = activeBreakEndTime(habitId: habitId) {
+            logger.info("⏸️ Break active for \(schedule.habitName), skipping shields")
+            writeDebugLog("BREAK: Active for \(schedule.habitName), skip shields")
+            if !hasActiveTimers() {
+                store.shield.applications = nil
+                store.shield.applicationCategories = nil
+            }
+            scheduleBreakResume(for: habitId, schedule: schedule, breakEnd: breakEnd)
+            return
+        }
+        
+        // Check if today is a recurrence day (ISO 1=Mon...7=Sun)
+        let weekday = Calendar.current.component(.weekday, from: Date()) // 1=Sun...7=Sat
+        let isoWeekday = weekday == 1 ? 7 : weekday - 1
+        guard schedule.recurrenceDays.contains(isoWeekday) else {
+            logger.info("⏭️ Skipping - not a recurrence day (today: \(isoWeekday), allowed: \(schedule.recurrenceDays))")
+            writeDebugLog("SKIP: Not recurrence day (today=\(isoWeekday))")
             return
         }
         
@@ -90,9 +107,15 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         logger.info("🔴 intervalDidEnd: \(activity.rawValue)")
         writeDebugLog("intervalDidEnd: \(activity.rawValue)")
         
-        // Clear shields
-        store.shield.applications = nil
-        store.shield.applicationCategories = nil
+        // Clear shields only when no active timers remain
+        if !hasActiveTimers() {
+            store.shield.applications = nil
+            store.shield.applicationCategories = nil
+        }
+        
+        if let habitId = extractHabitId(from: activity) {
+            cancelBreakResume(for: habitId)
+        }
         
         // Clear context
         defaults?.removeObject(forKey: Self.activeHabitNameKey)
@@ -117,6 +140,17 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         guard let schedule = getSchedule(habitId: habitId) else {
             logger.error("❌ No schedule found for event")
             writeDebugLog("ERROR: No schedule found for event \(habitId)")
+            return
+        }
+        
+        if let breakEnd = activeBreakEndTime(habitId: habitId) {
+            logger.info("⏸️ Break active for \(schedule.habitName), skipping shields")
+            writeDebugLog("BREAK: Active for \(schedule.habitName), skip shields")
+            if !hasActiveTimers() {
+                store.shield.applications = nil
+                store.shield.applicationCategories = nil
+            }
+            scheduleBreakResume(for: habitId, schedule: schedule, breakEnd: breakEnd)
             return
         }
         
@@ -192,12 +226,116 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         
         logger.info("🛡️ Applying shields: \(appTokens.count) apps, \(categoryTokens.count) categories")
         
-        if !appTokens.isEmpty {
-            store.shield.applications = appTokens
+        store.shield.applications = appTokens.isEmpty ? nil : appTokens
+        store.shield.applicationCategories = categoryTokens.isEmpty ? nil : .specific(categoryTokens)
+    }
+
+    private func hasActiveTimers() -> Bool {
+        guard let data = defaults?.data(forKey: Self.activeTimersKey),
+              let timers = try? JSONDecoder().decode([PersistedTimer].self, from: data) else {
+            return false
         }
-        if !categoryTokens.isEmpty {
-            store.shield.applicationCategories = .specific(categoryTokens)
+        let now = Date()
+        return timers.contains { timer in
+            timer.startAt.addingTimeInterval(TimeInterval(timer.durationSeconds)) > now
         }
+    }
+
+    private func activeBreakEndTime(habitId: UUID) -> Date? {
+        guard let defaults else { return nil }
+        
+        let startKey = "\(Self.breakStartPrefix)\(habitId.uuidString)"
+        let endKey = "\(Self.breakEndPrefix)\(habitId.uuidString)"
+        let minutesKey = "\(Self.breakMinutesPrefix)\(habitId.uuidString)"
+        
+        guard let timestamp = defaults.object(forKey: startKey) as? TimeInterval else {
+            return nil
+        }
+        
+        let startTime = Date(timeIntervalSince1970: timestamp)
+        let calendar = Calendar.current
+        guard calendar.isDate(startTime, inSameDayAs: Date()) else {
+            clearBreakState(startKey: startKey, endKey: endKey, minutesKey: minutesKey)
+            return nil
+        }
+        
+        let endTime: Date = {
+            if let endTimestamp = defaults.object(forKey: endKey) as? TimeInterval {
+                return Date(timeIntervalSince1970: endTimestamp)
+            }
+            let minutesValue = defaults.integer(forKey: minutesKey)
+            let normalizedMinutes = minutesValue == 0 ? 5 : minutesValue
+            return startTime.addingTimeInterval(TimeInterval(normalizedMinutes * 60))
+        }()
+        
+        if Date() >= endTime {
+            clearBreakState(startKey: startKey, endKey: endKey, minutesKey: minutesKey)
+            return nil
+        }
+        
+        return endTime
+    }
+
+    private func clearBreakState(startKey: String, endKey: String, minutesKey: String) {
+        defaults?.removeObject(forKey: startKey)
+        defaults?.removeObject(forKey: endKey)
+        defaults?.removeObject(forKey: minutesKey)
+    }
+
+    private func scheduleBreakResume(
+        for habitId: UUID,
+        schedule: ScheduledBlockData,
+        breakEnd: Date
+    ) {
+        cancelBreakResume(for: habitId)
+        
+        let delay = max(0, breakEnd.timeIntervalSince(Date()))
+        guard delay > 0 else { return }
+        
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now() + delay)
+        timer.setEventHandler { [weak self] in
+            guard let self else { return }
+            self.cancelBreakResume(for: habitId)
+            
+            guard self.activeBreakEndTime(habitId: habitId) == nil else { return }
+            guard self.isScheduleActive(schedule) else { return }
+            
+            self.applyShields(from: schedule)
+            self.defaults?.set(schedule.habitName, forKey: Self.activeHabitNameKey)
+            self.defaults?.set(schedule.habitEmoji, forKey: Self.activeHabitEmojiKey)
+            self.defaults?.synchronize()
+        }
+        breakResumeTimers[habitId] = timer
+        timer.resume()
+    }
+
+    private func cancelBreakResume(for habitId: UUID) {
+        if let timer = breakResumeTimers[habitId] {
+            timer.cancel()
+            breakResumeTimers.removeValue(forKey: habitId)
+        }
+    }
+
+    private func isScheduleActive(_ schedule: ScheduledBlockData, at date: Date = Date()) -> Bool {
+        let calendar = Calendar.current
+        let components = calendar.dateComponents([.hour, .minute, .weekday], from: date)
+        guard let hour = components.hour,
+              let minute = components.minute,
+              let weekday = components.weekday else { return false }
+        
+        let isoWeekday = weekday == 1 ? 7 : weekday - 1
+        guard schedule.recurrenceDays.contains(isoWeekday) else { return false }
+        
+        let currentMinutes = hour * 60 + minute
+        let startMinutes = schedule.startHour * 60 + schedule.startMinute
+        let endMinutes = schedule.endHour * 60 + schedule.endMinute
+        
+        if endMinutes <= startMinutes {
+            return currentMinutes >= startMinutes || currentMinutes < endMinutes
+        }
+        
+        return currentMinutes >= startMinutes && currentMinutes < endMinutes
     }
 }
 
@@ -207,7 +345,7 @@ private struct ScheduledBlockData: Codable, Identifiable {
     let id: UUID
     let habitName: String
     let habitEmoji: String
-    let visionGroupId: UUID
+    let visionGroupId: UUID?
     let startHour: Int
     let startMinute: Int
     let endHour: Int
@@ -215,4 +353,12 @@ private struct ScheduledBlockData: Codable, Identifiable {
     let recurrenceDays: Set<Int>
     let appTokens: [String]
     let categoryTokens: [String]
+}
+
+private struct PersistedTimer: Codable {
+    let habitId: String
+    let habitName: String
+    let habitEmoji: String
+    let startAt: Date
+    let durationSeconds: Int
 }
