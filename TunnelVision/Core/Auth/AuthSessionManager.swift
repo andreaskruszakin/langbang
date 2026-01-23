@@ -30,10 +30,6 @@ final class AuthSessionManager: AuthSignOutProviding {
         UserDefaults.standard.removeObject(forKey: Keys.lastUserId)
     }
     
-    private var wasAuthenticated: Bool {
-        UserDefaults.standard.bool(forKey: Keys.wasAuthenticated)
-    }
-
     nonisolated static func lastAuthenticatedUserId() -> UUID? {
         guard let raw = UserDefaults.standard.string(forKey: Keys.lastUserId),
               let id = UUID(uuidString: raw) else {
@@ -86,29 +82,24 @@ final class AuthSessionManager: AuthSignOutProviding {
                 switch event {
                 case .initialSession:
                     if let session, session.isExpired {
-                        clearAuthenticatedFlag()
-                        await updateAuthState(user: nil, profile: nil)
+                        clearSession()
                     } else if let user = session?.user {
-                        markAuthenticated(userId: user.id.uuidString)
+                        applySession(user)
                         let profile = try? await profileService.fetchProfile(id: user.id)
-                        await updateAuthState(user: user, profile: profile)
+                        applyProfile(profile)
                     } else {
-                        if wasAuthenticated {
-                            clearAuthenticatedFlag()
-                        }
-                        await updateAuthState(user: nil, profile: nil)
+                        clearSession()
                     }
                 case .signedIn, .tokenRefreshed:
                     if let user = session?.user {
-                        markAuthenticated(userId: user.id.uuidString)
+                        applySession(user)
                         let profile = try? await profileService.fetchProfile(id: user.id)
-                        await updateAuthState(user: user, profile: profile)
+                        applyProfile(profile)
                     } else {
-                        await updateAuthState(user: nil, profile: nil)
+                        clearSession()
                     }
                 case .signedOut, .userDeleted:
-                    clearAuthenticatedFlag()
-                    await updateAuthState(user: nil, profile: nil)
+                    clearSession()
                 default:
                     break
                 }
@@ -126,13 +117,13 @@ final class AuthSessionManager: AuthSignOutProviding {
         
         do {
             let session = try await client.auth.refreshSession()
+            applySession(session.user)
             let profile = try? await profileService.fetchProfile(id: session.user.id)
-            await updateAuthState(user: session.user, profile: profile)
+            applyProfile(profile)
         } catch {
             let mapped = handleAuthError(error)
             if mapped != .networkError {
-                clearAuthenticatedFlag()
-                await updateAuthState(user: nil, profile: nil)
+                clearSession()
                 throw mapped
             }
         }
@@ -156,8 +147,9 @@ final class AuthSessionManager: AuthSignOutProviding {
                     nonce: credentials.nonce
                 )
             )
+            applySession(session.user)
             let profile = try? await profileService.fetchProfile(id: session.user.id)
-            await updateAuthState(user: session.user, profile: profile)
+            applyProfile(profile)
             return session.user
         } catch {
             throw handleAuthError(error)
@@ -169,14 +161,16 @@ final class AuthSessionManager: AuthSignOutProviding {
             _ = try await client.auth.signUp(email: email, password: password)
 
             if let existingSession = try? await client.auth.session {
+                applySession(existingSession.user)
                 let profile = try? await profileService.fetchProfile(id: existingSession.user.id)
-                await updateAuthState(user: existingSession.user, profile: profile)
+                applyProfile(profile)
                 return existingSession.user
             }
             
             let result = try await client.auth.signIn(email: email, password: password)
+            applySession(result.user)
             let profile = try? await profileService.fetchProfile(id: result.user.id)
-            await updateAuthState(user: result.user, profile: profile)
+            applyProfile(profile)
             return result.user
         } catch {
             throw handleAuthError(error)
@@ -186,8 +180,9 @@ final class AuthSessionManager: AuthSignOutProviding {
     func signIn(email: String, password: String) async throws -> User {
         do {
             let result = try await client.auth.signIn(email: email, password: password)
+            applySession(result.user)
             let profile = try? await profileService.fetchProfile(id: result.user.id)
-            await updateAuthState(user: result.user, profile: profile)
+            applyProfile(profile)
             return result.user
         } catch {
             throw handleAuthError(error)
@@ -197,8 +192,7 @@ final class AuthSessionManager: AuthSignOutProviding {
     func signOut() async throws {
         do {
             try await client.auth.signOut()
-            clearAuthenticatedFlag()
-            await updateAuthState(user: nil, profile: nil)
+            clearSession()
         } catch {
             throw handleAuthError(error)
         }
@@ -208,8 +202,9 @@ final class AuthSessionManager: AuthSignOutProviding {
     func handleAuthURL(_ url: URL) async -> Bool {
         do {
             let session = try await client.auth.session(from: url)
+            applySession(session.user)
             let profile = try? await profileService.fetchProfile(id: session.user.id)
-            await updateAuthState(user: session.user, profile: profile)
+            applyProfile(profile)
             return true
         } catch {
             return false
@@ -232,22 +227,37 @@ final class AuthSessionManager: AuthSignOutProviding {
         return mapped
     }
 
-    @MainActor
-    private func updateAuthState(user: User?, profile: UserProfile?) async {
+    private func applySession(_ user: User) {
+        let didChangeUser = store.currentUser?.id != user.id
         store.update(
-            isAuthenticated: user != nil,
+            isAuthenticated: true,
             user: user,
-            profile: profile,
             isLoading: false,
             isInitialized: true,
-            clearUser: user == nil,
-            clearProfile: user == nil
+            clearProfile: didChangeUser
         )
-
-        if let user {
-            markAuthenticated(userId: user.id.uuidString)
+        markAuthenticated(userId: user.id.uuidString)
+        if didChangeUser {
             store.sessionStarted.send(user.id)
         }
+    }
+
+    private func applyProfile(_ profile: UserProfile?) {
+        guard let profile else { return }
+        store.update(profile: profile)
+    }
+
+    private func clearSession() {
+        clearAuthenticatedFlag()
+        store.update(
+            isAuthenticated: false,
+            user: nil,
+            profile: nil,
+            isLoading: false,
+            isInitialized: true,
+            clearUser: true,
+            clearProfile: true
+        )
     }
 
     /// Retries session refresh with a specific configuration.
