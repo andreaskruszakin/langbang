@@ -5,6 +5,8 @@ struct HabitSelectionView: View {
     var onSelect: ((HabitType) -> Void)?
     /// Called when user taps "Browse Suggestions" - parent should dismiss this sheet and show SuggestionsView
     var onOpenSuggestions: (() -> Void)?
+    /// Called when user taps "Get inspired" - parent should dismiss this sheet and show HabitInspirationView
+    var onOpenInspiration: (() -> Void)?
 
     @State private var presentedType: HabitType?
     @Environment(\.appDependencies) private var dependencies
@@ -34,6 +36,9 @@ struct HabitSelectionView: View {
                 .font(.system(.footnote, weight: .medium))
                 .foregroundStyle(.gray)
             VStack(alignment: .leading, spacing: 8) {
+                row(system: "wand.and.stars", title: "Get inspired", subtitle: "Use Apple Intelligence for habit ideas") {
+                    onOpenInspiration?()
+                }
                 row(system: "sparkles", title: "Browse Suggestions", subtitle: "Popular habits to get you started") {
                     onOpenSuggestions?()
                 }

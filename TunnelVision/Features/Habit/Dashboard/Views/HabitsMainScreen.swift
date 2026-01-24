@@ -9,6 +9,7 @@ struct HabitsMainScreen: View {
     @State private var showListView = false
     @State var showHabitSelection: Bool = false
     @State var showSuggestions: Bool = false
+    @State var showInspiration: Bool = false
     @State var suggestionDraft: HabitDraft?
     @State var detailRoute: HabitDetailRoute?
     @State var showPaywall: Bool = false

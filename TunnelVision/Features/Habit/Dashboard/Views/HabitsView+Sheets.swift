@@ -12,6 +12,9 @@ extension View {
             .sheet(isPresented: view.$showSuggestions) {
                 suggestionsSheet(view: view)
             }
+            .sheet(isPresented: view.$showInspiration) {
+                inspirationSheet()
+            }
             .sheet(item: view.$suggestionDraft) { draft in
                 habitCreationSheet(view: view, draft: draft)
             }
@@ -64,6 +67,12 @@ extension View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     view.showSuggestions = true
                 }
+            },
+            onOpenInspiration: {
+                view.showHabitSelection = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    view.showInspiration = true
+                }
             }
         )
         .presentationDetents([.medium])
@@ -101,6 +110,12 @@ extension View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+    }
+
+    private func inspirationSheet() -> some View {
+        HabitInspirationView()
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
     }
     
     private func habitDetailSheet(view: HabitsView, route: HabitDetailRoute) -> some View {

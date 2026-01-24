@@ -26,12 +26,12 @@ struct StreakDetailSheet: View {
     private let flameAnimation = RiveViewModel(fileName: "flame_animationff")
     
     init(streakCount: Int, dependencies: AppDependencies) {
+        let services = HabitServices.live(deps: dependencies)
         _viewModel = StateObject(
             wrappedValue: StreakDetailViewModel(
                 streakCount: streakCount,
-                habitRepository: dependencies.repositoryRegistry.habitRepository,
-                sessionProvider: dependencies.authStore,
-                loginStreakService: dependencies.loginStreakService
+                queryService: services.queryService,
+                loginStreakService: services.loginStreakService
             )
         )
     }

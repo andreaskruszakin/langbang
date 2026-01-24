@@ -97,6 +97,14 @@ final class CachedHabitQueryService: HabitQueryServiceType, HabitQueryCacheProvi
         }
     }
 
+    func loadActivityDays(from: Date, to: Date) async throws -> Set<String> {
+        try await base.loadActivityDays(from: from, to: to)
+    }
+
+    func loadAllHabits() async throws -> [Habit] {
+        try await base.loadAllHabits()
+    }
+
     func refreshDayStreak(asOf date: Date) async throws -> Int {
         try await base.refreshDayStreak(asOf: date)
     }

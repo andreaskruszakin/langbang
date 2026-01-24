@@ -27,8 +27,7 @@ final class StreakDetailViewModel: ObservableObject {
     
     // MARK: - Private Properties
     
-    private let habitRepository: HabitRepositoryProtocol
-    private let sessionProvider: AuthSessionProviding
+    private let queryService: HabitQueryServiceType
     private let loginStreakService: AuthLoginStreakService
     
     private static let monthYearFormatter: DateFormatter = {
@@ -43,14 +42,12 @@ final class StreakDetailViewModel: ObservableObject {
     
     init(
         streakCount: Int,
-        habitRepository: HabitRepositoryProtocol,
-        sessionProvider: AuthSessionProviding,
+        queryService: HabitQueryServiceType,
         loginStreakService: AuthLoginStreakService
     ) {
         self.streakCount = streakCount
         self.currentMonth = Date()
-        self.habitRepository = habitRepository
-        self.sessionProvider = sessionProvider
+        self.queryService = queryService
         self.loginStreakService = loginStreakService
         calculateCurrentStreakDays()
         loadActivityDays()
@@ -148,29 +145,22 @@ final class StreakDetailViewModel: ObservableObject {
     
     /// Fetches all days where user completed at least one habit
     private func fetchAllActivityDays() async throws -> Set<String> {
-        guard let userId = sessionProvider.getCurrentSession()?.userId else {
-            return []
-        }
-        
         // Get date range: 6 months ago to today
         let calendar = Calendar.current
         let today = Date()
         guard let sixMonthsAgo = calendar.date(byAdding: .month, value: -6, to: today) else {
             return []
         }
-        
+
+        let activityDays = try await queryService.loadActivityDays(from: sixMonthsAgo, to: today)
+
+        #if DEBUG
         let fromDateKey = sixMonthsAgo.toDayKey()
         let toDateKey = today.toDayKey()
-        
-        let completedDays = try await self.habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: toDateKey).map(\.dayKey)
-        // Filter only those within the [fromDateKey, toDateKey] range
-        let filteredDays = completedDays.filter { $0 >= fromDateKey && $0 <= toDateKey }
-        
-        #if DEBUG
-        print("📅 [StreakDetailVM] Loaded \(filteredDays.count) activity days from \(fromDateKey) to \(toDateKey)")
+        print("📅 [StreakDetailVM] Loaded \(activityDays.count) activity days from \(fromDateKey) to \(toDateKey)")
         #endif
-        
-        return Set(filteredDays)
+
+        return activityDays
     }
     
     /// Generate calendar days organized into rows (weeks)

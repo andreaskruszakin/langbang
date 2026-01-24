@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		2F08391C2E9D33C000288155 /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 2F08391B2E9D33C000288155 /* RiveRuntime */; };
 		2F4731CC2F01ED6C009B63C4 /* SuperwallKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2F4731CB2F01ED6C009B63C4 /* SuperwallKit */; };
+		2F5FA8462F23A7CE00ED5050 /* FoundationModels.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F5FA8452F23A7CE00ED5050 /* FoundationModels.framework */; };
 		2F640D492EE98D27009E4B55 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F640D482EE98D27009E4B55 /* DeviceActivity.framework */; };
 		2F640D4B2EE98D27009E4B55 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */; };
 		2F640D512EE98D27009E4B55 /* TunnelVisionMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2F640D472EE98D27009E4B55 /* TunnelVisionMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -65,6 +66,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		2F5FA8452F23A7CE00ED5050 /* FoundationModels.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FoundationModels.framework; path = System/Library/Frameworks/FoundationModels.framework; sourceTree = SDKROOT; };
 		2F640D472EE98D27009E4B55 /* TunnelVisionMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TunnelVisionMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F640D482EE98D27009E4B55 /* DeviceActivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = DeviceActivity.framework; path = System/Library/Frameworks/DeviceActivity.framework; sourceTree = SDKROOT; };
 		2F64FC752EE8855A009E4B55 /* TunnelVisionShield.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TunnelVisionShield.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -179,6 +181,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2F5FA8462F23A7CE00ED5050 /* FoundationModels.framework in Frameworks */,
 				2FF6B4512E478CA7001FE196 /* Supabase in Frameworks */,
 				2F08391C2E9D33C000288155 /* RiveRuntime in Frameworks */,
 				2F4731CC2F01ED6C009B63C4 /* SuperwallKit in Frameworks */,
@@ -226,6 +229,7 @@
 		2F76341D2DCFCDA4006A5124 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				2F5FA8452F23A7CE00ED5050 /* FoundationModels.framework */,
 				2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */,
 				2F64FC782EE8855A009E4B55 /* ManagedSettingsUI.framework */,
 				2F640D482EE98D27009E4B55 /* DeviceActivity.framework */,

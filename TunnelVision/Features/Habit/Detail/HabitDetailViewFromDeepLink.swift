@@ -41,16 +41,16 @@ struct HabitDetailViewFromDeepLink: View {
     
     // MARK: - Data Loading
     
+    @MainActor
     private func loadHabitKind() async {
         defer { isLoading = false }
         
         do {
-            let habitRepository = dependencies.repositoryRegistry.habitRepository
-            
-            let habit = try await habitRepository.fetchHabit(id: habitId)
+            let services = HabitServices.live(deps: dependencies)
+            let habitType = try await services.detailDataService.loadHabitType(habitId: habitId)
             
             // Map to HabitKind
-            switch habit.habitType {
+            switch habitType {
             case .timer:
                 habitKind = .timer
             case .schedule:

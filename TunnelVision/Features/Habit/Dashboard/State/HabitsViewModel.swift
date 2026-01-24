@@ -110,7 +110,6 @@ final class HabitsViewModel: ObservableObject {
     let visionInsightsService = VisionInsightsService()
     private let giftCardManager: GiftCardOfferManaging
     private let subscriptionManager: SubscriptionManager
-    let habitRepository: HabitRepositoryProtocol
     private let reminderScheduler: ReminderScheduler
     private var cancellables: Set<AnyCancellable> = []
     private var mutatingHabits: Set<UUID> = []
@@ -128,7 +127,6 @@ final class HabitsViewModel: ObservableObject {
     init(
         services: HabitServices? = nil,
         dependencies: AppDependencies? = nil,
-        habitRepository: HabitRepositoryProtocol? = nil,
         queryService: HabitQueryServiceType? = nil,
         occurrenceService: OccurrenceServiceType? = nil,
         habitMutationService: HabitMutationService? = nil,
@@ -157,9 +155,6 @@ final class HabitsViewModel: ObservableObject {
         guard let resolvedSubscriptionManager = subscriptionManager ?? dependencies?.subscriptionManager else {
             preconditionFailure("HabitsViewModel requires a subscriptionManager when dependencies are not provided.")
         }
-        guard let resolvedHabitRepository = habitRepository ?? dependencies?.repositoryRegistry.habitRepository else {
-            preconditionFailure("HabitsViewModel requires a habitRepository when dependencies are not provided.")
-        }
 
         self.queryService = queryService ?? resolved.queryService
         self.occurrenceService = occurrenceService ?? resolved.occurrenceService
@@ -170,7 +165,6 @@ final class HabitsViewModel: ObservableObject {
         self.giftCardManager = resolvedGiftCardManager
         self.subscriptionManager = resolvedSubscriptionManager
         self.sessionProvider = resolved.authStore
-        self.habitRepository = resolvedHabitRepository
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
