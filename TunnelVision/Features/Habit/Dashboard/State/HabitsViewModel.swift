@@ -265,39 +265,32 @@ final class HabitsViewModel: ObservableObject {
         mainRowSectionsDayKey = dayKey
     }
 
-    func onAppear() {
+    func onAppear() async {
         // 1) Show cached streak immediately (sync, non-blocking)
         if let cachedStreak = (sessionProvider as? AuthStore)?.userProfile?.stats.loginStreak {
             loginStreak = cachedStreak
         }
-        
-        Task {
-            // 2) Load habits (priority - this is what user sees)
-            if hasLoadedOnce {
-                Task.detached(priority: .utility) { [weak self] in
-                    await self?.silentRefresh()
-                }
-            } else {
-                await load()
-            }
-            
-            // 3) Background tasks (non-blocking, lower priority)
-            Task.detached(priority: .utility) { [weak self] in
-                guard let self else { return }
-                // Retroactively complete missed habits
-                await self.retroactiveCompletionService.completeMissedScheduleHabits()
-                
-                // Flush any pending offline operations
-                if let queued = await self.occurrenceService as? QueuedOccurrenceService {
-                    await queued.flushPending()
-                }
-            }
-            
-            // 4) Update streaks in background (don't block UI)
-            Task.detached(priority: .utility) { [weak self] in
-                await self?.refreshDayStreak(asOf: self?.selectedDate ?? Date())
-                await self?.refreshLoginStreak()
-            }
+
+        if hasLoadedOnce {
+            async let silentRefreshTask: Void = silentRefresh()
+            async let retroactiveTask: Void = retroactiveCompletionService.completeMissedScheduleHabits()
+            async let flushTask: Void = flushPendingIfNeeded()
+            async let dayStreakTask: Void = refreshDayStreak(asOf: selectedDate)
+            async let loginStreakTask: Void = refreshLoginStreak()
+            _ = await (silentRefreshTask, retroactiveTask, flushTask, dayStreakTask, loginStreakTask)
+        } else {
+            await load()
+            async let retroactiveTask: Void = retroactiveCompletionService.completeMissedScheduleHabits()
+            async let flushTask: Void = flushPendingIfNeeded()
+            async let dayStreakTask: Void = refreshDayStreak(asOf: selectedDate)
+            async let loginStreakTask: Void = refreshLoginStreak()
+            _ = await (retroactiveTask, flushTask, dayStreakTask, loginStreakTask)
+        }
+    }
+
+    private func flushPendingIfNeeded() async {
+        if let queued = occurrenceService as? QueuedOccurrenceService {
+            await queued.flushPending()
         }
     }
     

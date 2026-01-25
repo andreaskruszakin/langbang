@@ -11,6 +11,7 @@ struct VisionFallback {
 /// Note: App blocking is now configured per-habit, not per-vision.
 struct VisionPickerSheet: View {
     @StateObject private var viewModel: VisionPickerViewModel
+    private let dependencies: AppDependencies
     private let onSave: (UUID, String, String) -> Void
     private let onDelete: ((VisionFallback?) -> Void)?
     private let currentHabitName: String?
@@ -35,6 +36,7 @@ struct VisionPickerSheet: View {
         initialName: String,
         initialEmoji: String,
         userId: UUID?,
+        dependencies: AppDependencies,
         service: VisionManaging,
         fallbackVisionService: VisionService? = nil,
         currentHabitName: String? = nil,
@@ -50,6 +52,7 @@ struct VisionPickerSheet: View {
                 service: service
             )
         )
+        self.dependencies = dependencies
         self.currentHabitName = currentHabitName
         self.onSave = onSave
         self.onDelete = onDelete
@@ -152,7 +155,7 @@ struct VisionPickerSheet: View {
         // Block system swipe when dirty
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .visionLimit)
+            PaywallView(context: .visionLimit, dependencies: dependencies)
         }
         // Drag-to-dismiss interceptor (grabber area)
         .overlay(alignment: .top) {
@@ -197,6 +200,7 @@ struct VisionPickerSheet: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             VisionPickerMenu(
+                dependencies: dependencies,
                 selectedVision: $viewModel.selectedVision,
                 placeholderText: "Switch",
                 onSelectVision: { _ in },
@@ -357,15 +361,18 @@ struct VisionPickerSheet: View {
 // MARK: - Preview
 
 #Preview {
+    let deps = AppDependencies()
     VisionPickerSheet(
         mode: .create,
         initialName: "",
         initialEmoji: "⛰️",
         userId: UUID(),
+        dependencies: deps,
         service: NoopVisionService(),
         fallbackVisionService: nil,
         onSave: { _, _, _ in }
     )
+    .withAppDependencies(deps)
 }
 
 /// Noop service for previews

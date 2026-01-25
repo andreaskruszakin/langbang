@@ -21,25 +21,19 @@ final class AvatarImageLoader {
     ///   - transformedURL: CDN render URL (square, resize=cover).
     ///   - originalURL: Original `/storage/v1/object/public/...` URL used as fallback when render fails.
     ///   - forceRefresh: Skips cached bitmap when true.
-    ///   - completion: Called on the main actor.
-    func loadImage(transformedURL: String, originalURL: String?, forceRefresh: Bool = false, completion: @escaping (UIImage?) -> Void) {
+    /// - Returns: The resolved avatar image, if any.
+    func loadImage(transformedURL: String, originalURL: String?, forceRefresh: Bool = false) async -> UIImage? {
         let cacheKey = cacheKey(for: transformedURL)
 
         if !forceRefresh, let cached = ImageCache.shared.getImage(for: cacheKey) {
-            completion(cached)
-            return
+            return cached
         }
 
-        Task.detached(priority: .utility) { [weak self] in
-            guard let self else { return }
-            let image = await self.fetchImage(transformedURL: transformedURL, originalURL: originalURL)
-            if let image {
-                ImageCache.shared.setImage(image, for: cacheKey)
-            }
-            await MainActor.run {
-                completion(image)
-            }
+        let image = await fetchImage(transformedURL: transformedURL, originalURL: originalURL)
+        if let image {
+            ImageCache.shared.setImage(image, for: cacheKey)
         }
+        return image
     }
 
     private func fetchImage(transformedURL: String, originalURL: String?) async -> UIImage? {
@@ -89,5 +83,4 @@ final class AvatarImageLoader {
         #endif
     }
 }
-
 

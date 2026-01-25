@@ -10,6 +10,7 @@ class ImageCache {
     
     // Disk cache directory
     private let diskCacheDirectory: URL
+    private let diskQueue = DispatchQueue(label: "com.tunnelvision.imagecache.disk", qos: .utility)
     
     // Maximum cache sizes
     private let maxMemoryCacheSize: Int = 50 * 1024 * 1024  // 50MB
@@ -72,7 +73,7 @@ class ImageCache {
         storeImageInMemory(image, key: key)
         
         // Store on disk (async to avoid blocking)
-        Task.detached { [weak self] in
+        diskQueue.async { [weak self] in
             self?.storeImageOnDisk(image, key: key)
         }
         

@@ -159,6 +159,14 @@ Use protocol-based DI for testability.
 
 **Views must be "dumb"** — render-only with no business logic. All logic belongs in ViewModels.
 
+### Apple SwiftUI Best Practices
+
+- Use `@StateObject` for view-owned models; use `@ObservedObject` only for injected/shared models.
+- Avoid work in `View.init`; prefer `task`, `onAppear`, or ViewModel init for side effects.
+- Keep `@Published` limited to UI-relevant state to reduce re-render churn.
+- Use `Binding` only for state owned by the parent (avoid back-door mutations).
+- If a view’s identity should reset when inputs change, use `.id(...)` explicitly.
+
 ### What Belongs in Views
 
 | ✅ Allowed | Example |

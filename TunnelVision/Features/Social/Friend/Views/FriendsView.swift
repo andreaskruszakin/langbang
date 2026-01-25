@@ -41,7 +41,7 @@ struct FriendsView: View {
             .navigationDestination(for: FriendsRoute.self) { route in
                 switch route {
                 case .addBy:
-                    AddByVisionnameView()
+                    AddByVisionnameView(dependencies: dependencies)
                 }
             }
             .navigationTitle("Your Friends")

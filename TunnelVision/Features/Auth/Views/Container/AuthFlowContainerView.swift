@@ -63,7 +63,7 @@ struct AuthFlowContainerView: View {
            )
 
        case .profilePaywall:
-           AuthPaywallView()
+           AuthPaywallView(dependencies: dependencies)
 
        case .profileStreak:
            AuthStreakStartView()

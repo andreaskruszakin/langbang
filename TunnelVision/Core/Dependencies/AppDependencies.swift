@@ -2,6 +2,28 @@ import Foundation
 import Supabase
 import SwiftUI
 
+@MainActor
+enum AppDependenciesRegistry {
+    static var shared: AppDependencies?
+    static var missingEnvCount: Int = 0
+    static var isEnvironmentReady: Bool = false
+    static var hasInjectedEnvironment: Bool = false
+
+    static func markEnvironmentReady() {
+        isEnvironmentReady = true
+    }
+
+    static func logMissingEnvironment() {
+        #if DEBUG
+        missingEnvCount += 1
+        guard missingEnvCount <= 3 else { return }
+        print("⚠️ AppDependencies missing from environment; falling back to registry instance. count=\(missingEnvCount)")
+        let stack = Thread.callStackSymbols.prefix(12).joined(separator: "\n")
+        print("⚠️ AppDependencies missing stack:\n\(stack)")
+        #endif
+    }
+}
+
 /// Central composition root for the application.
 /// 
 /// This class owns all core dependencies and wires them together at app launch.
@@ -216,6 +238,16 @@ final class AppDependencies: ObservableObject {
             sessionProvider: authStore
         )
     }()
+
+    lazy var leaderboardService: LeaderboardServiceProtocol = {
+        SupabaseLeaderboardService(
+            friendRepository: repositoryRegistry.friendRepository,
+            profileRepository: repositoryRegistry.profileRepository,
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore,
+            avatarStore: avatarStore
+        )
+    }()
     
     lazy var blockConfigService: HabitBlockConfigService = {
         HabitBlockConfigService(
@@ -289,18 +321,21 @@ extension EnvironmentValues {
     @MainActor
     var appDependencies: AppDependencies {
         get {
-            // 1. Check if explicitly set in environment
             if let deps = self[AppDependenciesKey.self] {
                 return deps
             }
-            // 2. Fallback: create default (for Previews and tests)
-            #if DEBUG
-            print("⚠️ [AppDependencies] Creating fallback instance (likely Preview)")
-            #endif
-            let fallback = AppDependencies()
-            return fallback
+            if let shared = AppDependenciesRegistry.shared {
+                if AppDependenciesRegistry.isEnvironmentReady && AppDependenciesRegistry.hasInjectedEnvironment {
+                    AppDependenciesRegistry.logMissingEnvironment()
+                }
+                return shared
+            }
+            fatalError("AppDependencies must be injected via .withAppDependencies(_:).")
         }
-        set { self[AppDependenciesKey.self] = newValue }
+        set {
+            AppDependenciesRegistry.hasInjectedEnvironment = true
+            self[AppDependenciesKey.self] = newValue
+        }
     }
 }
 

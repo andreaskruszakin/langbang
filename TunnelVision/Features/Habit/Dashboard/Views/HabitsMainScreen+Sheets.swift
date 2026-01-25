@@ -19,7 +19,7 @@ extension View {
                 habitDetailSheet(view: view, route: route)
             }
             .fullScreenCover(isPresented: view.$showPaywall) {
-                PaywallView(context: .habitLimit)
+                PaywallView(context: .habitLimit, dependencies: view.dependencies)
             }
             .sheet(isPresented: view.$showStreakDetail) {
                 StreakDetailSheet(streakCount: view.streakCountForSheet, dependencies: view.dependencies)
@@ -28,6 +28,7 @@ extension View {
 
     private func habitSelectionSheet(view: HabitsMainScreen) -> some View {
         HabitSelectionView(
+            dependencies: view.dependencies,
             services: view.services,
             onOpenSuggestions: {
                 view.showHabitSelection = false
@@ -72,6 +73,7 @@ extension View {
                     habitMutationService: view.services.habitMutationService,
                     initial: draft
                 ),
+                dependencies: view.dependencies,
                 autoFocusName: true
             )
         }

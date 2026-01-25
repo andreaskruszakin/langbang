@@ -6,13 +6,12 @@ struct AuthPaywallView: View {
     @StateObject private var viewModel: PaywallViewModel
     
     @MainActor
-    init(dependencies: AppDependencies? = nil) {
-        let deps = dependencies ?? AppDependencies()
-        _viewModel = StateObject(wrappedValue: PaywallViewModel(subscriptionManager: deps.subscriptionManager))
+    init(dependencies: AppDependencies) {
+        _viewModel = StateObject(wrappedValue: PaywallViewModel(subscriptionManager: dependencies.subscriptionManager))
     }
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ZStack {
                 AppBackground()
                 

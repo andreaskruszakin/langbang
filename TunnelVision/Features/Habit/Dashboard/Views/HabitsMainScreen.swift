@@ -41,7 +41,7 @@ struct HabitsMainScreen: View {
             HabitsView(services: services, dependencies: dependencies)
         }
         .habitsMainSheets(view: self)
-        .onAppear { vm.onAppear() }
+        .task { await vm.onAppear() }
     }
 
     private var needsTimerTick: Bool {

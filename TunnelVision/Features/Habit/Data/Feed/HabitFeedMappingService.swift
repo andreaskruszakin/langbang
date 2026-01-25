@@ -50,6 +50,8 @@ fileprivate struct TrackGoalSummary {
 @MainActor
 final class HabitFeedMappingService: HabitFeedMappingServiceType {
 
+    private var autoStartTask: Task<Void, Never>?
+
     init() {}
 
     func mapRowsToInstances(
@@ -138,12 +140,17 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         }
 
         if !autoStartRequests.isEmpty {
-            Task.detached {
+            autoStartTask?.cancel()
+            autoStartTask = Task { [autoStartRequests] in
                 await autoStartHandler(autoStartRequests)
             }
         }
 
         return mapped
+    }
+
+    deinit {
+        autoStartTask?.cancel()
     }
 
     // MARK: - Progress computation

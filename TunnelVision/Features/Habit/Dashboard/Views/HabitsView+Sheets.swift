@@ -22,13 +22,13 @@ extension View {
                 habitDetailSheet(view: view, route: route)
             }
             .sheet(item: view.$editRoute) { route in
-                habitEditSheet(route: route)
+                habitEditSheet(view: view, route: route)
             }
             .sheet(isPresented: view.$showReorderSheet) {
                 reorderHabitsSheet(view: view)
             }
             .fullScreenCover(isPresented: view.$showPaywall) {
-                PaywallView(context: .habitLimit)
+                PaywallView(context: .habitLimit, dependencies: view.dependencies)
             }
     }
     
@@ -61,6 +61,7 @@ extension View {
     
     private func habitSelectionSheet(view: HabitsView) -> some View {
         HabitSelectionView(
+            dependencies: view.dependencies,
             services: view.services,
             onOpenSuggestions: {
                 view.showHabitSelection = false
@@ -105,6 +106,7 @@ extension View {
                     habitMutationService: view.services.habitMutationService,
                     initial: draft
                 ),
+                dependencies: view.dependencies,
                 autoFocusName: true
             )
         }
@@ -133,9 +135,9 @@ extension View {
             .presentationDragIndicator(.visible)
     }
     
-    private func habitEditSheet(route: HabitEditRoute) -> some View {
+    private func habitEditSheet(view: HabitsView, route: HabitEditRoute) -> some View {
         NavigationStack {
-            HabitCreationView(viewModel: route.viewModel)
+            HabitCreationView(viewModel: route.viewModel, dependencies: view.dependencies)
         }
         .presentationDragIndicator(.visible)
     }

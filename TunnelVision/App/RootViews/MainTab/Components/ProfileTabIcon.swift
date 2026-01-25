@@ -58,11 +58,7 @@ struct ProfileTabIcon: View {
 #if DEBUG
         print("[ProfileTabIcon] raw=\(rawURL) transformed=\(transformed) fallback=\(resolved ?? "nil")")
 #endif
-        let loaded: UIImage? = await withCheckedContinuation { continuation in
-            AvatarImageLoader.shared.loadImage(transformedURL: transformed, originalURL: resolved) { image in
-                continuation.resume(returning: image)
-            }
-        }
+        let loaded = await AvatarImageLoader.shared.loadImage(transformedURL: transformed, originalURL: resolved)
 #if DEBUG
         print("[ProfileTabIcon] load result=\(loaded == nil ? "nil" : "success")")
 #endif

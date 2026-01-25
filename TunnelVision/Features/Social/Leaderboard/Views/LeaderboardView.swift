@@ -11,14 +11,7 @@ struct LeaderboardView: View {
     @MainActor
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
-        let base = SupabaseLeaderboardService(
-            friendRepository: dependencies.repositoryRegistry.friendRepository,
-            profileRepository: dependencies.repositoryRegistry.profileRepository,
-            habitRepository: dependencies.repositoryRegistry.habitRepository,
-            sessionProvider: dependencies.authStore,
-            avatarStore: dependencies.avatarStore
-        )
-        _vm = StateObject(wrappedValue: LeaderboardViewModel(service: base))
+        _vm = StateObject(wrappedValue: LeaderboardViewModel(service: dependencies.leaderboardService))
     }
 
     // Testability/DI initializer for previews and unit tests

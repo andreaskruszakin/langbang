@@ -62,6 +62,7 @@ struct TunnelVisionApp: App {
     @MainActor
     init() {
         let deps = AppDependencies()
+        AppDependenciesRegistry.shared = deps
         _appDependencies = StateObject(wrappedValue: deps)
         _authManager = StateObject(wrappedValue: deps.authFlowManager)
         _subscriptionManager = StateObject(wrappedValue: deps.subscriptionManager)
@@ -114,6 +115,7 @@ struct TunnelVisionApp: App {
             .environmentObject(appDependencies.giftCardOfferManager)
             .environmentObject(appDependencies.deepLinkManager)
             .onAppear {
+                AppDependenciesRegistry.markEnvironmentReady()
                 startMinSplashTimer()
             }
             // ✅ Listen to AuthStore state changes
@@ -213,7 +215,7 @@ struct TunnelVisionApp: App {
         case .authenticated:
             // ✅ Show MainTabView ONLY if profile is confirmed complete
             if authManager.currentState == .complete {
-                MainTabView()
+                MainTabView(dependencies: appDependencies)
                     .onAppear {
                         #if DEBUG
                         print("🚀 Showing MainTabView (authenticated)")
@@ -255,7 +257,7 @@ struct TunnelVisionApp: App {
                 }
             
         case .needsOnboarding:
-            OnboardingView(onboardingCompleted: {
+            OnboardingView(dependencies: appDependencies, onboardingCompleted: {
                 hasCompletedOnboarding = true
                 updateAppAuthState()
                 #if DEBUG

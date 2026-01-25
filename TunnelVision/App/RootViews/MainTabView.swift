@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MainTabView: View {
     // Note: We don't persist tab selection - always start on Habits tab
-    @Environment(\.appDependencies) private var dependencies
+    private let dependencies: AppDependencies
     @EnvironmentObject private var authStore: AuthStore
     @EnvironmentObject private var deepLinkManager: DeepLinkManager
     @EnvironmentObject private var giftCardManager: GiftCardOfferManager
@@ -11,13 +11,15 @@ struct MainTabView: View {
     @StateObject private var profileRouter = ProfileRoutingManager()
     @State private var showGiftCardOffer: GiftCardOfferType?
 
-    init() {
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
         // Always start on Habits tab on cold launch
         _viewModel = StateObject(wrappedValue: MainTabViewModel(selectedTab: MainTab.habits.rawValue))
     }
 
     var body: some View {
         MainTabScaffold(
+            dependencies: dependencies,
             selectedTab: selectedTabBinding,
             profileIcon: {
                 ProfileTabIcon(
@@ -40,7 +42,7 @@ struct MainTabView: View {
             .presentationDragIndicator(.visible)
         }
         .sheet(item: $deepLinkManager.activeHabitRoute) { route in
-            HabitDetailViewFromDeepLink(habitId: route.habitId)
+            HabitDetailViewFromDeepLink(habitId: route.habitId, dependencies: dependencies)
                 .presentationDetents([.fraction(0.75), .large])
                 .presentationDragIndicator(.visible)
         }
@@ -92,6 +94,6 @@ struct MainTabView: View {
 
 #Preview {
     let deps = AppDependencies()
-    return MainTabView()
+    return MainTabView(dependencies: deps)
         .withAppDependencies(deps)
 }

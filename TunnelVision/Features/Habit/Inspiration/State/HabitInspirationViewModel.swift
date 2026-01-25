@@ -162,12 +162,13 @@ final class HabitInspirationViewModel: ObservableObject {
     }
 
     private static func mapSuggestion(_ suggestion: HabitSuggestion) -> HabitInspirationSuggestion {
-        let sanitizedTitle = stripLeadingEmojis(from: suggestion.title)
-        let fallbackText = "\(sanitizedTitle) \(suggestion.description)"
+        let sanitizedTitle = stripEmojis(from: suggestion.title)
+        let sanitizedDetail = stripEmojis(from: suggestion.description)
+        let fallbackText = "\(sanitizedTitle) \(sanitizedDetail)"
         return HabitInspirationSuggestion(
             emoji: emoji(for: suggestion.iconName, fallbackText: fallbackText),
             title: sanitizedTitle.isEmpty ? suggestion.title : sanitizedTitle,
-            detail: suggestion.description,
+            detail: sanitizedDetail.isEmpty ? suggestion.description : sanitizedDetail,
             source: suggestion
         )
     }
@@ -296,19 +297,17 @@ final class HabitInspirationViewModel: ObservableObject {
 
     // MARK: - Formatting
 
-    private static func stripLeadingEmojis(from text: String) -> String {
-        var result = text
-        while let first = result.first {
-            let isEmoji = first.unicodeScalars.contains { scalar in
+    private static func stripEmojis(from text: String) -> String {
+        let filtered = text.filter { character in
+            !character.unicodeScalars.contains { scalar in
                 scalar.properties.isEmojiPresentation || scalar.properties.isEmoji
             }
-            if isEmoji || first.isWhitespace {
-                result.removeFirst()
-                continue
-            }
-            break
         }
-        let trimmed = result.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = filtered
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? text.trimmingCharacters(in: .whitespacesAndNewlines) : trimmed
     }
 }

@@ -101,7 +101,7 @@ struct AvatarView: View {
         .accessibilityLabel(accessibilityLabel ?? "Avatar")
         .animation(.easeOut(duration: 0.2), value: isLoaded)
         .task(id: effectiveURL ?? "__nil__") {
-            loadAvatar(force: true)
+            await loadAvatar(force: true)
         }
     }
 
@@ -134,7 +134,8 @@ struct AvatarView: View {
         }
     }
 
-    private func loadAvatar(force: Bool) {
+    @MainActor
+    private func loadAvatar(force: Bool) async {
         let label = accessibilityLabel ?? "avatar"
         guard let resolved = effectiveURL, !resolved.isEmpty else {
             #if DEBUG
@@ -152,15 +153,14 @@ struct AvatarView: View {
         #if DEBUG
         print("[AvatarView] source=\(label) size=\(size) loading transformed=\(transformed) fallback=\(resolved) force=\(force)")
         #endif
-        AvatarImageLoader.shared.loadImage(transformedURL: transformed, originalURL: resolved, forceRefresh: force) { image in
-            guard loadToken == token else { return }
-            #if DEBUG
-            let status = image == nil ? "nil" : "success"
-            print("[AvatarView] source=\(label) size=\(size) completion=\(status)")
-            #endif
-            renderedImage = image
-            withAnimation(.easeOut(duration: 0.2)) { isLoaded = true }
-        }
+        let image = await AvatarImageLoader.shared.loadImage(transformedURL: transformed, originalURL: resolved, forceRefresh: force)
+        guard loadToken == token else { return }
+        #if DEBUG
+        let status = image == nil ? "nil" : "success"
+        print("[AvatarView] source=\(label) size=\(size) completion=\(status)")
+        #endif
+        renderedImage = image
+        withAnimation(.easeOut(duration: 0.2)) { isLoaded = true }
     }
 
     private var effectiveURL: String? {
@@ -205,5 +205,3 @@ private final class AvatarObserverBridge: ObservableObject {
         cancellable?.cancel()
     }
 }
-
-

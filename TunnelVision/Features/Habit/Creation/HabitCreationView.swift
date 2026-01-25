@@ -4,6 +4,7 @@ import FamilyControls
 /// Container for creating a habit with segmented editors (Schedule/Track/Timer).
 struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
+    private let dependencies: AppDependencies
     @EnvironmentObject private var subscriptionManager: SubscriptionManager
     @StateObject private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
@@ -21,7 +22,8 @@ struct HabitCreationView: View {
     @State private var previousSelectedSegmentAttributes: [NSAttributedString.Key: Any]?
     @State private var previousNormalSegmentAttributes: [NSAttributedString.Key: Any]?
 
-    init(viewModel: HabitCreationViewModel, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
+    init(viewModel: HabitCreationViewModel, dependencies: AppDependencies, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
+        self.dependencies = dependencies
         _viewModel = StateObject(wrappedValue: viewModel)
         self.autoFocusName = autoFocusName
         self.onDeleteRequest = onDeleteRequest
@@ -108,6 +110,7 @@ struct HabitCreationView: View {
                 initialName: viewModel.draft.visionTag ?? "",
                 initialEmoji: viewModel.visionEmoji ?? "⛰️",
                 userId: viewModel.currentUserId,
+                dependencies: dependencies,
                 service: viewModel.visionService,
                 fallbackVisionService: viewModel.visionService,
                 currentHabitName: viewModel.draft.name.isEmpty ? nil : viewModel.draft.name,
@@ -142,7 +145,7 @@ struct HabitCreationView: View {
             )
         }
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .scheduleAppBlocking)
+            PaywallView(context: .scheduleAppBlocking, dependencies: dependencies)
         }
         // Block system swipe when dirty; use our own drag interceptor instead
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
@@ -343,7 +346,7 @@ struct HabitCreationView: View {
         habitMutationService: deps.habitMutationService,
         initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track)
     )
-    return NavigationStack { HabitCreationView(viewModel: vm) }
+    return NavigationStack { HabitCreationView(viewModel: vm, dependencies: deps) }
         .preferredColorScheme(.dark)
         .withAppDependencies(deps)
 }

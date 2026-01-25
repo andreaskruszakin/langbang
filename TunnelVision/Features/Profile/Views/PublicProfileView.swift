@@ -43,7 +43,7 @@ struct PublicProfileView: View {
                             isPremium: vm.isPremium
                         )
 
-                        ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone)
+                        ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone, dependencies: dependencies)
 
                         // Show setup content or placeholder based on privacy setting
                         if vm.showHabitsOnPublicProfile {
@@ -89,13 +89,13 @@ struct PublicProfileView: View {
             }
             .sheet(item: $copyHabitRoute) { route in
                 NavigationStack {
-                    HabitCreationView(viewModel: route.viewModel, autoFocusName: false)
+                    HabitCreationView(viewModel: route.viewModel, dependencies: dependencies, autoFocusName: false)
                 }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             }
             .fullScreenCover(isPresented: $showPaywall) {
-                PaywallView(context: .habitLimit)
+                PaywallView(context: .habitLimit, dependencies: dependencies)
             }
             // MARK: - Confirmation Dialogs
             .confirmationDialog("Remove Friend", isPresented: $showRemoveFriendConfirm, titleVisibility: .visible) {
@@ -315,7 +315,7 @@ struct ReportUserSheet: View {
     ]
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ZStack {
                 Color(red: 0.10588, green: 0.10588, blue: 0.1106).ignoresSafeArea()
                 

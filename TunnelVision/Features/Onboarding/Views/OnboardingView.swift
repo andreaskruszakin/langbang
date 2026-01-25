@@ -3,7 +3,7 @@ import UIKit
 
 /// Primary onboarding hero screen inspired by the latest figma reference.
 struct OnboardingView: View {
-    @Environment(\.appDependencies) private var dependencies
+    private let dependencies: AppDependencies
     @Environment(\.dismiss) private var dismiss
     var onboardingCompleted: () -> Void
     
@@ -16,6 +16,11 @@ struct OnboardingView: View {
     @State private var showLoginSheet = false
     
     private let headingGray = Color.gray
+
+    init(dependencies: AppDependencies, onboardingCompleted: @escaping () -> Void) {
+        self.dependencies = dependencies
+        self.onboardingCompleted = onboardingCompleted
+    }
     
     var body: some View {
         ZStack {
@@ -175,6 +180,6 @@ struct OnboardingView: View {
 
 #Preview {
     let deps = AppDependencies()
-    return OnboardingView(onboardingCompleted: {})
+    OnboardingView(dependencies: deps, onboardingCompleted: {})
         .withAppDependencies(deps)
 }

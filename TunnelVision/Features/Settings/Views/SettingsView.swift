@@ -127,6 +127,7 @@ struct SettingsView: View {
         .sheet(isPresented: $showUsernameSheet) {
             EditUsernameSheet(
                 username: $vm.username,
+                dependencies: dependencies,
                 onSave: { _ in showUsernameSheet = false },
                 onCancel: { showUsernameSheet = false }
             )
@@ -140,7 +141,7 @@ struct SettingsView: View {
         .onAppear { vm.onAppear() }
         .navigationBarHidden(true)
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .generic)
+            PaywallView(context: .generic, dependencies: dependencies)
         }
     }
 }

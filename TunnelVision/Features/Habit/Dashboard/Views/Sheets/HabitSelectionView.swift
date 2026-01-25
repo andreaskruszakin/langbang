@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HabitSelectionView: View {
+    let dependencies: AppDependencies
     let services: HabitServices?
     var onSelect: ((HabitType) -> Void)?
     /// Called when user taps "Browse Suggestions" - parent should dismiss this sheet and show SuggestionsView
@@ -9,8 +10,6 @@ struct HabitSelectionView: View {
     var onOpenInspiration: (() -> Void)?
 
     @State private var presentedType: HabitType?
-    @Environment(\.appDependencies) private var dependencies
-
     var body: some View {
         NavigationStack {
             ScrollView { content }
@@ -110,14 +109,13 @@ struct HabitSelectionView: View {
             initial: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type)
         )
         NavigationStack {
-            HabitCreationView(viewModel: viewModel, autoFocusName: true)
+            HabitCreationView(viewModel: viewModel, dependencies: dependencies, autoFocusName: true)
         }
     }
 }
 
 #Preview {
     let deps = AppDependencies()
-    return HabitSelectionView(services: nil) { _ in }
+    return HabitSelectionView(dependencies: deps, services: nil) { _ in }
         .preferredColorScheme(.dark)
-        .withAppDependencies(deps)
 }

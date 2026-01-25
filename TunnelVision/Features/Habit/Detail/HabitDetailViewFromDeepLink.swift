@@ -4,11 +4,16 @@ import SwiftUI
 /// Used for deep linking from shield "Leave the flow" action.
 struct HabitDetailViewFromDeepLink: View {
     let habitId: UUID
-    @Environment(\.appDependencies) private var dependencies
+    private let dependencies: AppDependencies
     
     @State private var habitKind: HabitDetailViewModel.HabitKind?
     @State private var isLoading = true
     @State private var error: String?
+
+    init(habitId: UUID, dependencies: AppDependencies) {
+        self.habitId = habitId
+        self.dependencies = dependencies
+    }
     
     var body: some View {
         Group {
@@ -70,6 +75,5 @@ struct HabitDetailViewFromDeepLink: View {
 
 #Preview {
     let deps = AppDependencies()
-    return HabitDetailViewFromDeepLink(habitId: UUID())
-        .withAppDependencies(deps)
+    return HabitDetailViewFromDeepLink(habitId: UUID(), dependencies: deps)
 }

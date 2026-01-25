@@ -67,7 +67,7 @@ struct HabitsView: View {
         .navigationTitle(titleFor(vm.selectedDate))
         .toolbarTitleDisplayMode(.large)
         .toolbar { toolbarContent }
-        .onAppear { vm.onAppear() }
+        .task { await vm.onAppear() }
         .habitsSheets(view: self)
         .deleteConfirmationAlert(view: self)
         .alert(item: $disabledAlert) { info in

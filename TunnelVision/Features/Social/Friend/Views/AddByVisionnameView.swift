@@ -1,9 +1,9 @@
 import SwiftUI
 
 struct AddByVisionnameView: View {
+    let dependencies: AppDependencies
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var authStore: AuthStore
-    @Environment(\.appDependencies) private var dependencies
 
     @State private var input: String = ""
     @State private var isSubmitting: Bool = false
@@ -174,7 +174,7 @@ struct AddByVisionnameView: View {
 
 #Preview {
     let deps = AppDependencies()
-    return NavigationStack { AddByVisionnameView() }
+    return NavigationStack { AddByVisionnameView(dependencies: deps) }
         .preferredColorScheme(.dark)
         .withAppDependencies(deps)
 }
