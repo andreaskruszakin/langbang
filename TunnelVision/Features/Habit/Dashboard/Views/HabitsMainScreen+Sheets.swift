@@ -10,7 +10,7 @@ extension View {
                 suggestionsSheet(view: view)
             }
             .sheet(isPresented: view.$showInspiration) {
-                inspirationSheet()
+                inspirationSheet(view: view)
             }
             .sheet(item: view.$suggestionDraft) { draft in
                 habitCreationSheet(view: view, draft: draft)
@@ -42,7 +42,7 @@ extension View {
                 }
             }
         )
-        .presentationDetents([.medium])
+        .presentationDetents([.fraction(0.75)])
         .presentationDragIndicator(.visible)
     }
 
@@ -79,8 +79,16 @@ extension View {
         .presentationDragIndicator(.visible)
     }
 
-    private func inspirationSheet() -> some View {
-        HabitInspirationView()
+    private func inspirationSheet(view: HabitsMainScreen) -> some View {
+        HabitInspirationView(
+            viewModel: view.dependencies.makeHabitInspirationViewModel(),
+            onSelectHabit: { draft in
+                view.showInspiration = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    view.suggestionDraft = draft
+                }
+            }
+        )
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
     }

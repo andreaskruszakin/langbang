@@ -5,10 +5,11 @@ import UIKit
 struct HabitInspirationView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: HabitInspirationViewModel
+    private let onSelectHabit: ((HabitDraft) -> Void)?
     @State private var isKeyboardVisible = false
     @State private var maskTimer: Float = 0.0
     @State private var gradientSpeed: Float = 0.03
-    @State private var loadingTimer: Timer?
+    @State private var loadingTask: Task<Void, Never>?
     @FocusState private var isPromptFocused: Bool
     @State private var visiblePlaceholderCards: Int = 0
 
@@ -16,12 +17,12 @@ struct HabitInspirationView: View {
 
     // MARK: - Init
 
-    init(viewModel: HabitInspirationViewModel) {
+    init(
+        viewModel: HabitInspirationViewModel,
+        onSelectHabit: ((HabitDraft) -> Void)? = nil
+    ) {
         _viewModel = StateObject(wrappedValue: viewModel)
-    }
-
-    init() {
-        _viewModel = StateObject(wrappedValue: HabitInspirationViewModel())
+        self.onSelectHabit = onSelectHabit
     }
 
     // MARK: - Body
@@ -70,7 +71,7 @@ struct HabitInspirationView: View {
             isPromptFocused = true
             if viewModel.phase == .loading { startLoadingTimer() }
         }
-        .onChange(of: viewModel.phase) { _, newValue in
+        .onChange(of: viewModel.phase, initial: false) { _, newValue in
             if newValue == .loading {
                 startLoadingTimer()
                 resultTextVisible = false
@@ -124,6 +125,12 @@ struct HabitInspirationView: View {
 
     private var resultsState: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if let message = viewModel.availabilityMessage {
+                Text(message)
+                    .font(.system(.callout, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+
             Text("Tap a habit to adjust details and add it.")
                 .font(.system(.callout, weight: .medium))
                 .foregroundStyle(.white.opacity(0.7))
@@ -207,6 +214,10 @@ struct HabitInspirationView: View {
         }
         .glassCard(cornerRadius: 22, tint: CardTokens.glassTintStrong, style: .interactive)
         .contentShape(RoundedRectangle(cornerRadius: 22, style: .circular))
+        .onTapGesture {
+            let draft = viewModel.makeDraft(for: suggestion)
+            onSelectHabit?(draft)
+        }
     }
 
     // MARK: - Prompt Bar
@@ -244,7 +255,7 @@ struct HabitInspirationView: View {
                     .frame(width: 36, height: 36)
             }
             .buttonStyle(.plain)
-            .disabled(viewModel.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(!viewModel.canPrompt || viewModel.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .opacity(viewModel.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : 1)
         }
         .padding(.vertical, 12)
@@ -261,18 +272,19 @@ struct HabitInspirationView: View {
     // MARK: - Loading Timer
 
     private func startLoadingTimer() {
-        guard loadingTimer == nil else { return }
+        guard loadingTask == nil else { return }
         let speed: Float = 0.03
-        loadingTimer = Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { _ in
-            Task { @MainActor in
+        loadingTask = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 10_000_000)
                 maskTimer += speed
             }
         }
     }
 
     private func stopLoadingTimer() {
-        loadingTimer?.invalidate()
-        loadingTimer = nil
+        loadingTask?.cancel()
+        loadingTask = nil
     }
 
 }
@@ -332,8 +344,14 @@ private extension View {
     }
 }
 
-#Preview {
-    HabitInspirationView()
-        .preferredColorScheme(.dark)
+@MainActor
+private struct HabitInspirationPreview: View {
+    var body: some View {
+        HabitInspirationView(viewModel: HabitInspirationViewModel(), onSelectHabit: { _ in })
+            .preferredColorScheme(.dark)
+    }
 }
 
+#Preview {
+    HabitInspirationPreview()
+}

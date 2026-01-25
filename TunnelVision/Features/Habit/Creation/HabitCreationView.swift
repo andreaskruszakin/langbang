@@ -232,9 +232,9 @@ struct HabitCreationView: View {
 @ViewBuilder
     private var typePicker: some View {
         Picker("Type", selection: $viewModel.draft.type) {
-            Text("Schedule").tag(HabitType.schedule)
             Text("Track").tag(HabitType.track)
             Text("Timer").tag(HabitType.timer)
+            Text("Schedule").tag(HabitType.schedule)
         }
         .pickerStyle(.segmented)
         .tint(.white)

@@ -97,7 +97,7 @@ public struct HabitDraft: Encodable, Identifiable, Sendable {
         existingHabitId: UUID? = nil,
         name: String = "",
         emoji: String? = nil,
-        type: HabitType = .schedule,
+        type: HabitType = .track,
         selectedDays: Set<Int> = [],
         reminderOn: Bool = false,
         reminderAt: DateComponents? = nil,

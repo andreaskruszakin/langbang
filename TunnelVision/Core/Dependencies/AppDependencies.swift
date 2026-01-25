@@ -181,6 +181,25 @@ final class AppDependencies: ObservableObject {
         )
     }()
 
+    lazy var habitInspirationAvailabilityProvider: AIModelAvailabilityProviding = {
+        SystemAIModelAvailabilityProvider()
+    }()
+
+    lazy var habitInspirationContextProvider: HabitInspirationContextProviding = {
+        UserHabitContextProvider(
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var habitInspirationAIService: HabitInspirationGenerating = {
+        AppleIntelligenceHabitInspirationService(contextProvider: habitInspirationContextProvider)
+    }()
+
+    lazy var habitInspirationStaticService: HabitInspirationGenerating = {
+        StaticHabitInspirationService()
+    }()
+
     lazy var habitMutationService: HabitMutationService = {
         HabitMutationService(
             habitRepository: repositoryRegistry.habitRepository,
@@ -207,6 +226,16 @@ final class AppDependencies: ObservableObject {
     lazy var deepLinkManager: DeepLinkManager = {
         DeepLinkManager()
     }()
+
+    // MARK: - ViewModel Factories
+
+    func makeHabitInspirationViewModel() -> HabitInspirationViewModel {
+        HabitInspirationViewModel(
+            availabilityProvider: habitInspirationAvailabilityProvider,
+            aiGenerator: habitInspirationAIService,
+            staticGenerator: habitInspirationStaticService
+        )
+    }
     
     // MARK: - Init
     

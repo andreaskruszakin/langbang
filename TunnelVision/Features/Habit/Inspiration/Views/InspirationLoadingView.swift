@@ -13,8 +13,6 @@ struct InspirationLoadingView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                Color.black.opacity(0.4)
-
                 MeshGradientView(maskTimer: $maskTimer, gradientSpeed: $gradientSpeed)
                     .scaleEffect(1.3)
                     .opacity(containerOpacity)
@@ -22,31 +20,27 @@ struct InspirationLoadingView: View {
                     .mask(
                         RoundedRectangle(cornerRadius: 52, style: .continuous)
                             .stroke(style: StrokeStyle(lineWidth: 26, lineCap: .round, lineJoin: .round))
+                            .frame(width: geometry.size.width, height: geometry.size.height)
                             .blur(radius: 22)
                     )
 
                 if state == .thinking {
                     RoundedRectangle(cornerRadius: 52, style: .continuous)
                         .stroke(Color.white, style: .init(lineWidth: 4))
+                        .frame(width: geometry.size.width, height: geometry.size.height)
                         .blur(radius: 4)
                 }
+
+                Image(systemName: "wand.and.sparkles")
+                    .font(.system(size: 96, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.2))
+                    .symbolEffect(.wiggle.byLayer, options: .repeat(.continuous))
+                    .zIndex(-1)
             }
+            .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .ignoresSafeArea()
-    }
-
-    private var computedScale: CGFloat {
-        switch state {
-        case .none: return 1.2
-        case .thinking: return 1
-        }
-    }
-
-    private var animatedMaskBlur: CGFloat {
-        switch state {
-        case .none: return 8
-        case .thinking: return 28
-        }
+        .allowsHitTesting(false)
     }
 
     private var containerOpacity: CGFloat {
