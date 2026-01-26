@@ -239,6 +239,14 @@ final class AppDependencies: ObservableObject {
         )
     }()
 
+    lazy var profileDashboardService: ProfileDashboardService = {
+        ProfileDashboardService(
+            habitRepository: repositoryRegistry.habitRepository,
+            visionRepository: repositoryRegistry.visionRepository,
+            edgeRepository: repositoryRegistry.edgeRepository
+        )
+    }()
+
     lazy var leaderboardService: LeaderboardServiceProtocol = {
         SupabaseLeaderboardService(
             friendRepository: repositoryRegistry.friendRepository,
@@ -248,7 +256,7 @@ final class AppDependencies: ObservableObject {
             avatarStore: avatarStore
         )
     }()
-    
+
     lazy var blockConfigService: HabitBlockConfigService = {
         HabitBlockConfigService(
             habitRepository: repositoryRegistry.habitRepository

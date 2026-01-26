@@ -9,20 +9,8 @@ struct PublicProfilePrefill: Equatable {
 
 @MainActor
 final class PublicProfileViewModel: ObservableObject {
-    struct SetupItem: Identifiable, Equatable {
-        let id: UUID
-        let emoji: String
-        let title: String
-        let subtitle: String
-        let habitType: HabitType?
-    }
-
-    struct SetupGroup: Identifiable, Equatable {
-        let id: UUID
-        let title: String
-        let emoji: String?
-        let items: [SetupItem]
-    }
+    typealias SetupItem = ProfileSetupItem
+    typealias SetupGroup = ProfileSetupGroup
 
     private(set) var userId: UUID
 
@@ -45,17 +33,13 @@ final class PublicProfileViewModel: ObservableObject {
     private let friendsService: FriendsService
     private let analytics: AnalyticsServiceProtocol
     private let avatarStore: AvatarStore
-    private let habitRepository: HabitRepositoryProtocol
-    private let profileRepository: ProfileRepositoryProtocol
-    private let visionRepository: VisionRepositoryProtocol
+    private let dashboardService: ProfileDashboardService
 
     init(
         userId: UUID,
         dependencies: AppDependencies,
-        habitRepository: HabitRepositoryProtocol? = nil,
-        profileRepository: ProfileRepositoryProtocol? = nil,
-        visionRepository: VisionRepositoryProtocol? = nil,
         analytics: AnalyticsServiceProtocol? = nil,
+        dashboardService: ProfileDashboardService? = nil,
         avatarStore: AvatarStore,
         prefill: PublicProfilePrefill? = nil
     ) {
@@ -64,11 +48,9 @@ final class PublicProfileViewModel: ObservableObject {
         self.authStore = deps.authStore
         self.profileService = deps.profileService
         self.friendsService = deps.friendsService
-        self.habitRepository = habitRepository ?? deps.repositoryRegistry.habitRepository
-        self.profileRepository = profileRepository ?? deps.repositoryRegistry.profileRepository
-        self.visionRepository = visionRepository ?? deps.repositoryRegistry.visionRepository
         self.analytics = analytics ?? deps.analyticsService
         self.avatarStore = avatarStore
+        self.dashboardService = dashboardService ?? deps.profileDashboardService
         applyPrefill(prefill)
         prefillFromAvatarCache()
     }
@@ -76,19 +58,15 @@ final class PublicProfileViewModel: ObservableObject {
     convenience init(
         userId: UUID,
         dependencies: AppDependencies,
-        habitRepository: HabitRepositoryProtocol? = nil,
-        profileRepository: ProfileRepositoryProtocol? = nil,
-        visionRepository: VisionRepositoryProtocol? = nil,
         analytics: AnalyticsServiceProtocol? = nil,
+        dashboardService: ProfileDashboardService? = nil,
         prefill: PublicProfilePrefill? = nil
     ) {
         self.init(
             userId: userId,
             dependencies: dependencies,
-            habitRepository: habitRepository,
-            profileRepository: profileRepository,
-            visionRepository: visionRepository,
             analytics: analytics,
+            dashboardService: dashboardService,
             avatarStore: dependencies.avatarStore,
             prefill: prefill
         )
@@ -194,7 +172,7 @@ final class PublicProfileViewModel: ObservableObject {
 
     private func loadMetrics() async {
         do {
-            try await fetchMetricsFromView()
+            try await fetchMetrics()
         } catch {
             // Treat both Swift task cancellation and URLSession-level
             // `URLError.cancelled` as benign so we don't spam logs.
@@ -206,74 +184,22 @@ final class PublicProfileViewModel: ObservableObject {
     }
 
     // MARK: - Metrics helpers
-    private func fetchMetricsFromView() async throws {
-        // Run both queries in parallel
-        async let completionsTask = self.habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: nil)
-        async let profile = self.profileRepository.fetchProfile(id: userId)
-        
-        // Await both results
-        let (completions, userProfile) = try await (completionsTask, profile)
-        
-        self.habitsDone = completions.count
-        self.streakDays = userProfile.stats.loginStreak ?? 0
+    private func fetchMetrics() async throws {
+        async let completionsTask = dashboardService.fetchHabitCompletionCount(userId: userId)
+        async let profileTask = profileService.fetchProfile(id: userId)
+
+        let (count, profile) = try await (completionsTask, profileTask)
+        self.habitsDone = count
+        self.streakDays = profile?.stats.loginStreak ?? 0
     }
 
     // MARK: - Setup Groups
     private func loadSetupGroups() async {
         do {
-            async let groupsTask = self.visionRepository.fetchVisionGroups(userId: userId)
-            async let habitsTask = self.habitRepository.fetchHabits(userId: userId)
-
-            let (groups, habits) = try await (groupsTask, habitsTask)
-            
-            // Filter habits based on visibility (viewer's perspective)
-            let visibleHabits = habits.filter { h in
-                if h.userId == authStore.currentUser?.id { return true }
-                return h.visibility == .public
-            }
-
-            let groupsById = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
-            var groupedItems: [UUID: [SetupItem]] = [:]
-            var ungrouped: [SetupItem] = []
-
-            for habit in visibleHabits {
-                let subtitle = makeSubtitle(habit: habit)
-                
-                let item = SetupItem(
-                    id: habit.id,
-                    emoji: habit.emoji,
-                    title: habit.title,
-                    subtitle: subtitle,
-                    habitType: habit.habitType
-                )
-                if let groupId = habit.visionGroupId, groupsById[groupId] != nil {
-                    groupedItems[groupId, default: []].append(item)
-                } else {
-                    ungrouped.append(item)
-                }
-            }
-
-            var result: [SetupGroup] = groups.map { group in
-                SetupGroup(
-                    id: group.id,
-                    title: group.name.orDefault("Vision"),
-                    emoji: group.emoji,
-                    items: groupedItems[group.id] ?? []
-                )
-            }.filter { !$0.items.isEmpty }
-
-            if !ungrouped.isEmpty {
-                result.append(
-                    SetupGroup(
-                        id: UUID(),
-                        title: "Other",
-                        emoji: nil,
-                        items: ungrouped
-                    )
-                )
-            }
-
-            self.setupGroups = result
+            self.setupGroups = try await dashboardService.fetchPublicSetupGroups(
+                userId: userId,
+                viewerId: authStore.currentUser?.id
+            )
         } catch {
             // Ignore "expected" cancellation paths (e.g. navigating away)
             // and keep any previously loaded setup groups.
@@ -296,53 +222,13 @@ final class PublicProfileViewModel: ObservableObject {
         return false
     }
 
-    private func makeSubtitle(habit: Habit) -> String {
-        let dayPrefix = daySummary(habit: habit)
-        switch habit.habitType {
-        case .schedule:
-            if let schedule = habit.schedule { 
-                return "\(dayPrefix), \(schedule.fromTime.asString.hourMinute) – \(schedule.toTime.asString.hourMinute)" 
-            }
-            return dayPrefix
-        case .track:
-            if let goal = habit.trackGoal { return "\(dayPrefix), \(goal.goalValue) \(goal.goalUnit.orDefault("units"))" }
-            return dayPrefix
-        case .timer:
-            if let timer = habit.timer { return "\(dayPrefix), \(TimeFormatters.prettyHM(timer.durationSeconds))" }
-            return dayPrefix
-        }
-    }
-
-    private func daySummary(habit: Habit) -> String {
-        switch habit.recurrence.frequency {
-        case .daily:
-            return "Every day"
-        case .weekdays:
-            return "Weekdays"
-        case .weekends:
-            return "Weekends"
-        case .weekly:
-            return "Weekly"
-        case .custom:
-            let days = habit.recurrence.days
-            if days.isEmpty { return "Custom" }
-            let labels: [Int: String] = [1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun"]
-            return days.sorted().compactMap { labels[$0] }.joined(separator: ", ")
-        case .none:
-            return "No schedule"
-        }
-    }
-
-    // Note: hm() moved to String.hourMinute extension in Core/Utils/String+Extensions.swift
-    // Note: unitLabel() replaced with String.orDefault("units") extension
-    
     // MARK: - Copy Habit
     
     /// Loads full habit data for copying to the current user's account.
     /// Returns a HabitDraft without existingHabitId so it creates a new habit.
     func loadHabitForCopy(habitId: UUID) async throws -> HabitDraft {
         // Fetch all data at once using standard fetchHabit (which joins everything)
-        let habit = try await self.habitRepository.fetchHabit(id: habitId)
+        let habit = try await dashboardService.fetchHabit(id: habitId)
         
         var draft = HabitDraft(
             existingHabitId: nil, // Copying creates a NEW habit
