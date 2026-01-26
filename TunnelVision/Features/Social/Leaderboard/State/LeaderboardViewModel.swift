@@ -1,6 +1,7 @@
 import Foundation
 
 // ViewModel for LeaderboardView
+@MainActor
 final class LeaderboardViewModel: ObservableObject {
     @Published var entries: [LeaderboardEntry] = []
     @Published var metric: LeaderboardMetric = .streaks {
@@ -35,5 +36,4 @@ final class LeaderboardViewModel: ObservableObject {
         }
     }
 }
-
 

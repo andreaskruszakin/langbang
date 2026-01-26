@@ -83,6 +83,12 @@ final class HabitBlockingService {
             
             // Persist timer state for cold launch recovery
             if habit.type == .timer, let blockDuration = blockDuration {
+                let appTokens = payloads
+                    .filter { $0.itemType == .app }
+                    .flatMap(\.identifiers)
+                let categoryTokens = payloads
+                    .filter { $0.itemType == .category }
+                    .flatMap(\.identifiers)
                 let startAt = habit.startAt ?? Date()
                 var totalDuration: Int
                 if case .time(let total, _) = habit.progress {
@@ -96,7 +102,9 @@ final class HabitBlockingService {
                     habitName: habit.name,
                     habitEmoji: habit.emoji,
                     startAt: startAt,
-                    durationSeconds: totalDuration
+                    durationSeconds: totalDuration,
+                    appTokens: appTokens,
+                    categoryTokens: categoryTokens
                 )
                 ShieldContextStore.shared.saveActiveTimer(persistedTimer)
             }

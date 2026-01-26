@@ -57,9 +57,7 @@ final class ScheduleBlockingManager: ObservableObject {
             // Apply shields immediately if any schedule is currently active
             let activeSchedules = store.getActiveSchedules()
             if !activeSchedules.isEmpty {
-                for active in activeSchedules {
-                    await applyShields(from: active)
-                }
+                await applyMergedShields(activeSchedules: activeSchedules)
                 if let first = activeSchedules.first {
                     ShieldContextStore.shared.setActiveHabit(first.habitName, emoji: first.habitEmoji)
                 }
@@ -68,7 +66,8 @@ final class ScheduleBlockingManager: ObservableObject {
             // Schedule daily start-time notifications
             await scheduleNotifications(for: schedules)
             
-            registeredSchedules = schedules.count
+            let isAuthorized = AuthorizationCenter.shared.authorizationStatus == .approved
+            registeredSchedules = isAuthorized ? schedules.count : 0
             
             #if DEBUG
             print("📅 [ScheduleBlockingManager] Synced \(schedules.count) schedules")
@@ -113,9 +112,7 @@ final class ScheduleBlockingManager: ObservableObject {
                 ShieldContextStore.shared.clearContext()
             }
         } else {
-            for schedule in activeSchedules {
-                await applyShields(from: schedule)
-            }
+            await applyMergedShields(activeSchedules: activeSchedules)
             if let first = activeSchedules.first {
                 ShieldContextStore.shared.setActiveHabit(first.habitName, emoji: first.habitEmoji)
             }
@@ -211,12 +208,35 @@ final class ScheduleBlockingManager: ObservableObject {
         }
     }
     
-    private func applyShields(from schedule: ScheduleBlockingStore.ScheduledBlock) async {
-        let appTokens = tokenService.decodeAppTokens(from: schedule.appTokens)
-        let categoryTokens = tokenService.decodeCategoryTokens(from: schedule.categoryTokens)
+    private func applyMergedShields(activeSchedules: [ScheduleBlockingStore.ScheduledBlock]) async {
+        var appTokens = Set<ApplicationToken>()
+        var categoryTokens = Set<ActivityCategoryToken>()
+
+        for schedule in activeSchedules {
+            appTokens.formUnion(tokenService.decodeAppTokens(from: schedule.appTokens))
+            categoryTokens.formUnion(tokenService.decodeCategoryTokens(from: schedule.categoryTokens))
+        }
+
+        let timerTokens = activeTimerTokens()
+        appTokens.formUnion(timerTokens.appTokens)
+        categoryTokens.formUnion(timerTokens.categoryTokens)
         
         managedStore.shield.applications = appTokens.isEmpty ? nil : appTokens
         managedStore.shield.applicationCategories = categoryTokens.isEmpty ? nil : .specific(categoryTokens)
+    }
+
+    private func activeTimerTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>) {
+        let timers = ShieldContextStore.shared.getValidActiveTimers()
+        guard !timers.isEmpty else { return ([], []) }
+        var appTokens = Set<ApplicationToken>()
+        var categoryTokens = Set<ActivityCategoryToken>()
+        
+        for timer in timers {
+            appTokens.formUnion(tokenService.decodeAppTokens(from: timer.appTokens))
+            categoryTokens.formUnion(tokenService.decodeCategoryTokens(from: timer.categoryTokens))
+        }
+        
+        return (appTokens, categoryTokens)
     }
     
     // MARK: - Notifications
