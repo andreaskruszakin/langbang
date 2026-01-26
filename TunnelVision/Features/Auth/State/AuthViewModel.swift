@@ -26,7 +26,6 @@ final class AuthViewModel {
     
     private let authManager: AuthSessionManager
     private let authFlowManager: AuthFlowManager
-    private let keychain: KeychainStoring
     private let profileManager: ProfileManager
     private let keyboardDismisser: KeyboardDismissing
 
@@ -35,15 +34,12 @@ final class AuthViewModel {
     init(
         dependencies: AppDependencies,
         authFlowManager: AuthFlowManager? = nil,
-        keychain: KeychainStoring? = nil,
         keyboardDismisser: KeyboardDismissing? = nil
     ) {
         self.authManager = dependencies.authManager
         self.authFlowManager = authFlowManager ?? dependencies.authFlowManager
-        self.keychain = keychain ?? dependencies.keychainStore
         self.profileManager = dependencies.profileManager
         self.keyboardDismisser = keyboardDismisser ?? dependencies.keyboardDismisser
-        preloadSavedCredentials()
     }
     
     // MARK: - Validation Delegates
@@ -84,7 +80,6 @@ final class AuthViewModel {
         let trimmedEmail = email.trimmed
         performAuthAction {
             _ = try await self.authManager.signUp(email: trimmedEmail, password: self.password)
-            self.persistCredentials(email: trimmedEmail, password: self.password)
         }
     }
     
@@ -98,7 +93,6 @@ final class AuthViewModel {
         let trimmedEmail = email.trimmed
         performAuthAction {
             _ = try await self.authManager.signIn(email: trimmedEmail, password: self.password)
-            self.persistCredentials(email: trimmedEmail, password: self.password)
             self.authFlowManager.proceed(to: .complete)
         }
     }
@@ -108,7 +102,6 @@ final class AuthViewModel {
         performAuthAction {
             _ = try await self.authManager.signInWithApple()
             // Profile status check is now handled automatically by AuthFlowManager observing the store
-            self.keychain.clear()
         }
     }
     
@@ -206,16 +199,5 @@ final class AuthViewModel {
     
     private func hideKeyboard() {
         keyboardDismisser.dismissKeyboard()
-    }
-
-    private func persistCredentials(email: String, password: String) {
-        guard !email.isEmpty, !password.isEmpty else { return }
-        keychain.save(credentials: .init(email: email, password: password))
-    }
-
-    private func preloadSavedCredentials() {
-        guard let saved = keychain.load() else { return }
-        email = saved.email
-        password = saved.password
     }
 }

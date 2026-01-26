@@ -233,12 +233,12 @@ struct TunnelVisionApp: App {
                         #endif
                     }
             } else {
-                // ✅ Authenticated but currentState == .login means new user needs profile setup
-                // Show AuthFlowContainerView to start onboarding (NOT MainTabView)
-                AuthFlowContainerView(dependencies: appDependencies)
+                // ✅ Authenticated but auth flow not resolved yet; avoid flashing login/onboarding
+                AppBackground()
                     .onAppear {
+                        authManager.refreshIfAuthenticated()
                         #if DEBUG
-                        print("🧩 Showing AuthFlowContainerView (new user)")
+                        print("⏳ Waiting for auth flow resolution...")
                         #endif
                     }
             }

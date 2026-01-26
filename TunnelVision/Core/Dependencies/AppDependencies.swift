@@ -99,10 +99,6 @@ final class AppDependencies {
         ImageCache.shared
     }()
 
-    lazy var keychainStore: KeychainStoring = {
-        KeychainStore.shared
-    }()
-
     lazy var habitOrderStore: HabitOrderStoring = {
         HabitOrderStore()
     }()
