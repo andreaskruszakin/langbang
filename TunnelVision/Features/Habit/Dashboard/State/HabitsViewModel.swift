@@ -1,34 +1,36 @@
 import Foundation
 import SwiftUI
 import Combine
+import Observation
 
 // MARK: - ViewModel for HabitsView
 
 @MainActor
-final class HabitsViewModel: ObservableObject {
+@Observable
+final class HabitsViewModel {
     
     // MARK: - Published State
 
-    @Published var selectedDate: Date = Date()
-    @Published var nowItems: [HabitInstance] = []
-    @Published var upcomingItems: [HabitInstance] = []
-    @Published var completedItems: [HabitInstance] = []
-    @Published var skippedItems: [HabitInstance] = []
+    var selectedDate: Date = Date()
+    var nowItems: [HabitInstance] = []
+    var upcomingItems: [HabitInstance] = []
+    var completedItems: [HabitInstance] = []
+    var skippedItems: [HabitInstance] = []
     /// Consecutive-day streak (up to `selectedDate`) where the user has
     /// completed at least one habit. Drives the "DAY STREAK" flame overlay.
-    @Published var dayStreak: Int = 0
+    var dayStreak: Int = 0
     /// Login streak: consecutive days the user opened the app.
     /// Used for the toolbar streak badge display.
-    @Published var loginStreak: Int = 0
-    @Published var isLoading: Bool = false
-    @Published var isStale: Bool = false
-    @Published var error: String?
+    var loginStreak: Int = 0
+    var isLoading: Bool = false
+    var isStale: Bool = false
+    var error: String?
     /// True when we've successfully loaded but found no habits for the user
-    @Published var hasNoHabits: Bool = false
-    @Published var visionInsights: [VisionInsightsService.Insight] = []
-    @Published private(set) var orderedListItems: [HabitInstance] = []
-    @Published private(set) var orderedActiveItemsCache: [HabitInstance] = []
-    @Published private(set) var mainRowSectionsCache = HabitsViewModel.HabitsMainRowSections(activeRows: [], completedRows: [])
+    var hasNoHabits: Bool = false
+    var visionInsights: [VisionInsightsService.Insight] = []
+    private(set) var orderedListItems: [HabitInstance] = []
+    private(set) var orderedActiveItemsCache: [HabitInstance] = []
+    private(set) var mainRowSectionsCache = HabitsViewModel.HabitsMainRowSections(activeRows: [], completedRows: [])
 
     // MARK: - Derived State
 
@@ -89,7 +91,7 @@ final class HabitsViewModel: ObservableObject {
     
     /// Saves the user-defined habit order
     func saveHabitOrder(_ ids: [UUID]) {
-        HabitOrderStore.shared.saveOrder(ids)
+        habitOrderStore.saveOrder(ids)
         // Trigger refresh to apply new order
         Task {
             await load(force: true)
@@ -108,9 +110,9 @@ final class HabitsViewModel: ObservableObject {
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
     let visionInsightsService = VisionInsightsService()
+    let habitOrderStore: HabitOrderStoring
     private let giftCardManager: GiftCardOfferManaging
     private let subscriptionManager: SubscriptionManager
-    let habitRepository: HabitRepositoryProtocol
     private let reminderScheduler: ReminderScheduler
     private var cancellables: Set<AnyCancellable> = []
     private var mutatingHabits: Set<UUID> = []
@@ -128,7 +130,6 @@ final class HabitsViewModel: ObservableObject {
     init(
         services: HabitServices? = nil,
         dependencies: AppDependencies? = nil,
-        habitRepository: HabitRepositoryProtocol? = nil,
         queryService: HabitQueryServiceType? = nil,
         occurrenceService: OccurrenceServiceType? = nil,
         habitMutationService: HabitMutationService? = nil,
@@ -140,7 +141,8 @@ final class HabitsViewModel: ObservableObject {
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
-        reminderScheduler: ReminderScheduler = LocalReminderScheduler()
+        reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
+        habitOrderStore: HabitOrderStoring? = nil
     ) {
         let resolved: HabitServices
         if let services {
@@ -157,9 +159,6 @@ final class HabitsViewModel: ObservableObject {
         guard let resolvedSubscriptionManager = subscriptionManager ?? dependencies?.subscriptionManager else {
             preconditionFailure("HabitsViewModel requires a subscriptionManager when dependencies are not provided.")
         }
-        guard let resolvedHabitRepository = habitRepository ?? dependencies?.repositoryRegistry.habitRepository else {
-            preconditionFailure("HabitsViewModel requires a habitRepository when dependencies are not provided.")
-        }
 
         self.queryService = queryService ?? resolved.queryService
         self.occurrenceService = occurrenceService ?? resolved.occurrenceService
@@ -170,11 +169,11 @@ final class HabitsViewModel: ObservableObject {
         self.giftCardManager = resolvedGiftCardManager
         self.subscriptionManager = resolvedSubscriptionManager
         self.sessionProvider = resolved.authStore
-        self.habitRepository = resolvedHabitRepository
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
         self.reminderScheduler = reminderScheduler
+        self.habitOrderStore = habitOrderStore ?? dependencies?.habitOrderStore ?? HabitOrderStore()
 
         // MARK: - Event Wiring
 
@@ -271,39 +270,32 @@ final class HabitsViewModel: ObservableObject {
         mainRowSectionsDayKey = dayKey
     }
 
-    func onAppear() {
+    func onAppear() async {
         // 1) Show cached streak immediately (sync, non-blocking)
         if let cachedStreak = (sessionProvider as? AuthStore)?.userProfile?.stats.loginStreak {
             loginStreak = cachedStreak
         }
-        
-        Task {
-            // 2) Load habits (priority - this is what user sees)
-            if hasLoadedOnce {
-                Task.detached(priority: .utility) { [weak self] in
-                    await self?.silentRefresh()
-                }
-            } else {
-                await load()
-            }
-            
-            // 3) Background tasks (non-blocking, lower priority)
-            Task.detached(priority: .utility) { [weak self] in
-                guard let self else { return }
-                // Retroactively complete missed habits
-                await self.retroactiveCompletionService.completeMissedScheduleHabits()
-                
-                // Flush any pending offline operations
-                if let queued = await self.occurrenceService as? QueuedOccurrenceService {
-                    await queued.flushPending()
-                }
-            }
-            
-            // 4) Update streaks in background (don't block UI)
-            Task.detached(priority: .utility) { [weak self] in
-                await self?.refreshDayStreak(asOf: self?.selectedDate ?? Date())
-                await self?.refreshLoginStreak()
-            }
+
+        if hasLoadedOnce {
+            async let silentRefreshTask: Void = silentRefresh()
+            async let retroactiveTask: Void = retroactiveCompletionService.completeMissedScheduleHabits()
+            async let flushTask: Void = flushPendingIfNeeded()
+            async let dayStreakTask: Void = refreshDayStreak(asOf: selectedDate)
+            async let loginStreakTask: Void = refreshLoginStreak()
+            _ = await (silentRefreshTask, retroactiveTask, flushTask, dayStreakTask, loginStreakTask)
+        } else {
+            await load()
+            async let retroactiveTask: Void = retroactiveCompletionService.completeMissedScheduleHabits()
+            async let flushTask: Void = flushPendingIfNeeded()
+            async let dayStreakTask: Void = refreshDayStreak(asOf: selectedDate)
+            async let loginStreakTask: Void = refreshLoginStreak()
+            _ = await (retroactiveTask, flushTask, dayStreakTask, loginStreakTask)
+        }
+    }
+
+    private func flushPendingIfNeeded() async {
+        if let queued = occurrenceService as? QueuedOccurrenceService {
+            await queued.flushPending()
         }
     }
     

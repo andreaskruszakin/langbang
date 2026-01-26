@@ -16,7 +16,7 @@ enum FriendMapper {
             id: dto.id,
             requesterId: dto.requesterId,
             addresseeId: dto.addresseeId,
-            status: dto.status,
+            status: SupabaseEnumMapper.toDomain(dto.status),
             createdAt: dto.createdAt.flatMap { parseDate($0) } ?? Date()
         )
     }

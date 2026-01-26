@@ -4,7 +4,7 @@ import RiveRuntime
 /// Onboarding screen showing the user's first day streak with flame animation.
 /// Design strictly matches StreakDetailSheet.swift styling.
 struct AuthStreakStartView: View {
-    @EnvironmentObject private var authManager: AuthFlowManager
+    @Environment(AuthFlowManager.self) private var authManager
     
     /// Golden streak gradient matching StreakDetailSheet
     private var streakGradient: LinearGradient {

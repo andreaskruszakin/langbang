@@ -2,30 +2,23 @@ import SwiftUI
 
 struct LeaderboardView: View {
     private let dependencies: AppDependencies
-    @StateObject private var vm: LeaderboardViewModel
+    @State private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
-    @EnvironmentObject private var profileRouter: ProfileRoutingManager
-    @EnvironmentObject private var authStore: AuthStore
+    @Environment(ProfileRoutingManager.self) private var profileRouter
+    @Environment(AuthStore.self) private var authStore
 
     // Default initializer uses Supabase-backed service
     @MainActor
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
-        let base = SupabaseLeaderboardService(
-            friendRepository: dependencies.repositoryRegistry.friendRepository,
-            profileRepository: dependencies.repositoryRegistry.profileRepository,
-            habitRepository: dependencies.repositoryRegistry.habitRepository,
-            sessionProvider: dependencies.authStore,
-            avatarStore: dependencies.avatarStore
-        )
-        _vm = StateObject(wrappedValue: LeaderboardViewModel(service: base))
+        _vm = State(initialValue: LeaderboardViewModel(service: dependencies.leaderboardService))
     }
 
     // Testability/DI initializer for previews and unit tests
     @MainActor
     init(service: LeaderboardServiceProtocol, dependencies: AppDependencies) {
         self.dependencies = dependencies
-        _vm = StateObject(wrappedValue: LeaderboardViewModel(service: service))
+        _vm = State(initialValue: LeaderboardViewModel(service: service))
     }
 
     /// Current user's avatar for the center of the orbit
@@ -179,7 +172,7 @@ struct LeaderboardView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
-        .task { await vm.load() }
+        .task(id: vm.metric) { await vm.load() }
     }
 
     @ViewBuilder
@@ -206,7 +199,7 @@ private func makeLeaderboardPreviewDependencies() -> AppDependencies {
 #Preview {
     let deps = makeLeaderboardPreviewDependencies()
     return LeaderboardView(dependencies: deps)
-        .environmentObject(ProfileRoutingManager())
+        .environment(ProfileRoutingManager())
         .preferredColorScheme(.dark)
         .withAppDependencies(deps)
 }

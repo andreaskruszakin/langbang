@@ -1,10 +1,11 @@
 import SwiftUI
+import Observation
 
 /// Initial sign-up screen with email/password and Apple sign-in options.
 struct AuthSignupOptionsView: View {
    @Environment(\.dismiss) private var dismiss
-   @EnvironmentObject private var authManager: AuthFlowManager
-   @ObservedObject var viewModel: AuthViewModel
+   @Environment(AuthFlowManager.self) private var authManager
+   @Bindable var viewModel: AuthViewModel
    @State private var showSignIn: Bool = false
 
    init(viewModel: AuthViewModel) {

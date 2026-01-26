@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import SwiftUI
+import Observation
 
 enum HomeSegment: Int, CaseIterable {
     case proof
@@ -20,14 +21,15 @@ private struct MockService: VisionFeedServiceProtocol {
 }
 
 @MainActor
-final class HomeViewModel: ObservableObject {
-    @Published var segment: HomeSegment = .feed
-    @Published var entries: [VisionFeedEntry] = []
-    @Published var isLoading: Bool = false
-    @Published var isRefreshing: Bool = false
-    @Published var hasMore: Bool = true
-    @Published var showCamera: Bool = false
-    @Published var hasActiveVisions: Bool = true {
+@Observable
+final class HomeViewModel {
+    var segment: HomeSegment = .feed
+    var entries: [VisionFeedEntry] = []
+    var isLoading: Bool = false
+    var isRefreshing: Bool = false
+    var hasMore: Bool = true
+    var showCamera: Bool = false
+    var hasActiveVisions: Bool = true {
         didSet {
             guard oldValue != hasActiveVisions else { return }
 #if DEBUG

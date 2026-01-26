@@ -1,6 +1,6 @@
 import SwiftUI
 import StoreKit
-import SuperwallKit
+import Observation
 
 // Use explicit StoreKit.Product to avoid ambiguity
 typealias SKProduct = StoreKit.Product
@@ -27,27 +27,29 @@ enum PaywallPlaceholderPrices {
 // MARK: - Paywall View Model
 
 @MainActor
-final class PaywallViewModel: ObservableObject {
+@Observable
+final class PaywallViewModel {
     
     // MARK: - Published Properties
     
-    @Published var selectedPlan: PricingPlan = .yearly
-    @Published var isLoading: Bool = false
-    @Published var isPurchasing: Bool = false
-    @Published var errorMessage: String?
-    @Published var purchaseSuccess: Bool = false
+    var selectedPlan: PricingPlan = .yearly
+    var isLoading: Bool = false
+    var isPurchasing: Bool = false
+    var errorMessage: String?
+    var purchaseSuccess: Bool = false
     
     /// Real StoreKit products loaded from App Store Connect
-    @Published private(set) var yearlyProduct: SKProduct?
-    @Published private(set) var monthlyProduct: SKProduct?
+    private(set) var yearlyProduct: SKProduct?
+    private(set) var monthlyProduct: SKProduct?
     
     private let subscriptionManager: SubscriptionManager
+    private let subscriptionStatusProvider: SubscriptionStatusProviding
     
     // MARK: - Computed Properties
     
     /// Check if user already has premium via Superwall
     var isPremium: Bool {
-        Superwall.shared.subscriptionStatus.isActive
+        subscriptionStatusProvider.isActive
     }
     
     /// Check if products are loaded
@@ -57,8 +59,12 @@ final class PaywallViewModel: ObservableObject {
     
     // MARK: - Init
     
-    init(subscriptionManager: SubscriptionManager) {
+    init(
+        subscriptionManager: SubscriptionManager,
+        subscriptionStatusProvider: SubscriptionStatusProviding
+    ) {
         self.subscriptionManager = subscriptionManager
+        self.subscriptionStatusProvider = subscriptionStatusProvider
         // Don't auto-load products - wait until paywall is shown
         // This prevents Apple ID sign-in prompt on app launch
     }
@@ -229,8 +235,7 @@ final class PaywallViewModel: ObservableObject {
     private func updateSuperwallStatus() async {
         // Superwall automatically syncs with StoreKit when using default purchase handling
         // If you need manual control, create entitlements and set the status:
-        let premiumEntitlement = Entitlement(id: "premium")
-        Superwall.shared.subscriptionStatus = .active(Set([premiumEntitlement]))
+        subscriptionStatusProvider.setActive(entitlementId: "premium")
         
         // Sync premium status to database so other users can see the PRO badge
         await subscriptionManager.syncPremiumStatusToDatabase()

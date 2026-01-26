@@ -81,7 +81,3 @@ public extension HabitOccurrence {
         return min(p.value / Double(goal), 1.0)
     }
 }
-
-// MARK: - ProgressUnit (reused from PublicSchema)
-
-public typealias ProgressUnit = PublicSchema.ProgressUnit

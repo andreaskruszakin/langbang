@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Observation
 
 /// Message model for Echo chat.
 struct EchoMessage: Identifiable, Equatable {
@@ -17,13 +18,14 @@ struct EchoMessage: Identifiable, Equatable {
 
 /// ViewModel for EchoMirrorView managing chat state and AI communication.
 @MainActor
-final class EchoMirrorViewModel: ObservableObject {
+@Observable
+final class EchoMirrorViewModel {
     // MARK: - Published State
     
-    @Published var messages: [EchoMessage] = []
-    @Published var inputText: String = ""
-    @Published var isLoading: Bool = false
-    @Published var errorMessage: String?
+    var messages: [EchoMessage] = []
+    var inputText: String = ""
+    var isLoading: Bool = false
+    var errorMessage: String?
     
     // MARK: - Dependencies
     

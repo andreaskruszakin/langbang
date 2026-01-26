@@ -1,6 +1,6 @@
 import SwiftUI
-import Combine
 import UIKit
+import Observation
 
 // MARK: - Tokens
 enum AvatarSize: CGFloat { case xs = 24, s = 30, sm = 34, m = 48, l = 64, xl = 80 }
@@ -24,7 +24,7 @@ struct AvatarView: View {
     @State private var isLoaded: Bool = false
     @State private var renderedImage: UIImage?
     @State private var loadToken = UUID()
-    @StateObject private var observerBridge: AvatarObserverBridge
+    @State private var observerBridge: AvatarObserverBridge
 
     init(
         url: String?,
@@ -82,7 +82,7 @@ struct AvatarView: View {
         self.useCachedLoader = useCachedLoader
         self.dprAware = dprAware
         self._isLoaded = State(initialValue: false)
-        self._observerBridge = StateObject(wrappedValue: AvatarObserverBridge(userId: userId, fallbackURL: initialURL))
+        self._observerBridge = State(initialValue: AvatarObserverBridge(userId: userId, fallbackURL: initialURL))
     }
 
     var body: some View {
@@ -101,7 +101,7 @@ struct AvatarView: View {
         .accessibilityLabel(accessibilityLabel ?? "Avatar")
         .animation(.easeOut(duration: 0.2), value: isLoaded)
         .task(id: effectiveURL ?? "__nil__") {
-            loadAvatar(force: true)
+            await loadAvatar(force: true)
         }
     }
 
@@ -134,7 +134,8 @@ struct AvatarView: View {
         }
     }
 
-    private func loadAvatar(force: Bool) {
+    @MainActor
+    private func loadAvatar(force: Bool) async {
         let label = accessibilityLabel ?? "avatar"
         guard let resolved = effectiveURL, !resolved.isEmpty else {
             #if DEBUG
@@ -152,15 +153,14 @@ struct AvatarView: View {
         #if DEBUG
         print("[AvatarView] source=\(label) size=\(size) loading transformed=\(transformed) fallback=\(resolved) force=\(force)")
         #endif
-        AvatarImageLoader.shared.loadImage(transformedURL: transformed, originalURL: resolved, forceRefresh: force) { image in
-            guard loadToken == token else { return }
-            #if DEBUG
-            let status = image == nil ? "nil" : "success"
-            print("[AvatarView] source=\(label) size=\(size) completion=\(status)")
-            #endif
-            renderedImage = image
-            withAnimation(.easeOut(duration: 0.2)) { isLoaded = true }
-        }
+        let image = await AvatarImageLoader.shared.loadImage(transformedURL: transformed, originalURL: resolved, forceRefresh: force)
+        guard loadToken == token else { return }
+        #if DEBUG
+        let status = image == nil ? "nil" : "success"
+        print("[AvatarView] source=\(label) size=\(size) completion=\(status)")
+        #endif
+        renderedImage = image
+        withAnimation(.easeOut(duration: 0.2)) { isLoaded = true }
     }
 
     private var effectiveURL: String? {
@@ -180,30 +180,36 @@ struct AvatarView: View {
 }
 
 @MainActor
-private final class AvatarObserverBridge: ObservableObject {
-    @Published var url: String?
+@Observable
+private final class AvatarObserverBridge {
+    var url: String?
 
     private var observer: AvatarObserver?
-    private var cancellable: AnyCancellable?
+    private var fallbackURL: String?
 
     init(userId: String?, fallbackURL: String?) {
+        self.fallbackURL = fallbackURL
         if let userId {
             let observer = AvatarObserver(userId: userId, fallbackURL: fallbackURL)
             self.observer = observer
             url = observer.url
-            cancellable = observer.$url
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] newURL in
-                    self?.url = newURL ?? fallbackURL
-                }
+            observeObserver()
         } else {
             url = fallbackURL
         }
     }
 
-    deinit {
-        cancellable?.cancel()
+    private func observeObserver() {
+        guard let observer else { return }
+        let currentObserver = observer
+        withObservationTracking {
+            _ = currentObserver.url
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.observer === currentObserver else { return }
+                self.url = currentObserver.url ?? self.fallbackURL
+                self.observeObserver()
+            }
+        }
     }
 }
-
-

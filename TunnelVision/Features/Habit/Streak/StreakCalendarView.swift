@@ -1,8 +1,9 @@
 import SwiftUI
+import Observation
 
 /// Monthly calendar view showing streak days with continuous rounded backgrounds.
 struct StreakCalendarView: View {
-    @ObservedObject var viewModel: StreakDetailViewModel
+    @Bindable var viewModel: StreakDetailViewModel
     
     /// Golden streak color
     private let streakColor = LinearGradient(
@@ -193,14 +194,14 @@ private struct StreakGroup {
 
 #Preview {
     let deps = AppDependencies()
+    let services = HabitServices.live(deps: deps)
     ZStack {
         AppBackground()
         StreakCalendarView(
             viewModel: StreakDetailViewModel(
                 streakCount: 18,
-                habitRepository: deps.repositoryRegistry.habitRepository,
-                sessionProvider: deps.authStore,
-                loginStreakService: deps.loginStreakService
+                queryService: services.queryService,
+                loginStreakService: services.loginStreakService
             )
         )
     }

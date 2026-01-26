@@ -9,6 +9,7 @@ struct EditHabitSheet: View {
     let title: String
     let emoji: String
     let recurrenceDays: Set<Int>
+    private let dependencies: AppDependencies
     @Binding var showDeleteConfirm: Bool
     @Binding var deleteError: String?
     var onDeleted: () -> Void
@@ -18,14 +19,13 @@ struct EditHabitSheet: View {
     @State private var isLoading = true
     @State private var isDeleting = false
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.appDependencies) private var dependencies
-
     init(
         habitId: UUID,
         kind: HabitDetailViewModel.HabitKind,
         title: String,
         emoji: String,
         recurrenceDays: Set<Int>,
+        dependencies: AppDependencies,
         showDeleteConfirm: Binding<Bool>,
         deleteError: Binding<String?>,
         onDeleted: @escaping () -> Void,
@@ -36,6 +36,7 @@ struct EditHabitSheet: View {
         self.title = title
         self.emoji = emoji
         self.recurrenceDays = recurrenceDays
+        self.dependencies = dependencies
         self._showDeleteConfirm = showDeleteConfirm
         self._deleteError = deleteError
         self.onDeleted = onDeleted
@@ -84,6 +85,7 @@ struct EditHabitSheet: View {
     private func editView(vm: HabitCreationViewModel) -> some View {
         HabitCreationView(
             viewModel: vm,
+            dependencies: dependencies,
             onDeleteRequest: { showDeleteConfirm = true }
         )
         .onReceive(NotificationCenter.default.publisher(for: .habitUpdated)) { _ in
@@ -186,6 +188,7 @@ struct EditHabitSheet: View {
         title: "Test Habit",
         emoji: "🔥",
         recurrenceDays: [1, 2, 3, 4, 5],
+        dependencies: AppDependencies(),
         showDeleteConfirm: .constant(false),
         deleteError: .constant(nil),
         onDeleted: {},

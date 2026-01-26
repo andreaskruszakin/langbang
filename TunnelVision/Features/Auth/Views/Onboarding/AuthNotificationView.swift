@@ -1,10 +1,10 @@
 import SwiftUI
 import UserNotifications
-import UIKit
 
 /// Final onboarding step: Request notification permission.
 struct AuthNotificationView: View {
-    @EnvironmentObject private var authManager: AuthFlowManager
+    @Environment(AuthFlowManager.self) private var authManager
+    @Environment(\.appDependencies) private var dependencies
     @State private var animateNotification: Bool = false
     
     var body: some View {
@@ -149,16 +149,12 @@ struct AuthNotificationView: View {
     }
 
     private func requestNotificationPermission() {
-        Task {
-            let granted = await NotificationsManager.requestAuthorization()
+        Task { @MainActor in
+            let granted = await dependencies.notificationAuthorizationService.requestAuthorization(options: [.alert, .sound, .badge])
             if granted {
-                await MainActor.run {
-                    UIApplication.shared.registerForRemoteNotifications()
-                }
+                dependencies.remoteNotificationRegistrar.registerForRemoteNotifications()
             }
-            await MainActor.run {
-                authManager.proceed(to: .profileFriends)
-            }
+            authManager.proceed(to: .profileFriends)
         }
     }
 }

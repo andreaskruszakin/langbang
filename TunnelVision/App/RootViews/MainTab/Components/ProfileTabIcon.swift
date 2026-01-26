@@ -1,6 +1,6 @@
 import SwiftUI
-import Combine
 import UIKit
+import Observation
 
 struct ProfileTabIcon: View {
     let userId: String?
@@ -9,13 +9,13 @@ struct ProfileTabIcon: View {
 
     @State private var image: UIImage?
     @State private var iconToken = UUID()
-    @StateObject private var observer: ProfileTabAvatarObserver
+    @State private var observer: ProfileTabAvatarObserver
 
     init(userId: String?, fallbackURL: String?, size: AvatarSize) {
         self.userId = userId
         self.fallbackURL = fallbackURL
         self.size = size
-        _observer = StateObject(wrappedValue: ProfileTabAvatarObserver(userId: userId, fallbackURL: fallbackURL))
+        _observer = State(initialValue: ProfileTabAvatarObserver(userId: userId, fallbackURL: fallbackURL))
     }
 
     var body: some View {
@@ -58,11 +58,7 @@ struct ProfileTabIcon: View {
 #if DEBUG
         print("[ProfileTabIcon] raw=\(rawURL) transformed=\(transformed) fallback=\(resolved ?? "nil")")
 #endif
-        let loaded: UIImage? = await withCheckedContinuation { continuation in
-            AvatarImageLoader.shared.loadImage(transformedURL: transformed, originalURL: resolved) { image in
-                continuation.resume(returning: image)
-            }
-        }
+        let loaded = await AvatarImageLoader.shared.loadImage(transformedURL: transformed, originalURL: resolved)
 #if DEBUG
         print("[ProfileTabIcon] load result=\(loaded == nil ? "nil" : "success")")
 #endif
@@ -83,32 +79,41 @@ struct ProfileTabIcon: View {
 }
 
 @MainActor
-private final class ProfileTabAvatarObserver: ObservableObject {
-    @Published var url: String?
+@Observable
+private final class ProfileTabAvatarObserver {
+    var url: String?
 
     private var observer: AvatarObserver?
-    private var cancellable: AnyCancellable?
+    private var fallbackURL: String?
 
     init(userId: String?, fallbackURL: String?) {
         update(userId: userId, fallbackURL: fallbackURL)
     }
     
     func update(userId: String?, fallbackURL: String?) {
-        cancellable?.cancel()
         observer = nil
+        self.fallbackURL = fallbackURL
         if let userId {
             let observer = AvatarObserver(userId: userId, fallbackURL: fallbackURL)
             self.observer = observer
             self.url = observer.url ?? fallbackURL
-            self.cancellable = observer.$url
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] newURL in
-                    self?.url = newURL ?? fallbackURL
-                }
+            observeObserver()
         } else {
             self.url = fallbackURL
         }
     }
 
-    deinit { cancellable?.cancel() }
+    private func observeObserver() {
+        guard let observer else { return }
+        let currentObserver = observer
+        withObservationTracking {
+            _ = currentObserver.url
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.observer === currentObserver else { return }
+                self.url = currentObserver.url ?? self.fallbackURL
+                self.observeObserver()
+            }
+        }
+    }
 }

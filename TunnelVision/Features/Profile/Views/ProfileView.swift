@@ -3,7 +3,7 @@ import SuperwallKit
 
 struct ProfileView: View {
     private let dependencies: AppDependencies
-    @StateObject private var vm: ProfileViewModel
+    @State private var vm: ProfileViewModel
     @State private var showFriends = false
     @State private var showSettings = false
     @State private var editRoute: HabitEditRoute?
@@ -21,7 +21,7 @@ struct ProfileView: View {
     
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
-        _vm = StateObject(wrappedValue: ProfileViewModel(dependencies: dependencies))
+        _vm = State(initialValue: ProfileViewModel(dependencies: dependencies))
     }
 
     var body: some View {
@@ -101,7 +101,7 @@ struct ProfileView: View {
             .presentationBackground(.clear)
         }
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .generic)
+            PaywallView(context: .generic, dependencies: dependencies)
         }
         // TEMPORARILY DISABLED: Post-related navigation
         // .fullScreenCover(item: $activeCommentsRoute) { route in
@@ -125,6 +125,7 @@ struct ProfileView: View {
             NavigationStack {
                 HabitCreationView(
                     viewModel: route.viewModel,
+                    dependencies: dependencies,
                     onDeleteRequest: {
                         showEditDeleteConfirm = true
                     }
@@ -204,7 +205,7 @@ struct ProfileView: View {
 
                     GlassButton(title: "Share Profile", systemImage: "square.and.arrow.up.fill", action: shareProfile)
 
-                    ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone)
+                    ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone, dependencies: dependencies)
 
                     // TEMPORARILY HIDDEN: VisionSummaryRow
                     // if !vm.visions.isEmpty {

@@ -1,14 +1,15 @@
 import SwiftUI
 
 struct HabitSelectionView: View {
+    let dependencies: AppDependencies
     let services: HabitServices?
     var onSelect: ((HabitType) -> Void)?
     /// Called when user taps "Browse Suggestions" - parent should dismiss this sheet and show SuggestionsView
     var onOpenSuggestions: (() -> Void)?
+    /// Called when user taps "Get inspired" - parent should dismiss this sheet and show HabitInspirationView
+    var onOpenInspiration: (() -> Void)?
 
     @State private var presentedType: HabitType?
-    @Environment(\.appDependencies) private var dependencies
-
     var body: some View {
         NavigationStack {
             ScrollView { content }
@@ -34,6 +35,9 @@ struct HabitSelectionView: View {
                 .font(.system(.footnote, weight: .medium))
                 .foregroundStyle(.gray)
             VStack(alignment: .leading, spacing: 8) {
+                row(system: "wand.and.stars", title: "Get inspired", subtitle: "Use Intelligence for habit ideas") {
+                    onOpenInspiration?()
+                }
                 row(system: "sparkles", title: "Browse Suggestions", subtitle: "Popular habits to get you started") {
                     onOpenSuggestions?()
                 }
@@ -44,9 +48,9 @@ struct HabitSelectionView: View {
                 .foregroundStyle(.gray)
                 .padding(.top, 8)
             VStack(alignment: .leading, spacing: 8) {
-                row(system: "calendar.badge.clock", title: "Schedule Habit", subtitle: "e.g. Workout 7 AM to 8 AM") { select(.schedule) }
-                row(system: "play.fill", title: "Timer Habit", subtitle: "e.g. Focus Session 25 minutes") { select(.timer) }
-                row(system: "chart.bar.fill", title: "Tracking Habit", subtitle: "e.g. Drink 8 cups of water daily") { select(.track) }
+                row(system: "chart.bar.fill", title: "Tracking Habit", subtitle: "e.g. Take vitamins daily") { select(.track) }
+                row(system: "play.fill", title: "Timer Habit", subtitle: "e.g. Workout Session 30 minutes") { select(.timer) }
+                row(system: "calendar.badge.clock", title: "Schedule Habit", subtitle: "e.g. Block socials 9 AM to 12 PM") { select(.schedule) }
             }
         }
         .padding(.horizontal, 16)
@@ -105,14 +109,13 @@ struct HabitSelectionView: View {
             initial: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type)
         )
         NavigationStack {
-            HabitCreationView(viewModel: viewModel, autoFocusName: true)
+            HabitCreationView(viewModel: viewModel, dependencies: dependencies, autoFocusName: true)
         }
     }
 }
 
 #Preview {
     let deps = AppDependencies()
-    return HabitSelectionView(services: nil) { _ in }
+    return HabitSelectionView(dependencies: deps, services: nil) { _ in }
         .preferredColorScheme(.dark)
-        .withAppDependencies(deps)
 }

@@ -184,7 +184,4 @@ public extension Habit {
     }
 }
 
-// MARK: - Shared Types (reused from PublicSchema)
-
-public typealias FrequencyType = PublicSchema.FrequencyType
 // Note: HabitType is defined in Core/Models/HabitModels.swift

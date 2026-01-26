@@ -3,12 +3,12 @@ import SwiftUI
 /// New comments screen (MVVM) with toolbar, post header, likes row, comments list and floating composer
 struct PostCommentsView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var vm: CommentsViewModel
+    @State private var vm: CommentsViewModel
     @State private var composerText: String = ""
-    @EnvironmentObject private var profileRouter: ProfileRoutingManager
+    @Environment(ProfileRoutingManager.self) private var profileRouter
 
     init(source: CommentsViewModel.Source) {
-        _vm = StateObject(wrappedValue: CommentsViewModel(source: source))
+        _vm = State(initialValue: CommentsViewModel(source: source))
     }
 
     var body: some View {
@@ -116,7 +116,7 @@ struct PostCommentsView: View {
 #Preview {
     NavigationStack {
         PostCommentsView(source: .postId(UUID()))
-            .environmentObject(ProfileRoutingManager())
+            .environment(ProfileRoutingManager())
     }
     .preferredColorScheme(.dark)
 }

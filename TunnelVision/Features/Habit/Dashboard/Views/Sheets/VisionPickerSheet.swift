@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 
 /// Fallback vision info passed when a vision is deleted
 struct VisionFallback {
@@ -10,7 +11,8 @@ struct VisionFallback {
 /// Sheet for creating or editing a Vision with name suggestions and emoji picker.
 /// Note: App blocking is now configured per-habit, not per-vision.
 struct VisionPickerSheet: View {
-    @StateObject private var viewModel: VisionPickerViewModel
+    @State private var viewModel: VisionPickerViewModel
+    private let dependencies: AppDependencies
     private let onSave: (UUID, String, String) -> Void
     private let onDelete: ((VisionFallback?) -> Void)?
     private let currentHabitName: String?
@@ -35,14 +37,14 @@ struct VisionPickerSheet: View {
         initialName: String,
         initialEmoji: String,
         userId: UUID?,
+        dependencies: AppDependencies,
         service: VisionManaging,
         fallbackVisionService: VisionService? = nil,
         currentHabitName: String? = nil,
         onSave: @escaping (UUID, String, String) -> Void,
         onDelete: ((VisionFallback?) -> Void)? = nil
     ) {
-        _viewModel = StateObject(
-            wrappedValue: VisionPickerViewModel(
+        _viewModel = State(initialValue: VisionPickerViewModel(
                 mode: mode,
                 initialName: initialName,
                 initialEmoji: initialEmoji,
@@ -50,6 +52,7 @@ struct VisionPickerSheet: View {
                 service: service
             )
         )
+        self.dependencies = dependencies
         self.currentHabitName = currentHabitName
         self.onSave = onSave
         self.onDelete = onDelete
@@ -57,6 +60,7 @@ struct VisionPickerSheet: View {
     }
 
     var body: some View {
+        @Bindable var viewModel = viewModel
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
@@ -152,7 +156,7 @@ struct VisionPickerSheet: View {
         // Block system swipe when dirty
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .visionLimit)
+            PaywallView(context: .visionLimit, dependencies: dependencies)
         }
         // Drag-to-dismiss interceptor (grabber area)
         .overlay(alignment: .top) {
@@ -197,6 +201,7 @@ struct VisionPickerSheet: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             VisionPickerMenu(
+                dependencies: dependencies,
                 selectedVision: $viewModel.selectedVision,
                 placeholderText: "Switch",
                 onSelectVision: { _ in },
@@ -317,7 +322,7 @@ struct VisionPickerSheet: View {
     }
     
     private func dismissKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        dependencies.keyboardDismisser.dismissKeyboard()
     }
     
     private func loadFallbackVision() async {
@@ -357,15 +362,18 @@ struct VisionPickerSheet: View {
 // MARK: - Preview
 
 #Preview {
+    let deps = AppDependencies()
     VisionPickerSheet(
         mode: .create,
         initialName: "",
         initialEmoji: "⛰️",
         userId: UUID(),
+        dependencies: deps,
         service: NoopVisionService(),
         fallbackVisionService: nil,
         onSave: { _, _, _ in }
     )
+    .withAppDependencies(deps)
 }
 
 /// Noop service for previews

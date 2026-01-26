@@ -1,8 +1,10 @@
 import Foundation
 import SwiftUI
+import Observation
 
 @MainActor
-final class CommentsViewModel: ObservableObject {
+@Observable
+final class CommentsViewModel {
     enum Source {
         case feedEntry(VisionFeedEntry)
         case postId(UUID)
@@ -23,26 +25,26 @@ final class CommentsViewModel: ObservableObject {
     private lazy var friendsService = FriendsService(client: supabase.client, getCurrentUserId: { self.supabase.currentUser?.id })
 
     // Header
-    @Published var postHeader: VisionFeedEntry?
-    @Published var minimalShareURLs: (back: URL?, front: URL?)
+    var postHeader: VisionFeedEntry?
+    var minimalShareURLs: (back: URL?, front: URL?)
 
     // Likes
-    @Published var likes: [SupabaseManager.UserSearchResult] = []
-    @Published var likeCount: Int = 0
-    @Published var isLikedByMe: Bool = false
+    var likes: [SupabaseManager.UserSearchResult] = []
+    var likeCount: Int = 0
+    var isLikedByMe: Bool = false
 
     // Comments
-    @Published var comments: [SupabaseManager.CommentModel] = [] // newest → oldest
-    @Published var isLoading: Bool = false
-    @Published var canLoadMore: Bool = true
+    var comments: [SupabaseManager.CommentModel] = [] // newest → oldest
+    var isLoading: Bool = false
+    var canLoadMore: Bool = true
     private var cursorCreatedAt: Date? // oldest loaded created_at (for pagination)
 
     // Mentions
-    @Published var mentionQuery: String = ""
-    @Published var mentionResults: [SupabaseManager.UserSearchResult] = []
+    var mentionQuery: String = ""
+    var mentionResults: [SupabaseManager.UserSearchResult] = []
 
     // Errors
-    @Published var errorMessage: String?
+    var errorMessage: String?
 
     // Internal
     private var postId: UUID?

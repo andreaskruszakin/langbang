@@ -1,15 +1,17 @@
 import Foundation
 import SwiftUI
+import Observation
 
 @MainActor
-final class ReorderHabitsViewModel: ObservableObject {
-    @Published private(set) var orderedHabits: [HabitOrderItem] = []
-    @Published private(set) var hasChanges: Bool = false
-    @Published private(set) var isLoading: Bool = false
-    @Published private(set) var rowFrames: [UUID: CGRect] = [:]
-    @Published private(set) var draggingId: UUID?
-    @Published private(set) var currentDragMidY: CGFloat = 0
-    @Published private(set) var isSettling: Bool = false
+@Observable
+final class ReorderHabitsViewModel {
+    private(set) var orderedHabits: [HabitOrderItem] = []
+    private(set) var hasChanges: Bool = false
+    private(set) var isLoading: Bool = false
+    private(set) var rowFrames: [UUID: CGRect] = [:]
+    private(set) var draggingId: UUID?
+    private(set) var currentDragMidY: CGFloat = 0
+    private(set) var isSettling: Bool = false
 
     private let initialHabits: [HabitOrderItem]
     private let loadHabits: (() async -> [HabitOrderItem])?

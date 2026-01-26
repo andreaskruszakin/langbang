@@ -1,9 +1,9 @@
 import SwiftUI
 
 struct MainTabScaffold<ProfileIcon: View>: View {
+    let dependencies: AppDependencies
     @Binding var selectedTab: Int
     let profileIcon: () -> ProfileIcon
-    @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
         Group {

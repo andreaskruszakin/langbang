@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Rounded menu for selecting an existing vision or starting a new one.
 struct VisionPickerMenu: View {
+    let dependencies: AppDependencies
     @Binding var selectedVision: VisionGroup?
     var placeholderText: String = "Switch"
     var onSelectVision: ((VisionGroup) -> Void)?
@@ -11,8 +12,6 @@ struct VisionPickerMenu: View {
     @State private var visions: [VisionGroup] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
-
-    @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
         Menu {
@@ -143,23 +142,25 @@ private extension VisionPickerMenu {
 }
 
 // MARK: - Preview
-#Preview {
-    struct Demo: View {
-        @State private var selected: VisionGroup?
+private struct VisionPickerMenuPreview: View {
+    @State private var selected: VisionGroup?
+    private let deps = AppDependencies()
 
-        var body: some View {
-            VisionPickerMenu(
-                selectedVision: $selected,
-                placeholderText: "Switch",
-                onSelectVision: { _ in },
-                onCreateNewVision: {}
-            )
-            .padding()
-            .background(Color.black)
-            .preferredColorScheme(.dark)
-        }
+    var body: some View {
+        VisionPickerMenu(
+            dependencies: deps,
+            selectedVision: $selected,
+            placeholderText: "Switch",
+            onSelectVision: { _ in },
+            onCreateNewVision: {}
+        )
+        .padding()
+        .background(Color.black)
+        .preferredColorScheme(.dark)
+        .withAppDependencies(deps)
     }
+}
 
-    let deps = AppDependencies()
-    return Demo().withAppDependencies(deps)
+#Preview {
+    VisionPickerMenuPreview()
 }

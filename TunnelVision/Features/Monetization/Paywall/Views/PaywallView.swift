@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 
 // MARK: - Paywall Context
 
@@ -43,25 +44,29 @@ struct PaywallView: View {
     // MARK: - Properties
     
     let context: PaywallContext
-    @StateObject private var viewModel: PaywallViewModel
+    @State private var viewModel: PaywallViewModel
     @Environment(\.dismiss) private var dismiss
     
     @MainActor
     init(
         context: PaywallContext = .generic,
-        dependencies: AppDependencies? = nil,
+        dependencies: AppDependencies,
         subscriptionManager: SubscriptionManager? = nil
     ) {
         self.context = context
-        let deps = dependencies ?? AppDependencies()
-        let manager = subscriptionManager ?? deps.subscriptionManager
-        _viewModel = StateObject(wrappedValue: PaywallViewModel(subscriptionManager: manager))
+        let manager = subscriptionManager ?? dependencies.subscriptionManager
+        _viewModel = State(initialValue: PaywallViewModel(
+                subscriptionManager: manager,
+                subscriptionStatusProvider: dependencies.subscriptionStatusProvider
+            )
+        )
     }
     
     // MARK: - Body
     
     var body: some View {
-        NavigationView {
+        @Bindable var viewModel = viewModel
+        NavigationStack {
             ZStack {
                 Color.black.edgesIgnoringSafeArea(.all)
                 
@@ -128,14 +133,15 @@ struct PaywallView: View {
 
 struct PaywallView_Previews: PreviewProvider {
     static var previews: some View {
+        let deps = AppDependencies()
         Group {
-            PaywallView(context: .habitLimit)
+            PaywallView(context: .habitLimit, dependencies: deps)
                 .previewDisplayName("Habit Limit")
             
-            PaywallView(context: .scheduleAppBlocking)
+            PaywallView(context: .scheduleAppBlocking, dependencies: deps)
                 .previewDisplayName("Schedule App Blocking")
             
-            PaywallView(context: .generic)
+            PaywallView(context: .generic, dependencies: deps)
                 .previewDisplayName("Generic")
         }
     }

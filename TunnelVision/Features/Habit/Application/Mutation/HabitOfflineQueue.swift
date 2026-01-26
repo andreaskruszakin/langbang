@@ -1,12 +1,13 @@
 import Foundation
 import Network
-import Combine
+import Observation
 
 // MARK: - Offline mutation queue for habit occurrences
 
 /// Persisted queue for occurrence mutations; auto-flushes when connectivity returns.
 @MainActor
-final class OfflineMutationQueue: ObservableObject {
+@Observable
+final class OfflineMutationQueue {
     enum MutationType: Codable, Equatable {
         case start
         case complete
@@ -30,8 +31,8 @@ final class OfflineMutationQueue: ObservableObject {
         }
     }
 
-    @Published private(set) var pendingCount: Int = 0
-    @Published private(set) var isOnline: Bool = true
+    private(set) var pendingCount: Int = 0
+    private(set) var isOnline: Bool = true
 
     private let storage = MutationStorage()
     private let monitor: NWPathMonitor

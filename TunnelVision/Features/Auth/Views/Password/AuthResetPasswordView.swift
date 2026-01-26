@@ -1,9 +1,10 @@
 import SwiftUI
+import Observation
 
 /// View shown when user opens a password reset link and we have a recovery session.
 struct AuthResetPasswordView: View {
-    @EnvironmentObject private var authManager: AuthFlowManager
-    @ObservedObject var viewModel: AuthViewModel
+    @Environment(AuthFlowManager.self) private var authManager
+    @Bindable var viewModel: AuthViewModel
     
     init(viewModel: AuthViewModel) {
         self.viewModel = viewModel

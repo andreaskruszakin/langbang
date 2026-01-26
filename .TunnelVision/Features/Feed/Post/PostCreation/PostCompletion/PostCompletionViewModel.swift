@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Combine
 import Realtime
+import Observation
 
 // MARK: - Habit Items Cache (Singleton)
 
@@ -37,7 +38,8 @@ actor HabitItemsCache {
 
 // ViewModel for PostCompletionView: loads habits, manages selection and selector state
 @MainActor
-final class PostCompletionViewModel: ObservableObject {
+@Observable
+final class PostCompletionViewModel {
     struct HabitItem: Identifiable, Equatable, Sendable {
         /// Underlying habit id
         let id: UUID
@@ -46,12 +48,12 @@ final class PostCompletionViewModel: ObservableObject {
         let title: String // emoji + ACTION
     }
 
-    @Published var habitItems: [HabitItem] = []
+    var habitItems: [HabitItem] = []
     /// Stores the selected habit id (not the vision group id).
-    @Published var selectedVisionId: UUID?
-    @Published var isExpanded: Bool = false
-    @Published var dragX: CGFloat = 0
-    @Published var isLoading: Bool = false
+    var selectedVisionId: UUID?
+    var isExpanded: Bool = false
+    var dragX: CGFloat = 0
+    var isLoading: Bool = false
 
     @AppStorage("pc_lastVisionId") private var lastVisionIdString: String = ""
 

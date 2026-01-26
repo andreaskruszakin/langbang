@@ -2,16 +2,18 @@ import Foundation
 import FamilyControls
 import ManagedSettings
 import DeviceActivity
+import Observation
 
 /// Manager for habit-level app blocking using FamilyControls (iOS 16+).
 /// Blocks apps associated with a Habit when timer/schedule habits start.
 @MainActor
-final class AppBlockingManager: ObservableObject {
+@Observable
+final class AppBlockingManager {
     static let shared = AppBlockingManager()
     
-    @Published private(set) var authorizationStatus: AuthorizationStatus = .notDetermined
-    @Published private(set) var isBlocking = false
-    @Published var authorizationError: Error?
+    private(set) var authorizationStatus: AuthorizationStatus = .notDetermined
+    private(set) var isBlocking = false
+    var authorizationError: Error?
     
     /// Currently active blocking sessions keyed by habit ID
     private var activeSessions: [UUID: BlockingSession] = [:]
@@ -68,6 +70,14 @@ final class AppBlockingManager: ObservableObject {
     var isAuthorized: Bool {
         authorizationStatus == .approved
     }
+
+    private enum AppBlockingAuthorizationError: LocalizedError {
+        case notAuthorized
+
+        var errorDescription: String? {
+            "Screen Time permission is required to block apps."
+        }
+    }
     
     // MARK: - Blocking Control (Habit-Level)
     
@@ -111,18 +121,13 @@ final class AppBlockingManager: ObservableObject {
             return true
         }
         
-        // Ensure authorization
+        // Ensure authorization (request should be handled during onboarding or explicit user actions)
         if !isAuthorized {
+            authorizationError = AppBlockingAuthorizationError.notAuthorized
             #if DEBUG
-            print("🔑 [AppBlockingManager] Requesting authorization...")
+            print("🚫 [AppBlockingManager] Not authorized to block apps")
             #endif
-            let granted = await requestAuthorization()
-            guard granted else {
-                #if DEBUG
-                print("🚫 [AppBlockingManager] Not authorized to block apps")
-                #endif
-                return false
-            }
+            return false
         }
         
         // Decode tokens
@@ -149,20 +154,24 @@ final class AppBlockingManager: ObservableObject {
         print("🛡️ [AppBlockingManager] Applying shield to ManagedSettingsStore...")
         #endif
         
-        if appTokens.isEmpty {
+        let scheduleTokens = activeScheduleTokens()
+        let mergedApps = appTokens.union(scheduleTokens.appTokens)
+        let mergedCategories = categoryTokens.union(scheduleTokens.categoryTokens)
+
+        if mergedApps.isEmpty {
             store.shield.applications = nil
         } else {
-            store.shield.applications = appTokens
+            store.shield.applications = mergedApps
             #if DEBUG
-            print("   ✅ Applied \(appTokens.count) app shields")
+            print("   ✅ Applied \(mergedApps.count) app shields")
             #endif
         }
-        if categoryTokens.isEmpty {
+        if mergedCategories.isEmpty {
             store.shield.applicationCategories = nil
         } else {
-            store.shield.applicationCategories = .specific(categoryTokens)
+            store.shield.applicationCategories = .specific(mergedCategories)
             #if DEBUG
-            print("   ✅ Applied \(categoryTokens.count) category shields")
+            print("   ✅ Applied \(mergedCategories.count) category shields")
             #endif
         }
         
@@ -211,12 +220,21 @@ final class AppBlockingManager: ObservableObject {
         // Only clear shields if no other sessions remain
         // Otherwise, re-apply the combined shields from remaining sessions
         if activeSessions.isEmpty {
-            store.shield.applications = nil
-            store.shield.applicationCategories = nil
+            let scheduleTokens = activeScheduleTokens()
+            if scheduleTokens.appTokens.isEmpty && scheduleTokens.categoryTokens.isEmpty {
+                store.shield.applications = nil
+                store.shield.applicationCategories = nil
+                #if DEBUG
+                print("   🔓 All sessions ended, shields cleared")
+                #endif
+            } else {
+                store.shield.applications = scheduleTokens.appTokens
+                store.shield.applicationCategories = scheduleTokens.categoryTokens.isEmpty ? nil : .specific(scheduleTokens.categoryTokens)
+                #if DEBUG
+                print("   🔒 Applied active schedule shields")
+                #endif
+            }
             isBlocking = false
-            #if DEBUG
-            print("   🔓 All sessions ended, shields cleared")
-            #endif
         } else {
             // Re-apply combined shields from remaining active sessions
             reapplyActiveShields()
@@ -235,6 +253,10 @@ final class AppBlockingManager: ObservableObject {
             combinedAppTokens.formUnion(session.appTokens)
             combinedCategoryTokens.formUnion(session.categoryTokens)
         }
+
+        let scheduleTokens = activeScheduleTokens()
+        combinedAppTokens.formUnion(scheduleTokens.appTokens)
+        combinedCategoryTokens.formUnion(scheduleTokens.categoryTokens)
         
         if combinedAppTokens.isEmpty {
             store.shield.applications = nil
@@ -252,9 +274,15 @@ final class AppBlockingManager: ObservableObject {
     /// Stops all active blocking sessions
     func stopAllBlocking() {
         cancelAllAutoStops()
-        store.shield.applications = nil
-        store.shield.applicationCategories = nil
         activeSessions.removeAll()
+        let scheduleTokens = activeScheduleTokens()
+        if scheduleTokens.appTokens.isEmpty && scheduleTokens.categoryTokens.isEmpty {
+            store.shield.applications = nil
+            store.shield.applicationCategories = nil
+        } else {
+            store.shield.applications = scheduleTokens.appTokens
+            store.shield.applicationCategories = scheduleTokens.categoryTokens.isEmpty ? nil : .specific(scheduleTokens.categoryTokens)
+        }
         isBlocking = false
         
         // Clear shield context
@@ -331,6 +359,40 @@ final class AppBlockingManager: ObservableObject {
             if let token = try? JSONDecoder().decode(ActivityCategoryToken.self, from: data) {
                 tokens.insert(token)
             }
+        }
+        return tokens
+    }
+
+    private func activeScheduleTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>) {
+        let schedules = ScheduleBlockingStore.shared.getActiveSchedules()
+        guard !schedules.isEmpty else { return ([], []) }
+        var appTokens = Set<ApplicationToken>()
+        var categoryTokens = Set<ActivityCategoryToken>()
+
+        for schedule in schedules {
+            appTokens.formUnion(decodeBase64AppTokens(schedule.appTokens))
+            categoryTokens.formUnion(decodeBase64CategoryTokens(schedule.categoryTokens))
+        }
+
+        return (appTokens, categoryTokens)
+    }
+
+    private func decodeBase64AppTokens(_ base64Tokens: [String]) -> Set<ApplicationToken> {
+        var tokens = Set<ApplicationToken>()
+        for base64 in base64Tokens {
+            guard let data = Data(base64Encoded: base64),
+                  let token = try? JSONDecoder().decode(ApplicationToken.self, from: data) else { continue }
+            tokens.insert(token)
+        }
+        return tokens
+    }
+
+    private func decodeBase64CategoryTokens(_ base64Tokens: [String]) -> Set<ActivityCategoryToken> {
+        var tokens = Set<ActivityCategoryToken>()
+        for base64 in base64Tokens {
+            guard let data = Data(base64Encoded: base64),
+                  let token = try? JSONDecoder().decode(ActivityCategoryToken.self, from: data) else { continue }
+            tokens.insert(token)
         }
         return tokens
     }

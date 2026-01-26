@@ -4,6 +4,13 @@ import Foundation
 
 /// Persists user-defined habit display order using UserDefaults.
 /// Order is stored as an array of habit UUIDs (top = first, bottom = last).
+protocol HabitOrderStoring: AnyObject {
+    var savedOrder: [UUID] { get }
+    func saveOrder(_ ids: [UUID])
+    func sortedByOrder<T>(_ items: [T], idKeyPath: KeyPath<T, UUID>) -> [T]
+    func clearOrder()
+}
+
 final class HabitOrderStore {
     static let shared = HabitOrderStore()
     
@@ -54,3 +61,5 @@ final class HabitOrderStore {
         defaults.removeObject(forKey: key)
     }
 }
+
+extension HabitOrderStore: HabitOrderStoring {}

@@ -1,45 +1,45 @@
 import SwiftUI
-import Combine
+import Observation
 
 /// Shared ViewModel for authentication screens.
 /// Handles validation, API calls, and state management for login/signup/reset flows.
 @MainActor
-final class AuthViewModel: ObservableObject {
+@Observable
+final class AuthViewModel {
     // MARK: - Form Fields (Unified)
     
-    @Published var email: String = ""
-    @Published var password: String = ""
-    @Published var username: String = ""
+    var email: String = ""
+    var password: String = ""
+    var username: String = ""
     
     // MARK: - Reset Specific Fields
-    @Published var newPassword: String = ""
-    @Published var confirmPassword: String = ""
+    var newPassword: String = ""
+    var confirmPassword: String = ""
     
     // MARK: - UI State
     
-    @Published var isLoading: Bool = false
-    @Published var errorMessage: String?
-    @Published var successMessage: String?
+    var isLoading: Bool = false
+    var errorMessage: String?
+    var successMessage: String?
     
     // MARK: - Dependencies
     
     private let authManager: AuthSessionManager
     private let authFlowManager: AuthFlowManager
-    private let keychain: KeychainStore
     private let profileManager: ProfileManager
+    private let keyboardDismisser: KeyboardDismissing
 
     // MARK: - Init
 
     init(
         dependencies: AppDependencies,
         authFlowManager: AuthFlowManager? = nil,
-        keychain: KeychainStore? = nil
+        keyboardDismisser: KeyboardDismissing? = nil
     ) {
         self.authManager = dependencies.authManager
         self.authFlowManager = authFlowManager ?? dependencies.authFlowManager
-        self.keychain = keychain ?? .shared
         self.profileManager = dependencies.profileManager
-        preloadSavedCredentials()
+        self.keyboardDismisser = keyboardDismisser ?? dependencies.keyboardDismisser
     }
     
     // MARK: - Validation Delegates
@@ -80,7 +80,6 @@ final class AuthViewModel: ObservableObject {
         let trimmedEmail = email.trimmed
         performAuthAction {
             _ = try await self.authManager.signUp(email: trimmedEmail, password: self.password)
-            self.persistCredentials(email: trimmedEmail, password: self.password)
         }
     }
     
@@ -94,7 +93,6 @@ final class AuthViewModel: ObservableObject {
         let trimmedEmail = email.trimmed
         performAuthAction {
             _ = try await self.authManager.signIn(email: trimmedEmail, password: self.password)
-            self.persistCredentials(email: trimmedEmail, password: self.password)
             self.authFlowManager.proceed(to: .complete)
         }
     }
@@ -104,7 +102,6 @@ final class AuthViewModel: ObservableObject {
         performAuthAction {
             _ = try await self.authManager.signInWithApple()
             // Profile status check is now handled automatically by AuthFlowManager observing the store
-            self.keychain.clear()
         }
     }
     
@@ -201,17 +198,6 @@ final class AuthViewModel: ObservableObject {
     }
     
     private func hideKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-    }
-
-    private func persistCredentials(email: String, password: String) {
-        guard !email.isEmpty, !password.isEmpty else { return }
-        keychain.save(credentials: .init(email: email, password: password))
-    }
-
-    private func preloadSavedCredentials() {
-        guard let saved = keychain.load() else { return }
-        email = saved.email
-        password = saved.password
+        keyboardDismisser.dismissKeyboard()
     }
 }

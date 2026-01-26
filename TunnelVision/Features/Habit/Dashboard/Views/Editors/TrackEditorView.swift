@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TrackEditorView: View {
+    @Environment(\.appDependencies) private var dependencies
     @Binding var draft: HabitDraft
     @State private var showUnitMenu: Bool = false
     @State private var useCustomUnit: Bool = false
@@ -136,6 +137,6 @@ struct TrackEditorView: View {
     
     /// Selects all text in the currently focused text field.
     private func selectAllText() {
-        UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
+        dependencies.keyboardDismisser.selectAll()
     }
 }

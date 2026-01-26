@@ -24,6 +24,7 @@ struct HabitTrackGoal {
 
 /// Protocol for loading habit detail data
 protocol HabitDetailDataServiceType {
+    func loadHabitType(habitId: UUID) async throws -> HabitType
     func loadMeta(habitId: UUID) async throws -> HabitDetailMeta
     func loadSchedule(habitId: UUID) async throws -> HabitScheduleWindow?
     func loadTrackGoal(habitId: UUID) async throws -> HabitTrackGoal?
@@ -49,6 +50,13 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
     ) {
         self.habitRepository = habitRepository
         self.momentumService = HabitMomentumService(habitRepository: habitRepository)
+    }
+
+    // MARK: - Load Habit Type
+
+    func loadHabitType(habitId: UUID) async throws -> HabitType {
+        let habit = try await self.habitRepository.fetchHabit(id: habitId)
+        return habit.habitType
     }
     
     // MARK: - Load Meta

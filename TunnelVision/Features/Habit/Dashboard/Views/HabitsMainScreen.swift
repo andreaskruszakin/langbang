@@ -2,13 +2,14 @@ import SwiftUI
 
 /// Primary Habits entry screen that connects HabitsMainView to live data/services.
 struct HabitsMainScreen: View {
-    @StateObject private var vm: HabitsViewModel
+    @State private var vm: HabitsViewModel
     let services: HabitServices
     let dependencies: AppDependencies
 
     @State private var showListView = false
     @State var showHabitSelection: Bool = false
     @State var showSuggestions: Bool = false
+    @State var showInspiration: Bool = false
     @State var suggestionDraft: HabitDraft?
     @State var detailRoute: HabitDetailRoute?
     @State var showPaywall: Bool = false
@@ -17,7 +18,7 @@ struct HabitsMainScreen: View {
     @MainActor
     init(services: HabitServices? = nil, dependencies: AppDependencies) {
         let resolved: HabitServices = services ?? HabitServices.live(deps: dependencies)
-        _vm = StateObject(wrappedValue: HabitsViewModel(
+        _vm = State(initialValue: HabitsViewModel(
             services: resolved,
             dependencies: dependencies,
             giftCardManager: dependencies.giftCardOfferManager
@@ -40,7 +41,7 @@ struct HabitsMainScreen: View {
             HabitsView(services: services, dependencies: dependencies)
         }
         .habitsMainSheets(view: self)
-        .onAppear { vm.onAppear() }
+        .task { await vm.onAppear() }
     }
 
     private var needsTimerTick: Bool {

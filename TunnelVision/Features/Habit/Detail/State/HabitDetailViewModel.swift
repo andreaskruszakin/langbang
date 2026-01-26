@@ -1,11 +1,13 @@
 import Foundation
 import SwiftUI
+import Observation
 
 // MARK: - HabitDetailViewModel
 
 /// Main view model for the habit detail screen
 @MainActor
-final class HabitDetailViewModel: ObservableObject {
+@Observable
+final class HabitDetailViewModel {
     
     // MARK: - Types
     
@@ -58,26 +60,26 @@ final class HabitDetailViewModel: ObservableObject {
     
     // MARK: - Published State
     
-    @Published var title: String = ""
-    @Published var emoji: String = ""
-    @Published var countdownText: String = ""
-    @Published var progressFraction: Double = 0
-    @Published var windowStart: String = ""
-    @Published var windowEnd: String = ""
-    @Published var isActive: Bool = false
-    @Published var isCompleted: Bool = false
-    @Published var isSkipped: Bool = false
-    @Published var isLoading: Bool = false
-    @Published var errorMessage: String?
-    @Published var conflictBanner: String?
-    @Published var streakCount: Int = 0
-    @Published var summaryText: String = ""
-    @Published var momentumCount: Int = 0
-    @Published var completionsCount: Int = 0
-    @Published var habitDescription: String = ""
-    @Published var currentInstance: HabitInstance?
+    var title: String = ""
+    var emoji: String = ""
+    var countdownText: String = ""
+    var progressFraction: Double = 0
+    var windowStart: String = ""
+    var windowEnd: String = ""
+    var isActive: Bool = false
+    var isCompleted: Bool = false
+    var isSkipped: Bool = false
+    var isLoading: Bool = false
+    var errorMessage: String?
+    var conflictBanner: String?
+    var streakCount: Int = 0
+    var summaryText: String = ""
+    var momentumCount: Int = 0
+    var completionsCount: Int = 0
+    var habitDescription: String = ""
+    var currentInstance: HabitInstance?
     
-    @Published var recurrenceDays: Set<Int> = [] {
+    var recurrenceDays: Set<Int> = [] {
         didSet {
             #if DEBUG
             print("🧭 [HabitDetailVM] recurrenceDays updated for \(habitId): \(recurrenceDays.sorted())")
@@ -88,19 +90,19 @@ final class HabitDetailViewModel: ObservableObject {
     
     // MARK: - Break/Pause State
     
-    @Published var isPaused: Bool = false {
+    var isPaused: Bool = false {
         didSet { persistBreakState() }
     }
-    @Published var breakStartTime: Date? {
+    var breakStartTime: Date? {
         didSet { persistBreakState() }
     }
-    @Published var breakEndTime: Date? {
+    var breakEndTime: Date? {
         didSet { persistBreakState() }
     }
-    @Published var breakDurationMinutes: Int = 5 {
+    var breakDurationMinutes: Int = 5 {
         didSet { persistBreakState() }
     }
-    @Published var breakDuration: TimeInterval = 0
+    var breakDuration: TimeInterval = 0
     
     /// Text showing remaining break time (countdown format)
     var breakDurationText: String {
@@ -231,8 +233,11 @@ final class HabitDetailViewModel: ObservableObject {
     }
     
     deinit {
-        ticker.stop()
-        loadTask?.cancel()
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            ticker.stop()
+            loadTask?.cancel()
+        }
     }
     
     // MARK: - Lifecycle

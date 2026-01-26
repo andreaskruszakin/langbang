@@ -7,9 +7,9 @@ struct PostCompletionView: View {
     var useFakePhotos: Bool = false
     var onPostSubmitted: (() async -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var postManager = PostDataManager.shared
-    @EnvironmentObject private var supabaseManager: SupabaseManager
-    @StateObject private var vm = PostCompletionViewModel()
+    @State private var postManager = PostDataManager.shared
+    @Environment(SupabaseManager.self) private var supabaseManager
+    @State private var vm = PostCompletionViewModel()
     
     @State private var isSubmitting = false
     @State private var submitError: String?
@@ -182,6 +182,6 @@ struct PostCompletionView: View {
 #Preview {
     // Preview using placeholders so layout can be visualized immediately
     PostCompletionView(primaryImage: UIImage(), selfieImage: nil, useFakePhotos: true)
-        .environmentObject(SupabaseManager.shared)
+        .environment(SupabaseManager.shared)
         .preferredColorScheme(.dark)
 }

@@ -9,7 +9,8 @@ private let habitDetailBackground = Color(red: 0.10588, green: 0.10588, blue: 0.
 /// Main detail view for displaying and interacting with a habit
 struct HabitDetailView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject var vm: HabitDetailViewModel
+    @State var vm: HabitDetailViewModel
+    private let dependencies: AppDependencies
     @State private var isEditing: Bool = false
     @State private var showDeleteConfirm: Bool = false
     @State var showUndoConfirm: Bool = false
@@ -30,8 +31,9 @@ struct HabitDetailView: View {
         services: HabitServices? = nil,
         dependencies: AppDependencies
     ) {
+        self.dependencies = dependencies
         let resolved = services ?? HabitServices.live(deps: dependencies)
-        _vm = StateObject(wrappedValue: HabitDetailViewModel(
+        _vm = State(initialValue: HabitDetailViewModel(
             habitId: habitId,
             kind: kind,
             date: date,
@@ -49,6 +51,7 @@ struct HabitDetailView: View {
     /// Initialize with cached HabitInstance for instant loading
     @MainActor
     init(item: HabitInstance, date: Date = Date(), services: HabitServices? = nil, dependencies: AppDependencies) {
+        self.dependencies = dependencies
         let kind: HabitDetailViewModel.HabitKind = {
             switch item.type {
             case .schedule: return .schedule
@@ -58,7 +61,7 @@ struct HabitDetailView: View {
         }()
         let initialData = HabitDetailViewModel.InitialData(from: item)
         let resolved = services ?? HabitServices.live(deps: dependencies)
-        _vm = StateObject(wrappedValue: HabitDetailViewModel(
+        _vm = State(initialValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,
             date: date,
@@ -127,6 +130,7 @@ struct HabitDetailView: View {
                 title: vm.title,
                 emoji: vm.emoji,
                 recurrenceDays: vm.recurrenceDays,
+                dependencies: dependencies,
                 showDeleteConfirm: $showDeleteConfirm,
                 deleteError: $deleteError,
                 onDeleted: { isEditing = false; dismiss() },

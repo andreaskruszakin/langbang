@@ -6,7 +6,19 @@ struct EditUsernameSheet: View {
     let onSave: (String) -> Void
     let onCancel: () -> Void
 
-    @Environment(\.appDependencies) private var dependencies
+    let dependencies: AppDependencies
+
+    init(
+        username: Binding<String>,
+        dependencies: AppDependencies,
+        onSave: @escaping (String) -> Void,
+        onCancel: @escaping () -> Void
+    ) {
+        self._username = username
+        self.dependencies = dependencies
+        self.onSave = onSave
+        self.onCancel = onCancel
+    }
     
     @State private var draft: String = ""
     @State private var isLoading: Bool = false
@@ -183,10 +195,10 @@ struct EditUsernameSheet: View {
 
 #Preview {
     let deps = AppDependencies()
-    return EditUsernameSheet(
+    EditUsernameSheet(
         username: .constant("pukhadavid"),
+        dependencies: deps,
         onSave: { _ in },
         onCancel: {}
     )
-    .withAppDependencies(deps)
 }

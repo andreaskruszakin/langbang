@@ -1,6 +1,6 @@
 import SwiftUI
-import UIKit
 import Combine
+import UIKit
 import SuperwallKit
 
 // MARK: - App-Level Authentication State
@@ -25,9 +25,9 @@ struct TunnelVisionApp: App {
     @Environment(\.scenePhase) private var scenePhase
     
     // MARK: - Core Dependencies (Composition Root)
-    @StateObject private var appDependencies: AppDependencies
-    @StateObject private var authManager: AuthFlowManager
-    @StateObject private var subscriptionManager: SubscriptionManager
+    @State private var appDependencies: AppDependencies
+    @State private var authManager: AuthFlowManager
+    @State private var subscriptionManager: SubscriptionManager
     
     /// Convenience accessor for authStore
     private var authStore: AuthStore { appDependencies.authStore }
@@ -62,9 +62,10 @@ struct TunnelVisionApp: App {
     @MainActor
     init() {
         let deps = AppDependencies()
-        _appDependencies = StateObject(wrappedValue: deps)
-        _authManager = StateObject(wrappedValue: deps.authFlowManager)
-        _subscriptionManager = StateObject(wrappedValue: deps.subscriptionManager)
+        AppDependenciesRegistry.shared = deps
+        _appDependencies = State(initialValue: deps)
+        _authManager = State(initialValue: deps.authFlowManager)
+        _subscriptionManager = State(initialValue: deps.subscriptionManager)
 #if canImport(UIKit)
         pushDelegate.dependencies = deps
 #endif
@@ -108,36 +109,32 @@ struct TunnelVisionApp: App {
             }
             .appSpinnerStyle()
             .environment(\.appDependencies, appDependencies)
-            .environmentObject(appDependencies.authStore)
-            .environmentObject(authManager)
-            .environmentObject(subscriptionManager)
-            .environmentObject(appDependencies.giftCardOfferManager)
-            .environmentObject(appDependencies.deepLinkManager)
+            .environment(appDependencies.authStore)
+            .environment(authManager)
+            .environment(subscriptionManager)
+            .environment(appDependencies.giftCardOfferManager)
+            .environment(appDependencies.deepLinkManager)
             .onAppear {
+                AppDependenciesRegistry.markEnvironmentReady()
                 startMinSplashTimer()
+                updateAppAuthState(forceInitialized: authStore.isInitialized)
+                if authStore.isAuthenticated && authStore.isInitialized {
+                    reconcileTimerBlockingIfAuthenticated()
+                }
             }
-            // ✅ Listen to AuthStore state changes
-            .onReceive(authStore.isInitializedPublisher) { isInitialized in
+            .onChange(of: authStore.isInitialized) { _, isInitialized in
                 #if DEBUG
                 print("📡 [App] isInitialized changed to: \(isInitialized)")
                 #endif
                 if isInitialized {
-                    // ✅ Pass true explicitly to avoid race condition
-                    // (the property may not be updated yet when onReceive fires)
                     updateAppAuthState(forceInitialized: true)
                 }
             }
-            .onReceive(authStore.isAuthenticatedPublisher) { _ in
+            .onChange(of: authStore.isAuthenticated) { _, isAuthenticated in
                 if authStore.isInitialized {
                     updateAppAuthState(forceInitialized: true)
                 }
-            }
-            .onReceive(authStore.isAuthenticatedPublisher) { isAuthenticated in
                 handleAuthenticationChange(isAuthenticated)
-            }
-            // ✅ CRITICAL: Also use onReceive to catch initial authenticated state
-            // (onChange doesn't fire for initial value, but onReceive does)
-            .onReceive(authStore.isAuthenticatedPublisher.first()) { isAuthenticated in
                 if isAuthenticated && authStore.isInitialized {
                     reconcileTimerBlockingIfAuthenticated()
                 }
@@ -154,8 +151,8 @@ struct TunnelVisionApp: App {
     // MARK: - Auth State Updates
     
     /// ✅ Single function to determine app auth state
-    /// - Parameter forceInitialized: Pass `true` when called from `.onReceive` to avoid race condition
-    ///   where the property hasn't updated yet when the publisher fires
+    /// - Parameter forceInitialized: Pass `true` when called from `.onChange` to avoid race condition
+    ///   where the property hasn't updated yet when the callback fires
     private func updateAppAuthState(forceInitialized: Bool = false) {
         let isInitialized = forceInitialized || authStore.isInitialized
         guard isInitialized else {
@@ -213,7 +210,7 @@ struct TunnelVisionApp: App {
         case .authenticated:
             // ✅ Show MainTabView ONLY if profile is confirmed complete
             if authManager.currentState == .complete {
-                MainTabView()
+                MainTabView(dependencies: appDependencies)
                     .onAppear {
                         #if DEBUG
                         print("🚀 Showing MainTabView (authenticated)")
@@ -236,12 +233,12 @@ struct TunnelVisionApp: App {
                         #endif
                     }
             } else {
-                // ✅ Authenticated but currentState == .login means new user needs profile setup
-                // Show AuthFlowContainerView to start onboarding (NOT MainTabView)
-                AuthFlowContainerView(dependencies: appDependencies)
+                // ✅ Authenticated but auth flow not resolved yet; avoid flashing login/onboarding
+                AppBackground()
                     .onAppear {
+                        authManager.refreshIfAuthenticated()
                         #if DEBUG
-                        print("🧩 Showing AuthFlowContainerView (new user)")
+                        print("⏳ Waiting for auth flow resolution...")
                         #endif
                     }
             }
@@ -255,7 +252,7 @@ struct TunnelVisionApp: App {
                 }
             
         case .needsOnboarding:
-            OnboardingView(onboardingCompleted: {
+            OnboardingView(dependencies: appDependencies, onboardingCompleted: {
                 hasCompletedOnboarding = true
                 updateAppAuthState()
                 #if DEBUG

@@ -1,5 +1,5 @@
 import Foundation
-import Combine
+import Observation
 
 /// Lightweight record describing a user's avatar metadata.
 struct AvatarRecord: Equatable {
@@ -26,10 +26,11 @@ struct AvatarRecord: Equatable {
 
 /// Central cache for avatar metadata resolved from Supabase.
 @MainActor
-final class AvatarStore: ObservableObject {
+@Observable
+final class AvatarStore {
     static let shared = AvatarStore()
 
-    @Published private(set) var records: [String: AvatarRecord] = [:]
+    private(set) var records: [String: AvatarRecord] = [:]
 
     private init() {}
 
@@ -93,32 +94,42 @@ final class AvatarStore: ObservableObject {
 
 /// Helper object that publishes avatar URL updates for a given user ID.
 @MainActor
-final class AvatarObserver: ObservableObject {
-    @Published private(set) var url: String?
+@Observable
+final class AvatarObserver {
+    private(set) var url: String?
 
     private let userId: String
-    private var cancellable: AnyCancellable?
+    private let fallbackURL: String?
+    private let store: AvatarStore
 
     init(userId: String, fallbackURL: String? = nil, store: AvatarStore) {
         let normalized = userId.lowercased()
         self.userId = normalized
-        self.url = store.url(for: normalized) ?? fallbackURL
-        cancellable = store.$records
-            .map { $0[normalized]?.profileImageURL }
-            .removeDuplicates()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] newURL in
-                self?.url = newURL ?? fallbackURL
-            }
+        self.fallbackURL = fallbackURL
+        self.store = store
+        updateURL()
+        observeStore()
     }
 
     convenience init(userId: String, fallbackURL: String? = nil) {
         self.init(userId: userId, fallbackURL: fallbackURL, store: .shared)
     }
 
-    deinit {
-        cancellable?.cancel()
+    private func updateURL() {
+        url = store.url(for: userId) ?? fallbackURL
+    }
+
+    private func observeStore() {
+        withObservationTracking { [weak self] in
+            guard let self else { return }
+            _ = store.records
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.updateURL()
+                self.observeStore()
+            }
+        }
     }
 }
-
 

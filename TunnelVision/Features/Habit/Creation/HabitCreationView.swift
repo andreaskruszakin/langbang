@@ -1,11 +1,13 @@
 import SwiftUI
 import FamilyControls
+import Observation
 
 /// Container for creating a habit with segmented editors (Schedule/Track/Timer).
 struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var subscriptionManager: SubscriptionManager
-    @StateObject private var viewModel: HabitCreationViewModel
+    private let dependencies: AppDependencies
+    @Environment(SubscriptionManager.self) private var subscriptionManager
+    @Bindable private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var showAppBlockingPicker: Bool = false
     @State private var showPaywall: Bool = false
@@ -21,8 +23,9 @@ struct HabitCreationView: View {
     @State private var previousSelectedSegmentAttributes: [NSAttributedString.Key: Any]?
     @State private var previousNormalSegmentAttributes: [NSAttributedString.Key: Any]?
 
-    init(viewModel: HabitCreationViewModel, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
-        _viewModel = StateObject(wrappedValue: viewModel)
+    init(viewModel: HabitCreationViewModel, dependencies: AppDependencies, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
+        self.dependencies = dependencies
+        self.viewModel = viewModel
         self.autoFocusName = autoFocusName
         self.onDeleteRequest = onDeleteRequest
     }
@@ -108,6 +111,7 @@ struct HabitCreationView: View {
                 initialName: viewModel.draft.visionTag ?? "",
                 initialEmoji: viewModel.visionEmoji ?? "⛰️",
                 userId: viewModel.currentUserId,
+                dependencies: dependencies,
                 service: viewModel.visionService,
                 fallbackVisionService: viewModel.visionService,
                 currentHabitName: viewModel.draft.name.isEmpty ? nil : viewModel.draft.name,
@@ -142,7 +146,7 @@ struct HabitCreationView: View {
             )
         }
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .scheduleAppBlocking)
+            PaywallView(context: .scheduleAppBlocking, dependencies: dependencies)
         }
         // Block system swipe when dirty; use our own drag interceptor instead
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
@@ -232,9 +236,9 @@ struct HabitCreationView: View {
 @ViewBuilder
     private var typePicker: some View {
         Picker("Type", selection: $viewModel.draft.type) {
-            Text("Schedule").tag(HabitType.schedule)
             Text("Track").tag(HabitType.track)
             Text("Timer").tag(HabitType.timer)
+            Text("Schedule").tag(HabitType.schedule)
         }
         .pickerStyle(.segmented)
         .tint(.white)
@@ -331,7 +335,7 @@ struct HabitCreationView: View {
     }
 
     private func dismissKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        dependencies.keyboardDismisser.dismissKeyboard()
     }
 
 }
@@ -343,7 +347,7 @@ struct HabitCreationView: View {
         habitMutationService: deps.habitMutationService,
         initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track)
     )
-    return NavigationStack { HabitCreationView(viewModel: vm) }
+    return NavigationStack { HabitCreationView(viewModel: vm, dependencies: deps) }
         .preferredColorScheme(.dark)
         .withAppDependencies(deps)
 }

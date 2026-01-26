@@ -12,6 +12,9 @@ extension View {
             .sheet(isPresented: view.$showSuggestions) {
                 suggestionsSheet(view: view)
             }
+            .sheet(isPresented: view.$showInspiration) {
+                inspirationSheet(view: view)
+            }
             .sheet(item: view.$suggestionDraft) { draft in
                 habitCreationSheet(view: view, draft: draft)
             }
@@ -19,13 +22,13 @@ extension View {
                 habitDetailSheet(view: view, route: route)
             }
             .sheet(item: view.$editRoute) { route in
-                habitEditSheet(route: route)
+                habitEditSheet(view: view, route: route)
             }
             .sheet(isPresented: view.$showReorderSheet) {
                 reorderHabitsSheet(view: view)
             }
             .fullScreenCover(isPresented: view.$showPaywall) {
-                PaywallView(context: .habitLimit)
+                PaywallView(context: .habitLimit, dependencies: view.dependencies)
             }
     }
     
@@ -58,15 +61,22 @@ extension View {
     
     private func habitSelectionSheet(view: HabitsView) -> some View {
         HabitSelectionView(
+            dependencies: view.dependencies,
             services: view.services,
             onOpenSuggestions: {
                 view.showHabitSelection = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     view.showSuggestions = true
                 }
+            },
+            onOpenInspiration: {
+                view.showHabitSelection = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    view.showInspiration = true
+                }
             }
         )
-        .presentationDetents([.medium])
+        .presentationDetents([.fraction(0.75)])
         .presentationDragIndicator(.visible)
     }
     
@@ -96,11 +106,26 @@ extension View {
                     habitMutationService: view.services.habitMutationService,
                     initial: draft
                 ),
+                dependencies: view.dependencies,
                 autoFocusName: true
             )
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+    }
+
+    private func inspirationSheet(view: HabitsView) -> some View {
+        HabitInspirationView(
+            viewModel: view.dependencies.makeHabitInspirationViewModel(),
+            onSelectHabit: { draft in
+                view.showInspiration = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    view.suggestionDraft = draft
+                }
+            }
+        )
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
     }
     
     private func habitDetailSheet(view: HabitsView, route: HabitDetailRoute) -> some View {
@@ -110,9 +135,9 @@ extension View {
             .presentationDragIndicator(.visible)
     }
     
-    private func habitEditSheet(route: HabitEditRoute) -> some View {
+    private func habitEditSheet(view: HabitsView, route: HabitEditRoute) -> some View {
         NavigationStack {
-            HabitCreationView(viewModel: route.viewModel)
+            HabitCreationView(viewModel: route.viewModel, dependencies: view.dependencies)
         }
         .presentationDragIndicator(.visible)
     }

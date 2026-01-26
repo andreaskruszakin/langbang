@@ -1,14 +1,15 @@
 import SwiftUI
-import Combine
+import Observation
 
 /// ViewModel for AddFriendsView.
 /// Handles contact access requests and fetching.
 @MainActor
-final class AuthAddFriendsViewModel: ObservableObject {
-    @Published var searchText: String = ""
-    @Published var contacts: [ContactItem] = []
-    @Published var isLoadingContacts: Bool = false
-    @Published var permissionError: Bool = false
+@Observable
+final class AuthAddFriendsViewModel {
+    var searchText: String = ""
+    var contacts: [ContactItem] = []
+    var isLoadingContacts: Bool = false
+    var permissionError: Bool = false
     
     // Dependencies
     private let contactsService: ContactsServiceProtocol

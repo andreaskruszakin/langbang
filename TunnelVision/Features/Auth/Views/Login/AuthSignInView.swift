@@ -1,9 +1,10 @@
 import SwiftUI
+import Observation
 
 /// Sign-in screen for returning users.
 struct AuthSignInView: View {
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject var viewModel: AuthViewModel
+    @Bindable var viewModel: AuthViewModel
     @State private var showForgot: Bool = false
 
     init(viewModel: AuthViewModel) {

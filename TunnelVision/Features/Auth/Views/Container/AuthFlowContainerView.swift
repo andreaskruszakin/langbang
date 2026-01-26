@@ -2,15 +2,15 @@ import SwiftUI
 
 /// Root container that switches between auth flow screens based on state.
 struct AuthFlowContainerView: View {
-   @EnvironmentObject private var authManager: AuthFlowManager
+   @Environment(AuthFlowManager.self) private var authManager
    private let dependencies: AppDependencies
    
-   @StateObject private var authViewModel: AuthViewModel
+   @State private var authViewModel: AuthViewModel
 
    init(dependencies: AppDependencies, viewModel: AuthViewModel? = nil) {
        self.dependencies = dependencies
        let vm = viewModel ?? AuthViewModel(dependencies: dependencies)
-       _authViewModel = StateObject(wrappedValue: vm)
+       _authViewModel = State(initialValue: vm)
    }
 
    var body: some View {
@@ -46,7 +46,7 @@ struct AuthFlowContainerView: View {
            AuthFriendInviteView()
 
        case .addFriends:
-           AuthAddFriendsView(contactsService: dependencies.contactsService)
+           AuthAddFriendsView(dependencies: dependencies)
 
        case .profileGravity:
            AuthOnboardingGoalsView()
@@ -63,7 +63,7 @@ struct AuthFlowContainerView: View {
            )
 
        case .profilePaywall:
-           AuthPaywallView()
+           AuthPaywallView(dependencies: dependencies)
 
        case .profileStreak:
            AuthStreakStartView()

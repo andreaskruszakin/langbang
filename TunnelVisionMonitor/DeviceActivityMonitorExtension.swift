@@ -71,9 +71,12 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         if let breakEnd = activeBreakEndTime(habitId: habitId) {
             logger.info("⏸️ Break active for \(schedule.habitName), skipping shields")
             writeDebugLog("BREAK: Active for \(schedule.habitName), skip shields")
-            if !hasActiveTimers() {
+            let activeSchedules = activeSchedules(excluding: habitId)
+            if activeSchedules.isEmpty && !hasActiveTimers() {
                 store.shield.applications = nil
                 store.shield.applicationCategories = nil
+            } else {
+                applyMergedShields(activeSchedules: activeSchedules)
             }
             scheduleBreakResume(for: habitId, schedule: schedule, breakEnd: breakEnd)
             return
@@ -91,8 +94,8 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         logger.info("📅 Applying shields for: \(schedule.habitName)")
         writeDebugLog("Applying shields for: \(schedule.habitName)")
         
-        // Apply shields
-        applyShields(from: schedule)
+        // Apply merged shields (handles overlapping schedules + active timers)
+        applyMergedShields(activeSchedules: activeSchedules())
         
         // Set context for shield extension (name + emoji)
         defaults?.set(schedule.habitName, forKey: Self.activeHabitNameKey)
@@ -107,19 +110,28 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         logger.info("🔴 intervalDidEnd: \(activity.rawValue)")
         writeDebugLog("intervalDidEnd: \(activity.rawValue)")
         
-        // Clear shields only when no active timers remain
-        if !hasActiveTimers() {
+        // Clear shields only when no active schedules or timers remain
+        let activeSchedules = activeSchedules()
+        if activeSchedules.isEmpty && !hasActiveTimers() {
             store.shield.applications = nil
             store.shield.applicationCategories = nil
+        } else {
+            applyMergedShields(activeSchedules: activeSchedules)
         }
         
         if let habitId = extractHabitId(from: activity) {
             cancelBreakResume(for: habitId)
         }
         
-        // Clear context
-        defaults?.removeObject(forKey: Self.activeHabitNameKey)
-        defaults?.removeObject(forKey: Self.activeHabitEmojiKey)
+        // Update context based on remaining schedules
+        let remainingSchedules = activeSchedules
+        if let first = remainingSchedules.first {
+            defaults?.set(first.habitName, forKey: Self.activeHabitNameKey)
+            defaults?.set(first.habitEmoji, forKey: Self.activeHabitEmojiKey)
+        } else {
+            defaults?.removeObject(forKey: Self.activeHabitNameKey)
+            defaults?.removeObject(forKey: Self.activeHabitEmojiKey)
+        }
         defaults?.synchronize()
         
         writeDebugLog("SUCCESS: Shields cleared")
@@ -146,9 +158,12 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         if let breakEnd = activeBreakEndTime(habitId: habitId) {
             logger.info("⏸️ Break active for \(schedule.habitName), skipping shields")
             writeDebugLog("BREAK: Active for \(schedule.habitName), skip shields")
-            if !hasActiveTimers() {
+            let activeSchedules = activeSchedules(excluding: habitId)
+            if activeSchedules.isEmpty && !hasActiveTimers() {
                 store.shield.applications = nil
                 store.shield.applicationCategories = nil
+            } else {
+                applyMergedShields(activeSchedules: activeSchedules)
             }
             scheduleBreakResume(for: habitId, schedule: schedule, breakEnd: breakEnd)
             return
@@ -157,8 +172,8 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         logger.info("📅 Applying shields via threshold event for: \(schedule.habitName)")
         writeDebugLog("Applying shields via threshold for: \(schedule.habitName)")
         
-        // Apply shields
-        applyShields(from: schedule)
+        // Apply merged shields (handles overlapping schedules + active timers)
+        applyMergedShields(activeSchedules: activeSchedules())
         
         // Set context for shield extension (name + emoji)
         defaults?.set(schedule.habitName, forKey: Self.activeHabitNameKey)
@@ -193,41 +208,86 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     }
     
     private func getSchedule(habitId: UUID) -> ScheduledBlockData? {
-        guard let data = defaults?.data(forKey: Self.schedulesKey) else {
+        let schedules = loadSchedules()
+        if schedules.isEmpty {
             logger.error("❌ No schedules data in UserDefaults")
             return nil
         }
-        
-        guard let schedules = try? JSONDecoder().decode([ScheduledBlockData].self, from: data) else {
-            logger.error("❌ Failed to decode schedules")
-            return nil
-        }
-        
         logger.info("📊 Found \(schedules.count) schedules in store")
         return schedules.first { $0.id == habitId }
     }
-    
-    private func applyShields(from schedule: ScheduledBlockData) {
-        // Decode and apply app tokens
+
+    private func loadSchedules() -> [ScheduledBlockData] {
+        guard let data = defaults?.data(forKey: Self.schedulesKey),
+              let schedules = try? JSONDecoder().decode([ScheduledBlockData].self, from: data) else {
+            return []
+        }
+        return schedules
+    }
+
+    private func activeSchedules(excluding habitId: UUID? = nil) -> [ScheduledBlockData] {
+        let schedules = loadSchedules()
+        guard !schedules.isEmpty else { return [] }
+        return schedules.filter { schedule in
+            if let habitId, schedule.id == habitId { return false }
+            return isScheduleActive(schedule)
+        }
+    }
+
+    private func applyMergedShields(activeSchedules: [ScheduledBlockData]) {
         var appTokens = Set<ApplicationToken>()
-        for base64 in schedule.appTokens {
-            guard let data = Data(base64Encoded: base64),
-                  let token = try? JSONDecoder().decode(ApplicationToken.self, from: data) else { continue }
-            appTokens.insert(token)
-        }
-        
-        // Decode and apply category tokens
         var categoryTokens = Set<ActivityCategoryToken>()
-        for base64 in schedule.categoryTokens {
-            guard let data = Data(base64Encoded: base64),
-                  let token = try? JSONDecoder().decode(ActivityCategoryToken.self, from: data) else { continue }
-            categoryTokens.insert(token)
+
+        for schedule in activeSchedules {
+            appTokens.formUnion(decodeAppTokens(from: schedule.appTokens))
+            categoryTokens.formUnion(decodeCategoryTokens(from: schedule.categoryTokens))
         }
-        
+
+        let timerTokens = activeTimerTokens()
+        appTokens.formUnion(timerTokens.appTokens)
+        categoryTokens.formUnion(timerTokens.categoryTokens)
+
         logger.info("🛡️ Applying shields: \(appTokens.count) apps, \(categoryTokens.count) categories")
-        
         store.shield.applications = appTokens.isEmpty ? nil : appTokens
         store.shield.applicationCategories = categoryTokens.isEmpty ? nil : .specific(categoryTokens)
+    }
+
+    private func decodeAppTokens(from base64Tokens: [String]) -> Set<ApplicationToken> {
+        var tokens = Set<ApplicationToken>()
+        for base64 in base64Tokens {
+            guard let data = Data(base64Encoded: base64),
+                  let token = try? JSONDecoder().decode(ApplicationToken.self, from: data) else { continue }
+            tokens.insert(token)
+        }
+        return tokens
+    }
+
+    private func decodeCategoryTokens(from base64Tokens: [String]) -> Set<ActivityCategoryToken> {
+        var tokens = Set<ActivityCategoryToken>()
+        for base64 in base64Tokens {
+            guard let data = Data(base64Encoded: base64),
+                  let token = try? JSONDecoder().decode(ActivityCategoryToken.self, from: data) else { continue }
+            tokens.insert(token)
+        }
+        return tokens
+    }
+
+    private func activeTimerTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>) {
+        guard let data = defaults?.data(forKey: Self.activeTimersKey),
+              let timers = try? JSONDecoder().decode([PersistedTimer].self, from: data) else {
+            return ([], [])
+        }
+        let now = Date()
+        var appTokens = Set<ApplicationToken>()
+        var categoryTokens = Set<ActivityCategoryToken>()
+
+        for timer in timers {
+            guard timer.startAt.addingTimeInterval(TimeInterval(timer.durationSeconds)) > now else { continue }
+            appTokens.formUnion(decodeAppTokens(from: timer.appTokens))
+            categoryTokens.formUnion(decodeCategoryTokens(from: timer.categoryTokens))
+        }
+
+        return (appTokens, categoryTokens)
     }
 
     private func hasActiveTimers() -> Bool {
@@ -301,7 +361,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
             guard self.activeBreakEndTime(habitId: habitId) == nil else { return }
             guard self.isScheduleActive(schedule) else { return }
             
-            self.applyShields(from: schedule)
+            self.applyMergedShields(activeSchedules: self.activeSchedules())
             self.defaults?.set(schedule.habitName, forKey: Self.activeHabitNameKey)
             self.defaults?.set(schedule.habitEmoji, forKey: Self.activeHabitEmojiKey)
             self.defaults?.synchronize()
@@ -361,4 +421,17 @@ private struct PersistedTimer: Codable {
     let habitEmoji: String
     let startAt: Date
     let durationSeconds: Int
+    let appTokens: [String]
+    let categoryTokens: [String]
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        habitId = try container.decode(String.self, forKey: .habitId)
+        habitName = try container.decode(String.self, forKey: .habitName)
+        habitEmoji = try container.decode(String.self, forKey: .habitEmoji)
+        startAt = try container.decode(Date.self, forKey: .startAt)
+        durationSeconds = try container.decode(Int.self, forKey: .durationSeconds)
+        appTokens = try container.decodeIfPresent([String].self, forKey: .appTokens) ?? []
+        categoryTokens = try container.decodeIfPresent([String].self, forKey: .categoryTokens) ?? []
+    }
 }

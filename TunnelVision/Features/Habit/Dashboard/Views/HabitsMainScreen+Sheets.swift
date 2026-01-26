@@ -9,6 +9,9 @@ extension View {
             .sheet(isPresented: view.$showSuggestions) {
                 suggestionsSheet(view: view)
             }
+            .sheet(isPresented: view.$showInspiration) {
+                inspirationSheet(view: view)
+            }
             .sheet(item: view.$suggestionDraft) { draft in
                 habitCreationSheet(view: view, draft: draft)
             }
@@ -16,7 +19,7 @@ extension View {
                 habitDetailSheet(view: view, route: route)
             }
             .fullScreenCover(isPresented: view.$showPaywall) {
-                PaywallView(context: .habitLimit)
+                PaywallView(context: .habitLimit, dependencies: view.dependencies)
             }
             .sheet(isPresented: view.$showStreakDetail) {
                 StreakDetailSheet(streakCount: view.streakCountForSheet, dependencies: view.dependencies)
@@ -25,15 +28,22 @@ extension View {
 
     private func habitSelectionSheet(view: HabitsMainScreen) -> some View {
         HabitSelectionView(
+            dependencies: view.dependencies,
             services: view.services,
             onOpenSuggestions: {
                 view.showHabitSelection = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     view.showSuggestions = true
                 }
+            },
+            onOpenInspiration: {
+                view.showHabitSelection = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    view.showInspiration = true
+                }
             }
         )
-        .presentationDetents([.medium])
+        .presentationDetents([.fraction(0.75)])
         .presentationDragIndicator(.visible)
     }
 
@@ -63,11 +73,26 @@ extension View {
                     habitMutationService: view.services.habitMutationService,
                     initial: draft
                 ),
+                dependencies: view.dependencies,
                 autoFocusName: true
             )
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+    }
+
+    private func inspirationSheet(view: HabitsMainScreen) -> some View {
+        HabitInspirationView(
+            viewModel: view.dependencies.makeHabitInspirationViewModel(),
+            onSelectHabit: { draft in
+                view.showInspiration = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    view.suggestionDraft = draft
+                }
+            }
+        )
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
     }
 
     private func habitDetailSheet(view: HabitsMainScreen, route: HabitDetailRoute) -> some View {

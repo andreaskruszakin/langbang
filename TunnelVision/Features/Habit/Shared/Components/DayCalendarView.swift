@@ -1,10 +1,11 @@
 import SwiftUI
+import Observation
 
 // MARK: - Horizontal day picker with tiny gauge above each date
 
 struct DayCalendarView: View {
     @Binding var selectedDate: Date
-    @ObservedObject var progressStore: DayProgressStore
+    @Bindable var progressStore: DayProgressStore
     var weeksBefore: Int = 1
     var weeksAfter: Int = 1
     @State private var weekScrollDate: Date?
@@ -95,7 +96,7 @@ struct DayCalendarView: View {
 private struct WeekRow: View {
     let weekStart: Date
     @Binding var selectedDate: Date
-    @ObservedObject var progressStore: DayProgressStore
+    @Bindable var progressStore: DayProgressStore
     let width: CGFloat
 
     private var days: [Date] {
@@ -121,7 +122,7 @@ private struct WeekRow: View {
 private struct DayCellView: View, Equatable {
     let day: Date
     @Binding var selectedDate: Date
-    @ObservedObject var progressStore: DayProgressStore
+    @Bindable var progressStore: DayProgressStore
 
     // Cache the day key to avoid repeated computation
     private var dayKey: String { day.tv_dayKey() }

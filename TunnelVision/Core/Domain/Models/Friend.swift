@@ -30,7 +30,3 @@ struct Friend: Identifiable, Codable, Equatable, Sendable {
         currentUserId == requesterId && status == .pending
     }
 }
-
-// MARK: - FriendStatus (reused from PublicSchema)
-
-typealias FriendStatus = PublicSchema.FriendStatus

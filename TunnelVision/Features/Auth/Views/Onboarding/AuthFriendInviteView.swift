@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct AuthFriendInviteView: View {
-    @EnvironmentObject private var authManager: AuthFlowManager
-    @StateObject private var profileRouter = ProfileRoutingManager() // Helper for LeaderboardRowView
+    @Environment(AuthFlowManager.self) private var authManager
+    @State private var profileRouter = ProfileRoutingManager() // Helper for LeaderboardRowView
     @State private var animatedRows: Int = 0
     
     var body: some View {
@@ -59,7 +59,7 @@ struct AuthFriendInviteView: View {
                             isLocked: true, // Blur everyone in mock
                             verticalPadding: 10
                         )
-                        .environmentObject(profileRouter)
+                        .environment(profileRouter)
                         .padding(.horizontal, 16)
                         .opacity(animatedRows >= index + 1 ? 1 : 0)
                         .scaleEffect(animatedRows >= index + 1 ? 1 : 0.95)

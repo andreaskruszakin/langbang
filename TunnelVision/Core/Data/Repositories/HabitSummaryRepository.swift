@@ -71,7 +71,7 @@ public final class HabitSummaryRepository: HabitSummaryRepositoryProtocol {
         let trackGoalByHabit = Dictionary(uniqueKeysWithValues: trackGoals.map { ($0.habitId, $0) })
 
         return habits.map { row in
-            let frequency = recurrenceByHabit[row.id]?.frequency ?? .none
+            let frequency = recurrenceByHabit[row.id].map { SupabaseEnumMapper.toDomain($0.frequency) } ?? .none
             let days = Set((daysByHabit[row.id] ?? []).map { $0.dow })
             let trackGoal = trackGoalByHabit[row.id]
 

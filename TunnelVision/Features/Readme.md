@@ -51,7 +51,7 @@ When creating a new feature (e.g., `Achievement`):
 1. Create the root folder: `Features/Achievement`.
 2. Scaffolding the 3 layers: `Views`, `State`, `Domain`.
 3. Define the Shadow Entity in `Domain/Achievement.swift`.
-4. Create the `@Published` state in `State/AchievementViewModel.swift`.
+4. Create the `@Observable` state in `State/AchievementViewModel.swift`.
 5. Render the data in `Views/AchievementView.swift`.
 
 ---

@@ -2,33 +2,38 @@ import Foundation
 import SwiftUI
 import PhotosUI
 import UserNotifications
-import Combine
+import Observation
 
 // MARK: - ViewModel for SettingsView
 @MainActor
-final class SettingsViewModel: ObservableObject {
+@Observable
+final class SettingsViewModel {
     // Inputs
     private let authStore: AuthStore
     private let profileManager: ProfileManager
     private let authSignOutProvider: AuthSignOutProviding
+    private let notificationAuthorizationService: NotificationAuthorizationProviding
+    private let urlOpener: URLOpening
+    private let imageCache: ImageCaching
 
     // Published UI state
-    @Published var username: String = ""
-    @Published var email: String = ""
-    @Published var profileImageURL: String?
-    @Published var userId: String = ""
-    @Published var notificationsEnabled: Bool = false
-    @Published var showHabitsOnPublicProfile: Bool = true
-    @Published var isUploadingPhoto: Bool = false
-    @Published var isPhotosPickerPresented: Bool = false
-    @Published var errorMessage: String?
-
-    private var cancellables: Set<AnyCancellable> = []
+    var username: String = ""
+    var email: String = ""
+    var profileImageURL: String?
+    var userId: String = ""
+    var notificationsEnabled: Bool = false
+    var showHabitsOnPublicProfile: Bool = true
+    var isUploadingPhoto: Bool = false
+    var isPhotosPickerPresented: Bool = false
+    var errorMessage: String?
 
     init(dependencies: AppDependencies) {
         self.authStore = dependencies.authStore
         self.profileManager = dependencies.profileManager
         self.authSignOutProvider = dependencies.authManager
+        self.notificationAuthorizationService = dependencies.notificationAuthorizationService
+        self.urlOpener = dependencies.urlOpener
+        self.imageCache = dependencies.imageCache
         bindProfile()
     }
 
@@ -40,25 +45,27 @@ final class SettingsViewModel: ObservableObject {
     // MARK: - Profile Binding
     private func bindProfile() {
         // Seed immediately
+        applyAuthStoreSnapshot()
+        observeAuthStore()
+    }
+
+    private func observeAuthStore() {
+        withObservationTracking { [weak self] in
+            guard let self else { return }
+            _ = authStore.userProfile
+            _ = authStore.currentUser
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.applyAuthStoreSnapshot()
+                self.observeAuthStore()
+            }
+        }
+    }
+
+    private func applyAuthStoreSnapshot() {
         updateFromProfile(authStore.userProfile)
         email = authStore.currentUser?.email ?? ""
-
-        authStore.$state
-            .map(\.userProfile)
-            .compactMap { $0 }
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] profile in
-                self?.updateFromProfile(profile)
-            }
-            .store(in: &cancellables)
-
-        authStore.$state
-            .map(\.currentUser)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] user in
-                self?.email = user?.email ?? ""
-            }
-            .store(in: &cancellables)
     }
 
     private func updateFromProfile(_ profile: UserProfile?) {
@@ -101,7 +108,7 @@ final class SettingsViewModel: ObservableObject {
                             #endif
                             // Clear old cached image if we had one
                             if let oldURL = self.profileImageURL {
-                                ImageCache.shared.removeImage(for: oldURL)
+                                self.imageCache.removeImage(for: oldURL)
                             }
                             self.profileImageURL = newURL
                         }
@@ -128,20 +135,20 @@ final class SettingsViewModel: ObservableObject {
 
     // MARK: - Notifications
     func syncNotificationState() {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            DispatchQueue.main.async { [weak self] in
-                self?.notificationsEnabled = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
-            }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let status = await notificationAuthorizationService.authorizationStatus()
+            self.notificationsEnabled = status == .authorized || status == .provisional
         }
     }
 
     func toggleNotifications(_ isOn: Bool, onDenied: @escaping () -> Void) {
         if isOn {
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
-                DispatchQueue.main.async { [weak self] in
-                    self?.notificationsEnabled = granted
-                    if !granted { onDenied() }
-                }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let granted = await notificationAuthorizationService.requestAuthorization(options: [.alert, .badge, .sound])
+                self.notificationsEnabled = granted
+                if !granted { onDenied() }
             }
         } else {
             // Can't revoke via API; instruct user
@@ -150,7 +157,9 @@ final class SettingsViewModel: ObservableObject {
     }
 
     func openSystemSettings() {
-        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            urlOpener.open(url)
+        }
     }
     
     // MARK: - Privacy Settings

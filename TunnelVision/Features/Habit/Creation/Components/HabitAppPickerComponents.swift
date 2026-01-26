@@ -233,6 +233,7 @@ struct ScreenTimeAuthRequiredView: View {
 
 /// View shown when Screen Time authorization was denied.
 struct ScreenTimeAuthDeniedView: View {
+    @Environment(\.appDependencies) private var dependencies
     let errorMessage: String
     
     var body: some View {
@@ -255,7 +256,7 @@ struct ScreenTimeAuthDeniedView: View {
                 tintColor: .blue,
                 action: {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
+                        dependencies.urlOpener.open(url)
                     }
                 }
             )
@@ -284,4 +285,3 @@ struct ScreenTimeAuthDeniedView: View {
         .padding()
         .background(Color.black)
 }
-

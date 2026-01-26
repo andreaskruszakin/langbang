@@ -1,77 +1,42 @@
 import Foundation
 import SwiftUI
-import Combine
+import Observation
 
 @MainActor
-final class ProfileViewModel: ObservableObject {
-    struct VisionSummary: Identifiable, Equatable {
-        let id: UUID
-        let title: String
-        let emoji: String
-        let completed: Int
-        let total: Int
+@Observable
+final class ProfileViewModel {
+    typealias VisionSummary = ProfileVisionSummary
+    typealias SetupItem = ProfileSetupItem
+    typealias SetupGroup = ProfileSetupGroup
 
-        var progressRatio: Double {
-            guard total > 0 else { return 0 }
-            return min(max(Double(completed) / Double(total), 0), 1)
-        }
-
-        var progressText: String {
-            "\(completed)/\(total) habits"
-        }
-    }
-
-    struct SetupItem: Identifiable, Equatable {
-        let id: UUID
-        let emoji: String
-        let title: String
-        let subtitle: String
-        let habitType: HabitType?
-    }
-
-    struct SetupGroup: Identifiable, Equatable {
-        let id: UUID
-        let title: String
-        let emoji: String?
-        let items: [SetupItem]
-    }
-
-    @Published var displayName: String = ""
-    @Published var username: String = ""
-    @Published var avatarURL: String?
-    @Published var userId: String = ""
-    @Published var streakDays: Int = 0
-    @Published var habitsDone: Int = 0
-    @Published var visions: [VisionSummary] = []
-    @Published var setupGroups: [SetupGroup] = []
-    @Published var isLoading: Bool = false
-    @Published var errorMessage: String?
-    @Published var isNameLoaded: Bool = false
+    var displayName: String = ""
+    var username: String = ""
+    var avatarURL: String?
+    var userId: String = ""
+    var streakDays: Int = 0
+    var habitsDone: Int = 0
+    var visions: [VisionSummary] = []
+    var setupGroups: [SetupGroup] = []
+    var isLoading: Bool = false
+    var errorMessage: String?
+    var isNameLoaded: Bool = false
     /// Bucketed percentile rank (1, 5, 10, 25, 50) or nil if bottom 50%
-    @Published var percentileRank: Int?
+    var percentileRank: Int?
     /// User's account creation date (for "member since" display)
-    @Published var memberSinceDate: Date = Date()
+    var memberSinceDate: Date = Date()
 
     private let authStore: AuthStore
     private let profileService: ProfileService
-    private let habitRepository: HabitRepositoryProtocol
-    private let visionRepository: VisionRepositoryProtocol
-    private let edgeRepository: EdgeRepositoryProtocol
+    private let dashboardService: ProfileDashboardService
     private let loginStreakService: AuthLoginStreakService
-    private var cancellables: Set<AnyCancellable> = []
-
     init(
         dependencies: AppDependencies,
-        habitRepository: HabitRepositoryProtocol? = nil,
-        visionRepository: VisionRepositoryProtocol? = nil,
-        edgeRepository: EdgeRepositoryProtocol? = nil
+        dashboardService: ProfileDashboardService? = nil
     ) {
         let deps = dependencies
         self.authStore = deps.authStore
         self.profileService = deps.profileService
-        self.habitRepository = habitRepository ?? deps.repositoryRegistry.habitRepository
-        self.visionRepository = visionRepository ?? deps.repositoryRegistry.visionRepository
-        self.edgeRepository = edgeRepository ?? deps.repositoryRegistry.edgeRepository
+        self.dashboardService = dashboardService ?? deps.profileDashboardService
         self.loginStreakService = deps.loginStreakService
         bindProfileUpdates()
     }
@@ -116,44 +81,7 @@ final class ProfileViewModel: ObservableObject {
         }
         do {
             let todayKey = Date().tv_dayKey()
-            async let groupsTask: [VisionGroup] = self.visionRepository.fetchVisionGroups(userId: uid)
-            async let habitsTask = self.habitRepository.fetchHabits(userId: uid)
-            async let occsTask = self.habitRepository.fetchHabitOccurrences(userId: uid, fromDayKey: todayKey, toDayKey: todayKey)
-
-            let (groups, habits, occs) = try await (groupsTask, habitsTask, occsTask)
-
-            var habitCounts: [UUID: Int] = [:]
-            var habitGroupMap: [UUID: UUID] = [:]
-            for habit in habits {
-                if let groupId = habit.visionGroupId {
-                    habitCounts[groupId, default: 0] += 1
-                    habitGroupMap[habit.id] = groupId
-                }
-            }
-
-            var completedCounts: [UUID: Int] = [:]
-            for occ in occs {
-                if let progress = occ.progress, progress.completed {
-                    if let group = habitGroupMap[occ.habitId] {
-                        completedCounts[group, default: 0] += 1
-                    }
-                }
-            }
-
-            let summaries: [VisionSummary] = groups.compactMap { group in
-                let title = group.name.orDefault("Vision")
-                let emoji = (group.emoji?.isEmpty == false) ? group.emoji! : "✨"
-                let total = habitCounts[group.id] ?? 0
-                guard total > 0 else { return nil }
-                let completed = min(total, completedCounts[group.id] ?? 0)
-                return VisionSummary(
-                    id: group.id,
-                    title: title,
-                    emoji: emoji,
-                    completed: completed,
-                    total: total
-                )
-            }
+            let summaries = try await dashboardService.fetchVisionSummaries(userId: uid, dayKey: todayKey)
             self.visions = summaries
         } catch {
 #if DEBUG
@@ -179,8 +107,7 @@ final class ProfileViewModel: ObservableObject {
 
         do {
             // 2) Fetch habits done count
-            let dayKeys = try await self.habitRepository.fetchHabitCompletions(userId: uid, upToDayKey: nil).map(\.dayKey)
-            self.habitsDone = dayKeys.count
+            self.habitsDone = try await dashboardService.fetchHabitCompletionCount(userId: uid)
             
             // 3) Recalculate streak in background (non-blocking)
             let currentStreak = self.streakDays
@@ -209,14 +136,18 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func bindProfileUpdates() {
-        authStore.$state
-            .map(\.userProfile)
-            .compactMap { $0 }
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] profile in
-                self?.apply(profile: profile)
+        withObservationTracking { [weak self] in
+            guard let self else { return }
+            _ = authStore.userProfile
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                if let profile = self.authStore.userProfile {
+                    self.apply(profile: profile)
+                }
+                self.bindProfileUpdates()
             }
-            .store(in: &cancellables)
+        }
     }
 
     @MainActor
@@ -257,41 +188,7 @@ final class ProfileViewModel: ObservableObject {
         }
         
         do {
-            async let groupsTask = self.visionRepository.fetchVisionGroups(userId: uid)
-            async let habitsTask = self.habitRepository.fetchHabits(userId: uid)
-
-            let (groups, habits) = try await (groupsTask, habitsTask)
-
-            let groupsById = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
-            var groupedItems: [UUID: [SetupItem]] = [:]
-            var ungrouped: [SetupItem] = []
-
-            for habit in habits {
-                let subtitle = makeSubtitle(habit: habit)
-                let item = SetupItem(
-                    id: habit.id,
-                    emoji: habit.emoji,
-                    title: habit.title,
-                    subtitle: subtitle,
-                    habitType: habit.habitType
-                )
-                if let groupId = habit.visionGroupId, groupsById[groupId] != nil {
-                    groupedItems[groupId, default: []].append(item)
-                } else {
-                    ungrouped.append(item)
-                }
-            }
-
-            let result: [SetupGroup] = groups.map { group in
-                SetupGroup(
-                    id: group.id,
-                    title: group.name.orDefault("Vision"),
-                    emoji: group.emoji,
-                    items: groupedItems[group.id] ?? []
-                )
-            }.filter { !$0.items.isEmpty }
-
-            self.setupGroups = result
+            self.setupGroups = try await dashboardService.fetchSetupGroups(userId: uid)
         } catch {
 #if DEBUG
             print("⚠️ [ProfileViewModel] loadSetupGroups failed: \(error.localizedDescription)")
@@ -300,46 +197,6 @@ final class ProfileViewModel: ObservableObject {
         }
     }
 
-    private func makeSubtitle(habit: Habit) -> String {
-        let dayPrefix = daySummary(habit: habit)
-        switch habit.habitType {
-        case .schedule:
-            if let schedule = habit.schedule {
-                let timeRange = "\(schedule.fromTime.asString.hourMinute) – \(schedule.toTime.asString.hourMinute)"
-                return dayPrefix.isEmpty ? timeRange : "\(dayPrefix), \(timeRange)"
-            }
-            return dayPrefix
-        case .track:
-            return dayPrefix
-        case .timer:
-            return dayPrefix
-        }
-    }
-
-    private func daySummary(habit: Habit) -> String {
-        let days = habit.recurrence.days
-        if !days.isEmpty {
-            return RecurrenceLabelFormatter.label(for: days, placeholder: "")
-        }
-        switch habit.recurrence.frequency {
-        case .daily:
-            return "Daily"
-        case .weekdays:
-            return "Weekdays"
-        case .weekends:
-            return "Weekends"
-        case .weekly:
-            return "Weekly"
-        case .custom:
-            return "Custom"
-        case .none:
-            return ""
-        }
-    }
-
-    // Note: hm() moved to String.hourMinute extension in Core/Utils/String+Extensions.swift
-    // Note: unitLabel() replaced with String?.orDefault("units") extension
-    
     // MARK: - Percentile Rank
     
     private func loadPercentileRank() async {
@@ -349,7 +206,7 @@ final class ProfileViewModel: ObservableObject {
         }
         
         do {
-            if let rawRank = try await self.edgeRepository.fetchPercentileRank(userId: uid) {
+            if let rawRank = try await self.dashboardService.fetchPercentileRank(userId: uid) {
                 self.percentileRank = Self.bucketPercentile(rawRank)
             } else {
                 self.percentileRank = nil

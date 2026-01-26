@@ -1,9 +1,11 @@
 import Combine
 import Foundation
+import Observation
 
 @MainActor
-final class HabitRowTimeTicker: ObservableObject {
-    @Published private(set) var now: Date = Date()
+@Observable
+final class HabitRowTimeTicker {
+    private(set) var now: Date = Date()
     private var timer: AnyCancellable?
 
     init(interval: TimeInterval = 1) {

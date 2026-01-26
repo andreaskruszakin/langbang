@@ -377,7 +377,7 @@ final class HabitMutationService {
 
     private func upsertRecurrence(for habitId: UUID, selectedDays: Set<Int>) async throws {
         let freqStr = HabitInsertPayload.frequencyType(from: selectedDays) ?? "daily"
-        let frequency = PublicSchema.FrequencyType(rawValue: freqStr) ?? .daily
+        let frequency = FrequencyType(rawValue: freqStr) ?? .daily
 
         let recurrence = Habit.RecurrenceData(frequency: frequency, days: selectedDays)
         try await habitRepository.updateHabitRecurrence(recurrence, habitId: habitId)

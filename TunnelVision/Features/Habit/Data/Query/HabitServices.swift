@@ -7,6 +7,8 @@ import Foundation
 protocol HabitQueryServiceType {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
     func loadDayWithProgress(date: Date, forceRefresh: Bool) async throws -> (HabitDayBundle, [DayProgress])
+    func loadActivityDays(from: Date, to: Date) async throws -> Set<String>
+    func loadAllHabits() async throws -> [Habit]
     func refreshDayStreak(asOf date: Date) async throws -> Int
     func refreshTotalCompletedDays() async throws -> Int
     func dayStreak(asOf date: Date) async -> Int
@@ -73,6 +75,20 @@ final class SupabaseHabitQueryService: HabitQueryServiceType {
 
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         try await feed.loadDayWithProgress(date: date)
+    }
+
+    func loadActivityDays(from: Date, to: Date) async throws -> Set<String> {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { return [] }
+        let fromKey = from.toDayKey()
+        let toKey = to.toDayKey()
+        let completedDays = try await habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: toKey).map(\.dayKey)
+        let filteredDays = completedDays.filter { $0 >= fromKey && $0 <= toKey }
+        return Set(filteredDays)
+    }
+
+    func loadAllHabits() async throws -> [Habit] {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { return [] }
+        return try await habitRepository.fetchHabits(userId: userId)
     }
 
     func refreshDayStreak(asOf date: Date) async throws -> Int {

@@ -1,13 +1,14 @@
 import Foundation
+import Observation
 
 // ViewModel for LeaderboardView
-final class LeaderboardViewModel: ObservableObject {
-    @Published var entries: [LeaderboardEntry] = []
-    @Published var metric: LeaderboardMetric = .streaks {
-        didSet { Task { await load() } }
-    }
-    @Published var isLoading: Bool = false
-    @Published var errorMessage: String?
+@MainActor
+@Observable
+final class LeaderboardViewModel {
+    var entries: [LeaderboardEntry] = []
+    var metric: LeaderboardMetric = .streaks
+    var isLoading: Bool = false
+    var errorMessage: String?
 
     private let service: LeaderboardServiceProtocol
 
@@ -35,5 +36,3 @@ final class LeaderboardViewModel: ObservableObject {
         }
     }
 }
-
-

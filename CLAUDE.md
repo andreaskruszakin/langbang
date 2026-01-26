@@ -36,7 +36,7 @@ TunnelVision/
 
 ### Dependency Injection
 
-`AppDependencies` is the composition root, created once and injected via SwiftUI Environment:
+`AppDependencies` is the composition root (non-observable, lazy services), created once and injected via SwiftUI Environment:
 
 ```swift
 // Access in views
@@ -49,7 +49,7 @@ init(habitRepository: HabitRepositoryProtocol, sessionProvider: AuthSessionProvi
 Key dependencies:
 - `SupabaseClientProvider.shared` → Supabase client + realtime
 - `RepositoryRegistry` → all data repositories
-- `AuthStore` → auth state (ObservableObject)
+- `AuthStore` → auth state (`@Observable`)
 
 ### Feature Structure
 
@@ -85,10 +85,11 @@ Each feature in `Features/` follows a 3-layer pattern:
 
 ```swift
 @MainActor
-final class FeatureViewModel: ObservableObject {
-    @Published private(set) var items: [Item] = []
-    @Published private(set) var isLoading = false
-    @Published var error: Error?
+@Observable
+final class FeatureViewModel {
+    private(set) var items: [Item] = []
+    private(set) var isLoading = false
+    var error: Error?
     
     private let repository: ItemRepositoryProtocol
     
@@ -158,6 +159,20 @@ Use protocol-based DI for testability.
 ## View Logic Rules
 
 **Views must be "dumb"** — render-only with no business logic. All logic belongs in ViewModels.
+
+### Apple SwiftUI Best Practices
+
+- Use `@State` for view-owned models.
+- Use `@Bindable` only when a view needs bindings to an observable model.
+- Use `@Environment(Type.self)` to read injected observable models.
+- Avoid work in `View.init`; prefer `task`, `onAppear`, or ViewModel init for side effects.
+- Keep observable state limited to UI-relevant fields to reduce re-render churn.
+- Use `Binding` only for state owned by the parent (avoid back-door mutations).
+- If a view’s identity should reset when inputs change, use `.id(...)` explicitly.
+
+### Platform Requirement
+
+- This project targets **iOS 18+** and uses the Observation model throughout.
 
 ### What Belongs in Views
 

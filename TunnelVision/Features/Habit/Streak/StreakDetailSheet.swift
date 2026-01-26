@@ -3,7 +3,7 @@ import RiveRuntime
 
 /// Sheet displaying detailed streak information with calendar and share functionality.
 struct StreakDetailSheet: View {
-    @StateObject private var viewModel: StreakDetailViewModel
+    @State private var viewModel: StreakDetailViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showShareSheet = false
     
@@ -26,12 +26,11 @@ struct StreakDetailSheet: View {
     private let flameAnimation = RiveViewModel(fileName: "flame_animationff")
     
     init(streakCount: Int, dependencies: AppDependencies) {
-        _viewModel = StateObject(
-            wrappedValue: StreakDetailViewModel(
+        let services = HabitServices.live(deps: dependencies)
+        _viewModel = State(initialValue: StreakDetailViewModel(
                 streakCount: streakCount,
-                habitRepository: dependencies.repositoryRegistry.habitRepository,
-                sessionProvider: dependencies.authStore,
-                loginStreakService: dependencies.loginStreakService
+                queryService: services.queryService,
+                loginStreakService: services.loginStreakService
             )
         )
     }

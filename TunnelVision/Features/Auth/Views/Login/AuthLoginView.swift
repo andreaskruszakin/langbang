@@ -1,9 +1,10 @@
 import SwiftUI
+import Observation
 
 /// Login screen with identical layout to AuthWelcomeView but login-specific text and actions.
 struct AuthLoginView: View {
-   @EnvironmentObject private var authManager: AuthFlowManager
-   @ObservedObject var viewModel: AuthViewModel
+   @Environment(AuthFlowManager.self) private var authManager
+   @Bindable var viewModel: AuthViewModel
    @State private var showEmailSignIn = false
    
    /// Callback to switch to sign-up sheet (handled by parent)

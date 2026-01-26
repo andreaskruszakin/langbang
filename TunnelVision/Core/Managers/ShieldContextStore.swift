@@ -103,6 +103,37 @@ final class ShieldContextStore {
         let habitEmoji: String
         let startAt: Date
         let durationSeconds: Int
+        let appTokens: [String]
+        let categoryTokens: [String]
+
+        init(
+            habitId: String,
+            habitName: String,
+            habitEmoji: String,
+            startAt: Date,
+            durationSeconds: Int,
+            appTokens: [String] = [],
+            categoryTokens: [String] = []
+        ) {
+            self.habitId = habitId
+            self.habitName = habitName
+            self.habitEmoji = habitEmoji
+            self.startAt = startAt
+            self.durationSeconds = durationSeconds
+            self.appTokens = appTokens
+            self.categoryTokens = categoryTokens
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            habitId = try container.decode(String.self, forKey: .habitId)
+            habitName = try container.decode(String.self, forKey: .habitName)
+            habitEmoji = try container.decode(String.self, forKey: .habitEmoji)
+            startAt = try container.decode(Date.self, forKey: .startAt)
+            durationSeconds = try container.decode(Int.self, forKey: .durationSeconds)
+            appTokens = try container.decodeIfPresent([String].self, forKey: .appTokens) ?? []
+            categoryTokens = try container.decodeIfPresent([String].self, forKey: .categoryTokens) ?? []
+        }
     }
     
     /// Saves an active timer for cold launch recovery

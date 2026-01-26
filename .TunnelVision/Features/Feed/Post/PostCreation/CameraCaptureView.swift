@@ -3,7 +3,7 @@ import AVFoundation
 
 // CameraCaptureView: thin container composing modular camera components
 struct CameraCaptureView: View {
-    @StateObject private var viewModel: CameraViewModel
+    @State private var viewModel: CameraViewModel
     var onDismiss: (() -> Void)? = nil
     var requestPermissionOnAppear: Bool = true
     // Interactive close drag callbacks (used by containers for interactive transitions)
@@ -25,7 +25,7 @@ struct CameraCaptureView: View {
         onPostCreated: (() async -> Void)? = nil
     ) {
         let model = viewModel ?? CameraViewModel(session: CameraSession())
-        _viewModel = StateObject(wrappedValue: model)
+        _viewModel = State(initialValue: model)
         self.onDismiss = onDismiss
         self.requestPermissionOnAppear = requestPermissionOnAppear
         self.onCloseDragChanged = onCloseDragChanged

@@ -1,12 +1,10 @@
 import Foundation
-import Combine
 
 /// Encapsulates profile fetch/update flows while coordinating with AuthStore state.
 @MainActor
 final class ProfileManager {
     private let store: AuthStore
     private let service: ProfileService
-    private var cancellables = Set<AnyCancellable>()
     private static let profileImageCacheKey = "ProfileManager.profileImageURL"
 
     init(

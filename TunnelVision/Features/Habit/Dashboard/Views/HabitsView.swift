@@ -6,13 +6,14 @@ import SwiftUI
 /// Supports horizontal day paging and pull-to-refresh.
 struct HabitsView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var vm: HabitsViewModel
+    @State private var vm: HabitsViewModel
     let services: HabitServices
     let dependencies: AppDependencies
     
     // MARK: - Sheet States
     @State var showHabitSelection: Bool = false
     @State var showSuggestions: Bool = false
+    @State var showInspiration: Bool = false
     @State var suggestionDraft: HabitDraft?
     @State var detailRoute: HabitDetailRoute?
     @State var editRoute: HabitEditRoute?
@@ -31,7 +32,7 @@ struct HabitsView: View {
     @MainActor
     init(services: HabitServices? = nil, dependencies: AppDependencies) {
         let resolved: HabitServices = services ?? HabitServices.live(deps: dependencies)
-        _vm = StateObject(wrappedValue: HabitsViewModel(
+        _vm = State(initialValue: HabitsViewModel(
             services: resolved,
             dependencies: dependencies,
             giftCardManager: dependencies.giftCardOfferManager
@@ -66,7 +67,7 @@ struct HabitsView: View {
         .navigationTitle(titleFor(vm.selectedDate))
         .toolbarTitleDisplayMode(.large)
         .toolbar { toolbarContent }
-        .onAppear { vm.onAppear() }
+        .task { await vm.onAppear() }
         .habitsSheets(view: self)
         .deleteConfirmationAlert(view: self)
         .alert(item: $disabledAlert) { info in

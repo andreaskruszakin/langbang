@@ -63,18 +63,23 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
 
     func get(_ key: String, policy: CachePolicy) -> CacheResult<Value> {
         lock.lock()
-        defer { lock.unlock() }
-
-        guard let entry = memory[key] else { return .miss }
+        guard let entry = memory[key] else {
+            lock.unlock()
+            return .miss
+        }
         let age = Date().timeIntervalSince(entry.cachedAt)
         if age <= policy.ttl {
+            lock.unlock()
             return .hit(entry.value)
         }
         if let staleTTL = policy.staleWhileRevalidate, age <= staleTTL {
+            lock.unlock()
             return .stale(entry.value)
         }
         removeEntry(forKey: key, entry: entry, saveAfter: false)
-        saveToDisk()
+        let snapshot = memory
+        lock.unlock()
+        saveToDisk(snapshot)
         return .miss
     }
 
@@ -98,8 +103,9 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
         for tag in tags {
             tagIndex[tag, default: []].insert(key)
         }
+        let snapshot = memory
         lock.unlock()
-        saveToDisk()
+        saveToDisk(snapshot)
     }
 
     func invalidate(_ key: String) {
@@ -107,8 +113,9 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
         if let entry = memory[key] {
             removeEntry(forKey: key, entry: entry, saveAfter: false)
         }
+        let snapshot = memory
         lock.unlock()
-        saveToDisk()
+        saveToDisk(snapshot)
     }
 
     func invalidate(tag: String) {
@@ -122,8 +129,9 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
             }
         }
         tagIndex.removeValue(forKey: tag)
+        let snapshot = memory
         lock.unlock()
-        saveToDisk()
+        saveToDisk(snapshot)
     }
 
     func clearAllCache() {
@@ -160,16 +168,23 @@ final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
         rebuildTagIndex()
     }
 
-    private func saveToDisk() {
+    private func saveToDisk(_ snapshot: [String: CacheEntry]? = nil) {
         guard let url = cacheURL else { return }
         do {
-            let data = try encoder.encode(memory)
+            let data = try encoder.encode(snapshot ?? snapshotCache())
             try data.write(to: url, options: .atomic)
         } catch {
             #if DEBUG
             print("⚠️ [CacheStore] Failed to save \(namespace): \(error.localizedDescription)")
             #endif
         }
+    }
+
+    private func snapshotCache() -> [String: CacheEntry] {
+        lock.lock()
+        let snapshot = memory
+        lock.unlock()
+        return snapshot
     }
 
     private func rebuildTagIndex() {

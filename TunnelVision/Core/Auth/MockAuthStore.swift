@@ -1,16 +1,18 @@
 import Foundation
 import Auth
+import Observation
 
 #if DEBUG
 /// Mock implementation of AuthStore for SwiftUI Previews and testing.
 @MainActor
-public final class MockAuthStore: ObservableObject, AuthStoreProtocol {
-    @Published public var isAuthenticated: Bool
-    @Published public var currentUser: User?
-    @Published public var userProfile: UserProfile?
-    @Published public var isLoading: Bool
-    @Published public var error: String?
-    @Published public var isInitialized: Bool
+@Observable
+public final class MockAuthStore: AuthStoreProtocol {
+    public var isAuthenticated: Bool
+    public var currentUser: User?
+    public var userProfile: UserProfile?
+    public var isLoading: Bool
+    public var error: String?
+    public var isInitialized: Bool
     
     public init(
         isAuthenticated: Bool = false,

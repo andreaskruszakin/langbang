@@ -4,11 +4,16 @@ import SwiftUI
 /// Used for deep linking from shield "Leave the flow" action.
 struct HabitDetailViewFromDeepLink: View {
     let habitId: UUID
-    @Environment(\.appDependencies) private var dependencies
+    private let dependencies: AppDependencies
     
     @State private var habitKind: HabitDetailViewModel.HabitKind?
     @State private var isLoading = true
     @State private var error: String?
+
+    init(habitId: UUID, dependencies: AppDependencies) {
+        self.habitId = habitId
+        self.dependencies = dependencies
+    }
     
     var body: some View {
         Group {
@@ -41,16 +46,16 @@ struct HabitDetailViewFromDeepLink: View {
     
     // MARK: - Data Loading
     
+    @MainActor
     private func loadHabitKind() async {
         defer { isLoading = false }
         
         do {
-            let habitRepository = dependencies.repositoryRegistry.habitRepository
-            
-            let habit = try await habitRepository.fetchHabit(id: habitId)
+            let services = HabitServices.live(deps: dependencies)
+            let habitType = try await services.detailDataService.loadHabitType(habitId: habitId)
             
             // Map to HabitKind
-            switch habit.habitType {
+            switch habitType {
             case .timer:
                 habitKind = .timer
             case .schedule:
@@ -70,6 +75,5 @@ struct HabitDetailViewFromDeepLink: View {
 
 #Preview {
     let deps = AppDependencies()
-    return HabitDetailViewFromDeepLink(habitId: UUID())
-        .withAppDependencies(deps)
+    return HabitDetailViewFromDeepLink(habitId: UUID(), dependencies: deps)
 }

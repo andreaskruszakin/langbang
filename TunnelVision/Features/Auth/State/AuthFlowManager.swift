@@ -1,5 +1,5 @@
 import SwiftUI
-import Combine
+import Observation
 
 // MARK: - Dependencies
 
@@ -19,12 +19,13 @@ protocol OnboardingVisionProviding {
 
 /// Manages authentication flow state and coordinates with auth/profile services.
 @MainActor
-public final class AuthFlowManager: ObservableObject {
+@Observable
+public final class AuthFlowManager {
     private enum Keys {
         static let isProfileComplete = "AuthFlowManager.isProfileComplete"
     }
 
-    @Published public var currentState: AuthState = .login {
+    public var currentState: AuthState = .login {
         didSet {
             // Persist completed state for cold launch
             if currentState == .complete, let userId = authStore.currentUser?.id ?? lastUserId {
@@ -33,7 +34,7 @@ public final class AuthFlowManager: ObservableObject {
         }
     }
 
-    @Published public var sessionData = OnboardingSessionData()
+    public var sessionData = OnboardingSessionData()
 
     public var isCheckingProfile: Bool {
         currentState == .checkingProfile
@@ -42,7 +43,6 @@ public final class AuthFlowManager: ObservableObject {
     private let authStore: AuthStore
     private let profileStatusProvider: ProfileStatusProviding
     private let visionProvider: OnboardingVisionProviding
-    private var cancellables = Set<AnyCancellable>()
     private var lastUserId: UUID?
     
     private var wasProfileComplete: Bool {
@@ -69,21 +69,23 @@ public final class AuthFlowManager: ObservableObject {
         }
         
         observeAuthState()
+        handleAuthChange(isAuthenticated: authStore.isAuthenticated)
+        handleProfileUpdate(isAuthenticated: authStore.isAuthenticated, profile: authStore.userProfile)
     }
     
     private func observeAuthState() {
-        authStore.isAuthenticatedPublisher
-            .sink { [weak self] isAuthenticated in
-                self?.handleAuthChange(isAuthenticated: isAuthenticated)
+        withObservationTracking { [weak self] in
+            guard let self else { return }
+            _ = authStore.isAuthenticated
+            _ = authStore.userProfile
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.handleAuthChange(isAuthenticated: self.authStore.isAuthenticated)
+                self.handleProfileUpdate(isAuthenticated: self.authStore.isAuthenticated, profile: self.authStore.userProfile)
+                self.observeAuthState()
             }
-            .store(in: &cancellables)
-
-        authStore.$state
-            .map { ($0.isAuthenticated, $0.userProfile) }
-            .sink { [weak self] isAuthenticated, profile in
-                self?.handleProfileUpdate(isAuthenticated: isAuthenticated, profile: profile)
-            }
-            .store(in: &cancellables)
+        }
     }
 
     private func handleAuthChange(isAuthenticated: Bool) {

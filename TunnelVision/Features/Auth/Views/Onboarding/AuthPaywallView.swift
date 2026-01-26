@@ -1,18 +1,23 @@
 import SwiftUI
+import Observation
 
 /// Onboarding-specific paywall that advances to streak screen when dismissed or purchased.
 struct AuthPaywallView: View {
-    @EnvironmentObject private var authManager: AuthFlowManager
-    @StateObject private var viewModel: PaywallViewModel
+    @Environment(AuthFlowManager.self) private var authManager
+    @State private var viewModel: PaywallViewModel
     
     @MainActor
-    init(dependencies: AppDependencies? = nil) {
-        let deps = dependencies ?? AppDependencies()
-        _viewModel = StateObject(wrappedValue: PaywallViewModel(subscriptionManager: deps.subscriptionManager))
+    init(dependencies: AppDependencies) {
+        _viewModel = State(initialValue: PaywallViewModel(
+                subscriptionManager: dependencies.subscriptionManager,
+                subscriptionStatusProvider: dependencies.subscriptionStatusProvider
+            )
+        )
     }
     
     var body: some View {
-        NavigationView {
+        @Bindable var viewModel = viewModel
+        NavigationStack {
             ZStack {
                 AppBackground()
                 

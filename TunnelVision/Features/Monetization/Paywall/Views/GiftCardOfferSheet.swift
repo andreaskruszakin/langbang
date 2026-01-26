@@ -1,16 +1,17 @@
 import SwiftUI
 import StoreKit
 import SuperwallKit
+import Observation
 
 // MARK: - Gift Card Offer Sheet
 
 struct GiftCardOfferSheet: View {
-    @EnvironmentObject private var giftCardManager: GiftCardOfferManager
+    @Environment(GiftCardOfferManager.self) private var giftCardManager
     private let subscriptionManager: SubscriptionManager
     let offerType: GiftCardOfferType
     var onDismiss: () -> Void = {}
     
-    @StateObject private var viewModel: GiftCardOfferViewModel
+    @State private var viewModel: GiftCardOfferViewModel
     
     // Mint color from reference
     private let mintColor = Color(red: 0.68, green: 1.0, blue: 0.82)
@@ -23,7 +24,7 @@ struct GiftCardOfferSheet: View {
         self.offerType = offerType
         self.subscriptionManager = subscriptionManager
         self.onDismiss = onDismiss
-        _viewModel = StateObject(wrappedValue: GiftCardOfferViewModel(subscriptionManager: subscriptionManager))
+        _viewModel = State(initialValue: GiftCardOfferViewModel(subscriptionManager: subscriptionManager))
     }
     
     var body: some View {
@@ -250,13 +251,14 @@ struct GiftCardOfferSheet: View {
 // MARK: - Gift Card Offer ViewModel
 
 @MainActor
-final class GiftCardOfferViewModel: ObservableObject {
+@Observable
+final class GiftCardOfferViewModel {
     private let subscriptionManager: SubscriptionManager
-    @Published var isLoading = false
-    @Published var isPurchasing = false
-    @Published var errorMessage: String?
-    @Published var purchaseSuccess = false
-    @Published private(set) var product: StoreKit.Product?
+    var isLoading = false
+    var isPurchasing = false
+    var errorMessage: String?
+    var purchaseSuccess = false
+    private(set) var product: StoreKit.Product?
     
     /// Get the introductory offer price if available
     var introOfferPrice: String? {
