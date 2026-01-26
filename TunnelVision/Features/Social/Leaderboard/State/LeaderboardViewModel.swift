@@ -4,9 +4,7 @@ import Foundation
 @MainActor
 final class LeaderboardViewModel: ObservableObject {
     @Published var entries: [LeaderboardEntry] = []
-    @Published var metric: LeaderboardMetric = .streaks {
-        didSet { Task { await load() } }
-    }
+    @Published var metric: LeaderboardMetric = .streaks
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
 
@@ -36,4 +34,3 @@ final class LeaderboardViewModel: ObservableObject {
         }
     }
 }
-

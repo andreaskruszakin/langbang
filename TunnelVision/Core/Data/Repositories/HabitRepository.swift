@@ -153,7 +153,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
         let insert = PublicSchema.HabitsInsert(
             createdAt: nil,
             emoji: item.emoji,
-            frequencyType: item.recurrence.frequency,
+            frequencyType: SupabaseEnumMapper.toSupabase(item.recurrence.frequency),
             habitType: PublicSchema.HabitType(rawValue: item.habitType.rawValue),
             id: item.id,
             timezone: item.timezone,
@@ -377,7 +377,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
         return HabitOccurrence.ProgressData(
             id: dto.id,
             value: NSDecimalNumber(decimal: dto.value).doubleValue,
-            unit: dto.unit,
+            unit: SupabaseEnumMapper.toDomain(dto.unit),
             completed: dto.completed,
             completedAt: dto.completedAt?.iso8601ToDate(),
             isSkipped: dto.isSkipped,
@@ -397,7 +397,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
             HabitOccurrence.ProgressData(
                 id: dto.id,
                 value: NSDecimalNumber(decimal: dto.value).doubleValue,
-                unit: dto.unit,
+                unit: SupabaseEnumMapper.toDomain(dto.unit),
                 completed: dto.completed,
                 completedAt: dto.completedAt?.iso8601ToDate(),
                 isSkipped: dto.isSkipped,
@@ -413,7 +413,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
             id: item.id,
             isSkipped: item.isSkipped,
             occurrenceId: occurrenceId,
-            unit: item.unit,
+            unit: SupabaseEnumMapper.toSupabase(item.unit),
             updatedAt: nil,
             value: Decimal(item.value)
         )
@@ -428,7 +428,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
             id: nil,
             isSkipped: item.isSkipped,
             occurrenceId: nil,
-            unit: item.unit,
+            unit: SupabaseEnumMapper.toSupabase(item.unit),
             updatedAt: nil,
             value: Decimal(item.value)
         )
@@ -556,7 +556,12 @@ public final class HabitRepository: HabitRepositoryProtocol {
     }
 
     public func createHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws -> Habit.RecurrenceData {
-        let insert = PublicSchema.HabitRecurrencesInsert(frequency: item.frequency, habitId: habitId, rules: nil, updatedAt: nil)
+        let insert = PublicSchema.HabitRecurrencesInsert(
+            frequency: SupabaseEnumMapper.toSupabase(item.frequency),
+            habitId: habitId,
+            rules: nil,
+            updatedAt: nil
+        )
         DBCallCounter.increment()
         _ = try await client.from("habit_recurrences").insert(insert).execute()
         try await replaceHabitRecurrenceDays(habitId: habitId, dows: item.days.sorted().map { Int16($0) })
@@ -564,7 +569,12 @@ public final class HabitRepository: HabitRepositoryProtocol {
     }
 
     public func updateHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws {
-        let update = PublicSchema.HabitRecurrencesUpdate(frequency: item.frequency, habitId: nil, rules: nil, updatedAt: nil)
+        let update = PublicSchema.HabitRecurrencesUpdate(
+            frequency: SupabaseEnumMapper.toSupabase(item.frequency),
+            habitId: nil,
+            rules: nil,
+            updatedAt: nil
+        )
         DBCallCounter.increment()
         _ = try await client.from("habit_recurrences").update(update).eq("habit_id", value: habitId).execute()
         try await replaceHabitRecurrenceDays(habitId: habitId, dows: item.days.sorted().map { Int16($0) })

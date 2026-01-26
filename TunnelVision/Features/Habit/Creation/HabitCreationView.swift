@@ -6,7 +6,7 @@ struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
     private let dependencies: AppDependencies
     @EnvironmentObject private var subscriptionManager: SubscriptionManager
-    @StateObject private var viewModel: HabitCreationViewModel
+    @ObservedObject private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var showAppBlockingPicker: Bool = false
     @State private var showPaywall: Bool = false
@@ -24,7 +24,7 @@ struct HabitCreationView: View {
 
     init(viewModel: HabitCreationViewModel, dependencies: AppDependencies, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
         self.dependencies = dependencies
-        _viewModel = StateObject(wrappedValue: viewModel)
+        _viewModel = ObservedObject(wrappedValue: viewModel)
         self.autoFocusName = autoFocusName
         self.onDeleteRequest = onDeleteRequest
     }

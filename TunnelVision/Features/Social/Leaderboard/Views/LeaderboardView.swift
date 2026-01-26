@@ -172,7 +172,7 @@ struct LeaderboardView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
-        .task { await vm.load() }
+        .task(id: vm.metric) { await vm.load() }
     }
 
     @ViewBuilder
