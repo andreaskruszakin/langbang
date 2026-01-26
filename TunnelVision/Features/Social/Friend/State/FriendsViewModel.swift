@@ -1,30 +1,33 @@
 import SwiftUI
-@preconcurrency import Contacts
+import Observation
 
 /// FriendsViewModel: drives Friends screen data and actions (requests, friends, contacts)
 @MainActor
-final class FriendsViewModel: ObservableObject {
+@Observable
+final class FriendsViewModel {
     // Dependencies
     private let friendsService: FriendsService
     private let avatarStore: AvatarStore
+    private let contactsService: ContactsServiceProtocol
 
     // Data
-    @Published var pendingRequests: [(FriendRequest, UserSearchResult)] = []
-    @Published var friends: [UserSearchResult] = []
-    @Published var contacts: [ContactItem] = []
+    var pendingRequests: [(FriendRequest, UserSearchResult)] = []
+    var friends: [UserSearchResult] = []
+    var contacts: [ContactItem] = []
 
     // UI State
-    @Published var isLoadingRequests: Bool = false
-    @Published var isLoadingFriends: Bool = false
-    @Published var isLoadingContacts: Bool = false
-    @Published var alertMessage: String? = nil
+    var isLoadingRequests: Bool = false
+    var isLoadingFriends: Bool = false
+    var isLoadingContacts: Bool = false
+    var alertMessage: String? = nil
 
     // Navigation intents
-    @Published var selectedProfileId: UUID? = nil
+    var selectedProfileId: UUID? = nil
 
-    init(dependencies: AppDependencies) {
+    init(dependencies: AppDependencies, contactsService: ContactsServiceProtocol? = nil) {
         self.friendsService = dependencies.friendsService
         self.avatarStore = dependencies.avatarStore
+        self.contactsService = contactsService ?? dependencies.contactsService
     }
 
     // MARK: - Public API
@@ -130,32 +133,19 @@ final class FriendsViewModel: ObservableObject {
             }
             return
         }
-        let accessStore = CNContactStore()
-        accessStore.requestAccess(for: .contacts) { [weak self] granted, _ in
-            guard granted else {
-                DispatchQueue.main.async { self?.isLoadingContacts = false }
-                return
-            }
-            // Perform heavy enumeration work off the main thread to avoid UI stalls
-            DispatchQueue.global(qos: .userInitiated).async {
-                let fetchStore = CNContactStore()
-                let keys: [CNKeyDescriptor] = [CNContactGivenNameKey as CNKeyDescriptor, CNContactFamilyNameKey as CNKeyDescriptor]
-                let request = CNContactFetchRequest(keysToFetch: keys)
-                var items: [ContactItem] = []
-                do {
-                    try fetchStore.enumerateContacts(with: request) { c, _ in
-                        let name = [c.givenName, c.familyName].filter { !$0.isEmpty }.joined(separator: " ")
-                        guard !name.isEmpty else { return }
-                        let initials = String(c.givenName.prefix(1) + c.familyName.prefix(1))
-                        items.append(ContactItem(id: UUID().uuidString, name: name, initials: initials))
-                    }
-                } catch {
-                    // Ignore failures silently; invite section can be hidden
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let granted = try await contactsService.requestAccess()
+                guard granted else {
+                    self.isLoadingContacts = false
+                    return
                 }
-                DispatchQueue.main.async {
-                    self?.isLoadingContacts = false
-                    self?.contacts = Array(items.prefix(8))
-                }
+                let items = await contactsService.fetchContacts()
+                self.contacts = Array(items.prefix(8))
+                self.isLoadingContacts = false
+            } catch {
+                self.isLoadingContacts = false
             }
         }
     }

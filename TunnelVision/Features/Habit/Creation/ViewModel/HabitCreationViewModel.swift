@@ -1,22 +1,23 @@
 import Foundation
-import Combine
 import FamilyControls
 import ManagedSettings
 import SuperwallKit
+import Observation
 
 /// Observable state + validation for HabitCreation and editing.
 @MainActor
-final class HabitCreationViewModel: ObservableObject {
-    @Published var draft: HabitDraft
-    @Published var isSaving: Bool = false
-    @Published var errorMessage: String? = nil
-    @Published private var visionEmojiLocal: String?
-    @Published private var visionIdLocal: UUID?
-    @Published private(set) var isLoadingVision: Bool = false
+@Observable
+final class HabitCreationViewModel {
+    var draft: HabitDraft
+    var isSaving: Bool = false
+    var errorMessage: String? = nil
+    private var visionEmojiLocal: String?
+    private var visionIdLocal: UUID?
+    private(set) var isLoadingVision: Bool = false
     
     // MARK: - App Blocking
-    @Published var appSelection = FamilyActivitySelection()
-    @Published private(set) var isLoadingBlocks: Bool = false
+    var appSelection = FamilyActivitySelection()
+    private(set) var isLoadingBlocks: Bool = false
     private var initialAppSelection = FamilyActivitySelection()
 
     private let originalDraft: HabitDraft
@@ -29,7 +30,6 @@ final class HabitCreationViewModel: ObservableObject {
     private let sessionProvider: AuthSessionProviding
     private let reminderScheduler: ReminderScheduler
     private let blockConfigService: HabitBlockConfigService
-    private var cancellables: Set<AnyCancellable> = []
 
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }

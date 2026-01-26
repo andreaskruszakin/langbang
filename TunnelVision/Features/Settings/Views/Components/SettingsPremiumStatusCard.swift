@@ -1,9 +1,10 @@
 import SwiftUI
 import StoreKit
+import Observation
 
 /// Premium status card showing subscription plan and expiration date
 struct SettingsPremiumStatusCard: View {
-    @StateObject private var viewModel = PremiumStatusViewModel()
+    @State private var viewModel = PremiumStatusViewModel()
     
     var body: some View {
         HStack {
@@ -47,9 +48,10 @@ struct SettingsPremiumStatusCard: View {
 // MARK: - Premium Status ViewModel
 
 @MainActor
-final class PremiumStatusViewModel: ObservableObject {
-    @Published var planName: String = "Premium"
-    @Published var expirationText: String?
+@Observable
+final class PremiumStatusViewModel {
+    var planName: String = "Premium"
+    var expirationText: String?
     
     func loadSubscriptionInfo() {
         Task {

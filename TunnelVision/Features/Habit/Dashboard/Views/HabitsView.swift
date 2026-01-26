@@ -6,7 +6,7 @@ import SwiftUI
 /// Supports horizontal day paging and pull-to-refresh.
 struct HabitsView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var vm: HabitsViewModel
+    @State private var vm: HabitsViewModel
     let services: HabitServices
     let dependencies: AppDependencies
     
@@ -32,7 +32,7 @@ struct HabitsView: View {
     @MainActor
     init(services: HabitServices? = nil, dependencies: AppDependencies) {
         let resolved: HabitServices = services ?? HabitServices.live(deps: dependencies)
-        _vm = StateObject(wrappedValue: HabitsViewModel(
+        _vm = State(initialValue: HabitsViewModel(
             services: resolved,
             dependencies: dependencies,
             giftCardManager: dependencies.giftCardOfferManager

@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import Observation
 
 // Data structure for post information
 struct PostData: Identifiable {
@@ -29,8 +30,9 @@ struct PostData: Identifiable {
     }
 }
 
-class PostDataManager: ObservableObject {
-    @Published var posts: [PostData] = []
+@Observable
+class PostDataManager {
+    var posts: [PostData] = []
     
     // Singleton instance for app-wide access
     static let shared = PostDataManager()

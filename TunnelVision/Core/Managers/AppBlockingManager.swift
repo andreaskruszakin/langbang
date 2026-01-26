@@ -2,16 +2,18 @@ import Foundation
 import FamilyControls
 import ManagedSettings
 import DeviceActivity
+import Observation
 
 /// Manager for habit-level app blocking using FamilyControls (iOS 16+).
 /// Blocks apps associated with a Habit when timer/schedule habits start.
 @MainActor
-final class AppBlockingManager: ObservableObject {
+@Observable
+final class AppBlockingManager {
     static let shared = AppBlockingManager()
     
-    @Published private(set) var authorizationStatus: AuthorizationStatus = .notDetermined
-    @Published private(set) var isBlocking = false
-    @Published var authorizationError: Error?
+    private(set) var authorizationStatus: AuthorizationStatus = .notDetermined
+    private(set) var isBlocking = false
+    var authorizationError: Error?
     
     /// Currently active blocking sessions keyed by habit ID
     private var activeSessions: [UUID: BlockingSession] = [:]

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Main Echo chat interface for AI-powered reflection conversations.
 struct EchoMirrorView: View {
-    @StateObject private var vm = EchoMirrorViewModel()
+    @State private var vm = EchoMirrorViewModel()
     @FocusState private var isInputFocused: Bool
     
     var body: some View {

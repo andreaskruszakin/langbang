@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 
 /// Fallback vision info passed when a vision is deleted
 struct VisionFallback {
@@ -10,7 +11,7 @@ struct VisionFallback {
 /// Sheet for creating or editing a Vision with name suggestions and emoji picker.
 /// Note: App blocking is now configured per-habit, not per-vision.
 struct VisionPickerSheet: View {
-    @StateObject private var viewModel: VisionPickerViewModel
+    @State private var viewModel: VisionPickerViewModel
     private let dependencies: AppDependencies
     private let onSave: (UUID, String, String) -> Void
     private let onDelete: ((VisionFallback?) -> Void)?
@@ -43,8 +44,7 @@ struct VisionPickerSheet: View {
         onSave: @escaping (UUID, String, String) -> Void,
         onDelete: ((VisionFallback?) -> Void)? = nil
     ) {
-        _viewModel = StateObject(
-            wrappedValue: VisionPickerViewModel(
+        _viewModel = State(initialValue: VisionPickerViewModel(
                 mode: mode,
                 initialName: initialName,
                 initialEmoji: initialEmoji,
@@ -60,6 +60,7 @@ struct VisionPickerSheet: View {
     }
 
     var body: some View {
+        @Bindable var viewModel = viewModel
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
@@ -321,7 +322,7 @@ struct VisionPickerSheet: View {
     }
     
     private func dismissKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        dependencies.keyboardDismisser.dismissKeyboard()
     }
     
     private func loadFallbackVision() async {

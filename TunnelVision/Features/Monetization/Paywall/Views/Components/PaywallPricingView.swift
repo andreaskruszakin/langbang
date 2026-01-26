@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 
 // MARK: - Legal Links
 
@@ -13,7 +14,7 @@ struct PaywallPricingView: View {
     
     // MARK: - Properties
     
-    @ObservedObject var viewModel: PaywallViewModel
+    @Bindable var viewModel: PaywallViewModel
     @Binding var selectedPlan: PaywallViewModel.PricingPlan
     let onContinue: () -> Void
     let onDismiss: (() -> Void)?
@@ -174,7 +175,7 @@ struct PaywallPricingView: View {
 // MARK: - Pricing Option Row
 
 private struct PricingOptionRow: View {
-    @ObservedObject var viewModel: PaywallViewModel
+    @Bindable var viewModel: PaywallViewModel
     let plan: PaywallViewModel.PricingPlan
     let isSelected: Bool
     let isPopular: Bool
@@ -251,7 +252,10 @@ struct PaywallPricingView_Previews: PreviewProvider {
         ZStack {
             Color.black.edgesIgnoringSafeArea(.all)
             PaywallPricingView(
-                viewModel: PaywallViewModel(subscriptionManager: deps.subscriptionManager),
+                viewModel: PaywallViewModel(
+                    subscriptionManager: deps.subscriptionManager,
+                    subscriptionStatusProvider: deps.subscriptionStatusProvider
+                ),
                 selectedPlan: .constant(.yearly),
                 onContinue: {}
             )

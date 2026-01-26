@@ -162,9 +162,8 @@ extension HabitsViewModel {
     }
 
     func rebuildOrderedCaches() {
-        let orderStore = HabitOrderStore.shared
         let allItems = nowItems + upcomingItems + completedItems + skippedItems
-        let orderedAll = orderStore.sortedByOrder(allItems, idKeyPath: \.id)
+        let orderedAll = habitOrderStore.sortedByOrder(allItems, idKeyPath: \HabitInstance.id)
         let activeIds = Set(nowItems.map(\.id) + upcomingItems.map(\.id))
         setOrderedCaches(
             listItems: orderedAll,
@@ -384,7 +383,6 @@ extension HabitsViewModel {
     }
 
     func apply(bundle: HabitDayBundle, dayProgress: [DayProgress]) {
-        let orderStore = HabitOrderStore.shared
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
         let isDisabled: (HabitInstance) -> Bool = { habit in
             guard !habit.completed, !habit.skipped else { return false }
@@ -424,9 +422,9 @@ extension HabitsViewModel {
         let upcomingIds = Set(filteredUpcoming.map(\.id))
         let completedIds = Set(bundle.completed.map(\.id))
         let skippedIds = Set(mergedSkipped.map(\.id))
-        let orderedAll = orderStore.sortedByOrder(
+        let orderedAll = habitOrderStore.sortedByOrder(
             filteredNow + filteredUpcoming + bundle.completed + mergedSkipped,
-            idKeyPath: \.id
+            idKeyPath: \HabitInstance.id
         )
 
         withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {

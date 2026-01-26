@@ -1,34 +1,36 @@
 import Foundation
 import SwiftUI
 import Combine
+import Observation
 
 // MARK: - ViewModel for HabitsView
 
 @MainActor
-final class HabitsViewModel: ObservableObject {
+@Observable
+final class HabitsViewModel {
     
     // MARK: - Published State
 
-    @Published var selectedDate: Date = Date()
-    @Published var nowItems: [HabitInstance] = []
-    @Published var upcomingItems: [HabitInstance] = []
-    @Published var completedItems: [HabitInstance] = []
-    @Published var skippedItems: [HabitInstance] = []
+    var selectedDate: Date = Date()
+    var nowItems: [HabitInstance] = []
+    var upcomingItems: [HabitInstance] = []
+    var completedItems: [HabitInstance] = []
+    var skippedItems: [HabitInstance] = []
     /// Consecutive-day streak (up to `selectedDate`) where the user has
     /// completed at least one habit. Drives the "DAY STREAK" flame overlay.
-    @Published var dayStreak: Int = 0
+    var dayStreak: Int = 0
     /// Login streak: consecutive days the user opened the app.
     /// Used for the toolbar streak badge display.
-    @Published var loginStreak: Int = 0
-    @Published var isLoading: Bool = false
-    @Published var isStale: Bool = false
-    @Published var error: String?
+    var loginStreak: Int = 0
+    var isLoading: Bool = false
+    var isStale: Bool = false
+    var error: String?
     /// True when we've successfully loaded but found no habits for the user
-    @Published var hasNoHabits: Bool = false
-    @Published var visionInsights: [VisionInsightsService.Insight] = []
-    @Published private(set) var orderedListItems: [HabitInstance] = []
-    @Published private(set) var orderedActiveItemsCache: [HabitInstance] = []
-    @Published private(set) var mainRowSectionsCache = HabitsViewModel.HabitsMainRowSections(activeRows: [], completedRows: [])
+    var hasNoHabits: Bool = false
+    var visionInsights: [VisionInsightsService.Insight] = []
+    private(set) var orderedListItems: [HabitInstance] = []
+    private(set) var orderedActiveItemsCache: [HabitInstance] = []
+    private(set) var mainRowSectionsCache = HabitsViewModel.HabitsMainRowSections(activeRows: [], completedRows: [])
 
     // MARK: - Derived State
 
@@ -89,7 +91,7 @@ final class HabitsViewModel: ObservableObject {
     
     /// Saves the user-defined habit order
     func saveHabitOrder(_ ids: [UUID]) {
-        HabitOrderStore.shared.saveOrder(ids)
+        habitOrderStore.saveOrder(ids)
         // Trigger refresh to apply new order
         Task {
             await load(force: true)
@@ -108,6 +110,7 @@ final class HabitsViewModel: ObservableObject {
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
     let visionInsightsService = VisionInsightsService()
+    let habitOrderStore: HabitOrderStoring
     private let giftCardManager: GiftCardOfferManaging
     private let subscriptionManager: SubscriptionManager
     private let reminderScheduler: ReminderScheduler
@@ -138,7 +141,8 @@ final class HabitsViewModel: ObservableObject {
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
-        reminderScheduler: ReminderScheduler = LocalReminderScheduler()
+        reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
+        habitOrderStore: HabitOrderStoring? = nil
     ) {
         let resolved: HabitServices
         if let services {
@@ -169,6 +173,7 @@ final class HabitsViewModel: ObservableObject {
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
         self.reminderScheduler = reminderScheduler
+        self.habitOrderStore = habitOrderStore ?? dependencies?.habitOrderStore ?? HabitOrderStore()
 
         // MARK: - Event Wiring
 

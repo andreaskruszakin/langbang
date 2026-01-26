@@ -3,7 +3,7 @@ import SuperwallKit
 
 struct ProfileView: View {
     private let dependencies: AppDependencies
-    @StateObject private var vm: ProfileViewModel
+    @State private var vm: ProfileViewModel
     @State private var showFriends = false
     @State private var showSettings = false
     @State private var editRoute: HabitEditRoute?
@@ -21,7 +21,7 @@ struct ProfileView: View {
     
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
-        _vm = StateObject(wrappedValue: ProfileViewModel(dependencies: dependencies))
+        _vm = State(initialValue: ProfileViewModel(dependencies: dependencies))
     }
 
     var body: some View {

@@ -1,9 +1,10 @@
 import SwiftUI
+import Observation
 
 /// Password reset screen.
 struct AuthForgotPasswordView: View {
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject var viewModel: AuthViewModel
+    @Bindable var viewModel: AuthViewModel
 
     init(viewModel: AuthViewModel) {
         self.viewModel = viewModel

@@ -2,7 +2,7 @@ import SwiftUI
 import SpriteKit
 
 struct AuthOnboardingGoalsView: View {
-    @EnvironmentObject private var authManager: AuthFlowManager
+    @Environment(AuthFlowManager.self) private var authManager
 
     // Chip data: (emoji, name) - matching VisionSuggestion format
     private let chips = [

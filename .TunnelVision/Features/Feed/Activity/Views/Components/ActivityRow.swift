@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ActivityRow: View {
     let item: ActivityViewModel.ActivityItem
-    @EnvironmentObject private var profileRouter: ProfileRoutingManager
+    @Environment(ProfileRoutingManager.self) private var profileRouter
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -128,7 +128,7 @@ struct ActivityRow: View {
         ActivityRow(item: .init(id: "b", createdAt: Date().addingTimeInterval(-86400*2), kind: .comment(actor: actor, text: "oh damnnn!"), postId: nil, visionId: nil))
         ActivityRow(item: .init(id: "c", createdAt: Date().addingTimeInterval(-86400*3), kind: .boost(count: 3, actors: [actor, actor]), postId: nil, visionId: nil))
     }
-    .environmentObject(ProfileRoutingManager())
+    .environment(ProfileRoutingManager())
     .padding()
     .background(Color.black)
     .preferredColorScheme(.dark)

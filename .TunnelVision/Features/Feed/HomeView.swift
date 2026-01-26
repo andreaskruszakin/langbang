@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Observation
 
 private struct CommentsRoute: Identifiable, Hashable {
     let id = UUID()
@@ -13,8 +14,8 @@ private struct ShareRoute: Identifiable, Hashable {
 }
 
 struct HomeView: View {
-    @ObservedObject private var vm: HomeViewModel
-    @EnvironmentObject private var profileRouter: ProfileRoutingManager
+    @Bindable private var vm: HomeViewModel
+    @Environment(ProfileRoutingManager.self) private var profileRouter
 
     @State private var shareRoute: ShareRoute?
     @State private var isHabitSelectionPresented = false
@@ -140,7 +141,7 @@ struct HomeView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         NotificationsView()
-                            .environmentObject(SupabaseManager.shared)
+                            .environment(SupabaseManager.shared)
                     } label: {
                         Image(systemName: "bell.fill")
                             .font(.system(size: 16, weight: .regular))
@@ -168,7 +169,7 @@ struct HomeView: View {
                 commentsDestination(for: route)
                     .navigationBarBackButtonHidden(true)
             }
-            .environmentObject(SupabaseManager.shared)
+            .environment(SupabaseManager.shared)
         }
         .sheet(item: $shareRoute, content: { share in
             let deepLink = URL(string: "tunnelvision://feed/\(share.id)") ?? URL(string: "https://tunnel.vision/feed/\(share.id)")!
@@ -206,8 +207,8 @@ struct HomeView: View {
 
 #Preview {
     HomeView(viewModel: HomeViewModel.preview())
-        .environmentObject(SupabaseManager.shared)
-        .environmentObject(ProfileRoutingManager())
+        .environment(SupabaseManager.shared)
+        .environment(ProfileRoutingManager())
 }
 
 private extension HomeView {

@@ -1,35 +1,34 @@
 import Foundation
 import SwiftUI
-import Combine
+import Observation
 
 @MainActor
-final class ProfileViewModel: ObservableObject {
+@Observable
+final class ProfileViewModel {
     typealias VisionSummary = ProfileVisionSummary
     typealias SetupItem = ProfileSetupItem
     typealias SetupGroup = ProfileSetupGroup
 
-    @Published var displayName: String = ""
-    @Published var username: String = ""
-    @Published var avatarURL: String?
-    @Published var userId: String = ""
-    @Published var streakDays: Int = 0
-    @Published var habitsDone: Int = 0
-    @Published var visions: [VisionSummary] = []
-    @Published var setupGroups: [SetupGroup] = []
-    @Published var isLoading: Bool = false
-    @Published var errorMessage: String?
-    @Published var isNameLoaded: Bool = false
+    var displayName: String = ""
+    var username: String = ""
+    var avatarURL: String?
+    var userId: String = ""
+    var streakDays: Int = 0
+    var habitsDone: Int = 0
+    var visions: [VisionSummary] = []
+    var setupGroups: [SetupGroup] = []
+    var isLoading: Bool = false
+    var errorMessage: String?
+    var isNameLoaded: Bool = false
     /// Bucketed percentile rank (1, 5, 10, 25, 50) or nil if bottom 50%
-    @Published var percentileRank: Int?
+    var percentileRank: Int?
     /// User's account creation date (for "member since" display)
-    @Published var memberSinceDate: Date = Date()
+    var memberSinceDate: Date = Date()
 
     private let authStore: AuthStore
     private let profileService: ProfileService
     private let dashboardService: ProfileDashboardService
     private let loginStreakService: AuthLoginStreakService
-    private var cancellables: Set<AnyCancellable> = []
-
     init(
         dependencies: AppDependencies,
         dashboardService: ProfileDashboardService? = nil
@@ -137,14 +136,18 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func bindProfileUpdates() {
-        authStore.$state
-            .map(\.userProfile)
-            .compactMap { $0 }
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] profile in
-                self?.apply(profile: profile)
+        withObservationTracking { [weak self] in
+            guard let self else { return }
+            _ = authStore.userProfile
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                if let profile = self.authStore.userProfile {
+                    self.apply(profile: profile)
+                }
+                self.bindProfileUpdates()
             }
-            .store(in: &cancellables)
+        }
     }
 
     @MainActor

@@ -1,10 +1,12 @@
 import Foundation
 import Combine
 import Auth
+import Observation
 
 /// Single source of truth for authentication state.
 @MainActor
-public final class AuthStore: ObservableObject, AuthStoreProtocol, AuthSessionProviding {
+@Observable
+public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
     
     public struct State: Equatable {
         public var isAuthenticated = false
@@ -20,21 +22,9 @@ public final class AuthStore: ObservableObject, AuthStoreProtocol, AuthSessionPr
     
     public static let shared = AuthStore()
     
-    // MARK: - Published State
-    
-    @Published public private(set) var state = State()
-    
-    // MARK: - Projected Publishers for UI
-    
-    /// Publisher for authentication state changes (projected from atomic state)
-    public var isAuthenticatedPublisher: AnyPublisher<Bool, Never> {
-        $state.map(\.isAuthenticated).removeDuplicates().eraseToAnyPublisher()
-    }
-    
-    /// Publisher for initialization state changes (projected from atomic state)
-    public var isInitializedPublisher: AnyPublisher<Bool, Never> {
-        $state.map(\.isInitialized).removeDuplicates().eraseToAnyPublisher()
-    }
+    // MARK: - State
+
+    public private(set) var state = State()
     
     // MARK: - AuthStoreProtocol Accessors
     
@@ -67,7 +57,7 @@ public final class AuthStore: ObservableObject, AuthStoreProtocol, AuthSessionPr
     }
 
     private let sessionLock = NSLock()
-    private nonisolated(unsafe) var _currentSession: UserSession?
+    @ObservationIgnored private nonisolated(unsafe) var _currentSession: UserSession?
     
     // MARK: - Internal Update Methods
     
@@ -125,4 +115,3 @@ public final class AuthStore: ObservableObject, AuthStoreProtocol, AuthSessionPr
         state = State(isLoading: false, isInitialized: true)
     }
 }
-

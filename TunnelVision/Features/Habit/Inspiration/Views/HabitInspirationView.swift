@@ -1,10 +1,11 @@
 import SwiftUI
+import Observation
 import UIKit
 
 @MainActor
 struct HabitInspirationView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var viewModel: HabitInspirationViewModel
+    @State private var viewModel: HabitInspirationViewModel
     private let onSelectHabit: ((HabitDraft) -> Void)?
     @State private var isKeyboardVisible = false
     @State private var maskTimer: Float = 0.0
@@ -21,13 +22,14 @@ struct HabitInspirationView: View {
         viewModel: HabitInspirationViewModel,
         onSelectHabit: ((HabitDraft) -> Void)? = nil
     ) {
-        _viewModel = StateObject(wrappedValue: viewModel)
+        _viewModel = State(initialValue: viewModel)
         self.onSelectHabit = onSelectHabit
     }
 
     // MARK: - Body
 
     var body: some View {
+        @Bindable var viewModel = viewModel
         ZStack {
             NavigationStack {
                 VStack(alignment: .leading, spacing: 20) {

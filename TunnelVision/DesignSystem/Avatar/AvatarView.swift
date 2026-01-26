@@ -1,6 +1,6 @@
 import SwiftUI
-import Combine
 import UIKit
+import Observation
 
 // MARK: - Tokens
 enum AvatarSize: CGFloat { case xs = 24, s = 30, sm = 34, m = 48, l = 64, xl = 80 }
@@ -24,7 +24,7 @@ struct AvatarView: View {
     @State private var isLoaded: Bool = false
     @State private var renderedImage: UIImage?
     @State private var loadToken = UUID()
-    @StateObject private var observerBridge: AvatarObserverBridge
+    @State private var observerBridge: AvatarObserverBridge
 
     init(
         url: String?,
@@ -82,7 +82,7 @@ struct AvatarView: View {
         self.useCachedLoader = useCachedLoader
         self.dprAware = dprAware
         self._isLoaded = State(initialValue: false)
-        self._observerBridge = StateObject(wrappedValue: AvatarObserverBridge(userId: userId, fallbackURL: initialURL))
+        self._observerBridge = State(initialValue: AvatarObserverBridge(userId: userId, fallbackURL: initialURL))
     }
 
     var body: some View {
@@ -180,28 +180,36 @@ struct AvatarView: View {
 }
 
 @MainActor
-private final class AvatarObserverBridge: ObservableObject {
-    @Published var url: String?
+@Observable
+private final class AvatarObserverBridge {
+    var url: String?
 
     private var observer: AvatarObserver?
-    private var cancellable: AnyCancellable?
+    private var fallbackURL: String?
 
     init(userId: String?, fallbackURL: String?) {
+        self.fallbackURL = fallbackURL
         if let userId {
             let observer = AvatarObserver(userId: userId, fallbackURL: fallbackURL)
             self.observer = observer
             url = observer.url
-            cancellable = observer.$url
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] newURL in
-                    self?.url = newURL ?? fallbackURL
-                }
+            observeObserver()
         } else {
             url = fallbackURL
         }
     }
 
-    deinit {
-        cancellable?.cancel()
+    private func observeObserver() {
+        guard let observer else { return }
+        let currentObserver = observer
+        withObservationTracking {
+            _ = currentObserver.url
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.observer === currentObserver else { return }
+                self.url = currentObserver.url ?? self.fallbackURL
+                self.observeObserver()
+            }
+        }
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 
 enum MainTab: Int, CaseIterable {
     case home = 0
@@ -8,11 +9,12 @@ enum MainTab: Int, CaseIterable {
 }
 
 @MainActor
-final class MainTabViewModel: ObservableObject {
-    @Published var selectedTab: Int
-    @Published var isCameraOpen: Bool = false
-    @Published var dragOffset: CGFloat = 0
-    @Published var isCapturingSwipe: Bool = false
+@Observable
+final class MainTabViewModel {
+    var selectedTab: Int
+    var isCameraOpen: Bool = false
+    var dragOffset: CGFloat = 0
+    var isCapturingSwipe: Bool = false
 
     init(selectedTab: Int = MainTab.home.rawValue) {
         self.selectedTab = selectedTab

@@ -1,20 +1,23 @@
 import SwiftUI
+import Observation
 
 struct AuthAddFriendsView: View {
-    @EnvironmentObject private var authManager: AuthFlowManager
-    @StateObject private var vm: AuthAddFriendsViewModel
+    @Environment(AuthFlowManager.self) private var authManager
+    @State private var vm: AuthAddFriendsViewModel
+    private let dependencies: AppDependencies
     
-    init(contactsService: ContactsServiceProtocol? = nil, mockContacts: [ContactItem] = []) {
-        // Use provided service or fallback to default
-        let service = contactsService ?? ContactsService()
+    init(dependencies: AppDependencies, contactsService: ContactsServiceProtocol? = nil, mockContacts: [ContactItem] = []) {
+        self.dependencies = dependencies
+        let service = contactsService ?? dependencies.contactsService
         let viewModel = AuthAddFriendsViewModel(contactsService: service)
         if !mockContacts.isEmpty {
             viewModel.contacts = mockContacts
         }
-        _vm = StateObject(wrappedValue: viewModel)
+        _vm = State(initialValue: viewModel)
     }
     
     var body: some View {
+        @Bindable var vm = vm
         ZStack {
             AppBackground()
             
@@ -72,7 +75,7 @@ struct AuthAddFriendsView: View {
                         
                         Button("Open Settings") {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
-                                UIApplication.shared.open(url)
+                                dependencies.urlOpener.open(url)
                             }
                         }
                     }
@@ -127,8 +130,7 @@ struct AuthAddFriendsView: View {
         
         let activityVC = UIActivityViewController(activityItems: ["Join me on TunnelVision!", url], applicationActivities: nil)
         
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let rootVC = windowScene.windows.first?.rootViewController {
+        if let rootVC = KeyWindowProvider.keyWindow()?.rootViewController {
             rootVC.present(activityVC, animated: true)
         }
     }
@@ -136,7 +138,7 @@ struct AuthAddFriendsView: View {
 
 #Preview {
     let deps = AppDependencies()
-    AuthAddFriendsView(mockContacts: [
+    AuthAddFriendsView(dependencies: deps, mockContacts: [
         ContactItem(id: "1", name: "Jack Doe", initials: "JD"),
         ContactItem(id: "2", name: "Jane Smith", initials: "JS"),
         ContactItem(id: "3", name: "Jessica Rabbit", initials: "JR")

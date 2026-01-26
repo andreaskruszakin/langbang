@@ -90,7 +90,7 @@ struct OnboardingView: View {
                         .transition(.opacity)
                     case .loginOptions:
                         AuthSignupOptionsView(viewModel: AuthViewModel(dependencies: dependencies))
-                            .environmentObject(dependencies.authFlowManager)
+                            .environment(dependencies.authFlowManager)
                             .transition(.opacity)
                     }
                 }
@@ -103,7 +103,7 @@ struct OnboardingView: View {
                     onboardingModalPage = .loginOptions
                 }
             })
-            .environmentObject(dependencies.authFlowManager)
+            .environment(dependencies.authFlowManager)
             .presentationDetents([.medium])
         }
     }

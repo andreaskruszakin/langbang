@@ -1,16 +1,20 @@
 import Combine
 import Foundation
+import Observation
 
 /// Coordinates global app reactions to authentication state changes.
 /// e.g. Clearing global caches or handling session-level side effects.
 @MainActor
-final class AuthCoordinator: ObservableObject {
+@Observable
+final class AuthCoordinator {
     private let authStore: AuthStore
     private let avatarStore: AvatarStore
     private let pushService: PushNotificationService
     private var cancellables = Set<AnyCancellable>()
     
     private var pendingPushToken: String?
+    private var lastAuthError: AuthError?
+    private var lastIsAuthenticated: Bool?
     
     init(
         authStore: AuthStore,
@@ -41,25 +45,34 @@ final class AuthCoordinator: ObservableObject {
             }
             .store(in: &cancellables)
 
-        // Observe errors for specific session-related failures
-        authStore.$state
-            .map(\.lastAuthError)
-            .compactMap { $0 }
-            .sink { [weak self] error in
-                self?.handleGlobalAuthError(error)
-            }
-            .store(in: &cancellables)
-            
-        // Observe unauthentication for global cleanup
-        authStore.$state
-            .map(\.isAuthenticated)
-            .dropFirst()
-            .sink { [weak self] isAuthenticated in
-                if !isAuthenticated {
-                    self?.handleUnauthenticated()
+        observeAuthStore()
+    }
+
+    private func observeAuthStore() {
+        if lastIsAuthenticated == nil {
+            lastIsAuthenticated = authStore.isAuthenticated
+        }
+        withObservationTracking { [weak self] in
+            guard let self else { return }
+            _ = authStore.lastAuthError
+            _ = authStore.isAuthenticated
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                let isAuthenticated = self.authStore.isAuthenticated
+                if let last = self.lastIsAuthenticated, last != isAuthenticated, !isAuthenticated {
+                    self.handleUnauthenticated()
                 }
+                self.lastIsAuthenticated = isAuthenticated
+
+                if let error = self.authStore.lastAuthError, error != self.lastAuthError {
+                    self.lastAuthError = error
+                    self.handleGlobalAuthError(error)
+                }
+
+                self.observeAuthStore()
             }
-            .store(in: &cancellables)
+        }
     }
     
     private func handleSessionStarted(userId: UUID) {

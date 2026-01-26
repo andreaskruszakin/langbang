@@ -1,11 +1,12 @@
 import SwiftUI
 import PhotosUI
 import SuperwallKit
+import Observation
 
 // MARK: - Settings Container View
 struct SettingsView: View {
     private let dependencies: AppDependencies
-    @StateObject private var vm: SettingsViewModel
+    @State private var vm: SettingsViewModel
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showSignOutAlert = false
     @State private var showUsernameSheet = false
@@ -20,10 +21,11 @@ struct SettingsView: View {
 
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
-        _vm = StateObject(wrappedValue: SettingsViewModel(dependencies: dependencies))
+        _vm = State(initialValue: SettingsViewModel(dependencies: dependencies))
     }
 
     var body: some View {
+        @Bindable var vm = vm
         ZStack {
             Color(red: 0.10588, green: 0.10588, blue: 0.1106).ignoresSafeArea()
             VStack(spacing: 0) {
@@ -75,7 +77,7 @@ struct SettingsView: View {
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "star", title: "Rate TUNNELVISION") {
                                     if let url = URL(string: AppShareHelper.appStoreURL) {
-                                        UIApplication.shared.open(url)
+                                        dependencies.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
@@ -89,25 +91,25 @@ struct SettingsView: View {
                             VStack(spacing: 1) {
                                 ListRow(icon: "lightbulb", title: "Suggest Improvements") {
                                     if let url = URL(string: "https://tunnelvision.userjot.com") {
-                                        UIApplication.shared.open(url)
+                                        dependencies.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "envelope", title: "Contact Us") {
                                     if let url = URL(string: "mailto:wwwwedddd@icloud.com") {
-                                        UIApplication.shared.open(url)
+                                        dependencies.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "doc.text", title: "Terms of Service") {
                                     if let url = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
-                                        UIApplication.shared.open(url)
+                                        dependencies.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "hand.raised", title: "Privacy Policy") {
                                     if let url = URL(string: "https://tunnelvision-one.notion.site/privacy") {
-                                        UIApplication.shared.open(url)
+                                        dependencies.urlOpener.open(url)
                                     }
                                 }
                             }

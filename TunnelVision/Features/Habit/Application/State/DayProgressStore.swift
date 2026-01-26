@@ -1,10 +1,11 @@
-import Combine
 import Foundation
+import Observation
 
 /// Mutable store of per-day completion stats used by the calendar gauge.
 @MainActor
-final class DayProgressStore: ObservableObject {
-    @Published private var storage: [String: DayProgress] = [:]
+@Observable
+final class DayProgressStore {
+    private var storage: [String: DayProgress] = [:]
 
     func update(progresses: [DayProgress]) {
         var next = storage

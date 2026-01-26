@@ -1,14 +1,16 @@
 import SwiftUI
+import Observation
 
 @MainActor
-final class ProfileRoutingManager: ObservableObject {
+@Observable
+final class ProfileRoutingManager {
     struct Route: Identifiable, Equatable {
         let id = UUID()
         let userId: UUID
         let prefill: PublicProfilePrefill?
     }
 
-    @Published var activeRoute: Route?
+    var activeRoute: Route?
 
 #if canImport(UIKit)
     private let haptics = UIImpactFeedbackGenerator(style: .light)

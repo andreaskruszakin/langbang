@@ -9,7 +9,7 @@ struct LeaderboardRowView: View {
     var isCurrentUser: Bool = false
     var isLocked: Bool = false
     var verticalPadding: CGFloat = 16
-    @EnvironmentObject private var profileRouter: ProfileRoutingManager
+    @Environment(ProfileRoutingManager.self) private var profileRouter
 
     /// Current metric value for this entry
     private var metricValue: Int {
@@ -164,7 +164,7 @@ private struct FlameIconView: View {
         entry: .init(username: "Me", avatarURL: URL(string: "https://picsum.photos/seed/me/200"), streaks: 33, habitsDone: 120, rank: 1),
         metric: .streaks
     )
-    .environmentObject(ProfileRoutingManager())
+    .environment(ProfileRoutingManager())
     .preferredColorScheme(.dark)
 }
 
@@ -173,7 +173,7 @@ private struct FlameIconView: View {
         entry: .init(username: "Me", avatarURL: URL(string: "https://picsum.photos/seed/me/200"), streaks: 33, habitsDone: 120, rank: 1),
         metric: .habitsDone
     )
-    .environmentObject(ProfileRoutingManager())
+    .environment(ProfileRoutingManager())
     .preferredColorScheme(.dark)
 }
 
@@ -193,6 +193,6 @@ private struct FlameIconView: View {
         )
     }
     .padding()
-    .environmentObject(ProfileRoutingManager())
+    .environment(ProfileRoutingManager())
     .preferredColorScheme(.dark)
 }

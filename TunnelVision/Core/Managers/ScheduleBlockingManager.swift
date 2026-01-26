@@ -3,13 +3,15 @@ import DeviceActivity
 import FamilyControls
 import ManagedSettings
 import UserNotifications
+import Observation
 
 /// Manages system-driven schedule blocking via DeviceActivityCenter.
 /// Syncs scheduled habit windows to the DeviceActivityMonitor extension.
 /// Also schedules daily start-time reminders for scheduled habits.
 @MainActor
-final class ScheduleBlockingManager: ObservableObject {
-    @Published private(set) var registeredSchedules: Int = 0
+@Observable
+final class ScheduleBlockingManager {
+    private(set) var registeredSchedules: Int = 0
     
     // Dependencies
     private let center: DeviceActivityCenter

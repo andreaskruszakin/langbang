@@ -1,15 +1,16 @@
 import SwiftUI
-import Combine
+import Observation
 
 /// ViewModel for the streak detail sheet, managing streak data and calendar state.
 @MainActor
-final class StreakDetailViewModel: ObservableObject {
+@Observable
+final class StreakDetailViewModel {
     
     // MARK: - Published Properties
     
-    @Published var streakCount: Int
-    @Published var currentMonth: Date
-    @Published var isLoading: Bool = false
+    var streakCount: Int
+    var currentMonth: Date
+    var isLoading: Bool = false
     
     var monthYearString: String {
         Self.monthYearFormatter.string(from: currentMonth)
@@ -20,10 +21,10 @@ final class StreakDetailViewModel: ObservableObject {
     }
     
     /// Set of date keys (yyyy-MM-dd) representing ALL days with activity (habit completions)
-    @Published private(set) var activityDays: Set<String> = []
+    private(set) var activityDays: Set<String> = []
     
     /// Set of date keys for the current consecutive streak (for highlighting differently if needed)
-    @Published private(set) var currentStreakDays: Set<String> = []
+    private(set) var currentStreakDays: Set<String> = []
     
     // MARK: - Private Properties
     

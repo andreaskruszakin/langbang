@@ -1,6 +1,10 @@
 import UIKit
 import CryptoKit
 
+protocol ImageCaching: AnyObject {
+    func removeImage(for url: String)
+}
+
 /// High-performance image cache manager to reduce bandwidth usage by avoiding re-downloads
 class ImageCache {
     static let shared = ImageCache()
@@ -295,6 +299,8 @@ class ImageCache {
         print("✅ Cleaned up disk cache, new size: \(ByteCountFormatter.string(fromByteCount: currentSize, countStyle: .file))")
     }
 }
+
+extension ImageCache: ImageCaching {}
 
 // MARK: - Convenience Extension for URLSession
 

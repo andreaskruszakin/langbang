@@ -9,7 +9,7 @@ extension HabitsViewModel {
 
         do {
             let habits = try await queryService.loadAllHabits()
-            let ordered = HabitOrderStore.shared.sortedByOrder(habits, idKeyPath: \Habit.id)
+            let ordered = habitOrderStore.sortedByOrder(habits, idKeyPath: \Habit.id)
             return ordered.map { HabitOrderItem(id: $0.id, emoji: $0.emoji, title: $0.title) }
         } catch {
             #if DEBUG

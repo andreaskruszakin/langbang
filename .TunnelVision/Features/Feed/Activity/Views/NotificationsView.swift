@@ -2,13 +2,13 @@ import SwiftUI
 
 struct NotificationsView: View {
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var supabase: SupabaseManager
-    @StateObject private var vm: ActivityViewModel
+    @Environment(SupabaseManager.self) private var supabase
+    @State private var vm: ActivityViewModel
     @State private var showFriendsSheet: Bool = false
 
     init() {
         let supabase = SupabaseManager.shared
-        _vm = StateObject(wrappedValue: ActivityViewModel(
+        _vm = State(initialValue: ActivityViewModel(
             supabase: supabase,
             socialRepository: supabase.repositoryRegistry.socialRepository
         ))
@@ -83,8 +83,8 @@ struct NotificationsView: View {
 #Preview {
     NavigationStack {
         NotificationsView()
-            .environmentObject(SupabaseManager.shared)
-            .environmentObject(ProfileRoutingManager())
+            .environment(SupabaseManager.shared)
+            .environment(ProfileRoutingManager())
     }
     .preferredColorScheme(.dark)
 }

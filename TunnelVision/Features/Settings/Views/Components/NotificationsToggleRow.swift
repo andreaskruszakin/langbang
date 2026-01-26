@@ -3,6 +3,7 @@ import UserNotifications
 
 // MARK: - Notifications Toggle Row (in-app toggle with OS permission handling)
 struct NotificationsToggleRow: View {
+    @Environment(\.appDependencies) private var dependencies
     @Binding var isOn: Bool
     let onOpenSettings: () -> Void
 
@@ -42,37 +43,33 @@ struct NotificationsToggleRow: View {
     }
 
     private func requestNotificationPermission() {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            DispatchQueue.main.async {
-                switch settings.authorizationStatus {
-                case .notDetermined:
-                    // First time: request permission
-                    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
-                        DispatchQueue.main.async {
-                            isOn = granted
-                            if !granted {
-                                showDeniedAlert = true
-                            }
-                        }
-                    }
-                case .denied:
-                    // Previously denied: must go to Settings
-                    isOn = false
+        Task { @MainActor in
+            let status = await dependencies.notificationAuthorizationService.authorizationStatus()
+            switch status {
+            case .notDetermined:
+                let granted = await dependencies.notificationAuthorizationService.requestAuthorization(options: [.alert, .badge, .sound])
+                isOn = granted
+                if !granted {
                     showDeniedAlert = true
-                case .authorized, .provisional, .ephemeral:
-                    // Already authorized
-                    isOn = true
-                @unknown default:
-                    isOn = false
                 }
+            case .denied:
+                isOn = false
+                showDeniedAlert = true
+            case .authorized, .provisional, .ephemeral:
+                isOn = true
+            @unknown default:
+                isOn = false
             }
         }
     }
 }
 
 #Preview {
+    let deps = AppDependencies()
     ZStack { AppBackground()
         NotificationsToggleRow(isOn: .constant(false), onOpenSettings: {})
             .padding()
-    }.preferredColorScheme(.dark)
+    }
+    .preferredColorScheme(.dark)
+    .withAppDependencies(deps)
 }

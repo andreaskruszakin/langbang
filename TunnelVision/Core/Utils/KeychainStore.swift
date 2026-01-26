@@ -3,6 +3,12 @@ import Security
 
 /// Simple Keychain wrapper for storing small auth blobs (e.g., last-used email/password).
 /// Do not store tokens here; Supabase SDK manages those.
+protocol KeychainStoring: AnyObject {
+    func save(credentials: KeychainStore.Credentials)
+    func load() -> KeychainStore.Credentials?
+    func clear()
+}
+
 final class KeychainStore {
     static let shared = KeychainStore()
     private init() {}
@@ -60,4 +66,5 @@ final class KeychainStore {
     }
 }
 
+extension KeychainStore: KeychainStoring {}
 

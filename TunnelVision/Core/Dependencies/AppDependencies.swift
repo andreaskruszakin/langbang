@@ -43,7 +43,7 @@ enum AppDependenciesRegistry {
 /// └── Feature Services (business logic)
 /// ```
 @MainActor
-final class AppDependencies: ObservableObject {
+final class AppDependencies {
     
     // MARK: - Core Infrastructure
     
@@ -75,6 +75,40 @@ final class AppDependencies: ObservableObject {
             avatarStore: avatarStore,
             pushService: pushNotificationService
         )
+    }()
+
+    // MARK: - System Services
+
+    lazy var urlOpener: URLOpening = {
+        SystemURLOpener()
+    }()
+
+    lazy var keyboardDismisser: KeyboardDismissing = {
+        SystemKeyboardDismisser()
+    }()
+
+    lazy var notificationAuthorizationService: NotificationAuthorizationProviding = {
+        SystemNotificationAuthorizationService()
+    }()
+
+    lazy var remoteNotificationRegistrar: RemoteNotificationRegistering = {
+        SystemRemoteNotificationRegistrar()
+    }()
+
+    lazy var imageCache: ImageCaching = {
+        ImageCache.shared
+    }()
+
+    lazy var keychainStore: KeychainStoring = {
+        KeychainStore.shared
+    }()
+
+    lazy var habitOrderStore: HabitOrderStoring = {
+        HabitOrderStore()
+    }()
+
+    lazy var subscriptionStatusProvider: SubscriptionStatusProviding = {
+        SuperwallSubscriptionStatusProvider()
     }()
     
     // MARK: - Repositories
@@ -135,7 +169,8 @@ final class AppDependencies: ObservableObject {
             visionRepository: repositoryRegistry.visionRepository,
             profileRepository: repositoryRegistry.profileRepository,
             habitRepository: repositoryRegistry.habitRepository,
-            authStore: authStore
+            authStore: authStore,
+            subscriptionStatusProvider: subscriptionStatusProvider
         )
     }()
 
@@ -144,7 +179,7 @@ final class AppDependencies: ObservableObject {
     }()
     
     lazy var giftCardOfferManager: GiftCardOfferManager = {
-        GiftCardOfferManager()
+        GiftCardOfferManager(subscriptionStatusProvider: subscriptionStatusProvider)
     }()
 
     lazy var habitScheduleAutoStartService: HabitScheduleAutoStartService = {
@@ -354,10 +389,10 @@ extension View {
     @MainActor
     func withAppDependencies(_ dependencies: AppDependencies) -> some View {
         self.environment(\.appDependencies, dependencies)
-            .environmentObject(dependencies.authStore)
-            .environmentObject(dependencies.authFlowManager)
-            .environmentObject(dependencies.subscriptionManager)
-            .environmentObject(dependencies.giftCardOfferManager)
-            .environmentObject(dependencies.deepLinkManager)
+            .environment(dependencies.authStore)
+            .environment(dependencies.authFlowManager)
+            .environment(dependencies.subscriptionManager)
+            .environment(dependencies.giftCardOfferManager)
+            .environment(dependencies.deepLinkManager)
     }
 }

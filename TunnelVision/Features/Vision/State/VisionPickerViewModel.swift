@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 
 /// Abstraction for persistence & deletion that `VisionPickerViewModel` coordinates with.
 protocol VisionManaging {
@@ -8,15 +9,16 @@ protocol VisionManaging {
 
 /// Sheet view model responsible for creating or editing a vision.
 @MainActor
-final class VisionPickerViewModel: ObservableObject {
+@Observable
+final class VisionPickerViewModel {
     enum Mode: Equatable {
         case create
         case edit(id: UUID)
     }
 
-    @Published var name: String
-    @Published var emoji: String
-    @Published var selectedVision: VisionGroup? {
+    var name: String
+    var emoji: String
+    var selectedVision: VisionGroup? {
         didSet {
             guard selectedVision?.id != oldValue?.id else { return }
             guard let selectedVision else { return }
@@ -28,12 +30,12 @@ final class VisionPickerViewModel: ObservableObject {
         }
     }
 
-    @Published var isSaving = false
-    @Published var isDeleting = false
-    @Published var errorMessage: String?
-    @Published var showDeleteConfirmation = false
+    var isSaving = false
+    var isDeleting = false
+    var errorMessage: String?
+    var showDeleteConfirmation = false
 
-    @Published private(set) var mode: Mode
+    private(set) var mode: Mode
     let userId: UUID?
 
     private let service: VisionManaging

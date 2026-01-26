@@ -26,7 +26,7 @@ final class AuthFlowManagerTests: XCTestCase {
             authFlowManager.currentState = .complete
             authStore.update(isAuthenticated: false)
         }
-        try await Task.sleep(nanoseconds: 200_000_000) // allow Combine to propagate
+        try await Task.sleep(nanoseconds: 200_000_000) // allow observation to propagate
         let state = await MainActor.run { authFlowManager.currentState }
         XCTAssertEqual(state, .login)
     }

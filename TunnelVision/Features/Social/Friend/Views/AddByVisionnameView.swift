@@ -3,7 +3,7 @@ import SwiftUI
 struct AddByVisionnameView: View {
     let dependencies: AppDependencies
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var authStore: AuthStore
+    @Environment(AuthStore.self) private var authStore
 
     @State private var input: String = ""
     @State private var isSubmitting: Bool = false

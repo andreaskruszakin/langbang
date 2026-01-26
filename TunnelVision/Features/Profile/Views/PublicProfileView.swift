@@ -3,7 +3,7 @@ import SwiftUI
 /// Public profile screen (read-only) that mirrors `ProfileView` layout/components
 struct PublicProfileView: View {
     let userId: UUID
-    @StateObject private var vm: PublicProfileViewModel
+    @State private var vm: PublicProfileViewModel
     @Environment(\.dismiss) private var dismiss
     private let dependencies: AppDependencies
     
@@ -21,7 +21,7 @@ struct PublicProfileView: View {
     init(userId: UUID, prefill: PublicProfilePrefill? = nil, dependencies: AppDependencies) {
         self.userId = userId
         self.dependencies = dependencies
-        _vm = StateObject(wrappedValue: PublicProfileViewModel(
+        _vm = State(initialValue: PublicProfileViewModel(
             userId: userId,
             dependencies: dependencies,
             prefill: prefill

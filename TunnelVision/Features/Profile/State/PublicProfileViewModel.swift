@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Observation
 
 struct PublicProfilePrefill: Equatable {
     let username: String?
@@ -8,25 +9,26 @@ struct PublicProfilePrefill: Equatable {
 }
 
 @MainActor
-final class PublicProfileViewModel: ObservableObject {
+@Observable
+final class PublicProfileViewModel {
     typealias SetupItem = ProfileSetupItem
     typealias SetupGroup = ProfileSetupGroup
 
     private(set) var userId: UUID
 
-    @Published var displayName: String = ""
-    @Published var username: String = ""
-    @Published var avatarURL: String?
-    @Published var streakDays: Int = 0
-    @Published var habitsDone: Int = 0
-    @Published var setupGroups: [SetupGroup] = []
-    @Published var isLoading: Bool = false
-    @Published var errorMessage: String?
-    @Published var isNameLoaded: Bool = false
-    @Published var showHabitsOnPublicProfile: Bool = true
-    @Published var isPremium: Bool = false
-    @Published var isFriend: Bool = false
-    @Published var isBlocked: Bool = false
+    var displayName: String = ""
+    var username: String = ""
+    var avatarURL: String?
+    var streakDays: Int = 0
+    var habitsDone: Int = 0
+    var setupGroups: [SetupGroup] = []
+    var isLoading: Bool = false
+    var errorMessage: String?
+    var isNameLoaded: Bool = false
+    var showHabitsOnPublicProfile: Bool = true
+    var isPremium: Bool = false
+    var isFriend: Bool = false
+    var isBlocked: Bool = false
 
     private let authStore: AuthStore
     private let profileService: ProfileService

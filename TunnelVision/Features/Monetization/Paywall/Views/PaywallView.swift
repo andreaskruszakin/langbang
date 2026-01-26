@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 
 // MARK: - Paywall Context
 
@@ -43,7 +44,7 @@ struct PaywallView: View {
     // MARK: - Properties
     
     let context: PaywallContext
-    @StateObject private var viewModel: PaywallViewModel
+    @State private var viewModel: PaywallViewModel
     @Environment(\.dismiss) private var dismiss
     
     @MainActor
@@ -54,12 +55,17 @@ struct PaywallView: View {
     ) {
         self.context = context
         let manager = subscriptionManager ?? dependencies.subscriptionManager
-        _viewModel = StateObject(wrappedValue: PaywallViewModel(subscriptionManager: manager))
+        _viewModel = State(initialValue: PaywallViewModel(
+                subscriptionManager: manager,
+                subscriptionStatusProvider: dependencies.subscriptionStatusProvider
+            )
+        )
     }
     
     // MARK: - Body
     
     var body: some View {
+        @Bindable var viewModel = viewModel
         NavigationStack {
             ZStack {
                 Color.black.edgesIgnoringSafeArea(.all)

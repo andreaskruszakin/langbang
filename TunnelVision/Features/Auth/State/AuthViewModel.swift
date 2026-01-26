@@ -1,44 +1,48 @@
 import SwiftUI
-import Combine
+import Observation
 
 /// Shared ViewModel for authentication screens.
 /// Handles validation, API calls, and state management for login/signup/reset flows.
 @MainActor
-final class AuthViewModel: ObservableObject {
+@Observable
+final class AuthViewModel {
     // MARK: - Form Fields (Unified)
     
-    @Published var email: String = ""
-    @Published var password: String = ""
-    @Published var username: String = ""
+    var email: String = ""
+    var password: String = ""
+    var username: String = ""
     
     // MARK: - Reset Specific Fields
-    @Published var newPassword: String = ""
-    @Published var confirmPassword: String = ""
+    var newPassword: String = ""
+    var confirmPassword: String = ""
     
     // MARK: - UI State
     
-    @Published var isLoading: Bool = false
-    @Published var errorMessage: String?
-    @Published var successMessage: String?
+    var isLoading: Bool = false
+    var errorMessage: String?
+    var successMessage: String?
     
     // MARK: - Dependencies
     
     private let authManager: AuthSessionManager
     private let authFlowManager: AuthFlowManager
-    private let keychain: KeychainStore
+    private let keychain: KeychainStoring
     private let profileManager: ProfileManager
+    private let keyboardDismisser: KeyboardDismissing
 
     // MARK: - Init
 
     init(
         dependencies: AppDependencies,
         authFlowManager: AuthFlowManager? = nil,
-        keychain: KeychainStore? = nil
+        keychain: KeychainStoring? = nil,
+        keyboardDismisser: KeyboardDismissing? = nil
     ) {
         self.authManager = dependencies.authManager
         self.authFlowManager = authFlowManager ?? dependencies.authFlowManager
-        self.keychain = keychain ?? .shared
+        self.keychain = keychain ?? dependencies.keychainStore
         self.profileManager = dependencies.profileManager
+        self.keyboardDismisser = keyboardDismisser ?? dependencies.keyboardDismisser
         preloadSavedCredentials()
     }
     
@@ -201,7 +205,7 @@ final class AuthViewModel: ObservableObject {
     }
     
     private func hideKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        keyboardDismisser.dismissKeyboard()
     }
 
     private func persistCredentials(email: String, password: String) {

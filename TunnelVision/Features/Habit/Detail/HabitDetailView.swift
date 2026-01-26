@@ -9,7 +9,7 @@ private let habitDetailBackground = Color(red: 0.10588, green: 0.10588, blue: 0.
 /// Main detail view for displaying and interacting with a habit
 struct HabitDetailView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject var vm: HabitDetailViewModel
+    @State var vm: HabitDetailViewModel
     private let dependencies: AppDependencies
     @State private var isEditing: Bool = false
     @State private var showDeleteConfirm: Bool = false
@@ -33,7 +33,7 @@ struct HabitDetailView: View {
     ) {
         self.dependencies = dependencies
         let resolved = services ?? HabitServices.live(deps: dependencies)
-        _vm = StateObject(wrappedValue: HabitDetailViewModel(
+        _vm = State(initialValue: HabitDetailViewModel(
             habitId: habitId,
             kind: kind,
             date: date,
@@ -61,7 +61,7 @@ struct HabitDetailView: View {
         }()
         let initialData = HabitDetailViewModel.InitialData(from: item)
         let resolved = services ?? HabitServices.live(deps: dependencies)
-        _vm = StateObject(wrappedValue: HabitDetailViewModel(
+        _vm = State(initialValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,
             date: date,

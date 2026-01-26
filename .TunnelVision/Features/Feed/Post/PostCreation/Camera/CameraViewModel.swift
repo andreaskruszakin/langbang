@@ -2,22 +2,24 @@ import Foundation
 import AVFoundation
 import SwiftUI
 import Combine
+import Observation
 
 @MainActor
-final class CameraViewModel: NSObject, ObservableObject {
+@Observable
+final class CameraViewModel: NSObject {
     enum CaptureStep { case ready, takingBackPhoto, takingFrontPhoto, completed }
     enum CaptureMode { case single, dual }
 
     // Published state
-    @Published var primaryImage: UIImage?
-    @Published var selfieImage: UIImage?
-    @Published var isCapturing: Bool = false
-    @Published var captureStep: CaptureStep = .ready
-    @Published var captureMode: CaptureMode = .single
-    @Published var awaitingSecondShot: Bool = false
-    @Published var isFlashOn: Bool = false
-    @Published var zoomFactor: CGFloat = 1.0
-    @Published private(set) var isSessionReady: Bool = false
+    var primaryImage: UIImage?
+    var selfieImage: UIImage?
+    var isCapturing: Bool = false
+    var captureStep: CaptureStep = .ready
+    var captureMode: CaptureMode = .single
+    var awaitingSecondShot: Bool = false
+    var isFlashOn: Bool = false
+    var zoomFactor: CGFloat = 1.0
+    private(set) var isSessionReady: Bool = false
 
     // Session
     private let session: CameraSessionProtocol

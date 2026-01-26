@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 
 struct HabitInspirationSuggestion: Identifiable, Equatable {
     let id = UUID()
@@ -9,7 +10,8 @@ struct HabitInspirationSuggestion: Identifiable, Equatable {
 }
 
 @MainActor
-final class HabitInspirationViewModel: ObservableObject {
+@Observable
+final class HabitInspirationViewModel {
     enum Phase {
         case prompt
         case loading
@@ -18,16 +20,16 @@ final class HabitInspirationViewModel: ObservableObject {
 
     // MARK: - State
 
-    @Published var prompt: String = "" {
+    var prompt: String = "" {
         didSet {
             prewarmIfNeeded(promptPrefix: prompt)
         }
     }
-    @Published private(set) var phase: Phase = .prompt
-    @Published private(set) var suggestions: [HabitInspirationSuggestion] = []
-    @Published private(set) var availability: AIModelAvailability = .notSupported
-    @Published private(set) var showUpgradePrompt = false
-    @Published private(set) var error: Error?
+    private(set) var phase: Phase = .prompt
+    private(set) var suggestions: [HabitInspirationSuggestion] = []
+    private(set) var availability: AIModelAvailability = .notSupported
+    private(set) var showUpgradePrompt = false
+    private(set) var error: Error?
 
     private let availabilityProvider: AIModelAvailabilityProviding
     private let aiGenerator: HabitInspirationGenerating

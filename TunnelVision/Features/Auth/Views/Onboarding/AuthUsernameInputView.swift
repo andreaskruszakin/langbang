@@ -1,9 +1,10 @@
 import SwiftUI
+import Observation
 
 /// Profile creation step 2: Username input.
 struct AuthUsernameInputView: View {
-    @EnvironmentObject private var authManager: AuthFlowManager
-    @ObservedObject var viewModel: AuthViewModel
+    @Environment(AuthFlowManager.self) private var authManager
+    @Bindable var viewModel: AuthViewModel
     @FocusState private var fieldFocused: Bool
 
     init(viewModel: AuthViewModel) {

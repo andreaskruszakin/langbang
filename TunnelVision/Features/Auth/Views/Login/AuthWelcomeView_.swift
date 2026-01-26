@@ -1,9 +1,10 @@
 import SwiftUI
+import Observation
 
 /// Initial welcome/onboarding screen with sign-in options.
 struct AuthWelcomeView: View {
-    @EnvironmentObject private var authManager: AuthFlowManager
-    @ObservedObject var viewModel: AuthViewModel
+    @Environment(AuthFlowManager.self) private var authManager
+    @Bindable var viewModel: AuthViewModel
     @State private var showEmailSignUp = false
     @State private var showLogin = false
     
@@ -48,12 +49,12 @@ struct AuthWelcomeView: View {
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showEmailSignUp) {
             AuthSignupOptionsView(viewModel: viewModel)
-                .environmentObject(authManager)
+                .environment(authManager)
                 .presentationDetents([.large])
         }
         .sheet(isPresented: $showLogin) {
             AuthLoginView(viewModel: viewModel)
-                .environmentObject(authManager)
+                .environment(authManager)
                 .presentationDetents([.large])
         }
         .alert("Couldn't Sign In", isPresented: .init(

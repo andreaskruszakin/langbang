@@ -1,12 +1,14 @@
 import Foundation
+import Observation
 
 // ViewModel for LeaderboardView
 @MainActor
-final class LeaderboardViewModel: ObservableObject {
-    @Published var entries: [LeaderboardEntry] = []
-    @Published var metric: LeaderboardMetric = .streaks
-    @Published var isLoading: Bool = false
-    @Published var errorMessage: String?
+@Observable
+final class LeaderboardViewModel {
+    var entries: [LeaderboardEntry] = []
+    var metric: LeaderboardMetric = .streaks
+    var isLoading: Bool = false
+    var errorMessage: String?
 
     private let service: LeaderboardServiceProtocol
 

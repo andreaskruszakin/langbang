@@ -35,7 +35,7 @@
 - Realtime
   - Subscriptions: `startLikesStream`, `stopLikesStream`
 - State & Caching
-  - `@State`, `@StateObject`, `@EnvironmentObject`, caches used
+  - `@State`, `@Bindable`, `@Environment(Type.self)`, caches used
 - Threading & Performance
   - Background queues, avoiding main-thread stalls, hang-risk mitigation
 - Testing

@@ -1,10 +1,11 @@
 import Foundation
-import SuperwallKit
+import Observation
 
 /// Centralized subscription status manager.
 /// Uses custom PaywallView for paywall presentation instead of Superwall placements.
 @MainActor
-final class SubscriptionManager: ObservableObject {
+@Observable
+final class SubscriptionManager {
     /// Free tier limits
     static let freeHabitLimit = 3
     static let freeVisionLimit = 1
@@ -13,24 +14,27 @@ final class SubscriptionManager: ObservableObject {
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
     private let authStore: AuthStore
+    private let subscriptionStatusProvider: SubscriptionStatusProviding
     
     init(
         visionRepository: VisionRepositoryProtocol,
         profileRepository: ProfileRepositoryProtocol,
         habitRepository: HabitRepositoryProtocol,
-        authStore: AuthStore
+        authStore: AuthStore,
+        subscriptionStatusProvider: SubscriptionStatusProviding
     ) {
         self.visionRepository = visionRepository
         self.profileRepository = profileRepository
         self.habitRepository = habitRepository
         self.authStore = authStore
+        self.subscriptionStatusProvider = subscriptionStatusProvider
     }
     
     // MARK: - Subscription Status
     
     /// Check if user has an active subscription (premium access).
     var isPremium: Bool {
-        Superwall.shared.subscriptionStatus.isActive
+        subscriptionStatusProvider.isActive
     }
     
     /// Check if user can create more habits (within free limit or premium).

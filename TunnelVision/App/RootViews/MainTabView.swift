@@ -1,23 +1,26 @@
 import SwiftUI
+import Observation
 
 struct MainTabView: View {
     // Note: We don't persist tab selection - always start on Habits tab
     private let dependencies: AppDependencies
-    @EnvironmentObject private var authStore: AuthStore
-    @EnvironmentObject private var deepLinkManager: DeepLinkManager
-    @EnvironmentObject private var giftCardManager: GiftCardOfferManager
+    @Environment(AuthStore.self) private var authStore
+    @Environment(DeepLinkManager.self) private var deepLinkManager
+    @Environment(GiftCardOfferManager.self) private var giftCardManager
 
-    @StateObject private var viewModel: MainTabViewModel
-    @StateObject private var profileRouter = ProfileRoutingManager()
+    @State private var viewModel: MainTabViewModel
+    @State private var profileRouter = ProfileRoutingManager()
     @State private var showGiftCardOffer: GiftCardOfferType?
 
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
         // Always start on Habits tab on cold launch
-        _viewModel = StateObject(wrappedValue: MainTabViewModel(selectedTab: MainTab.habits.rawValue))
+        _viewModel = State(initialValue: MainTabViewModel(selectedTab: MainTab.habits.rawValue))
     }
 
     var body: some View {
+        @Bindable var profileRouter = profileRouter
+        @Bindable var deepLinkManager = deepLinkManager
         MainTabScaffold(
             dependencies: dependencies,
             selectedTab: selectedTabBinding,
@@ -29,7 +32,7 @@ struct MainTabView: View {
                 )
             }
         )
-        .environmentObject(profileRouter)
+        .environment(profileRouter)
         .sheet(item: $profileRouter.activeRoute) { route in
             NavigationStack {
                 PublicProfileView(
@@ -51,12 +54,12 @@ struct MainTabView: View {
             deepLinkManager.checkPendingShieldDeepLink()
         }
         // Gift Card Offer observers
-        .onReceive(giftCardManager.$shouldShowEarlyMemberOffer) { shouldShow in
+        .onChange(of: giftCardManager.shouldShowEarlyMemberOffer, initial: true) { _, shouldShow in
             if shouldShow && showGiftCardOffer == nil {
                 showGiftCardOffer = .earlyMember
             }
         }
-        .onReceive(giftCardManager.$shouldShowLimitedOffer) { shouldShow in
+        .onChange(of: giftCardManager.shouldShowLimitedOffer, initial: true) { _, shouldShow in
             if shouldShow && showGiftCardOffer == nil {
                 showGiftCardOffer = .limitedOffer
             }

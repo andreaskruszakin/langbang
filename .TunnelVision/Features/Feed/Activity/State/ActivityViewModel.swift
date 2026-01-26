@@ -1,9 +1,11 @@
 import Foundation
 import SwiftUI
+import Observation
 
 // ViewModel powering the Activity (Notifications) screen.
 @MainActor
-final class ActivityViewModel: ObservableObject {
+@Observable
+final class ActivityViewModel {
     // MARK: - Nested Types
     struct Actor: Identifiable, Hashable {
         let id: String
@@ -26,15 +28,15 @@ final class ActivityViewModel: ObservableObject {
     }
 
     // MARK: - Published
-    @Published var pendingRequestCount: Int = 0
-    @Published var latestRequestCreatedAt: Date? = nil
-    @Published var firstRequesterName: String? = nil
+    var pendingRequestCount: Int = 0
+    var latestRequestCreatedAt: Date? = nil
+    var firstRequesterName: String? = nil
 
-    @Published var notificationsNew: [ActivityItem] = []
-    @Published var notificationsWeek: [ActivityItem] = []
+    var notificationsNew: [ActivityItem] = []
+    var notificationsWeek: [ActivityItem] = []
 
-    @Published var isLoading: Bool = false
-    @Published var errorMessage: String? = nil
+    var isLoading: Bool = false
+    var errorMessage: String? = nil
 
     // MARK: - Private
     private let supabase: SupabaseManager

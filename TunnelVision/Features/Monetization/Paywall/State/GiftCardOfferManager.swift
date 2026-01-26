@@ -1,7 +1,6 @@
-import Combine
 import Foundation
 import StoreKit
-import SuperwallKit
+import Observation
 
 enum GiftCardOfferType {
     case earlyMember   // First habit completed by free user
@@ -36,8 +35,10 @@ protocol GiftCardOfferManaging: AnyObject {
 
 /// Manages when to show gift card offers based on user state.
 @MainActor
-final class GiftCardOfferManager: ObservableObject, GiftCardOfferManaging {
+@Observable
+final class GiftCardOfferManager: GiftCardOfferManaging {
     private let defaults: UserDefaults
+    private let subscriptionStatusProvider: SubscriptionStatusProviding
     
     // UserDefaults keys
     private enum Keys {
@@ -47,11 +48,15 @@ final class GiftCardOfferManager: ObservableObject, GiftCardOfferManaging {
         static let wasInTrial = "giftcard_wasInTrial"
     }
     
-    @Published var shouldShowEarlyMemberOffer = false
-    @Published var shouldShowLimitedOffer = false
+    var shouldShowEarlyMemberOffer = false
+    var shouldShowLimitedOffer = false
     
-    init(defaults: UserDefaults = .standard) {
+    init(
+        defaults: UserDefaults = .standard,
+        subscriptionStatusProvider: SubscriptionStatusProviding
+    ) {
         self.defaults = defaults
+        self.subscriptionStatusProvider = subscriptionStatusProvider
     }
     
     // MARK: - Early Member Offer (First Habit Completed)
@@ -70,7 +75,7 @@ final class GiftCardOfferManager: ObservableObject, GiftCardOfferManaging {
     /// Check if Early Member offer should show
     func checkEarlyMemberOffer() {
         // Don't show if already premium
-        guard !Superwall.shared.subscriptionStatus.isActive else { return }
+        guard !subscriptionStatusProvider.isActive else { return }
         
         // Don't show if already shown
         guard !defaults.bool(forKey: Keys.hasShownEarlyMemberOffer) else { return }
@@ -115,7 +120,7 @@ final class GiftCardOfferManager: ObservableObject, GiftCardOfferManaging {
     /// Check if Limited offer should show
     func checkLimitedOffer() {
         // Don't show if already premium
-        guard !Superwall.shared.subscriptionStatus.isActive else { return }
+        guard !subscriptionStatusProvider.isActive else { return }
         
         // Don't show if already shown
         guard !defaults.bool(forKey: Keys.hasShownLimitedOffer) else { return }

@@ -9,7 +9,7 @@ private let reorderHabitsBackground = Color(red: 0.10588, green: 0.10588, blue: 
 struct ReorderHabitsView: View {
     @Environment(\.dismiss) private var dismiss
 
-    @StateObject private var viewModel: ReorderHabitsViewModel
+    @State private var viewModel: ReorderHabitsViewModel
     let onSave: ([UUID]) -> Void
 
     init(
@@ -17,7 +17,7 @@ struct ReorderHabitsView: View {
         loadHabits: (() async -> [HabitOrderItem])? = nil,
         onSave: @escaping ([UUID]) -> Void
     ) {
-        _viewModel = StateObject(wrappedValue: ReorderHabitsViewModel(habits: habits, loadHabits: loadHabits))
+        _viewModel = State(initialValue: ReorderHabitsViewModel(habits: habits, loadHabits: loadHabits))
         self.onSave = onSave
     }
 
