@@ -279,14 +279,14 @@ final class AppDependencies {
     }()
 
     lazy var leaderboardService: LeaderboardServiceProtocol = {
-        SupabaseLeaderboardService(
+        LeaderboardService(
             friendRepository: repositoryRegistry.friendRepository,
             profileRepository: repositoryRegistry.profileRepository,
             habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore,
             avatarStore: avatarStore
         )
-    }()
+    }();
 
     lazy var blockConfigService: HabitBlockConfigService = {
         HabitBlockConfigService(
