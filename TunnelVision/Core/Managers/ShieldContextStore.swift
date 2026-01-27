@@ -2,7 +2,7 @@ import Foundation
 
 /// Stores context about the active blocking session for the Shield extension to read.
 /// Uses App Group UserDefaults for cross-process communication.
-final class ShieldContextStore {
+final class ShieldContextStore: @unchecked Sendable {
     static let shared = ShieldContextStore()
     
     // MARK: - Constants
@@ -97,7 +97,7 @@ final class ShieldContextStore {
     // MARK: - Active Timer Persistence (Cold Launch Recovery)
     
     /// Data structure for persisted timer state
-    struct PersistedTimer: Codable {
+    struct PersistedTimer: Codable, Sendable {
         let habitId: String
         let habitName: String
         let habitEmoji: String

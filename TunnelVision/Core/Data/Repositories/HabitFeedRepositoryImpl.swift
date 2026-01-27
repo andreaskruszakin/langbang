@@ -2,14 +2,15 @@ import Foundation
 
 // MARK: - Thin Façade
 
-/// Unified entry point that conforms to `HabitsFeedService`.
+/// Unified entry point that conforms to `HabitFeedRepository`.
 /// Delegates to focused services: query, mutation, recurrence, auto-start, etag.
-final class SupabaseHabitsFeedService: HabitsFeedService {
+@MainActor
+public final class HabitFeedRepositoryImpl: HabitFeedRepository {
 
     private let queryService: HabitFeedQueryServiceType
     private let mutationService: HabitOccurrenceMutationServiceType
 
-    init(
+    public init(
         queryService: HabitFeedQueryServiceType,
         mutationService: HabitOccurrenceMutationServiceType
     ) {
@@ -19,39 +20,39 @@ final class SupabaseHabitsFeedService: HabitsFeedService {
 
     // MARK: - Query
 
-    func loadDay(date: Date) async throws -> HabitDayBundle {
+    public func loadDay(date: Date) async throws -> HabitDayBundle {
         let (bundle, _) = try await loadDayWithProgress(date: date)
         return bundle
     }
 
-    func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
+    public func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         try await queryService.loadDayWithProgress(date: date)
         }
 
-    func clearCaches() async {
+    public func clearCaches() async {
         await queryService.clearCaches()
         }
 
     // MARK: - Mutations
 
-    func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
+    public func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
         try await mutationService.start(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
     }
 
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletionRecord {
+    public func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletionRecord {
         let completion = try await mutationService.complete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
         return HabitCompletionRecord(id: UUID(), habitId: habitId, dateKey: completion.dayKey, completedAt: Date())
     }
 
-    func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
+    public func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
         try await mutationService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
     }
 
-    func skip(habitId: UUID, on date: Date) async throws {
+    public func skip(habitId: UUID, on date: Date) async throws {
         try await mutationService.skip(habitId: habitId, date: date)
     }
 
-    func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date? = nil) async throws {
+    public func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date? = nil) async throws {
         try await mutationService.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: ifUnchangedSince)
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 struct HabitServices {
-    let feedService: HabitsFeedService
+    let feedRepository: HabitFeedRepository
     let queryService: HabitQueryServiceType
     let occurrenceService: OccurrenceServiceType
     let habitDraftService: HabitDraftService
@@ -64,7 +64,7 @@ struct HabitServices {
             habitSummaryRepository: habitSummaryRepository,
             sessionProvider: authStore,
             autoStartService: autoStartService,
-            mappingService: HabitFeedMappingService(),
+            mapper: HabitFeedMapper(),
             shieldRepository: shieldRepository
         )
 
@@ -75,13 +75,13 @@ struct HabitServices {
             sessionProvider: authStore
         )
 
-        let feedService = SupabaseHabitsFeedService(
+        let feedRepository = HabitFeedRepositoryImpl(
             queryService: feedQueryService,
             mutationService: occurrenceBase
         )
 
         let queryService = SupabaseHabitQueryService(
-            feed: feedService,
+            feed: feedRepository,
             habitRepository: habitRepository,
             sessionProvider: authStore
         )
@@ -107,10 +107,10 @@ struct HabitServices {
         )
 
         let detailDataService = SupabaseHabitDetailDataService(habitRepository: habitRepository)
-        let detailProgressService = SupabaseHabitDetailProgressService(feed: feedService)
+        let detailProgressService = SupabaseHabitDetailProgressService(feed: feedRepository)
 
         return HabitServices(
-            feedService: feedService,
+            feedRepository: feedRepository,
             queryService: cachedQueryService,
             occurrenceService: occurrenceService,
             habitDraftService: habitDraftService,

@@ -2,46 +2,46 @@ import Foundation
 
 // MARK: - Protocol
 
-protocol HabitFeedQueryServiceType {
+public protocol HabitFeedQueryServiceType: Sendable {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
     func clearCaches() async
 }
 
 // MARK: - Implementation
 
-final class HabitFeedQueryService: HabitFeedQueryServiceType {
+public final class HabitFeedQueryService: HabitFeedQueryServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let calendar = Date.tv_calendar
     private let recurrenceService: HabitRecurrenceMetaServiceType
     private let autoStartService: HabitScheduleAutoStartServiceType
-    private let mappingService: HabitFeedMappingServiceType
+    private let mapper: HabitFeedMapper
     private let shieldRepository: ShieldRepository
 
-    init(
+    public init(
         habitRepository: HabitRepositoryProtocol,
         habitSummaryRepository: HabitSummaryRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
         autoStartService: HabitScheduleAutoStartServiceType,
-        mappingService: HabitFeedMappingServiceType,
+        mapper: HabitFeedMapper,
         shieldRepository: ShieldRepository
     ) {
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
         self.recurrenceService = HabitRecurrenceMetaService(habitSummaryRepository: habitSummaryRepository)
         self.autoStartService = autoStartService
-        self.mappingService = mappingService
+        self.mapper = mapper
         self.shieldRepository = shieldRepository
     }
 
     // MARK: - Public
 
-    func clearCaches() async {
+    public func clearCaches() async {
         await recurrenceService.clearCache()
         HabitLogger.debug("HabitFeedQueryService: cleared all caches")
     }
 
-    func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
+    public func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
         #if DEBUG
@@ -108,8 +108,8 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
         let dayRows = rows.filter { $0.day_key == selectedKey }
         let feedRows = dayRows.map { toFeedRow($0) }
         
-        // Pass pre-fetched habits to avoid N+1 queries in mapping service
-        let instances = await mappingService.mapRowsToInstances(
+        // Pass pre-fetched habits to avoid N+1 queries in mapper
+        let instances = await mapper.mapRowsToInstances(
             feedRows,
             habits: habits,
             selectedDate: date,

@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Protocol
 
-protocol HabitScheduleAutoStartServiceType {
+public protocol HabitScheduleAutoStartServiceType: Sendable {
     func scheduleAutoStart(_ requests: [ScheduleAutoStartRequest]) async
     func markAsReset(habitId: UUID, dayKey: String)
     func clearResetMark(habitId: UUID, dayKey: String)
@@ -10,10 +10,16 @@ protocol HabitScheduleAutoStartServiceType {
 
 // MARK: - Data types
 
-struct ScheduleAutoStartRequest {
-    let habitId: UUID
-    let dayKey: String
-    let startAt: Date
+public struct ScheduleAutoStartRequest: Sendable {
+    public let habitId: UUID
+    public let dayKey: String
+    public let startAt: Date
+    
+    public init(habitId: UUID, dayKey: String, startAt: Date) {
+        self.habitId = habitId
+        self.dayKey = dayKey
+        self.startAt = startAt
+    }
 }
 
 // MARK: - Implementation

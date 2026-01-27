@@ -8,12 +8,12 @@ import Observation
 /// Blocks apps associated with a Habit when timer/schedule habits start.
 @MainActor
 @Observable
-final class AppBlockingManager {
-    static let shared = AppBlockingManager()
+public final class AppBlockingManager {
+    public static let shared = AppBlockingManager()
     
-    private(set) var authorizationStatus: AuthorizationStatus = .notDetermined
-    private(set) var isBlocking = false
-    var authorizationError: Error?
+    public private(set) var authorizationStatus: AuthorizationStatus = .notDetermined
+    public private(set) var isBlocking = false
+    public var authorizationError: Error?
     
     /// Currently active blocking sessions keyed by habit ID
     private var activeSessions: [UUID: BlockingSession] = [:]
@@ -30,14 +30,14 @@ final class AppBlockingManager {
     }
     
     /// Configures the manager with required dependencies after init
-    func configure(shieldRepository: ShieldRepository) {
+    public func configure(shieldRepository: ShieldRepository) {
         self.shieldRepository = shieldRepository
     }
     
     // MARK: - Authorization
     
     /// Current authorization state
-    enum AuthorizationStatus {
+    public enum AuthorizationStatus {
         case notDetermined
         case approved
         case denied

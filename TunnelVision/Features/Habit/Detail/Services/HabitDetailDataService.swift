@@ -141,9 +141,9 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
 
 /// Supabase implementation of progress snapshot service
 final class SupabaseHabitDetailProgressService: HabitDetailProgressServiceType {
-    private let feed: HabitsFeedService
+    private let feed: HabitFeedRepository
     
-    init(feed: HabitsFeedService) {
+    init(feed: HabitFeedRepository) {
         self.feed = feed
     }
     

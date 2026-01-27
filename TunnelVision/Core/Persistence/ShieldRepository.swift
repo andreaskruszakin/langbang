@@ -1,6 +1,6 @@
 import Foundation
 
-public protocol ShieldRepository: AnyObject {
+public protocol ShieldRepository: AnyObject, Sendable {
     func setActiveHabit(id: UUID?, name: String?, emoji: String?)
     func setActiveHabit(_ name: String?, emoji: String?)
     func setActiveVision(_ name: String?)

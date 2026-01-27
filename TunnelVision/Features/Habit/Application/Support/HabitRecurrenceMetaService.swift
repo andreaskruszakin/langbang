@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Protocol
 
-protocol HabitRecurrenceMetaServiceType {
+public protocol HabitRecurrenceMetaServiceType: Sendable {
     func getOrFetch(userId: UUID) async throws -> RecurrenceData
     func defaultDays(for frequency: FrequencyType) -> [Int16]
     func weekdayForDayKey(_ key: String) -> Int16?
@@ -11,30 +11,42 @@ protocol HabitRecurrenceMetaServiceType {
 
 // MARK: - Data types
 
-struct HabitRecurrenceMeta {
-    let id: UUID
-    let frequency: FrequencyType
-    let firstDayKey: String?
+public struct HabitRecurrenceMeta: Sendable {
+    public let id: UUID
+    public let frequency: FrequencyType
+    public let firstDayKey: String?
+    
+    public init(id: UUID, frequency: FrequencyType, firstDayKey: String?) {
+        self.id = id
+        self.frequency = frequency
+        self.firstDayKey = firstDayKey
+    }
 }
 
-struct RecurrenceData {
-    let metas: [HabitRecurrenceMeta]
-    let daysMap: [UUID: [Int16]]
-    let allowedDays: [UUID: Set<Int16>]
+public struct RecurrenceData: Sendable {
+    public let metas: [HabitRecurrenceMeta]
+    public let daysMap: [UUID: [Int16]]
+    public let allowedDays: [UUID: Set<Int16>]
+    
+    public init(metas: [HabitRecurrenceMeta], daysMap: [UUID: [Int16]], allowedDays: [UUID: Set<Int16>]) {
+        self.metas = metas
+        self.daysMap = daysMap
+        self.allowedDays = allowedDays
+    }
 }
 
 // MARK: - Implementation
 
-final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
+public final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType, @unchecked Sendable {
     private let habitSummaryRepository: HabitSummaryRepositoryProtocol
     private let cache = RecurrenceCache()
     private let calendar = Date.tv_calendar
 
-    init(habitSummaryRepository: HabitSummaryRepositoryProtocol) {
+    public init(habitSummaryRepository: HabitSummaryRepositoryProtocol) {
         self.habitSummaryRepository = habitSummaryRepository
     }
 
-    func getOrFetch(userId: UUID) async throws -> RecurrenceData {
+    public func getOrFetch(userId: UUID) async throws -> RecurrenceData {
         if let cached = await cache.get(userId: userId) {
             return cached
         }
@@ -62,7 +74,7 @@ final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
         return data
     }
 
-    func defaultDays(for frequency: FrequencyType) -> [Int16] {
+    public func defaultDays(for frequency: FrequencyType) -> [Int16] {
         switch frequency {
         case .weekdays: return [1, 2, 3, 4, 5]
         case .weekends: return [6, 7]
@@ -70,7 +82,7 @@ final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
         }
     }
 
-    func weekdayForDayKey(_ key: String) -> Int16? {
+    public func weekdayForDayKey(_ key: String) -> Int16? {
         guard Self.isValidDayKey(key) else { return nil }
         guard let date = key.dayKeyToDate() else { return nil }
         let weekday = calendar.component(.weekday, from: date) // 1=Sun ... 7=Sat
@@ -78,7 +90,7 @@ final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType {
         return Int16(iso)
     }
 
-    func clearCache() async {
+    public func clearCache() async {
         await cache.clear()
     }
 

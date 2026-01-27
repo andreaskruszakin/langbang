@@ -20,6 +20,10 @@ final class HabitBlockingAdapter: BlockingCoordinator, RecoverableTimerCoordinat
         return service.isBlockingActive(for: habitId)
     }
     
+    func requestAuthorization() async -> Bool {
+        await service.requestAuthorization()
+    }
+    
     func reconcileActiveTimerBlocks() async {
         await service.reconcileActiveTimerBlocks()
     }

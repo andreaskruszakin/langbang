@@ -47,7 +47,7 @@ final class HabitDetailViewModel {
     
     // MARK: - Services
     
-    let feedService: HabitsFeedService
+    let feedService: HabitFeedRepository
     let dataService: HabitDetailDataServiceType
     let progressService: HabitDetailProgressServiceType
     let queryService: HabitQueryServiceType
@@ -199,7 +199,7 @@ final class HabitDetailViewModel {
         kind: HabitKind,
         date: Date,
         initialData: InitialData? = nil,
-        feedService: HabitsFeedService,
+        feedService: HabitFeedRepository,
         dataService: HabitDetailDataServiceType,
         progressService: HabitDetailProgressServiceType,
         queryService: HabitQueryServiceType,

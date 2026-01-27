@@ -1,6 +1,6 @@
 import Foundation
 
-public enum CacheEventResult: String {
+public enum CacheEventResult: String, Sendable {
     case hit
     case stale
     case miss
@@ -8,7 +8,7 @@ public enum CacheEventResult: String {
     case invalidate
 }
 
-public struct CacheEvent {
+public struct CacheEvent: Sendable {
     public let namespace: String
     public let operation: String
     public let key: String
@@ -24,11 +24,11 @@ public struct CacheEvent {
     }
 }
 
-public protocol CacheEventLogging: AnyObject {
+public protocol CacheEventLogging: AnyObject, Sendable {
     func log(_ event: CacheEvent)
 }
 
-public final class CachePrintLogger: CacheEventLogging {
+public final class CachePrintLogger: CacheEventLogging, Sendable {
     public init() {}
 
     public func log(_ event: CacheEvent) {

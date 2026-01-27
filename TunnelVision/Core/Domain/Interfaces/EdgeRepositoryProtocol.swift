@@ -1,6 +1,6 @@
 import Foundation
 
-public protocol EdgeRepositoryProtocol {
+public protocol EdgeRepositoryProtocol: Sendable {
 
     func callStartCAS(habitId: UUID, dayKey: String, startAt: String, ifMatch: Date) async throws -> String
 

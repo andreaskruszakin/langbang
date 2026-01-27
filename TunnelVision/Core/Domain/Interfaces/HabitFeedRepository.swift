@@ -1,8 +1,9 @@
 import Foundation
 
-// MARK: - Service Protocol
+// MARK: - Repository Protocol
 
-protocol HabitsFeedService {
+@MainActor
+public protocol HabitFeedRepository: Sendable {
     func loadDay(date: Date) async throws -> HabitDayBundle
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
@@ -10,9 +11,10 @@ protocol HabitsFeedService {
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
     func skip(habitId: UUID, on date: Date) async throws
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws
+    func clearCaches() async
 }
 
-extension HabitsFeedService {
+public extension HabitFeedRepository {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         let bundle = try await loadDay(date: date)
         return (bundle, [])
@@ -35,32 +37,33 @@ extension HabitsFeedService {
         try await setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: nil)
     }
     
-    // Default implementation for skip - services can override
+    // Default implementation for skip - repositories can override
     func skip(habitId: UUID, on date: Date) async throws {
         // Default: do nothing, override in implementations
     }
 }
 
 // Lightweight completion record for local/mock use
-struct HabitCompletionRecord: Codable { let id: UUID; let habitId: UUID; let dateKey: String; let completedAt: Date }
+public struct HabitCompletionRecord: Codable, Sendable { public let id: UUID; public let habitId: UUID; public let dateKey: String; public let completedAt: Date }
 
 // MARK: - Mock Implementation (seeded)
 
-final class MockHabitsFeedService: HabitsFeedService {
+@MainActor
+public final class MockHabitFeedRepository: HabitFeedRepository {
     private var store: [String: HabitDayBundle] = [:]
     private let calendar = Date.tv_calendar
 
-    init() { seed() }
+    public init() { seed() }
 
-    func loadDay(date: Date) async throws -> HabitDayBundle {
+    public func loadDay(date: Date) async throws -> HabitDayBundle {
         try await Task.sleep(nanoseconds: 120_000_000) // 120ms
         let key = date.tv_dayKey()
         if let bundle = store[key] { return bundle }
         // Fallback: synthesize empty bundle
-        return HabitDayBundle(dateKey: key, now: [], upcoming: [], completed: [], windowStats: window(for: date))
+        return HabitDayBundle(dateKey: key, now: [], upcoming: [], completed: [], skipped: [], windowStats: window(for: date))
     }
 
-    func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
+    public func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         let bundle = try await loadDay(date: date)
         let progresses = bundle.windowStats.keys.sorted().map { key -> DayProgress in
             let ratio = bundle.windowStats[key] ?? 0
@@ -71,7 +74,7 @@ final class MockHabitsFeedService: HabitsFeedService {
         return (bundle, progresses)
     }
 
-    func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
+    public func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
         let key = date.tv_dayKey()
         guard var bundle = store[key] else { return }
         if let idx = bundle.upcoming.firstIndex(where: { $0.id == habitId }) {
@@ -82,7 +85,7 @@ final class MockHabitsFeedService: HabitsFeedService {
         }
     }
 
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletionRecord {
+    public func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletionRecord {
         let key = date.tv_dayKey()
         guard var bundle = store[key] else { return HabitCompletionRecord(id: UUID(), habitId: habitId, dateKey: key, completedAt: Date()) }
         if let idx = bundle.now.firstIndex(where: { $0.id == habitId }) {
@@ -95,7 +98,7 @@ final class MockHabitsFeedService: HabitsFeedService {
         return HabitCompletionRecord(id: UUID(), habitId: habitId, dateKey: key, completedAt: Date())
     }
     
-    func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
+    public func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
         let key = date.tv_dayKey()
         guard var bundle = store[key] else { return }
         if let idx = bundle.completed.firstIndex(where: { $0.id == habitId }) {
@@ -107,16 +110,15 @@ final class MockHabitsFeedService: HabitsFeedService {
         }
     }
 
-    func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date? = nil) async throws {
+    public func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date? = nil) async throws {
         let key = date.tv_dayKey()
         guard var bundle = store[key] else { return }
 
         func apply(_ item: inout HabitInstance) {
             guard item.type == .track else { return }
-            if case .reps(let done, let total) = item.progress {
+            if case .reps(_, let total) = item.progress {
                 let clamped = max(0.0, min(1.0, ratio))
                 let newDone = max(0, min(total, Int(round(clamped * Double(total)))))
-                let _ = done // suppress unused in other cases
                 item.progress = .reps(done: newDone, total: total)
                 item.completed = (newDone >= total)
             }
@@ -137,6 +139,27 @@ final class MockHabitsFeedService: HabitsFeedService {
         }
 
         store[key] = bundle
+    }
+
+    public func skip(habitId: UUID, on date: Date) async throws {
+        let key = date.tv_dayKey()
+        guard var bundle = store[key] else { return }
+        
+        if let idx = bundle.now.firstIndex(where: { $0.id == habitId }) {
+            var item = bundle.now.remove(at: idx)
+            item.skipped = true
+            bundle.skipped.append(item)
+            store[key] = bundle
+        } else if let idx = bundle.upcoming.firstIndex(where: { $0.id == habitId }) {
+            var item = bundle.upcoming.remove(at: idx)
+            item.skipped = true
+            bundle.skipped.append(item)
+            store[key] = bundle
+        }
+    }
+
+    public func clearCaches() async {
+        store.removeAll()
     }
 
     // MARK: - Seed Data

@@ -187,12 +187,13 @@ final class AppDependencies {
 
     lazy var habitBlockingService: HabitBlockingService = {
         HabitBlockingService(
-            blockingManager: AppBlockingManager.shared,
+            blockingCoordinator: blockingCoordinatorCore,
             blockConfigService: blockConfigService,
             habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore,
             shieldRepository: shieldRepository,
-            persistedTimerRepository: persistedTimerRepository
+            persistedTimerRepository: persistedTimerRepository,
+            recoveryCoordinator: timerRecoveryCoordinatorCore
         )
     }()
 
@@ -224,10 +225,7 @@ final class AppDependencies {
 
     lazy var scheduleBlockingManager: ScheduleBlockingManager = {
         ScheduleBlockingManager(
-            shieldRepository: shieldRepository,
-            persistedTimerRepository: persistedTimerRepository,
-            habitRepository: repositoryRegistry.habitRepository,
-            authStore: authStore
+            coreService: scheduleBlockingServiceCore
         )
     }()
     
@@ -316,12 +314,26 @@ final class AppDependencies {
         PersistedTimerRepositoryImpl()
     }()
 
+    lazy var blockingCoordinatorCore: BlockingCoordinator = {
+        BlockingCoordinatorImpl(
+            blockingManager: AppBlockingManager.shared,
+            habitRepository: repositoryRegistry.habitRepository,
+            shieldRepository: shieldRepository,
+            persistedTimerRepository: persistedTimerRepository
+        )
+    }()
+
     lazy var blockingCoordinator: BlockingCoordinator = {
         HabitBlockingAdapter(service: habitBlockingService)
     }()
 
     lazy var scheduleBlockingServiceCore: ScheduleBlockingService = {
-        ScheduleBlockingAdapter(manager: scheduleBlockingManager)
+        ScheduleBlockingServiceImpl(
+            habitRepository: repositoryRegistry.habitRepository,
+            authStore: authStore,
+            shieldRepository: shieldRepository,
+            persistedTimerRepository: persistedTimerRepository
+        )
     }()
 
     lazy var habitQueryServiceCore: HabitQueryService = {
@@ -331,11 +343,23 @@ final class AppDependencies {
         )
     }()
 
+    lazy var timerRecoveryCoordinatorCore: RecoverableTimerCoordinator = {
+        let impl = RecoverableTimerCoordinatorImpl(
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore,
+            persistedTimerRepository: persistedTimerRepository,
+            shieldRepository: shieldRepository
+        )
+        // Late-bind the blocking coordinator to avoid circular dependency
+        // We'll configure it in init or when first accessed
+        return impl
+    }()
+
     lazy var systemServicesBundle: SystemServicesBundle = {
         SystemServicesBundleImpl(
-            blockingCoordinator: blockingCoordinator,
+            blockingCoordinator: blockingCoordinatorCore,
             scheduleBlockingService: scheduleBlockingServiceCore,
-            timerRecoveryCoordinator: blockingCoordinator as! RecoverableTimerCoordinator,
+            timerRecoveryCoordinator: timerRecoveryCoordinatorCore,
             shieldRepository: shieldRepository,
             persistedTimerRepository: persistedTimerRepository
         )
@@ -391,6 +415,10 @@ final class AppDependencies {
         // Configure singletons with dependencies
         AppBlockingManager.shared.configure(shieldRepository: shieldRepository)
         deepLinkManager.configure(shieldRepository: shieldRepository)
+        
+        if let recoveryImpl = timerRecoveryCoordinatorCore as? RecoverableTimerCoordinatorImpl {
+            recoveryImpl.configure(blockingCoordinator: blockingCoordinatorCore)
+        }
         
         // Bootstrap auth
         Task { [weak self] in

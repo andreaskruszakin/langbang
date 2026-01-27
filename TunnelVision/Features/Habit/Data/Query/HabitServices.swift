@@ -56,15 +56,15 @@ extension OccurrenceServiceType {
 // MARK: - Supabase-backed implementations
 
 
-/// Adapter around SupabaseHabitsFeedService and Analytics for reads.
+/// Adapter around HabitFeedRepository and Analytics for reads.
 /// Also provides stats methods (merged from HabitStatsService).
 final class SupabaseHabitQueryService: HabitQueryServiceType {
-    private let feed: SupabaseHabitsFeedService
+    private let feed: HabitFeedRepository
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
 
     init(
-        feed: SupabaseHabitsFeedService,
+        feed: HabitFeedRepository,
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding
     ) {

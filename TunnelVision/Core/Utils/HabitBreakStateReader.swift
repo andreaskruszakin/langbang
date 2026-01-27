@@ -36,7 +36,7 @@ public struct HabitBreakStateReader {
     /// Returns nil if no active break.
     public func breakRemainingSeconds(habitId: UUID, now: Date = Date()) -> TimeInterval? {
         guard let state = shieldRepository.getBreakState(habitId: habitId),
-              let startTime = breakStartTime(habitId: habitId, for: now),
+              let _ = breakStartTime(habitId: habitId, for: now),
               let endTime = breakEndTime(habitId: habitId, state: state) else {
             return nil
         }
