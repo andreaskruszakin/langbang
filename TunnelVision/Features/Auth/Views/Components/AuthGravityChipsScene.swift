@@ -34,7 +34,7 @@ final class AuthGravityChipsScene: SKScene {
 
     init(chipData: [ChipData]) {
         self.chipData = chipData
-        super.init(size: CGSize(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height))
+        super.init(size: .zero)
         scaleMode = .resizeFill
         backgroundColor = .clear
     }
@@ -46,6 +46,7 @@ final class AuthGravityChipsScene: SKScene {
     }
 
     override func didMove(to view: SKView) {
+        size = view.bounds.size
         view.allowsTransparency = true
         physicsWorld.gravity = CGVector(dx: 0, dy: -baseGravity)
         

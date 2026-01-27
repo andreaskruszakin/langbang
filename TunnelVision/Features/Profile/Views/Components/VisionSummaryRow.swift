@@ -10,7 +10,7 @@ struct VisionSummaryRow: View {
                 // Move the title inside the rounded rectangle at the top
                 Text("Visions")
                     .font(.system(.headline, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
 
                 HStack(spacing: 12) {
                     visionCell(left)
@@ -33,11 +33,11 @@ struct VisionSummaryRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(v?.title ?? "")
                     .font(.system(.footnote, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                 ProgressBar(progress: v?.progressRatio ?? 0)
                 Text(v?.progressText ?? "0/0 habits")
                     .font(.system(.caption2))
-                    .foregroundColor(.white.opacity(0.8))
+                    .foregroundStyle(.white.opacity(0.8))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

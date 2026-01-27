@@ -227,7 +227,7 @@ struct ProfileView: View {
                                         }
                                         Text(group.title)
                                             .font(.system(size: 18, weight: .semibold))
-                                            .foregroundColor(.white)
+                                            .foregroundStyle(.white)
                                     }
 
                                     VStack(spacing: 12) {

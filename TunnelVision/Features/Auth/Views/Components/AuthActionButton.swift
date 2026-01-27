@@ -37,7 +37,7 @@ struct AuthActionButton: View {
             Button(action: action) {
                 Text(title)
                     .font(.subheadline.weight(.medium))
-                    .foregroundColor(style.foreground)
+                    .foregroundStyle(style.foreground)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
             }

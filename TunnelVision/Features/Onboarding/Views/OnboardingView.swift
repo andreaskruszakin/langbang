@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// Primary onboarding hero screen inspired by the latest figma reference.
 struct OnboardingView: View {
@@ -29,7 +28,9 @@ struct OnboardingView: View {
             VStack(spacing: 0) {
                 // Scrolling habit pills visual
                 ScrollingHabitPillsView()
-                    .frame(maxHeight: UIScreen.main.bounds.height * 0.45)
+                    .containerRelativeFrame(.vertical) { length, _ in
+                        length * 0.45
+                    }
                 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Where flow meets focus")
@@ -39,7 +40,7 @@ struct OnboardingView: View {
                     
                     Text("Build habits, compete with friends, and block distractions. All in one place.")
                         .font(.body.weight(.semibold))
-                        .foregroundColor(headingGray)
+                        .foregroundStyle(headingGray)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -52,7 +53,7 @@ struct OnboardingView: View {
             VStack {
                 Text("TUNNELVISION")
                     .font(.headline.weight(.semibold))
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                     .padding(.top, 8)
                 Spacer()
             }
@@ -118,7 +119,7 @@ struct OnboardingView: View {
     private var primaryCTA: some View {
         let label = Text("Get Started")
             .font(.headline.weight(.semibold))
-            .foregroundColor(.black)
+            .foregroundStyle(.black)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .multilineTextAlignment(.center)
@@ -149,7 +150,7 @@ struct OnboardingView: View {
         Button(action: openLoginSheet) {
             Text("Already have an account?")
                 .font(.system(size: 17, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
         }

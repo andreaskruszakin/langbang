@@ -14,12 +14,12 @@ struct PaywallSocialProofView: View {
                     Text("Join 100,000+ people")
                         .font(.title2) // Approx 22-24pt
                         .fontWeight(.bold)
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                 }
                 
                 Text("Real users turning goals into daily habits")
                     .font(.body)
-                    .foregroundColor(Color.white.opacity(0.7))
+                    .foregroundStyle(Color.white.opacity(0.7))
             }
             .padding(.top, 40)
             
@@ -79,11 +79,11 @@ private struct ReviewCard: View {
                         Text(name)
                             .font(.headline)
                             .fontWeight(.bold)
-                            .foregroundColor(.white)
+                            .foregroundStyle(.white)
                         
                         Text(handle)
                             .font(.subheadline)
-                            .foregroundColor(Color.white.opacity(0.7))
+                            .foregroundStyle(Color.white.opacity(0.7))
                     }
                 }
                 
@@ -93,7 +93,7 @@ private struct ReviewCard: View {
                 HStack(spacing: 2) {
                     ForEach(0..<5) { index in
                         Image(systemName: index < stars ? "star.fill" : "star")
-                            .foregroundColor(.yellow)
+                            .foregroundStyle(.yellow)
                             .font(.system(size: 14))
                     }
                 }
@@ -103,7 +103,7 @@ private struct ReviewCard: View {
             Text(text)
                 .font(.body)
                 .lineSpacing(4)
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
         }
         .padding(20)
         .background(

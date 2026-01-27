@@ -75,6 +75,9 @@
 		2F7633242DCA1B97006A5124 /* TunnelVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TunnelVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F7633AD2DCD1B87006A5124 /* TunnelVisionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TunnelVisionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F7633AE2DCD1B87006A5124 /* TunnelVisionUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TunnelVisionUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2FD6DC702F28C6D5008AD605 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		2FD6DC722F28C6D5008AD605 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		2FD6DC892F28C70B008AD605 /* TunnelVisionWidgetsExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TunnelVisionWidgetsExtension.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -208,6 +211,7 @@
 		2F7632792DC63C42006A5124 = {
 			isa = PBXGroup;
 			children = (
+				2FD6DC892F28C70B008AD605 /* TunnelVisionWidgetsExtension.entitlements */,
 				2F76328A2DC63C42006A5124 /* TunnelVision/App */,
 				2F76328B2DC63C42006A5124 /* TunnelVision/Core */,
 				2F76328C2DC63C42006A5124 /* TunnelVision/DesignSystem */,
@@ -233,6 +237,8 @@
 				2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */,
 				2F64FC782EE8855A009E4B55 /* ManagedSettingsUI.framework */,
 				2F640D482EE98D27009E4B55 /* DeviceActivity.framework */,
+				2FD6DC702F28C6D5008AD605 /* WidgetKit.framework */,
+				2FD6DC722F28C6D5008AD605 /* SwiftUI.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -370,7 +376,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2620;
-				LastUpgradeCheck = 2610;
+				LastUpgradeCheck = 2620;
 				TargetAttributes = {
 					2F640D462EE98D27009E4B55 = {
 						CreatedOnToolsVersion = 26.1.1;

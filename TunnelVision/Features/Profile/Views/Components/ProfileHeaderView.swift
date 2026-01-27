@@ -47,7 +47,7 @@ struct ProfileHeaderView: View {
                         HStack(spacing: 6) {
                         Text(displayName.isEmpty ? username : displayName)
                             .font(.system(.title2, weight: .semibold))
-                            .foregroundColor(.white)
+                            .foregroundStyle(.white)
                             
                             if isPremium {
                                 UserProBadge()
@@ -62,21 +62,21 @@ struct ProfileHeaderView: View {
                     HStack(spacing: 2) {
                         Image(systemName: "laurel.leading")
                             .font(.system(size: 10))
-                            .foregroundColor(rankColor)
+                            .foregroundStyle(rankColor)
                         Image(systemName: "trophy.fill")
                             .font(.system(size: 10))
-                            .foregroundColor(rankColor)
+                            .foregroundStyle(rankColor)
                         Image(systemName: "laurel.trailing")
                             .font(.system(size: 10))
-                            .foregroundColor(rankColor)
+                            .foregroundStyle(rankColor)
                     }
                     HStack(spacing: 2) {
                         Text("Top")
                             .font(.system(.caption, weight: .semibold))
-                            .foregroundColor(rankColor)
+                            .foregroundStyle(rankColor)
                         Text(rankDisplayText)
                             .font(.system(.caption, weight: .semibold))
-                            .foregroundColor(rankColor)
+                            .foregroundStyle(rankColor)
                             .contentTransition(.numericText())
                     }
                 }

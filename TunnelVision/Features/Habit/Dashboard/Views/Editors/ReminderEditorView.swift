@@ -94,8 +94,8 @@ struct ReminderEditorView: View {
 #if DEBUG
 #Preview("Reminder On") {
     struct PreviewWrapper: View {
-        @State var on = true
-        @State var at: DateComponents? = DateComponents(hour: 20, minute: 0)
+        @State private var on = true
+        @State private var at: DateComponents? = DateComponents(hour: 20, minute: 0)
         var body: some View {
             ReminderEditorView(reminderOn: $on, reminderAt: $at)
                 .padding()
@@ -108,8 +108,8 @@ struct ReminderEditorView: View {
 
 #Preview("Reminder Off") {
     struct PreviewWrapper: View {
-        @State var on = false
-        @State var at: DateComponents?
+        @State private var on = false
+        @State private var at: DateComponents?
         var body: some View {
             ReminderEditorView(reminderOn: $on, reminderAt: $at)
                 .padding()

@@ -121,6 +121,10 @@ struct TunnelVisionApp: App {
                 if authStore.isAuthenticated && authStore.isInitialized {
                     reconcileTimerBlockingIfAuthenticated()
                 }
+                Task { @MainActor in
+                    await appDependencies.habitWidgetActionProcessor.processPendingActions()
+                    await appDependencies.habitWidgetSnapshotWriter.refreshToday()
+                }
             }
             .onChange(of: authStore.isInitialized) { _, isInitialized in
                 #if DEBUG
@@ -139,8 +143,20 @@ struct TunnelVisionApp: App {
                     reconcileTimerBlockingIfAuthenticated()
                 }
             }
+            .onChange(of: scenePhase) { _, newPhase in
+                guard newPhase == .active else { return }
+                Task { @MainActor in
+                    await appDependencies.habitWidgetActionProcessor.processPendingActions()
+                    await appDependencies.habitWidgetSnapshotWriter.refreshToday()
+                }
+            }
             .onReceive(habitChangePublisher) { _ in
                 syncSchedulesIfNeeded()
+            }
+            .onReceive(habitWidgetUpdatePublisher) { _ in
+                Task { @MainActor in
+                    await appDependencies.habitWidgetSnapshotWriter.refreshToday()
+                }
             }
             .onOpenURL { url in
                 handleDeepLink(url)
@@ -359,6 +375,11 @@ struct TunnelVisionApp: App {
             await appDependencies.giftCardOfferManager.trackTrialStatus()
             await subscriptionManager.syncPremiumStatusToDatabase()
         }
+
+        Task { @MainActor in
+            await appDependencies.habitWidgetActionProcessor.processPendingActions()
+            await appDependencies.habitWidgetSnapshotWriter.refreshToday()
+        }
         
         guard !hasInitializedSchedules else { return }
         hasInitializedSchedules = true
@@ -375,6 +396,22 @@ struct TunnelVisionApp: App {
             .merge(with: NotificationCenter.default.publisher(for: .habitUpdated))
             .merge(with: NotificationCenter.default.publisher(for: .habitDeleted))
             .eraseToAnyPublisher()
+    }
+
+    private var habitWidgetUpdatePublisher: AnyPublisher<Notification, Never> {
+        let center = NotificationCenter.default
+        let publishers: [AnyPublisher<Notification, Never>] = [
+            center.publisher(for: .habitCreated).eraseToAnyPublisher(),
+            center.publisher(for: .habitUpdated).eraseToAnyPublisher(),
+            center.publisher(for: .habitDeleted).eraseToAnyPublisher(),
+            center.publisher(for: .habitStarted).eraseToAnyPublisher(),
+            center.publisher(for: .habitSkipped).eraseToAnyPublisher(),
+            center.publisher(for: .habitUndone).eraseToAnyPublisher(),
+            center.publisher(for: .habitProgressUpdated).eraseToAnyPublisher(),
+            center.publisher(for: .habitsAutoCompleted).eraseToAnyPublisher(),
+            center.publisher(for: .habitBreakStateChanged).eraseToAnyPublisher()
+        ]
+        return Publishers.MergeMany(publishers).eraseToAnyPublisher()
     }
     
     private func syncSchedulesIfNeeded() {
@@ -435,11 +472,11 @@ private struct SplashLoadingView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 100, height: 100)
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                 Text("TUNNELVISION")
                     .font(.title)
                     .fontWeight(.bold)
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                 ProgressView()
                     .progressViewStyle(CircularProgressViewStyle(tint: .white))
                     .scaleEffect(1.5)

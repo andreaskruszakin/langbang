@@ -13,10 +13,10 @@ struct HabitDetailView: View {
     private let dependencies: AppDependencies
     @State private var isEditing: Bool = false
     @State private var showDeleteConfirm: Bool = false
-    @State var showUndoConfirm: Bool = false
-    @State var showEarlyStartConfirm: Bool = false
-    @State var showEndEarlyConfirm: Bool = false
-    @State var earlyStartMessage: String = ""
+    @State private var showUndoConfirm: Bool = false
+    @State private var showEarlyStartConfirm: Bool = false
+    @State private var showEndEarlyConfirm: Bool = false
+    @State private var earlyStartMessage: String = ""
     @State private var deleteError: String?
     @State private var hasAppearedOnce: Bool = false
     @State private var showBreakSheet: Bool = false

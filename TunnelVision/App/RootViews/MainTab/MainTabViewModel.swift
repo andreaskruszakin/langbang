@@ -72,10 +72,9 @@ final class MainTabViewModel {
     }
 
     // MARK: - Camera Close Gesture
-    func handleCameraCloseDragChanged(deltaX: CGFloat) {
+    func handleCameraCloseDragChanged(deltaX: CGFloat, maxWidth: CGFloat) {
         guard isCameraOpen else { return }
-        let width = UIScreen.main.bounds.width
-        let clamped = min(0, max(-width, deltaX))
+        let clamped = min(0, max(-maxWidth, deltaX))
         let offset = -clamped
         dragOffset = offset
     }
@@ -107,4 +106,3 @@ final class MainTabViewModel {
         }
     }
 }
-

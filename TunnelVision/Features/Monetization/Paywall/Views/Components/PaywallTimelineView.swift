@@ -18,7 +18,7 @@ struct PaywallTimelineView: View {
                 .font(.title2)
                 .fontWeight(.bold)
                 .multilineTextAlignment(.center)
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
                 .padding(.top, 16)
                 .padding(.bottom, 8)
             
@@ -26,7 +26,7 @@ struct PaywallTimelineView: View {
             Text(context.subtitle)
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
-                .foregroundColor(.gray)
+                .foregroundStyle(.gray)
                 .padding(.horizontal, 32)
                 .padding(.bottom, 24)
 
@@ -136,7 +136,7 @@ private struct TimelineIcon: View {
                 
                 Image(systemName: icon)
                     .font(.system(size: iconFontSize, weight: .bold))
-                    .foregroundColor(iconColor)
+                    .foregroundStyle(iconColor)
             }
             Spacer()
         }
@@ -153,11 +153,11 @@ private struct TimelineText: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
             
             Text(subtitle)
                 .font(.system(size: 15))
-                .foregroundColor(.gray)
+                .foregroundStyle(.gray)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 12)

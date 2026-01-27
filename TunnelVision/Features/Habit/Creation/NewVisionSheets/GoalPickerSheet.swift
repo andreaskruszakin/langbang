@@ -37,7 +37,7 @@ struct GoalPickerSheet: View {
                         Spacer()
                         TextField("", text: $unit, prompt: Text("Rep").foregroundStyle(Color(.systemGray3)))
                             .textFieldStyle(.plain)
-                            .foregroundColor(.white)
+                            .foregroundStyle(.white)
                             .multilineTextAlignment(.trailing)
                     }
                     .padding(.horizontal, 24)
@@ -54,7 +54,7 @@ struct GoalPickerSheet: View {
                         Image(systemName: "dot.scope")
                             .font(.system(size: 20.0, weight: .semibold))
                             .frame(width: 24.0, height: 24.0)
-                            .foregroundColor(.white)
+                            .foregroundStyle(.white)
                         VStack(alignment: .leading, spacing: 4.0) {
                             Text("Goal")
                                 .font(.system(.headline, weight: .semibold))
@@ -74,7 +74,7 @@ struct GoalPickerSheet: View {
                             Image(systemName: "minus")
                                 .font(.system(size: 24.0, weight: .semibold))
                                 .frame(width: 24.0, height: 24.0)
-                                .foregroundColor(.white)
+                                .foregroundStyle(.white)
                         }
                         .frame(width: 40.0, height: 40.0)
                         .background(Color(red: 0.22739, green: 0.22778, blue: 0.23795))
@@ -92,7 +92,7 @@ struct GoalPickerSheet: View {
                             Image(systemName: "plus")
                                 .font(.system(size: 24.0, weight: .semibold))
                                 .frame(width: 24.0, height: 24.0)
-                                .foregroundColor(.white)
+                                .foregroundStyle(.white)
                         }
                         .frame(width: 40.0, height: 40.0)
                         .background(Color(red: 0.22739, green: 0.22778, blue: 0.23795))
