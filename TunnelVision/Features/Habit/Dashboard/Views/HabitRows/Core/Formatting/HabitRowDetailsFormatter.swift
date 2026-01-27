@@ -4,15 +4,14 @@ enum HabitRowDetailsFormatter {
     static func detailsText(
         item: HabitInstance,
         showRecurrenceLabel: Bool,
-        dayKey: String = Date().tv_dayKey(),
-        wasResetToday: Bool? = nil
+        dayKey: String,
+        wasResetToday: Bool
     ) -> String {
         let prefix = showRecurrenceLabel ? item.frequencyLabel : ""
         switch item.type {
         case .schedule:
             guard let start = item.startAt, let end = item.endAt else { return prefix }
-            let isReset = wasResetToday ?? false
-            if isReset {
+            if wasResetToday {
                 let duration = end.timeIntervalSince(start)
                 return prefix.appending(detail: TimeFormatters.prettyHM(duration))
             }
@@ -34,8 +33,8 @@ enum HabitRowDetailsFormatter {
     static func subtitleParts(
         item: HabitInstance,
         showRecurrenceLabel: Bool,
-        dayKey: String = Date().tv_dayKey(),
-        wasResetToday: Bool? = nil
+        dayKey: String,
+        wasResetToday: Bool
     ) -> [HabitRowSubtitlePart] {
         let prefix = showRecurrenceLabel ? item.frequencyLabel : ""
         switch item.type {
@@ -65,8 +64,8 @@ enum HabitRowDetailsFormatter {
     static func mainSubtitleParts(
         item: HabitInstance,
         showRecurrenceLabel: Bool,
-        dayKey: String = Date().tv_dayKey(),
-        wasResetToday: Bool? = nil
+        dayKey: String,
+        wasResetToday: Bool
     ) -> [HabitRowSubtitlePart] {
         if case .reps(_, let total) = item.progress, total <= 1 {
             return []
@@ -82,8 +81,8 @@ enum HabitRowDetailsFormatter {
     static func listSubtitleText(
         item: HabitInstance,
         showRecurrenceLabel: Bool,
-        dayKey: String = Date().tv_dayKey(),
-        wasResetToday: Bool? = nil
+        dayKey: String,
+        wasResetToday: Bool
     ) -> String {
         let prefix = showRecurrenceLabel ? item.frequencyLabel : ""
         switch item.type {

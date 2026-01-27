@@ -19,9 +19,7 @@ struct HabitsMainScreen: View {
     init(services: HabitServices? = nil, dependencies: AppDependencies) {
         let resolved: HabitServices = services ?? HabitServices.live(deps: dependencies)
         _vm = State(initialValue: HabitsViewModel(
-            services: resolved,
-            dependencies: dependencies,
-            giftCardManager: dependencies.giftCardOfferManager
+            dependencies: dependencies
         ))
         self.services = resolved
         self.dependencies = dependencies

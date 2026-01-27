@@ -26,10 +26,12 @@ struct HabitRowSkippedView: View {
 
     // MARK: - Header
     private var headerLine: some View {
-        let wasReset = deps.shieldRepository.wasResetToday(habitId: item.id, dayKey: Date().tv_dayKey())
+        let dayKey = Date().tv_dayKey()
+        let wasReset = deps.shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
         return HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
             item: item,
             showRecurrenceLabel: showRecurrenceLabel,
+            dayKey: dayKey,
             wasResetToday: wasReset
         ))
     }

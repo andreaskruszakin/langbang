@@ -78,10 +78,12 @@ extension HabitRowUpcomingView {
                 startingInPill(until: startAt, nowTick: now)
             } else {
                 // Details text (e.g., "Daily, 9:00 - 17:00" or "Daily, 4h")
-                let wasReset = deps.shieldRepository.wasResetToday(habitId: item.id, dayKey: now.tv_dayKey())
+                let dayKey = now.tv_dayKey()
+                let wasReset = deps.shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
                 HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
                     item: item,
                     showRecurrenceLabel: showRecurrenceLabel,
+                    dayKey: dayKey,
                     wasResetToday: wasReset
                 ))
             }

@@ -4,20 +4,20 @@ import Foundation
 
 /// Persists user-defined habit display order using UserDefaults.
 /// Order is stored as an array of habit UUIDs (top = first, bottom = last).
-protocol HabitOrderStoring: AnyObject {
+public protocol HabitOrderStoring: AnyObject {
     var savedOrder: [UUID] { get }
     func saveOrder(_ ids: [UUID])
     func sortedByOrder<T>(_ items: [T], idKeyPath: KeyPath<T, UUID>) -> [T]
     func clearOrder()
 }
 
-final class HabitOrderStore {
-    static let shared = HabitOrderStore()
+public final class HabitOrderStore {
+    public static let shared = HabitOrderStore()
     
     private let key = "habitDisplayOrder"
     private let defaults: UserDefaults
     
-    init(defaults: UserDefaults = .standard) {
+    public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
     }
     
@@ -25,13 +25,13 @@ final class HabitOrderStore {
     
     /// Returns the saved order as an array of habit IDs (top to bottom).
     /// Returns empty array if no order has been saved.
-    var savedOrder: [UUID] {
+    public var savedOrder: [UUID] {
         guard let strings = defaults.stringArray(forKey: key) else { return [] }
         return strings.compactMap { UUID(uuidString: $0) }
     }
     
     /// Saves a new habit order.
-    func saveOrder(_ ids: [UUID]) {
+    public func saveOrder(_ ids: [UUID]) {
         let strings = ids.map { $0.uuidString }
         defaults.set(strings, forKey: key)
         #if DEBUG
@@ -41,7 +41,7 @@ final class HabitOrderStore {
     
     /// Sorts habits according to saved order.
     /// Habits not in the saved order appear at the end in their original order.
-    func sortedByOrder<T>(_ items: [T], idKeyPath: KeyPath<T, UUID>) -> [T] {
+    public func sortedByOrder<T>(_ items: [T], idKeyPath: KeyPath<T, UUID>) -> [T] {
         let order = savedOrder
         guard !order.isEmpty else { return items }
         
@@ -57,7 +57,7 @@ final class HabitOrderStore {
     }
     
     /// Clears the saved order.
-    func clearOrder() {
+    public func clearOrder() {
         defaults.removeObject(forKey: key)
     }
 }

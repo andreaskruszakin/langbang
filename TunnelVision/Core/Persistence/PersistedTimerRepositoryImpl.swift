@@ -1,54 +1,59 @@
 import Foundation
 
-final class PersistedTimerRepositoryImpl: PersistedTimerRepository {
-    private let store = ShieldContextStore.shared
+public final class PersistedTimerRepositoryImpl: PersistedTimerRepository {
+    private static let appGroupId = "group.com.davidpukha.TunnelVision"
+    private static let activeTimersKey = "activeTimers"
     
-    func save(_ timer: PersistedTimer) {
-        let internalTimer = ShieldContextStore.PersistedTimer(
-            habitId: timer.habitId,
-            habitName: timer.habitName,
-            habitEmoji: timer.habitEmoji,
-            startAt: timer.startAt,
-            durationSeconds: timer.durationSeconds,
-            appTokens: timer.appTokens,
-            categoryTokens: timer.categoryTokens
-        )
-        store.saveActiveTimer(internalTimer)
+    private let defaults: UserDefaults?
+    
+    public init() {
+        defaults = UserDefaults(suiteName: Self.appGroupId)
     }
     
-    func remove(habitId: UUID) {
-        store.removeActiveTimer(habitId: habitId)
-    }
-    
-    func getActiveTimers() -> [PersistedTimer] {
-        return store.getActiveTimers().map { internalTimer in
-            PersistedTimer(
-                habitId: internalTimer.habitId,
-                habitName: internalTimer.habitName,
-                habitEmoji: internalTimer.habitEmoji,
-                startAt: internalTimer.startAt,
-                durationSeconds: internalTimer.durationSeconds,
-                appTokens: internalTimer.appTokens,
-                categoryTokens: internalTimer.categoryTokens
-            )
+    public func save(_ timer: PersistedTimer) {
+        var timers = getActiveTimers()
+        timers.removeAll { $0.habitId == timer.habitId }
+        timers.append(timer)
+        
+        if let data = try? JSONEncoder().encode(timers) {
+            defaults?.set(data, forKey: Self.activeTimersKey)
+            defaults?.synchronize()
         }
     }
     
-    func getValidActiveTimers() -> [PersistedTimer] {
-        return store.getValidActiveTimers().map { internalTimer in
-            PersistedTimer(
-                habitId: internalTimer.habitId,
-                habitName: internalTimer.habitName,
-                habitEmoji: internalTimer.habitEmoji,
-                startAt: internalTimer.startAt,
-                durationSeconds: internalTimer.durationSeconds,
-                appTokens: internalTimer.appTokens,
-                categoryTokens: internalTimer.categoryTokens
-            )
+    public func remove(habitId: UUID) {
+        var timers = getActiveTimers()
+        let habitIdString = habitId.supabaseString
+        timers.removeAll { $0.habitId.lowercased() == habitIdString }
+        
+        if let data = try? JSONEncoder().encode(timers) {
+            defaults?.set(data, forKey: Self.activeTimersKey)
+            defaults?.synchronize()
         }
     }
     
-    func clearAll() {
-        store.clearAllActiveTimers()
+    public func getActiveTimers() -> [PersistedTimer] {
+        guard let data = defaults?.data(forKey: Self.activeTimersKey) else {
+            return []
+        }
+        
+        do {
+            return try JSONDecoder().decode([PersistedTimer].self, from: data)
+        } catch {
+            return []
+        }
+    }
+    
+    public func getValidActiveTimers() -> [PersistedTimer] {
+        let now = Date()
+        return getActiveTimers().filter { timer in
+            let endAt = timer.startAt.addingTimeInterval(TimeInterval(timer.durationSeconds))
+            return endAt > now
+        }
+    }
+    
+    public func clearAll() {
+        defaults?.removeObject(forKey: Self.activeTimersKey)
+        defaults?.synchronize()
     }
 }

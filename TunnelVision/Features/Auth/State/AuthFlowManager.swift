@@ -13,7 +13,7 @@ protocol ProfileStatusProviding {
 }
 
 @MainActor
-protocol OnboardingVisionProviding {
+public protocol OnboardingVisionProviding {
     func setOnboardingVision(name: String?, emoji: String?)
 }
 

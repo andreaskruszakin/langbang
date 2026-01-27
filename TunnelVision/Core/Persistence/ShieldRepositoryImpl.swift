@@ -1,38 +1,60 @@
 import Foundation
 
-final class ShieldRepositoryImpl: ShieldRepository {
-    private let store = ShieldContextStore.shared
+public final class ShieldRepositoryImpl: ShieldRepository {
+    private static let appGroupId = "group.com.davidpukha.TunnelVision"
+    private static let activeHabitIdKey = "activeHabitId"
+    private static let activeHabitNameKey = "activeHabitName"
+    private static let activeHabitEmojiKey = "activeHabitEmoji"
+    private static let activeVisionKey = "activeVisionName"
+    private static let activeTimersKey = "activeTimers"
     
-    func setActiveHabit(id: UUID?, name: String?, emoji: String?) {
-        store.setActiveHabit(id: id, name: name, emoji: emoji)
+    private nonisolated(unsafe) let defaults: UserDefaults?
+    
+    public init() {
+        defaults = UserDefaults(suiteName: Self.appGroupId)
     }
     
-    func setActiveHabit(_ name: String?, emoji: String?) {
-        store.setActiveHabit(name, emoji: emoji)
+    public func setActiveHabit(id: UUID?, name: String?, emoji: String?) {
+        defaults?.set(id?.uuidString, forKey: Self.activeHabitIdKey)
+        defaults?.set(name, forKey: Self.activeHabitNameKey)
+        defaults?.set(emoji, forKey: Self.activeHabitEmojiKey)
+        defaults?.synchronize()
     }
     
-    func setActiveVision(_ name: String?) {
-        store.setActiveVision(name)
+    public func setActiveHabit(_ name: String?, emoji: String?) {
+        defaults?.set(name, forKey: Self.activeHabitNameKey)
+        defaults?.set(emoji, forKey: Self.activeHabitEmojiKey)
+        defaults?.synchronize()
     }
     
-    func clearContext() {
-        store.clearContext()
+    public func setActiveVision(_ name: String?) {
+        defaults?.set(name, forKey: Self.activeVisionKey)
+        defaults?.synchronize()
     }
     
-    var activeHabitId: UUID? {
-        store.activeHabitId
+    public func clearContext() {
+        defaults?.removeObject(forKey: Self.activeHabitIdKey)
+        defaults?.removeObject(forKey: Self.activeHabitNameKey)
+        defaults?.removeObject(forKey: Self.activeHabitEmojiKey)
+        defaults?.removeObject(forKey: Self.activeVisionKey)
+        defaults?.synchronize()
     }
     
-    var activeHabitName: String? {
-        store.activeHabitName
+    public var activeHabitId: UUID? {
+        guard let idString = defaults?.string(forKey: Self.activeHabitIdKey) else { return nil }
+        return UUID(uuidString: idString)
     }
     
-    var activeHabitEmoji: String? {
-        store.activeHabitEmoji
+    public var activeHabitName: String? {
+        defaults?.string(forKey: Self.activeHabitNameKey)
     }
     
-    var activeVisionName: String? {
-        store.activeVisionName
+    public var activeHabitEmoji: String? {
+        defaults?.string(forKey: Self.activeHabitEmojiKey)
+    }
+    
+    public var activeVisionName: String? {
+        defaults?.string(forKey: Self.activeVisionKey)
     }
 
     // MARK: - Break State
@@ -41,9 +63,9 @@ final class ShieldRepositoryImpl: ShieldRepository {
     private func endKey(_ id: UUID) -> String { "habitBreakEnd_\(id.uuidString)" }
     private func minutesKey(_ id: UUID) -> String { "habitBreakMinutes_\(id.uuidString)" }
 
-    func setBreakState(habitId: UUID, startTime: Date?, endTime: Date?, durationMinutes: Int) {
+    public func setBreakState(habitId: UUID, startTime: Date?, endTime: Date?, durationMinutes: Int) {
         let defaults = UserDefaults.standard
-        let appGroup = UserDefaults(suiteName: ShieldContextStore.appGroupId)
+        let appGroup = UserDefaults(suiteName: "ShieldContextStore.appGroupId")
         
         let sKey = startKey(habitId)
         let eKey = endKey(habitId)
@@ -59,9 +81,9 @@ final class ShieldRepositoryImpl: ShieldRepository {
         set(durationMinutes, forKey: mKey)
     }
     
-    func removeBreakState(habitId: UUID) {
+    public func removeBreakState(habitId: UUID) {
         let defaults = UserDefaults.standard
-        let appGroup = UserDefaults(suiteName: ShieldContextStore.appGroupId)
+        let appGroup = UserDefaults(suiteName: "ShieldContextStore.appGroupId")
         
         let sKey = startKey(habitId)
         let eKey = endKey(habitId)
@@ -76,7 +98,7 @@ final class ShieldRepositoryImpl: ShieldRepository {
         appGroup?.removeObject(forKey: mKey)
     }
     
-    func getBreakState(habitId: UUID) -> (startTime: Date?, endTime: Date?, durationMinutes: Int)? {
+    public func getBreakState(habitId: UUID) -> (startTime: Date?, endTime: Date?, durationMinutes: Int)? {
         let defaults = UserDefaults.standard
         let sKey = startKey(habitId)
         
@@ -104,22 +126,22 @@ final class ShieldRepositoryImpl: ShieldRepository {
 
     private let resetKeyPrefix = "habit.reset."
 
-    func markAsReset(habitId: UUID, dayKey: String) {
+    public func markAsReset(habitId: UUID, dayKey: String) {
         let key = "\(resetKeyPrefix)\(habitId.uuidString).\(dayKey)"
         UserDefaults.standard.set(true, forKey: key)
     }
     
-    func clearReset(habitId: UUID, dayKey: String) {
+    public func clearReset(habitId: UUID, dayKey: String) {
         let key = "\(resetKeyPrefix)\(habitId.uuidString).\(dayKey)"
         UserDefaults.standard.removeObject(forKey: key)
     }
     
-    func wasResetToday(habitId: UUID, dayKey: String) -> Bool {
+    public func wasResetToday(habitId: UUID, dayKey: String) -> Bool {
         let key = "\(resetKeyPrefix)\(habitId.uuidString).\(dayKey)"
         return UserDefaults.standard.bool(forKey: key)
     }
     
-    func clearAllResets(for habitId: UUID) {
+    public func clearAllResets(for habitId: UUID) {
         let prefix = "\(resetKeyPrefix)\(habitId.uuidString)"
         let defaults = UserDefaults.standard
         let keys = defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix(prefix) }

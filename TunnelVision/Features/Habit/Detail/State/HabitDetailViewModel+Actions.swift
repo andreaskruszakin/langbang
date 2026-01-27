@@ -182,7 +182,7 @@ extension HabitDetailViewModel {
         
         Task {
             do {
-                try await feedService.start(habitId: habitId, date: date, ifUnchangedSince: nil)
+                try await feedService.start(habitId: habitId, date: date, ifUnchangedSince: nil as Date?)
                 if let instance = currentInstance {
                     await blockingService.startBlockingIfNeeded(for: instance)
                 }
@@ -220,7 +220,7 @@ extension HabitDetailViewModel {
         applyOptimisticComplete()
         Task {
             do {
-                _ = try await feedService.complete(habitId: habitId, date: date, ifUnchangedSince: nil)
+                _ = try await feedService.complete(habitId: habitId, date: date, ifUnchangedSince: nil as Date?)
                 blockingService.stopBlocking(for: habitId)
                 await loadProgressSnapshot()
                 await refreshStreakCount()
@@ -276,9 +276,9 @@ extension HabitDetailViewModel {
         Task {
             do {
                 if let ratio = newTrackRatio {
-                    try await feedService.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: nil)
+                    try await feedService.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: nil as Date?)
                 } else {
-                    try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
+                    try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil as Date?)
                 }
                 // Don't reload progress after undo for schedule/timer - optimistic state is authoritative
                 // Reloading might fetch stale data and re-complete the habit

@@ -3,10 +3,10 @@ import Foundation
 /// Service for managing per-habit app blocking configuration.
 /// Handles CRUD operations on the `habit_blocks` table.
 @MainActor
-final class HabitBlockConfigService {
+public final class HabitBlockConfigService {
     private let habitRepository: HabitRepositoryProtocol
 
-    init(habitRepository: HabitRepositoryProtocol) {
+    public init(habitRepository: HabitRepositoryProtocol) {
         self.habitRepository = habitRepository
     }
     

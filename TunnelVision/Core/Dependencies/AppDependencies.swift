@@ -187,13 +187,13 @@ final class AppDependencies {
 
     lazy var habitBlockingService: HabitBlockingService = {
         HabitBlockingService(
-            blockingCoordinator: blockingCoordinatorCore,
+            blockingCoordinator: blockingCoordinator,
             blockConfigService: blockConfigService,
             habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore,
             shieldRepository: shieldRepository,
             persistedTimerRepository: persistedTimerRepository,
-            recoveryCoordinator: timerRecoveryCoordinatorCore
+            recoveryCoordinator: timerRecoveryCoordinator
         )
     }()
 
@@ -225,7 +225,7 @@ final class AppDependencies {
 
     lazy var scheduleBlockingManager: ScheduleBlockingManager = {
         ScheduleBlockingManager(
-            coreService: scheduleBlockingServiceCore
+            coreService: scheduleBlockingService
         )
     }()
     
@@ -314,7 +314,7 @@ final class AppDependencies {
         PersistedTimerRepositoryImpl()
     }()
 
-    lazy var blockingCoordinatorCore: BlockingCoordinator = {
+    lazy var blockingCoordinator: BlockingCoordinator = {
         BlockingCoordinatorImpl(
             blockingManager: AppBlockingManager.shared,
             habitRepository: repositoryRegistry.habitRepository,
@@ -323,11 +323,7 @@ final class AppDependencies {
         )
     }()
 
-    lazy var blockingCoordinator: BlockingCoordinator = {
-        HabitBlockingAdapter(service: habitBlockingService)
-    }()
-
-    lazy var scheduleBlockingServiceCore: ScheduleBlockingService = {
+    lazy var scheduleBlockingService: ScheduleBlockingService = {
         ScheduleBlockingServiceImpl(
             habitRepository: repositoryRegistry.habitRepository,
             authStore: authStore,
@@ -336,37 +332,83 @@ final class AppDependencies {
         )
     }()
 
-    lazy var habitQueryServiceCore: HabitQueryService = {
-        HabitQueryAdapter(
-            repository: repositoryRegistry.habitRepository,
+    lazy var habitQueryService: HabitQueryService = {
+        SupabaseHabitQueryService(
+            feed: feedRepository,
+            habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore
         )
     }()
 
-    lazy var timerRecoveryCoordinatorCore: RecoverableTimerCoordinator = {
+    lazy var timerRecoveryCoordinator: RecoverableTimerCoordinator = {
         let impl = RecoverableTimerCoordinatorImpl(
             habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore,
             persistedTimerRepository: persistedTimerRepository,
             shieldRepository: shieldRepository
         )
-        // Late-bind the blocking coordinator to avoid circular dependency
-        // We'll configure it in init or when first accessed
         return impl
+    }()
+
+    lazy var habitFeedMapper: HabitFeedMapper = {
+        HabitFeedMapper()
+    }()
+
+    lazy var habitFeedQueryService: HabitFeedQueryServiceType = {
+        HabitFeedQueryService(
+            habitRepository: repositoryRegistry.habitRepository,
+            habitSummaryRepository: repositoryRegistry.habitSummaryRepository,
+            sessionProvider: authStore,
+            autoStartService: habitScheduleAutoStartService,
+            mapper: habitFeedMapper,
+            shieldRepository: shieldRepository
+        )
+    }()
+
+    lazy var habitOccurrenceMutationService: HabitOccurrenceMutationServiceType & OccurrenceServiceType = {
+        HabitOccurrenceMutationService(
+            habitRepository: repositoryRegistry.habitRepository,
+            edgeRepository: repositoryRegistry.edgeRepository,
+            habitSummaryRepository: repositoryRegistry.habitSummaryRepository,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var feedRepository: HabitFeedRepository = {
+        HabitFeedRepositoryImpl(
+            queryService: habitFeedQueryService,
+            mutationService: habitOccurrenceMutationService
+        )
     }()
 
     lazy var systemServicesBundle: SystemServicesBundle = {
         SystemServicesBundleImpl(
-            blockingCoordinator: blockingCoordinatorCore,
-            scheduleBlockingService: scheduleBlockingServiceCore,
-            timerRecoveryCoordinator: timerRecoveryCoordinatorCore,
+            blockingCoordinator: blockingCoordinator,
+            scheduleBlockingService: scheduleBlockingService,
+            timerRecoveryCoordinator: timerRecoveryCoordinator,
             shieldRepository: shieldRepository,
             persistedTimerRepository: persistedTimerRepository
         )
     }()
 
     lazy var habitFacade: HabitFacade = {
-        HabitFacadeImpl(queryService: habitQueryServiceCore)
+        HabitFacadeImpl(
+            habitRepository: repositoryRegistry.habitRepository,
+            feedRepository: feedRepository,
+            queryService: habitQueryService,
+            occurrenceService: QueuedOccurrenceService(
+                base: habitOccurrenceMutationService,
+                queue: offlineMutationQueue
+            ),
+            mutationService: habitMutationService,
+            blockingService: habitBlockingService,
+            retroactiveCompletionService: retroactiveCompletionService,
+            loginStreakService: loginStreakService,
+            habitOrderStore: habitOrderStore,
+            habitDraftService: habitDraftService,
+            detailProgressService: SupabaseHabitDetailProgressService(feed: feedRepository),
+            authStore: authStore
+        )
     }()
 
     // MARK: - ViewModel Factories
@@ -416,8 +458,8 @@ final class AppDependencies {
         AppBlockingManager.shared.configure(shieldRepository: shieldRepository)
         deepLinkManager.configure(shieldRepository: shieldRepository)
         
-        if let recoveryImpl = timerRecoveryCoordinatorCore as? RecoverableTimerCoordinatorImpl {
-            recoveryImpl.configure(blockingCoordinator: blockingCoordinatorCore)
+        if let recoveryImpl = timerRecoveryCoordinator as? RecoverableTimerCoordinatorImpl {
+            recoveryImpl.configure(blockingCoordinator: blockingCoordinator)
         }
         
         // Bootstrap auth

@@ -3,7 +3,7 @@ import Foundation
 /// Coordinates app blocking for timer/schedule habits.
 /// Integrates with AppBlockingManager and HabitBlockConfigService.
 @MainActor
-final class HabitBlockingService {
+public final class HabitBlockingService {
     private let blockingCoordinator: BlockingCoordinator
     private let blockConfigService: HabitBlockConfigService
     private let habitRepository: HabitRepositoryProtocol
@@ -12,7 +12,7 @@ final class HabitBlockingService {
     private let persistedTimerRepository: PersistedTimerRepository
     private let recoveryCoordinator: RecoverableTimerCoordinator
     
-    init(
+    public init(
         blockingCoordinator: BlockingCoordinator,
         blockConfigService: HabitBlockConfigService,
         habitRepository: HabitRepositoryProtocol,

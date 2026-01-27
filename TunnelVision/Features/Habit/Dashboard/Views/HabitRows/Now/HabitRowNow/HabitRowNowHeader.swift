@@ -23,10 +23,12 @@ extension HabitRowNowView {
                 // Show "Remaining XX:XX:XX" for active timer/schedule habits
                 remainingTimePill(remaining: remaining)
             } else {
-                let wasReset = deps.shieldRepository.wasResetToday(habitId: item.id, dayKey: nowTick.tv_dayKey())
+                let dayKey = nowTick.tv_dayKey()
+                let wasReset = deps.shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
                 HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
                     item: item,
                     showRecurrenceLabel: showRecurrenceLabel,
+                    dayKey: dayKey,
                     wasResetToday: wasReset
                 ))
             }

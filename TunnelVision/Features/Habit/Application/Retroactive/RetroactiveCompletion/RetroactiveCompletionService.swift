@@ -3,7 +3,7 @@ import Foundation
 /// Service to retroactively complete habits that ended while the app was closed.
 /// Handles both schedule and timer habits on app launch or return from background.
 @MainActor
-final class RetroactiveCompletionService {
+public final class RetroactiveCompletionService {
     let sessionProvider: AuthSessionProviding
     let habitRepository: HabitRepositoryProtocol
     let shieldRepository: ShieldRepository
@@ -13,7 +13,7 @@ final class RetroactiveCompletionService {
     private var lastRunTime: Date?
     private let minimumInterval: TimeInterval = 1.0
     
-    init(
+    public init(
         sessionProvider: AuthSessionProviding,
         habitRepository: HabitRepositoryProtocol,
         shieldRepository: ShieldRepository,

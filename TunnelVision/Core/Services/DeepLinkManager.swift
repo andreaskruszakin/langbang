@@ -31,7 +31,7 @@ final class DeepLinkManager {
     /// Handles a deep link URL. Returns true if the URL was handled.
     /// Supported formats:
     /// - tunnelvision://habit/{habitId}
-    /// - tunnelvision://habit (uses active habit from ShieldContextStore)
+    /// - tunnelvision://habit (uses active habit from ShieldRepository)
     @discardableResult
     func handleURL(_ url: URL) -> Bool {
         guard url.scheme == "tunnelvision" else { return false }

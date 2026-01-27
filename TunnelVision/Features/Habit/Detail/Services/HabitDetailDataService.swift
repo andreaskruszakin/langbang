@@ -34,7 +34,7 @@ protocol HabitDetailDataServiceType {
 }
 
 /// Protocol for loading progress snapshots
-protocol HabitDetailProgressServiceType {
+public protocol HabitDetailProgressServiceType {
     func loadProgressSnapshot(habitId: UUID, date: Date) async throws -> HabitInstance?
 }
 
@@ -140,14 +140,14 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
 // MARK: - SupabaseHabitDetailProgressService
 
 /// Supabase implementation of progress snapshot service
-final class SupabaseHabitDetailProgressService: HabitDetailProgressServiceType {
+public final class SupabaseHabitDetailProgressService: HabitDetailProgressServiceType {
     private let feed: HabitFeedRepository
     
-    init(feed: HabitFeedRepository) {
+    public init(feed: HabitFeedRepository) {
         self.feed = feed
     }
     
-    func loadProgressSnapshot(habitId: UUID, date: Date) async throws -> HabitInstance? {
+    public func loadProgressSnapshot(habitId: UUID, date: Date) async throws -> HabitInstance? {
         let bundle = try await feed.loadDay(date: date)
         let combined = bundle.now + bundle.upcoming + bundle.completed + bundle.skipped
         return combined.first { $0.id == habitId }

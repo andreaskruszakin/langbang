@@ -1,7 +1,7 @@
 import Foundation
 
 /// Mutates habit records and related child rows (schedule/timer/track/recurrence/reminders).
-final class HabitMutationService {
+public final class HabitMutationService {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let defaultVisionProvider: DefaultVisionProviding
@@ -9,7 +9,7 @@ final class HabitMutationService {
     private let shieldRepository: ShieldRepository
     private let calendar = Date.tv_calendar
 
-    init(
+    public init(
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
         defaultVisionProvider: DefaultVisionProviding,

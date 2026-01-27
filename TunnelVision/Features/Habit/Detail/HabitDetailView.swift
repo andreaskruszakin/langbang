@@ -32,20 +32,13 @@ struct HabitDetailView: View {
         dependencies: AppDependencies
     ) {
         self.dependencies = dependencies
-        let resolved = services ?? HabitServices.live(deps: dependencies)
+        _ = services ?? HabitServices.live(deps: dependencies)
         _vm = State(initialValue: HabitDetailViewModel(
             habitId: habitId,
             kind: kind,
             date: date,
-            feedService: resolved.feedRepository,
-            dataService: resolved.detailDataService,
-            progressService: resolved.detailProgressService,
-            queryService: resolved.queryService,
-            habitDraftService: resolved.habitDraftService,
-            blockingService: resolved.blockingService,
-            shieldRepository: resolved.shieldRepository,
-            persistedTimerRepository: resolved.persistedTimerRepository,
-            autoStartService: resolved.autoStartService,
+            habitFacade: dependencies.habitFacade,
+            systemServices: dependencies.systemServicesBundle,
             giftCardManager: dependencies.giftCardOfferManager
         ))
     }
@@ -62,21 +55,14 @@ struct HabitDetailView: View {
             }
         }()
         let initialData = HabitDetailViewModel.InitialData(from: item)
-        let resolved = services ?? HabitServices.live(deps: dependencies)
+        _ = services ?? HabitServices.live(deps: dependencies)
         _vm = State(initialValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,
             date: date,
             initialData: initialData,
-            feedService: resolved.feedRepository,
-            dataService: resolved.detailDataService,
-            progressService: resolved.detailProgressService,
-            queryService: resolved.queryService,
-            habitDraftService: resolved.habitDraftService,
-            blockingService: resolved.blockingService,
-            shieldRepository: resolved.shieldRepository,
-            persistedTimerRepository: resolved.persistedTimerRepository,
-            autoStartService: resolved.autoStartService,
+            habitFacade: dependencies.habitFacade,
+            systemServices: dependencies.systemServicesBundle,
             giftCardManager: dependencies.giftCardOfferManager
         ))
     }

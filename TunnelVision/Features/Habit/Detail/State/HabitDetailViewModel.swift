@@ -47,15 +47,23 @@ final class HabitDetailViewModel {
     
     // MARK: - Services
     
-    let feedService: HabitFeedRepository
-    let dataService: HabitDetailDataServiceType
-    let progressService: HabitDetailProgressServiceType
-    let queryService: HabitQueryServiceType
-    let habitDraftService: HabitDraftService
-    let blockingService: HabitBlockingService
-    let shieldRepository: ShieldRepository
-    let persistedTimerRepository: PersistedTimerRepository
-    let autoStartService: HabitScheduleAutoStartServiceType
+    let habitFacade: HabitFacade
+    let systemServices: SystemServicesBundle
+    
+    // Convenience accessors
+    var feedService: HabitFeedRepository { habitFacade.feedRepository }
+    var dataService: HabitDetailDataServiceType { 
+        SupabaseHabitDetailDataService(habitRepository: habitFacade.habitRepository)
+    }
+    var progressService: HabitDetailProgressServiceType { habitFacade.detailProgressService }
+    var queryService: HabitQueryServiceType { habitFacade.queryService as! HabitQueryServiceType }
+    var habitDraftService: HabitDraftService { habitFacade.habitDraftService }
+    var blockingService: HabitBlockingService { habitFacade.blockingService }
+    var shieldRepository: ShieldRepository { systemServices.shieldRepository }
+    var persistedTimerRepository: PersistedTimerRepository { systemServices.persistedTimerRepository }
+    var autoStartService: HabitScheduleAutoStartServiceType { 
+        HabitScheduleAutoStartService(habitRepository: habitFacade.habitRepository, shieldRepository: shieldRepository)
+    }
     let giftCardManager: GiftCardOfferManaging
     let ticker: HabitTickerType
     let dayKeyProvider: DayKeyProviderType
@@ -199,15 +207,8 @@ final class HabitDetailViewModel {
         kind: HabitKind,
         date: Date,
         initialData: InitialData? = nil,
-        feedService: HabitFeedRepository,
-        dataService: HabitDetailDataServiceType,
-        progressService: HabitDetailProgressServiceType,
-        queryService: HabitQueryServiceType,
-        habitDraftService: HabitDraftService,
-        blockingService: HabitBlockingService,
-        shieldRepository: ShieldRepository,
-        persistedTimerRepository: PersistedTimerRepository,
-        autoStartService: HabitScheduleAutoStartServiceType,
+        habitFacade: HabitFacade,
+        systemServices: SystemServicesBundle,
         giftCardManager: GiftCardOfferManaging,
         ticker: HabitTickerType = HabitTicker(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider()
@@ -216,15 +217,8 @@ final class HabitDetailViewModel {
         self.kind = kind
         self.date = date
         self.initialData = initialData
-        self.feedService = feedService
-        self.dataService = dataService
-        self.progressService = progressService
-        self.queryService = queryService
-        self.habitDraftService = habitDraftService
-        self.blockingService = blockingService
-        self.shieldRepository = shieldRepository
-        self.persistedTimerRepository = persistedTimerRepository
-        self.autoStartService = autoStartService
+        self.habitFacade = habitFacade
+        self.systemServices = systemServices
         self.giftCardManager = giftCardManager
         self.ticker = ticker
         self.dayKeyProvider = dayKeyProvider

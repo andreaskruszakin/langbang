@@ -100,18 +100,24 @@ final class HabitsViewModel {
 
     // MARK: - Dependencies
 
-    let queryService: HabitQueryServiceType
-    let occurrenceService: OccurrenceServiceType
-    let habitMutationService: HabitMutationService
-    let blockingService: HabitBlockingService
-    let retroactiveCompletionService: RetroactiveCompletionService
-    let loginStreakService: AuthLoginStreakService
-    let shieldRepository: ShieldRepository
+    let habitFacade: HabitFacade
+    let systemServices: SystemServicesBundle
+    
+    // Convenience accessors for commonly used services
+    internal var queryService: HabitQueryServiceType { habitFacade.queryService as! HabitQueryServiceType }
+    internal var occurrenceService: OccurrenceServiceType { habitFacade.occurrenceService }
+    internal var habitMutationService: HabitMutationService { habitFacade.mutationService }
+    internal var blockingService: HabitBlockingService { habitFacade.blockingService }
+    internal var shieldRepository: ShieldRepository { systemServices.shieldRepository }
+    internal var retroactiveCompletionService: RetroactiveCompletionService { habitFacade.retroactiveCompletionService }
+    internal var loginStreakService: AuthLoginStreakService { habitFacade.loginStreakService }
+    internal var habitOrderStore: HabitOrderStoring { habitFacade.habitOrderStore }
+
     let eventsBus: HabitEventsBusType
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
     let visionInsightsService = VisionInsightsService()
-    let habitOrderStore: HabitOrderStoring
+    
     private let giftCardManager: GiftCardOfferManaging
     private let subscriptionManager: SubscriptionManager
     private let reminderScheduler: ReminderScheduler
@@ -129,54 +135,45 @@ final class HabitsViewModel {
 
     @MainActor
     init(
-        services: HabitServices? = nil,
+        facade: HabitFacade? = nil,
+        systemServices: SystemServicesBundle? = nil,
         dependencies: AppDependencies? = nil,
-        queryService: HabitQueryServiceType? = nil,
-        occurrenceService: OccurrenceServiceType? = nil,
-        habitMutationService: HabitMutationService? = nil,
-        blockingService: HabitBlockingService? = nil,
-        shieldRepository: ShieldRepository? = nil,
-        retroactiveCompletionService: RetroactiveCompletionService? = nil,
-        loginStreakService: AuthLoginStreakService? = nil,
         giftCardManager: GiftCardOfferManaging? = nil,
         subscriptionManager: SubscriptionManager? = nil,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
-        reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
-        habitOrderStore: HabitOrderStoring? = nil
+        reminderScheduler: ReminderScheduler = LocalReminderScheduler()
     ) {
-        let resolved: HabitServices
-        if let services {
-            resolved = services
+        if let dependencies {
+            self.habitFacade = dependencies.habitFacade
+            self.systemServices = dependencies.systemServicesBundle
+            self.giftCardManager = dependencies.giftCardOfferManager
+            self.subscriptionManager = dependencies.subscriptionManager
+            self.sessionProvider = dependencies.authStore
         } else {
-            guard let dependencies else {
-                preconditionFailure("HabitsViewModel requires dependencies when services are not provided.")
+            guard let facade, let systemServices else {
+                preconditionFailure("HabitsViewModel requires dependencies or both facade and systemServices.")
             }
-            resolved = HabitServices.live(deps: dependencies)
-        }
-        guard let resolvedGiftCardManager = giftCardManager ?? dependencies?.giftCardOfferManager else {
-            preconditionFailure("HabitsViewModel requires a giftCardManager when dependencies are not provided.")
-        }
-        guard let resolvedSubscriptionManager = subscriptionManager ?? dependencies?.subscriptionManager else {
-            preconditionFailure("HabitsViewModel requires a subscriptionManager when dependencies are not provided.")
+            self.habitFacade = facade
+            self.systemServices = systemServices
+            
+            guard let resolvedGiftCardManager = giftCardManager else {
+                preconditionFailure("HabitsViewModel requires a giftCardManager.")
+            }
+            guard let resolvedSubscriptionManager = subscriptionManager else {
+                preconditionFailure("HabitsViewModel requires a subscriptionManager.")
+            }
+            
+            self.giftCardManager = resolvedGiftCardManager
+            self.subscriptionManager = resolvedSubscriptionManager
+            self.sessionProvider = facade.authStore
         }
 
-        self.queryService = queryService ?? resolved.queryService
-        self.occurrenceService = occurrenceService ?? resolved.occurrenceService
-        self.habitMutationService = habitMutationService ?? resolved.habitMutationService
-        self.blockingService = blockingService ?? resolved.blockingService
-        self.shieldRepository = shieldRepository ?? resolved.shieldRepository
-        self.retroactiveCompletionService = retroactiveCompletionService ?? resolved.retroactiveCompletionService
-        self.loginStreakService = loginStreakService ?? resolved.loginStreakService
-        self.giftCardManager = resolvedGiftCardManager
-        self.subscriptionManager = resolvedSubscriptionManager
-        self.sessionProvider = resolved.authStore
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
         self.reminderScheduler = reminderScheduler
-        self.habitOrderStore = habitOrderStore ?? dependencies?.habitOrderStore ?? HabitOrderStore()
 
         // MARK: - Event Wiring
 

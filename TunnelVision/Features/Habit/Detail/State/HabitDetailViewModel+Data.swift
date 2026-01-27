@@ -53,15 +53,10 @@ extension HabitDetailViewModel {
     /// Load habit metadata, schedule, and track goal from backend
     func loadDetailData() async {
         do {
-            async let metaTask = shouldLoadMeta ? dataService.loadMeta(habitId: habitId) : nil
-            async let scheduleTask = dataService.loadSchedule(habitId: habitId)
-            async let trackTask = dataService.loadTrackGoal(habitId: habitId)
-            async let recurrenceTask = shouldLoadRecurrence ? dataService.loadRecurrenceDays(habitId: habitId) : nil
-            
-            let meta = try await metaTask
-            let schedule = try await scheduleTask
-            let trackGoal = try await trackTask
-            let recurrence = try await recurrenceTask
+            let meta = shouldLoadMeta ? try await dataService.loadMeta(habitId: habitId) : nil
+            let schedule = try await dataService.loadSchedule(habitId: habitId)
+            let trackGoal = try await dataService.loadTrackGoal(habitId: habitId)
+            let recurrence = shouldLoadRecurrence ? try await dataService.loadRecurrenceDays(habitId: habitId) : nil
             
             if let meta {
                 self.title = meta.title

@@ -120,7 +120,7 @@ extension HabitDetailViewModel {
         
         Task {
             do {
-                try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
+                try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil as Date?)
                 
                 await refreshHabitStats()
                 
