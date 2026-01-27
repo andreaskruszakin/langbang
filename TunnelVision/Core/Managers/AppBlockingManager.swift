@@ -22,8 +22,16 @@ final class AppBlockingManager {
     private let store = ManagedSettingsStore()
     private var autoStopTasks: [UUID: Task<Void, Never>] = [:]
     
+    /// Repository for shield context (injected via configure)
+    private var shieldRepository: ShieldRepository?
+    
     private init() {
         updateAuthorizationStatus()
+    }
+    
+    /// Configures the manager with required dependencies after init
+    func configure(shieldRepository: ShieldRepository) {
+        self.shieldRepository = shieldRepository
     }
     
     // MARK: - Authorization
@@ -286,7 +294,7 @@ final class AppBlockingManager {
         isBlocking = false
         
         // Clear shield context
-        ShieldContextStore.shared.clearContext()
+        shieldRepository?.clearContext()
         
         #if DEBUG
         print("🔓 [AppBlockingManager] Stopped all blocking sessions")

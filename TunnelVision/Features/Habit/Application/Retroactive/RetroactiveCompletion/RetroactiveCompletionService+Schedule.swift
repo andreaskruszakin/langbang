@@ -51,7 +51,7 @@ extension RetroactiveCompletionService {
         date: Date,
         timeZone: TimeZone
     ) async throws -> (String, String)? {
-        let wasReset = HabitResetStateTracker.wasResetToday(habitId: habit.id, dayKey: dayKey)
+        let wasReset = shieldRepository.wasResetToday(habitId: habit.id, dayKey: dayKey)
         
         // If reset, only complete if it was actively started
         if wasReset {
@@ -79,7 +79,7 @@ extension RetroactiveCompletionService {
         try await completeHabitForDay(habitId: habit.id, dayKey: dayKey)
         
         if wasReset {
-            HabitResetStateTracker.clearReset(habitId: habit.id, dayKey: dayKey)
+            shieldRepository.clearReset(habitId: habit.id, dayKey: dayKey)
         }
         
         return (habitName, dayKey)

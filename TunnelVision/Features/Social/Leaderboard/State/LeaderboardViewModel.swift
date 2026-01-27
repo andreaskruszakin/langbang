@@ -12,8 +12,8 @@ final class LeaderboardViewModel {
 
     private let service: LeaderboardServiceProtocol
 
-    init(service: LeaderboardServiceProtocol = MockLeaderboardService()) {
-        self.service = service
+    init(service: LeaderboardServiceProtocol? = nil) {
+        self.service = service ?? MockLeaderboardService()
     }
 
     @MainActor

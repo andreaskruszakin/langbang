@@ -109,7 +109,7 @@ extension HabitDetailViewModel {
         
         // For scheduled and timer habits, mark as reset so stale server data is ignored
         if kind == .schedule || kind == .timer {
-            HabitResetStateTracker.markAsReset(habitId: habitId, dayKey: dayKey)
+            shieldRepository.markAsReset(habitId: habitId, dayKey: dayKey)
         }
         
         // Optimistic UI update - reset to inactive state

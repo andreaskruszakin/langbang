@@ -21,6 +21,8 @@ final class ScheduleBlockingManager {
     private let tokenService: FamilyTokenService
     private let managedStore: ManagedSettingsStore
     private let notificationCenter: UNUserNotificationCenter
+    private let shieldRepository: ShieldRepository
+    private let persistedTimerRepository: PersistedTimerRepository
     
     init(
         center: DeviceActivityCenter = DeviceActivityCenter(),
@@ -28,6 +30,8 @@ final class ScheduleBlockingManager {
         tokenService: FamilyTokenService = FamilyTokenService(),
         managedStore: ManagedSettingsStore = ManagedSettingsStore(),
         notificationCenter: UNUserNotificationCenter = .current(),
+        shieldRepository: ShieldRepository,
+        persistedTimerRepository: PersistedTimerRepository,
         habitRepository: HabitRepositoryProtocol,
         authStore: AuthStore
     ) {
@@ -36,6 +40,8 @@ final class ScheduleBlockingManager {
         self.tokenService = tokenService
         self.managedStore = managedStore
         self.notificationCenter = notificationCenter
+        self.shieldRepository = shieldRepository
+        self.persistedTimerRepository = persistedTimerRepository
         self.habitRepository = habitRepository
         self.authStore = authStore
         
@@ -61,7 +67,7 @@ final class ScheduleBlockingManager {
             if !activeSchedules.isEmpty {
                 await applyMergedShields(activeSchedules: activeSchedules)
                 if let first = activeSchedules.first {
-                    ShieldContextStore.shared.setActiveHabit(first.habitName, emoji: first.habitEmoji)
+                    shieldRepository.setActiveHabit(first.habitName, emoji: first.habitEmoji)
                 }
             }
             
@@ -87,7 +93,7 @@ final class ScheduleBlockingManager {
         store.clearAll()
         registeredSchedules = 0
         
-        let hasActiveTimers = !ShieldContextStore.shared.getValidActiveTimers().isEmpty
+        let hasActiveTimers = !persistedTimerRepository.getValidActiveTimers().isEmpty
         if !hasActiveTimers {
             managedStore.shield.applications = nil
             managedStore.shield.applicationCategories = nil
@@ -105,18 +111,18 @@ final class ScheduleBlockingManager {
     /// Checks if any schedules are currently active and applies shields if app was launched mid-window
     func reconcileOnLaunch() async {
         let activeSchedules = store.getActiveSchedules()
-        let hasActiveTimers = !ShieldContextStore.shared.getValidActiveTimers().isEmpty
+        let hasActiveTimers = !persistedTimerRepository.getValidActiveTimers().isEmpty
         
         if activeSchedules.isEmpty {
             if !hasActiveTimers {
                 managedStore.shield.applications = nil
                 managedStore.shield.applicationCategories = nil
-                ShieldContextStore.shared.clearContext()
+                shieldRepository.clearContext()
             }
         } else {
             await applyMergedShields(activeSchedules: activeSchedules)
             if let first = activeSchedules.first {
-                ShieldContextStore.shared.setActiveHabit(first.habitName, emoji: first.habitEmoji)
+                shieldRepository.setActiveHabit(first.habitName, emoji: first.habitEmoji)
             }
         }
     }
@@ -228,7 +234,7 @@ final class ScheduleBlockingManager {
     }
 
     private func activeTimerTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>) {
-        let timers = ShieldContextStore.shared.getValidActiveTimers()
+        let timers = persistedTimerRepository.getValidActiveTimers()
         guard !timers.isEmpty else { return ([], []) }
         var appTokens = Set<ApplicationToken>()
         var categoryTokens = Set<ActivityCategoryToken>()

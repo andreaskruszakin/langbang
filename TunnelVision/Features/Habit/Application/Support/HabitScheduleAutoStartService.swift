@@ -19,23 +19,25 @@ struct ScheduleAutoStartRequest {
 // MARK: - Implementation
 
 /// Handles automatic starting of schedule habits when their time window begins.
-/// Uses the centralized `HabitResetStateTracker` to prevent auto-starting reset habits.
+/// Uses `ShieldRepository` to prevent auto-starting reset habits.
 final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
     private let habitRepository: HabitRepositoryProtocol
+    private let shieldRepository: ShieldRepository
     private let buffer = ScheduleAutoActionBuffer()
-    // Note: No more in-memory reset tracker! We use the centralized HabitResetStateTracker
+    // Note: No more in-memory reset tracker! We use the centralized ShieldRepository
     // which is persisted in UserDefaults and shared across all components.
 
-    init(habitRepository: HabitRepositoryProtocol) {
+    init(habitRepository: HabitRepositoryProtocol, shieldRepository: ShieldRepository) {
         self.habitRepository = habitRepository
+        self.shieldRepository = shieldRepository
     }
 
     func scheduleAutoStart(_ requests: [ScheduleAutoStartRequest]) async {
         guard !requests.isEmpty else { return }
         for req in requests {
-            // Use the single, centralized reset tracker (persisted in UserDefaults)
+            // Use the single, centralized reset tracker via ShieldRepository
             // This ensures consistency: if user resets a habit, ALL components see it
-            let wasReset = HabitResetStateTracker.wasResetToday(habitId: req.habitId, dayKey: req.dayKey)
+            let wasReset = shieldRepository.wasResetToday(habitId: req.habitId, dayKey: req.dayKey)
             
             if wasReset {
                 #if DEBUG
@@ -59,14 +61,14 @@ final class HabitScheduleAutoStartService: HabitScheduleAutoStartServiceType {
         }
     }
     
-    /// Mark a habit as reset by user - delegates to centralized HabitResetStateTracker
+    /// Mark a habit as reset by user - delegates to shieldRepository
     func markAsReset(habitId: UUID, dayKey: String) {
-        HabitResetStateTracker.markAsReset(habitId: habitId, dayKey: dayKey)
+        shieldRepository.markAsReset(habitId: habitId, dayKey: dayKey)
     }
     
-    /// Clear the reset mark - delegates to centralized HabitResetStateTracker
+    /// Clear the reset mark - delegates to shieldRepository
     func clearResetMark(habitId: UUID, dayKey: String) {
-        HabitResetStateTracker.clearReset(habitId: habitId, dayKey: dayKey)
+        shieldRepository.clearReset(habitId: habitId, dayKey: dayKey)
     }
 
     // MARK: - Private
@@ -115,5 +117,5 @@ private actor ScheduleAutoActionBuffer {
     }
 }
 
-// Note: ResetCooldownTracker was removed - now using centralized HabitResetStateTracker
+// Note: ResetCooldownTracker was removed - now using centralized ShieldRepository
 // This eliminates the "two trackers can get out of sync" problem.

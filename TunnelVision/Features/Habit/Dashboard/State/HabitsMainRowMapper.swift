@@ -7,10 +7,11 @@ enum HabitsMainRowMapper {
         active: [HabitInstance],
         completed: [HabitInstance],
         dayKey: String,
-        now: Date
+        now: Date,
+        shieldRepository: ShieldRepository
     ) -> [HabitsMainRow] {
-        let activeRows = active.map { row(for: $0, isCompleted: false, dayKey: dayKey, now: now) }
-        let completedRows = completed.map { row(for: $0, isCompleted: true, dayKey: dayKey, now: now) }
+        let activeRows = active.map { row(for: $0, isCompleted: false, dayKey: dayKey, now: now, shieldRepository: shieldRepository) }
+        let completedRows = completed.map { row(for: $0, isCompleted: true, dayKey: dayKey, now: now, shieldRepository: shieldRepository) }
         return activeRows + completedRows
     }
 
@@ -18,9 +19,10 @@ enum HabitsMainRowMapper {
         for item: HabitInstance,
         isCompleted: Bool,
         dayKey: String,
-        now: Date
+        now: Date,
+        shieldRepository: ShieldRepository
     ) -> HabitsMainRow {
-        let subtitle = subtitleParts(for: item, isCompleted: isCompleted, dayKey: dayKey, now: now)
+        let subtitle = subtitleParts(for: item, isCompleted: isCompleted, dayKey: dayKey, now: now, shieldRepository: shieldRepository)
         let actionStyle = actionStyle(for: item, isCompleted: isCompleted, now: now)
         let actionLabel = actionAccessibilityLabel(for: item, style: actionStyle)
         return HabitsMainRow(
@@ -42,9 +44,11 @@ enum HabitsMainRowMapper {
         for item: HabitInstance,
         isCompleted: Bool,
         dayKey: String,
-        now: Date
+        now: Date,
+        shieldRepository: ShieldRepository
     ) -> [HabitRowSubtitlePart] {
-        if !isCompleted, let remaining = HabitBreakStateReader.breakRemainingSeconds(habitId: item.id, now: now) {
+        let breakReader = HabitBreakStateReader(shieldRepository: shieldRepository)
+        if !isCompleted, let remaining = breakReader.breakRemainingSeconds(habitId: item.id, now: now) {
             return [
                 .muted("On a break for "),
                 .emphasized(breakRemainingText(remaining))
@@ -56,10 +60,15 @@ enum HabitsMainRowMapper {
                 .emphasized(TimeFormatters.remaining(remaining))
             ]
         }
+        
+        // Pass wasResetToday info to details formatter
+        let wasReset = shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
+        
         return HabitRowDetailsFormatter.mainSubtitleParts(
             item: item,
             showRecurrenceLabel: false,
-            dayKey: dayKey
+            dayKey: dayKey,
+            wasResetToday: wasReset
         )
     }
 

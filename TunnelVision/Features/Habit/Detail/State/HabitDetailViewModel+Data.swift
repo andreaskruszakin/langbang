@@ -104,17 +104,9 @@ extension HabitDetailViewModel {
                 // Use centralized TimerStateResolver for consistent state derivation
                 let resolvedState: TimerState
                 if kind == .schedule || kind == .timer {
-                    resolvedState = TimerStateResolver.resolve(instance: instance, dayKey: dayKey)
-                    
-                    // Log transition for debugging async state issues
-                    TimerStateTransitionLogger.log(
-                        source: .detailVMLoadProgress,
-                        habitId: habitId,
-                        habitName: instance.name,
-                        dayKey: dayKey,
-                        before: nil,
-                        after: resolvedState
-                    )
+                    let resolver = TimerStateResolver(shieldRepository: shieldRepository)
+                    let wasReset = shieldRepository.wasResetToday(habitId: habitId, dayKey: dayKey)
+                    resolvedState = resolver.resolve(instance: instance, dayKey: dayKey, wasResetToday: wasReset)
                 } else {
                     // Track habits don't need timer state resolution
                     resolvedState = instance.completed ? .completed : .ready

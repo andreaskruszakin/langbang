@@ -4,7 +4,7 @@ import FamilyControls
 // MARK: - Shared Types
 
 /// Type of blocked item (app or category)
-enum BlockItemType: String, Codable {
+public enum BlockItemType: String, Codable {
     case app
     case category
 }
@@ -12,14 +12,20 @@ enum BlockItemType: String, Codable {
 // MARK: - Habit Block Payload (per-habit app blocking)
 
 /// Payload for storing/retrieving habit-level app blocks
-struct HabitBlockPayload: Codable, Equatable {
-    let habitId: UUID
-    let itemType: BlockItemType
+public struct HabitBlockPayload: Codable, Equatable {
+    public let habitId: UUID
+    public let itemType: BlockItemType
     /// Base64-encoded app/category tokens from FamilyActivitySelection
-    let identifiers: [String]
+    public let identifiers: [String]
+    
+    public init(habitId: UUID, itemType: BlockItemType, identifiers: [String]) {
+        self.habitId = habitId
+        self.itemType = itemType
+        self.identifiers = identifiers
+    }
     
     /// Decodes the identifiers back to raw Data for FamilyControls use
-    var tokenData: [Data] {
+    public var tokenData: [Data] {
         identifiers.compactMap { Data(base64Encoded: $0) }
     }
 }

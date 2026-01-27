@@ -43,6 +43,8 @@ struct HabitDetailView: View {
             queryService: resolved.queryService,
             habitDraftService: resolved.habitDraftService,
             blockingService: resolved.blockingService,
+            shieldRepository: resolved.shieldRepository,
+            persistedTimerRepository: resolved.persistedTimerRepository,
             autoStartService: resolved.autoStartService,
             giftCardManager: dependencies.giftCardOfferManager
         ))
@@ -72,6 +74,8 @@ struct HabitDetailView: View {
             queryService: resolved.queryService,
             habitDraftService: resolved.habitDraftService,
             blockingService: resolved.blockingService,
+            shieldRepository: resolved.shieldRepository,
+            persistedTimerRepository: resolved.persistedTimerRepository,
             autoStartService: resolved.autoStartService,
             giftCardManager: dependencies.giftCardOfferManager
         ))

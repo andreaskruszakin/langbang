@@ -8,6 +8,8 @@ final class HabitBlockingService {
     private let blockConfigService: HabitBlockConfigService
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
+    private let shieldRepository: ShieldRepository
+    private let persistedTimerRepository: PersistedTimerRepository
     
     /// Tracks which habits have active blocking (habitId set)
     private var activeHabitBlocks: Set<UUID> = []
@@ -20,16 +22,42 @@ final class HabitBlockingService {
         blockingManager: AppBlockingManager,
         blockConfigService: HabitBlockConfigService,
         habitRepository: HabitRepositoryProtocol,
-        sessionProvider: AuthSessionProviding
+        sessionProvider: AuthSessionProviding,
+        shieldRepository: ShieldRepository,
+        persistedTimerRepository: PersistedTimerRepository
     ) {
         self.blockingManager = blockingManager
         self.blockConfigService = blockConfigService
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
+        self.shieldRepository = shieldRepository
+        self.persistedTimerRepository = persistedTimerRepository
     }
     
     // MARK: - Public API
     
+    /// Starts app blocking for a habit using provided payloads.
+    @discardableResult
+    func startBlocking(
+        habitId: UUID,
+        payloads: [HabitBlockPayload],
+        duration: TimeInterval? = nil
+    ) async -> Bool {
+        let success = await blockingManager.startBlocking(
+            habitId: habitId,
+            payloads: payloads,
+            duration: duration
+        )
+        
+        if success {
+            activeHabitBlocks.insert(habitId)
+            // Note: In this direct path, we don't have habit name/emoji for ShieldContextStore
+            // but we maintain the activeHabitBlocks set.
+        }
+        
+        return success
+    }
+
     /// Starts app blocking for a habit if it meets criteria:
     /// - Type is timer or schedule (not track)
     /// - Has app blocks configured
@@ -79,7 +107,7 @@ final class HabitBlockingService {
         
         if success {
             activeHabitBlocks.insert(habit.id)
-            ShieldContextStore.shared.setActiveHabit(id: habit.id, name: habit.name, emoji: habit.emoji)
+            shieldRepository.setActiveHabit(id: habit.id, name: habit.name, emoji: habit.emoji)
             
             // Persist timer state for cold launch recovery
             if habit.type == .timer, let blockDuration = blockDuration {
@@ -97,7 +125,7 @@ final class HabitBlockingService {
                     totalDuration = Int(blockDuration + Date().timeIntervalSince(startAt))
                 }
                 
-                let persistedTimer = ShieldContextStore.PersistedTimer(
+                let persistedTimer = PersistedTimer(
                     habitId: habit.id.supabaseString,
                     habitName: habit.name,
                     habitEmoji: habit.emoji,
@@ -106,7 +134,7 @@ final class HabitBlockingService {
                     appTokens: appTokens,
                     categoryTokens: categoryTokens
                 )
-                ShieldContextStore.shared.saveActiveTimer(persistedTimer)
+                persistedTimerRepository.save(persistedTimer)
             }
         }
         
@@ -131,7 +159,7 @@ final class HabitBlockingService {
     
     /// Recovers active timer blocking from local persistence (fast, immediate)
     private func reconcileFromLocalPersistence() async {
-        let validTimers = ShieldContextStore.shared.getValidActiveTimers()
+        let validTimers = persistedTimerRepository.getValidActiveTimers()
         guard !validTimers.isEmpty else { return }
         
         #if DEBUG
@@ -246,7 +274,8 @@ final class HabitBlockingService {
                     }
                     
                     // Skip paused habits
-                    if HabitBreakStateReader.breakStartTime(habitId: occ.habitId) != nil {
+                    let breakReader = HabitBreakStateReader(shieldRepository: shieldRepository)
+                    if breakReader.breakStartTime(habitId: occ.habitId) != nil {
                         #if DEBUG
                         print("   ⏭️ Skipping \(habit.title): paused")
                         #endif
@@ -300,7 +329,7 @@ final class HabitBlockingService {
                 
                 // ✅ Ensure shield context is set after reconciliation
                 if let first = firstReconciledHabit {
-                    ShieldContextStore.shared.setActiveHabit(first.name, emoji: first.emoji)
+                    shieldRepository.setActiveHabit(first.name, emoji: first.emoji)
                 }
                 
                 #if DEBUG
@@ -329,11 +358,11 @@ final class HabitBlockingService {
         activeHabitBlocks.remove(habitId)
         
         // ✅ Remove persisted timer state
-        ShieldContextStore.shared.removeActiveTimer(habitId: habitId)
+        persistedTimerRepository.remove(habitId: habitId)
         
         // Clear shield context when no more active blocks
         if activeHabitBlocks.isEmpty && !blockingManager.isBlocking {
-            ShieldContextStore.shared.clearContext()
+            shieldRepository.clearContext()
         }
     }
     

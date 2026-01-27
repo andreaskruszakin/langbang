@@ -175,7 +175,7 @@ extension HabitDetailViewModel {
         // Clear both auto-start prevention AND reset tracker when starting
         // This ensures the list view won't reset the habit back to "not started"
         autoStartService.clearResetMark(habitId: habitId, dayKey: dayKey)
-        HabitResetStateTracker.clearReset(habitId: habitId, dayKey: dayKey)
+        shieldRepository.clearReset(habitId: habitId, dayKey: dayKey)
         
         let snapshot = snapshotState()
         applyOptimisticStart()
@@ -267,7 +267,7 @@ extension HabitDetailViewModel {
         // Also mark in auto-start service to prevent auto-completion
         if kind == .schedule || kind == .timer {
             let dayKey = DayKeyUtils.dayKey(date)
-            HabitResetStateTracker.markAsReset(habitId: habitId, dayKey: dayKey)
+            shieldRepository.markAsReset(habitId: habitId, dayKey: dayKey)
             autoStartService.markAsReset(habitId: habitId, dayKey: dayKey)
         }
         

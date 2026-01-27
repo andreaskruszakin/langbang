@@ -13,6 +13,8 @@ struct HabitServices {
     let detailProgressService: HabitDetailProgressServiceType
     let autoStartService: HabitScheduleAutoStartServiceType
     let blockingService: HabitBlockingService
+    let shieldRepository: ShieldRepository
+    let persistedTimerRepository: PersistedTimerRepository
     let retroactiveCompletionService: RetroactiveCompletionService
     let loginStreakService: AuthLoginStreakService
     let offlineQueue: OfflineMutationQueue
@@ -31,6 +33,8 @@ struct HabitServices {
             blockConfigService: deps.blockConfigService,
             autoStartService: deps.habitScheduleAutoStartService,
             blockingService: deps.habitBlockingService,
+            shieldRepository: deps.shieldRepository,
+            persistedTimerRepository: deps.persistedTimerRepository,
             retroactiveCompletionService: deps.retroactiveCompletionService,
             loginStreakService: deps.loginStreakService,
             offlineQueue: deps.offlineMutationQueue
@@ -49,6 +53,8 @@ struct HabitServices {
         blockConfigService: HabitBlockConfigService,
         autoStartService: HabitScheduleAutoStartServiceType,
         blockingService: HabitBlockingService,
+        shieldRepository: ShieldRepository,
+        persistedTimerRepository: PersistedTimerRepository,
         retroactiveCompletionService: RetroactiveCompletionService,
         loginStreakService: AuthLoginStreakService,
         offlineQueue: OfflineMutationQueue
@@ -58,7 +64,8 @@ struct HabitServices {
             habitSummaryRepository: habitSummaryRepository,
             sessionProvider: authStore,
             autoStartService: autoStartService,
-            mappingService: HabitFeedMappingService()
+            mappingService: HabitFeedMappingService(),
+            shieldRepository: shieldRepository
         )
 
         let occurrenceBase = HabitOccurrenceMutationService(
@@ -95,7 +102,8 @@ struct HabitServices {
             habitRepository: habitRepository,
             sessionProvider: authStore,
             defaultVisionProvider: visionService,
-            draftCache: habitDraftCache
+            draftCache: habitDraftCache,
+            shieldRepository: shieldRepository
         )
 
         let detailDataService = SupabaseHabitDetailDataService(habitRepository: habitRepository)
@@ -114,6 +122,8 @@ struct HabitServices {
             detailProgressService: detailProgressService,
             autoStartService: autoStartService,
             blockingService: blockingService,
+            shieldRepository: shieldRepository,
+            persistedTimerRepository: persistedTimerRepository,
             retroactiveCompletionService: retroactiveCompletionService,
             loginStreakService: loginStreakService,
             offlineQueue: offlineQueue

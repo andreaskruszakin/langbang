@@ -15,6 +15,7 @@ protocol HabitFeedMappingServiceType {
         habits: [Habit],
         selectedDate: Date,
         allowedDays: [UUID: Set<Int16>],
+        shieldRepository: ShieldRepository,
         autoStartHandler: @escaping ([ScheduleAutoStartRequest]) async -> Void
     ) async -> [HabitInstance]
 }
@@ -59,6 +60,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         habits: [Habit],
         selectedDate: Date,
         allowedDays: [UUID: Set<Int16>],
+        shieldRepository: ShieldRepository,
         autoStartHandler: @escaping ([ScheduleAutoStartRequest]) async -> Void
     ) async -> [HabitInstance] {
         guard !rows.isEmpty else { return [] }
@@ -95,6 +97,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
                 dayStart: dayStart,
                 isCompleted: isCompleted,
                 isViewingToday: isViewingToday,
+                shieldRepository: shieldRepository,
                 startAt: &startAt,
                 endAt: &endAt,
                 hasBeenStarted: &hasBeenStarted,
@@ -166,11 +169,35 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
         dayStart: Date?,
         isCompleted: Bool,
         isViewingToday: Bool,
+        shieldRepository: ShieldRepository,
         startAt: inout Date?,
         endAt: inout Date?,
         hasBeenStarted: inout Bool,
         autoStartRequests: inout [ScheduleAutoStartRequest]
     ) -> HabitProgress {
+        
+        // Use Resolver to derive canonical started state (handles local resets)
+        let resolver = TimerStateResolver(shieldRepository: shieldRepository)
+        // Create a temporary instance for resolver
+        let tempInstance = HabitInstance(
+            id: row.habit_id,
+            visionGroupId: nil,
+            name: "",
+            emoji: "",
+            type: type,
+            startAt: row.start_at,
+            endAt: row.end_at,
+            progress: .reps(done: 0, total: 1), // Dummy progress
+            completed: isCompleted,
+            skipped: row.is_skipped ?? false,
+            friends: [],
+            hasBeenStarted: row.start_at != nil,
+            recurrenceDays: []
+        )
+        let wasReset = shieldRepository.wasResetToday(habitId: row.habit_id, dayKey: row.day_key)
+        let resolvedState = resolver.resolve(instance: tempInstance, dayKey: row.day_key, wasResetToday: wasReset)
+        let canonicalStarted = resolvedState.isActive || (isCompleted && row.start_at != nil)
+        
         switch type {
         case .track:
             let total = goals[row.habit_id]?.value ?? 1
@@ -186,8 +213,7 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
                 progressed = Int(rawValue.rounded())
             }
             let remaining = max(0, total - progressed)
-            // Timer is started if start_at is set in the occurrence
-            hasBeenStarted = row.start_at != nil
+            hasBeenStarted = canonicalStarted
             return .time(total: TimeInterval(total), remaining: TimeInterval(remaining))
         case .schedule:
             guard let window = schedules[row.habit_id], let dayMidnight = dayStart else {
@@ -207,7 +233,9 @@ final class HabitFeedMappingService: HabitFeedMappingServiceType {
             let actualStartDate: Date
             let wasActuallyStarted: Bool
             let isLateStart: Bool
-            if let occurrenceStart = row.start_at {
+            
+            // Use canonicalStarted instead of row.start_at check
+            if canonicalStarted, let occurrenceStart = row.start_at {
                 wasActuallyStarted = true
                 if occurrenceStart < scheduledStartDate {
                     // Early start: use actual start time, extend total duration

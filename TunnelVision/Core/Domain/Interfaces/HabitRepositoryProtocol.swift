@@ -1,6 +1,6 @@
 import Foundation
 
-public protocol HabitRepositoryProtocol {
+public protocol HabitRepositoryProtocol: Sendable {
 
     // MARK: - Standard Habit CRUD
     func fetchHabit(id: UUID) async throws -> Habit

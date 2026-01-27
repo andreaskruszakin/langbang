@@ -106,6 +106,7 @@ final class HabitsViewModel {
     let blockingService: HabitBlockingService
     let retroactiveCompletionService: RetroactiveCompletionService
     let loginStreakService: AuthLoginStreakService
+    let shieldRepository: ShieldRepository
     let eventsBus: HabitEventsBusType
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
@@ -134,6 +135,7 @@ final class HabitsViewModel {
         occurrenceService: OccurrenceServiceType? = nil,
         habitMutationService: HabitMutationService? = nil,
         blockingService: HabitBlockingService? = nil,
+        shieldRepository: ShieldRepository? = nil,
         retroactiveCompletionService: RetroactiveCompletionService? = nil,
         loginStreakService: AuthLoginStreakService? = nil,
         giftCardManager: GiftCardOfferManaging? = nil,
@@ -164,6 +166,7 @@ final class HabitsViewModel {
         self.occurrenceService = occurrenceService ?? resolved.occurrenceService
         self.habitMutationService = habitMutationService ?? resolved.habitMutationService
         self.blockingService = blockingService ?? resolved.blockingService
+        self.shieldRepository = shieldRepository ?? resolved.shieldRepository
         self.retroactiveCompletionService = retroactiveCompletionService ?? resolved.retroactiveCompletionService
         self.loginStreakService = loginStreakService ?? resolved.loginStreakService
         self.giftCardManager = resolvedGiftCardManager
@@ -411,7 +414,7 @@ final class HabitsViewModel {
         
         // Clear reset tracker when starting - ensures list won't reset habit back
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
-        HabitResetStateTracker.clearReset(habitId: habitId, dayKey: dayKey)
+        shieldRepository.clearReset(habitId: habitId, dayKey: dayKey)
         
         // Find the habit instance for blocking
         let habit = upcomingItems.first { $0.id == habitId }

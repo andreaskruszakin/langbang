@@ -53,6 +53,8 @@ final class HabitDetailViewModel {
     let queryService: HabitQueryServiceType
     let habitDraftService: HabitDraftService
     let blockingService: HabitBlockingService
+    let shieldRepository: ShieldRepository
+    let persistedTimerRepository: PersistedTimerRepository
     let autoStartService: HabitScheduleAutoStartServiceType
     let giftCardManager: GiftCardOfferManaging
     let ticker: HabitTickerType
@@ -203,6 +205,8 @@ final class HabitDetailViewModel {
         queryService: HabitQueryServiceType,
         habitDraftService: HabitDraftService,
         blockingService: HabitBlockingService,
+        shieldRepository: ShieldRepository,
+        persistedTimerRepository: PersistedTimerRepository,
         autoStartService: HabitScheduleAutoStartServiceType,
         giftCardManager: GiftCardOfferManaging,
         ticker: HabitTickerType = HabitTicker(),
@@ -218,6 +222,8 @@ final class HabitDetailViewModel {
         self.queryService = queryService
         self.habitDraftService = habitDraftService
         self.blockingService = blockingService
+        self.shieldRepository = shieldRepository
+        self.persistedTimerRepository = persistedTimerRepository
         self.autoStartService = autoStartService
         self.giftCardManager = giftCardManager
         self.ticker = ticker

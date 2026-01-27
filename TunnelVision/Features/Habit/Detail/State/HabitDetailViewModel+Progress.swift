@@ -76,7 +76,7 @@ extension HabitDetailViewModel {
         let dayKey = date.tv_dayKey()
         
         // Check if habit was reset/undone today
-        let wasReset = HabitResetStateTracker.wasResetToday(habitId: habitId, dayKey: dayKey)
+        let wasReset = shieldRepository.wasResetToday(habitId: habitId, dayKey: dayKey)
         
         // Use timer mode if reset or late start (after window ended)
         let shouldUseTimerMode = wasReset || (isRunning && now > scheduledEnd)
@@ -188,7 +188,9 @@ extension HabitDetailViewModel {
     private func resolvedTimerState(for instance: HabitInstance?) -> TimerState? {
         guard (kind == .timer || kind == .schedule), let instance else { return nil }
         let dayKey = date.tv_dayKey()
-        return TimerStateResolver.resolve(instance: instance, dayKey: dayKey)
+        let resolver = TimerStateResolver(shieldRepository: shieldRepository)
+        let wasReset = shieldRepository.wasResetToday(habitId: habitId, dayKey: dayKey)
+        return resolver.resolve(instance: instance, dayKey: dayKey, wasResetToday: wasReset)
     }
     
     // MARK: - Schedule Time Range

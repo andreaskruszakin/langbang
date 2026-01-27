@@ -16,19 +16,22 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
     private let recurrenceService: HabitRecurrenceMetaServiceType
     private let autoStartService: HabitScheduleAutoStartServiceType
     private let mappingService: HabitFeedMappingServiceType
+    private let shieldRepository: ShieldRepository
 
     init(
         habitRepository: HabitRepositoryProtocol,
         habitSummaryRepository: HabitSummaryRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
         autoStartService: HabitScheduleAutoStartServiceType,
-        mappingService: HabitFeedMappingServiceType
+        mappingService: HabitFeedMappingServiceType,
+        shieldRepository: ShieldRepository
     ) {
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
         self.recurrenceService = HabitRecurrenceMetaService(habitSummaryRepository: habitSummaryRepository)
         self.autoStartService = autoStartService
         self.mappingService = mappingService
+        self.shieldRepository = shieldRepository
     }
 
     // MARK: - Public
@@ -111,6 +114,7 @@ final class HabitFeedQueryService: HabitFeedQueryServiceType {
             habits: habits,
             selectedDate: date,
             allowedDays: recurrenceData.allowedDays,
+            shieldRepository: shieldRepository,
             autoStartHandler: { [autoStartService] reqs in
                 await autoStartService.scheduleAutoStart(reqs)
             }

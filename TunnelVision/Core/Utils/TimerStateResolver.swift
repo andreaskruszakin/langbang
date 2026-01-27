@@ -4,14 +4,14 @@ import Foundation
 
 /// Canonical state for timer/schedule habits.
 /// Derived from a single source of truth - no ad-hoc "if startAt == nil" logic elsewhere.
-enum TimerState: Equatable, CustomStringConvertible {
+public enum TimerState: Equatable, CustomStringConvertible {
     case ready                          // Not started, can be started
     case running(startedAt: Date, endsAt: Date?)  // Currently active
-    case paused(elapsed: TimeInterval)  // Paused mid-session (future feature)
+    case paused(elapsed: TimeInterval)  // Paused mid-session
     case completed                      // Finished for the day
     case skipped                        // User skipped
     
-    var description: String {
+    public var description: String {
         switch self {
         case .ready: return "ready"
         case .running(let start, let end):
@@ -23,7 +23,7 @@ enum TimerState: Equatable, CustomStringConvertible {
         }
     }
     
-    var isActive: Bool {
+    public var isActive: Bool {
         if case .running = self { return true }
         return false
     }
@@ -33,15 +33,20 @@ enum TimerState: Equatable, CustomStringConvertible {
 
 /// Single source of truth for deriving timer/schedule state.
 /// Use this everywhere instead of duplicating "if startAt == nil" logic.
-enum TimerStateResolver {
+public struct TimerStateResolver {
+    private let shieldRepository: ShieldRepository
+    
+    public init(shieldRepository: ShieldRepository) {
+        self.shieldRepository = shieldRepository
+    }
     
     /// Resolves the canonical timer state from all inputs.
     /// - Parameters:
     ///   - instance: The habit instance from server/cache
     ///   - dayKey: Current day key (for reset tracker lookup)
-    ///   - wasResetToday: Whether habit was reset locally (from HabitResetStateTracker)
+    ///   - wasResetToday: Whether habit was reset locally (from ShieldRepository)
     /// - Returns: The canonical TimerState
-    static func resolve(
+    public func resolve(
         instance: HabitInstance,
         dayKey: String,
         wasResetToday: Bool
@@ -70,15 +75,9 @@ enum TimerStateResolver {
         return state
     }
     
-    /// Convenience overload that checks HabitResetStateTracker automatically
-    static func resolve(instance: HabitInstance, dayKey: String) -> TimerState {
-        let wasReset = HabitResetStateTracker.wasResetToday(habitId: instance.id, dayKey: dayKey)
-        return resolve(instance: instance, dayKey: dayKey, wasResetToday: wasReset)
-    }
-    
     // MARK: - Private
     
-    private static func deriveState(from ctx: DiagnosticContext) -> TimerState {
+    private func deriveState(from ctx: DiagnosticContext) -> TimerState {
         // Priority order matters:
         // 1. Skipped overrides everything
         if ctx.serverSkipped {
@@ -119,7 +118,7 @@ enum TimerStateResolver {
         let wasResetToday: Bool
     }
     
-    private static func logTransition(context ctx: DiagnosticContext, resolvedState: TimerState) {
+    private func logTransition(context ctx: DiagnosticContext, resolvedState: TimerState) {
         // Only log interesting cases to avoid spam
         let isInteresting = ctx.wasResetToday || ctx.serverHasBeenStarted || resolvedState.isActive
         guard isInteresting else { return }
@@ -134,7 +133,7 @@ enum TimerStateResolver {
         """)
     }
     
-    private static func assertInvariants(context ctx: DiagnosticContext, state: TimerState) {
+    private func assertInvariants(context ctx: DiagnosticContext, state: TimerState) {
         // Invariant 1: startAt == nil → cannot be running
         if ctx.serverStartAt == nil && state.isActive {
             assertionFailure("""
@@ -157,51 +156,7 @@ enum TimerStateResolver {
             [TimerStateResolver] INVARIANT VIOLATED: server shows completed but state is \(state)
             Context: \(ctx)
             """)
-        }
-    }
-}
-
-// MARK: - TimerStateTransitionLogger
-
-/// Logs state transitions for debugging async state issues.
-/// Call this at every mutation point to track the exact source of state changes.
-enum TimerStateTransitionLogger {
-    
-    enum TransitionSource: String {
-        case detailVMStart = "DetailVM.start"
-        case detailVMReset = "DetailVM.reset"
-        case detailVMUndo = "DetailVM.undo"
-        case detailVMComplete = "DetailVM.complete"
-        case detailVMLoadProgress = "DetailVM.loadProgressSnapshot"
-        case feedVMApply = "FeedVM.apply"
-        case feedVMStart = "FeedVM.start"
-        case autoStartService = "AutoStartService"
-        case blockingService = "BlockingService"
-        case realtimeUpdate = "RealtimeUpdate"
-    }
-    
-    static func log(
-        source: TransitionSource,
-        habitId: UUID,
-        habitName: String,
-        dayKey: String,
-        before: TimerState?,
-        after: TimerState,
-        additionalContext: [String: Any] = [:]
-    ) {
-        #if DEBUG
-        let beforeStr = before?.description ?? "unknown"
-        var contextStr = ""
-        if !additionalContext.isEmpty {
-            contextStr = "\n   context: \(additionalContext)"
-        }
-        
-        print("""
-        📝 [StateTransition] \(source.rawValue)
-           habit: \(habitName) (\(habitId))
-           dayKey: \(dayKey)
-           transition: \(beforeStr) → \(after)\(contextStr)
-        """)
-        #endif
-    }
-}
+                        }
+                    }
+                }
+                

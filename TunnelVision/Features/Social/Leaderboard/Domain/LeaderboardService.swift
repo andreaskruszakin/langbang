@@ -1,6 +1,7 @@
 import Foundation
 
 /// Protocol to allow swapping mock/real implementations
+@MainActor
 public protocol LeaderboardServiceProtocol: Sendable {
     func fetchLeaderboard(metric: LeaderboardMetric) async throws -> [LeaderboardEntry]
 }
@@ -12,6 +13,7 @@ public enum LeaderboardServiceError: Error {
 
 /// Production implementation of LeaderboardServiceProtocol
 /// Fetches login streaks and habits done for the current user and accepted friends
+@MainActor
 public final class LeaderboardService: LeaderboardServiceProtocol {
     private let friendRepository: FriendRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
@@ -161,6 +163,7 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
 }
 
 /// Mock implementation with static sample data
+@MainActor
 public final class MockLeaderboardService: LeaderboardServiceProtocol {
     private let sample: [LeaderboardEntry]
 
