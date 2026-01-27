@@ -13,12 +13,14 @@ struct OnboardingView: View {
     
     @State private var onboardingModalPage: OnboardingModalPage?
     @State private var showLoginSheet = false
+    @State private var authViewModel: AuthViewModel
     
     private let headingGray = Color.gray
 
     init(dependencies: AppDependencies, onboardingCompleted: @escaping () -> Void) {
         self.dependencies = dependencies
         self.onboardingCompleted = onboardingCompleted
+        _authViewModel = State(initialValue: AuthViewModel(dependencies: dependencies))
     }
     
     var body: some View {
@@ -90,7 +92,7 @@ struct OnboardingView: View {
                         )
                         .transition(.opacity)
                     case .loginOptions:
-                        AuthSignupOptionsView(viewModel: AuthViewModel(dependencies: dependencies))
+                        AuthSignupOptionsView(viewModel: authViewModel)
                             .environment(dependencies.authFlowManager)
                             .transition(.opacity)
                     }
@@ -98,7 +100,7 @@ struct OnboardingView: View {
             }
         }
         .sheet(isPresented: $showLoginSheet) {
-            AuthLoginView(viewModel: AuthViewModel(dependencies: dependencies), onSwitchToSignUp: {
+            AuthLoginView(viewModel: authViewModel, onSwitchToSignUp: {
                 showLoginSheet = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     onboardingModalPage = .loginOptions
