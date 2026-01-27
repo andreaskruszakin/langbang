@@ -115,7 +115,7 @@ struct VisionSuggestionsBar: View {
                 Text(suggestion.name)
                     .font(.system(size: 15, weight: .medium))
             }
-            .foregroundColor(.white.opacity(0.9))
+            .foregroundStyle(.white.opacity(0.9))
             .modifier(ChipBackgroundModifier())
         }
         .buttonStyle(.plain)

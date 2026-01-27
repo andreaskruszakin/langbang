@@ -46,7 +46,7 @@ struct WordFadeInView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .center)
-        .foregroundColor(.white)
+        .foregroundStyle(.white)
         .font(.largeTitle.weight(.bold))
         .multilineTextAlignment(.center)
         .onAppear {

@@ -100,7 +100,7 @@ struct SuggestionsView: View {
         VStack(alignment: .leading, spacing: 10.0) {
             Text(title.uppercased())
                 .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.gray)
+                .foregroundStyle(.gray)
             ForEach(0..<rows.count, id: \.self) { r in
                 HStack(alignment: .top, spacing: 8.0) {
                     ForEach(rows[r], id: \.self) { item in
@@ -126,7 +126,7 @@ struct SuggestionsView: View {
                 Text(label)
                     .font(.system(size: 15, weight: .medium))
             }
-            .foregroundColor(.white)
+            .foregroundStyle(.white)
             .padding(.horizontal, 14.0)
             .padding(.vertical, 10.0)
             .background(

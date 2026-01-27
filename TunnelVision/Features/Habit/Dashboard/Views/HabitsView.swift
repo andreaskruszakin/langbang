@@ -24,8 +24,8 @@ struct HabitsView: View {
     @State var disabledAlert: HabitsViewModel.DisabledHabitInfo?
     
     // MARK: - Paging States
-    @State var currentPageDate: Date?
-    @State var isScrollingProgrammatically: Bool = false
+    @State private var currentPageDate: Date?
+    @State private var isScrollingProgrammatically: Bool = false
 
     // MARK: - Body
 

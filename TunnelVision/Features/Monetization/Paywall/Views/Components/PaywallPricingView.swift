@@ -53,7 +53,7 @@ struct PaywallPricingView: View {
             if let error = viewModel.errorMessage {
                 Text(error)
                     .font(.caption)
-                    .foregroundColor(.orange)
+                    .foregroundStyle(.orange)
                     .multilineTextAlignment(.center)
             }
             
@@ -82,15 +82,15 @@ struct PaywallPricingView: View {
         VStack(spacing: 4) {
             Text("Try Free For 7 Days")
                 .font(.headline)
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
             
             Text(viewModel.priceHeaderText(for: selectedPlan))
                 .font(.subheadline)
-                .foregroundColor(.gray)
+                .foregroundStyle(.gray)
             
             Text("+ share with up to 5 family members")
                 .font(.caption)
-                .foregroundColor(.gray)
+                .foregroundStyle(.gray)
         }
         .padding(.bottom, 8)
     }
@@ -146,19 +146,19 @@ struct PaywallPricingView: View {
             Text("No payment due now!")
                 .font(.caption)
         }
-        .foregroundColor(.gray)
+        .foregroundStyle(.gray)
     }
     
     private var legalLinksView: some View {
         VStack(spacing: 2) {
             Text("By continuing, you agree to")
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
             
             HStack(spacing: 4) {
                 Link("Terms of Use", destination: PaywallLegalLinks.termsOfUse)
                 
                 Text("and")
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                 
                 Link("Privacy Policy", destination: PaywallLegalLinks.privacyPolicy)
             }
@@ -195,13 +195,13 @@ private struct PricingOptionRow: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(plan.title)
                             .font(.headline)
-                            .foregroundColor(.white)
+                            .foregroundStyle(.white)
                         
                         // Only show period text for yearly plan
                         if plan == .yearly {
                         Text(viewModel.periodText(for: plan))
                             .font(.subheadline)
-                            .foregroundColor(.gray)
+                            .foregroundStyle(.gray)
                         }
                     }
                     
@@ -211,17 +211,17 @@ private struct PricingOptionRow: View {
                     VStack(alignment: .trailing, spacing: 4) {
                         Text(rightPriceText)
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(.white)
+                            .foregroundStyle(.white)
                         
                         Text(plan.trialText)
                             .font(.subheadline)
-                            .foregroundColor(.gray)
+                            .foregroundStyle(.gray)
                     }
                 }
                 .padding()
                 .frame(height: 72)
                 .background(Color.white.opacity(0.05))
-                .cornerRadius(16)
+                .clipShape(.rect(cornerRadius: 16))
                 .overlay(
                     RoundedRectangle(cornerRadius: 16)
                         .stroke(isSelected ? Color.white : Color.clear, lineWidth: 2)
@@ -231,11 +231,11 @@ private struct PricingOptionRow: View {
                 if isPopular {
                     Text("MOST POPULAR")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.black)
+                        .foregroundStyle(.black)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Color.white)
-                        .cornerRadius(8)
+                        .clipShape(.rect(cornerRadius: 8))
                         .offset(x: -12, y: -10)
                 }
             }

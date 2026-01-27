@@ -19,7 +19,7 @@ struct SettingsSection<Content: View>: View {
                 .padding(.vertical, 12)
             content()
                 .background(Color(red: 0.1549, green: 0.14864, blue: 0.16295))
-                .cornerRadius(16)
+                .clipShape(.rect(cornerRadius: 16))
                 .padding(.horizontal, 16)
         }
     }
@@ -33,5 +33,4 @@ struct SettingsSection<Content: View>: View {
         .padding(.top, 20)
     }.preferredColorScheme(.dark)
 }
-
 

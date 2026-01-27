@@ -261,6 +261,25 @@ final class AppDependencies {
             draftCache: habitDraftCache
         )
     }()
+
+    lazy var habitServices: HabitServices = {
+        HabitServices.live(deps: self)
+    }()
+
+    lazy var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriter = {
+        HabitWidgetSnapshotWriter(
+            queryService: habitServices.queryService,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var habitWidgetActionProcessor: HabitWidgetActionProcessor = {
+        HabitWidgetActionProcessor(
+            occurrenceService: habitServices.occurrenceService,
+            sessionProvider: authStore,
+            snapshotWriter: habitWidgetSnapshotWriter
+        )
+    }()
     
     lazy var friendsService: FriendsService = {
         FriendsService(

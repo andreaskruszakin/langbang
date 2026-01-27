@@ -136,7 +136,7 @@ struct WelcomeView: View {
         VStack {
             Text("Main Content")
                 .font(.largeTitle)
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.blue)

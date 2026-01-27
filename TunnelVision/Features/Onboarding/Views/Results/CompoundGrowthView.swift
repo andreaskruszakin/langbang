@@ -114,7 +114,7 @@ struct CompoundGrowthView: View {
                             Button(action: handleContinue) {
                                 Text("Start Building Habits")
                                     .font(.headline.weight(.semibold))
-                                    .foregroundColor(.black)
+                                    .foregroundStyle(.black)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 16)
                             }
@@ -125,7 +125,7 @@ struct CompoundGrowthView: View {
                             Button(action: handleContinue) {
                                 Text("Start Building Habits")
                                     .font(.headline.weight(.semibold))
-                                    .foregroundColor(.black)
+                                    .foregroundStyle(.black)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 16)
                                     .background(Color.white)
@@ -139,7 +139,7 @@ struct CompoundGrowthView: View {
                             Button(action: handleContinue) {
                                 Image(systemName: "arrow.right")
                                     .font(.system(size: 20, weight: .bold))
-                                    .foregroundColor(.white)
+                                    .foregroundStyle(.white)
                                     .frame(width: 48, height: 56)
                             }
                             .buttonStyle(.glass)
@@ -152,7 +152,7 @@ struct CompoundGrowthView: View {
                                     .overlay {
                                          Image(systemName: "arrow.right")
                                             .font(.system(size: 20, weight: .bold))
-                                            .foregroundColor(.white)
+                                            .foregroundStyle(.white)
                                     }
                             }
                             .buttonStyle(.plain)

@@ -45,7 +45,7 @@ struct OnboardingFlowView: View {
                 } label: {
                     Text("Skip")
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.white.opacity(0.5))
+                        .foregroundStyle(.white.opacity(0.5))
                         .padding(16)
                 }
         }

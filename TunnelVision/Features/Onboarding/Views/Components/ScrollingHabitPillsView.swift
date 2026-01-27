@@ -144,7 +144,7 @@ private struct HabitPillView: View {
     var body: some View {
         Text(pill.title)
             .font(.system(size: 14, weight: .medium))
-            .foregroundColor(.white)
+            .foregroundStyle(.white)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 14)

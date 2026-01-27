@@ -51,11 +51,11 @@ struct AuthOnboardingGoalsView: View {
                     Text("What are you building toward?")
                         .font(.title.weight(.bold))
                         .multilineTextAlignment(.center)
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
 
                     Text("Pick a goal. We'll help you build the habits and focus to achieve it")
                         .font(.body)
-                        .foregroundColor(.gray)
+                        .foregroundStyle(.gray)
                         .multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 24)

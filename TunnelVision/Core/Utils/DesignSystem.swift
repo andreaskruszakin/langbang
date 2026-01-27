@@ -120,14 +120,14 @@ extension View {
     /// Apply primary text styling (legacy)
     func primaryText() -> some View {
         self
-            .foregroundColor(DSColors.textPrimary)
+            .foregroundStyle(DSColors.textPrimary)
             .font(DSTypography.body)
     }
     
     /// Apply secondary text styling (legacy)
     func secondaryText() -> some View {
         self
-            .foregroundColor(DSColors.textSecondary)
+            .foregroundStyle(DSColors.textSecondary)
             .font(DSTypography.bodySmall)
     }
 } 

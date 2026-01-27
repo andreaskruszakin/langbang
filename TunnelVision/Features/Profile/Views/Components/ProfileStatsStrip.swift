@@ -62,13 +62,13 @@ struct ProfileStatsStrip: View {
 
                 Text("\(number)")
                     .font(.system(size: 40, weight: .black))
-                    .foregroundColor(color)
+                    .foregroundStyle(color)
                     .blendMode(.screen)
                     .padding(.bottom, 4)
             }
             Text(title)
                 .font(.system(.title3, weight: .bold))
-                .foregroundColor(color)
+                .foregroundStyle(color)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)

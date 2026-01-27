@@ -55,7 +55,7 @@ struct AuthPaywallView: View {
                         } else {
                             Text("Restore")
                                 .font(.subheadline)
-                                .foregroundColor(.gray)
+                                .foregroundStyle(.gray)
                         }
                     }
                     .disabled(viewModel.isLoading || viewModel.isPurchasing)
@@ -68,7 +68,7 @@ struct AuthPaywallView: View {
                     }) {
                         Image(systemName: "xmark")
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(.gray)
+                            .foregroundStyle(.gray)
                     }
                     .disabled(viewModel.isPurchasing)
                 }

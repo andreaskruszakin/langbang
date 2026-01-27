@@ -14,7 +14,7 @@ xcodebuild build -scheme TunnelVision -configuration Release  # Release
 
 ## Architecture
 
-SwiftUI iOS 18+ habit tracking app using **Feature-Sliced Design** with clean MVVM architecture.
+SwiftUI iOS 18.4+ habit tracking app using **Feature-Sliced Design** with clean MVVM architecture.
 
 ### Project Structure
 
@@ -172,7 +172,7 @@ Use protocol-based DI for testability.
 
 ### Platform Requirement
 
-- This project targets **iOS 18+** and uses the Observation model throughout.
+- This project targets **iOS 18.4+** and uses the Observation model throughout.
 
 ### What Belongs in Views
 

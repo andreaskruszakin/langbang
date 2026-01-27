@@ -226,10 +226,10 @@ struct PublicProfileView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Habit stacks are private")
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
             Text("This user has chosen to keep their habit stacks private.")
                 .font(.system(size: 15, weight: .regular))
-                .foregroundColor(.gray)
+                .foregroundStyle(.gray)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -240,16 +240,16 @@ struct PublicProfileView: View {
             // "Their Setup" header
             Text("Their Setup")
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
             
             if vm.setupGroups.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("No habit stacks shared yet")
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                     Text("This creator hasn't published their daily systems.")
                         .font(.system(size: 14, weight: .regular))
-                        .foregroundColor(.gray)
+                        .foregroundStyle(.gray)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
@@ -261,7 +261,7 @@ struct PublicProfileView: View {
                             }
                             Text(group.title)
                                 .font(.system(size: 18, weight: .semibold))
-                                .foregroundColor(.white)
+                                .foregroundStyle(.white)
                         }
 
                         VStack(spacing: 12) {
@@ -287,7 +287,7 @@ struct PublicProfileView: View {
                 } label: {
                     Text("Remove friend")
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.red)
+                        .foregroundStyle(.red)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 16)
@@ -322,7 +322,7 @@ struct ReportUserSheet: View {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("Why are you reporting @\(username)?")
                         .font(.headline)
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                     
                     VStack(spacing: 12) {
                         ForEach(reportReasons, id: \.self) { reason in
@@ -331,16 +331,16 @@ struct ReportUserSheet: View {
                             } label: {
                                 HStack {
                                     Text(reason)
-                                        .foregroundColor(.white)
+                                        .foregroundStyle(.white)
                                     Spacer()
                                     if selectedReason == reason {
                                         Image(systemName: "checkmark")
-                                            .foregroundColor(.blue)
+                                            .foregroundStyle(.blue)
                                     }
                                 }
                                 .padding()
                                 .background(Color.white.opacity(0.08))
-                                .cornerRadius(12)
+                                .clipShape(.rect(cornerRadius: 12))
                             }
                         }
                     }
@@ -349,13 +349,13 @@ struct ReportUserSheet: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Additional details (optional)")
                                 .font(.subheadline)
-                                .foregroundColor(.gray)
+                                .foregroundStyle(.gray)
                             
                             TextField("Tell us more...", text: $additionalDetails, axis: .vertical)
                                 .textFieldStyle(.plain)
                                 .padding()
                                 .background(Color.white.opacity(0.08))
-                                .cornerRadius(12)
+                                .clipShape(.rect(cornerRadius: 12))
                                 .lineLimit(3...5)
                         }
                     }
@@ -367,11 +367,11 @@ struct ReportUserSheet: View {
                     } label: {
                         Text("Submit Report")
                             .font(.headline)
-                            .foregroundColor(.white)
+                            .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding()
                             .background(selectedReason.isEmpty ? Color.gray : Color.red)
-                            .cornerRadius(12)
+                            .clipShape(.rect(cornerRadius: 12))
                     }
                     .disabled(selectedReason.isEmpty)
                 }
@@ -384,7 +384,7 @@ struct ReportUserSheet: View {
                     Button("Cancel") {
                         dismiss()
                     }
-                    .foregroundColor(.gray)
+                    .foregroundStyle(.gray)
                 }
             }
         }

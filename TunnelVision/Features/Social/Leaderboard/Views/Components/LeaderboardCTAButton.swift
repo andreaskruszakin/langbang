@@ -14,7 +14,7 @@ struct LeaderboardCTAButton: View {
                     Text(title)
                 }
                 .font(.headline)
-                .foregroundColor(.black)
+                .foregroundStyle(.black)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .contentShape(Capsule())
             }

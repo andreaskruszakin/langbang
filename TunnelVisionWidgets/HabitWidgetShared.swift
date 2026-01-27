@@ -1,0 +1,103 @@
+import Foundation
+
+enum HabitWidgetConstants {
+    static let kind = "TunnelVisionWidgets"
+    static let appGroupId = "group.com.davidpukha.TunnelVision"
+    static let snapshotKey = "habit_widget_snapshot_v1"
+    static let actionQueueKey = "habit_widget_actions_v1"
+}
+
+struct HabitWidgetSnapshot: Codable, Equatable {
+    let generatedAt: Date
+    let dayKey: String
+    let totalCount: Int
+    let completedCount: Int
+    var items: [HabitWidgetItem]
+
+    static func placeholder() -> HabitWidgetSnapshot {
+        HabitWidgetSnapshot(
+            generatedAt: Date(),
+            dayKey: "2026-01-27",
+            totalCount: 4,
+            completedCount: 2,
+            items: [
+                HabitWidgetItem(id: UUID().uuidString, name: "Hydrate", emoji: "💧", progress: 0.5, isCompleted: false, state: .now),
+                HabitWidgetItem(id: UUID().uuidString, name: "Read", emoji: "📚", progress: 1.0, isCompleted: true, state: .completed),
+                HabitWidgetItem(id: UUID().uuidString, name: "Walk", emoji: "🚶", progress: 0.0, isCompleted: false, state: .upcoming)
+            ]
+        )
+    }
+}
+
+struct HabitWidgetItem: Codable, Equatable, Identifiable {
+    let id: String
+    let name: String
+    let emoji: String
+    var progress: Double
+    var isCompleted: Bool
+    var state: HabitWidgetItemState
+}
+
+enum HabitWidgetItemState: String, Codable {
+    case now
+    case upcoming
+    case completed
+}
+
+struct HabitWidgetAction: Codable, Equatable, Identifiable {
+    let id: String
+    let type: HabitWidgetActionType
+    let habitId: String
+    let dayKey: String
+    let createdAt: Date
+}
+
+enum HabitWidgetActionType: String, Codable {
+    case complete
+}
+
+enum HabitWidgetStorage {
+    private static var defaults: UserDefaults? {
+        UserDefaults(suiteName: HabitWidgetConstants.appGroupId)
+    }
+
+    private static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }()
+
+    private static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }()
+
+    static func loadSnapshot() -> HabitWidgetSnapshot? {
+        guard let data = defaults?.data(forKey: HabitWidgetConstants.snapshotKey) else { return nil }
+        return try? decoder.decode(HabitWidgetSnapshot.self, from: data)
+    }
+
+    static func saveSnapshot(_ snapshot: HabitWidgetSnapshot) {
+        guard let data = try? encoder.encode(snapshot) else { return }
+        defaults?.set(data, forKey: HabitWidgetConstants.snapshotKey)
+        defaults?.synchronize()
+    }
+
+    static func loadActions() -> [HabitWidgetAction] {
+        guard let data = defaults?.data(forKey: HabitWidgetConstants.actionQueueKey) else { return [] }
+        return (try? decoder.decode([HabitWidgetAction].self, from: data)) ?? []
+    }
+
+    static func enqueueAction(_ action: HabitWidgetAction) {
+        var actions = loadActions()
+        actions.append(action)
+        saveActions(actions)
+    }
+
+    private static func saveActions(_ actions: [HabitWidgetAction]) {
+        guard let data = try? encoder.encode(actions) else { return }
+        defaults?.set(data, forKey: HabitWidgetConstants.actionQueueKey)
+        defaults?.synchronize()
+    }
+}

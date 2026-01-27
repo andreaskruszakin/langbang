@@ -59,7 +59,7 @@ struct ProfileHeaderCard: View {
                 .padding(.horizontal, 20)
             }
             .background(Color(red: 0.1549, green: 0.14864, blue: 0.16295))
-            .cornerRadius(16)
+            .clipShape(.rect(cornerRadius: 16))
         }
     }
 }
@@ -75,5 +75,4 @@ struct ProfileHeaderCard: View {
         ).padding()
     }.preferredColorScheme(.dark)
 }
-
 
