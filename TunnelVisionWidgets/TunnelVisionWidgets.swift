@@ -195,7 +195,6 @@ private struct HabitWidgetView: View {
     HabitWidgetEntry(date: Date(), snapshot: .previewSingle(.previewSchedule))
 }
 
-#if DEBUG
 private extension HabitWidgetSnapshot {
     static func previewSingle(_ item: HabitWidgetItem) -> HabitWidgetSnapshot {
         HabitWidgetSnapshot(
@@ -248,4 +247,3 @@ private extension HabitWidgetItem {
         )
     }
 }
-#endif
