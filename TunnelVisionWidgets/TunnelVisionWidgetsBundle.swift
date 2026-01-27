@@ -12,7 +12,7 @@ import SwiftUI
 struct TunnelVisionWidgetsBundle: WidgetBundle {
     var body: some Widget {
         TunnelVisionWidgets()
-        TunnelVisionWidgetsControl()
         TunnelVisionWidgetsLiveActivity()
+        TunnelVisionWidgetsControl()
     }
 }

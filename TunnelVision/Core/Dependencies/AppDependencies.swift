@@ -269,7 +269,9 @@ final class AppDependencies {
     lazy var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriter = {
         HabitWidgetSnapshotWriter(
             queryService: habitServices.queryService,
-            sessionProvider: authStore
+            sessionProvider: authStore,
+            habitRepository: repositoryRegistry.habitRepository,
+            habitOrderStore: habitOrderStore
         )
     }()
 

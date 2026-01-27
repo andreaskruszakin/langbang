@@ -3,7 +3,7 @@ import Foundation
 enum HabitWidgetConstants {
     static let kind = "TunnelVisionWidgets"
     static let appGroupId = "group.com.davidpukha.TunnelVision"
-    static let snapshotKey = "habit_widget_snapshot_v1"
+    static let snapshotKey = "habit_widget_snapshot_v2"
     static let actionQueueKey = "habit_widget_actions_v1"
 }
 
@@ -21,9 +21,36 @@ struct HabitWidgetSnapshot: Codable, Equatable {
             totalCount: 4,
             completedCount: 2,
             items: [
-                HabitWidgetItem(id: UUID().uuidString, name: "Hydrate", emoji: "💧", progress: 0.5, isCompleted: false, state: .now),
-                HabitWidgetItem(id: UUID().uuidString, name: "Read", emoji: "📚", progress: 1.0, isCompleted: true, state: .completed),
-                HabitWidgetItem(id: UUID().uuidString, name: "Walk", emoji: "🚶", progress: 0.0, isCompleted: false, state: .upcoming)
+                HabitWidgetItem(
+                    id: UUID().uuidString,
+                    name: "Hydrate",
+                    emoji: "💧",
+                    progress: 0.5,
+                    isCompleted: false,
+                    state: .now,
+                    stats: HabitWidgetStats(timeText: "30m", points: 62),
+                    isCompletable: true
+                ),
+                HabitWidgetItem(
+                    id: UUID().uuidString,
+                    name: "Read",
+                    emoji: "📚",
+                    progress: 1.0,
+                    isCompleted: true,
+                    state: .completed,
+                    stats: HabitWidgetStats(timeText: "3/3 times", points: 0),
+                    isCompletable: false
+                ),
+                HabitWidgetItem(
+                    id: UUID().uuidString,
+                    name: "Walk",
+                    emoji: "🚶",
+                    progress: 0.0,
+                    isCompleted: false,
+                    state: .upcoming,
+                    stats: HabitWidgetStats(timeText: "21:30 - 06:00", points: 0),
+                    isCompletable: false
+                )
             ]
         )
     }
@@ -36,12 +63,26 @@ struct HabitWidgetItem: Codable, Equatable, Identifiable {
     var progress: Double
     var isCompleted: Bool
     var state: HabitWidgetItemState
+    var stats: HabitWidgetStats
+    var isCompletable: Bool
 }
 
 enum HabitWidgetItemState: String, Codable {
     case now
     case upcoming
     case completed
+}
+
+struct HabitWidgetStats: Codable, Equatable {
+    /// Display text for time (e.g., "30m" or "21:30 - 06:00")
+    var timeText: String?
+    
+    /// Momentum value shown with a bolt
+    var points: Int
+    
+    static func placeholder() -> HabitWidgetStats {
+        HabitWidgetStats(timeText: "30m", points: 62)
+    }
 }
 
 struct HabitWidgetAction: Codable, Equatable, Identifiable {

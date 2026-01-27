@@ -31,11 +31,12 @@ struct HabitWidgetProvider: TimelineProvider {
 
 struct TunnelVisionWidgets: Widget {
     private let kind: String = HabitWidgetConstants.kind
+    private let widgetBackground = Color(red: 18/255, green: 18/255, blue: 18/255)
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HabitWidgetProvider()) { entry in
             HabitWidgetView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(widgetBackground, for: .widget)
         }
         .configurationDisplayName("Today")
         .description("Your habits for today.")
@@ -61,16 +62,28 @@ private struct HabitWidgetView: View {
     }
 
     private var smallLayout: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header
-            if entry.snapshot.items.isEmpty {
-                emptyState
+        Group {
+            if let firstItem = entry.snapshot.items.first(where: { $0.isCompletable }) {
+                SmallHabitFocusedWidgetView(
+                    item: firstItem,
+                    dayKey: entry.snapshot.dayKey
+                )
             } else {
-                ForEach(entry.snapshot.items.prefix(2)) { item in
-                    habitRow(item: item)
+                VStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    Text("👋")
+                        .font(.system(size: 28))
+                    Text("No habits left")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text("Tap here to add more habits")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Spacer(minLength: 0)
                 }
+                .widgetURL(URL(string: "tunnelvision://"))
             }
-            Spacer(minLength: 0)
         }
         .widgetURL(URL(string: "tunnelvision://habit"))
     }
@@ -163,3 +176,76 @@ private struct HabitWidgetView: View {
 } timeline: {
     HabitWidgetEntry(date: Date(), snapshot: HabitWidgetSnapshot.placeholder())
 }
+
+#Preview("Small · Timer", as: .systemSmall) {
+    TunnelVisionWidgets()
+} timeline: {
+    HabitWidgetEntry(date: Date(), snapshot: .previewSingle(.previewTimer))
+}
+
+#Preview("Small · Track", as: .systemSmall) {
+    TunnelVisionWidgets()
+} timeline: {
+    HabitWidgetEntry(date: Date(), snapshot: .previewSingle(.previewTrackComplete))
+}
+
+#Preview("Small · Schedule", as: .systemSmall) {
+    TunnelVisionWidgets()
+} timeline: {
+    HabitWidgetEntry(date: Date(), snapshot: .previewSingle(.previewSchedule))
+}
+
+#if DEBUG
+private extension HabitWidgetSnapshot {
+    static func previewSingle(_ item: HabitWidgetItem) -> HabitWidgetSnapshot {
+        HabitWidgetSnapshot(
+            generatedAt: Date(),
+            dayKey: "2026-01-27",
+            totalCount: 1,
+            completedCount: item.isCompleted ? 1 : 0,
+            items: [item]
+        )
+    }
+}
+
+private extension HabitWidgetItem {
+    static var previewTimer: HabitWidgetItem {
+        HabitWidgetItem(
+            id: UUID().uuidString,
+            name: "Hydrate",
+            emoji: "💧",
+            progress: 0.5,
+            isCompleted: false,
+            state: .now,
+            stats: HabitWidgetStats(timeText: "30m", points: 62),
+            isCompletable: true
+        )
+    }
+
+    static var previewTrackComplete: HabitWidgetItem {
+        HabitWidgetItem(
+            id: UUID().uuidString,
+            name: "Workout",
+            emoji: "🏋️",
+            progress: 1.0,
+            isCompleted: true,
+            state: .completed,
+            stats: HabitWidgetStats(timeText: "3/3 times", points: 24),
+            isCompletable: true
+        )
+    }
+
+    static var previewSchedule: HabitWidgetItem {
+        HabitWidgetItem(
+            id: UUID().uuidString,
+            name: "Sleep",
+            emoji: "🌙",
+            progress: 0.0,
+            isCompleted: false,
+            state: .upcoming,
+            stats: HabitWidgetStats(timeText: "21:30 – 06:00", points: 0),
+            isCompletable: false
+        )
+    }
+}
+#endif

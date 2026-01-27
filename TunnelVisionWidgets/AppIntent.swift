@@ -40,6 +40,7 @@ struct CompleteHabitIntent: AppIntent {
         snapshot.items[index].isCompleted = true
         snapshot.items[index].progress = 1
         snapshot.items[index].state = .completed
+        snapshot.items[index].isCompletable = false
 
         let completedCount = snapshot.items.filter { $0.isCompleted }.count
         snapshot = HabitWidgetSnapshot(

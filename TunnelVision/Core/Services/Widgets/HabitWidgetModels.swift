@@ -2,7 +2,7 @@ import Foundation
 
 enum HabitWidgetConstants {
     static let kind = "TunnelVisionWidgets"
-    static let snapshotKey = "habit_widget_snapshot_v1"
+    static let snapshotKey = "habit_widget_snapshot_v2"
     static let actionQueueKey = "habit_widget_actions_v1"
 }
 
@@ -31,12 +31,22 @@ struct HabitWidgetItem: Codable, Equatable, Identifiable {
     var progress: Double
     var isCompleted: Bool
     var state: HabitWidgetItemState
+    var stats: HabitWidgetStats
+    var isCompletable: Bool
 }
 
 enum HabitWidgetItemState: String, Codable {
     case now
     case upcoming
     case completed
+}
+
+struct HabitWidgetStats: Codable, Equatable {
+    /// Display text for time (e.g., "30m" or "21:30 - 06:00")
+    var timeText: String?
+
+    /// Momentum value shown with a bolt
+    var points: Int
 }
 
 struct HabitWidgetAction: Codable, Equatable, Identifiable {
