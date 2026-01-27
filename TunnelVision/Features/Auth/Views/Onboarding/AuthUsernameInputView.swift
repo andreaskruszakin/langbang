@@ -5,7 +5,7 @@ import Observation
 struct AuthUsernameInputView: View {
     @Environment(AuthFlowManager.self) private var authManager
     @Bindable var viewModel: AuthViewModel
-    @FocusState private var fieldFocused: Bool
+    @SwiftUI.FocusState private var fieldFocused: Bool
 
     init(viewModel: AuthViewModel) {
         self.viewModel = viewModel

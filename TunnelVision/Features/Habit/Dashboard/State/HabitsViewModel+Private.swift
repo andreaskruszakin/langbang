@@ -497,7 +497,7 @@ extension HabitsViewModel {
         
         Task {
             for habit in scheduleHabits {
-                await blockingService.autoStartBlockingForSchedule(habit)
+                _ = await blockingCoordinator.startBlocking(instance: habit)
             }
         }
     }

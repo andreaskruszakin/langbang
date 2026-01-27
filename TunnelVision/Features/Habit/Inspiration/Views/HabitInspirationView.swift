@@ -11,7 +11,7 @@ struct HabitInspirationView: View {
     @State private var maskTimer: Float = 0.0
     @State private var gradientSpeed: Float = 0.03
     @State private var loadingTask: Task<Void, Never>?
-    @FocusState private var isPromptFocused: Bool
+    @SwiftUI.FocusState private var isPromptFocused: Bool
     @State private var visiblePlaceholderCards: Int = 0
 
     @State private var resultTextVisible = false

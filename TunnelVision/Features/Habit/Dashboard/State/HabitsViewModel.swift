@@ -107,7 +107,7 @@ final class HabitsViewModel {
     internal var queryService: HabitQueryServiceType { habitFacade.queryService as! HabitQueryServiceType }
     internal var occurrenceService: OccurrenceServiceType { habitFacade.occurrenceService }
     internal var habitMutationService: HabitMutationService { habitFacade.mutationService }
-    internal var blockingService: HabitBlockingService { habitFacade.blockingService }
+    internal var blockingCoordinator: BlockingCoordinator { habitFacade.blockingCoordinator }
     internal var shieldRepository: ShieldRepository { systemServices.shieldRepository }
     internal var retroactiveCompletionService: RetroactiveCompletionService { habitFacade.retroactiveCompletionService }
     internal var loginStreakService: AuthLoginStreakService { habitFacade.loginStreakService }
@@ -424,7 +424,7 @@ final class HabitsViewModel {
                 try await occurrenceService.start(habitId: habitId, date: selectedDate)
                 // Start app blocking for timer/schedule habits with vision apps
                 if let habit {
-                    await blockingService.startBlockingIfNeeded(for: habit)
+                    _ = await blockingCoordinator.startBlocking(instance: habit)
                 }
                 // Skip full reload - optimistic update already applied
             } catch {
@@ -456,7 +456,7 @@ final class HabitsViewModel {
             do {
                 try await occurrenceService.complete(habitId: habitId, date: selectedDate)
                 // Stop app blocking when habit completes
-                blockingService.stopBlocking(for: habitId)
+                blockingCoordinator.stopBlocking(habitId: habitId)
                 // Skip enqueueMutationReload() - optimistic update is already applied
                 // This prevents flickering when server data has different ordering
                 await refreshDayStreak(asOf: selectedDate)
@@ -479,7 +479,7 @@ final class HabitsViewModel {
         // Optimistic: move to skipped immediately
         applyOptimisticSkip(habitId: habitId)
         // Stop app blocking when habit is skipped
-        blockingService.stopBlocking(for: habitId)
+        blockingCoordinator.stopBlocking(habitId: habitId)
         // Note: Currently skipped habits are stored locally only (not synced to server)
         // The skip state will reset on reload. For persistence, a database column would be needed.
         mutatingHabits.remove(habitId)

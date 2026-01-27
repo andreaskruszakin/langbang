@@ -40,7 +40,7 @@ struct AuthOnboardingGoalsView: View {
                 // Top bar with skip button
                 HStack {
                     Spacer()
-                    AuthActionButton(title: "Add my own later", style: .tertiary) {
+                    ActionButton(title: "Add my own later", style: .tertiary) {
                         authManager.proceed(to: .profileScreenTime)
                     }
                     .padding(.top, 16)

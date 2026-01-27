@@ -6,7 +6,7 @@ final class HabitFacadeImpl: HabitFacade {
     let queryService: HabitQueryService
     let occurrenceService: OccurrenceServiceType
     let mutationService: HabitMutationService
-    let blockingService: HabitBlockingService
+    let blockingCoordinator: BlockingCoordinator
     let retroactiveCompletionService: RetroactiveCompletionService
     let loginStreakService: AuthLoginStreakService
     let habitOrderStore: HabitOrderStoring
@@ -20,7 +20,7 @@ final class HabitFacadeImpl: HabitFacade {
         queryService: HabitQueryService,
         occurrenceService: OccurrenceServiceType,
         mutationService: HabitMutationService,
-        blockingService: HabitBlockingService,
+        blockingCoordinator: BlockingCoordinator,
         retroactiveCompletionService: RetroactiveCompletionService,
         loginStreakService: AuthLoginStreakService,
         habitOrderStore: HabitOrderStoring,
@@ -33,7 +33,7 @@ final class HabitFacadeImpl: HabitFacade {
         self.queryService = queryService
         self.occurrenceService = occurrenceService
         self.mutationService = mutationService
-        self.blockingService = blockingService
+        self.blockingCoordinator = blockingCoordinator
         self.retroactiveCompletionService = retroactiveCompletionService
         self.loginStreakService = loginStreakService
         self.habitOrderStore = habitOrderStore

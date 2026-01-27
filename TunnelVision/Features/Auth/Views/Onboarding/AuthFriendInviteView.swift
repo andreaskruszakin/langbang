@@ -13,7 +13,7 @@ struct AuthFriendInviteView: View {
                 // Top Bar with Skip
                 HStack {
                     Spacer()
-                    AuthActionButton(title: "Skip", style: .tertiary) {
+                    ActionButton(title: "Skip", style: .tertiary) {
                         // Skip friends flow but continue to vision selection
                         authManager.proceed(to: .profileGravity)
                     }

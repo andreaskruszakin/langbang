@@ -1,0 +1,173 @@
+import SwiftUI
+
+/// Action button style variants
+public enum ActionButtonStyle {
+    /// Focused action (e.g. Create Account). White background, black text.
+    case primary
+    /// Subtle action (e.g. Skip). Dark background/glass.
+    case secondary
+    /// Plain text action (e.g. Secondary skip). No background.
+    case tertiary
+    /// Apple Sign-In specific (White bg, black text, apple logo).
+    case apple
+    /// Destructive action (e.g. Delete). Dark background, red text.
+    case destructive
+    
+    var tint: Color {
+        switch self {
+        case .primary, .apple: return .white
+        case .secondary: return ButtonTokens.secondaryTint
+        case .tertiary: return .clear
+        case .destructive: return ButtonTokens.destructiveBackground
+        }
+    }
+    
+    var foreground: Color {
+        switch self {
+        case .primary, .apple: return .black
+        case .secondary: return .white
+        case .tertiary: return .gray
+        case .destructive: return .red
+        }
+    }
+}
+
+/// A centralized action button that supports multiple styles and states.
+/// Replaces feature-specific buttons like AuthActionButton, AuthAppleButton, and LeaderboardCTAButton.
+public struct ActionButton: View {
+    public let title: String
+    public var icon: String? = nil
+    public let style: ActionButtonStyle
+    public var isLoading: Bool = false
+    public var isDisabled: Bool = false
+    public let action: () -> Void
+    
+    public init(
+        title: String,
+        icon: String? = nil,
+        style: ActionButtonStyle = .primary,
+        isLoading: Bool = false,
+        isDisabled: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.icon = icon
+        self.style = style
+        self.isLoading = isLoading
+        self.isDisabled = isDisabled
+        self.action = action
+    }
+    
+    public var body: some View {
+        if style == .tertiary {
+            tertiaryButton
+        } else if #available(iOS 26.0, *) {
+            glassButton
+        } else {
+            fallbackButton
+        }
+    }
+    
+    // MARK: - Tertiary Style
+    
+    private var tertiaryButton: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .foregroundColor(style.foreground)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+        }
+        .buttonStyle(.plain)
+        .disabled(isLoading || isDisabled)
+    }
+    
+    // MARK: - iOS 26+ Glass Style
+    
+    @available(iOS 26.0, *)
+    private var glassButton: some View {
+        Button(action: action) {
+            buttonContent
+                .frame(maxWidth: .infinity)
+                .frame(height: ButtonTokens.glassHeight)
+        }
+        .buttonStyle(.glassProminent)
+        .tint(style.tint)
+        .foregroundStyle(style.foreground)
+        .disabled(isLoading || isDisabled)
+    }
+    
+    // MARK: - Fallback Style (< iOS 26)
+    
+    private var fallbackButton: some View {
+        Button(action: action) {
+            buttonContent
+                .padding(.vertical, ButtonTokens.verticalPadding)
+                .frame(maxWidth: .infinity)
+        }
+        .disabled(isLoading || isDisabled)
+        .background(style.tint)
+        .foregroundStyle(style.foreground)
+        .clipShape(Capsule())
+        .buttonStyle(.plain)
+    }
+    
+    // MARK: - Shared Content
+    
+    private var buttonContent: some View {
+        ZStack {
+            HStack(spacing: 8) {
+                if isLoading {
+                    ProgressView()
+                        .tint(style.foreground)
+                } else if let iconName = effectiveIcon {
+                    Image(systemName: iconName)
+                        .font(.system(size: ButtonTokens.iconSize, weight: .semibold))
+                }
+                
+                Text(title)
+                    .font(ButtonTokens.font)
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
+
+            // Hidden mirrors to ensure text remains perfectly centered regardless of icon presence
+            // This ensures "optical centering" consistent with AuthActionButton
+            if let iconName = effectiveIcon {
+                HStack {
+                    Image(systemName: iconName)
+                        .font(.system(size: ButtonTokens.iconSize, weight: .semibold))
+                        .opacity(0)
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+
+                HStack {
+                    Spacer()
+                    Image(systemName: iconName)
+                        .font(.system(size: ButtonTokens.iconSize, weight: .semibold))
+                        .opacity(0)
+                }
+                .padding(.horizontal, 16)
+            }
+        }
+    }
+    
+    private var effectiveIcon: String? {
+        if style == .apple { return "apple.logo" }
+        return icon
+    }
+}
+
+#Preview {
+    VStack(spacing: 16) {
+        ActionButton(title: "Sign in with Apple", style: .apple) {}
+        ActionButton(title: "Continue with Email", icon: "envelope.fill", style: .secondary) {}
+        ActionButton(title: "Skip", style: .tertiary) {}
+        ActionButton(title: "Create Account", style: .primary) {}
+        ActionButton(title: "Delete Profile", style: .destructive) {}
+        ActionButton(title: "Loading...", style: .primary, isLoading: true) {}
+    }
+    .padding()
+    .background(Color.black)
+    .preferredColorScheme(.dark)
+}

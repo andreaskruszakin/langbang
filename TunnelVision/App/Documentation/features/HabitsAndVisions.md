@@ -65,23 +65,25 @@
 Schedule and timer habits can block distracting apps when linked to a Vision that has app blocks configured.
 
 ### Components
-- `HabitBlockingService`: Service owned by `AppDependencies` that manages blocking lifecycle per habit. Fetches vision's blocked apps, starts/stops blocking via `AppBlockingManager`.
-- `AppBlockingManager`: Interfaces with iOS Screen Time API (`ManagedSettingsStore`). Applies/removes shields on app tokens.
-- `ScheduleBlockingManager`: Manager owned by `AppDependencies` that handles background scheduling via `DeviceActivityMonitor`. Ensures blocking works even when app is closed.
+- `FocusOrchestrator`: Central coordinator (UDF) that manages the global focus state and synchronization between the engine and effectors.
+- `FocusEngine`: Pure logic state machine that handles session rules (start, stop, pause) and merges conflicting shields.
+- `ShieldEffector`: The only component that touches `ManagedSettings` and `FamilyControls`. Applies/removes shields based on the engine's output.
+- `BlockingCoordinator`: Facade for timer-based habits to submit sessions to the orchestrator.
+- `ScheduleBlockingService`: Manages `DeviceActivityCenter` for schedule habits and syncs active schedules to the orchestrator.
 - `ShieldRepository`: Persists active habit info for the Shield UI extension to display context.
 
 ### Blocking Flow
 1. Schedule habit starts (manually or at scheduled time)
-2. `HabitBlockingService.startBlockingIfNeeded()` fetches `vision_group_id` from habit
-3. Fetches `vision_blocks` for that vision (app tokens, category tokens)
-4. `AppBlockingManager.startBlocking()` applies shields via `ManagedSettingsStore`
-5. When habit completes/pauses/ends: `stopBlocking()` removes shields
+2. `BlockingCoordinator.startBlocking(instance)` fetches `vision_group_id` and blocked items
+3. A `FocusSession` is created with the blocked tokens and submitted to `FocusOrchestrator`
+4. `FocusEngine` calculates the new state (merging with any other active sessions)
+5. `ShieldEffector` applies the combined shields via `ManagedSettingsStore`
+6. When habit completes/pauses/ends: `stopBlocking()` removes the session from the engine
 
 ### Background Blocking (DeviceActivity)
-- `ScheduleBlockingManager` registers `DeviceActivitySchedule` for each schedule habit
+- `ScheduleBlockingService` registers `DeviceActivitySchedule` for each schedule habit
 - `TunnelVisionMonitor` (DeviceActivityMonitor extension) receives `intervalDidStart` callback
-- Applies shields even when main app is not running
-- `eventDidReachThreshold` provides additional trigger points
+- Applies shields even when main app is not running via its own `ShieldEffector` instance (or shared logic)
 
 ## Skipped Habits
 ### Overview
@@ -137,7 +139,7 @@ Timer and schedule habits support a "Take a Break" mode that temporarily disable
 ### UX
 - "Pause" button appears for active timer/schedule habits
 - When paused:
-  - App blocking is disabled via `HabitBlockingService.stopBlocking()`
+  - App blocking is disabled via `BlockingCoordinator.stopBlocking()` (updates FocusEngine state)
   - Progress card header shows "⏸ On a Break" with elapsed time
   - "Continue" and "Reset" buttons shown
 - "Continue" resumes blocking and countdown

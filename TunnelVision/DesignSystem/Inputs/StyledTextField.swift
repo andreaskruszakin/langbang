@@ -16,7 +16,7 @@ public struct StyledTextField: View {
     public var keyboardType: UIKeyboardType = .default
     public var autocapitalization: TextInputAutocapitalization = .never
     public var textContentType: UITextContentType? = nil
-    public var isFocused: FocusState<Bool>.Binding?
+    public var isFocused: SwiftUI.FocusState<Bool>.Binding?
     
     public init(
         placeholder: String,
@@ -24,7 +24,7 @@ public struct StyledTextField: View {
         keyboardType: UIKeyboardType = .default,
         autocapitalization: TextInputAutocapitalization = .never,
         textContentType: UITextContentType? = nil,
-        isFocused: FocusState<Bool>.Binding? = nil
+        isFocused: SwiftUI.FocusState<Bool>.Binding? = nil
     ) {
         self.placeholder = placeholder
         self._text = text
@@ -59,7 +59,7 @@ public struct StyledTextField: View {
 
 /// Conditionally applies focus binding if provided
 private struct InputFocusModifier: ViewModifier {
-    var isFocused: FocusState<Bool>.Binding?
+    var isFocused: SwiftUI.FocusState<Bool>.Binding?
     
     func body(content: Content) -> some View {
         if let isFocused {

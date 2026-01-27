@@ -25,7 +25,7 @@ struct VisionPickerSheet: View {
     @State private var showPaywall = false
     @State private var fallbackVision: (id: UUID, name: String, emoji: String)? = nil
     @State private var otherHabitsInVisionCount: Int = 0
-    @FocusState private var nameFieldFocus: Bool
+    @SwiftUI.FocusState private var nameFieldFocus: Bool
     
     private var fallbackVisionStruct: VisionFallback? {
         guard let fallback = fallbackVision else { return nil }

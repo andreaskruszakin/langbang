@@ -25,7 +25,7 @@ struct AuthAddFriendsView: View {
                 // Top Bar with Skip
                 HStack {
                     Spacer()
-                    AuthActionButton(title: "Skip", style: .tertiary) {
+                    ActionButton(title: "Skip", style: .tertiary) {
                         authManager.proceed(to: .profileGravity)
                     }
                     .padding(.top, 16)

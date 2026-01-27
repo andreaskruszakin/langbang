@@ -185,18 +185,6 @@ final class AppDependencies {
         )
     }()
 
-    lazy var habitBlockingService: HabitBlockingService = {
-        HabitBlockingService(
-            blockingCoordinator: blockingCoordinator,
-            blockConfigService: blockConfigService,
-            habitRepository: repositoryRegistry.habitRepository,
-            sessionProvider: authStore,
-            shieldRepository: shieldRepository,
-            persistedTimerRepository: persistedTimerRepository,
-            recoveryCoordinator: timerRecoveryCoordinator
-        )
-    }()
-
     lazy var retroactiveCompletionService: RetroactiveCompletionService = {
         RetroactiveCompletionService(
             sessionProvider: authStore,
@@ -223,12 +211,6 @@ final class AppDependencies {
         )
     }()
 
-    lazy var scheduleBlockingManager: ScheduleBlockingManager = {
-        ScheduleBlockingManager(
-            coreService: scheduleBlockingService
-        )
-    }()
-    
     lazy var habitDraftCache: HabitDraftCache = {
         HabitDraftCache()
     }()
@@ -306,6 +288,10 @@ final class AppDependencies {
         DeepLinkManager()
     }()
 
+    lazy var focusOrchestrator: FocusOrchestrator = {
+        FocusOrchestrator()
+    }()
+
     lazy var shieldRepository: ShieldRepository = {
         ShieldRepositoryImpl()
     }()
@@ -316,10 +302,11 @@ final class AppDependencies {
 
     lazy var blockingCoordinator: BlockingCoordinator = {
         BlockingCoordinatorImpl(
-            blockingManager: AppBlockingManager.shared,
             habitRepository: repositoryRegistry.habitRepository,
             shieldRepository: shieldRepository,
-            persistedTimerRepository: persistedTimerRepository
+            persistedTimerRepository: persistedTimerRepository,
+            blockConfigService: blockConfigService,
+            focusOrchestrator: focusOrchestrator
         )
     }()
 
@@ -328,7 +315,7 @@ final class AppDependencies {
             habitRepository: repositoryRegistry.habitRepository,
             authStore: authStore,
             shieldRepository: shieldRepository,
-            persistedTimerRepository: persistedTimerRepository
+            focusOrchestrator: focusOrchestrator
         )
     }()
 
@@ -401,7 +388,7 @@ final class AppDependencies {
                 queue: offlineMutationQueue
             ),
             mutationService: habitMutationService,
-            blockingService: habitBlockingService,
+            blockingCoordinator: blockingCoordinator,
             retroactiveCompletionService: retroactiveCompletionService,
             loginStreakService: loginStreakService,
             habitOrderStore: habitOrderStore,
@@ -455,7 +442,6 @@ final class AppDependencies {
         _ = profileManager
         
         // Configure singletons with dependencies
-        AppBlockingManager.shared.configure(shieldRepository: shieldRepository)
         deepLinkManager.configure(shieldRepository: shieldRepository)
         
         if let recoveryImpl = timerRecoveryCoordinator as? RecoverableTimerCoordinatorImpl {

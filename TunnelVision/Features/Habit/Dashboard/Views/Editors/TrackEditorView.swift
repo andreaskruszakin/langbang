@@ -6,8 +6,8 @@ struct TrackEditorView: View {
     @State private var showUnitMenu: Bool = false
     @State private var useCustomUnit: Bool = false
     @State private var customUnitText: String = ""
-    @FocusState private var customUnitFocused: Bool
-    @FocusState private var amountFocused: Bool
+    @SwiftUI.FocusState private var customUnitFocused: Bool
+    @SwiftUI.FocusState private var amountFocused: Bool
     
     /// Check if the current goalUnit is a custom (non-enum) value
     private var isCustomUnit: Bool {

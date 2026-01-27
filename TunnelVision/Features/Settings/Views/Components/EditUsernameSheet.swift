@@ -23,7 +23,7 @@ struct EditUsernameSheet: View {
     @State private var draft: String = ""
     @State private var isLoading: Bool = false
     @State private var errorMessage: String?
-    @FocusState private var isFocused: Bool
+    @SwiftUI.FocusState private var isFocused: Bool
     
     private var isValid: Bool {
         let trimmed = draft.trimmed

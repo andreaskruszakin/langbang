@@ -168,7 +168,7 @@ extension HabitDetailViewModel {
         breakDuration = Date().timeIntervalSince(startTime)
         
         // Stop blocking since we're on break
-        blockingService.stopBlocking(for: habitId)
+        blockingCoordinator.stopBlocking(habitId: habitId)
         
         #if DEBUG
         print("🔄 [Break] Restored break state: \(breakDurationMinutes) min, ends at \(endTime?.description ?? "unknown")")

@@ -23,7 +23,7 @@ struct HabitServices {
     }
     var detailProgressService: HabitDetailProgressServiceType { deps.habitFacade.detailProgressService }
     var autoStartService: HabitScheduleAutoStartServiceType { deps.habitScheduleAutoStartService }
-    var blockingService: HabitBlockingService { deps.habitBlockingService }
+    var blockingCoordinator: BlockingCoordinator { deps.blockingCoordinator }
     var shieldRepository: ShieldRepository { deps.shieldRepository }
     var persistedTimerRepository: PersistedTimerRepository { deps.persistedTimerRepository }
     var retroactiveCompletionService: RetroactiveCompletionService { deps.retroactiveCompletionService }

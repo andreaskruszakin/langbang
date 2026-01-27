@@ -13,31 +13,28 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
     private let habitRepository: HabitRepositoryProtocol
     private let authStore: AuthStore
     private let tokenService: FamilyTokenService
-    private let managedStore: ManagedSettingsStore
     private let notificationCenter: UNUserNotificationCenter
     private let shieldRepository: ShieldRepository
-    private let persistedTimerRepository: PersistedTimerRepository
+    private let focusOrchestrator: FocusOrchestrator
     
     public init(
         center: DeviceActivityCenter = DeviceActivityCenter(),
         store: ScheduleBlockingStore = .shared,
         tokenService: FamilyTokenService = FamilyTokenService(),
-        managedStore: ManagedSettingsStore = ManagedSettingsStore(),
         notificationCenter: UNUserNotificationCenter = .current(),
         habitRepository: HabitRepositoryProtocol,
         authStore: AuthStore,
         shieldRepository: ShieldRepository,
-        persistedTimerRepository: PersistedTimerRepository
+        focusOrchestrator: FocusOrchestrator
     ) {
         self.center = center
         self.store = store
         self.tokenService = tokenService
-        self.managedStore = managedStore
         self.notificationCenter = notificationCenter
         self.habitRepository = habitRepository
         self.authStore = authStore
         self.shieldRepository = shieldRepository
-        self.persistedTimerRepository = persistedTimerRepository
+        self.focusOrchestrator = focusOrchestrator
         
         // Ensure store is enabled
         store.isEnabled = true
@@ -45,7 +42,7 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
     
     // MARK: - ScheduleBlockingService
     
-    /// Syncs all scheduled habits to DeviceActivityCenter and schedules notifications.
+    /// Syncs all scheduled habits to DeviceActivityCenter and notifies Orchestrator.
     public func refreshSchedules() async {
         do {
             let schedules = try await buildSchedulesFromHabits()
@@ -56,14 +53,9 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
             // Register with DeviceActivityCenter
             await registerDeviceActivities(schedules)
             
-            // Apply shields immediately if any schedule is currently active
+            // Sync active sessions with Orchestrator
             let activeSchedules = store.getActiveSchedules()
-            if !activeSchedules.isEmpty {
-                await applyMergedShields(activeSchedules: activeSchedules)
-                if let first = activeSchedules.first {
-                    shieldRepository.setActiveHabit(id: first.id, name: first.habitName, emoji: first.habitEmoji)
-                }
-            }
+            await syncActiveSessions(activeSchedules)
             
             // Schedule daily start-time notifications
             await scheduleNotifications(for: schedules)
@@ -78,18 +70,12 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
         }
     }
     
-    // MARK: - Additional Public Methods (to be added to protocol later or used directly)
-    
     /// Clears all registered schedules
     public func clearAllSchedules() {
         center.stopMonitoring()
         store.clearAll()
-        
-        let hasActiveTimers = !persistedTimerRepository.getValidActiveTimers().isEmpty
-        if !hasActiveTimers {
-            managedStore.shield.applications = nil
-            managedStore.shield.applicationCategories = nil
-        }
+        // Notify orchestrator that schedules are gone
+        focusOrchestrator.send(.syncSchedules([]))
     }
     
     /// Removes schedule for a specific habit
@@ -97,32 +83,48 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
         let activityName = DeviceActivityName("habit_\(habitId.uuidString)")
         center.stopMonitoring([activityName])
         store.removeSchedule(habitId: habitId)
+        
+        // Refresh orchestrator state
+        let activeSchedules = store.getActiveSchedules()
+        Task { await syncActiveSessions(activeSchedules) }
     }
     
     // MARK: - Private Helpers
     
-    private func buildSchedulesFromHabits() async throws -> [ScheduleBlockingStore.ScheduledBlock] {
-        guard let userId = authStore.currentUser?.id else {
-            return []
+    private func syncActiveSessions(_ activeSchedules: [ScheduleBlockingStore.ScheduledBlock]) async {
+        let sessions = activeSchedules.map { schedule in
+            FocusSession(
+                id: schedule.id,
+                name: schedule.habitName,
+                emoji: schedule.habitEmoji,
+                type: .schedule,
+                visionGroupId: schedule.visionGroupId,
+                appTokens: schedule.appTokens.compactMap { Data(base64Encoded: $0) },
+                categoryTokens: schedule.categoryTokens.compactMap { Data(base64Encoded: $0) }
+            )
         }
+        
+        focusOrchestrator.send(.syncSchedules(sessions))
+        
+        // Update legacy shield context for the extension to display habit name
+        if let first = activeSchedules.first {
+            shieldRepository.setActiveHabit(id: first.id, name: first.habitName, emoji: first.habitEmoji)
+        }
+    }
 
+    private func buildSchedulesFromHabits() async throws -> [ScheduleBlockingStore.ScheduledBlock] {
+        guard let userId = authStore.currentUser?.id else { return [] }
         let habitsWithBlocks = try await habitRepository.fetchHabitsWithBlocks(userId: userId)
         
         return habitsWithBlocks.compactMap { (habit: Habit, blocks: [HabitBlock]) -> ScheduleBlockingStore.ScheduledBlock? in
-            // Only process schedule-type habits with valid schedules and blocks
             guard habit.habitType == HabitType.schedule,
                   let schedule = habit.schedule,
                   !blocks.isEmpty else {
                 return nil
             }
             
-            let appTokens = blocks
-                .filter { $0.itemType == "app" }
-                .flatMap { $0.identifiers }
-            
-            let categoryTokens = blocks
-                .filter { $0.itemType == "category" }
-                .flatMap { $0.identifiers }
+            let appTokens = blocks.filter { $0.itemType == "app" }.flatMap { $0.identifiers }
+            let categoryTokens = blocks.filter { $0.itemType == "category" }.flatMap { $0.identifiers }
             
             return ScheduleBlockingStore.ScheduledBlock(
                 id: habit.id,
@@ -142,26 +144,15 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
     
     private func registerDeviceActivities(_ schedules: [ScheduleBlockingStore.ScheduledBlock]) async {
         guard AuthorizationCenter.shared.authorizationStatus == .approved else { return }
-        
         center.stopMonitoring()
         
         for schedule in schedules {
             let activityName = DeviceActivityName("habit_\(schedule.id.uuidString)")
             
-            var startComponents = DateComponents()
-            startComponents.hour = schedule.startHour
-            startComponents.minute = schedule.startMinute
+            var startComponents = DateComponents(); startComponents.hour = schedule.startHour; startComponents.minute = schedule.startMinute
+            var endComponents = DateComponents(); endComponents.hour = schedule.endHour; endComponents.minute = schedule.endMinute
             
-            var endComponents = DateComponents()
-            endComponents.hour = schedule.endHour
-            endComponents.minute = schedule.endMinute
-            
-            let deviceSchedule = DeviceActivitySchedule(
-                intervalStart: startComponents,
-                intervalEnd: endComponents,
-                repeats: true,
-                warningTime: DateComponents(minute: 5)
-            )
+            let deviceSchedule = DeviceActivitySchedule(intervalStart: startComponents, intervalEnd: endComponents, repeats: true, warningTime: DateComponents(minute: 5))
             
             let appTokens = tokenService.decodeAppTokens(from: schedule.appTokens)
             let categoryTokens = tokenService.decodeCategoryTokens(from: schedule.categoryTokens)
@@ -169,81 +160,25 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
             var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
             if !appTokens.isEmpty || !categoryTokens.isEmpty {
                 let eventName = DeviceActivityEvent.Name("block_\(schedule.id.uuidString)")
-                let event = DeviceActivityEvent(
-                    applications: appTokens,
-                    categories: categoryTokens,
-                    webDomains: [],
-                    threshold: DateComponents(second: 1)
-                )
+                let event = DeviceActivityEvent(applications: appTokens, categories: categoryTokens, webDomains: [], threshold: DateComponents(second: 1))
                 events[eventName] = event
             }
             
-            do {
-                try center.startMonitoring(activityName, during: deviceSchedule, events: events)
-            } catch {
-                #if DEBUG
-                print("⚠️ [ScheduleBlockingService] Failed to register \(activityName.rawValue): \(error)")
-                #endif
-            }
+            try? center.startMonitoring(activityName, during: deviceSchedule, events: events)
         }
     }
-    
-    private func applyMergedShields(activeSchedules: [ScheduleBlockingStore.ScheduledBlock]) async {
-        var appTokens = Set<ApplicationToken>()
-        var categoryTokens = Set<ActivityCategoryToken>()
-
-        for schedule in activeSchedules {
-            appTokens.formUnion(tokenService.decodeAppTokens(from: schedule.appTokens))
-            categoryTokens.formUnion(tokenService.decodeCategoryTokens(from: schedule.categoryTokens))
-        }
-
-        let timerTokens = activeTimerTokens()
-        appTokens.formUnion(timerTokens.appTokens)
-        categoryTokens.formUnion(timerTokens.categoryTokens)
-        
-        managedStore.shield.applications = appTokens.isEmpty ? nil : appTokens
-        managedStore.shield.applicationCategories = categoryTokens.isEmpty ? nil : .specific(categoryTokens)
-    }
-
-    private func activeTimerTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>) {
-        let timers = persistedTimerRepository.getValidActiveTimers()
-        guard !timers.isEmpty else { return ([], []) }
-        var appTokens = Set<ApplicationToken>()
-        var categoryTokens = Set<ActivityCategoryToken>()
-        
-        for timer in timers {
-            appTokens.formUnion(tokenService.decodeAppTokens(from: timer.appTokens))
-            categoryTokens.formUnion(tokenService.decodeCategoryTokens(from: timer.categoryTokens))
-        }
-        
-        return (appTokens, categoryTokens)
-    }
-    
-    // MARK: - Notifications
     
     private func scheduleNotifications(for schedules: [ScheduleBlockingStore.ScheduledBlock]) async {
         await cancelAllScheduleNotifications()
-        
         for schedule in schedules {
             let content = UNMutableNotificationContent()
-            content.title = "🔒 \(schedule.habitName) starting"
-            content.body = "Your focus session is beginning. Apps will be blocked."
-            content.sound = .default
-            content.categoryIdentifier = "SCHEDULE_HABIT_START"
+            content.title = "🔒 \(schedule.habitName) starting"; content.body = "Your focus session is beginning. Apps will be blocked."
+            content.sound = .default; content.categoryIdentifier = "SCHEDULE_HABIT_START"
             
             for day in schedule.recurrenceDays {
-                // Convert from our format (1=Mon...7=Sun) to iOS format (1=Sun...7=Sat)
                 let iosWeekday = (day % 7) + 1
-                
-                var dateComponents = DateComponents()
-                dateComponents.weekday = iosWeekday
-                dateComponents.hour = schedule.startHour
-                dateComponents.minute = schedule.startMinute
-                
-                let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
-                let identifier = "schedule_\(schedule.id.uuidString)_\(day)"
-                let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-                
+                var dc = DateComponents(); dc.weekday = iosWeekday; dc.hour = schedule.startHour; dc.minute = schedule.startMinute
+                let request = UNNotificationRequest(identifier: "schedule_\(schedule.id.uuidString)_\(day)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true))
                 try? await notificationCenter.add(request)
             }
         }
@@ -251,12 +186,7 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
     
     private func cancelAllScheduleNotifications() async {
         let requests = await notificationCenter.pendingNotificationRequests()
-        let scheduleIds = requests
-            .filter { $0.identifier.hasPrefix("schedule_") }
-            .map { $0.identifier }
-        
-        if !scheduleIds.isEmpty {
-            notificationCenter.removePendingNotificationRequests(withIdentifiers: scheduleIds)
-        }
+        let ids = requests.filter { $0.identifier.hasPrefix("schedule_") }.map { $0.identifier }
+        if !ids.isEmpty { notificationCenter.removePendingNotificationRequests(withIdentifiers: ids) }
     }
 }

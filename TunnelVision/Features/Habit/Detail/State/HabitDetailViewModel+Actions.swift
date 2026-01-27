@@ -184,7 +184,7 @@ extension HabitDetailViewModel {
             do {
                 try await feedService.start(habitId: habitId, date: date, ifUnchangedSince: nil as Date?)
                 if let instance = currentInstance {
-                    await blockingService.startBlockingIfNeeded(for: instance)
+                    _ = await blockingCoordinator.startBlocking(instance: instance)
                 }
                 // Note: Don't post .habitUpdated here - it would trigger applyOptimisticToggle
                 // which incorrectly assumes "updated = completed". The list view will update
@@ -221,7 +221,7 @@ extension HabitDetailViewModel {
         Task {
             do {
                 _ = try await feedService.complete(habitId: habitId, date: date, ifUnchangedSince: nil as Date?)
-                blockingService.stopBlocking(for: habitId)
+                blockingCoordinator.stopBlocking(habitId: habitId)
                 await loadProgressSnapshot()
                 await refreshStreakCount()
                 await refreshHabitStats()
@@ -314,7 +314,7 @@ extension HabitDetailViewModel {
         guard !isMutating else { return }
         isMutating = true
 
-        blockingService.stopBlocking(for: habitId)
+        blockingCoordinator.stopBlocking(habitId: habitId)
 
         isSkipped = true
         isCompleted = false

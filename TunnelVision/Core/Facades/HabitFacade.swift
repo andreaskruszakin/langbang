@@ -6,7 +6,7 @@ public protocol HabitFacade: AnyObject {
     var queryService: HabitQueryService { get }
     var occurrenceService: OccurrenceServiceType { get }
     var mutationService: HabitMutationService { get }
-    var blockingService: HabitBlockingService { get }
+    var blockingCoordinator: BlockingCoordinator { get }
     var retroactiveCompletionService: RetroactiveCompletionService { get }
     var loginStreakService: AuthLoginStreakService { get }
     var habitOrderStore: HabitOrderStoring { get }

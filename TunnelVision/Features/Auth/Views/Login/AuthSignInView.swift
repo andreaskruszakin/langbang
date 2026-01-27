@@ -95,7 +95,7 @@ struct AuthSignInView: View {
             AuthDivider()
 
             VStack(spacing: 32) {
-                AuthActionButton(
+                ActionButton(
                     title: "Sign in with Apple",
                     style: .apple,
                     isLoading: viewModel.isLoading

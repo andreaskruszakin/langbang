@@ -12,7 +12,7 @@ struct HabitCreationView: View {
     @State private var showAppBlockingPicker: Bool = false
     @State private var showPaywall: Bool = false
     @State private var isEmojiFirstResponder = false
-    @FocusState private var isNameFocused: Bool
+    @SwiftUI.FocusState private var isNameFocused: Bool
     let autoFocusName: Bool
     @State private var showDiscardDialog = false
     
