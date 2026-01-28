@@ -30,4 +30,27 @@ enum HabitBlockMapper {
             active: dto.active
         )
     }
+
+    static func toDomain(_ row: HabitBlockRow) -> HabitBlock {
+        let identifiers: [String] = {
+            switch row.identifiers.value {
+            case let array as [String]:
+                return array
+            case let string as String:
+                return [string]
+            case let array as [Any]:
+                return array.compactMap { $0 as? String }
+            default:
+                return []
+            }
+        }()
+
+        return HabitBlock(
+            id: row.id,
+            habitId: row.habitId,
+            itemType: row.itemType,
+            identifiers: identifiers,
+            active: row.active
+        )
+    }
 }

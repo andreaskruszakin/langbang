@@ -84,6 +84,78 @@ enum HabitMapper {
         )
     }
 
+    /// Maps habit view rows to domain model.
+    static func toDomain(_ row: HabitFullRow) -> Habit {
+        let scheduleData: Habit.ScheduleData? = {
+            guard let from = row.scheduleFromTime,
+                  let to = row.scheduleToTime,
+                  let fromTime = Habit.TimeOfDay(from: from),
+                  let toTime = Habit.TimeOfDay(from: to) else { return nil }
+            return Habit.ScheduleData(fromTime: fromTime, toTime: toTime)
+        }()
+
+        let timerData: Habit.TimerData? = row.timerDurationSeconds.map { Habit.TimerData(durationSeconds: Int($0)) }
+
+        let trackGoalData: Habit.TrackGoalData? = {
+            guard let value = row.trackGoalValue, let unit = row.trackGoalUnit else { return nil }
+            return Habit.TrackGoalData(goalValue: Int(value), goalUnit: unit)
+        }()
+
+        let frequency = row.recurrenceFrequency.flatMap { FrequencyType(rawValue: $0) } ?? .none
+        let days = Set((row.recurrenceDays ?? []).map { Int($0) })
+        let recurrenceData = Habit.RecurrenceData(frequency: frequency, days: days)
+
+        let reminderData: [Habit.ReminderData] = (row.reminders ?? []).compactMap { reminder in
+            guard let time = Habit.TimeOfDay(from: reminder.atTime) else { return nil }
+            return Habit.ReminderData(id: reminder.id, atTime: time, enabled: reminder.enabled)
+        }
+
+        let visibility: Habit.HabitVisibility = row.visibility == "private" ? .private : .public
+        let habitType: HabitType = row.habitType.flatMap { HabitType(rawValue: $0) } ?? .track
+
+        return Habit(
+            id: row.id,
+            userId: row.userId,
+            title: row.title ?? "",
+            emoji: row.emoji ?? "🔥",
+            habitType: habitType,
+            timezone: row.timezone ?? TimeZone.current.identifier,
+            visibility: visibility,
+            visionGroupId: row.visionGroupId,
+            createdAt: parseDate(row.createdAt),
+            updatedAt: parseDate(row.updatedAt),
+            schedule: scheduleData,
+            timer: timerData,
+            trackGoal: trackGoalData,
+            recurrence: recurrenceData,
+            reminders: reminderData
+        )
+    }
+
+    static func toDomain(_ row: HabitFullWithBlocksRow) -> Habit {
+        let base = HabitFullRow(
+            id: row.id,
+            userId: row.userId,
+            title: row.title,
+            emoji: row.emoji,
+            habitType: row.habitType,
+            timezone: row.timezone,
+            visibility: row.visibility,
+            visionGroupId: row.visionGroupId,
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+            scheduleFromTime: row.scheduleFromTime,
+            scheduleToTime: row.scheduleToTime,
+            timerDurationSeconds: row.timerDurationSeconds,
+            trackGoalValue: row.trackGoalValue,
+            trackGoalUnit: row.trackGoalUnit,
+            recurrenceFrequency: row.recurrenceFrequency,
+            recurrenceDays: row.recurrenceDays,
+            reminders: row.reminders
+        )
+        return toDomain(base)
+    }
+
     static func toDomain(_ dto: PublicSchema.HabitScheduleSelect) -> Habit.ScheduleData? {
         guard let from = Habit.TimeOfDay(from: dto.fromTime),
               let to = Habit.TimeOfDay(from: dto.toTime) else { return nil }

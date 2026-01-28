@@ -42,6 +42,40 @@ enum HabitOccurrenceMapper {
         )
     }
 
+    /// Maps view row to domain model (occurrence + progress in one row).
+    static func toDomain(_ row: HabitOccurrenceProgressRow) -> HabitOccurrence {
+        let progress: HabitOccurrence.ProgressData?
+        if let progressId = row.progressId,
+           let value = row.value,
+           let unitRaw = row.unit,
+           let completed = row.completed,
+           let isSkipped = row.isSkipped,
+           let progressUpdatedAt = row.progressUpdatedAt.flatMap(parseDate) {
+            let unit = ProgressUnit(rawValue: unitRaw) ?? .reps
+            progress = HabitOccurrence.ProgressData(
+                id: progressId,
+                value: NSDecimalNumber(decimal: value).doubleValue,
+                unit: unit,
+                completed: completed,
+                completedAt: row.completedAt.flatMap(parseDate),
+                isSkipped: isSkipped,
+                updatedAt: progressUpdatedAt
+            )
+        } else {
+            progress = nil
+        }
+
+        return HabitOccurrence(
+            id: row.id,
+            habitId: row.habitId,
+            dayKey: row.dayKey,
+            startAt: row.startAt.flatMap(parseDate),
+            endAt: row.endAt.flatMap(parseDate),
+            updatedAt: parseDate(row.updatedAt),
+            progress: progress
+        )
+    }
+
     // MARK: - Private Helpers
 
     private static func parseDate(_ dateString: String) -> Date {

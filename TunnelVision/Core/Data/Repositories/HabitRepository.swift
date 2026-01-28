@@ -19,7 +19,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
             .single()
             .execute()
             .value
-        return mapHabit(row)
+        return HabitMapper.toDomain(row)
     }
 
     public func fetchHabits(ids: [UUID]) async throws -> [Habit] {
@@ -31,7 +31,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
             .in("id", values: ids.supabaseStrings)
             .execute()
             .value
-        return rows.map { mapHabit($0) }
+        return rows.map { HabitMapper.toDomain($0) }
     }
 
     public func fetchHabits(userId: UUID) async throws -> [Habit] {
@@ -42,7 +42,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
             .eq("user_id", value: userId.supabaseString)
             .execute()
             .value
-        return rows.map { mapHabit($0) }
+        return rows.map { HabitMapper.toDomain($0) }
     }
 
     public func createHabit(_ item: Habit) async throws -> Habit {
@@ -95,8 +95,8 @@ public final class HabitRepository: HabitRepositoryProtocol {
             .execute()
             .value
         return rows.map { row in
-            let habit = mapHabit(row)
-            let habitBlocks = row.blocks.map { mapBlock($0) }
+            let habit = HabitMapper.toDomain(row)
+            let habitBlocks = row.blocks.map { HabitBlockMapper.toDomain($0) }
             return (habit: habit, blocks: habitBlocks)
         }
     }
@@ -111,7 +111,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
             .single()
             .execute()
             .value
-        return mapOccurrence(row)
+        return HabitOccurrenceMapper.toDomain(row)
     }
 
     public func fetchHabitOccurrences(habitId: UUID, dayKey: String) async throws -> [HabitOccurrence] {
@@ -122,7 +122,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
             .eq("day_key", value: dayKey)
             .execute()
             .value
-        return rows.map { mapOccurrence($0) }
+        return rows.map { HabitOccurrenceMapper.toDomain($0) }
     }
 
     public func fetchHabitOccurrences(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
@@ -134,7 +134,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
             .lte("day_key", value: toDayKey)
             .execute()
             .value
-        return rows.map { mapOccurrence($0) }
+        return rows.map { HabitOccurrenceMapper.toDomain($0) }
     }
 
     public func fetchHabitOccurrences(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
@@ -146,7 +146,7 @@ public final class HabitRepository: HabitRepositoryProtocol {
             .lte("day_key", value: toDayKey)
             .execute()
             .value
-        return rows.map { mapOccurrence($0) }
+        return rows.map { HabitOccurrenceMapper.toDomain($0) }
     }
 
     public func createHabitOccurrence(_ item: HabitOccurrence) async throws -> HabitOccurrence {
@@ -600,286 +600,6 @@ public final class HabitRepository: HabitRepositoryProtocol {
         return nil
     }
 
-    // MARK: - View Mapping (Occurrences + Progress)
-
-    private struct HabitOccurrenceProgressRow: Decodable {
-        let id: UUID
-        let habitId: UUID
-        let userId: UUID
-        let dayKey: String
-        let startAt: String?
-        let endAt: String?
-        let updatedAt: String
-        let progressId: UUID?
-        let value: Decimal?
-        let unit: PublicSchema.ProgressUnit?
-        let completed: Bool?
-        let isSkipped: Bool?
-        let completedAt: String?
-        let progressUpdatedAt: String?
-
-        enum CodingKeys: String, CodingKey {
-            case id
-            case habitId = "habit_id"
-            case userId = "user_id"
-            case dayKey = "day_key"
-            case startAt = "start_at"
-            case endAt = "end_at"
-            case updatedAt = "updated_at"
-            case progressId = "progress_id"
-            case value
-            case unit
-            case completed
-            case isSkipped = "is_skipped"
-            case completedAt = "completed_at"
-            case progressUpdatedAt = "progress_updated_at"
-        }
-    }
-
-    private func mapOccurrence(_ row: HabitOccurrenceProgressRow) -> HabitOccurrence {
-        let startAt = row.startAt?.iso8601ToDate()
-        let endAt = row.endAt?.iso8601ToDate()
-        let updatedAt = row.updatedAt.iso8601ToDate() ?? Date()
-
-        let progress: HabitOccurrence.ProgressData?
-        if let progressId = row.progressId,
-           let value = row.value,
-           let unit = row.unit,
-           let completed = row.completed,
-           let isSkipped = row.isSkipped,
-           let progressUpdatedAt = row.progressUpdatedAt?.iso8601ToDate() {
-            progress = HabitOccurrence.ProgressData(
-                id: progressId,
-                value: NSDecimalNumber(decimal: value).doubleValue,
-                unit: SupabaseEnumMapper.toDomain(unit),
-                completed: completed,
-                completedAt: row.completedAt?.iso8601ToDate(),
-                isSkipped: isSkipped,
-                updatedAt: progressUpdatedAt
-            )
-        } else {
-            progress = nil
-        }
-
-        return HabitOccurrence(
-            id: row.id,
-            habitId: row.habitId,
-            dayKey: row.dayKey,
-            startAt: startAt,
-            endAt: endAt,
-            updatedAt: updatedAt,
-            progress: progress
-        )
-    }
-
-    private struct HabitReminderRow: Decodable {
-        let id: UUID
-        let atTime: String
-        let enabled: Bool
-
-        enum CodingKeys: String, CodingKey {
-            case id
-            case atTime = "at_time"
-            case enabled
-        }
-    }
-
-    private struct HabitFullRow: Decodable {
-        let id: UUID
-        let userId: UUID
-        let title: String?
-        let emoji: String?
-        let habitType: PublicSchema.HabitType?
-        let timezone: String?
-        let visibility: String?
-        let visionGroupId: UUID?
-        let createdAt: String
-        let updatedAt: String
-        let scheduleFromTime: String?
-        let scheduleToTime: String?
-        let timerDurationSeconds: Int32?
-        let trackGoalValue: Int32?
-        let trackGoalUnit: String?
-        let recurrenceFrequency: PublicSchema.FrequencyType?
-        let recurrenceDays: [Int16]?
-        let reminders: [HabitReminderRow]?
-
-        enum CodingKeys: String, CodingKey {
-            case id
-            case userId = "user_id"
-            case title
-            case emoji
-            case habitType = "habit_type"
-            case timezone
-            case visibility
-            case visionGroupId = "vision_group_id"
-            case createdAt = "created_at"
-            case updatedAt = "updated_at"
-            case scheduleFromTime = "schedule_from_time"
-            case scheduleToTime = "schedule_to_time"
-            case timerDurationSeconds = "timer_duration_seconds"
-            case trackGoalValue = "track_goal_value"
-            case trackGoalUnit = "track_goal_unit"
-            case recurrenceFrequency = "recurrence_frequency"
-            case recurrenceDays = "recurrence_days"
-            case reminders
-        }
-    }
-
-    private struct HabitBlockRow: Decodable {
-        let id: UUID
-        let habitId: UUID
-        let itemType: String
-        let identifiers: AnyJSON
-        let active: Bool
-
-        enum CodingKeys: String, CodingKey {
-            case id
-            case habitId = "habit_id"
-            case itemType = "item_type"
-            case identifiers
-            case active
-        }
-    }
-
-    private struct HabitFullWithBlocksRow: Decodable {
-        let id: UUID
-        let userId: UUID
-        let title: String?
-        let emoji: String?
-        let habitType: PublicSchema.HabitType?
-        let timezone: String?
-        let visibility: String?
-        let visionGroupId: UUID?
-        let createdAt: String
-        let updatedAt: String
-        let scheduleFromTime: String?
-        let scheduleToTime: String?
-        let timerDurationSeconds: Int32?
-        let trackGoalValue: Int32?
-        let trackGoalUnit: String?
-        let recurrenceFrequency: PublicSchema.FrequencyType?
-        let recurrenceDays: [Int16]?
-        let reminders: [HabitReminderRow]?
-        let blocks: [HabitBlockRow]
-
-        enum CodingKeys: String, CodingKey {
-            case id
-            case userId = "user_id"
-            case title
-            case emoji
-            case habitType = "habit_type"
-            case timezone
-            case visibility
-            case visionGroupId = "vision_group_id"
-            case createdAt = "created_at"
-            case updatedAt = "updated_at"
-            case scheduleFromTime = "schedule_from_time"
-            case scheduleToTime = "schedule_to_time"
-            case timerDurationSeconds = "timer_duration_seconds"
-            case trackGoalValue = "track_goal_value"
-            case trackGoalUnit = "track_goal_unit"
-            case recurrenceFrequency = "recurrence_frequency"
-            case recurrenceDays = "recurrence_days"
-            case reminders
-            case blocks
-        }
-    }
-
-    private func mapHabit(_ row: HabitFullWithBlocksRow) -> Habit {
-        let base = HabitFullRow(
-            id: row.id,
-            userId: row.userId,
-            title: row.title,
-            emoji: row.emoji,
-            habitType: row.habitType,
-            timezone: row.timezone,
-            visibility: row.visibility,
-            visionGroupId: row.visionGroupId,
-            createdAt: row.createdAt,
-            updatedAt: row.updatedAt,
-            scheduleFromTime: row.scheduleFromTime,
-            scheduleToTime: row.scheduleToTime,
-            timerDurationSeconds: row.timerDurationSeconds,
-            trackGoalValue: row.trackGoalValue,
-            trackGoalUnit: row.trackGoalUnit,
-            recurrenceFrequency: row.recurrenceFrequency,
-            recurrenceDays: row.recurrenceDays,
-            reminders: row.reminders
-        )
-        return mapHabit(base)
-    }
-
-    private func mapHabit(_ row: HabitFullRow) -> Habit {
-        let scheduleData: Habit.ScheduleData? = {
-            guard let from = row.scheduleFromTime,
-                  let to = row.scheduleToTime,
-                  let fromTime = Habit.TimeOfDay(from: from),
-                  let toTime = Habit.TimeOfDay(from: to) else { return nil }
-            return Habit.ScheduleData(fromTime: fromTime, toTime: toTime)
-        }()
-
-        let timerData: Habit.TimerData? = row.timerDurationSeconds.map { Habit.TimerData(durationSeconds: Int($0)) }
-
-        let trackGoalData: Habit.TrackGoalData? = {
-            guard let value = row.trackGoalValue, let unit = row.trackGoalUnit else { return nil }
-            return Habit.TrackGoalData(goalValue: Int(value), goalUnit: unit)
-        }()
-
-        let frequency = row.recurrenceFrequency.map { SupabaseEnumMapper.toDomain($0) } ?? .none
-        let days = Set((row.recurrenceDays ?? []).map { Int($0) })
-        let recurrenceData = Habit.RecurrenceData(frequency: frequency, days: days)
-
-        let reminderData: [Habit.ReminderData] = (row.reminders ?? []).compactMap { reminder in
-            guard let time = Habit.TimeOfDay(from: reminder.atTime) else { return nil }
-            return Habit.ReminderData(id: reminder.id, atTime: time, enabled: reminder.enabled)
-        }
-
-        let visibility: Habit.HabitVisibility = row.visibility == "private" ? .private : .public
-        let habitType: HabitType = row.habitType.flatMap { HabitType(rawValue: $0.rawValue) } ?? .track
-
-        return Habit(
-            id: row.id,
-            userId: row.userId,
-            title: row.title ?? "",
-            emoji: row.emoji ?? "🔥",
-            habitType: habitType,
-            timezone: row.timezone ?? TimeZone.current.identifier,
-            visibility: visibility,
-            visionGroupId: row.visionGroupId,
-            createdAt: row.createdAt.iso8601ToDate() ?? Date(),
-            updatedAt: row.updatedAt.iso8601ToDate() ?? Date(),
-            schedule: scheduleData,
-            timer: timerData,
-            trackGoal: trackGoalData,
-            recurrence: recurrenceData,
-            reminders: reminderData
-        )
-    }
-
-    private func mapBlock(_ row: HabitBlockRow) -> HabitBlock {
-        let identifiers: [String] = {
-            switch row.identifiers.value {
-            case let array as [String]:
-                return array
-            case let string as String:
-                return [string]
-            case let array as [Any]:
-                return array.compactMap { $0 as? String }
-            default:
-                return []
-            }
-        }()
-
-        return HabitBlock(
-            id: row.id,
-            habitId: row.habitId,
-            itemType: row.itemType,
-            identifiers: identifiers,
-            active: row.active
-        )
-    }
-    
     // MARK: - Leaderboard Query
     
     public func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitProgressRow] {
