@@ -1,5 +1,9 @@
 import Foundation
 
+public protocol RecoverableTimerCoordinator: AnyObject {
+    func reconcileActiveTimerBlocks() async
+}
+
 /// Standalone service in Core responsible for recovering active timer blocking
 /// sessions after an app kill or restart (cold launch).
 @MainActor

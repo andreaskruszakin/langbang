@@ -4,6 +4,12 @@ import FamilyControls
 import ManagedSettings
 import UserNotifications
 
+public protocol ScheduleBlockingService: AnyObject {
+    func refreshSchedules() async
+    func clearAllSchedules()
+    func removeSchedule(habitId: UUID)
+}
+
 /// Core implementation of the ScheduleBlockingService protocol.
 /// Manages system-driven schedule blocking via DeviceActivityCenter.
 @MainActor
