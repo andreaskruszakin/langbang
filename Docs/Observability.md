@@ -2,13 +2,15 @@
 
 ## Goals
 - Understand query counts per operation.
-- Identify cache hits/misses.
-- Track slow operations.
+- Identify cache hit/miss behavior.
+- Track slow or failing flows during development.
 
 ## Current Tools
-- Cache logging (CacheStore + CacheLogging).
-- Debug query counting (DBCallCounter).
+- `DBCallCounter` for query counting in repositories and mutation services.
+- `CacheStore` debug logging on persistence errors (`#if DEBUG`).
+- Feature‑scoped debug prints gated by `#if DEBUG` (use sparingly).
 
 ## When adding new flows
-- Log cache hit/miss paths where relevant.
-- Track query count for multi-step mutations.
+- Add `DBCallCounter` coverage for multi‑step mutations.
+- Log cache hit/miss paths where it affects UI behavior.
+- Prefer structured logging and remove noisy prints before shipping.

@@ -6,6 +6,9 @@
 - Critical UI flows (smoke tests).
 
 ## Minimum Baseline
-- Unit tests for core services.
-- One end-to-end smoke test per critical flow.
+- Unit tests for core services and view models.
+- One smoke test per critical flow.
 - Run tests in CI before release builds.
+
+## Where Tests Live
+- `TunnelVisionTests/` for unit tests and lightweight integration tests.

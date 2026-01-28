@@ -2,31 +2,35 @@
 
 - Status: In Progress
 - Owner: App Team
-- Last Updated: 2025-10-24
-- Platforms: iOS 18+
+- Last Updated: 2026-01-28
+- Platforms: iOS 18.4+
 
 ## 1. Goal / Purpose
-- Foster accountability: friends feed, boosts, comments; timely reminders.
+- Support lightweight social accountability (friends + leaderboard).
+- Deliver habit reminders and schedule notifications.
 
 ## 2. Behavior Overview
-- Friends system (follow/requests), likes, comments, boosts.
-- Push notifications for reminders and social interactions.
+- Friends system with requests and acceptance.
+- Leaderboard surfaces weekly streaks and habits‑done metrics.
+- Local notifications for habit reminders and schedule start.
 
 ## 3. User Flow
-1. Discover friends → follow/accept.
-2. Interact with posts (like, comment, boost).
-3. Receive reminders and tap deep links back into app.
+1. Discover friends → send/accept requests.
+2. Open Leaderboard → view rankings and add friends.
+3. Receive habit reminders and schedule notifications.
 
 ## 4. Technical Notes
-- Services: `FriendsService`, `CommentsService`, `BoostsService`, `PostsService`.
-- Managers: `NotificationsManager`.
-- Realtime: like streams; future comments stream.
-- Deep links: share sheet utilities.
+- Friends: `Features/Social/Friend/*` + `FriendRepository`.
+- Leaderboard: `Features/Social/Leaderboard/*` + `LeaderboardService`.
+- Notifications:
+  - `Core/Managers/NotificationsManager` (local reminders)
+  - `Core/Services/PushNotificationService` (device token registration)
+  - `Core/Services/NotificationAuthorizationService`
 
 ## 5. Design Notes
-- Badges and simple affordances (SF Symbols, glass panels).
+- Simple social UI with clear CTAs.
 - Accessibility labels on interactive items.
 
-## 6. Open Questions / To-Do
-- [ ] Finalize boost schema and RLS.
-- [ ] Notification categories and in-app routing.
+## 6. Open Questions / To‑Do
+- [ ] Notification categories and in‑app routing.
+- [ ] Friend discovery improvements.

@@ -3,14 +3,14 @@
 - Status: Draft | In Progress | Shipped
 - Owner: <Person/Team>
 - Last Updated: <YYYY-MM-DD>
-- Platforms: iOS 18+
+- Platforms: iOS 18.4+
 
 ## 1. Goal / Purpose
 - What user problem does this feature solve?
-- Success metrics (e.g., daily active posts, completion rate, latency targets).
+- Success metrics (if any).
 
 ## 2. Behavior Overview
-- High-level description of what the feature does and when it appears.
+- High‑level description of what the feature does and when it appears.
 - Entry points and exit conditions.
 - Permissions or prerequisites.
 
@@ -19,43 +19,33 @@
 2. Step two
 3. Edge cases (errors, empty states, permission denial)
 
-## 4. Technical Notes (key files, dependencies, architecture)
-- Architecture: MVVM, modular (<300 LOC per file), PMR standards.
+## 4. Technical Notes
+- Architecture: SwiftUI + `@Observable` view models.
 - Key Types
   - Models: `...`
   - ViewModels: `...`
   - Views: `...`
 - Key Files
   - `TunnelVision/<path>/...swift`
-  - `TunnelVision/<path>/...swift`
-- Services / Networking
-  - Supabase tables: `posts`, `comments`, `likes`, `friends`, ...
-  - RPC / stored procedures: `...`
-  - Storage / CDN: `SupabaseImageURL.transformed(...)`
-- Realtime
-  - Subscriptions: `startLikesStream`, `stopLikesStream`
-- State & Caching
-  - `@State`, `@Bindable`, `@Environment(Type.self)`, caches used
-- Threading & Performance
-  - Background queues, avoiding main-thread stalls, hang-risk mitigation
+- Services / Data
+  - Repositories used:
+  - Caches (if any):
+- Performance
+  - Hot paths and mitigations:
 - Testing
-  - Unit tests (target files), mocks, preview data
+  - Unit tests / mocks / previews:
 
-## 5. Design Notes (HIG alignment)
-- Visual style (dark mode, liquid glass, materials)
-- Animations and transitions (springs, durations)
-- Gestures (drag/swipe regions, conflicts resolved)
-- Accessibility (labels, traits, Dynamic Type)
-- HIG alignment and rationale
+## 5. Design Notes
+- Visual style and accessibility notes.
+- Animations or transitions.
 
-## 6. Open Questions / To-Do
+## 6. Open Questions / To‑Do
 - [ ] Item 1
 - [ ] Item 2
-- [ ] Nice-to-have improvements
 
 ---
 
 ### Appendix
-- Links: Designs, product notes, related features
+- Links: designs, product notes, related features
 - Deep links / routing
-- Preview instructions (how to view this feature in isolation)
+- Preview instructions

@@ -1,46 +1,48 @@
 # Architecture Guardrails
 
-This document defines the boundaries for a production-safe codebase. All features should follow these rules.
+These guardrails keep the app predictable, testable, and production‑safe.
+
+## Platform + UI
+- Target: iOS 18.4+
+- UI: SwiftUI + Observation (`@Observable` view models)
 
 ## Layers
-- Core: shared models, utilities, repositories, cache, platform services.
-- Features: business logic and UI for a specific domain (Habit, Profile, Auth, etc.).
-- DesignSystem: reusable UI atoms and tokens.
+- **App**: entry points, navigation, dependency wiring.
+- **Core**: shared models, repositories, system services, utilities.
+- **Features**: business logic + UI per domain (Auth, Habit, Social, etc.).
+- **DesignSystem**: reusable UI atoms and tokens.
 
 ## Dependency Rules
 - Features may depend on Core and DesignSystem.
 - Features must not depend on other feature modules.
 - Core must not depend on Features.
 
+## View / State Rules
+- Views are render‑only (layout + styling).
+- View models own logic and state, are `@MainActor @Observable`.
+- Views do not call repositories directly.
+
 ## Services
-- Services are leaf nodes: no service-to-service calls across features.
-- If shared logic is needed by multiple services, move it to Core.
-- A service should own its own domain logic; avoid pass-through wrappers.
+- Services are feature‑scoped leaf nodes.
+- No service‑to‑service calls across features.
+- Shared logic moves to Core utilities or mappers.
 
 ## Repositories
-- Repositories are accessed only from services.
-- Views and view models should never call repositories directly.
-- Use partial updates; avoid fetch-modify-send full models.
+- Repositories live in Core/Data and implement Core/Domain protocols.
+- Prefer partial updates instead of fetch‑modify‑send full models.
 
 ## Caching
-- Cache behavior lives in repository decorators only.
-- Features and services do not own caches.
-- Tag-based invalidation is required for related reads.
+- Cache behavior lives in Core/Cache or repository decorators.
+- Features should not create their own persistent caches.
 
 ## Dependency Injection
-- AppDependencies is the composition root only.
-- Features receive explicit protocols or service bundles.
-- Avoid .shared usage in feature code.
-- Avoid global dependency containers; pass dependencies explicitly at app entry points.
-
-## Auth Isolation
-- All auth logic lives in Core/Auth or Features/Auth.
-- Other features consume AuthSessionProviding or AuthStoreProtocol only.
+- `AppDependencies` is the composition root.
+- Pass dependencies explicitly; avoid new `.shared` usage in features.
 
 ## Realtime
-- Realtime is disabled by default and must be justified per feature.
-- If added, document schema/table/filter and teardown behavior.
+- Realtime is not used by default.
+- If introduced, document schema/table/filter + teardown path.
 
 ## Previews and Tests
 - Use mocks or preview dependencies.
-- Do not access production DB or network in previews.
+- Never hit production DB/network in previews.

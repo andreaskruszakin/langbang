@@ -1,23 +1,24 @@
 # Habit Feature
 
-This feature follows a layered layout with a single data flow. Keep new code aligned to these rules to make navigation and ownership clear.
+The Habit feature is the largest domain and follows a layered structure with feature‑specific subfolders.
 
 ## Structure
-- Views: SwiftUI views and feature components.
-- State: ViewModels and UI state.
-- Domain: feature models and business logic.
-- Application: use-case services and orchestration.
-- Data: feed/query services.
-- Shared: UI components and preview data.
+- `Application/` — orchestration services (mutation, retroactive, offline queue)
+- `Creation/` — creation flow UI + view models
+- `Dashboard/` — main list views + view models
+- `Detail/` — detail views + view models
+- `Data/` — query adapters and feed mapping
+- `Inspiration/` — inspiration generation (static/AI)
+- `Streak/` — streak UI helpers
+- `Shared/` — shared UI components, formatting, and helpers
 
-## Dependency flow
-Views -> State -> Application -> Domain -> Core
+## Dependency Flow
+Views → State → Application/Domain → Core
+
+## Key Facade
+- `HabitServices` (in `Application/Composition/`) groups habit‑related services from `AppDependencies`.
 
 ## Rules
-- Views and ViewModels do not call repositories directly.
-- Repository access lives in Application or Data services via HabitServices.
-- Shared models belong in Domain/Models (or Shared/Models if UI-only).
-
-## Notes
-- Some folders still use legacy names (ViewModel, Components) in subfeatures.
-- New code should follow the State/Views/Domain pattern.
+- Views and view models do not call repositories directly.
+- Repository access goes through `HabitServices` or feature services.
+- Shared UI components stay in `Shared/`; reusable atoms go to `DesignSystem`.

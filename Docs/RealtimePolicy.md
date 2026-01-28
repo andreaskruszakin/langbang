@@ -1,16 +1,12 @@
 # Realtime Policy
 
-Realtime is disabled by default.
-
-## When to use realtime
-- The feature requires live collaboration or live updates that cannot tolerate polling.
-- The product requirement explicitly calls out realtime behavior.
+Realtime is **not used** in the current app.
 
 ## Rules
-- Do not add realtime to a feature unless the requirement is documented.
-- If realtime is introduced, document the schema/table/filter in the relevant feature docs.
-- Each subscription must have a clear teardown path.
+- Do not add realtime unless the product requirement explicitly calls for it.
+- If introduced, document the schema/table/filter and teardown behavior in the relevant feature doc.
+- Keep subscriptions scoped to a screen’s lifetime and always clean up.
 
 ## Current Status
 - No feature relies on realtime.
-- Realtime infrastructure exists but is unused by default.
+- Supabase client is configured for standard REST/RPC usage only.
