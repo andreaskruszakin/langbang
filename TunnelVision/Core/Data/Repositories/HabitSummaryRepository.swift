@@ -21,72 +21,24 @@ public final class HabitSummaryRepository: HabitSummaryRepositoryProtocol {
     }
 
     public func fetchHabitSummaries(userId: UUID) async throws -> [HabitSummary] {
-        let habits: [HabitRow] = try await client
-            .from("habits")
-            .select("id,user_id,habit_type,timezone,created_at")
+        let rows: [HabitSummaryRow] = try await client
+            .from("v_habit_summaries")
+            .select()
             .eq("user_id", value: userId)
             .execute()
             .value
-        return try await buildSummaries(from: habits)
+        return rows.map { mapSummary($0) }
     }
 
     public func fetchHabitSummaries(ids: [UUID]) async throws -> [HabitSummary] {
         guard !ids.isEmpty else { return [] }
-        let habits: [HabitRow] = try await client
-            .from("habits")
-            .select("id,user_id,habit_type,timezone,created_at")
+        let rows: [HabitSummaryRow] = try await client
+            .from("v_habit_summaries")
+            .select()
             .in("id", values: ids)
             .execute()
             .value
-        return try await buildSummaries(from: habits)
-    }
-
-    private func buildSummaries(from habits: [HabitRow]) async throws -> [HabitSummary] {
-        guard !habits.isEmpty else { return [] }
-        let habitIds = habits.map(\.id)
-
-        async let recurrencesTask: [PublicSchema.HabitRecurrencesSelect] = client
-            .from("habit_recurrences")
-            .select()
-            .in("habit_id", values: habitIds)
-            .execute()
-            .value
-        async let recurrenceDaysTask: [PublicSchema.HabitRecurrenceDaysSelect] = client
-            .from("habit_recurrence_days")
-            .select()
-            .in("habit_id", values: habitIds)
-            .execute()
-            .value
-        async let trackGoalsTask: [PublicSchema.HabitTrackGoalSelect] = client
-            .from("habit_track_goal")
-            .select()
-            .in("habit_id", values: habitIds)
-            .execute()
-            .value
-
-        let (recurrences, recurrenceDays, trackGoals) = try await (recurrencesTask, recurrenceDaysTask, trackGoalsTask)
-
-        let recurrenceByHabit = Dictionary(uniqueKeysWithValues: recurrences.map { ($0.habitId, $0) })
-        let daysByHabit = Dictionary(grouping: recurrenceDays, by: { $0.habitId })
-        let trackGoalByHabit = Dictionary(uniqueKeysWithValues: trackGoals.map { ($0.habitId, $0) })
-
-        return habits.map { row in
-            let frequency = recurrenceByHabit[row.id].map { SupabaseEnumMapper.toDomain($0.frequency) } ?? .none
-            let days = Set((daysByHabit[row.id] ?? []).map { $0.dow })
-            let trackGoal = trackGoalByHabit[row.id]
-
-            return HabitSummary(
-                id: row.id,
-                userId: row.userId,
-                habitType: mapHabitType(row.habitType),
-                timezone: row.timezone ?? TimeZone.current.identifier,
-                createdAt: parseDate(row.createdAt),
-                recurrenceFrequency: frequency,
-                recurrenceDays: days,
-                trackGoalValue: trackGoal.map { Int($0.goalValue) },
-                trackGoalUnit: trackGoal?.goalUnit
-            )
-        }
+        return rows.map { mapSummary($0) }
     }
 
     private func mapHabitType(_ type: PublicSchema.HabitType?) -> HabitType {
@@ -98,12 +50,16 @@ public final class HabitSummaryRepository: HabitSummaryRepositoryProtocol {
         dateString?.iso8601ToDate() ?? Date()
     }
 
-    private struct HabitRow: Decodable {
+    private struct HabitSummaryRow: Decodable {
         let id: UUID
         let userId: UUID
         let habitType: PublicSchema.HabitType?
         let timezone: String?
         let createdAt: String?
+        let recurrenceFrequency: PublicSchema.FrequencyType?
+        let recurrenceDays: [Int16]
+        let trackGoalValue: Int32?
+        let trackGoalUnit: String?
 
         enum CodingKeys: String, CodingKey {
             case id
@@ -111,6 +67,25 @@ public final class HabitSummaryRepository: HabitSummaryRepositoryProtocol {
             case habitType = "habit_type"
             case timezone
             case createdAt = "created_at"
+            case recurrenceFrequency = "recurrence_frequency"
+            case recurrenceDays = "recurrence_days"
+            case trackGoalValue = "goal_value"
+            case trackGoalUnit = "goal_unit"
         }
+    }
+
+    private func mapSummary(_ row: HabitSummaryRow) -> HabitSummary {
+        let frequency = row.recurrenceFrequency.map { SupabaseEnumMapper.toDomain($0) } ?? .none
+        return HabitSummary(
+            id: row.id,
+            userId: row.userId,
+            habitType: mapHabitType(row.habitType),
+            timezone: row.timezone ?? TimeZone.current.identifier,
+            createdAt: parseDate(row.createdAt),
+            recurrenceFrequency: frequency,
+            recurrenceDays: Set(row.recurrenceDays),
+            trackGoalValue: row.trackGoalValue.map { Int($0) },
+            trackGoalUnit: row.trackGoalUnit
+        )
     }
 }

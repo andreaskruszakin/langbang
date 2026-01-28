@@ -28,3 +28,5 @@ This list reflects **tables and views referenced in the codebase**. The Supabase
 
 ## Views (read‑only)
 - `v_habits_in_progress`
+- `v_habit_occurrences_progress`
+- `v_habit_summaries`

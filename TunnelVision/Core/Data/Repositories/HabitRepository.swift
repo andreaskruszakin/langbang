@@ -234,102 +234,49 @@ public final class HabitRepository: HabitRepositoryProtocol {
     // MARK: - Standard Habit Occurrence CRUD
 
     public func fetchHabitOccurrence(id: UUID) async throws -> HabitOccurrence {
-        let dto: PublicSchema.HabitOccurrencesSelect = try await client
-            .from("habit_occurrences")
+        let row: HabitOccurrenceProgressRow = try await client
+            .from("v_habit_occurrences_progress")
             .select()
             .eq("id", value: id.supabaseString)
             .single()
             .execute()
             .value
-        
-        let progressDTOs: [PublicSchema.HabitProgressSelect] = try await client
-            .from("habit_progress")
-            .select()
-            .eq("occurrence_id", value: id.supabaseString)
-            .limit(1)
-            .execute()
-            .value
-
-        return HabitOccurrenceMapper.toDomain(dto, progress: progressDTOs.first)
+        return mapOccurrence(row)
     }
 
     public func fetchHabitOccurrences(habitId: UUID, dayKey: String) async throws -> [HabitOccurrence] {
-        let dtos: [PublicSchema.HabitOccurrencesSelect] = try await client
-            .from("habit_occurrences")
+        let rows: [HabitOccurrenceProgressRow] = try await client
+            .from("v_habit_occurrences_progress")
             .select()
             .eq("habit_id", value: habitId.supabaseString)
             .eq("day_key", value: dayKey)
             .execute()
             .value
-            
-        guard !dtos.isEmpty else { return [] }
-        let ids = dtos.map { $0.id.supabaseString }
-        let progressDTOs: [PublicSchema.HabitProgressSelect] = try await client
-            .from("habit_progress")
-            .select()
-            .in("occurrence_id", values: ids)
-            .execute()
-            .value
-            
-        let progressDict = Dictionary(grouping: progressDTOs, by: { $0.occurrenceId })
-        return dtos.map { HabitOccurrenceMapper.toDomain($0, progress: progressDict[$0.id]?.first) }
+        return rows.map { mapOccurrence($0) }
     }
 
     public func fetchHabitOccurrences(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
-        let dtos: [PublicSchema.HabitOccurrencesSelect] = try await client
-            .from("habit_occurrences")
+        let rows: [HabitOccurrenceProgressRow] = try await client
+            .from("v_habit_occurrences_progress")
             .select()
             .eq("habit_id", value: habitId.supabaseString)
             .gte("day_key", value: fromDayKey)
             .lte("day_key", value: toDayKey)
             .execute()
             .value
-            
-        guard !dtos.isEmpty else { return [] }
-        let ids = dtos.map { $0.id.supabaseString }
-        let progressDTOs: [PublicSchema.HabitProgressSelect] = try await client
-            .from("habit_progress")
-            .select()
-            .in("occurrence_id", values: ids)
-            .execute()
-            .value
-            
-        let progressDict = Dictionary(grouping: progressDTOs, by: { $0.occurrenceId })
-        return dtos.map { HabitOccurrenceMapper.toDomain($0, progress: progressDict[$0.id]?.first) }
+        return rows.map { mapOccurrence($0) }
     }
 
     public func fetchHabitOccurrences(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
-        // 1. Fetch habits for user to filter occurrences
-        let habitsRes = try await client.from("habits").select("id").eq("user_id", value: userId.supabaseString).execute()
-        struct HabitIdRow: Decodable { let id: UUID }
-        let habitIds = try JSONDecoder.tv().decode([HabitIdRow].self, from: habitsRes.data).map(\.id)
-        guard !habitIds.isEmpty else { return [] }
-        
-        let habitIdStrings = habitIds.map { $0.supabaseString }
-        
-        // 2. Fetch occurrences
-        let dtos: [PublicSchema.HabitOccurrencesSelect] = try await client
-            .from("habit_occurrences")
+        let rows: [HabitOccurrenceProgressRow] = try await client
+            .from("v_habit_occurrences_progress")
             .select()
-            .in("habit_id", values: habitIdStrings)
+            .eq("user_id", value: userId.supabaseString)
             .gte("day_key", value: fromDayKey)
             .lte("day_key", value: toDayKey)
             .execute()
             .value
-            
-        guard !dtos.isEmpty else { return [] }
-        let ids = dtos.map { $0.id.supabaseString }
-        
-        // 3. Fetch progress
-        let progressDTOs: [PublicSchema.HabitProgressSelect] = try await client
-            .from("habit_progress")
-            .select()
-            .in("occurrence_id", values: ids)
-            .execute()
-            .value
-            
-        let progressDict = Dictionary(grouping: progressDTOs, by: { $0.occurrenceId })
-        return dtos.map { HabitOccurrenceMapper.toDomain($0, progress: progressDict[$0.id]?.first) }
+        return rows.map { mapOccurrence($0) }
     }
 
     public func createHabitOccurrence(_ item: HabitOccurrence) async throws -> HabitOccurrence {
@@ -781,6 +728,78 @@ public final class HabitRepository: HabitRepositoryProtocol {
         if let uuid = rawValue as? UUID { return uuid }
         if let stringValue = rawValue as? String { return UUID(uuidString: stringValue) }
         return nil
+    }
+
+    // MARK: - View Mapping (Occurrences + Progress)
+
+    private struct HabitOccurrenceProgressRow: Decodable {
+        let id: UUID
+        let habitId: UUID
+        let userId: UUID
+        let dayKey: String
+        let startAt: String?
+        let endAt: String?
+        let updatedAt: String
+        let progressId: UUID?
+        let value: Decimal?
+        let unit: PublicSchema.ProgressUnit?
+        let completed: Bool?
+        let isSkipped: Bool?
+        let completedAt: String?
+        let progressUpdatedAt: String?
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case habitId = "habit_id"
+            case userId = "user_id"
+            case dayKey = "day_key"
+            case startAt = "start_at"
+            case endAt = "end_at"
+            case updatedAt = "updated_at"
+            case progressId = "progress_id"
+            case value
+            case unit
+            case completed
+            case isSkipped = "is_skipped"
+            case completedAt = "completed_at"
+            case progressUpdatedAt = "progress_updated_at"
+        }
+    }
+
+    private func mapOccurrence(_ row: HabitOccurrenceProgressRow) -> HabitOccurrence {
+        let startAt = row.startAt?.iso8601ToDate()
+        let endAt = row.endAt?.iso8601ToDate()
+        let updatedAt = row.updatedAt.iso8601ToDate() ?? Date()
+
+        let progress: HabitOccurrence.ProgressData?
+        if let progressId = row.progressId,
+           let value = row.value,
+           let unit = row.unit,
+           let completed = row.completed,
+           let isSkipped = row.isSkipped,
+           let progressUpdatedAt = row.progressUpdatedAt?.iso8601ToDate() {
+            progress = HabitOccurrence.ProgressData(
+                id: progressId,
+                value: NSDecimalNumber(decimal: value).doubleValue,
+                unit: SupabaseEnumMapper.toDomain(unit),
+                completed: completed,
+                completedAt: row.completedAt?.iso8601ToDate(),
+                isSkipped: isSkipped,
+                updatedAt: progressUpdatedAt
+            )
+        } else {
+            progress = nil
+        }
+
+        return HabitOccurrence(
+            id: row.id,
+            habitId: row.habitId,
+            dayKey: row.dayKey,
+            startAt: startAt,
+            endAt: endAt,
+            updatedAt: updatedAt,
+            progress: progress
+        )
     }
     
     // MARK: - Leaderboard Query
