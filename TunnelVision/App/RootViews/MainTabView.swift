@@ -26,7 +26,7 @@ struct MainTabView: View {
             selectedTab: selectedTabBinding,
             profileIcon: {
                 ProfileTabIcon(
-                    userId: authStore.userProfile?.id,
+                    userId: authStore.userProfile?.id.uuidString,
                     fallbackURL: authStore.userProfile?.profileImageUrl,
                     size: .xs
                 )

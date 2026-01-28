@@ -188,7 +188,7 @@ struct PublicProfileView: View {
     }
     
     /// Loads habit data and presents the creation view for copying (with paywall check)
-    private func copyHabit(_ item: PublicProfileViewModel.SetupItem) {
+    private func copyHabit(_ item: ProfileSetupItem) {
         guard !isLoadingCopy else { return }
         isLoadingCopy = true
         
@@ -266,11 +266,12 @@ struct PublicProfileView: View {
 
                         VStack(spacing: 12) {
                             ForEach(group.items) { item in
-                                HabitSetupCard(
+                                ActionCard(
                                     emoji: item.emoji,
                                     title: item.title,
                                     subtitle: item.subtitle,
-                                    onAdd: {
+                                    actionTitle: "Add",
+                                    action: {
                                         copyHabit(item)
                                     }
                                 )
@@ -317,7 +318,7 @@ struct ReportUserSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(red: 0.10588, green: 0.10588, blue: 0.1106).ignoresSafeArea()
+                DSColors.surfaceSecondary.ignoresSafeArea()
                 
                 VStack(alignment: .leading, spacing: 20) {
                     Text("Why are you reporting @\(username)?")

@@ -13,7 +13,7 @@ struct AuthFriendInviteView: View {
                 // Top Bar with Skip
                 HStack {
                     Spacer()
-                    AuthActionButton(title: "Skip", style: .tertiary) {
+                    ActionButton(title: "Skip", style: .tertiary, foregroundColor: .white) {
                         // Skip friends flow but continue to vision selection
                         authManager.proceed(to: .profileGravity)
                     }
@@ -77,9 +77,9 @@ struct AuthFriendInviteView: View {
                 Spacer()
                 
                 // Bottom Button
-                PrimaryButton(
+                ActionButton(
                     title: "See Friends on Tunnelvision",
-                    systemImage: "person.crop.circle.badge.plus",
+                    icon: "person.crop.circle.badge.plus",
                     action: {
                         authManager.proceed(to: .addFriends)
                     }

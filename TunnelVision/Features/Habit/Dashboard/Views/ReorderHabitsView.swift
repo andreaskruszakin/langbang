@@ -149,22 +149,12 @@ struct ReorderHabitsView: View {
             }
         }
         ToolbarItem(placement: .confirmationAction) {
-            if #available(iOS 26.0, *) {
-                Button(action: handleDone) {
-                    Text("Done")
-                        .foregroundStyle(.white)
-                }
-                .buttonStyle(.glassProminent)
-                .tint(.blue)
-                .disabled(!viewModel.hasChanges)
-            } else {
-                Button(action: handleDone) {
-                    Text("Done")
-                        .foregroundStyle(.white)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.blue)
-                .disabled(!viewModel.hasChanges)
+            ActionButton(
+                title: "Done",
+                style: .blue,
+                isDisabled: !viewModel.hasChanges
+            ) {
+                handleDone()
             }
         }
     }

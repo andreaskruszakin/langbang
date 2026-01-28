@@ -156,11 +156,11 @@ final class CachedHabitQueryService: HabitQueryServiceType, HabitQueryCacheProvi
     }
 
     private func cacheKey(userId: UUID, dayKey: String) -> String {
-        "\(userId.uuidString.lowercased())|\(dayKey)"
+        "\(userId.supabaseString)|\(dayKey)"
     }
 
     private func userTag(_ userId: UUID) -> String {
-        "user_\(userId.uuidString.lowercased())"
+        "user_\(userId.supabaseString)"
     }
 
     private func dayTag(_ dayKey: String) -> String {
@@ -168,7 +168,7 @@ final class CachedHabitQueryService: HabitQueryServiceType, HabitQueryCacheProvi
     }
 
     private func habitTag(_ habitId: UUID) -> String {
-        "habit_\(habitId.uuidString.lowercased())"
+        "habit_\(habitId.supabaseString)"
     }
 
     private func log(

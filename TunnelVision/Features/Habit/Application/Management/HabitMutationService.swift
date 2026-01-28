@@ -1,23 +1,26 @@
 import Foundation
 
 /// Mutates habit records and related child rows (schedule/timer/track/recurrence/reminders).
-final class HabitMutationService {
+public final class HabitMutationService {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let defaultVisionProvider: DefaultVisionProviding
     private let draftCache: HabitDraftCache
+    private let shieldRepository: ShieldRepository
     private let calendar = Date.tv_calendar
 
-    init(
+    public init(
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
         defaultVisionProvider: DefaultVisionProviding,
-        draftCache: HabitDraftCache
+        draftCache: HabitDraftCache,
+        shieldRepository: ShieldRepository
     ) {
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
         self.defaultVisionProvider = defaultVisionProvider
         self.draftCache = draftCache
+        self.shieldRepository = shieldRepository
     }
 
     // MARK: - Insert
@@ -152,6 +155,7 @@ final class HabitMutationService {
             guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
             try await habitRepository.deleteHabit(id: id)
             await draftCache.invalidate(id: id)
+            shieldRepository.clearAllResets(for: id)
             #if DEBUG
             print("✅ [HabitMutationService] Deleted habit \(id) and all related data")
             #endif

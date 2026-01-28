@@ -5,6 +5,12 @@ import Observation
 @MainActor
 @Observable
 final class DeepLinkManager {
+    private var shieldRepository: ShieldRepository?
+    
+    /// Configures the manager with required dependencies
+    func configure(shieldRepository: ShieldRepository) {
+        self.shieldRepository = shieldRepository
+    }
     
     /// Route for presenting habit detail from deep link
     struct HabitRoute: Identifiable, Equatable {
@@ -25,7 +31,7 @@ final class DeepLinkManager {
     /// Handles a deep link URL. Returns true if the URL was handled.
     /// Supported formats:
     /// - tunnelvision://habit/{habitId}
-    /// - tunnelvision://habit (uses active habit from ShieldContextStore)
+    /// - tunnelvision://habit (uses active habit from ShieldRepository)
     @discardableResult
     func handleURL(_ url: URL) -> Bool {
         guard url.scheme == "tunnelvision" else { return false }
@@ -66,7 +72,7 @@ final class DeepLinkManager {
     
     /// Opens the habit detail view for the currently blocking habit.
     func presentActiveHabit() {
-        if let habitId = ShieldContextStore.shared.activeHabitId {
+        if let habitId = shieldRepository?.activeHabitId {
             presentHabit(id: habitId)
         } else {
             #if DEBUG
@@ -101,7 +107,7 @@ final class DeepLinkManager {
     /// Checks for pending deep link from shield extension and handles it.
     /// Call this on app launch/foreground.
     func checkPendingShieldDeepLink() {
-        let defaults = UserDefaults(suiteName: ShieldContextStore.appGroupId)
+        let defaults = UserDefaults(suiteName: "group.com.davidpukha.TunnelVision")
         
         if let pendingLink = defaults?.string(forKey: "pendingDeepLink"),
            let url = URL(string: pendingLink) {

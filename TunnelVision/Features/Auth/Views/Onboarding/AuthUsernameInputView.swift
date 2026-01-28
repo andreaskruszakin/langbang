@@ -5,7 +5,7 @@ import Observation
 struct AuthUsernameInputView: View {
     @Environment(AuthFlowManager.self) private var authManager
     @Bindable var viewModel: AuthViewModel
-    @FocusState private var fieldFocused: Bool
+    @SwiftUI.FocusState private var fieldFocused: Bool
 
     init(viewModel: AuthViewModel) {
         self.viewModel = viewModel
@@ -14,7 +14,7 @@ struct AuthUsernameInputView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 40) {
-                AuthHeader(
+                CenteredHeader(
                     headline: "What should we call you?",
                     subtitle: "Choose a unique username for the community."
                 )
@@ -59,7 +59,7 @@ struct AuthUsernameInputView: View {
 
     private var continueButton: some View {
         VStack(spacing: 0) {
-            PrimaryButton(
+            ActionButton(
                 title: "Continue",
                 isLoading: viewModel.isLoading,
                 isDisabled: !viewModel.isUsernameValid

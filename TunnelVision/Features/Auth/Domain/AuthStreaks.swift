@@ -94,12 +94,12 @@ struct AuthStreakCalculator {
 
 /// Tracks consecutive days of activity (streak).
 @MainActor
-final class AuthLoginStreakService {
+public final class AuthLoginStreakService {
     private let habitRepository: HabitRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     
-    init(habitRepository: HabitRepositoryProtocol, profileRepository: ProfileRepositoryProtocol, sessionProvider: AuthSessionProviding) {
+    public init(habitRepository: HabitRepositoryProtocol, profileRepository: ProfileRepositoryProtocol, sessionProvider: AuthSessionProviding) {
         self.habitRepository = habitRepository
         self.profileRepository = profileRepository
         self.sessionProvider = sessionProvider
@@ -171,7 +171,7 @@ final class AuthLoginStreakService {
         _ = try await profileRepository.updateProfile(updatedProfile)
         
         if let currentLocalProfile = (sessionProvider as? AuthStore)?.userProfile {
-            (sessionProvider as? AuthStore)?.update(profile: currentLocalProfile.copy(withStats: updatedStats))
+            (sessionProvider as? AuthStore)?.update(profile: currentLocalProfile.updated(stats: updatedStats))
         }
     }
 }

@@ -11,9 +11,6 @@ struct PublicProfilePrefill: Equatable {
 @MainActor
 @Observable
 final class PublicProfileViewModel {
-    typealias SetupItem = ProfileSetupItem
-    typealias SetupGroup = ProfileSetupGroup
-
     private(set) var userId: UUID
 
     var displayName: String = ""
@@ -21,7 +18,7 @@ final class PublicProfileViewModel {
     var avatarURL: String?
     var streakDays: Int = 0
     var habitsDone: Int = 0
-    var setupGroups: [SetupGroup] = []
+    var setupGroups: [ProfileSetupGroup] = []
     var isLoading: Bool = false
     var errorMessage: String?
     var isNameLoaded: Bool = false

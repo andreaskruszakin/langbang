@@ -86,7 +86,7 @@ private struct MockHabitRowModel: Identifiable {
     let id = UUID()
     let emoji: String
     let title: String
-    let subtitleParts: [HabitRowSubtitlePart]
+    let subtitleParts: [HabitRowSubtitle.Part]
     let actionStyle: HabitRowActionStyle
     let accessibilityLabel: String
 }

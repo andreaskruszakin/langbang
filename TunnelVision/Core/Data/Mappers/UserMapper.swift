@@ -10,7 +10,7 @@ import Foundation
 import Supabase
 
 enum UserMapper {
-    // Uses centralized AppDateFormatters from Core/Utils/DateFormatters.swift
+    // Uses centralized AppFormatters from Core/Utils/DateFormatters.swift
 
     /// Maps DTO to domain model.
     /// - Parameters:

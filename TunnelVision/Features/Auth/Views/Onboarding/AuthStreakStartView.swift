@@ -66,7 +66,7 @@ struct AuthStreakStartView: View {
                 Spacer()
                 
                 // Continue button
-                PrimaryButton(
+                ActionButton(
                     title: "Start Building",
                     action: {
                         authManager.completeProfileCreation()

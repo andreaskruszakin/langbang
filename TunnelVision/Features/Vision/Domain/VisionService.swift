@@ -21,12 +21,12 @@ private actor DefaultVisionCache {
 
 // MARK: - Defaults + Protocol
 
-struct VisionDefaults {
-    static let name = "Better Me"
-    static let emoji = "⛰️"
+public struct VisionDefaults {
+    public static let name = "Better Me"
+    public static let emoji = "⛰️"
 }
 
-protocol DefaultVisionProviding {
+public protocol DefaultVisionProviding {
     func ensureDefaultVisionGroup() async throws -> VisionGroup
 }
 
@@ -35,7 +35,7 @@ protocol DefaultVisionProviding {
 /// Unified service for vision group operations.
 /// Merged from VisionService + VisionGroupsService.
 @MainActor
-final class VisionService: DefaultVisionProviding {
+public final class VisionService: DefaultVisionProviding {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
@@ -50,7 +50,7 @@ final class VisionService: DefaultVisionProviding {
     /// In-memory cache for the default vision group
     private let cache = DefaultVisionCache()
     
-    init(
+    public init(
         habitRepository: HabitRepositoryProtocol,
         visionRepository: VisionRepositoryProtocol,
         sessionProvider: AuthSessionProviding
@@ -63,7 +63,7 @@ final class VisionService: DefaultVisionProviding {
     // MARK: - Onboarding
     
     /// Set the user's vision selection from onboarding (call before ensureDefaultVisionGroup)
-    func setOnboardingVision(name: String?, emoji: String?) {
+    public func setOnboardingVision(name: String?, emoji: String?) {
         onboardingVisionName = name
         onboardingVisionEmoji = emoji
     }
@@ -129,7 +129,7 @@ final class VisionService: DefaultVisionProviding {
     
     /// Returns the per-user default vision group ("Better Me"), creating it if needed.
     /// Also migrates legacy "Foundation" groups to the new name.
-    func ensureDefaultVisionGroup() async throws -> VisionGroup {
+    public func ensureDefaultVisionGroup() async throws -> VisionGroup {
         guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
 
         // Check cache first

@@ -1,0 +1,46 @@
+import SwiftUI
+
+struct ReminderTimePickerSheet: View {
+    enum FieldKind { case from, to }
+
+    let kind: FieldKind
+    @Binding var components: DateComponents?
+    @State private var date: Date = Date()
+    @Environment(\.dismiss) private var dismiss
+    private let calendar = Calendar.current
+
+    private var title: String {
+        kind == .from ? "Start Time" : "End Time"
+    }
+
+    private var subtitle: String {
+        kind == .from ? "Select a start time for this habit." : "Select an end time for this habit."
+    }
+
+    var body: some View {
+        SheetContainer {
+            SheetHeader(
+                title: title,
+                subtitle: subtitle,
+                isCentered: true,
+                titleFont: .title3.weight(.medium),
+                topPadding: 64
+            )
+            .padding(.bottom, 12)
+
+            DatePicker("", selection: $date, displayedComponents: .hourAndMinute)
+                .datePickerStyle(.wheel)
+                .labelsHidden()
+                .tint(.white)
+            
+            ActionButton(title: "Confirm", style: .primary) {
+                components = calendar.dateComponents([.hour, .minute], from: date)
+                dismiss()
+            }
+            Spacer(minLength: 24)
+        }
+        .onAppear {
+            if let c = components, let d = calendar.date(from: c) { date = d }
+        }
+    }
+}

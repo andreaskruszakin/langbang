@@ -11,6 +11,8 @@ struct HabitRowUpcomingView: View {
     var isPastDay: Bool = false
     var isFutureDay: Bool = false  // Hide play button for future days
     
+    @Environment(\.appDependencies) private var deps
+    
     /// Whether to show the trailing play/start button
     private var showPlayButton: Bool {
         !isFutureDay  // Show for today and past days, hide for future
@@ -76,9 +78,13 @@ extension HabitRowUpcomingView {
                 startingInPill(until: startAt, nowTick: now)
             } else {
                 // Details text (e.g., "Daily, 9:00 - 17:00" or "Daily, 4h")
+                let dayKey = now.tv_dayKey()
+                let wasReset = deps.shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
                 HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
                     item: item,
-                    showRecurrenceLabel: showRecurrenceLabel
+                    showRecurrenceLabel: showRecurrenceLabel,
+                    dayKey: dayKey,
+                    wasResetToday: wasReset
                 ))
             }
         }

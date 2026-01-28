@@ -5,6 +5,7 @@ import SwiftUI
 struct HabitRowSkippedView: View {
     let item: HabitInstance
     var showRecurrenceLabel: Bool = true
+    @Environment(\.appDependencies) private var deps
     private let style: HabitRowStyle = .skipped
 
     var body: some View {
@@ -25,9 +26,13 @@ struct HabitRowSkippedView: View {
 
     // MARK: - Header
     private var headerLine: some View {
-        HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
+        let dayKey = Date().tv_dayKey()
+        let wasReset = deps.shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
+        return HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
             item: item,
-            showRecurrenceLabel: showRecurrenceLabel
+            showRecurrenceLabel: showRecurrenceLabel,
+            dayKey: dayKey,
+            wasResetToday: wasReset
         ))
     }
     // Note: combine() moved to String.appending(detail:) extension in Core/Utils/String+Extensions.swift

@@ -391,20 +391,12 @@ extension HabitsViewModel {
         
         // Use centralized TimerStateResolver to reconcile server data with local reset state
         // This ensures consistent state derivation across all ViewModels
+        let resolver = TimerStateResolver(shieldRepository: shieldRepository)
         let processedNow = bundle.now.map { habit -> HabitInstance in
             guard habit.type == .timer || habit.type == .schedule else { return habit }
             
-            let timerState = TimerStateResolver.resolve(instance: habit, dayKey: dayKey)
-            
-            // Log transition for debugging async state issues
-            TimerStateTransitionLogger.log(
-                source: .feedVMApply,
-                habitId: habit.id,
-                habitName: habit.name,
-                dayKey: dayKey,
-                before: nil,
-                after: timerState
-            )
+            let wasResetToday = shieldRepository.wasResetToday(habitId: habit.id, dayKey: dayKey)
+            let timerState = resolver.resolve(instance: habit, dayKey: dayKey, wasResetToday: wasResetToday)
             
             // If resolver says "ready" but server says "started", override to ready
             if case .ready = timerState, habit.hasBeenStarted {
@@ -418,10 +410,10 @@ extension HabitsViewModel {
         let filteredNow = processedNow.filter { !isDisabled($0) }
         let filteredUpcoming = bundle.upcoming.filter { !isDisabled($0) }
         let mergedSkipped = mergeSkipped(existing: bundle.skipped, added: disabledNow + disabledUpcoming)
-        let nowIds = Set(filteredNow.map(\.id))
-        let upcomingIds = Set(filteredUpcoming.map(\.id))
-        let completedIds = Set(bundle.completed.map(\.id))
-        let skippedIds = Set(mergedSkipped.map(\.id))
+        let nowIds = Set(filteredNow.map { $0.id })
+        let upcomingIds = Set(filteredUpcoming.map { $0.id })
+        let completedIds = Set(bundle.completed.map { $0.id })
+        let skippedIds = Set(mergedSkipped.map { $0.id })
         let orderedAll = habitOrderStore.sortedByOrder(
             filteredNow + filteredUpcoming + bundle.completed + mergedSkipped,
             idKeyPath: \HabitInstance.id
@@ -505,7 +497,7 @@ extension HabitsViewModel {
         
         Task {
             for habit in scheduleHabits {
-                await blockingService.autoStartBlockingForSchedule(habit)
+                _ = await blockingCoordinator.startBlocking(instance: habit)
             }
         }
     }

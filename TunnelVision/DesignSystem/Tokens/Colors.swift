@@ -10,6 +10,12 @@ public enum DSColors {
     /// Surface background (same as background for dark mode)
     public static let surface = Color.black
     
+    /// Elevated surface background (dark gray for sheets/cards)
+    public static let surfaceElevated = Color(red: 0.1098, green: 0.1098, blue: 0.1192)
+    
+    /// Secondary elevated surface background (slightly darker gray)
+    public static let surfaceSecondary = Color(red: 0.10588, green: 0.10588, blue: 0.1106)
+    
     // MARK: - Text Colors
     
     /// Primary text (white)

@@ -29,7 +29,7 @@ extension HabitQueryServiceType {
 }
 
 /// Occurrence lifecycle operations.
-protocol OccurrenceServiceType {
+public protocol OccurrenceServiceType {
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
     @discardableResult
     func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion
@@ -37,7 +37,7 @@ protocol OccurrenceServiceType {
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws
 }
 
-extension OccurrenceServiceType {
+public extension OccurrenceServiceType {
     func start(habitId: UUID, date: Date) async throws {
         try await start(habitId: habitId, date: date, ifUnchangedSince: nil)
     }
@@ -56,21 +56,25 @@ extension OccurrenceServiceType {
 // MARK: - Supabase-backed implementations
 
 
-/// Adapter around SupabaseHabitsFeedService and Analytics for reads.
+/// Adapter around HabitFeedRepository and Analytics for reads.
 /// Also provides stats methods (merged from HabitStatsService).
-final class SupabaseHabitQueryService: HabitQueryServiceType {
-    private let feed: SupabaseHabitsFeedService
+final class SupabaseHabitQueryService: HabitQueryServiceType, HabitQueryService {
+    private let feed: HabitFeedRepository
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
 
     init(
-        feed: SupabaseHabitsFeedService,
+        feed: HabitFeedRepository,
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding
     ) {
         self.feed = feed
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
+    }
+
+    func fetchHabits() async throws -> [Habit] {
+        try await loadAllHabits()
     }
 
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {

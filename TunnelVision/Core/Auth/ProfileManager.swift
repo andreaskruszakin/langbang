@@ -56,7 +56,7 @@ final class ProfileManager {
     }
 
     /// Creates or updates a user profile after registration.
-    func createUserProfile(username: String, displayName: String) async throws -> UserProfile? {
+    func createUserProfile(username: String, displayName: String) async throws -> AppUser? {
         let isAvailable = try await service.isUsernameAvailable(username)
         guard isAvailable else {
             throw AuthError.unknown("Username already taken")
@@ -93,7 +93,7 @@ final class ProfileManager {
         return try await block()
     }
 
-    private func updateLocalProfile(_ profile: UserProfile) {
+    private func updateLocalProfile(_ profile: AppUser) {
         store.update(profile: profile)
         if let url = profile.profileImageUrl, !url.isEmpty {
             UserDefaults.standard.setValue(url, forKey: Self.profileImageCacheKey)
@@ -122,18 +122,23 @@ final class ProfileManager {
 
     @MainActor
     private func applyProfileImage(url: String, fallbackUserId: String) {
-        let updatedProfile: UserProfile
+        let updatedProfile: AppUser
         if let profile = store.userProfile {
             updatedProfile = profile.updated(profileImageUrl: url)
         } else {
-            updatedProfile = UserProfile(
-                id: fallbackUserId,
+            // Updated fallback to use AppUser with full initialization
+            updatedProfile = AppUser(
+                id: UUID(uuidString: fallbackUserId) ?? UUID(),
                 username: "",
+                displayName: "",
+                email: "",
+                phoneNumber: nil,
                 profileImageUrl: url,
                 createdAt: Date(),
-                stats: UserStats(activeVisions: 0, identities: 0),
+                updatedAt: Date(),
+                isPremium: false,
                 showHabitsOnPublicProfile: true,
-                isPremium: false
+                stats: UserStats(activeVisions: 0, identities: 0)
             )
         }
         updateLocalProfile(updatedProfile)

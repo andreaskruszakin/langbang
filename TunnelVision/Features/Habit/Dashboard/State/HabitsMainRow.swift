@@ -4,7 +4,7 @@ struct HabitsMainRow: Identifiable, Equatable {
     let id: UUID
     let emoji: String
     let title: String
-    let subtitleParts: [HabitRowSubtitlePart]
+    let subtitleParts: [HabitRowSubtitle.Part]
     let actionStyle: HabitRowActionStyle
     let actionAccessibilityLabel: String
     let showsAction: Bool
@@ -15,7 +15,7 @@ struct HabitsMainRow: Identifiable, Equatable {
         id: UUID = UUID(),
         emoji: String,
         title: String,
-        subtitleParts: [HabitRowSubtitlePart],
+        subtitleParts: [HabitRowSubtitle.Part],
         actionStyle: HabitRowActionStyle,
         actionAccessibilityLabel: String,
         showsAction: Bool = true,

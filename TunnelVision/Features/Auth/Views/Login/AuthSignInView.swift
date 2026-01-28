@@ -15,7 +15,7 @@ struct AuthSignInView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 40) {
-                    AuthHeader(
+                    CenteredHeader(
                         showAppTitle: false,
                         headline: "Welcome Back",
                         subtitle: "Let's sign you in to Tunnelvision."
@@ -83,7 +83,7 @@ struct AuthSignInView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                PrimaryButton(
+                ActionButton(
                     title: viewModel.isLoading ? "Signing in…" : "Sign in",
                     isLoading: viewModel.isLoading,
                     isDisabled: !viewModel.canSignIn
@@ -92,10 +92,10 @@ struct AuthSignInView: View {
                 }
             }
 
-            AuthDivider()
+            TitledDivider()
 
             VStack(spacing: 32) {
-                AuthActionButton(
+                ActionButton(
                     title: "Sign in with Apple",
                     style: .apple,
                     isLoading: viewModel.isLoading

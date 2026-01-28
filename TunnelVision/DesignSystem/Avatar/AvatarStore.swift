@@ -2,12 +2,20 @@ import Foundation
 import Observation
 
 /// Lightweight record describing a user's avatar metadata.
-struct AvatarRecord: Equatable {
-    let userId: String
-    var profileImageURL: String?
-    var username: String?
-    var displayName: String?
-    var updatedAt: Date
+public struct AvatarRecord: Equatable {
+    public let userId: String
+    public var profileImageURL: String?
+    public var username: String?
+    public var displayName: String?
+    public var updatedAt: Date
+
+    public init(userId: String, profileImageURL: String? = nil, username: String? = nil, displayName: String? = nil, updatedAt: Date = Date()) {
+        self.userId = userId
+        self.profileImageURL = profileImageURL
+        self.username = username
+        self.displayName = displayName
+        self.updatedAt = updatedAt
+    }
 
     func merging(with other: AvatarRecord?) -> AvatarRecord {
         guard let other else { return self }
@@ -27,22 +35,22 @@ struct AvatarRecord: Equatable {
 /// Central cache for avatar metadata resolved from Supabase.
 @MainActor
 @Observable
-final class AvatarStore {
-    static let shared = AvatarStore()
+public final class AvatarStore {
+    public static let shared = AvatarStore()
 
-    private(set) var records: [String: AvatarRecord] = [:]
+    public private(set) var records: [String: AvatarRecord] = [:]
 
     private init() {}
 
-    func record(for userId: String) -> AvatarRecord? {
+    public func record(for userId: String) -> AvatarRecord? {
         records[userId.lowercased()]
     }
 
-    func url(for userId: String) -> String? {
+    public func url(for userId: String) -> String? {
         record(for: userId)?.profileImageURL
     }
 
-    func upsert(_ record: AvatarRecord) {
+    public func upsert(_ record: AvatarRecord) {
         let key = record.userId.lowercased()
         let merged = record.merging(with: records[key])
         if records[key] != merged {
@@ -54,7 +62,7 @@ final class AvatarStore {
     }
 
     /// Updates avatar data for a user. When `url` is provided (non-nil), it always replaces the existing URL.
-    func upsert(userId: String, url: String?, username: String? = nil, displayName: String? = nil) {
+    public func upsert(userId: String, url: String?, username: String? = nil, displayName: String? = nil) {
         let key = userId.lowercased()
         let existing = records[key]
         
@@ -83,11 +91,11 @@ final class AvatarStore {
         }
     }
 
-    func remove(userId: String) {
+    public func remove(userId: String) {
         records.removeValue(forKey: userId.lowercased())
     }
 
-    func reset() {
+    public func reset() {
         records.removeAll()
     }
 }

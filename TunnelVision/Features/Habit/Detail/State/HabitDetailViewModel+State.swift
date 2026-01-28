@@ -117,64 +117,43 @@ extension HabitDetailViewModel {
     
     // MARK: - Break State Persistence
     
-    private var breakStateKey: String { HabitBreakStateReader.HabitBreakKeys.startKey(habitId) }
-    private var breakEndTimeKey: String { HabitBreakStateReader.HabitBreakKeys.endKey(habitId) }
-    private var breakDurationMinutesKey: String { HabitBreakStateReader.HabitBreakKeys.minutesKey(habitId) }
-    
     func persistBreakState() {
-        let defaults = UserDefaults.standard
-        let appGroup = UserDefaults(suiteName: ShieldContextStore.appGroupId)
-        
-        func set(_ value: Any?, forKey key: String) {
-            defaults.set(value, forKey: key)
-            appGroup?.set(value, forKey: key)
-        }
-        
-        func remove(_ key: String) {
-            defaults.removeObject(forKey: key)
-            appGroup?.removeObject(forKey: key)
-        }
-        
         if isPaused, let startTime = breakStartTime {
-            set(startTime.timeIntervalSince1970, forKey: breakStateKey)
-            if let endTime = breakEndTime {
-                set(endTime.timeIntervalSince1970, forKey: breakEndTimeKey)
-            }
-            set(breakDurationMinutes, forKey: breakDurationMinutesKey)
+            shieldRepository.setBreakState(
+                habitId: habitId,
+                startTime: startTime,
+                endTime: breakEndTime,
+                durationMinutes: breakDurationMinutes
+            )
         } else {
-            remove(breakStateKey)
-            remove(breakEndTimeKey)
-            remove(breakDurationMinutesKey)
+            shieldRepository.removeBreakState(habitId: habitId)
         }
     }
     
     func restoreBreakState() {
-        let defaults = UserDefaults.standard
-        guard let timestamp = defaults.object(forKey: breakStateKey) as? TimeInterval else { return }
+        guard let state = shieldRepository.getBreakState(habitId: habitId) else { return }
         
-        let startTime = Date(timeIntervalSince1970: timestamp)
+        let startTime = state.startTime ?? Date() // Fallback if missing
         let cal = Calendar.current
         
         // Only restore if break started today
         guard cal.isDate(startTime, inSameDayAs: date) else {
-            clearBreakStateFromDefaults()
+            shieldRepository.removeBreakState(habitId: habitId)
             return
         }
         
         // Restore end time if available
-        let minutesValue = defaults.integer(forKey: breakDurationMinutesKey)
+        let minutesValue = state.durationMinutes
         let normalizedMinutes = minutesValue == 0 ? 5 : minutesValue
         let endTime: Date? = {
-            if let endTimestamp = defaults.object(forKey: breakEndTimeKey) as? TimeInterval {
-                return Date(timeIntervalSince1970: endTimestamp)
-            }
+            if let et = state.endTime { return et }
             return startTime.addingTimeInterval(TimeInterval(normalizedMinutes * 60))
         }()
         
         // Check if break has expired
         if let end = endTime, Date() >= end {
             // Break is over - auto-resume
-            clearBreakStateFromDefaults()
+            shieldRepository.removeBreakState(habitId: habitId)
             #if DEBUG
             print("⏰ [Break] Break expired while app was closed, auto-resuming")
             #endif
@@ -189,7 +168,7 @@ extension HabitDetailViewModel {
         breakDuration = Date().timeIntervalSince(startTime)
         
         // Stop blocking since we're on break
-        blockingService.stopBlocking(for: habitId)
+        blockingCoordinator.stopBlocking(habitId: habitId)
         
         #if DEBUG
         print("🔄 [Break] Restored break state: \(breakDurationMinutes) min, ends at \(endTime?.description ?? "unknown")")
@@ -197,13 +176,6 @@ extension HabitDetailViewModel {
     }
     
     private func clearBreakStateFromDefaults() {
-        let defaults = UserDefaults.standard
-        let appGroup = UserDefaults(suiteName: ShieldContextStore.appGroupId)
-        defaults.removeObject(forKey: breakStateKey)
-        defaults.removeObject(forKey: breakEndTimeKey)
-        defaults.removeObject(forKey: breakDurationMinutesKey)
-        appGroup?.removeObject(forKey: breakStateKey)
-        appGroup?.removeObject(forKey: breakEndTimeKey)
-        appGroup?.removeObject(forKey: breakDurationMinutesKey)
+        shieldRepository.removeBreakState(habitId: habitId)
     }
 }

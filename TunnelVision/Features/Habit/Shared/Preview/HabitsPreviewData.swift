@@ -51,7 +51,12 @@ struct HabitsPreviewPopulated: View {
                     items: PreviewHabitData.listItems,
                     displayProvider: { item in
                         HabitsViewModel.HabitListRowDisplay(
-                            subtitleText: HabitRowDetailsFormatter.listSubtitleText(item: item, showRecurrenceLabel: true),
+                            subtitleText: HabitRowDetailsFormatter.listSubtitleText(
+                                item: item,
+                                showRecurrenceLabel: true,
+                                dayKey: Date().tv_dayKey(),
+                                wasResetToday: false
+                            ),
                             titleColor: (item.completed || item.skipped) ? .gray : .white,
                             isStrikethrough: item.completed || item.skipped,
                             emojiOpacity: item.completed ? 0.7 : 1.0

@@ -15,7 +15,7 @@ struct AuthNotificationView: View {
                 // Top Bar with Skip
                 HStack {
                     Spacer()
-                    AuthActionButton(title: "Skip", style: .tertiary) {
+                    ActionButton(title: "Skip", style: .tertiary) {
                         authManager.proceed(to: .profileFriends)
                     }
                     .padding(.top, 16)
@@ -81,7 +81,7 @@ struct AuthNotificationView: View {
                             .multilineTextAlignment(.center)
                     }
                     
-                    PrimaryButton(
+                    ActionButton(
                         title: "Enable Notifications",
                         action: requestNotificationPermission
                     )

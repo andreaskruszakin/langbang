@@ -5,57 +5,42 @@ struct InviteContactRow: View {
     let shareURL: URL = URL(string: "https://tunnelvision.app")!
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
-            HStack(alignment: .center, spacing: 12) {
-                avatar
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(contact.name)
-                        .font(.body.weight(.regular))
-                        .foregroundStyle(.primary)
-                    Text("In your contacts")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.gray)
+        UserRow(
+            displayName: contact.name,
+            username: "In your contacts",
+            accessory: AnyView(inviteButton),
+            customLeading: AnyView(avatar)
+        )
+    }
+    
+    @ViewBuilder
+    private var inviteButton: some View {
+        Group {
+             if #available(iOS 26.0, *) {
+                ShareLink(item: shareURL) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus")
+                            .font(.footnote.weight(.bold))
+                        Text("Invite")
+                            .font(.footnote.weight(.semibold))
+                    }
                 }
-            }
-
-            Spacer()
-
-            // iOS 26: use native glass button style
-            // Earlier: keep ultraThinMaterial capsule background
-            Group {
-                 if #available(iOS 26.0, *) {
-                    ShareLink(item: shareURL) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "plus")
-                                .font(.footnote.weight(.bold))
-                            Text("Invite")
-                                .font(.footnote.weight(.semibold))
-                        }
+                 .tint(.white)
+                .buttonStyle(.glass)
+            } else {
+                ShareLink(item: shareURL) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text("Invite")
+                            .font(.system(size: 13, weight: .semibold))
                     }
-                     .tint(.white)
-                    .buttonStyle(.glass)
-                } else {
-                    ShareLink(item: shareURL) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "plus")
-                                .font(.system(size: 13, weight: .semibold))
-                            Text("Invite")
-                                .font(.system(size: 13, weight: .semibold))
-                        }
-                        .foregroundStyle(.white)
-                        .frame(width: 64, height: 28)
-                        .background(.ultraThinMaterial, in: Capsule())
-                    }
+                    .foregroundStyle(.white)
+                    .frame(width: 64, height: 28)
+                    .background(.ultraThinMaterial, in: Capsule())
                 }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            Color.white.opacity(0.08),
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-        )
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var initials: String {

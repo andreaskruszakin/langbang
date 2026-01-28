@@ -23,7 +23,7 @@ struct AuthLoginView: View {
 
            VStack(spacing: 0) {
                // App icon + branding
-               AuthBrandingHeader(
+               BrandingHeader(
                    title: "Welcome Back",
                    subtitle: "Sign in to continue your journey."
                )
@@ -59,7 +59,7 @@ struct AuthLoginView: View {
    private var buttonsSection: some View {
        VStack(spacing: 10) {
            // Continue with Apple (primary)
-           AuthActionButton(
+           ActionButton(
                title: "Continue with Apple",
                icon: "apple.logo",
                style: .primary,
@@ -69,7 +69,7 @@ struct AuthLoginView: View {
            }
 
            // Sign in with email (secondary)
-           AuthActionButton(
+           ActionButton(
                title: "Continue with Email",
                icon: "envelope.fill",
                style: .secondary

@@ -100,17 +100,24 @@ final class HabitsViewModel {
 
     // MARK: - Dependencies
 
-    let queryService: HabitQueryServiceType
-    let occurrenceService: OccurrenceServiceType
-    let habitMutationService: HabitMutationService
-    let blockingService: HabitBlockingService
-    let retroactiveCompletionService: RetroactiveCompletionService
-    let loginStreakService: AuthLoginStreakService
+    let habitFacade: HabitFacade
+    let systemServices: SystemServicesBundle
+    
+    // Convenience accessors for commonly used services
+    internal var queryService: HabitQueryServiceType { habitFacade.queryService as! HabitQueryServiceType }
+    internal var occurrenceService: OccurrenceServiceType { habitFacade.occurrenceService }
+    internal var habitMutationService: HabitMutationService { habitFacade.mutationService }
+    internal var blockingCoordinator: BlockingCoordinator { habitFacade.blockingCoordinator }
+    internal var shieldRepository: ShieldRepository { systemServices.shieldRepository }
+    internal var retroactiveCompletionService: RetroactiveCompletionService { habitFacade.retroactiveCompletionService }
+    internal var loginStreakService: AuthLoginStreakService { habitFacade.loginStreakService }
+    internal var habitOrderStore: HabitOrderStoring { habitFacade.habitOrderStore }
+
     let eventsBus: HabitEventsBusType
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
     let visionInsightsService = VisionInsightsService()
-    let habitOrderStore: HabitOrderStoring
+    
     private let giftCardManager: GiftCardOfferManaging
     private let subscriptionManager: SubscriptionManager
     private let reminderScheduler: ReminderScheduler
@@ -128,52 +135,45 @@ final class HabitsViewModel {
 
     @MainActor
     init(
-        services: HabitServices? = nil,
+        facade: HabitFacade? = nil,
+        systemServices: SystemServicesBundle? = nil,
         dependencies: AppDependencies? = nil,
-        queryService: HabitQueryServiceType? = nil,
-        occurrenceService: OccurrenceServiceType? = nil,
-        habitMutationService: HabitMutationService? = nil,
-        blockingService: HabitBlockingService? = nil,
-        retroactiveCompletionService: RetroactiveCompletionService? = nil,
-        loginStreakService: AuthLoginStreakService? = nil,
         giftCardManager: GiftCardOfferManaging? = nil,
         subscriptionManager: SubscriptionManager? = nil,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
-        reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
-        habitOrderStore: HabitOrderStoring? = nil
+        reminderScheduler: ReminderScheduler = LocalReminderScheduler()
     ) {
-        let resolved: HabitServices
-        if let services {
-            resolved = services
+        if let dependencies {
+            self.habitFacade = dependencies.habitFacade
+            self.systemServices = dependencies.systemServicesBundle
+            self.giftCardManager = dependencies.giftCardOfferManager
+            self.subscriptionManager = dependencies.subscriptionManager
+            self.sessionProvider = dependencies.authStore
         } else {
-            guard let dependencies else {
-                preconditionFailure("HabitsViewModel requires dependencies when services are not provided.")
+            guard let facade, let systemServices else {
+                preconditionFailure("HabitsViewModel requires dependencies or both facade and systemServices.")
             }
-            resolved = HabitServices.live(deps: dependencies)
-        }
-        guard let resolvedGiftCardManager = giftCardManager ?? dependencies?.giftCardOfferManager else {
-            preconditionFailure("HabitsViewModel requires a giftCardManager when dependencies are not provided.")
-        }
-        guard let resolvedSubscriptionManager = subscriptionManager ?? dependencies?.subscriptionManager else {
-            preconditionFailure("HabitsViewModel requires a subscriptionManager when dependencies are not provided.")
+            self.habitFacade = facade
+            self.systemServices = systemServices
+            
+            guard let resolvedGiftCardManager = giftCardManager else {
+                preconditionFailure("HabitsViewModel requires a giftCardManager.")
+            }
+            guard let resolvedSubscriptionManager = subscriptionManager else {
+                preconditionFailure("HabitsViewModel requires a subscriptionManager.")
+            }
+            
+            self.giftCardManager = resolvedGiftCardManager
+            self.subscriptionManager = resolvedSubscriptionManager
+            self.sessionProvider = facade.authStore
         }
 
-        self.queryService = queryService ?? resolved.queryService
-        self.occurrenceService = occurrenceService ?? resolved.occurrenceService
-        self.habitMutationService = habitMutationService ?? resolved.habitMutationService
-        self.blockingService = blockingService ?? resolved.blockingService
-        self.retroactiveCompletionService = retroactiveCompletionService ?? resolved.retroactiveCompletionService
-        self.loginStreakService = loginStreakService ?? resolved.loginStreakService
-        self.giftCardManager = resolvedGiftCardManager
-        self.subscriptionManager = resolvedSubscriptionManager
-        self.sessionProvider = resolved.authStore
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
         self.reminderScheduler = reminderScheduler
-        self.habitOrderStore = habitOrderStore ?? dependencies?.habitOrderStore ?? HabitOrderStore()
 
         // MARK: - Event Wiring
 
@@ -411,7 +411,7 @@ final class HabitsViewModel {
         
         // Clear reset tracker when starting - ensures list won't reset habit back
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
-        HabitResetStateTracker.clearReset(habitId: habitId, dayKey: dayKey)
+        shieldRepository.clearReset(habitId: habitId, dayKey: dayKey)
         
         // Find the habit instance for blocking
         let habit = upcomingItems.first { $0.id == habitId }
@@ -424,7 +424,7 @@ final class HabitsViewModel {
                 try await occurrenceService.start(habitId: habitId, date: selectedDate)
                 // Start app blocking for timer/schedule habits with vision apps
                 if let habit {
-                    await blockingService.startBlockingIfNeeded(for: habit)
+                    _ = await blockingCoordinator.startBlocking(instance: habit)
                 }
                 // Skip full reload - optimistic update already applied
             } catch {
@@ -456,7 +456,7 @@ final class HabitsViewModel {
             do {
                 try await occurrenceService.complete(habitId: habitId, date: selectedDate)
                 // Stop app blocking when habit completes
-                blockingService.stopBlocking(for: habitId)
+                blockingCoordinator.stopBlocking(habitId: habitId)
                 // Skip enqueueMutationReload() - optimistic update is already applied
                 // This prevents flickering when server data has different ordering
                 await refreshDayStreak(asOf: selectedDate)
@@ -479,7 +479,7 @@ final class HabitsViewModel {
         // Optimistic: move to skipped immediately
         applyOptimisticSkip(habitId: habitId)
         // Stop app blocking when habit is skipped
-        blockingService.stopBlocking(for: habitId)
+        blockingCoordinator.stopBlocking(habitId: habitId)
         // Note: Currently skipped habits are stored locally only (not synced to server)
         // The skip state will reset on reload. For persistence, a database column would be needed.
         mutatingHabits.remove(habitId)

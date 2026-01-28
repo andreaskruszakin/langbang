@@ -283,7 +283,7 @@ private struct HabitsMainViewPreview: View {
         index: Int,
         emoji: String,
         title: String,
-        subtitle: [HabitRowSubtitlePart],
+        subtitle: [HabitRowSubtitle.Part],
         baseStyle: HabitRowActionStyle
     ) -> HabitsMainRow {
         let id = habitIds[index]

@@ -8,7 +8,7 @@
 
 import Foundation
 
-protocol FriendRepositoryProtocol {
+public protocol FriendRepositoryProtocol: Sendable {
     // MARK: - Fetch
     func fetchFriends(userId: UUID) async throws -> [Friend]
     func fetchPendingRequests(userId: UUID) async throws -> [Friend]

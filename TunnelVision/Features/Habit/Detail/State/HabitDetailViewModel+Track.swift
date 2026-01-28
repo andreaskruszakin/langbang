@@ -86,10 +86,9 @@ extension HabitDetailViewModel {
         
         // 2. Fetch fresh values from server
         do {
-            async let momentumTask = dataService.loadMomentum(habitId: habitId)
-            async let completionsTask = dataService.loadCompletionsCount(habitId: habitId)
+            let momentum = try await dataService.loadMomentum(habitId: habitId)
+            let completions = try await dataService.loadCompletionsCount(habitId: habitId)
             
-            let (momentum, completions) = try await (momentumTask, completionsTask)
             momentumCount = momentum
             completionsCount = completions
             
@@ -132,7 +131,7 @@ extension HabitDetailViewModel {
         
         // Build goal text if applicable
         var goalText: String?
-        if draft.type == .track, draft.goalEnabled,
+        if draft.type == HabitType.track, draft.goalEnabled,
            let value = draft.goalValue, let unit = draft.goalUnit {
             goalText = "\(value) \(unit)"
         }
@@ -143,7 +142,7 @@ extension HabitDetailViewModel {
             emoji: draft.emoji,
             days: draft.selectedDays,
             time: reminderTime,
-            habitType: draft.type,
+            habitType: HabitType.track,
             currentStreak: currentStreak,
             goal: goalText,
             visionTag: draft.visionTag

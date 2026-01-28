@@ -293,7 +293,7 @@ struct TunnelVisionApp: App {
         if !scheduleManagerInitialized {
             scheduleManagerInitialized = true
             Task { @MainActor in
-                await appDependencies.scheduleBlockingManager.reconcileOnLaunch()
+                await appDependencies.scheduleBlockingService.refreshSchedules()
             }
         }
     }
@@ -306,7 +306,7 @@ struct TunnelVisionApp: App {
             appDependencies.authManager.refreshSessionWithRetry(retries: 1, delay: 2) { _, _ in }
             
             Task { @MainActor in
-                await appDependencies.scheduleBlockingManager.reconcileOnLaunch()
+                await appDependencies.scheduleBlockingService.refreshSchedules()
             }
             
             // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
@@ -332,7 +332,7 @@ struct TunnelVisionApp: App {
             print("⚠️ [Habits] No user id yet; running local timer recovery only")
             #endif
             Task {
-                await appDependencies.habitBlockingService.reconcileActiveTimerBlocks()
+                await appDependencies.timerRecoveryCoordinator.reconcileActiveTimerBlocks()
             }
             return
         }
@@ -342,7 +342,7 @@ struct TunnelVisionApp: App {
         
         Task {
             await appDependencies.retroactiveCompletionService.completeMissedScheduleHabits()
-            await appDependencies.habitBlockingService.reconcileActiveTimerBlocks()
+            await appDependencies.timerRecoveryCoordinator.reconcileActiveTimerBlocks()
             
             await MainActor.run {
                 NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
@@ -381,11 +381,8 @@ struct TunnelVisionApp: App {
             await appDependencies.habitWidgetSnapshotWriter.refreshToday()
         }
         
-        guard !hasInitializedSchedules else { return }
-        hasInitializedSchedules = true
-        
         Task { @MainActor in
-            await appDependencies.scheduleBlockingManager.syncSchedules()
+            await appDependencies.scheduleBlockingService.refreshSchedules()
         }
     }
     
@@ -416,7 +413,7 @@ struct TunnelVisionApp: App {
     
     private func syncSchedulesIfNeeded() {
         Task { @MainActor in
-            await appDependencies.scheduleBlockingManager.syncSchedules()
+            await appDependencies.scheduleBlockingService.refreshSchedules()
         }
     }
     

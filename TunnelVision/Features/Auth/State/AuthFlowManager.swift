@@ -13,7 +13,7 @@ protocol ProfileStatusProviding {
 }
 
 @MainActor
-protocol OnboardingVisionProviding {
+public protocol OnboardingVisionProviding {
     func setOnboardingVision(name: String?, emoji: String?)
 }
 
@@ -110,7 +110,7 @@ public final class AuthFlowManager {
         checkUserProfileStatus()
     }
 
-    private func handleProfileUpdate(isAuthenticated: Bool, profile: UserProfile?) {
+    private func handleProfileUpdate(isAuthenticated: Bool, profile: AppUser?) {
         guard isAuthenticated else { return }
         guard currentState == .login || currentState == .checkingProfile else { return }
         guard let profile else { return }
@@ -120,7 +120,7 @@ public final class AuthFlowManager {
         }
     }
 
-    private func isProfileComplete(_ profile: UserProfile) -> Bool {
+    private func isProfileComplete(_ profile: AppUser) -> Bool {
         let username = profile.username.trimmed
         let displayName = profile.displayName.trimmed
         let isDefaultUsername = username.lowercased().hasPrefix("user_")

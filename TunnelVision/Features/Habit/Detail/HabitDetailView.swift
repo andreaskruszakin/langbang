@@ -32,18 +32,13 @@ struct HabitDetailView: View {
         dependencies: AppDependencies
     ) {
         self.dependencies = dependencies
-        let resolved = services ?? HabitServices.live(deps: dependencies)
+        _ = services ?? HabitServices.live(deps: dependencies)
         _vm = State(initialValue: HabitDetailViewModel(
             habitId: habitId,
             kind: kind,
             date: date,
-            feedService: resolved.feedService,
-            dataService: resolved.detailDataService,
-            progressService: resolved.detailProgressService,
-            queryService: resolved.queryService,
-            habitDraftService: resolved.habitDraftService,
-            blockingService: resolved.blockingService,
-            autoStartService: resolved.autoStartService,
+            habitFacade: dependencies.habitFacade,
+            systemServices: dependencies.systemServicesBundle,
             giftCardManager: dependencies.giftCardOfferManager
         ))
     }
@@ -60,19 +55,14 @@ struct HabitDetailView: View {
             }
         }()
         let initialData = HabitDetailViewModel.InitialData(from: item)
-        let resolved = services ?? HabitServices.live(deps: dependencies)
+        _ = services ?? HabitServices.live(deps: dependencies)
         _vm = State(initialValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,
             date: date,
             initialData: initialData,
-            feedService: resolved.feedService,
-            dataService: resolved.detailDataService,
-            progressService: resolved.detailProgressService,
-            queryService: resolved.queryService,
-            habitDraftService: resolved.habitDraftService,
-            blockingService: resolved.blockingService,
-            autoStartService: resolved.autoStartService,
+            habitFacade: dependencies.habitFacade,
+            systemServices: dependencies.systemServicesBundle,
             giftCardManager: dependencies.giftCardOfferManager
         ))
     }
@@ -100,7 +90,22 @@ struct HabitDetailView: View {
                         )
                     }
                     
-                    HabitStatsRow(momentum: vm.momentumCount, completions: vm.completionsCount)
+                    StatsRow(
+                        leftValue: vm.momentumCount,
+                        leftLabel: "Momentum",
+                        leftIcon: "bolt.fill",
+                        leftTooltip: (
+                            title: "What is Momentum",
+                            description: "Momentum reflects how consistently you return to this habit. It rises when you practice and only decreases after a day of inactivity."
+                        ),
+                        rightValue: vm.completionsCount,
+                        rightLabel: "Completions",
+                        rightIcon: "sparkle",
+                        rightTooltip: (
+                            title: "What are Completions",
+                            description: "Completions show how many times you've done this habit in total. It's a simple count of every time you showed up."
+                        )
+                    )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)

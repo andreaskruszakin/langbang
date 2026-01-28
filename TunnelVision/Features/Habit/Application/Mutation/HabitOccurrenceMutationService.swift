@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Protocol
 
-protocol HabitOccurrenceMutationServiceType {
+public protocol HabitOccurrenceMutationServiceType: Sendable {
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
     func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
@@ -12,13 +12,13 @@ protocol HabitOccurrenceMutationServiceType {
 
 // MARK: - Implementation
 
-struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, OccurrenceServiceType {
+public struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, OccurrenceServiceType, @unchecked Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let edgeRepository: EdgeRepositoryProtocol
     private let habitSummaryRepository: HabitSummaryRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
 
-    init(
+    public init(
         habitRepository: HabitRepositoryProtocol,
         edgeRepository: EdgeRepositoryProtocol,
         habitSummaryRepository: HabitSummaryRepositoryProtocol,
@@ -32,12 +32,12 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
 
     // MARK: - Start
 
-    func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
+    public func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
         guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
         let now = Date()
-        let startAt = HabitDateFormatter.iso8601.string(from: now)
+        let startAt = AppFormatters.iso8601.string(from: now)
         
         // For schedule habits, calculate end_at based on scheduled end time
         let endAt = await calculateScheduledEndTime(habitId: habitId, date: date, timezone: tz)
@@ -75,7 +75,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
 
     // MARK: - Complete
 
-    func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletion {
+    public func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletion {
         guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
@@ -104,7 +104,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
 
     // MARK: - Uncomplete
 
-    func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
+    public func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
         guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
@@ -163,7 +163,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
 
     // MARK: - Skip
     
-    func skip(habitId: UUID, date: Date) async throws {
+    public func skip(habitId: UUID, date: Date) async throws {
         guard sessionProvider.getCurrentSession()?.userId != nil else { throw ServiceError.notAuthenticated }
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
@@ -205,7 +205,7 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
 
     // MARK: - Set Track Progress
 
-    func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date? = nil) async throws {
+    public func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date? = nil) async throws {
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
         let totalGoal = try await fetchTrackGoalTotal(habitId: habitId) ?? 1
@@ -424,8 +424,8 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
         let fromTimeStr = schedule.fromTime.asString
         let toTimeStr = schedule.toTime.asString
 
-        guard let fromSeconds = HabitDateFormatter.secondsSinceMidnight(fromTimeStr),
-              let toSeconds = HabitDateFormatter.secondsSinceMidnight(toTimeStr) else {
+        guard let fromSeconds = AppFormatters.secondsSinceMidnight(fromTimeStr),
+              let toSeconds = AppFormatters.secondsSinceMidnight(toTimeStr) else {
             return nil
         }
         
@@ -453,11 +453,11 @@ struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType, Occur
         if now > scheduledEndDate {
             let lateEndDate = now.addingTimeInterval(plannedDuration)
             HabitLogger.debug("Late start detected: using planned duration \(plannedDuration)s, end=\(lateEndDate)")
-            return HabitDateFormatter.iso8601.string(from: lateEndDate)
+            return AppFormatters.iso8601.string(from: lateEndDate)
         }
         
         // Normal case: use scheduled end time
-        return HabitDateFormatter.iso8601.string(from: scheduledEndDate)
+        return AppFormatters.iso8601.string(from: scheduledEndDate)
     }
     
     /// Updates the end_at field for an existing occurrence.

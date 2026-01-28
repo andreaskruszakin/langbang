@@ -1,7 +1,7 @@
 import Foundation
 
 enum UserReportMapper {
-    // Uses centralized AppDateFormatters from Core/Utils/DateFormatters.swift
+    // Uses centralized AppFormatters from Core/Utils/DateFormatters.swift
 
     static func toDomain(_ dto: PublicSchema.UserReportsSelect) -> UserReport {
         UserReport(

@@ -5,10 +5,6 @@ import Observation
 @MainActor
 @Observable
 final class ProfileViewModel {
-    typealias VisionSummary = ProfileVisionSummary
-    typealias SetupItem = ProfileSetupItem
-    typealias SetupGroup = ProfileSetupGroup
-
     var displayName: String = ""
     var username: String = ""
     var avatarURL: String?
@@ -16,7 +12,7 @@ final class ProfileViewModel {
     var streakDays: Int = 0
     var habitsDone: Int = 0
     var visions: [VisionSummary] = []
-    var setupGroups: [SetupGroup] = []
+    var setupGroups: [ProfileSetupGroup] = []
     var isLoading: Bool = false
     var errorMessage: String?
     var isNameLoaded: Bool = false
@@ -151,8 +147,8 @@ final class ProfileViewModel {
     }
 
     @MainActor
-    private func apply(profile: UserProfile) {
-        self.userId = profile.id
+    private func apply(profile: AppUser) {
+        self.userId = profile.id.uuidString
         let trimmedUsername = profile.username.trimmed
         let trimmedDisplayName = profile.displayName.trimmed
         self.username = trimmedUsername

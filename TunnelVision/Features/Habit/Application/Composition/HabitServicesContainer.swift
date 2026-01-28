@@ -1,122 +1,36 @@
 import Foundation
 
+/// Facade that groups habit-related services.
+/// Thin wrapper over AppDependencies to ensure single source of truth.
+@MainActor
 struct HabitServices {
-    let feedService: HabitsFeedService
-    let queryService: HabitQueryServiceType
-    let occurrenceService: OccurrenceServiceType
-    let habitDraftService: HabitDraftService
-    let habitMutationService: HabitMutationService
-    let visionService: VisionService
-    let blockConfigService: HabitBlockConfigService
-    let authStore: AuthStore
-    let detailDataService: HabitDetailDataServiceType
-    let detailProgressService: HabitDetailProgressServiceType
-    let autoStartService: HabitScheduleAutoStartServiceType
-    let blockingService: HabitBlockingService
-    let retroactiveCompletionService: RetroactiveCompletionService
-    let loginStreakService: AuthLoginStreakService
-    let offlineQueue: OfflineMutationQueue
+    private let deps: AppDependencies
 
-    @MainActor
-    static func live(deps: AppDependencies) -> HabitServices {
-        let registry = deps.repositoryRegistry
-        return buildServices(
-            habitRepository: registry.habitRepository,
-            habitSummaryRepository: registry.habitSummaryRepository,
-            edgeRepository: registry.edgeRepository,
-            visionRepository: registry.visionRepository,
-            authStore: deps.authStore,
-            habitDraftCache: deps.habitDraftCache,
-            visionService: deps.visionService,
-            blockConfigService: deps.blockConfigService,
-            autoStartService: deps.habitScheduleAutoStartService,
-            blockingService: deps.habitBlockingService,
-            retroactiveCompletionService: deps.retroactiveCompletionService,
-            loginStreakService: deps.loginStreakService,
-            offlineQueue: deps.offlineMutationQueue
-        )
+    init(deps: AppDependencies) {
+        self.deps = deps
     }
 
-    @MainActor
-    private static func buildServices(
-        habitRepository: HabitRepositoryProtocol,
-        habitSummaryRepository: HabitSummaryRepositoryProtocol,
-        edgeRepository: EdgeRepositoryProtocol,
-        visionRepository: VisionRepositoryProtocol,
-        authStore: AuthStore,
-        habitDraftCache: HabitDraftCache,
-        visionService: VisionService,
-        blockConfigService: HabitBlockConfigService,
-        autoStartService: HabitScheduleAutoStartServiceType,
-        blockingService: HabitBlockingService,
-        retroactiveCompletionService: RetroactiveCompletionService,
-        loginStreakService: AuthLoginStreakService,
-        offlineQueue: OfflineMutationQueue
-    ) -> HabitServices {
-        let feedQueryService = HabitFeedQueryService(
-            habitRepository: habitRepository,
-            habitSummaryRepository: habitSummaryRepository,
-            sessionProvider: authStore,
-            autoStartService: autoStartService,
-            mappingService: HabitFeedMappingService()
-        )
+    var feedRepository: HabitFeedRepository { deps.habitFacade.feedRepository }
+    var queryService: HabitQueryServiceType { deps.habitFacade.queryService as! HabitQueryServiceType }
+    var occurrenceService: OccurrenceServiceType { deps.habitFacade.occurrenceService }
+    var habitDraftService: HabitDraftService { deps.habitFacade.habitDraftService }
+    var habitMutationService: HabitMutationService { deps.habitFacade.mutationService }
+    var visionService: VisionService { deps.visionService }
+    var blockConfigService: HabitBlockConfigService { deps.blockConfigService }
+    var authStore: AuthStore { deps.authStore }
+    var detailDataService: HabitDetailDataServiceType { 
+        SupabaseHabitDetailDataService(habitRepository: deps.repositoryRegistry.habitRepository)
+    }
+    var detailProgressService: HabitDetailProgressServiceType { deps.habitFacade.detailProgressService }
+    var autoStartService: HabitScheduleAutoStartServiceType { deps.habitScheduleAutoStartService }
+    var blockingCoordinator: BlockingCoordinator { deps.blockingCoordinator }
+    var shieldRepository: ShieldRepository { deps.shieldRepository }
+    var persistedTimerRepository: PersistedTimerRepository { deps.persistedTimerRepository }
+    var retroactiveCompletionService: RetroactiveCompletionService { deps.retroactiveCompletionService }
+    var loginStreakService: AuthLoginStreakService { deps.loginStreakService }
+    var offlineQueue: OfflineMutationQueue { deps.offlineMutationQueue }
 
-        let occurrenceBase = HabitOccurrenceMutationService(
-            habitRepository: habitRepository,
-            edgeRepository: edgeRepository,
-            habitSummaryRepository: habitSummaryRepository,
-            sessionProvider: authStore
-        )
-
-        let feedService = SupabaseHabitsFeedService(
-            queryService: feedQueryService,
-            mutationService: occurrenceBase
-        )
-
-        let queryService = SupabaseHabitQueryService(
-            feed: feedService,
-            habitRepository: habitRepository,
-            sessionProvider: authStore
-        )
-        let cachedQueryService = CachedHabitQueryService(
-            base: queryService,
-            sessionProvider: authStore
-        )
-
-        let occurrenceService = QueuedOccurrenceService(base: occurrenceBase, queue: offlineQueue)
-
-        let habitDraftService = HabitDraftService(
-            habitRepository: habitRepository,
-            visionRepository: visionRepository,
-            cache: habitDraftCache
-        )
-
-        let habitMutationService = HabitMutationService(
-            habitRepository: habitRepository,
-            sessionProvider: authStore,
-            defaultVisionProvider: visionService,
-            draftCache: habitDraftCache
-        )
-
-        let detailDataService = SupabaseHabitDetailDataService(habitRepository: habitRepository)
-        let detailProgressService = SupabaseHabitDetailProgressService(feed: feedService)
-
-        return HabitServices(
-            feedService: feedService,
-            queryService: cachedQueryService,
-            occurrenceService: occurrenceService,
-            habitDraftService: habitDraftService,
-            habitMutationService: habitMutationService,
-            visionService: visionService,
-            blockConfigService: blockConfigService,
-            authStore: authStore,
-            detailDataService: detailDataService,
-            detailProgressService: detailProgressService,
-            autoStartService: autoStartService,
-            blockingService: blockingService,
-            retroactiveCompletionService: retroactiveCompletionService,
-            loginStreakService: loginStreakService,
-            offlineQueue: offlineQueue
-        )
+    static func live(deps: AppDependencies) -> HabitServices {
+        return HabitServices(deps: deps)
     }
 }

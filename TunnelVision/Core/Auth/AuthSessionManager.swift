@@ -242,7 +242,7 @@ final class AuthSessionManager: AuthSignOutProviding {
         }
     }
 
-    private func applyProfile(_ profile: UserProfile?) {
+    private func applyProfile(_ profile: AppUser?) {
         guard let profile else { return }
         store.update(profile: profile)
     }

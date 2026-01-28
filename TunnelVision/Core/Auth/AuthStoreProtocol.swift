@@ -12,7 +12,7 @@ public protocol AuthStoreProtocol {
     var currentUser: User? { get }
     
     /// The application-specific user profile.
-    var userProfile: UserProfile? { get }
+    var userProfile: AppUser? { get }
     
     /// True if an authentication or profile operation is in progress.
     var isLoading: Bool { get }

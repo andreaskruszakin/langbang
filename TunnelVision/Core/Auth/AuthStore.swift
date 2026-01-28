@@ -11,11 +11,21 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
     public struct State: Equatable {
         public var isAuthenticated = false
         public var currentUser: User?
-        public var userProfile: UserProfile?
+        public var userProfile: AppUser?
         public var isLoading = true
         public var error: String?
         public var lastAuthError: AuthError?
         public var isInitialized = false
+
+        public static func == (lhs: State, rhs: State) -> Bool {
+            lhs.isAuthenticated == rhs.isAuthenticated &&
+            lhs.currentUser?.id == rhs.currentUser?.id &&
+            lhs.userProfile == rhs.userProfile &&
+            lhs.isLoading == rhs.isLoading &&
+            lhs.error == rhs.error &&
+            lhs.lastAuthError == rhs.lastAuthError &&
+            lhs.isInitialized == rhs.isInitialized
+        }
     }
     
     // MARK: - Singleton
@@ -30,7 +40,7 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
     
     public var isAuthenticated: Bool { state.isAuthenticated }
     public var currentUser: User? { state.currentUser }
-    public var userProfile: UserProfile? { state.userProfile }
+    public var userProfile: AppUser? { state.userProfile }
     public var isLoading: Bool { state.isLoading }
     public var error: String? { state.error }
     public var lastAuthError: AuthError? { state.lastAuthError }
@@ -65,7 +75,7 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
     func update(
         isAuthenticated: Bool? = nil,
         user: User? = nil,
-        profile: UserProfile? = nil,
+        profile: AppUser? = nil,
         isLoading: Bool? = nil,
         isInitialized: Bool? = nil,
         error: String? = nil,
@@ -112,6 +122,9 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
     /// Resets state (e.g., on sign out).
     func reset() {
         sessionLock.withLock { _currentSession = nil }
-        state = State(isLoading: false, isInitialized: true)
+        var newState = State()
+        newState.isLoading = false
+        newState.isInitialized = true
+        state = newState
     }
 }

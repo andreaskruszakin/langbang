@@ -8,25 +8,33 @@
 
 import Foundation
 
-struct Friend: Identifiable, Codable, Equatable, Sendable {
-    let id: UUID
-    let requesterId: UUID
-    let addresseeId: UUID
-    let status: FriendStatus
-    let createdAt: Date
+public struct Friend: Identifiable, Codable, Equatable, Sendable {
+    public let id: UUID
+    public let requesterId: UUID
+    public let addresseeId: UUID
+    public let status: FriendStatus
+    public let createdAt: Date
+
+    public init(id: UUID, requesterId: UUID, addresseeId: UUID, status: FriendStatus, createdAt: Date) {
+        self.id = id
+        self.requesterId = requesterId
+        self.addresseeId = addresseeId
+        self.status = status
+        self.createdAt = createdAt
+    }
 
     /// The other user's ID from the current user's perspective
-    func otherUserId(currentUserId: UUID) -> UUID {
+    public func otherUserId(currentUserId: UUID) -> UUID {
         currentUserId == requesterId ? addresseeId : requesterId
     }
 
     /// Whether this is an incoming request (current user is addressee)
-    func isIncomingRequest(currentUserId: UUID) -> Bool {
+    public func isIncomingRequest(currentUserId: UUID) -> Bool {
         currentUserId == addresseeId && status == .pending
     }
 
     /// Whether this is an outgoing request (current user is requester)
-    func isOutgoingRequest(currentUserId: UUID) -> Bool {
+    public func isOutgoingRequest(currentUserId: UUID) -> Bool {
         currentUserId == requesterId && status == .pending
     }
 }

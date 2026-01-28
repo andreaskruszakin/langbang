@@ -17,6 +17,7 @@ struct HabitRowNowView: View {
     /// Whether viewing a past day - affects completion behavior
     var isPastDay: Bool = false
 
+    @Environment(\.appDependencies) var deps
     @State private var breakStartTime: Date? = nil
 
     var body: some View {
@@ -148,7 +149,9 @@ struct HabitRowNowView: View {
     }
 
     private func updateBreakState(now: Date) {
-        breakStartTime = HabitBreakStateReader.breakStartTime(habitId: item.id, for: now)
+        let shieldRepository = deps.shieldRepository
+        let reader = HabitBreakStateReader(shieldRepository: shieldRepository)
+        breakStartTime = reader.breakStartTime(habitId: item.id, for: now)
     }
 
     private func handleActionTap() {

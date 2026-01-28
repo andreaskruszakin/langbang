@@ -26,7 +26,7 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
             p_habit_id: habitId.supabaseString,
             p_day_key: dayKey,
             p_start_at: startAt,
-            p_if_match: HabitDateFormatter.iso8601.string(from: ifMatch)
+            p_if_match: AppFormatters.iso8601.string(from: ifMatch)
         )
         let res = try await client.rpc("start_habit_occurrence_cas", params: params).execute()
         return parseRpcResult(res.data)
@@ -54,7 +54,7 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
             p_value: value,
             p_unit: unit,
             p_completed: completed,
-            p_if_match: HabitDateFormatter.iso8601.string(from: ifMatch)
+            p_if_match: AppFormatters.iso8601.string(from: ifMatch)
         )
         let res = try await client.rpc("upsert_habit_progress_cas", params: params).execute()
         return parseRpcResult(res.data)
@@ -73,7 +73,7 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
         let params = Params(
             p_habit_id: habitId.supabaseString,
             p_day_key: dayKey,
-            p_if_match: HabitDateFormatter.iso8601.string(from: ifMatch)
+            p_if_match: AppFormatters.iso8601.string(from: ifMatch)
         )
         let res = try await client.rpc("uncomplete_habit_cas", params: params).execute()
         return parseRpcResult(res.data)

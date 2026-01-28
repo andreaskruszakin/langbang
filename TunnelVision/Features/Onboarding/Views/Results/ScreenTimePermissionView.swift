@@ -66,7 +66,7 @@ struct ScreenTimePermissionView: View {
             }
             
             // Skip button
-            AuthActionButton(title: "Skip", style: .tertiary) {
+            ActionButton(title: "Skip", style: .tertiary) {
                 onSkip?() ?? onComplete()
             }
             .padding(.top, 16)

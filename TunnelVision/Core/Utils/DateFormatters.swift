@@ -6,12 +6,35 @@ import Foundation
 // lazy static formatters that are created once and reused throughout the app.
 //
 // Usage:
-//   let dayKey = AppDateFormatters.dayKey.string(from: date)
-//   let date = AppDateFormatters.dayKey.date(from: "2024-01-15")
+//   let dayKey = AppFormatters.dayKey.string(from: date)
+//   let date = AppFormatters.dayKey.date(from: "2024-01-15")
 //   let time = date.toTimeString()
 //   let iso = date.toISO8601()
 
-public enum AppDateFormatters {
+public enum AppFormatters {
+    
+    // MARK: - Byte Count
+    
+    /// Formatter for human-readable file sizes (MB, KB, etc.)
+    public static let byteCount: ByteCountFormatter = {
+        let f = ByteCountFormatter()
+        f.countStyle = .file
+        return f
+    }()
+    
+    /// Formatter for "Month Year" (e.g., January 2024)
+    public static let monthYear: DateFormatter = {
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("MMMM yyyy")
+        return f
+    }()
+
+    /// Shared currency formatter for pricing
+    public static let currency: NumberFormatter = {
+        let f = NumberFormatter()
+        f.numberStyle = .currency
+        return f
+    }()
     
     // MARK: - Day Key (yyyy-MM-dd)
     
@@ -60,72 +83,6 @@ public enum AppDateFormatters {
         return f
     }()
     
-    // MARK: - Time Display (24-hour)
-    
-    /// 24-hour time with leading zero (HH:mm) - e.g., "09:30", "14:45"
-    public static let time24: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm"
-        f.locale = Locale(identifier: "en_US_POSIX")
-        return f
-    }()
-    
-    /// 24-hour time without leading zero (H:mm) - e.g., "9:30", "14:45"
-    public static let time24NoLeading: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "H:mm"
-        f.locale = Locale(identifier: "en_US_POSIX")
-        return f
-    }()
-    
-    // MARK: - Time Display (12-hour)
-    
-    /// 12-hour time with AM/PM (h:mm a) - e.g., "9:30 AM", "2:45 PM"
-    public static let time12: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "h:mm a"
-        f.locale = Locale(identifier: "en_US_POSIX")
-        return f
-    }()
-    
-    // MARK: - Display Dates
-    
-    /// Short month and day (MMM d) - e.g., "Jan 15", "Dec 3"
-    public static let monthDay: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "MMM d"
-        f.locale = Locale.current
-        return f
-    }()
-    
-    /// Day number only (d) - e.g., "15", "3"
-    public static let dayNumber: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "d"
-        return f
-    }()
-    
-    /// Short weekday (E) - e.g., "Mon", "Tue"
-    public static let weekdayShort: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "E"
-        return f
-    }()
-    
-    /// Abbreviated weekday (EEE) - e.g., "Mon", "Tue"
-    public static let weekdayAbbr: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "EEE"
-        return f
-    }()
-    
-    /// Full weekday (EEEE) - e.g., "Monday", "Tuesday"
-    public static let weekdayFull: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "EEEE"
-        return f
-    }()
-    
     // MARK: - Supabase Timestamp Formats (for decoding)
     
     /// Supabase timestamp with microseconds
@@ -154,6 +111,59 @@ public enum AppDateFormatters {
         f.locale = Locale(identifier: "en_US_POSIX")
         return f
     }()
+
+    /// Supabase timestamp with offset suffix
+    public static let supabaseTimestampOffset: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSSZ" // handles +0000 or +00:00
+        f.timeZone = TimeZone(secondsFromGMT: 0)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        return f
+    }()
+
+    /// All formatters used for decoding Supabase dates, ordered by commonality.
+    public static let decodingFormatters: [Any] = [
+        iso8601,
+        iso8601NoFraction,
+        supabaseTimestamp,
+        supabaseTimestampZ,
+        supabaseTimestampNoMicro,
+        supabaseTimestampOffset
+    ]
+}
+
+// MARK: - Modern Semantic Format Styles
+
+public extension FormatStyle where Self == Date.FormatStyle {
+    /// 24-hour time (e.g., 14:30)
+    static var tv_time24: Date.FormatStyle {
+        .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
+    }
+
+    /// 24-hour time without leading zero (e.g., 9:30)
+    static var tv_time24NoLeading: Date.FormatStyle {
+        .dateTime.hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits)
+    }
+    
+    /// 12-hour time with AM/PM (e.g., 2:30 PM)
+    static var tv_time12: Date.FormatStyle {
+        .dateTime.hour(.defaultDigits(amPM: .narrow)).minute(.twoDigits)
+    }
+    
+    /// Short month and day (e.g., Jan 15)
+    static var tv_monthDay: Date.FormatStyle {
+        .dateTime.month(.abbreviated).day()
+    }
+    
+    /// Abbreviated weekday (e.g., Mon)
+    static var tv_weekday: Date.FormatStyle {
+        .dateTime.weekday(.abbreviated)
+    }
+    
+    /// Full weekday (e.g., Monday)
+    static var tv_weekdayFull: Date.FormatStyle {
+        .dateTime.weekday(.wide)
+    }
 }
 
 // MARK: - Date Extensions
@@ -161,11 +171,18 @@ public enum AppDateFormatters {
 public extension Date {
     /// Converts date to day key string (yyyy-MM-dd) in current timezone
     func toDayKey() -> String {
-        AppDateFormatters.dayKey.string(from: self)
+        AppFormatters.dayKey.string(from: self)
     }
     
     /// Converts date to day key string in specified timezone
     func toDayKey(timeZone: TimeZone) -> String {
+        if timeZone == .current {
+            return AppFormatters.dayKey.string(from: self)
+        }
+        if timeZone.identifier == "UTC" || timeZone.secondsFromGMT() == 0 {
+            return AppFormatters.dayKeyUTC.string(from: self)
+        }
+        
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -175,27 +192,27 @@ public extension Date {
     
     /// Converts date to ISO8601 string with fractional seconds
     func toISO8601() -> String {
-        AppDateFormatters.iso8601.string(from: self)
+        AppFormatters.iso8601.string(from: self)
     }
     
     /// Converts date to 24-hour time string (HH:mm)
     func toTimeString() -> String {
-        AppDateFormatters.time24.string(from: self)
+        self.formatted(.tv_time24)
     }
     
     /// Converts date to 12-hour time string (h:mm a)
     func toTime12String() -> String {
-        AppDateFormatters.time12.string(from: self)
+        self.formatted(.tv_time12)
     }
     
     /// Converts date to short month-day string (MMM d)
     func toMonthDayString() -> String {
-        AppDateFormatters.monthDay.string(from: self)
+        self.formatted(.tv_monthDay)
     }
     
     /// Converts date to short weekday string (EEE)
     func toWeekdayString() -> String {
-        AppDateFormatters.weekdayAbbr.string(from: self)
+        self.formatted(.tv_weekday)
     }
 }
 
@@ -204,17 +221,17 @@ public extension Date {
 public extension String {
     /// Parses a day key string (yyyy-MM-dd) to Date in current timezone
     func dayKeyToDate() -> Date? {
-        AppDateFormatters.dayKey.date(from: self)
+        AppFormatters.dayKey.date(from: self)
     }
     
     /// Parses an ISO8601 string to Date (tries multiple formats)
     func iso8601ToDate() -> Date? {
         // Try with fractional seconds first
-        if let date = AppDateFormatters.iso8601.date(from: self) {
+        if let date = AppFormatters.iso8601.date(from: self) {
             return date
         }
         // Try without fractional seconds
-        if let date = AppDateFormatters.iso8601NoFraction.date(from: self) {
+        if let date = AppFormatters.iso8601NoFraction.date(from: self) {
             return date
         }
         return nil
@@ -223,7 +240,7 @@ public extension String {
 
 // MARK: - Time Parsing Utilities
 
-public extension AppDateFormatters {
+public extension AppFormatters {
     /// Parses a time string like "08:30:00" or "08:30" into seconds since midnight
     static func secondsSinceMidnight(_ time: String) -> Int? {
         let parts = time.split(separator: ":").compactMap { Int($0) }
@@ -244,12 +261,6 @@ public extension AppDateFormatters {
     
     /// Formats a time range as "HH:mm – HH:mm"
     static func formatTimeRange(from: Date, to: Date) -> String {
-        "\(time24NoLeading.string(from: from)) – \(time24NoLeading.string(from: to))"
+        "\(from.formatted(.tv_time24NoLeading)) – \(to.formatted(.tv_time24NoLeading))"
     }
 }
-
-// MARK: - Legacy Compatibility
-
-/// Backward-compatible typealias for existing code using HabitDateFormatter
-/// New code should use AppDateFormatters directly.
-public typealias HabitDateFormatter_Legacy = AppDateFormatters

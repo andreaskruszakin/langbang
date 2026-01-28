@@ -1,6 +1,6 @@
 import Foundation
 
-struct CachePolicy {
+struct CachePolicy: Sendable {
     let ttl: TimeInterval
     let staleWhileRevalidate: TimeInterval?
 
@@ -10,14 +10,14 @@ struct CachePolicy {
     }
 }
 
-enum CacheResult<Value> {
+enum CacheResult<Value>: Sendable where Value: Sendable {
     case hit(Value)
     case stale(Value)
     case miss
 }
 
-final class CacheStore<Value: Codable>: CacheIdentifying, CacheClearable {
-    private struct CacheEntry: Codable {
+final class CacheStore<Value: Codable & Sendable>: CacheIdentifying, CacheClearable, @unchecked Sendable {
+    private struct CacheEntry: Codable, Sendable {
         let cachedAt: Date
         let value: Value
         let tags: [String]

@@ -1,6 +1,6 @@
 import Foundation
 
-public protocol ProfileRepositoryProtocol {
+public protocol ProfileRepositoryProtocol: Sendable {
     // Standard CRUD
     func fetchProfile(id: UUID) async throws -> AppUser
     func fetchProfiles(ids: [UUID]) async throws -> [AppUser]

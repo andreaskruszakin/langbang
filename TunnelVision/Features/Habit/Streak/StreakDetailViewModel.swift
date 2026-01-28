@@ -13,7 +13,7 @@ final class StreakDetailViewModel {
     var isLoading: Bool = false
     
     var monthYearString: String {
-        Self.monthYearFormatter.string(from: currentMonth)
+        AppFormatters.monthYear.string(from: currentMonth)
     }
     
     var calendarRows: [[CalendarDay]] {
@@ -31,13 +31,7 @@ final class StreakDetailViewModel {
     private let queryService: HabitQueryServiceType
     private let loginStreakService: AuthLoginStreakService
     
-    private static let monthYearFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "MMMM, yyyy"
-        return f
-    }()
-    
-    // Uses centralized AppDateFormatters.dayKey instead of local formatter
+    // Uses centralized AppFormatters.dayKey instead of local formatter
     
     // MARK: - Init
     

@@ -24,7 +24,7 @@ extension HabitDetailViewModel {
         breakDuration = 0
         
         // Stop app blocking during break
-        blockingService.stopBlocking(for: habitId)
+        blockingCoordinator.stopBlocking(habitId: habitId)
         
         // Notify list view to update
         NotificationCenter.default.post(name: .habitBreakStateChanged, object: habitId)
@@ -48,7 +48,7 @@ extension HabitDetailViewModel {
         // Restart app blocking
         if let instance = currentInstance {
             Task {
-                await blockingService.startBlockingIfNeeded(for: instance)
+                await blockingCoordinator.startBlocking(instance: instance)
             }
         }
         
@@ -101,7 +101,7 @@ extension HabitDetailViewModel {
         }
         
         // Stop blocking
-        blockingService.stopBlocking(for: habitId)
+        blockingCoordinator.stopBlocking(habitId: habitId)
         
         // Mark as reset to prevent auto-start and enable timer mode
         let dayKey = DayKeyUtils.dayKey(date)
@@ -109,7 +109,7 @@ extension HabitDetailViewModel {
         
         // For scheduled and timer habits, mark as reset so stale server data is ignored
         if kind == .schedule || kind == .timer {
-            HabitResetStateTracker.markAsReset(habitId: habitId, dayKey: dayKey)
+            shieldRepository.markAsReset(habitId: habitId, dayKey: dayKey)
         }
         
         // Optimistic UI update - reset to inactive state
@@ -120,7 +120,7 @@ extension HabitDetailViewModel {
         
         Task {
             do {
-                try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
+                try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil as Date?)
                 
                 await refreshHabitStats()
                 

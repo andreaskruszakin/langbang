@@ -9,7 +9,7 @@ import Observation
 public final class MockAuthStore: AuthStoreProtocol {
     public var isAuthenticated: Bool
     public var currentUser: User?
-    public var userProfile: UserProfile?
+    public var userProfile: AppUser?
     public var isLoading: Bool
     public var error: String?
     public var isInitialized: Bool
@@ -17,7 +17,7 @@ public final class MockAuthStore: AuthStoreProtocol {
     public init(
         isAuthenticated: Bool = false,
         currentUser: User? = nil,
-        userProfile: UserProfile? = nil,
+        userProfile: AppUser? = nil,
         isLoading: Bool = false,
         error: String? = nil,
         isInitialized: Bool = true
@@ -34,14 +34,18 @@ public final class MockAuthStore: AuthStoreProtocol {
     public static var authenticated: MockAuthStore {
         MockAuthStore(
             isAuthenticated: true,
-            userProfile: UserProfile(
-                id: "mock-user-id",
+            userProfile: AppUser(
+                id: UUID(),
                 username: "mock_user",
+                displayName: "Mock User",
+                email: "mock@example.com",
+                phoneNumber: nil,
                 profileImageUrl: "https://example.com/avatar.jpg",
                 createdAt: Date(),
-                stats: UserStats(activeVisions: 3, identities: 2),
+                updatedAt: Date(),
+                isPremium: true,
                 showHabitsOnPublicProfile: true,
-                isPremium: true
+                stats: UserStats(activeVisions: 3, identities: 2)
             ),
             isInitialized: true
         )

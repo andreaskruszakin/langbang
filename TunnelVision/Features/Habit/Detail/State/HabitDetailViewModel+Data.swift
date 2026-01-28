@@ -53,15 +53,10 @@ extension HabitDetailViewModel {
     /// Load habit metadata, schedule, and track goal from backend
     func loadDetailData() async {
         do {
-            async let metaTask = shouldLoadMeta ? dataService.loadMeta(habitId: habitId) : nil
-            async let scheduleTask = dataService.loadSchedule(habitId: habitId)
-            async let trackTask = dataService.loadTrackGoal(habitId: habitId)
-            async let recurrenceTask = shouldLoadRecurrence ? dataService.loadRecurrenceDays(habitId: habitId) : nil
-            
-            let meta = try await metaTask
-            let schedule = try await scheduleTask
-            let trackGoal = try await trackTask
-            let recurrence = try await recurrenceTask
+            let meta = shouldLoadMeta ? try await dataService.loadMeta(habitId: habitId) : nil
+            let schedule = try await dataService.loadSchedule(habitId: habitId)
+            let trackGoal = try await dataService.loadTrackGoal(habitId: habitId)
+            let recurrence = shouldLoadRecurrence ? try await dataService.loadRecurrenceDays(habitId: habitId) : nil
             
             if let meta {
                 self.title = meta.title
@@ -104,17 +99,9 @@ extension HabitDetailViewModel {
                 // Use centralized TimerStateResolver for consistent state derivation
                 let resolvedState: TimerState
                 if kind == .schedule || kind == .timer {
-                    resolvedState = TimerStateResolver.resolve(instance: instance, dayKey: dayKey)
-                    
-                    // Log transition for debugging async state issues
-                    TimerStateTransitionLogger.log(
-                        source: .detailVMLoadProgress,
-                        habitId: habitId,
-                        habitName: instance.name,
-                        dayKey: dayKey,
-                        before: nil,
-                        after: resolvedState
-                    )
+                    let resolver = TimerStateResolver(shieldRepository: shieldRepository)
+                    let wasReset = shieldRepository.wasResetToday(habitId: habitId, dayKey: dayKey)
+                    resolvedState = resolver.resolve(instance: instance, dayKey: dayKey, wasResetToday: wasReset)
                 } else {
                     // Track habits don't need timer state resolution
                     resolvedState = instance.completed ? .completed : .ready

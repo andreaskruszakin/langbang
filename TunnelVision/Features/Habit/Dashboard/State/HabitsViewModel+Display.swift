@@ -35,7 +35,7 @@ extension HabitsViewModel {
         let titleColor: Color
         let isStrikethrough: Bool
         let emojiOpacity: Double
-        let subtitleParts: [HabitRowSubtitlePart]
+        let subtitleParts: [HabitRowSubtitle.Part]
         let showsAction: Bool
         let cardStyle: HabitRowCardStyle
 
@@ -131,7 +131,8 @@ extension HabitsViewModel {
             active: mainActiveItems,
             completed: mainCompletedItems,
             dayKey: dayKey,
-            now: now
+            now: now,
+            shieldRepository: shieldRepository
         )
         let sections = HabitsMainRowDisplayMapper.sections(from: rows)
         setMainRowSectionsCache(sections, dayKey: dayKey)
@@ -148,7 +149,8 @@ extension HabitsViewModel {
             active: mainActiveItems,
             completed: mainCompletedItems,
             dayKey: dayKey,
-            now: now
+            now: now,
+            shieldRepository: shieldRepository
         )
         return HabitsMainRowDisplayMapper.sections(from: rows)
     }
@@ -166,10 +168,12 @@ extension HabitsViewModel {
 
         let subtitleText: String = {
             guard let disabledUntilKey else {
+                let wasReset = shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
                 return HabitRowDetailsFormatter.listSubtitleText(
                     item: item,
                     showRecurrenceLabel: showRecurrenceLabel,
-                    dayKey: dayKey
+                    dayKey: dayKey,
+                    wasResetToday: wasReset
                 )
             }
             if HabitDisableStateStore.isIndefiniteDayKey(disabledUntilKey) {

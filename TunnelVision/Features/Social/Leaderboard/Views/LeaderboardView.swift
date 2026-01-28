@@ -177,7 +177,11 @@ struct LeaderboardView: View {
 
     @ViewBuilder
     private var navigationCTA: some View {
-        LeaderboardCTAButton(title: "See New Friends") {
+        ActionButton(
+            title: "See New Friends",
+            icon: "person.crop.circle.badge.plus",
+            style: .primary
+        ) {
             showFriends = true
         }
     }

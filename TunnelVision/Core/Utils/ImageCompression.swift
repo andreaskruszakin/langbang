@@ -111,8 +111,8 @@ class ImageCompression {
         let savingsPercent = originalSize > 0 ? (1.0 - Double(compressedSize) / Double(originalSize)) * 100 : 0
         
         print("✅ Image compressed successfully!")
-        print("📊 Original size: \(ByteCountFormatter.string(fromByteCount: Int64(originalSize), countStyle: .file))")
-        print("📊 Compressed size: \(ByteCountFormatter.string(fromByteCount: Int64(compressedSize), countStyle: .file))")
+        print("📊 Original size: \(AppFormatters.byteCount.string(fromByteCount: Int64(originalSize)))")
+        print("📊 Compressed size: \(AppFormatters.byteCount.string(fromByteCount: Int64(compressedSize)))")
         print("📊 Savings: \(String(format: "%.1f", savingsPercent))%")
         
         return compressedData

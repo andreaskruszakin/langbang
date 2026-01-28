@@ -9,7 +9,7 @@
 import Foundation
 
 enum HabitOccurrenceMapper {
-    // Uses centralized AppDateFormatters from Core/Utils/DateFormatters.swift
+    // Uses centralized AppFormatters from Core/Utils/DateFormatters.swift
 
     /// Maps occurrence DTO to domain model.
     /// - Parameters:

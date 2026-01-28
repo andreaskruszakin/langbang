@@ -16,7 +16,7 @@ struct AuthSignupOptionsView: View {
        NavigationStack {
            ScrollView {
                VStack(spacing: 40) {
-                   AuthHeader(
+                   CenteredHeader(
                        showAppTitle: false,
                        headline: "Let's create your account",
                        subtitle: "Join visionaries who make habits milestones"
@@ -68,7 +68,7 @@ struct AuthSignupOptionsView: View {
                    )
                }
 
-               PrimaryButton(
+               ActionButton(
                    title: "Create account",
                    isLoading: viewModel.isLoading,
                    isDisabled: !viewModel.canCreateAccount
@@ -77,10 +77,10 @@ struct AuthSignupOptionsView: View {
                }
            }
 
-           AuthDivider()
+           TitledDivider()
 
            VStack(spacing: 32) {
-               AuthActionButton(
+               ActionButton(
                    title: "Sign in with Apple",
                    style: .apple,
                    isLoading: viewModel.isLoading

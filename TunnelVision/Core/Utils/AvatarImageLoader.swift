@@ -1,20 +1,11 @@
 import Foundation
 import UIKit
 
-/// Centralized loader for avatar images with retries, connectivity waiting, and graceful fallback.
+/// Centralized loader for avatar images using ImageCache with fallback support.
 final class AvatarImageLoader {
     static let shared = AvatarImageLoader()
 
-    private let session: URLSession
-    private let cacheNamespace = "avatar_v2::"
-    private let loggerPrefix = "🖼️ AvatarLoader"
-
-    private init() {
-        let config = URLSessionConfiguration.default
-        config.waitsForConnectivity = true
-        config.multipathServiceType = .handover
-        session = URLSession(configuration: config)
-    }
+    private init() {}
 
     /// Loads an avatar image from the rendered CDN URL, falling back to the original Storage URL on failure.
     /// - Parameters:
@@ -23,64 +14,28 @@ final class AvatarImageLoader {
     ///   - forceRefresh: Skips cached bitmap when true.
     /// - Returns: The resolved avatar image, if any.
     func loadImage(transformedURL: String, originalURL: String?, forceRefresh: Bool = false) async -> UIImage? {
-        let cacheKey = cacheKey(for: transformedURL)
+        if forceRefresh {
+            ImageCache.shared.removeImage(for: transformedURL)
+            if let originalURL { ImageCache.shared.removeImage(for: originalURL) }
+        }
 
-        if !forceRefresh, let cached = ImageCache.shared.getImage(for: cacheKey) {
+        if let cached = ImageCache.shared.getImage(for: transformedURL) {
             return cached
         }
 
-        let image = await fetchImage(transformedURL: transformedURL, originalURL: originalURL)
-        if let image {
-            ImageCache.shared.setImage(image, for: cacheKey)
-        }
-        return image
-    }
-
-    private func fetchImage(transformedURL: String, originalURL: String?) async -> UIImage? {
-        let fallbackURL = originalURL ?? SupabaseImageURL.fallbackObjectURL(from: transformedURL)
-
-        if let image = await downloadImage(from: transformedURL, label: "render") {
-            return image
-        }
-
-        if let fallbackURL {
-            if let image = await downloadImage(from: fallbackURL, label: "fallback") {
-                return image
+        return await withCheckedContinuation { continuation in
+            ImageCache.shared.downloadAndCache(url: transformedURL) { image in
+                if let image {
+                    continuation.resume(returning: image)
+                } else if let originalURL {
+                    // Try fallback to original URL if render fails
+                    ImageCache.shared.downloadAndCache(url: originalURL) { fallbackImage in
+                        continuation.resume(returning: fallbackImage)
+                    }
+                } else {
+                    continuation.resume(returning: nil)
+                }
             }
         }
-
-        // Final retry on the render URL in case fallback failed for transient reasons.
-        return await downloadImage(from: transformedURL, label: "retry")
-    }
-
-    private func downloadImage(from urlString: String, label: String) async -> UIImage? {
-        guard let url = URL(string: urlString) else { return nil }
-        var request = URLRequest(url: url)
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-
-        do {
-            let (data, response) = try await session.data(for: request)
-            if let http = response as? HTTPURLResponse {
-                log("host=\(url.host ?? "-") status=\(http.statusCode) label=\(label)")
-                guard (200...299).contains(http.statusCode) else { return nil }
-            }
-            guard let image = UIImage(data: data) else {
-                log("host=\(url.host ?? "-") label=\(label) warning=invalid-data")
-                return nil
-            }
-            return image
-        } catch {
-            log("host=\(url.host ?? "-") label=\(label) error=\(error.localizedDescription)")
-            return nil
-        }
-    }
-
-    private func cacheKey(for url: String) -> String { cacheNamespace + url }
-
-    private func log(_ message: String) {
-        #if DEBUG
-        print("\(loggerPrefix) \(message)")
-        #endif
     }
 }
-

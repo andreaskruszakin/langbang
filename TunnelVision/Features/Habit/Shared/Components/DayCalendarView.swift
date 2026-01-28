@@ -152,11 +152,11 @@ private struct DayCellView: View, Equatable {
                     .padding(.bottom, 2)
             }
 
-            Text(DayCellFormatters.day.string(from: day))
+            Text(day.formatted(.dateTime.day()))
                 .font(.title3.weight(.medium))
                 .foregroundStyle(isSelected ? .white : .gray)
 
-            Text(DayCellFormatters.weekday.string(from: day).uppercased())
+            Text(day.formatted(.dateTime.weekday(.abbreviated)).uppercased())
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(isSelected ? .red : .gray)
                 .padding(.top, 1)
@@ -183,20 +183,7 @@ private struct DayCellView: View, Equatable {
     }
 }
 
-// MARK: - Cached DateFormatters (avoid recreation)
-
-private enum DayCellFormatters {
-    static let day: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "d"
-        return f
-    }()
-    static let weekday: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "E"
-        return f
-    }()
-}
+// Formatters removed in favor of modern FormatStyle in body
 
 #Preview {
     let store = DayProgressStore()

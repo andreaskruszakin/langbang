@@ -9,7 +9,7 @@
 import Foundation
 
 enum HabitMapper {
-    // Uses centralized AppDateFormatters from Core/Utils/DateFormatters.swift
+    // Uses centralized AppFormatters from Core/Utils/DateFormatters.swift
 
     /// Maps habit DTOs to domain model.
     /// - Parameters:

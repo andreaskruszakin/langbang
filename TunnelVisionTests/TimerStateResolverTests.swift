@@ -7,16 +7,18 @@ final class TimerStateResolverTests: XCTestCase {
     
     private let testHabitId = UUID()
     private let testDayKey = "2026-01-21"
+    private let shieldRepository = ShieldRepositoryImpl()
+    private lazy var resolver = TimerStateResolver(shieldRepository: shieldRepository)
     
     override func setUp() {
         super.setUp()
         // Clear any persisted reset state before each test
-        HabitResetStateTracker.clearReset(habitId: testHabitId, dayKey: testDayKey)
+        shieldRepository.clearReset(habitId: testHabitId, dayKey: testDayKey)
     }
     
     override func tearDown() {
         // Clean up after tests
-        HabitResetStateTracker.clearReset(habitId: testHabitId, dayKey: testDayKey)
+        shieldRepository.clearReset(habitId: testHabitId, dayKey: testDayKey)
         super.tearDown()
     }
     
@@ -25,7 +27,7 @@ final class TimerStateResolverTests: XCTestCase {
     func testReadyState_whenNotStarted() {
         let instance = makeInstance(hasBeenStarted: false, startAt: nil)
         
-        let state = TimerStateResolver.resolve(instance: instance, dayKey: testDayKey, wasResetToday: false)
+        let state = resolver.resolve(instance: instance, dayKey: testDayKey, wasResetToday: false)
         
         XCTAssertEqual(state, .ready)
     }
@@ -34,7 +36,7 @@ final class TimerStateResolverTests: XCTestCase {
         let startAt = Date()
         let instance = makeInstance(hasBeenStarted: true, startAt: startAt)
         
-        let state = TimerStateResolver.resolve(instance: instance, dayKey: testDayKey, wasResetToday: false)
+        let state = resolver.resolve(instance: instance, dayKey: testDayKey, wasResetToday: false)
         
         if case .running(let resolvedStart, _) = state {
             XCTAssertEqual(resolvedStart, startAt)
@@ -46,7 +48,7 @@ final class TimerStateResolverTests: XCTestCase {
     func testCompletedState_overridesRunning() {
         let instance = makeInstance(hasBeenStarted: true, startAt: Date(), completed: true)
         
-        let state = TimerStateResolver.resolve(instance: instance, dayKey: testDayKey, wasResetToday: false)
+        let state = resolver.resolve(instance: instance, dayKey: testDayKey, wasResetToday: false)
         
         XCTAssertEqual(state, .completed)
     }
@@ -54,7 +56,7 @@ final class TimerStateResolverTests: XCTestCase {
     func testSkippedState_overridesEverything() {
         let instance = makeInstance(hasBeenStarted: true, startAt: Date(), completed: true, skipped: true)
         
-        let state = TimerStateResolver.resolve(instance: instance, dayKey: testDayKey, wasResetToday: false)
+        let state = resolver.resolve(instance: instance, dayKey: testDayKey, wasResetToday: false)
         
         XCTAssertEqual(state, .skipped)
     }
@@ -66,7 +68,7 @@ final class TimerStateResolverTests: XCTestCase {
         let instance = makeInstance(hasBeenStarted: true, startAt: Date())
         
         // But we reset it locally
-        let state = TimerStateResolver.resolve(instance: instance, dayKey: testDayKey, wasResetToday: true)
+        let state = resolver.resolve(instance: instance, dayKey: testDayKey, wasResetToday: true)
         
         // Should show as ready, not running
         XCTAssertEqual(state, .ready)
@@ -76,13 +78,13 @@ final class TimerStateResolverTests: XCTestCase {
         // Scenario: User resets a timer, then page reloads with stale server data
         
         // 1. Mark as reset (simulating user tapping Reset button)
-        HabitResetStateTracker.markAsReset(habitId: testHabitId, dayKey: testDayKey)
+        shieldRepository.markAsReset(habitId: testHabitId, dayKey: testDayKey)
         
         // 2. Simulate reload with stale server data (still shows started)
         let staleInstance = makeInstance(hasBeenStarted: true, startAt: Date())
         
         // 3. Resolve state using the convenience method
-        let state = TimerStateResolver.resolve(instance: staleInstance, dayKey: testDayKey)
+        let state = resolver.resolve(instance: staleInstance, dayKey: testDayKey)
         
         // 4. Should still show as ready (reset overrides stale data)
         XCTAssertEqual(state, .ready)
@@ -92,16 +94,16 @@ final class TimerStateResolverTests: XCTestCase {
         // Scenario: User resets timer, then starts it again
         
         // 1. Mark as reset
-        HabitResetStateTracker.markAsReset(habitId: testHabitId, dayKey: testDayKey)
+        shieldRepository.markAsReset(habitId: testHabitId, dayKey: testDayKey)
         
         // 2. User starts the habit - clear the reset marker
-        HabitResetStateTracker.clearReset(habitId: testHabitId, dayKey: testDayKey)
+        shieldRepository.clearReset(habitId: testHabitId, dayKey: testDayKey)
         
         // 3. Server now shows started (fresh data)
         let freshInstance = makeInstance(hasBeenStarted: true, startAt: Date())
         
         // 4. Resolve state
-        let state = TimerStateResolver.resolve(instance: freshInstance, dayKey: testDayKey)
+        let state = resolver.resolve(instance: freshInstance, dayKey: testDayKey)
         
         // 5. Should show as running (not reset anymore)
         XCTAssertTrue(state.isActive, "Expected running state after start, got \(state)")
@@ -111,16 +113,16 @@ final class TimerStateResolverTests: XCTestCase {
         // Full scenario: reset → start → reload
         
         // 1. Reset
-        HabitResetStateTracker.markAsReset(habitId: testHabitId, dayKey: testDayKey)
-        XCTAssertTrue(HabitResetStateTracker.wasResetToday(habitId: testHabitId, dayKey: testDayKey))
+        shieldRepository.markAsReset(habitId: testHabitId, dayKey: testDayKey)
+        XCTAssertTrue(shieldRepository.wasResetToday(habitId: testHabitId, dayKey: testDayKey))
         
         // 2. Start (clears reset)
-        HabitResetStateTracker.clearReset(habitId: testHabitId, dayKey: testDayKey)
-        XCTAssertFalse(HabitResetStateTracker.wasResetToday(habitId: testHabitId, dayKey: testDayKey))
+        shieldRepository.clearReset(habitId: testHabitId, dayKey: testDayKey)
+        XCTAssertFalse(shieldRepository.wasResetToday(habitId: testHabitId, dayKey: testDayKey))
         
         // 3. Reload with server data showing started
         let instance = makeInstance(hasBeenStarted: true, startAt: Date())
-        let state = TimerStateResolver.resolve(instance: instance, dayKey: testDayKey)
+        let state = resolver.resolve(instance: instance, dayKey: testDayKey)
         
         // 4. Should stay running
         XCTAssertTrue(state.isActive, "Expected running state after reload, got \(state)")

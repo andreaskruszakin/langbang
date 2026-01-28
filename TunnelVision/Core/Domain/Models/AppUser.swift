@@ -47,4 +47,28 @@ public struct AppUser: Identifiable, Codable, Equatable, Sendable {
         self.showHabitsOnPublicProfile = showHabitsOnPublicProfile
         self.stats = stats
     }
+
+    /// Returns a new profile with updated fields.
+    public func updated(
+        username: String? = nil,
+        displayName: String? = nil,
+        profileImageUrl: String? = nil,
+        showHabitsOnPublicProfile: Bool? = nil,
+        isPremium: Bool? = nil,
+        stats: UserStats? = nil
+    ) -> AppUser {
+        AppUser(
+            id: self.id,
+            username: username ?? self.username,
+            displayName: displayName ?? self.displayName,
+            email: self.email,
+            phoneNumber: self.phoneNumber,
+            profileImageUrl: profileImageUrl ?? self.profileImageUrl,
+            createdAt: self.createdAt,
+            updatedAt: self.updatedAt,
+            isPremium: isPremium ?? self.isPremium,
+            showHabitsOnPublicProfile: showHabitsOnPublicProfile ?? self.showHabitsOnPublicProfile,
+            stats: stats ?? self.stats
+        )
+    }
 }

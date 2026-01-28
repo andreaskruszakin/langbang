@@ -111,11 +111,6 @@ public struct ListRow: View {
     }
 }
 
-// MARK: - Legacy Compatibility
-
-/// Backward-compatible typealias
-public typealias SettingsRow = ListRow
-
 // MARK: - Convenience Initializers
 
 public extension ListRow {

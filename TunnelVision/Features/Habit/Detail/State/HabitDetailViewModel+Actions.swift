@@ -175,16 +175,16 @@ extension HabitDetailViewModel {
         // Clear both auto-start prevention AND reset tracker when starting
         // This ensures the list view won't reset the habit back to "not started"
         autoStartService.clearResetMark(habitId: habitId, dayKey: dayKey)
-        HabitResetStateTracker.clearReset(habitId: habitId, dayKey: dayKey)
+        shieldRepository.clearReset(habitId: habitId, dayKey: dayKey)
         
         let snapshot = snapshotState()
         applyOptimisticStart()
         
         Task {
             do {
-                try await feedService.start(habitId: habitId, date: date, ifUnchangedSince: nil)
+                try await feedService.start(habitId: habitId, date: date, ifUnchangedSince: nil as Date?)
                 if let instance = currentInstance {
-                    await blockingService.startBlockingIfNeeded(for: instance)
+                    _ = await blockingCoordinator.startBlocking(instance: instance)
                 }
                 // Note: Don't post .habitUpdated here - it would trigger applyOptimisticToggle
                 // which incorrectly assumes "updated = completed". The list view will update
@@ -220,8 +220,8 @@ extension HabitDetailViewModel {
         applyOptimisticComplete()
         Task {
             do {
-                _ = try await feedService.complete(habitId: habitId, date: date, ifUnchangedSince: nil)
-                blockingService.stopBlocking(for: habitId)
+                _ = try await feedService.complete(habitId: habitId, date: date, ifUnchangedSince: nil as Date?)
+                blockingCoordinator.stopBlocking(habitId: habitId)
                 await loadProgressSnapshot()
                 await refreshStreakCount()
                 await refreshHabitStats()
@@ -267,7 +267,7 @@ extension HabitDetailViewModel {
         // Also mark in auto-start service to prevent auto-completion
         if kind == .schedule || kind == .timer {
             let dayKey = DayKeyUtils.dayKey(date)
-            HabitResetStateTracker.markAsReset(habitId: habitId, dayKey: dayKey)
+            shieldRepository.markAsReset(habitId: habitId, dayKey: dayKey)
             autoStartService.markAsReset(habitId: habitId, dayKey: dayKey)
         }
         
@@ -276,9 +276,9 @@ extension HabitDetailViewModel {
         Task {
             do {
                 if let ratio = newTrackRatio {
-                    try await feedService.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: nil)
+                    try await feedService.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: nil as Date?)
                 } else {
-                    try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil)
+                    try await feedService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: nil as Date?)
                 }
                 // Don't reload progress after undo for schedule/timer - optimistic state is authoritative
                 // Reloading might fetch stale data and re-complete the habit
@@ -314,7 +314,7 @@ extension HabitDetailViewModel {
         guard !isMutating else { return }
         isMutating = true
 
-        blockingService.stopBlocking(for: habitId)
+        blockingCoordinator.stopBlocking(habitId: habitId)
 
         isSkipped = true
         isCompleted = false

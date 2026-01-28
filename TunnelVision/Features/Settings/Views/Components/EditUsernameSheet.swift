@@ -23,7 +23,7 @@ struct EditUsernameSheet: View {
     @State private var draft: String = ""
     @State private var isLoading: Bool = false
     @State private var errorMessage: String?
-    @FocusState private var isFocused: Bool
+    @SwiftUI.FocusState private var isFocused: Bool
     
     private var isValid: Bool {
         let trimmed = draft.trimmed
@@ -90,23 +90,11 @@ struct EditUsernameSheet: View {
     private var formSection: some View {
         VStack(spacing: 16) {
             // Username text field styled like auth
-            TextField(
-                "Your Username",
+            StyledTextField(
+                placeholder: "Your Username",
                 text: $draft,
-                prompt: Text("Your Username").foregroundStyle(Color.gray.opacity(0.6))
+                isFocused: $isFocused
             )
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled(true)
-            .foregroundStyle(.white)
-            .padding()
-            .frame(height: 56)
-            .background(Color.white.opacity(0.05))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
-            }
-            .focused($isFocused)
             
             // Character count hint
             HStack {
@@ -139,8 +127,7 @@ struct EditUsernameSheet: View {
             } label: {
                 Group {
                     if isLoading {
-                        ProgressView()
-                            .tint(.black)
+                        InlineLoadingView(tint: .black)
                     } else {
                         Text("Save")
                             .font(.system(size: 17, weight: .semibold))

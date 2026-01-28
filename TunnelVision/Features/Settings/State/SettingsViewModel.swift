@@ -68,8 +68,8 @@ final class SettingsViewModel {
         email = authStore.currentUser?.email ?? ""
     }
 
-    private func updateFromProfile(_ profile: UserProfile?) {
-        userId = profile?.id ?? (authStore.currentUser?.id.uuidString ?? "")
+    private func updateFromProfile(_ profile: AppUser?) {
+        userId = profile?.id.uuidString ?? (authStore.currentUser?.id.uuidString ?? "")
         username = profile?.username ?? ""
         profileImageURL = profile?.profileImageUrl
         showHabitsOnPublicProfile = profile?.showHabitsOnPublicProfile ?? true
