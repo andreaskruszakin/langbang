@@ -17,17 +17,15 @@ final class ProfileService {
         self.sessionProvider = sessionProvider
     }
 
-    func fetchProfile(id: UUID) async throws -> UserProfile? {
+    func fetchProfile(id: UUID) async throws -> AppUser? {
         #if DEBUG
         print("📌 [ProfileService] fetchProfile requested for id=\(id.supabaseString)")
         #endif
-        let user = try await self.profileRepository.fetchProfile(id: id)
-        return mapToUserProfile(user)
+        return try await self.profileRepository.fetchProfile(id: id)
     }
 
-    func fetchProfiles(ids: [UUID]) async throws -> [UserProfile] {
-        let users = try await self.profileRepository.fetchProfiles(ids: ids)
-        return users.map { mapToUserProfile($0) }
+    func fetchProfiles(ids: [UUID]) async throws -> [AppUser] {
+        return try await self.profileRepository.fetchProfiles(ids: ids)
     }
 
     func updateDisplayName(_ newDisplayName: String) async throws {
@@ -74,7 +72,7 @@ final class ProfileService {
         )
     }
 
-    func upsertProfile(username: String, displayName: String) async throws -> UserProfile {
+    func upsertProfile(username: String, displayName: String) async throws -> AppUser {
         guard let uid = sessionProvider.getCurrentSession()?.userId else {
             throw ServiceError.notAuthenticated
         }
@@ -107,7 +105,7 @@ final class ProfileService {
             user = try await self.profileRepository.createProfile(newUser)
         }
 
-        return mapToUserProfile(user)
+        return user
     }
 
     func uploadAvatar(_ imageData: Data, filePath: String) async throws -> URL {
@@ -116,7 +114,7 @@ final class ProfileService {
         // Prefer JPEG for compatibility; WebP is handled by render at read time
         let versionedPath: String
         
-        if let uid = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
+        if let uid = sessionProvider.getCurrentSession()?.userId.supabaseString {
             versionedPath = "\(uid)/avatars/avatar_\(hash).jpg"
         } else {
             versionedPath = filePath
@@ -176,18 +174,6 @@ final class ProfileService {
     }
 
     // MARK: - Private Helpers
-
-    private func mapToUserProfile(_ user: AppUser) -> UserProfile {
-        UserProfile(
-            id: user.id.supabaseString,
-            username: user.username,
-            profileImageUrl: user.profileImageUrl,
-            createdAt: user.createdAt,
-            stats: user.stats,
-            showHabitsOnPublicProfile: user.showHabitsOnPublicProfile,
-            isPremium: user.isPremium
-        )
-    }
 }
 
 extension ProfileService: ProfileStatusProviding {}

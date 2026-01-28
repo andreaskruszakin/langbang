@@ -138,12 +138,12 @@ public struct HabitDayBundle: Codable {
 // MARK: - Helpers
 
 extension Date {
-    public static var tv_calendar: Calendar {
+    public static let tv_calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = Locale(identifier: "en_US_POSIX")
         calendar.timeZone = .autoupdatingCurrent
         return calendar
-    }
+    }()
 
     public func tv_dayKey(timeZone: TimeZone? = nil) -> String {
         if let tz = timeZone {

@@ -15,7 +15,7 @@ enum HabitRowDetailsFormatter {
                 let duration = end.timeIntervalSince(start)
                 return prefix.appending(detail: TimeFormatters.prettyHM(duration))
             }
-            return prefix.appending(detail: AppDateFormatters.formatTimeRange(from: start, to: end))
+            return prefix.appending(detail: AppFormatters.formatTimeRange(from: start, to: end))
         case .track:
             if case .reps(_, let total) = item.progress, total > 1 {
                 let done = max(0, min(total, Int(round(item.progress.ratio * Double(total)))))

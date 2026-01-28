@@ -171,7 +171,7 @@ public final class AuthLoginStreakService {
         _ = try await profileRepository.updateProfile(updatedProfile)
         
         if let currentLocalProfile = (sessionProvider as? AuthStore)?.userProfile {
-            (sessionProvider as? AuthStore)?.update(profile: currentLocalProfile.copy(withStats: updatedStats))
+            (sessionProvider as? AuthStore)?.update(profile: currentLocalProfile.updated(stats: updatedStats))
         }
     }
 }

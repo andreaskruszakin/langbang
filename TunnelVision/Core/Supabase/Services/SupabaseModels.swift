@@ -21,17 +21,6 @@ public enum DBVisibility: String, Codable { case `private`, `public` }
 
 // MARK: - Core Tables
 
-public struct DBUserProfile: Codable, Identifiable {
-    public let id: UUID
-    public var displayName: String?
-    public var phoneNumber: String?
-    public var profile_image_url: String?
-    public var createdAt: Date?
-    public var username: String
-    public var stats: [String: Int]?
-    public var show_habits_on_public_profile: Bool?
-}
-
 public struct DBHabit: Codable, Identifiable {
     public let id: UUID
     public let user_id: UUID

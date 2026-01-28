@@ -20,10 +20,18 @@ class ImageCache {
     private let maxMemoryCacheSize: Int = 50 * 1024 * 1024  // 50MB
     private let maxDiskCacheSize: Int = 200 * 1024 * 1024   // 200MB
     
+    private let session: URLSession
+    
     private init() {
         // Configure memory cache
         memoryCache.totalCostLimit = maxMemoryCacheSize
         memoryCache.countLimit = 100 // Maximum 100 images in memory
+
+        // Configure session
+        let config = URLSessionConfiguration.default
+        config.waitsForConnectivity = true
+        config.multipathServiceType = .handover
+        self.session = URLSession(configuration: config)
         
         // Set up disk cache directory
         let cacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
@@ -33,7 +41,7 @@ class ImageCache {
         try? FileManager.default.createDirectory(at: diskCacheDirectory, withIntermediateDirectories: true)
         
         print("📦 ImageCache initialized")
-        print("📦 Memory limit: \(ByteCountFormatter.string(fromByteCount: Int64(maxMemoryCacheSize), countStyle: .file))")
+        print("📦 Memory limit: \(AppFormatters.byteCount.string(fromByteCount: Int64(maxMemoryCacheSize)))")
         print("📦 Disk cache: \(diskCacheDirectory.path)")
         
         // Clean up old cache on init
@@ -112,7 +120,7 @@ class ImageCache {
             print("⬇️ Downloading image [attempt #\(attempt)]: \(urlString)")
             var request = URLRequest(url: url)
             request.cachePolicy = offlineFallback ? .returnCacheDataElseLoad : .useProtocolCachePolicy
-            URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
+            session.dataTask(with: request) { [weak self] data, response, error in
                 if let error = error {
                     print("❌ Download failed: \(error.localizedDescription)")
                     completion(nil)
@@ -266,7 +274,7 @@ class ImageCache {
         
         guard cacheSize > maxDiskCacheSize else { return }
         
-        print("🧹 Disk cache too large (\(ByteCountFormatter.string(fromByteCount: cacheSize, countStyle: .file))), cleaning up...")
+        print("🧹 Disk cache too large (\(AppFormatters.byteCount.string(fromByteCount: cacheSize))), cleaning up...")
         
         // Get all cache files with modification dates
         guard let enumerator = FileManager.default.enumerator(
@@ -296,7 +304,7 @@ class ImageCache {
             currentSize -= file.size
         }
         
-        print("✅ Cleaned up disk cache, new size: \(ByteCountFormatter.string(fromByteCount: currentSize, countStyle: .file))")
+        print("✅ Cleaned up disk cache, new size: \(AppFormatters.byteCount.string(fromByteCount: currentSize))")
     }
 }
 

@@ -69,7 +69,7 @@ final class HabitMomentumService {
         skippedDays: Set<String>
     ) -> Int {
         // Use centralized dayKey formatter
-        let dayFormatter = AppDateFormatters.dayKey
+        let dayFormatter = AppFormatters.dayKey
         
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = Locale(identifier: "en_US_POSIX")

@@ -36,12 +36,13 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         guard let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroupId) else { return }
         let logURL = containerURL.appendingPathComponent("monitor_debug.log")
         
-        let timestamp = ISO8601DateFormatter().string(from: Date())
+        let formatter = ISO8601DateFormatter()
+        let timestamp = formatter.string(from: Date())
         let entry = "[\(timestamp)] \(message)\n"
         
         if let handle = try? FileHandle(forWritingTo: logURL) {
             handle.seekToEndOfFile()
-            handle.write(entry.data(using: .utf8)!)
+            handle.write(Data(entry.utf8))
             handle.closeFile()
         } else {
             try? entry.write(to: logURL, atomically: true, encoding: .utf8)

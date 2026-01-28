@@ -37,7 +37,7 @@ public struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType
         let tz = try await habitTimezone(for: habitId)
         let dayKey = DayKeyUtils.dayKey(date, timeZone: tz)
         let now = Date()
-        let startAt = AppDateFormatters.iso8601.string(from: now)
+        let startAt = AppFormatters.iso8601.string(from: now)
         
         // For schedule habits, calculate end_at based on scheduled end time
         let endAt = await calculateScheduledEndTime(habitId: habitId, date: date, timezone: tz)
@@ -424,8 +424,8 @@ public struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType
         let fromTimeStr = schedule.fromTime.asString
         let toTimeStr = schedule.toTime.asString
 
-        guard let fromSeconds = AppDateFormatters.secondsSinceMidnight(fromTimeStr),
-              let toSeconds = AppDateFormatters.secondsSinceMidnight(toTimeStr) else {
+        guard let fromSeconds = AppFormatters.secondsSinceMidnight(fromTimeStr),
+              let toSeconds = AppFormatters.secondsSinceMidnight(toTimeStr) else {
             return nil
         }
         
@@ -453,11 +453,11 @@ public struct HabitOccurrenceMutationService: HabitOccurrenceMutationServiceType
         if now > scheduledEndDate {
             let lateEndDate = now.addingTimeInterval(plannedDuration)
             HabitLogger.debug("Late start detected: using planned duration \(plannedDuration)s, end=\(lateEndDate)")
-            return AppDateFormatters.iso8601.string(from: lateEndDate)
+            return AppFormatters.iso8601.string(from: lateEndDate)
         }
         
         // Normal case: use scheduled end time
-        return AppDateFormatters.iso8601.string(from: scheduledEndDate)
+        return AppFormatters.iso8601.string(from: scheduledEndDate)
     }
     
     /// Updates the end_at field for an existing occurrence.

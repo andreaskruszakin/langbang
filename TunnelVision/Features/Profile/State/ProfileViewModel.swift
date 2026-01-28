@@ -147,8 +147,8 @@ final class ProfileViewModel {
     }
 
     @MainActor
-    private func apply(profile: UserProfile) {
-        self.userId = profile.id
+    private func apply(profile: AppUser) {
+        self.userId = profile.id.uuidString
         let trimmedUsername = profile.username.trimmed
         let trimmedDisplayName = profile.displayName.trimmed
         self.username = trimmedUsername

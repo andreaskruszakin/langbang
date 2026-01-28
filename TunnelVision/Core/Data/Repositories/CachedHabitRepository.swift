@@ -435,19 +435,19 @@ final class CachedHabitRepository: HabitRepositoryProtocol {
     }
 
     private func listKey(for userId: UUID) -> String {
-        "habits_list_\(userId.uuidString.lowercased())"
+        "habits_list_\(userId.supabaseString)"
     }
 
     private func detailKey(for habitId: UUID) -> String {
-        "habit_detail_\(habitId.uuidString.lowercased())"
+        "habit_detail_\(habitId.supabaseString)"
     }
 
     private func habitTag(_ habitId: UUID) -> String {
-        "habit_\(habitId.uuidString.lowercased())"
+        "habit_\(habitId.supabaseString)"
     }
 
     private func userTag(_ userId: UUID) -> String {
-        "user_\(userId.uuidString.lowercased())"
+        "user_\(userId.supabaseString)"
     }
 
     private func annotate(_ habit: Habit, isFromCache: Bool, isStale: Bool) -> Habit {

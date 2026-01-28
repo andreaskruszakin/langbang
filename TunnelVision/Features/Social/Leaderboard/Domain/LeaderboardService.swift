@@ -150,7 +150,7 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
         // Get Monday of current week
         guard let weekInterval = cal.dateInterval(of: .weekOfYear, for: today) else {
             // Fallback: return today's date for both
-            let todayStr = AppDateFormatters.iso8601DateOnly.string(from: today)
+            let todayStr = AppFormatters.iso8601DateOnly.string(from: today)
             return (todayStr, todayStr)
         }
         
@@ -158,7 +158,7 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
         let sunday = cal.date(byAdding: .day, value: 6, to: monday) ?? monday
         
         // Use UTC day key formatter
-        return (AppDateFormatters.dayKeyUTC.string(from: monday), AppDateFormatters.dayKeyUTC.string(from: sunday))
+        return (AppFormatters.dayKeyUTC.string(from: monday), AppFormatters.dayKeyUTC.string(from: sunday))
     }
 }
 

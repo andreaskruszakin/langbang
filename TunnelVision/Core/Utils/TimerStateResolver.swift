@@ -15,8 +15,8 @@ public enum TimerState: Equatable, CustomStringConvertible {
         switch self {
         case .ready: return "ready"
         case .running(let start, let end):
-            let endStr = end.map { ISO8601DateFormatter().string(from: $0) } ?? "nil"
-            return "running(started: \(ISO8601DateFormatter().string(from: start)), ends: \(endStr))"
+            let endStr = end.map { AppFormatters.iso8601.string(from: $0) } ?? "nil"
+            return "running(started: \(AppFormatters.iso8601.string(from: start)), ends: \(endStr))"
         case .paused(let elapsed): return "paused(elapsed: \(elapsed)s)"
         case .completed: return "completed"
         case .skipped: return "skipped"

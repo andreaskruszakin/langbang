@@ -359,8 +359,7 @@ extension PaywallViewModel {
     
     /// Helper to format decimal price with locale (matches StoreKit's displayPrice format)
     private func formatPrice(_ amount: Decimal, locale: Locale) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
+        let formatter = AppFormatters.currency
         formatter.locale = locale
         // Use the locale's native currency symbol (€) to match StoreKit's displayPrice
         return formatter.string(from: amount as NSDecimalNumber) ?? "--"

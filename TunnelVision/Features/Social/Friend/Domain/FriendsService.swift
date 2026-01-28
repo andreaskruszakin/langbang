@@ -18,7 +18,7 @@ final class FriendsService {
     func searchUsers(query: String) async throws -> [UserSearchResult] {
         let users = try await self.profileRepository.fetchProfiles(query: query, limit: 20)
         var results = users.map { $0.asUserSearchResult }
-        if let currentId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
+        if let currentId = sessionProvider.getCurrentSession()?.userId.supabaseString {
             results = results.filter { $0.id.lowercased() != currentId }
         }
         return results
