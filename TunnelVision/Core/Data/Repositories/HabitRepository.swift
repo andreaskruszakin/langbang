@@ -12,140 +12,37 @@ public final class HabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabit(id: UUID) async throws -> Habit {
         DBCallCounter.increment()
-        let habitDTO: PublicSchema.HabitsSelect = try await client
-            .from("habits")
+        let row: HabitFullRow = try await client
+            .from("v_habits_full")
             .select()
             .eq("id", value: id.supabaseString)
             .single()
             .execute()
             .value
-
-        DBCallCounter.increment()
-        async let scheduleRes: PostgrestResponse<[PublicSchema.HabitScheduleSelect]> = client.from("habit_schedule").select().eq("habit_id", value: id.supabaseString).execute()
-        DBCallCounter.increment()
-        async let timerRes: PostgrestResponse<[PublicSchema.HabitTimerSelect]> = client.from("habit_timer").select().eq("habit_id", value: id.supabaseString).execute()
-        DBCallCounter.increment()
-        async let trackGoalRes: PostgrestResponse<[PublicSchema.HabitTrackGoalSelect]> = client.from("habit_track_goal").select().eq("habit_id", value: id.supabaseString).execute()
-        DBCallCounter.increment()
-        async let recurrenceRes: PostgrestResponse<[PublicSchema.HabitRecurrencesSelect]> = client.from("habit_recurrences").select().eq("habit_id", value: id.supabaseString).execute()
-        DBCallCounter.increment()
-        async let recurrenceDaysRes: PostgrestResponse<[PublicSchema.HabitRecurrenceDaysSelect]> = client.from("habit_recurrence_days").select().eq("habit_id", value: id.supabaseString).execute()
-        DBCallCounter.increment()
-        async let remindersRes: PostgrestResponse<[PublicSchema.HabitRemindersSelect]> = client.from("habit_reminders").select().eq("habit_id", value: id.supabaseString).execute()
-
-        let schedule = try await scheduleRes.value
-        let timer = try await timerRes.value
-        let trackGoal = try await trackGoalRes.value
-        let recurrence = try await recurrenceRes.value
-        let recurrenceDays = try await recurrenceDaysRes.value
-        let reminders = try await remindersRes.value
-
-        return HabitMapper.toDomain(
-            habitDTO,
-            schedule: schedule.first,
-            timer: timer.first,
-            trackGoal: trackGoal.first,
-            recurrence: recurrence.first,
-            recurrenceDays: recurrenceDays,
-            reminders: reminders
-        )
+        return mapHabit(row)
     }
 
     public func fetchHabits(ids: [UUID]) async throws -> [Habit] {
         guard !ids.isEmpty else { return [] }
-        let habitDTOs: [PublicSchema.HabitsSelect] = try await client
-            .from("habits")
+        DBCallCounter.increment()
+        let rows: [HabitFullRow] = try await client
+            .from("v_habits_full")
             .select()
             .in("id", values: ids.supabaseStrings)
             .execute()
             .value
-
-        guard !habitDTOs.isEmpty else { return [] }
-        let habitIds = habitDTOs.map { $0.id.supabaseString }
-
-        async let schedulesRes: PostgrestResponse<[PublicSchema.HabitScheduleSelect]> = client.from("habit_schedule").select().in("habit_id", values: habitIds).execute()
-        async let timersRes: PostgrestResponse<[PublicSchema.HabitTimerSelect]> = client.from("habit_timer").select().in("habit_id", values: habitIds).execute()
-        async let trackGoalsRes: PostgrestResponse<[PublicSchema.HabitTrackGoalSelect]> = client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute()
-        async let recurrencesRes: PostgrestResponse<[PublicSchema.HabitRecurrencesSelect]> = client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute()
-        async let recurrenceDaysRes: PostgrestResponse<[PublicSchema.HabitRecurrenceDaysSelect]> = client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute()
-        async let remindersRes: PostgrestResponse<[PublicSchema.HabitRemindersSelect]> = client.from("habit_reminders").select().in("habit_id", values: habitIds).execute()
-
-        let (schedules, timers, trackGoals, recurrences, recurrenceDays, reminders) = 
-            try await (
-                schedulesRes.value,
-                timersRes.value,
-                trackGoalsRes.value,
-                recurrencesRes.value,
-                recurrenceDaysRes.value,
-                remindersRes.value
-            )
-
-        let scheduleDict = Dictionary(grouping: schedules, by: { $0.habitId })
-        let timerDict = Dictionary(grouping: timers, by: { $0.habitId })
-        let trackGoalDict = Dictionary(grouping: trackGoals, by: { $0.habitId })
-        let recurrenceDict = Dictionary(grouping: recurrences, by: { $0.habitId })
-        let recurrenceDaysDict = Dictionary(grouping: recurrenceDays, by: { $0.habitId })
-        let remindersDict = Dictionary(grouping: reminders, by: { $0.habitId })
-
-        return habitDTOs.map { dto in
-            HabitMapper.toDomain(
-                dto,
-                schedule: scheduleDict[dto.id]?.first,
-                timer: timerDict[dto.id]?.first,
-                trackGoal: trackGoalDict[dto.id]?.first,
-                recurrence: recurrenceDict[dto.id]?.first,
-                recurrenceDays: recurrenceDaysDict[dto.id] ?? [],
-                reminders: remindersDict[dto.id] ?? []
-            )
-        }
+        return rows.map { mapHabit($0) }
     }
 
     public func fetchHabits(userId: UUID) async throws -> [Habit] {
-        let habitDTOs: [PublicSchema.HabitsSelect] = try await client
-            .from("habits")
+        DBCallCounter.increment()
+        let rows: [HabitFullRow] = try await client
+            .from("v_habits_full")
             .select()
             .eq("user_id", value: userId.supabaseString)
             .execute()
             .value
-            
-        guard !habitDTOs.isEmpty else { return [] }
-        let habitIds = habitDTOs.map { $0.id.supabaseString }
-        
-        async let schedulesRes: PostgrestResponse<[PublicSchema.HabitScheduleSelect]> = client.from("habit_schedule").select().in("habit_id", values: habitIds).execute()
-        async let timersRes: PostgrestResponse<[PublicSchema.HabitTimerSelect]> = client.from("habit_timer").select().in("habit_id", values: habitIds).execute()
-        async let trackGoalsRes: PostgrestResponse<[PublicSchema.HabitTrackGoalSelect]> = client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute()
-        async let recurrencesRes: PostgrestResponse<[PublicSchema.HabitRecurrencesSelect]> = client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute()
-        async let recurrenceDaysRes: PostgrestResponse<[PublicSchema.HabitRecurrenceDaysSelect]> = client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute()
-        async let remindersRes: PostgrestResponse<[PublicSchema.HabitRemindersSelect]> = client.from("habit_reminders").select().in("habit_id", values: habitIds).execute()
-
-        let (schedules, timers, trackGoals, recurrences, recurrenceDays, reminders) = 
-            try await (
-                schedulesRes.value,
-                timersRes.value,
-                trackGoalsRes.value,
-                recurrencesRes.value,
-                recurrenceDaysRes.value,
-                remindersRes.value
-            )
-        
-        let scheduleDict = Dictionary(grouping: schedules, by: { $0.habitId })
-        let timerDict = Dictionary(grouping: timers, by: { $0.habitId })
-        let trackGoalDict = Dictionary(grouping: trackGoals, by: { $0.habitId })
-        let recurrenceDict = Dictionary(grouping: recurrences, by: { $0.habitId })
-        let recurrenceDaysDict = Dictionary(grouping: recurrenceDays, by: { $0.habitId })
-        let remindersDict = Dictionary(grouping: reminders, by: { $0.habitId })
-        
-        return habitDTOs.map { dto in
-            HabitMapper.toDomain(
-                dto,
-                schedule: scheduleDict[dto.id]?.first,
-                timer: timerDict[dto.id]?.first,
-                trackGoal: trackGoalDict[dto.id]?.first,
-                recurrence: recurrenceDict[dto.id]?.first,
-                recurrenceDays: recurrenceDaysDict[dto.id] ?? [],
-                reminders: remindersDict[dto.id] ?? []
-            )
-        }
+        return rows.map { mapHabit($0) }
     }
 
     public func createHabit(_ item: Habit) async throws -> Habit {
@@ -190,43 +87,16 @@ public final class HabitRepository: HabitRepositoryProtocol {
     // MARK: - Specialized Blocking Query
 
     public func fetchHabitsWithBlocks(userId: UUID) async throws -> [(habit: Habit, blocks: [HabitBlock])] {
-        let habitDTOs: [PublicSchema.HabitsSelect] = try await client
-            .from("habits")
+        DBCallCounter.increment()
+        let rows: [HabitFullWithBlocksRow] = try await client
+            .from("v_habits_full_with_blocks")
             .select()
             .eq("user_id", value: userId.supabaseString)
             .execute()
             .value
-            
-        guard !habitDTOs.isEmpty else { return [] }
-        let habitIds = habitDTOs.map { $0.id.supabaseString }
-        
-        let schedules: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().in("habit_id", values: habitIds).execute().value
-        let timers: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().in("habit_id", values: habitIds).execute().value
-        let trackGoals: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().in("habit_id", values: habitIds).execute().value
-        let recurrences: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().in("habit_id", values: habitIds).execute().value
-        let recurrenceDays: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().in("habit_id", values: habitIds).execute().value
-        let reminders: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().in("habit_id", values: habitIds).execute().value
-        let blocks: [PublicSchema.HabitBlocksSelect] = try await client.from("habit_blocks").select().in("habit_id", values: habitIds).execute().value
-        
-        let scheduleDict = Dictionary(grouping: schedules, by: { $0.habitId })
-        let timerDict = Dictionary(grouping: timers, by: { $0.habitId })
-        let trackGoalDict = Dictionary(grouping: trackGoals, by: { $0.habitId })
-        let recurrenceDict = Dictionary(grouping: recurrences, by: { $0.habitId })
-        let recurrenceDaysDict = Dictionary(grouping: recurrenceDays, by: { $0.habitId })
-        let remindersDict = Dictionary(grouping: reminders, by: { $0.habitId })
-        let blocksDict = Dictionary(grouping: blocks, by: { $0.habitId })
-        
-        return habitDTOs.map { dto in
-            let habit = HabitMapper.toDomain(
-                dto,
-                schedule: scheduleDict[dto.id]?.first,
-                timer: timerDict[dto.id]?.first,
-                trackGoal: trackGoalDict[dto.id]?.first,
-                recurrence: recurrenceDict[dto.id]?.first,
-                recurrenceDays: recurrenceDaysDict[dto.id] ?? [],
-                reminders: remindersDict[dto.id] ?? []
-            )
-            let habitBlocks = (blocksDict[dto.id] ?? []).map { HabitBlockMapper.toDomain($0) }
+        return rows.map { row in
+            let habit = mapHabit(row)
+            let habitBlocks = row.blocks.map { mapBlock($0) }
             return (habit: habit, blocks: habitBlocks)
         }
     }
@@ -799,6 +669,214 @@ public final class HabitRepository: HabitRepositoryProtocol {
             endAt: endAt,
             updatedAt: updatedAt,
             progress: progress
+        )
+    }
+
+    private struct HabitReminderRow: Decodable {
+        let id: UUID
+        let atTime: String
+        let enabled: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case atTime = "at_time"
+            case enabled
+        }
+    }
+
+    private struct HabitFullRow: Decodable {
+        let id: UUID
+        let userId: UUID
+        let title: String?
+        let emoji: String?
+        let habitType: PublicSchema.HabitType?
+        let timezone: String?
+        let visibility: String?
+        let visionGroupId: UUID?
+        let createdAt: String
+        let updatedAt: String
+        let scheduleFromTime: String?
+        let scheduleToTime: String?
+        let timerDurationSeconds: Int32?
+        let trackGoalValue: Int32?
+        let trackGoalUnit: String?
+        let recurrenceFrequency: PublicSchema.FrequencyType?
+        let recurrenceDays: [Int16]?
+        let reminders: [HabitReminderRow]?
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case userId = "user_id"
+            case title
+            case emoji
+            case habitType = "habit_type"
+            case timezone
+            case visibility
+            case visionGroupId = "vision_group_id"
+            case createdAt = "created_at"
+            case updatedAt = "updated_at"
+            case scheduleFromTime = "schedule_from_time"
+            case scheduleToTime = "schedule_to_time"
+            case timerDurationSeconds = "timer_duration_seconds"
+            case trackGoalValue = "track_goal_value"
+            case trackGoalUnit = "track_goal_unit"
+            case recurrenceFrequency = "recurrence_frequency"
+            case recurrenceDays = "recurrence_days"
+            case reminders
+        }
+    }
+
+    private struct HabitBlockRow: Decodable {
+        let id: UUID
+        let habitId: UUID
+        let itemType: String
+        let identifiers: AnyJSON
+        let active: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case habitId = "habit_id"
+            case itemType = "item_type"
+            case identifiers
+            case active
+        }
+    }
+
+    private struct HabitFullWithBlocksRow: Decodable {
+        let id: UUID
+        let userId: UUID
+        let title: String?
+        let emoji: String?
+        let habitType: PublicSchema.HabitType?
+        let timezone: String?
+        let visibility: String?
+        let visionGroupId: UUID?
+        let createdAt: String
+        let updatedAt: String
+        let scheduleFromTime: String?
+        let scheduleToTime: String?
+        let timerDurationSeconds: Int32?
+        let trackGoalValue: Int32?
+        let trackGoalUnit: String?
+        let recurrenceFrequency: PublicSchema.FrequencyType?
+        let recurrenceDays: [Int16]?
+        let reminders: [HabitReminderRow]?
+        let blocks: [HabitBlockRow]
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case userId = "user_id"
+            case title
+            case emoji
+            case habitType = "habit_type"
+            case timezone
+            case visibility
+            case visionGroupId = "vision_group_id"
+            case createdAt = "created_at"
+            case updatedAt = "updated_at"
+            case scheduleFromTime = "schedule_from_time"
+            case scheduleToTime = "schedule_to_time"
+            case timerDurationSeconds = "timer_duration_seconds"
+            case trackGoalValue = "track_goal_value"
+            case trackGoalUnit = "track_goal_unit"
+            case recurrenceFrequency = "recurrence_frequency"
+            case recurrenceDays = "recurrence_days"
+            case reminders
+            case blocks
+        }
+    }
+
+    private func mapHabit(_ row: HabitFullWithBlocksRow) -> Habit {
+        let base = HabitFullRow(
+            id: row.id,
+            userId: row.userId,
+            title: row.title,
+            emoji: row.emoji,
+            habitType: row.habitType,
+            timezone: row.timezone,
+            visibility: row.visibility,
+            visionGroupId: row.visionGroupId,
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+            scheduleFromTime: row.scheduleFromTime,
+            scheduleToTime: row.scheduleToTime,
+            timerDurationSeconds: row.timerDurationSeconds,
+            trackGoalValue: row.trackGoalValue,
+            trackGoalUnit: row.trackGoalUnit,
+            recurrenceFrequency: row.recurrenceFrequency,
+            recurrenceDays: row.recurrenceDays,
+            reminders: row.reminders
+        )
+        return mapHabit(base)
+    }
+
+    private func mapHabit(_ row: HabitFullRow) -> Habit {
+        let scheduleData: Habit.ScheduleData? = {
+            guard let from = row.scheduleFromTime,
+                  let to = row.scheduleToTime,
+                  let fromTime = Habit.TimeOfDay(from: from),
+                  let toTime = Habit.TimeOfDay(from: to) else { return nil }
+            return Habit.ScheduleData(fromTime: fromTime, toTime: toTime)
+        }()
+
+        let timerData: Habit.TimerData? = row.timerDurationSeconds.map { Habit.TimerData(durationSeconds: Int($0)) }
+
+        let trackGoalData: Habit.TrackGoalData? = {
+            guard let value = row.trackGoalValue, let unit = row.trackGoalUnit else { return nil }
+            return Habit.TrackGoalData(goalValue: Int(value), goalUnit: unit)
+        }()
+
+        let frequency = row.recurrenceFrequency.map { SupabaseEnumMapper.toDomain($0) } ?? .none
+        let days = Set((row.recurrenceDays ?? []).map { Int($0) })
+        let recurrenceData = Habit.RecurrenceData(frequency: frequency, days: days)
+
+        let reminderData: [Habit.ReminderData] = (row.reminders ?? []).compactMap { reminder in
+            guard let time = Habit.TimeOfDay(from: reminder.atTime) else { return nil }
+            return Habit.ReminderData(id: reminder.id, atTime: time, enabled: reminder.enabled)
+        }
+
+        let visibility: Habit.HabitVisibility = row.visibility == "private" ? .private : .public
+        let habitType: HabitType = row.habitType.flatMap { HabitType(rawValue: $0.rawValue) } ?? .track
+
+        return Habit(
+            id: row.id,
+            userId: row.userId,
+            title: row.title ?? "",
+            emoji: row.emoji ?? "🔥",
+            habitType: habitType,
+            timezone: row.timezone ?? TimeZone.current.identifier,
+            visibility: visibility,
+            visionGroupId: row.visionGroupId,
+            createdAt: row.createdAt.iso8601ToDate() ?? Date(),
+            updatedAt: row.updatedAt.iso8601ToDate() ?? Date(),
+            schedule: scheduleData,
+            timer: timerData,
+            trackGoal: trackGoalData,
+            recurrence: recurrenceData,
+            reminders: reminderData
+        )
+    }
+
+    private func mapBlock(_ row: HabitBlockRow) -> HabitBlock {
+        let identifiers: [String] = {
+            switch row.identifiers.value {
+            case let array as [String]:
+                return array
+            case let string as String:
+                return [string]
+            case let array as [Any]:
+                return array.compactMap { $0 as? String }
+            default:
+                return []
+            }
+        }()
+
+        return HabitBlock(
+            id: row.id,
+            habitId: row.habitId,
+            itemType: row.itemType,
+            identifiers: identifiers,
+            active: row.active
         )
     }
     

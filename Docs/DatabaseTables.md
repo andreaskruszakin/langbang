@@ -30,3 +30,5 @@ This list reflects **tables and views referenced in the codebase**. The Supabase
 - `v_habits_in_progress`
 - `v_habit_occurrences_progress`
 - `v_habit_summaries`
+- `v_habits_full`
+- `v_habits_full_with_blocks`

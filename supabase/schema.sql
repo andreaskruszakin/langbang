@@ -134,6 +134,46 @@ $$;
 ALTER FUNCTION "public"."_attach_habits_to_foundation"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."calculate_user_percentile_rank"("p_user_id" "uuid") RETURNS numeric
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_catalog'
+    AS $$
+DECLARE
+    result_rank numeric;
+BEGIN
+    -- Calculate "Top X%" where lower number = better
+    -- PERCENT_RANK() OVER (ORDER BY score DESC) gives 0 for highest, 1 for lowest
+    -- Multiply by 100 and round to get percentage
+    WITH user_scores AS (
+        SELECT 
+            id,
+            COALESCE((stats->>'loginStreak')::numeric, 0) * 0.6 +
+            COALESCE((stats->>'habitsDone')::numeric, 0) * 0.4 as score
+        FROM user_profiles
+        WHERE stats IS NOT NULL 
+          AND (stats->>'loginStreak' IS NOT NULL OR stats->>'habitsDone' IS NOT NULL)
+    ),
+    ranked AS (
+        SELECT 
+            id,
+            score,
+            -- ORDER BY score DESC: highest score = 0%, lowest = 100%
+            -- Add 1 so best user is "Top 1%" not "Top 0%"
+            GREATEST(1, ROUND(PERCENT_RANK() OVER (ORDER BY score DESC) * 100)) as percentile_rank
+        FROM user_scores
+    )
+    SELECT percentile_rank INTO result_rank
+    FROM ranked
+    WHERE id = p_user_id;
+    
+    RETURN COALESCE(result_rank, NULL);
+END;
+$$;
+
+
+ALTER FUNCTION "public"."calculate_user_percentile_rank"("p_user_id" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."check_habit_group_owner_match"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'pg_catalog', 'public'
@@ -239,6 +279,54 @@ end$$;
 ALTER FUNCTION "public"."enforce_habit_payloads"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."ensure_habit_occurrences"("p_start_date" "date", "p_end_date" "date") RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+    created_count INTEGER := 0;
+    v_user_id UUID;
+BEGIN
+    v_user_id := auth.uid();
+    IF v_user_id IS NULL THEN
+        RAISE EXCEPTION 'not authenticated' USING errcode = '42501';
+    END IF;
+
+    WITH date_range AS (
+        SELECT generate_series(p_start_date, p_end_date, '1 day'::interval)::date AS day_key
+    ),
+    user_habits AS (
+        SELECT h.id AS habit_id
+        FROM habits h
+        WHERE h.user_id = v_user_id
+    ),
+    to_insert AS (
+        SELECT uh.habit_id, dr.day_key
+        FROM user_habits uh
+        CROSS JOIN date_range dr
+        WHERE NOT EXISTS (
+            SELECT 1 FROM habit_occurrences ho
+            WHERE ho.habit_id = uh.habit_id AND ho.day_key = dr.day_key
+        )
+    )
+    INSERT INTO habit_occurrences (habit_id, day_key)
+    SELECT habit_id, day_key FROM to_insert
+    ON CONFLICT (habit_id, day_key) DO NOTHING;
+
+    GET DIAGNOSTICS created_count = ROW_COUNT;
+    RETURN created_count;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."ensure_habit_occurrences"("p_start_date" "date", "p_end_date" "date") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."ensure_habit_occurrences"("p_start_date" "date", "p_end_date" "date") IS 'Batch-creates missing habit occurrences for all user habits within a date range. 
+Returns the number of occurrences created. Used for cold-start optimization.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."get_day_streak"("user_uuid" "uuid") RETURNS TABLE("day_streak" integer)
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -288,6 +376,63 @@ $$;
 
 
 ALTER FUNCTION "public"."get_secrets"("secret_names" "text"[]) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_user_percentile"("p_user_id" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_catalog'
+    AS $$
+DECLARE
+    cached_percentile numeric;
+    last_updated timestamptz;
+    fresh_percentile numeric;
+BEGIN
+    -- Try to get cached percentile from stats
+    SELECT 
+        (stats->>'percentileRank')::numeric,
+        (stats->>'percentileUpdatedAt')::timestamptz
+    INTO cached_percentile, last_updated
+    FROM user_profiles
+    WHERE id = p_user_id;
+    
+    -- If cached and updated within last 24 hours, return cached value
+    IF cached_percentile IS NOT NULL AND last_updated IS NOT NULL 
+       AND last_updated > NOW() - INTERVAL '24 hours' THEN
+        RETURN jsonb_build_object(
+            'percentileRank', cached_percentile,
+            'updatedAt', last_updated,
+            'cached', true
+        );
+    END IF;
+    
+    -- Calculate fresh percentile
+    fresh_percentile := calculate_user_percentile_rank(p_user_id);
+    
+    IF fresh_percentile IS NOT NULL THEN
+        -- Update cache
+        UPDATE user_profiles
+        SET stats = jsonb_set(
+            jsonb_set(
+                COALESCE(stats, '{}'::jsonb),
+                '{percentileRank}',
+                to_jsonb(fresh_percentile)
+            ),
+            '{percentileUpdatedAt}',
+            to_jsonb(NOW()::text)
+        )
+        WHERE id = p_user_id;
+    END IF;
+    
+    RETURN jsonb_build_object(
+        'percentileRank', fresh_percentile,
+        'updatedAt', NOW(),
+        'cached', false
+    );
+END;
+$$;
+
+
+ALTER FUNCTION "public"."get_user_percentile"("p_user_id" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."habits_done_today"("user_uuid" "uuid") RETURNS TABLE("habits_done_today" integer)
@@ -541,36 +686,73 @@ $$;
 ALTER FUNCTION "public"."uncomplete_habit_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_if_match" timestamp with time zone) OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) RETURNS "void"
+CREATE OR REPLACE FUNCTION "public"."update_all_user_percentiles"() RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_catalog'
+    AS $$
+BEGIN
+    WITH user_scores AS (
+        SELECT 
+            id,
+            COALESCE((stats->>'loginStreak')::numeric, 0) * 0.6 +
+            COALESCE((stats->>'habitsDone')::numeric, 0) * 0.4 as score
+        FROM user_profiles
+        WHERE stats IS NOT NULL
+    ),
+    ranked_users AS (
+        SELECT 
+            id,
+            GREATEST(1, ROUND(PERCENT_RANK() OVER (ORDER BY score DESC) * 100)) as percentile_rank
+        FROM user_scores
+    )
+    UPDATE user_profiles up
+    SET stats = jsonb_set(
+        jsonb_set(
+            COALESCE(up.stats, '{}'::jsonb),
+            '{percentileRank}',
+            to_jsonb(ru.percentile_rank)
+        ),
+        '{percentileUpdatedAt}',
+        to_jsonb(NOW()::text)
+    )
+    FROM ranked_users ru
+    WHERE up.id = ru.id;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."update_all_user_percentiles"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."upsert_habit_progress"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean) RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
 DECLARE
-  dk DATE := day_key::date;
-  hid UUID := habit_id;
+  dk DATE := p_day_key::date;
   occ_id UUID;
-  completed_at_ts TIMESTAMPTZ := CASE WHEN completed THEN now() ELSE NULL END;
+  completed_at_ts TIMESTAMPTZ := CASE WHEN p_completed THEN now() ELSE NULL END;
 BEGIN
   -- ownership check
   IF NOT EXISTS (
     SELECT 1 FROM public.habits h
-    WHERE h.id = hid AND h.user_id = auth.uid()
+    WHERE h.id = p_habit_id AND h.user_id = auth.uid()
   ) THEN
     RAISE EXCEPTION 'not allowed' USING errcode = '42501';
   END IF;
 
   -- ensure occurrence exists
   INSERT INTO public.habit_occurrences (habit_id, day_key)
-  VALUES (hid, dk)
+  VALUES (p_habit_id, dk)
   ON CONFLICT (habit_id, day_key) DO NOTHING;
 
-  SELECT id INTO occ_id
-  FROM public.habit_occurrences
-  WHERE habit_id = hid AND day_key = dk;
+  SELECT ho.id INTO occ_id
+  FROM public.habit_occurrences ho
+  WHERE ho.habit_id = p_habit_id AND ho.day_key = dk;
 
-  -- upsert progress
+  -- upsert progress with enum cast
   INSERT INTO public.habit_progress (occurrence_id, value, unit, completed, completed_at)
-  VALUES (occ_id, value, unit, completed, completed_at_ts)
+  VALUES (occ_id, p_value, p_unit::progress_unit, p_completed, completed_at_ts)
   ON CONFLICT (occurrence_id)
   DO UPDATE SET
     value = EXCLUDED.value,
@@ -581,7 +763,7 @@ END;
 $$;
 
 
-ALTER FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) OWNER TO "postgres";
+ALTER FUNCTION "public"."upsert_habit_progress"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."upsert_habit_progress_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_if_match" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS "text"
@@ -705,33 +887,19 @@ CREATE TABLE IF NOT EXISTS "public"."friends" (
 ALTER TABLE "public"."friends" OWNER TO "postgres";
 
 
-CREATE TABLE IF NOT EXISTS "public"."habit_occurrences" (
+CREATE TABLE IF NOT EXISTS "public"."habit_blocks" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "habit_id" "uuid" NOT NULL,
-    "day_key" "date" NOT NULL,
-    "start_at" timestamp with time zone,
-    "end_at" timestamp with time zone,
-    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
-);
-
-
-ALTER TABLE "public"."habit_occurrences" OWNER TO "postgres";
-
-
-CREATE TABLE IF NOT EXISTS "public"."habit_progress" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "occurrence_id" "uuid" NOT NULL,
-    "value" numeric NOT NULL,
-    "unit" "public"."progress_unit" NOT NULL,
-    "completed" boolean DEFAULT false NOT NULL,
-    "completed_at" timestamp with time zone,
+    "item_type" "text" NOT NULL,
+    "identifiers" "jsonb" NOT NULL,
+    "active" boolean DEFAULT true NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "is_skipped" boolean DEFAULT false NOT NULL,
-    CONSTRAINT "habit_progress_value_check" CHECK (("value" >= (0)::numeric))
+    CONSTRAINT "habit_blocks_item_type_check" CHECK (("item_type" = ANY (ARRAY['app'::"text", 'category'::"text"])))
 );
 
 
-ALTER TABLE "public"."habit_progress" OWNER TO "postgres";
+ALTER TABLE "public"."habit_blocks" OWNER TO "postgres";
 
 
 CREATE TABLE IF NOT EXISTS "public"."habit_recurrence_days" (
@@ -754,17 +922,6 @@ CREATE TABLE IF NOT EXISTS "public"."habit_recurrences" (
 
 
 ALTER TABLE "public"."habit_recurrences" OWNER TO "postgres";
-
-
-CREATE TABLE IF NOT EXISTS "public"."habit_reminders" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "habit_id" "uuid" NOT NULL,
-    "at_time" time without time zone NOT NULL,
-    "enabled" boolean DEFAULT true NOT NULL
-);
-
-
-ALTER TABLE "public"."habit_reminders" OWNER TO "postgres";
 
 
 CREATE TABLE IF NOT EXISTS "public"."habit_schedule" (
@@ -818,6 +975,79 @@ CREATE TABLE IF NOT EXISTS "public"."habits" (
 ALTER TABLE "public"."habits" OWNER TO "postgres";
 
 
+CREATE OR REPLACE VIEW "public"."habit_details" WITH ("security_invoker"='true') AS
+ SELECT "h"."id",
+    "h"."user_id",
+    "h"."title",
+    "h"."emoji",
+    "h"."habit_type",
+    "h"."frequency_type",
+    "h"."timezone",
+    "h"."vision_group_id",
+    "h"."visibility",
+    "h"."created_at",
+    "h"."updated_at",
+    "s"."from_time",
+    "s"."to_time",
+    "t"."duration_seconds",
+    "g"."goal_value",
+    "g"."goal_unit",
+    "r"."frequency" AS "recurrence_frequency",
+    "r"."rules" AS "recurrence_rules",
+    "rd"."days" AS "recurrence_days"
+   FROM ((((("public"."habits" "h"
+     LEFT JOIN "public"."habit_schedule" "s" ON (("s"."habit_id" = "h"."id")))
+     LEFT JOIN "public"."habit_timer" "t" ON (("t"."habit_id" = "h"."id")))
+     LEFT JOIN "public"."habit_track_goal" "g" ON (("g"."habit_id" = "h"."id")))
+     LEFT JOIN "public"."habit_recurrences" "r" ON (("r"."habit_id" = "h"."id")))
+     LEFT JOIN LATERAL ( SELECT "array_agg"("d"."dow" ORDER BY "d"."dow") AS "days"
+           FROM "public"."habit_recurrence_days" "d"
+          WHERE ("d"."habit_id" = "h"."id")) "rd" ON (true));
+
+
+ALTER VIEW "public"."habit_details" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_occurrences" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "habit_id" "uuid" NOT NULL,
+    "day_key" "date" NOT NULL,
+    "start_at" timestamp with time zone,
+    "end_at" timestamp with time zone,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+ALTER TABLE "public"."habit_occurrences" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_progress" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "occurrence_id" "uuid" NOT NULL,
+    "value" numeric NOT NULL,
+    "unit" "public"."progress_unit" NOT NULL,
+    "completed" boolean DEFAULT false NOT NULL,
+    "completed_at" timestamp with time zone,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "is_skipped" boolean DEFAULT false NOT NULL,
+    CONSTRAINT "habit_progress_value_check" CHECK (("value" >= (0)::numeric))
+);
+
+
+ALTER TABLE "public"."habit_progress" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_reminders" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "habit_id" "uuid" NOT NULL,
+    "at_time" time without time zone NOT NULL,
+    "enabled" boolean DEFAULT true NOT NULL
+);
+
+
+ALTER TABLE "public"."habit_reminders" OWNER TO "postgres";
+
+
 CREATE TABLE IF NOT EXISTS "public"."likes" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "post_id" "uuid" NOT NULL,
@@ -857,14 +1087,132 @@ CREATE TABLE IF NOT EXISTS "public"."user_profiles" (
     "createdAt" timestamp with time zone DEFAULT "now"() NOT NULL,
     "username" "extensions"."citext" NOT NULL,
     "stats" "jsonb",
-    "show_habits_on_public_profile" boolean DEFAULT true
+    "show_habits_on_public_profile" boolean DEFAULT true,
+    "is_premium" boolean DEFAULT false
 );
 
 
 ALTER TABLE "public"."user_profiles" OWNER TO "postgres";
 
 
-CREATE OR REPLACE VIEW "public"."v_habits_in_progress" AS
+CREATE TABLE IF NOT EXISTS "public"."user_reports" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "reporter_id" "uuid" NOT NULL,
+    "reported_user_id" "uuid" NOT NULL,
+    "reason" "text" NOT NULL,
+    "details" "text",
+    "created_at" timestamp with time zone DEFAULT "now"()
+);
+
+
+ALTER TABLE "public"."user_reports" OWNER TO "postgres";
+
+
+CREATE OR REPLACE VIEW "public"."v_habit_occurrences_progress" WITH ("security_invoker"='true') AS
+ SELECT "ho"."id",
+    "ho"."habit_id",
+    "h"."user_id",
+    "ho"."day_key",
+    "ho"."start_at",
+    "ho"."end_at",
+    "ho"."updated_at",
+    "hp"."id" AS "progress_id",
+    "hp"."value",
+    "hp"."unit",
+    "hp"."completed",
+    "hp"."is_skipped",
+    "hp"."completed_at",
+    "hp"."updated_at" AS "progress_updated_at"
+   FROM (("public"."habit_occurrences" "ho"
+     JOIN "public"."habits" "h" ON (("h"."id" = "ho"."habit_id")))
+     LEFT JOIN "public"."habit_progress" "hp" ON (("hp"."occurrence_id" = "ho"."id")));
+
+
+ALTER VIEW "public"."v_habit_occurrences_progress" OWNER TO "postgres";
+
+
+CREATE OR REPLACE VIEW "public"."v_habit_summaries" WITH ("security_invoker"='true') AS
+ SELECT "h"."id",
+    "h"."user_id",
+    "h"."habit_type",
+    "h"."timezone",
+    "h"."created_at",
+    "hr"."frequency" AS "recurrence_frequency",
+    COALESCE("array_agg"("hrd"."dow" ORDER BY "hrd"."dow") FILTER (WHERE ("hrd"."dow" IS NOT NULL)), '{}'::smallint[]) AS "recurrence_days",
+    "htg"."goal_value",
+    "htg"."goal_unit"
+   FROM ((("public"."habits" "h"
+     LEFT JOIN "public"."habit_recurrences" "hr" ON (("hr"."habit_id" = "h"."id")))
+     LEFT JOIN "public"."habit_recurrence_days" "hrd" ON (("hrd"."habit_id" = "h"."id")))
+     LEFT JOIN "public"."habit_track_goal" "htg" ON (("htg"."habit_id" = "h"."id")))
+  GROUP BY "h"."id", "h"."user_id", "h"."habit_type", "h"."timezone", "h"."created_at", "hr"."frequency", "htg"."goal_value", "htg"."goal_unit";
+
+
+ALTER VIEW "public"."v_habit_summaries" OWNER TO "postgres";
+
+
+CREATE OR REPLACE VIEW "public"."v_habits_full" WITH ("security_invoker"='true') AS
+ SELECT "h"."id",
+    "h"."user_id",
+    "h"."title",
+    "h"."emoji",
+    "h"."habit_type",
+    "h"."timezone",
+    "h"."visibility",
+    "h"."vision_group_id",
+    "h"."created_at",
+    "h"."updated_at",
+    "hs"."from_time" AS "schedule_from_time",
+    "hs"."to_time" AS "schedule_to_time",
+    "ht"."duration_seconds" AS "timer_duration_seconds",
+    "htg"."goal_value" AS "track_goal_value",
+    "htg"."goal_unit" AS "track_goal_unit",
+    "hr"."frequency" AS "recurrence_frequency",
+    COALESCE(( SELECT "array_agg"("d"."dow" ORDER BY "d"."dow") AS "array_agg"
+           FROM "public"."habit_recurrence_days" "d"
+          WHERE ("d"."habit_id" = "h"."id")), '{}'::smallint[]) AS "recurrence_days",
+    COALESCE(( SELECT "jsonb_agg"("jsonb_build_object"('id', "r"."id", 'at_time', "r"."at_time", 'enabled', "r"."enabled") ORDER BY "r"."at_time") AS "jsonb_agg"
+           FROM "public"."habit_reminders" "r"
+          WHERE ("r"."habit_id" = "h"."id")), '[]'::"jsonb") AS "reminders"
+   FROM (((("public"."habits" "h"
+     LEFT JOIN "public"."habit_schedule" "hs" ON (("hs"."habit_id" = "h"."id")))
+     LEFT JOIN "public"."habit_timer" "ht" ON (("ht"."habit_id" = "h"."id")))
+     LEFT JOIN "public"."habit_track_goal" "htg" ON (("htg"."habit_id" = "h"."id")))
+     LEFT JOIN "public"."habit_recurrences" "hr" ON (("hr"."habit_id" = "h"."id")));
+
+
+ALTER VIEW "public"."v_habits_full" OWNER TO "postgres";
+
+
+CREATE OR REPLACE VIEW "public"."v_habits_full_with_blocks" WITH ("security_invoker"='true') AS
+ SELECT "id",
+    "user_id",
+    "title",
+    "emoji",
+    "habit_type",
+    "timezone",
+    "visibility",
+    "vision_group_id",
+    "created_at",
+    "updated_at",
+    "schedule_from_time",
+    "schedule_to_time",
+    "timer_duration_seconds",
+    "track_goal_value",
+    "track_goal_unit",
+    "recurrence_frequency",
+    "recurrence_days",
+    "reminders",
+    COALESCE(( SELECT "jsonb_agg"("jsonb_build_object"('id', "b"."id", 'habit_id', "b"."habit_id", 'item_type', "b"."item_type", 'identifiers', "b"."identifiers", 'active', "b"."active", 'created_at', "b"."created_at", 'updated_at', "b"."updated_at")) AS "jsonb_agg"
+           FROM "public"."habit_blocks" "b"
+          WHERE ("b"."habit_id" = "vf"."id")), '[]'::"jsonb") AS "blocks"
+   FROM "public"."v_habits_full" "vf";
+
+
+ALTER VIEW "public"."v_habits_full_with_blocks" OWNER TO "postgres";
+
+
+CREATE OR REPLACE VIEW "public"."v_habits_in_progress" WITH ("security_invoker"='true') AS
  SELECT "h"."id" AS "habit_id",
     "h"."user_id",
     "h"."title",
@@ -887,6 +1235,10 @@ CREATE OR REPLACE VIEW "public"."v_habits_in_progress" AS
 
 
 ALTER VIEW "public"."v_habits_in_progress" OWNER TO "postgres";
+
+
+COMMENT ON VIEW "public"."v_habits_in_progress" IS 'Aggregated view of habits with their occurrences and progress. Uses SECURITY INVOKER to respect RLS policies.';
+
 
 
 CREATE OR REPLACE VIEW "public"."v_rls_status" WITH ("security_invoker"='true') AS
@@ -974,6 +1326,11 @@ ALTER TABLE ONLY "public"."friends"
 
 
 
+ALTER TABLE ONLY "public"."habit_blocks"
+    ADD CONSTRAINT "habit_blocks_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."habit_occurrences"
     ADD CONSTRAINT "habit_occurrences_habit_id_day_key_key" UNIQUE ("habit_id", "day_key");
 
@@ -1034,6 +1391,11 @@ ALTER TABLE ONLY "public"."friends"
 
 
 
+ALTER TABLE ONLY "public"."user_reports"
+    ADD CONSTRAINT "unique_report" UNIQUE ("reporter_id", "reported_user_id");
+
+
+
 ALTER TABLE ONLY "public"."user_profiles"
     ADD CONSTRAINT "user_profiles_pkey" PRIMARY KEY ("id");
 
@@ -1041,6 +1403,11 @@ ALTER TABLE ONLY "public"."user_profiles"
 
 ALTER TABLE ONLY "public"."user_profiles"
     ADD CONSTRAINT "user_profiles_username_key" UNIQUE ("username");
+
+
+
+ALTER TABLE ONLY "public"."user_reports"
+    ADD CONSTRAINT "user_reports_pkey" PRIMARY KEY ("id");
 
 
 
@@ -1086,6 +1453,14 @@ CREATE INDEX "friends_friend_id_idx" ON "public"."friends" USING "btree" ("addre
 
 
 CREATE INDEX "friends_user_id_idx" ON "public"."friends" USING "btree" ("requester_id");
+
+
+
+CREATE INDEX "habit_blocks_active_idx" ON "public"."habit_blocks" USING "btree" ("habit_id") WHERE ("active" = true);
+
+
+
+CREATE INDEX "habit_blocks_habit_id_idx" ON "public"."habit_blocks" USING "btree" ("habit_id");
 
 
 
@@ -1213,6 +1588,18 @@ CREATE INDEX "idx_recurrence_days_habit" ON "public"."habit_recurrence_days" USI
 
 
 
+CREATE INDEX "idx_user_profiles_is_premium" ON "public"."user_profiles" USING "btree" ("is_premium") WHERE ("is_premium" = true);
+
+
+
+CREATE INDEX "idx_user_reports_reported_user" ON "public"."user_reports" USING "btree" ("reported_user_id");
+
+
+
+CREATE INDEX "idx_user_reports_reporter" ON "public"."user_reports" USING "btree" ("reporter_id");
+
+
+
 CREATE INDEX "idx_vision_captures_group_day" ON "public"."vision_captures" USING "btree" ("vision_group_id", "day_key");
 
 
@@ -1278,6 +1665,10 @@ CREATE CONSTRAINT TRIGGER "habits_group_owner_check" AFTER INSERT OR UPDATE OF "
 
 
 CREATE OR REPLACE TRIGGER "on_boost_insert" AFTER INSERT ON "public"."boosts" FOR EACH ROW EXECUTE FUNCTION "public"."notify_boost_insert"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_blocks" BEFORE UPDATE ON "public"."habit_blocks" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
 
 
 
@@ -1374,6 +1765,11 @@ ALTER TABLE ONLY "public"."friends"
 
 
 
+ALTER TABLE ONLY "public"."habit_blocks"
+    ADD CONSTRAINT "habit_blocks_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
 ALTER TABLE ONLY "public"."habit_occurrences"
     ADD CONSTRAINT "habit_occurrences_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
 
@@ -1444,6 +1840,16 @@ ALTER TABLE ONLY "public"."user_profiles"
 
 
 
+ALTER TABLE ONLY "public"."user_reports"
+    ADD CONSTRAINT "user_reports_reported_user_id_fkey" FOREIGN KEY ("reported_user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."user_reports"
+    ADD CONSTRAINT "user_reports_reporter_id_fkey" FOREIGN KEY ("reporter_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
 ALTER TABLE ONLY "public"."vision_captures"
     ADD CONSTRAINT "vision_captures_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
 
@@ -1466,6 +1872,14 @@ ALTER TABLE ONLY "public"."vision_groups"
 
 ALTER TABLE ONLY "public"."habits"
     ADD CONSTRAINT "visions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id");
+
+
+
+CREATE POLICY "Users can report others" ON "public"."user_reports" FOR INSERT WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "reporter_id"));
+
+
+
+CREATE POLICY "Users can view own reports" ON "public"."user_reports" FOR SELECT USING ((( SELECT "auth"."uid"() AS "uid") = "reporter_id"));
 
 
 
@@ -1520,19 +1934,19 @@ CREATE POLICY "comments_select_post_visible" ON "public"."comments" FOR SELECT T
 ALTER TABLE "public"."device_tokens" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "device_tokens_delete_own" ON "public"."device_tokens" FOR DELETE TO "authenticated" USING (("auth"."uid"() = "user_id"));
+CREATE POLICY "device_tokens_delete_own" ON "public"."device_tokens" FOR DELETE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
 
 
 
-CREATE POLICY "device_tokens_insert_own" ON "public"."device_tokens" FOR INSERT TO "authenticated" WITH CHECK (("auth"."uid"() = "user_id"));
+CREATE POLICY "device_tokens_insert_own" ON "public"."device_tokens" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
 
 
 
-CREATE POLICY "device_tokens_select_own" ON "public"."device_tokens" FOR SELECT TO "authenticated" USING (("auth"."uid"() = "user_id"));
+CREATE POLICY "device_tokens_select_own" ON "public"."device_tokens" FOR SELECT TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
 
 
 
-CREATE POLICY "device_tokens_update_own" ON "public"."device_tokens" FOR UPDATE TO "authenticated" USING (("auth"."uid"() = "user_id"));
+CREATE POLICY "device_tokens_update_own" ON "public"."device_tokens" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
 
 
 
@@ -1553,6 +1967,9 @@ CREATE POLICY "friends_participants_select" ON "public"."friends" FOR SELECT TO 
 
 CREATE POLICY "friends_participants_update" ON "public"."friends" FOR UPDATE TO "authenticated" USING ((("requester_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid")) OR ("addressee_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid")))) WITH CHECK ((("requester_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid")) OR ("addressee_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid"))));
 
+
+
+ALTER TABLE "public"."habit_blocks" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."habit_occurrences" ENABLE ROW LEVEL SECURITY;
@@ -1581,6 +1998,32 @@ CREATE POLICY "habit_occurrences_update" ON "public"."habit_occurrences" FOR UPD
   WHERE (("h"."id" = "habit_occurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
    FROM "public"."habits" "h"
   WHERE (("h"."id" = "habit_occurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_owner_can_delete_blocks" ON "public"."habit_blocks" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_blocks"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_owner_can_insert_blocks" ON "public"."habit_blocks" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_blocks"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_owner_can_read_blocks" ON "public"."habit_blocks" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_blocks"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_owner_can_update_blocks" ON "public"."habit_blocks" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_blocks"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_blocks"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
 
 
 
@@ -1866,6 +2309,9 @@ CREATE POLICY "profiles_select_all_authenticated" ON "public"."user_profiles" FO
 
 
 ALTER TABLE "public"."user_profiles" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."user_reports" ENABLE ROW LEVEL SECURITY;
 
 
 CREATE POLICY "vc_friends_select" ON "public"."vision_captures" FOR SELECT TO "authenticated" USING ((("user_id" <> ( SELECT "auth"."uid"() AS "uid")) AND (EXISTS ( SELECT 1
@@ -2334,6 +2780,12 @@ GRANT ALL ON FUNCTION "public"."_attach_habits_to_foundation"() TO "service_role
 
 
 
+GRANT ALL ON FUNCTION "public"."calculate_user_percentile_rank"("p_user_id" "uuid") TO "anon";
+GRANT ALL ON FUNCTION "public"."calculate_user_percentile_rank"("p_user_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."calculate_user_percentile_rank"("p_user_id" "uuid") TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."check_habit_group_owner_match"() TO "anon";
 GRANT ALL ON FUNCTION "public"."check_habit_group_owner_match"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."check_habit_group_owner_match"() TO "service_role";
@@ -2358,6 +2810,12 @@ GRANT ALL ON FUNCTION "public"."enforce_habit_payloads"() TO "service_role";
 
 
 
+GRANT ALL ON FUNCTION "public"."ensure_habit_occurrences"("p_start_date" "date", "p_end_date" "date") TO "anon";
+GRANT ALL ON FUNCTION "public"."ensure_habit_occurrences"("p_start_date" "date", "p_end_date" "date") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."ensure_habit_occurrences"("p_start_date" "date", "p_end_date" "date") TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."get_day_streak"("user_uuid" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "public"."get_day_streak"("user_uuid" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."get_day_streak"("user_uuid" "uuid") TO "service_role";
@@ -2368,6 +2826,12 @@ REVOKE ALL ON FUNCTION "public"."get_secrets"("secret_names" "text"[]) FROM PUBL
 GRANT ALL ON FUNCTION "public"."get_secrets"("secret_names" "text"[]) TO "anon";
 GRANT ALL ON FUNCTION "public"."get_secrets"("secret_names" "text"[]) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."get_secrets"("secret_names" "text"[]) TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."get_user_percentile"("p_user_id" "uuid") TO "anon";
+GRANT ALL ON FUNCTION "public"."get_user_percentile"("p_user_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_user_percentile"("p_user_id" "uuid") TO "service_role";
 
 
 
@@ -2424,9 +2888,15 @@ GRANT ALL ON FUNCTION "public"."uncomplete_habit_cas"("p_habit_id" "uuid", "p_da
 
 
 
-GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) TO "anon";
-GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("habit_id" "uuid", "day_key" "text", "value" double precision, "unit" "text", "completed" boolean) TO "service_role";
+GRANT ALL ON FUNCTION "public"."update_all_user_percentiles"() TO "anon";
+GRANT ALL ON FUNCTION "public"."update_all_user_percentiles"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."update_all_user_percentiles"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean) TO "anon";
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean) TO "service_role";
 
 
 
@@ -2484,15 +2954,9 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 
 
 
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_occurrences" TO "anon";
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_occurrences" TO "authenticated";
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_occurrences" TO "service_role";
-
-
-
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_progress" TO "anon";
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_progress" TO "authenticated";
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_progress" TO "service_role";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_blocks" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_blocks" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_blocks" TO "service_role";
 
 
 
@@ -2505,12 +2969,6 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_recurrences" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_recurrences" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_recurrences" TO "service_role";
-
-
-
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "anon";
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "authenticated";
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "service_role";
 
 
 
@@ -2538,6 +2996,30 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 
 
 
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_details" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_details" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_details" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_occurrences" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_occurrences" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_occurrences" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_progress" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_progress" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_progress" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "service_role";
+
+
+
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."likes" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."likes" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."likes" TO "service_role";
@@ -2553,6 +3035,36 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."user_profiles" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."user_profiles" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."user_profiles" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."user_reports" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."user_reports" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."user_reports" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_occurrences_progress" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_occurrences_progress" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_occurrences_progress" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_summaries" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_summaries" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_summaries" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_full" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_full" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_full" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_full_with_blocks" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_full_with_blocks" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habits_full_with_blocks" TO "service_role";
 
 
 
