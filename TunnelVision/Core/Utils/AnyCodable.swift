@@ -2,7 +2,7 @@ import Foundation
 
 /// A type-safe wrapper for Any values that can be encoded and decoded.
 /// Useful for handling flexible JSON data from Supabase.
-public struct AnyCodable: Codable, Sendable {
+public struct AnyCodable: Codable {
     public let value: Any
     
     public init(_ value: Any) {

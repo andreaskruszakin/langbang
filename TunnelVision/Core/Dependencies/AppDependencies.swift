@@ -261,7 +261,8 @@ final class AppDependencies {
             queryService: habitServices.queryService,
             sessionProvider: authStore,
             habitRepository: repositoryRegistry.habitRepository,
-            habitOrderStore: habitOrderStore
+            habitOrderStore: habitOrderStore,
+            shieldRepository: shieldRepository
         )
     }()
 

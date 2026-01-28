@@ -7,17 +7,20 @@ final class HabitWidgetSnapshotWriter {
     private let sessionProvider: AuthSessionProviding
     private let momentumService: HabitMomentumService
     private let habitOrderStore: HabitOrderStoring
+    private let shieldRepository: ShieldRepository
 
     init(
         queryService: HabitQueryServiceType,
         sessionProvider: AuthSessionProviding,
         habitRepository: HabitRepositoryProtocol,
-        habitOrderStore: HabitOrderStoring
+        habitOrderStore: HabitOrderStoring,
+        shieldRepository: ShieldRepository
     ) {
         self.queryService = queryService
         self.sessionProvider = sessionProvider
         self.momentumService = HabitMomentumService(habitRepository: habitRepository)
         self.habitOrderStore = habitOrderStore
+        self.shieldRepository = shieldRepository
     }
 
     func refreshToday() async {
@@ -55,7 +58,8 @@ final class HabitWidgetSnapshotWriter {
             active: mainActive,
             completed: [],
             dayKey: dayKey,
-            now: nowDate
+            now: nowDate,
+            shieldRepository: shieldRepository
         )
         let rowMap = Dictionary(uniqueKeysWithValues: activeRows.map { ($0.id, $0) })
 
@@ -146,7 +150,8 @@ final class HabitWidgetSnapshotWriter {
             active: [instance],
             completed: [],
             dayKey: dayKey,
-            now: now
+            now: now,
+            shieldRepository: shieldRepository
         ).first
         let timeText = makeTimeText(for: instance, dayKey: dayKey, row: row)
         let isCompletable = !isCompleted && row?.actionStyle.symbolName == "checkmark"
@@ -171,13 +176,19 @@ final class HabitWidgetSnapshotWriter {
         if let row {
             return makeSubtitleText(from: row.subtitleParts)
         }
-        let parts = HabitRowDetailsFormatter.mainSubtitleParts(item: instance, showRecurrenceLabel: false, dayKey: dayKey)
+        let wasReset = shieldRepository.wasResetToday(habitId: instance.id, dayKey: dayKey)
+        let parts = HabitRowDetailsFormatter.mainSubtitleParts(
+            item: instance,
+            showRecurrenceLabel: false,
+            dayKey: dayKey,
+            wasResetToday: wasReset
+        )
         guard !parts.isEmpty else { return nil }
         return makeSubtitleText(from: parts)
     }
 
-    private func makeSubtitleText(from parts: [HabitRowSubtitlePart]) -> String? {
-        let text = parts.map(\.text).joined()
+    private func makeSubtitleText(from parts: [HabitRowSubtitle.Part]) -> String? {
+        let text = parts.map { $0.text }.joined()
         return text.isEmpty ? nil : text
     }
 }

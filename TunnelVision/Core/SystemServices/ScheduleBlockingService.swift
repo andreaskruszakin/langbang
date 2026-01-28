@@ -4,6 +4,7 @@ import FamilyControls
 import ManagedSettings
 import UserNotifications
 
+@MainActor
 public protocol ScheduleBlockingService: AnyObject {
     func refreshSchedules() async
     func clearAllSchedules()
