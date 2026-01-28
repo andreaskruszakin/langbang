@@ -75,6 +75,69 @@ public extension View {
     func pressEffect(scale: CGFloat = 0.95) -> some View {
         self.buttonStyle(PressEffectButtonStyle(scale: scale))
     }
+    
+    /// Applies a moving shimmer effect to the content.
+    func shimmer(speed: Double = 3.5, delay: Double = 2.5, isolated: Bool = false) -> some View {
+        self.modifier(ShimmerEffect(speed: speed, delay: delay, isolated: isolated))
+    }
+}
+
+// MARK: - Shimmer Effect
+
+public struct ShimmerEffect: ViewModifier {
+    @State private var moveTo: CGFloat = -1.5
+    public let speed: Double
+    public let delay: Double
+    public let isolated: Bool
+    
+    public init(speed: Double = 3.5, delay: Double = 2.5, isolated: Bool = false) {
+        self.speed = speed
+        self.delay = delay
+        self.isolated = isolated
+    }
+    
+    public func body(content: Content) -> some View {
+        if isolated {
+            // Render ONLY the moving shine, hiding the base content
+            Color.clear
+                .mask(content)
+                .overlay(shimmerOverlay(content: content))
+        } else {
+            // Render content WITH the moving shine on top
+            content
+                .mask(content)
+                .overlay(shimmerOverlay(content: content))
+        }
+    }
+    
+    private func shimmerOverlay(content: Content) -> some View {
+        GeometryReader { geometry in
+            LinearGradient(
+                colors: [
+                    .clear,
+                    .white.opacity(0.1),
+                    .white.opacity(1.0),
+                    .white.opacity(0.1),
+                    .clear
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(width: geometry.size.width * 1.5)
+            .offset(x: geometry.size.width * moveTo)
+            .onAppear {
+                moveTo = -1.5
+                withAnimation(
+                    .linear(duration: speed)
+                    .delay(delay)
+                    .repeatForever(autoreverses: false)
+                ) {
+                    moveTo = 1.5
+                }
+            }
+        }
+        .mask(content)
+    }
 }
 
 // MARK: - Press Effect Button Style

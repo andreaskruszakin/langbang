@@ -62,6 +62,48 @@ public extension View {
     func interactiveGlass(cornerRadius: CGFloat = 16) -> some View {
         glassEffect(cornerRadius: cornerRadius, isInteractive: true)
     }
+    
+    /// Apply a subtle glass tint overlay (legacy habit style)
+    @ViewBuilder func glassTint(cornerRadius: CGFloat = CardTokens.cornerRadiusXL) -> some View {
+        if #available(iOS 26.0, *) {
+            self.overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(.ultraThinMaterial)
+            )
+        } else {
+            self.background(.ultraThinMaterial)
+        }
+    }
+    
+    /// Applies a small circular glass style (used for icon buttons)
+    func smallGlassCircle(tint: Color) -> some View {
+        self.modifier(SmallGlassCircleModifier(tint: tint))
+    }
+}
+
+// MARK: - Small Glass Circle Modifier
+
+public struct SmallGlassCircleModifier: ViewModifier {
+    public let tint: Color
+    
+    public init(tint: Color) {
+        self.tint = tint
+    }
+    
+    public func body(content: Content) -> some View {
+        Group {
+            if #available(iOS 26.0, *) {
+                content
+                    .tint(tint)
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.circle)
+            } else {
+                content
+                    .background(.ultraThinMaterial, in: Circle())
+                    .overlay(Circle().stroke(Color.white.opacity(0.08)))
+            }
+        }
+    }
 }
 
 // MARK: - Preview

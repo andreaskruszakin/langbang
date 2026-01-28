@@ -44,29 +44,6 @@ struct RequestCell: View {
 
 }
 
-// MARK: - Helpers
-private struct SmallGlassCircleModifier: ViewModifier {
-    let tint: Color
-    func body(content: Content) -> some View {
-        Group {
-            if #available(iOS 26.0, *) {
-                content
-                    .tint(tint)
-                    .buttonStyle(.glassProminent)
-                    .buttonBorderShape(.circle)
-            } else {
-                content
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().stroke(Color.white.opacity(0.08)))
-            }
-        }
-    }
-}
-
-private extension View {
-    func smallGlassCircle(tint: Color) -> some View { self.modifier(SmallGlassCircleModifier(tint: tint)) }
-}
-
 #if DEBUG
 #Preview {
     ZStack { AppBackground()

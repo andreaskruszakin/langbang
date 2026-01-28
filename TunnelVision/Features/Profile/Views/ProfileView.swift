@@ -15,10 +15,6 @@ struct ProfileView: View {
     @State private var showFreePlanSheet = false
     @State private var showPaywall = false
     
-    // TEMPORARILY DISABLED: Post-related navigation
-    // @State private var activeCommentsRoute: CommentsSheetRoute?
-    // @State private var deleteConfirmPost: ProfileViewModel.PostItem?
-    
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
         _vm = State(initialValue: ProfileViewModel(dependencies: dependencies))
@@ -103,15 +99,6 @@ struct ProfileView: View {
         .fullScreenCover(isPresented: $showPaywall) {
             PaywallView(context: .generic, dependencies: dependencies)
         }
-        // TEMPORARILY DISABLED: Post-related navigation
-        // .fullScreenCover(item: $activeCommentsRoute) { route in
-        //     NavigationStack {
-        //         PostCommentsView(
-        //             source: .feedEntry(route.entry)
-        //         )
-        //         .navigationBarBackButtonHidden(true)
-        //     }
-        // }
         .onAppear { vm.onAppear() }
         .preferredColorScheme(.dark)
         // Listen for habit updates to refresh the list
@@ -165,29 +152,8 @@ struct ProfileView: View {
         } message: {
             Text("Are you sure you want to delete this habit? This action cannot be undone.")
         }
-        // TEMPORARILY DISABLED: Post delete alert
-        // .alert("Delete Post", isPresented: .init(
-        //     get: { deleteConfirmPost != nil },
-        //     set: { if !$0 { deleteConfirmPost = nil } }
-        // )) {
-        //     Button("Cancel", role: .cancel) { deleteConfirmPost = nil }
-        //     Button("Delete", role: .destructive) {
-        //         guard let post = deleteConfirmPost else { return }
-        //         deletePost(post)
-        //     }
-        // } message: {
-        //     Text("Are you sure you want to delete this post? This action cannot be undone.")
-        // }
     }
     
-    // TEMPORARILY DISABLED: Post deletion function (kept for future re-enable)
-    // private func deletePost(_ post: ProfileViewModel.PostItem) {
-    //     Task {
-    //         await vm.deletePost(post)
-    //         deleteConfirmPost = nil
-    //     }
-    // }
-
     private var content: some View {
         ZStack {
             AppBackground()
@@ -206,15 +172,6 @@ struct ProfileView: View {
                     GlassButton(title: "Share Profile", systemImage: "square.and.arrow.up.fill", action: shareProfile)
 
                     ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone, dependencies: dependencies)
-
-                    // TEMPORARILY HIDDEN: VisionSummaryRow
-                    // if !vm.visions.isEmpty {
-                    //     VisionSummaryRow(
-                    //         left: vm.visions.first,
-                    //         right: vm.visions.dropFirst().first
-                    //     )
-                    //     .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                    // }
 
                     // Setup Groups (Habit Stacks)
                     if !vm.setupGroups.isEmpty {
@@ -251,21 +208,6 @@ struct ProfileView: View {
                         }
                         .padding(.top, 4)
                     }
-
-                    // TEMPORARILY DISABLED: PostsGrid and post-related UI
-                    // PostsGrid(
-                    //     posts: vm.posts,
-                    //     isOwner: true, // ProfileView always shows owner's own posts
-                    //     onTapPost: { post in
-                    //         if let entry = vm.makeEntry(for: post) {
-                    //             activeCommentsRoute = CommentsSheetRoute(entry: entry)
-                    //         }
-                    //     },
-                    //     onDeletePost: { post in
-                    //         deleteConfirmPost = post
-                    //     }
-                    // )
-                    // .padding(.horizontal, -16) // cancel parent horizontal padding only for the grid
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 24)
