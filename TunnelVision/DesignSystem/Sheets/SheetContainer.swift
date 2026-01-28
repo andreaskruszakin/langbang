@@ -11,20 +11,29 @@ import SwiftUI
 /// .presentationDetents([.medium])
 /// ```
 public struct SheetContainer<Content: View>: View {
+    public var backgroundColor: Color = .black
+    public var horizontalPadding: CGFloat = SheetTokens.contentPadding
     @ViewBuilder public let content: () -> Content
     
-    public init(@ViewBuilder content: @escaping () -> Content) {
+    public init(
+        backgroundColor: Color = .black,
+        horizontalPadding: CGFloat = SheetTokens.contentPadding,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.backgroundColor = backgroundColor
+        self.horizontalPadding = horizontalPadding
         self.content = content
     }
     
     public var body: some View {
         ZStack {
-            AppBackground()
+            backgroundColor
+                .ignoresSafeArea()
             
             VStack(alignment: .leading, spacing: 0) {
                 content()
             }
-            .padding(.horizontal, SheetTokens.contentPadding)
+            .padding(.horizontal, horizontalPadding)
         }
         .presentationDragIndicator(.visible)
         .preferredColorScheme(.dark)

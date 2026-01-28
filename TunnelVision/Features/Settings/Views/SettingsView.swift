@@ -27,7 +27,7 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var vm = vm
         ZStack {
-            Color(red: 0.10588, green: 0.10588, blue: 0.1106).ignoresSafeArea()
+            DSColors.surfaceSecondary.ignoresSafeArea()
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
@@ -116,9 +116,14 @@ struct SettingsView: View {
                         }
                         .padding(.top, 24)
 
-                        DestructiveButton(title: "Log Out", isLoading: false) { showSignOutAlert = true }
-                            .padding(.horizontal, 16)
-                            .padding(.top, 40)
+                        ActionButton(
+                            title: "Log Out",
+                            style: .destructive
+                        ) {
+                            showSignOutAlert = true
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 40)
 
                         Spacer(minLength: 60)
                     }

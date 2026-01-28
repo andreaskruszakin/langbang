@@ -19,10 +19,6 @@ struct HabitCreationView: View {
     /// Optional delete action - when provided, shows a "Delete Habit" button at the bottom (for edit mode)
     var onDeleteRequest: (() -> Void)?
 
-    // Store previous appearance to restore later (optional but recommended)
-    @State private var previousSelectedSegmentAttributes: [NSAttributedString.Key: Any]?
-    @State private var previousNormalSegmentAttributes: [NSAttributedString.Key: Any]?
-
     init(viewModel: HabitCreationViewModel, dependencies: AppDependencies, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
         self.dependencies = dependencies
         self.viewModel = viewModel
@@ -35,7 +31,7 @@ struct HabitCreationView: View {
             bodyContent
         }
         .scrollDismissesKeyboard(.immediately)
-        .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
+        .background(DSColors.surfaceElevated)
         .preferredColorScheme(.dark)
         // Remove title completely
         .navigationTitle("")
@@ -75,8 +71,6 @@ struct HabitCreationView: View {
             }
         }
         .toolbarBackground(.visible, for: .navigationBar)
-        .onAppear(perform: configureSegmentedControlAppearance)
-        .onDisappear(perform: restoreSegmentedControlAppearance)
         .task {
             // Pre-populate with last used vision when creating new habit
             await viewModel.loadDefaultVisionIfNeeded()
@@ -218,16 +212,16 @@ struct HabitCreationView: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 24)
     }
-@ViewBuilder
+    @ViewBuilder
     private var typePicker: some View {
-        Picker("Type", selection: $viewModel.draft.type) {
-            Text("Track").tag(HabitType.track)
-            Text("Timer").tag(HabitType.timer)
-            Text("Schedule").tag(HabitType.schedule)
-        }
-        .pickerStyle(.segmented)
-        .tint(.white)
-        .colorMultiply(.white)
+        StyledSegmentedPicker(
+            selection: $viewModel.draft.type,
+            items: [HabitType.track, .timer, .schedule],
+            titleMapper: { $0.rawValue.capitalized },
+            height: 36,
+            normalForegroundColor: .white,
+            selectedForegroundColor: .white
+        )
         .padding(.bottom, 1)
         .background(
             RoundedRectangle(cornerRadius: 64)
@@ -293,30 +287,6 @@ struct HabitCreationView: View {
             }
         }
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
-    }
-
-    private func configureSegmentedControlAppearance() {
-        let appearance = UISegmentedControl.appearance()
-        // Save previous to restore later
-        previousSelectedSegmentAttributes = appearance.titleTextAttributes(for: .selected)
-        previousNormalSegmentAttributes = appearance.titleTextAttributes(for: .normal)
-        // Force white for both normal and selected
-        appearance.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
-        appearance.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .normal)
-    }
-
-    private func restoreSegmentedControlAppearance() {
-        let appearance = UISegmentedControl.appearance()
-        if let prev = previousSelectedSegmentAttributes {
-            appearance.setTitleTextAttributes(prev, for: .selected)
-        } else {
-            appearance.setTitleTextAttributes(nil, for: .selected)
-        }
-        if let prev = previousNormalSegmentAttributes {
-            appearance.setTitleTextAttributes(prev, for: .normal)
-        } else {
-            appearance.setTitleTextAttributes(nil, for: .normal)
-        }
     }
 
     private func dismissKeyboard() {

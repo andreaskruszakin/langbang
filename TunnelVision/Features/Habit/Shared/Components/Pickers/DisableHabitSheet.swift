@@ -12,16 +12,14 @@ struct DisableHabitSheet: View {
     private let dayOptions = Array(1...14)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Set disable duration")
-                .font(.title2)
-                .fontWeight(.semibold)
-                .foregroundStyle(.white)
-            
-            Text("This habit will automatically re-enable when the time ends, or you can turn it back on anytime.")
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.6))
-                .fixedSize(horizontal: false, vertical: true)
+        SheetContainer(horizontalPadding: 24) {
+            SheetHeader(
+                title: "Set disable duration",
+                subtitle: "This habit will automatically re-enable when the time ends, or you can turn it back on anytime.",
+                titleFont: .title2.weight(.semibold),
+                topPadding: 32
+            )
+            .padding(.bottom, 12)
             
             ZStack {
                 Picker("Days", selection: $selectedDays) {
@@ -57,10 +55,7 @@ struct DisableHabitSheet: View {
             
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 32)
         .presentationDetents([.fraction(0.6)])
-        .presentationBackground(.clear)
         .presentationDragIndicator(.visible)
         .preferredColorScheme(.dark)
     }

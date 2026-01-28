@@ -99,7 +99,7 @@ struct VisionPickerSheet: View {
             .scrollDismissesKeyboard(.immediately)
             .onTapGesture { dismissKeyboard() }
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: nameFieldFocus)
-            .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192).ignoresSafeArea())
+            .background(DSColors.surfaceElevated.ignoresSafeArea())
             .navigationTitle("") // removed visible title
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }

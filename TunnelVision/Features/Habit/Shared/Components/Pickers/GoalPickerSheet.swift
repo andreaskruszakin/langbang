@@ -16,18 +16,15 @@ struct GoalPickerSheet: View {
     }
 
     var body: some View {
-        ZStack {
-            AppBackground()
+        SheetContainer(horizontalPadding: 0) {
+            SheetHeader(
+                title: "Select your Goal",
+                isCentered: true,
+                titleFont: .system(.body, weight: .bold)
+            )
+            .padding(.bottom, 12)
 
             VStack(alignment: .leading, spacing: 12.0) {
-                // Spacing from grabber
-                Spacer().frame(height: 12)
-
-                Text("Select your Goal")
-                    .font(.system(.body, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, alignment: .center)
-
                 // Label + unit row
                 HStack(spacing: 8.0) {
                     HStack(spacing: 0.0) {
@@ -107,16 +104,16 @@ struct GoalPickerSheet: View {
 
                 Spacer().frame(height: 16)
             }
-            .background(
-                GeometryReader { gp in
-                    Color.clear
-                        .onAppear { contentHeight = clamp(gp.size.height) }
-                        .onChange(of: gp.size.height) { _, newValue in
-                            contentHeight = clamp(newValue)
-                        }
-                }
-            )
         }
+        .background(
+            GeometryReader { gp in
+                Color.clear
+                    .onAppear { contentHeight = clamp(gp.size.height) }
+                    .onChange(of: gp.size.height) { _, newValue in
+                        contentHeight = clamp(newValue)
+                    }
+            }
+        )
         .presentationDragIndicator(.visible)
         .presentationDetents([.height(contentHeight)])
         .preferredColorScheme(.dark)

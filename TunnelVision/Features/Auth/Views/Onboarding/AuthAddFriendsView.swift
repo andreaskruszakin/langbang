@@ -25,7 +25,7 @@ struct AuthAddFriendsView: View {
                 // Top Bar with Skip
                 HStack {
                     Spacer()
-                    ActionButton(title: "Skip", style: .tertiary) {
+                    ActionButton(title: "Skip", style: .tertiary, foregroundColor: .white) {
                         authManager.proceed(to: .profileGravity)
                     }
                     .padding(.top, 16)
@@ -46,18 +46,9 @@ struct AuthAddFriendsView: View {
                 .padding(.bottom, 24)
                 
                 // Search Bar
-                HStack {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.gray)
-                    TextField("Search", text: $vm.searchText)
-                        .foregroundStyle(.white)
-                        .tint(.white)
-                }
-                .padding(12)
-                .background(Color(white: 0.1))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
+                SearchField(text: $vm.searchText, placeholder: "Search")
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 16)
                 
                 // Contacts List
                 if vm.isLoadingContacts {
@@ -107,12 +98,12 @@ struct AuthAddFriendsView: View {
                 
                 ActionButton(
                     title: "Share Profile",
-                    systemImage: "square.and.arrow.up",
+                    icon: "square.and.arrow.up",
+                    style: .secondary,
                     action: {
                         shareProfile()
                     }
                 )
-                .background(Color.clear)
                 .padding(.bottom, 8)
             }
             .padding(.horizontal, 24)

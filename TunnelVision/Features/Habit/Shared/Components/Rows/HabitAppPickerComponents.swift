@@ -201,8 +201,7 @@ struct ScreenTimeAuthRequiredView: View {
             
             ActionButton(
                 title: "Enable Screen Time",
-                tintColor: .white,
-                foregroundColor: .black,
+                style: .primary,
                 action: onRequestAuth
             )
             .padding(.horizontal, 40)
@@ -233,7 +232,9 @@ struct ScreenTimeAuthDeniedView: View {
             
             ActionButton(
                 title: "Open Settings",
+                style: .blue,
                 tintColor: .blue,
+                foregroundColor: .white,
                 action: {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         dependencies.urlOpener.open(url)

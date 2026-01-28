@@ -65,7 +65,7 @@ struct PaywallPricingView: View {
         }
         .padding([.horizontal, .vertical])
         .frame(maxWidth: .infinity)
-        .background(Color(red: 0.10588, green: 0.10588, blue: 0.1106))
+        .background(DSColors.surfaceSecondary)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32))
         .alert("Purchase Successful!", isPresented: $viewModel.purchaseSuccess) {
             Button("OK") {
@@ -124,10 +124,11 @@ struct PaywallPricingView: View {
     private var ctaButton: some View {
         ActionButton(
             title: ctaButtonTitle,
-            tintColor: .blue,
-            foregroundColor: .white,
+            style: .blue,
             isLoading: viewModel.isPurchasing,
             isDisabled: viewModel.isPurchasing,
+            tintColor: .blue,
+            foregroundColor: .white,
             action: onContinue
         )
         .padding(.top, 8)

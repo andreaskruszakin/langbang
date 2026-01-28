@@ -12,12 +12,7 @@ final class SupabaseClientProvider {
     // MARK: - Public Properties
     
     let client: SupabaseClient
-    let realtimeHub: RealtimeHub
-    
-    var realtimeClient: RealtimeClientV2 { realtimeHub.client }
-    var realtimeRegistry: RealtimeRegistry { realtimeHub.registry }
-    var realtimeDiagnostics: RealtimeDiagnostics { realtimeHub.diagnostics }
-    
+
     // MARK: - Init
     
     init(
@@ -34,6 +29,5 @@ final class SupabaseClientProvider {
             supabaseKey: key,
             options: options
         )
-        self.realtimeHub = RealtimeHub(client: client.realtimeV2)
     }
 }

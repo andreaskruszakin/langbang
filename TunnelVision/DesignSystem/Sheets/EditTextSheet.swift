@@ -1,26 +1,31 @@
 import SwiftUI
 
 // MARK: - Reusable edit text sheet
-struct EditTextSheet: View {
-    let title: String
-    let placeholder: String
-    @Binding var text: String
-    let onDone: () -> Void
+public struct EditTextSheet: View {
+    public let title: String
+    public let placeholder: String
+    @Binding public var text: String
+    public let onDone: () -> Void
+    
+    public init(title: String, placeholder: String, text: Binding<String>, onDone: @escaping () -> Void) {
+        self.title = title
+        self.placeholder = placeholder
+        self._text = text
+        self.onDone = onDone
+    }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text(title).font(.title2).bold()
-                Spacer()
-                Button("Done", action: onDone)
-            }
+    public var body: some View {
+        SheetContainer {
+            SheetHeader(title: title, onClose: onDone, closeButtonTitle: "Done")
+                .padding(.bottom, 16)
+            
             TextField(placeholder, text: $text)
                 .textFieldStyle(.roundedBorder)
                 .autocorrectionDisabled(placeholder.lowercased() == "username")
                 .textInputAutocapitalization(placeholder.lowercased() == "username" ? .never : .words)
+            
             Spacer()
         }
-        .padding()
         .presentationDetents([.medium])
     }
 }

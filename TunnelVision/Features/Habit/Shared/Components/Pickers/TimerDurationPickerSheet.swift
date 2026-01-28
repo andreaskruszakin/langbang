@@ -7,10 +7,15 @@ struct TimerDurationPickerSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("Duration").font(.title3).fontWeight(.medium)
-            Text("Select how long this habit should last.")
-                .font(.body).foregroundStyle(.gray)
+        SheetContainer {
+            SheetHeader(
+                title: "Duration",
+                subtitle: "Select how long this habit should last.",
+                isCentered: true,
+                titleFont: .title3.weight(.medium)
+            )
+            .padding(.bottom, 16)
+
             HStack(spacing: 24) {
                 Picker("Hours", selection: $hours) {
                     ForEach(0..<24) { Text("\($0) h") }
@@ -26,7 +31,6 @@ struct TimerDurationPickerSheet: View {
                 dismiss()
             }
         }
-        .padding(16)
         .onAppear {
             let s = seconds ?? 0
             hours = s / 3600

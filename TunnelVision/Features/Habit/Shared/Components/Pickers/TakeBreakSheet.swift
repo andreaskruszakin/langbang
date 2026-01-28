@@ -35,18 +35,17 @@ struct TakeBreakSheet: View {
     }
     
     var body: some View {
-        VStack(spacing: 8) {
-            // Title
-            Text("Take a break for...")
-                .font(.title2)
-                .fontWeight(.semibold)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 24)
-            
-            Text("Pauses app blocking. Your timer keeps running.")
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.6))
-                .frame(maxWidth: .infinity, alignment: .leading)
+        SheetContainer(
+            backgroundColor: DSColors.surfaceSecondary,
+            horizontalPadding: 24
+        ) {
+            SheetHeader(
+                title: "Take a break for...",
+                subtitle: "Pauses app blocking. Your timer keeps running.",
+                titleFont: .title2.weight(.semibold),
+                topPadding: 24
+            )
+            .padding(.bottom, 8)
             
             // Wheel Picker with fixed "min" label
             ZStack {
@@ -73,8 +72,6 @@ struct TakeBreakSheet: View {
             selectButton
                 .padding(.bottom, 24)
         }
-        .padding(.horizontal, 24)
-        .background(Color(red: 0.10588, green: 0.10588, blue: 0.1106))
         .presentationDetents([.height(400)])
         .presentationDragIndicator(.visible)
         .onAppear { startCountdown() }

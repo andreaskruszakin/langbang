@@ -318,7 +318,7 @@ struct ReportUserSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(red: 0.10588, green: 0.10588, blue: 0.1106).ignoresSafeArea()
+                DSColors.surfaceSecondary.ignoresSafeArea()
                 
                 VStack(alignment: .leading, spacing: 20) {
                     Text("Why are you reporting @\(username)?")

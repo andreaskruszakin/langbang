@@ -49,7 +49,7 @@ struct HabitAppPickerSheet: View {
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbarContent }
-                .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192).ignoresSafeArea())
+                .background(DSColors.surfaceElevated.ignoresSafeArea())
         }
         .preferredColorScheme(.dark)
         .tint(.white)
@@ -137,10 +137,10 @@ struct HabitAppPickerSheet: View {
         .background(
             LinearGradient(
                 colors: [
-                    Color(red: 0.1098, green: 0.1098, blue: 0.1192).opacity(0),
-                    Color(red: 0.1098, green: 0.1098, blue: 0.1192).opacity(0.8),
-                    Color(red: 0.1098, green: 0.1098, blue: 0.1192),
-                    Color(red: 0.1098, green: 0.1098, blue: 0.1192)
+                    DSColors.surfaceElevated.opacity(0),
+                    DSColors.surfaceElevated.opacity(0.8),
+                    DSColors.surfaceElevated,
+                    DSColors.surfaceElevated
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -262,10 +262,10 @@ private struct HabitAppPickerSheetPreview: View {
                 .background(
                     LinearGradient(
                         colors: [
-                            Color(red: 0.1098, green: 0.1098, blue: 0.1192).opacity(0),
-                            Color(red: 0.1098, green: 0.1098, blue: 0.1192).opacity(0.8),
-                            Color(red: 0.1098, green: 0.1098, blue: 0.1192),
-                            Color(red: 0.1098, green: 0.1098, blue: 0.1192)
+                            DSColors.surfaceElevated.opacity(0),
+                            DSColors.surfaceElevated.opacity(0.8),
+                            DSColors.surfaceElevated,
+                            DSColors.surfaceElevated
                         ],
                         startPoint: .top,
                         endPoint: .bottom
@@ -280,7 +280,7 @@ private struct HabitAppPickerSheetPreview: View {
                     }
                 }
             }
-            .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192).ignoresSafeArea())
+            .background(DSColors.surfaceElevated.ignoresSafeArea())
         }
         .preferredColorScheme(.dark)
         .familyActivityPicker(isPresented: $showPicker, selection: $selection)

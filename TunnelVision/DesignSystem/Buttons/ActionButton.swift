@@ -18,10 +18,17 @@ public enum ActionButtonStyle {
     var tint: Color {
         switch self {
         case .primary, .apple: return .white
-        case .secondary: return Color(.systemGray5)
+        case .secondary: return ButtonTokens.secondaryTint
         case .tertiary: return .clear
         case .destructive: return ButtonTokens.destructiveBackground
         case .blue: return .blue
+        }
+    }
+    
+    var fallbackTint: Color {
+        switch self {
+        case .secondary: return ButtonTokens.darkBackground
+        default: return tint
         }
     }
     
@@ -43,6 +50,8 @@ public struct ActionButton: View {
     public let style: ActionButtonStyle
     public var isLoading: Bool = false
     public var isDisabled: Bool = false
+    public var tintColor: Color? = nil
+    public var foregroundColor: Color? = nil
     public let action: () -> Void
     
     public init(
@@ -51,6 +60,8 @@ public struct ActionButton: View {
         style: ActionButtonStyle = .primary,
         isLoading: Bool = false,
         isDisabled: Bool = false,
+        tintColor: Color? = nil,
+        foregroundColor: Color? = nil,
         action: @escaping () -> Void
     ) {
         self.title = title
@@ -58,7 +69,21 @@ public struct ActionButton: View {
         self.style = style
         self.isLoading = isLoading
         self.isDisabled = isDisabled
+        self.tintColor = tintColor
+        self.foregroundColor = foregroundColor
         self.action = action
+    }
+    
+    private var effectiveTint: Color {
+        tintColor ?? style.tint
+    }
+    
+    private var effectiveFallbackTint: Color {
+        tintColor ?? style.fallbackTint
+    }
+    
+    private var effectiveForeground: Color {
+        foregroundColor ?? style.foreground
     }
     
     public var body: some View {
@@ -77,7 +102,7 @@ public struct ActionButton: View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(.medium))
-                .foregroundColor(style.foreground)
+                .foregroundColor(effectiveForeground)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
         }
@@ -95,8 +120,8 @@ public struct ActionButton: View {
                 .frame(height: ButtonTokens.glassHeight)
         }
         .buttonStyle(.glassProminent)
-        .tint(style.tint)
-        .foregroundStyle(style.foreground)
+        .tint(effectiveTint)
+        .foregroundStyle(effectiveForeground)
         .disabled(isLoading || isDisabled)
     }
     
@@ -109,8 +134,8 @@ public struct ActionButton: View {
                 .frame(maxWidth: .infinity)
         }
         .disabled(isLoading || isDisabled)
-        .background(style.tint)
-        .foregroundStyle(style.foreground)
+        .background(effectiveFallbackTint)
+        .foregroundStyle(effectiveForeground)
         .clipShape(Capsule())
         .buttonStyle(.plain)
     }
@@ -122,7 +147,7 @@ public struct ActionButton: View {
             HStack(spacing: 8) {
                 if isLoading {
                     ProgressView()
-                        .tint(style.foreground)
+                        .tint(effectiveForeground)
                 } else if let iconName = effectiveIcon {
                     Image(systemName: iconName)
                         .font(.system(size: 16, weight: .medium))
@@ -132,6 +157,7 @@ public struct ActionButton: View {
                     .font(ButtonTokens.font)
             }
             .frame(maxWidth: .infinity, alignment: .center)
+            .foregroundStyle(effectiveForeground) // Explicitly set foreground for icon and text
 
             // Hidden mirrors to ensure text remains perfectly centered regardless of icon presence
             // This ensures "optical centering" consistent with AuthActionButton

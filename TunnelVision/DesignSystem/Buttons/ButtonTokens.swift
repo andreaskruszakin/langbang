@@ -8,10 +8,10 @@ public enum ButtonTokens {
     public static let cornerRadius: CGFloat = 64
     
     /// Standard button height for glass style
-    public static let glassHeight: CGFloat = 40
+    public static let glassHeight: CGFloat = 52
     
     /// Standard vertical padding for fallback style
-    public static let verticalPadding: CGFloat = 14
+    public static let verticalPadding: CGFloat = 16
     
     // MARK: - Colors
     
@@ -22,7 +22,7 @@ public enum ButtonTokens {
     public static let destructiveBackground = Color(red: 0.1549, green: 0.14864, blue: 0.16295)
     
     /// Secondary button tint (glass)
-    public static let secondaryTint = Color.white.opacity(0.15)
+    public static let secondaryTint = Color.white.opacity(0.1)
     
     // MARK: - Typography
     

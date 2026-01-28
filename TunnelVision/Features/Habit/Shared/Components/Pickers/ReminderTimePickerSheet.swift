@@ -18,26 +18,27 @@ struct ReminderTimePickerSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
-            Spacer(minLength: 64)
-            Text(title)
-                .font(.title3)
-                .fontWeight(.medium)
-            Text(subtitle)
-                .font(.body)
-                .foregroundStyle(.gray)
-                .multilineTextAlignment(.center)
+        SheetContainer {
+            SheetHeader(
+                title: title,
+                subtitle: subtitle,
+                isCentered: true,
+                titleFont: .title3.weight(.medium),
+                topPadding: 64
+            )
+            .padding(.bottom, 12)
+
             DatePicker("", selection: $date, displayedComponents: .hourAndMinute)
                 .datePickerStyle(.wheel)
                 .labelsHidden()
                 .tint(.white)
+            
             ActionButton(title: "Confirm", style: .primary) {
                 components = calendar.dateComponents([.hour, .minute], from: date)
                 dismiss()
             }
             Spacer(minLength: 24)
         }
-        .padding(16)
         .onAppear {
             if let c = components, let d = calendar.date(from: c) { date = d }
         }
