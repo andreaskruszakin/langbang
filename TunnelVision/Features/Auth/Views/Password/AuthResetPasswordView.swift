@@ -49,13 +49,13 @@ struct AuthResetPasswordView: View {
     
     private var fields: some View {
         VStack(spacing: 16) {
-            AuthSecureField(placeholder: "New password", text: $viewModel.newPassword)
-            AuthSecureField(placeholder: "Confirm password", text: $viewModel.confirmPassword)
+            StyledSecureField(placeholder: "New password", text: $viewModel.newPassword)
+            StyledSecureField(placeholder: "Confirm password", text: $viewModel.confirmPassword)
         }
     }
     
     private var submitButton: some View {
-        PrimaryButton(
+        ActionButton(
             title: "Update password",
             isLoading: viewModel.isLoading,
             isDisabled: !viewModel.canSubmitReset

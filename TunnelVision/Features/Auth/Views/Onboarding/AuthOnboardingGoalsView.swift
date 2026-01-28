@@ -64,7 +64,7 @@ struct AuthOnboardingGoalsView: View {
                 Spacer()
 
                 // Continue button - disabled until a chip is selected
-                PrimaryButton(
+                ActionButton(
                     title: "Continue",
                     isDisabled: selectedChip == nil,
                     action: {

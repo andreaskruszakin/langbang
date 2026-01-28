@@ -7,7 +7,7 @@ struct ProfileView: View {
     @State private var showFriends = false
     @State private var showSettings = false
     @State private var editRoute: HabitEditRoute?
-    @State private var deleteConfirmItem: ProfileViewModel.SetupItem?
+    @State private var deleteConfirmItem: ProfileSetupItem?
     @State private var isDeleting = false
     @State private var showEditDeleteConfirm = false  // For delete from edit sheet
     
@@ -232,11 +232,10 @@ struct ProfileView: View {
 
                                     VStack(spacing: 12) {
                                         ForEach(group.items) { item in
-                                            HabitSetupCard(
+                                            ActionCard(
                                                 emoji: item.emoji,
                                                 title: item.title,
                                                 subtitle: item.subtitle
-                                                // No onAdd - button will be hidden
                                             )
                                             .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
                                             .onTapGesture {
@@ -283,7 +282,7 @@ struct ProfileView: View {
     // MARK: - Habit Edit & Context Menu
     
     @ViewBuilder
-    private func habitContextMenu(for item: ProfileViewModel.SetupItem) -> some View {
+    private func habitContextMenu(for item: ProfileSetupItem) -> some View {
         Group {
             Button {
                 openEdit(for: item)
@@ -299,7 +298,7 @@ struct ProfileView: View {
         }
     }
     
-    private func openEdit(for item: ProfileViewModel.SetupItem) {
+    private func openEdit(for item: ProfileSetupItem) {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
             let habitDraftService = dependencies.habitDraftService
@@ -338,7 +337,7 @@ struct ProfileView: View {
         }
     }
     
-    private func deleteHabit(_ item: ProfileViewModel.SetupItem) {
+    private func deleteHabit(_ item: ProfileSetupItem) {
         // Clear confirmItem first to let SwiftUI dismiss alert before async work
         // This prevents "release paused property animator" crash from double-dismissal
         deleteConfirmItem = nil

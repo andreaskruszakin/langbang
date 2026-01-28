@@ -168,8 +168,7 @@ struct GiftCardOfferSheet: View {
             Button(action: { viewModel.purchase() }) {
                 HStack(spacing: 8) {
                     if viewModel.isPurchasing {
-                        ProgressView()
-                            .tint(.black)
+                        InlineLoadingView(tint: .black)
                     }
                     Text(viewModel.isPurchasing ? "Processing..." : "Claim Offer")
                         .font(.headline)
@@ -185,8 +184,7 @@ struct GiftCardOfferSheet: View {
             Button(action: { viewModel.purchase() }) {
                 HStack(spacing: 8) {
                     if viewModel.isPurchasing {
-                        ProgressView()
-                            .tint(.black)
+                        InlineLoadingView(tint: .black)
                     }
                     Text(viewModel.isPurchasing ? "Processing..." : "Claim Offer")
                         .font(.headline)

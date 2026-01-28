@@ -134,7 +134,3 @@ extension RetroactiveCompletionService {
         }
     }
 }
-
-// MARK: - Backwards Compatibility Alias
-
-typealias ScheduleRetroactiveCompletionService = RetroactiveCompletionService

@@ -122,8 +122,6 @@ public struct DBVisionCapture: Codable, Identifiable {
     public let created_at: Date?
 }
 
-public typealias VisionCaptureModel = DBVisionCapture
-
 // MARK: - Vision Groups
 public struct DBVisionGroup: Codable, Identifiable {
     public let id: UUID

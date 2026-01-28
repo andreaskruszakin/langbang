@@ -46,7 +46,7 @@ enum HabitsMainRowMapper {
         dayKey: String,
         now: Date,
         shieldRepository: ShieldRepository
-    ) -> [HabitRowSubtitlePart] {
+    ) -> [HabitRowSubtitle.Part] {
         let breakReader = HabitBreakStateReader(shieldRepository: shieldRepository)
         if !isCompleted, let remaining = breakReader.breakRemainingSeconds(habitId: item.id, now: now) {
             return [

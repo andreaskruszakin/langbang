@@ -31,7 +31,7 @@ struct AuthFlowContainerView: View {
            case .login:
                AuthWelcomeView(viewModel: authViewModel)
            case .checkingProfile:
-               ProgressView().tint(.white)
+               LoadingView(tint: .white)
 
        case .passwordReset:
            AuthResetPasswordView(viewModel: authViewModel)

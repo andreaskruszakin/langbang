@@ -63,30 +63,15 @@ struct HabitCreationView: View {
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                if #available(iOS 26.0, *) {
-                    Button {
-                        Task { if await viewModel.save() { dismiss() } }
-                    } label: {
-                        Text(viewModel.isSaving ? "Saving…" : "Save")
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.white)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(.blue)
-                    .disabled(!viewModel.isValid || viewModel.isSaving)
-                    .opacity(viewModel.isValid && !viewModel.isSaving ? 1.0 : 0.5)
-                } else {
-                    Button {
-                        Task { if await viewModel.save() { dismiss() } }
-                    } label: {
-                        Text(viewModel.isSaving ? "Saving…" : "Save")
-                            .fontWeight(.semibold)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.blue)
-                    .disabled(!viewModel.isValid || viewModel.isSaving)
-                    .opacity(viewModel.isValid && !viewModel.isSaving ? 1.0 : 0.5)
+                ActionButton(
+                    title: viewModel.isSaving ? "Saving…" : "Save",
+                    style: .blue,
+                    isLoading: viewModel.isSaving,
+                    isDisabled: !viewModel.isValid
+                ) {
+                    Task { if await viewModel.save() { dismiss() } }
                 }
+                .opacity(viewModel.isValid && !viewModel.isSaving ? 1.0 : 0.5)
             }
         }
         .toolbarBackground(.visible, for: .navigationBar)

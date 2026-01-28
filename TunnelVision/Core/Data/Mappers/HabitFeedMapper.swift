@@ -101,7 +101,7 @@ public struct HabitFeedMapper: Sendable {
             var hasBeenStarted = false
             let isCompleted = r.completed ?? false
             let isSkipped = r.is_skipped ?? false
-            let dayStart = HabitDateFormatter.localDayStart(for: selectedDate, timezone: timezone)
+            let dayStart = AppDateFormatters.localDayStart(for: selectedDate, timezone: timezone)
             let visionGroupId = visionGroups[r.habit_id] ?? nil
 
             let progress: HabitProgress = computeProgress(
@@ -335,8 +335,8 @@ public struct HabitFeedMapper: Sendable {
         for (id, habit) in habitById {
             guard habit.habitType == .schedule,
                   let schedule = habit.schedule,
-                  let from = HabitDateFormatter.secondsSinceMidnight(schedule.fromTime.asString),
-                  let to = HabitDateFormatter.secondsSinceMidnight(schedule.toTime.asString) else { continue }
+                  let from = AppDateFormatters.secondsSinceMidnight(schedule.fromTime.asString),
+                  let to = AppDateFormatters.secondsSinceMidnight(schedule.toTime.asString) else { continue }
             result[id] = ScheduleWindow(fromSeconds: from, toSeconds: to)
         }
         return result

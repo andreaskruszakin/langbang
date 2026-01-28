@@ -23,7 +23,7 @@ struct AuthLoginView: View {
 
            VStack(spacing: 0) {
                // App icon + branding
-               AuthBrandingHeader(
+               BrandingHeader(
                    title: "Welcome Back",
                    subtitle: "Sign in to continue your journey."
                )

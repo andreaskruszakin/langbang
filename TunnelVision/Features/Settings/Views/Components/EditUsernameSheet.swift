@@ -139,8 +139,7 @@ struct EditUsernameSheet: View {
             } label: {
                 Group {
                     if isLoading {
-                        ProgressView()
-                            .tint(.black)
+                        InlineLoadingView(tint: .black)
                     } else {
                         Text("Save")
                             .font(.system(size: 17, weight: .semibold))

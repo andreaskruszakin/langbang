@@ -77,7 +77,7 @@ struct AuthFriendInviteView: View {
                 Spacer()
                 
                 // Bottom Button
-                PrimaryButton(
+                ActionButton(
                     title: "See Friends on Tunnelvision",
                     systemImage: "person.crop.circle.badge.plus",
                     action: {

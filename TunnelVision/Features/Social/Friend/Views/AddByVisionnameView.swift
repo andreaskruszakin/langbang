@@ -14,25 +14,18 @@ struct AddByVisionnameView: View {
         ZStack {
             Color(red: 0.1098, green: 0.1098, blue: 0.1192).ignoresSafeArea()
             VStack(alignment: .leading, spacing: 20) {
-                TextField("Enter Visionname or Referral Code", text: $input)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled(true)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color.white.opacity(0.06))
-                            .stroke(Color.white.opacity(0.12), lineWidth: 1.0)
-                    )
-                    .submitLabel(.send)
-                    .onSubmit { send() }
-                    .onChange(of: input) { _, _ in
-                        // hide overlay while typing again
-                        withAnimation(.easeOut(duration: 0.2)) {
-                            showNoUserOverlay = false
-                        }
+                StyledTextField(
+                    placeholder: "Enter Visionname or Referral Code",
+                    text: $input
+                )
+                .submitLabel(.send)
+                .onSubmit { send() }
+                .onChange(of: input) { _, _ in
+                    // hide overlay while typing again
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        showNoUserOverlay = false
                     }
+                }
 
                 if let username = authStore.userProfile?.username, !username.isEmpty {
                     (
@@ -62,37 +55,17 @@ struct AddByVisionnameView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            Group {
-                if #available(iOS 26.0, *) {
-                    Button(action: send) {
-                        Text("Send request")
-                            .font(.system(size: 17, weight: .semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .foregroundStyle(canSend ? .black : Color.white.opacity(0.5))
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(canSend ? .white : Color.white.opacity(0.2))
-                    .disabled(!canSend || isSubmitting)
-                } else {
-                    Button(action: send) {
-                        Text("Send request")
-                            .font(.system(size: 17, weight: .semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .foregroundStyle(canSend ? .black : Color.white.opacity(0.5))
-                            .background(canSend ? Color.white : Color.white.opacity(0.06), in: Capsule())
-                    }
-                    .disabled(!canSend || isSubmitting)
-                }
+            ActionButton(
+                title: "Send request",
+                style: .primary,
+                isLoading: isSubmitting,
+                isDisabled: !canSend
+            ) {
+                send()
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 12)
-            .background {
-                // Optional: provide a subtle material behind the button when floating
-                Color.clear
-            }
         }
         .navigationBarBackButtonHidden(false)
         .toolbarTitleDisplayMode(.inline)

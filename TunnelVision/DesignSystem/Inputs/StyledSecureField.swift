@@ -45,11 +45,6 @@ public struct StyledSecureField: View {
     }
 }
 
-// MARK: - Legacy Compatibility
-
-/// Backward-compatible typealias
-public typealias AuthSecureField = StyledSecureField
-
 // MARK: - Preview
 
 #Preview("Styled Secure Field") {

@@ -188,7 +188,7 @@ struct PublicProfileView: View {
     }
     
     /// Loads habit data and presents the creation view for copying (with paywall check)
-    private func copyHabit(_ item: PublicProfileViewModel.SetupItem) {
+    private func copyHabit(_ item: ProfileSetupItem) {
         guard !isLoadingCopy else { return }
         isLoadingCopy = true
         
@@ -266,11 +266,12 @@ struct PublicProfileView: View {
 
                         VStack(spacing: 12) {
                             ForEach(group.items) { item in
-                                HabitSetupCard(
+                                ActionCard(
                                     emoji: item.emoji,
                                     title: item.title,
                                     subtitle: item.subtitle,
-                                    onAdd: {
+                                    actionTitle: "Add",
+                                    action: {
                                         copyHabit(item)
                                     }
                                 )

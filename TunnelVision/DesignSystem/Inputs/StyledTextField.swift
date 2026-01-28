@@ -70,11 +70,6 @@ private struct InputFocusModifier: ViewModifier {
     }
 }
 
-// MARK: - Legacy Compatibility
-
-/// Backward-compatible typealias
-public typealias AuthTextField = StyledTextField
-
 // MARK: - Preview
 
 #Preview("Styled Text Field") {

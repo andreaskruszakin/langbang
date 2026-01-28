@@ -90,7 +90,22 @@ struct HabitDetailView: View {
                         )
                     }
                     
-                    HabitStatsRow(momentum: vm.momentumCount, completions: vm.completionsCount)
+                    StatsRow(
+                        leftValue: vm.momentumCount,
+                        leftLabel: "Momentum",
+                        leftIcon: "bolt.fill",
+                        leftTooltip: (
+                            title: "What is Momentum",
+                            description: "Momentum reflects how consistently you return to this habit. It rises when you practice and only decreases after a day of inactivity."
+                        ),
+                        rightValue: vm.completionsCount,
+                        rightLabel: "Completions",
+                        rightIcon: "sparkle",
+                        rightTooltip: (
+                            title: "What are Completions",
+                            description: "Completions show how many times you've done this habit in total. It's a simple count of every time you showed up."
+                        )
+                    )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)

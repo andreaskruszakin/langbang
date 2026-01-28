@@ -35,7 +35,7 @@ extension HabitsViewModel {
         let titleColor: Color
         let isStrikethrough: Bool
         let emojiOpacity: Double
-        let subtitleParts: [HabitRowSubtitlePart]
+        let subtitleParts: [HabitRowSubtitle.Part]
         let showsAction: Bool
         let cardStyle: HabitRowCardStyle
 

@@ -203,8 +203,8 @@ extension RetroactiveCompletionService {
         on date: Date,
         timeZone: TimeZone
     ) -> Date? {
-        guard let fromSeconds = HabitDateFormatter.secondsSinceMidnight(fromTime),
-              let toSeconds = HabitDateFormatter.secondsSinceMidnight(toTime) else {
+        guard let fromSeconds = AppDateFormatters.secondsSinceMidnight(fromTime),
+              let toSeconds = AppDateFormatters.secondsSinceMidnight(toTime) else {
             return nil
         }
         

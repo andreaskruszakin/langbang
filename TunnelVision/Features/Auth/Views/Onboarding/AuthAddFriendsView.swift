@@ -62,8 +62,7 @@ struct AuthAddFriendsView: View {
                 // Contacts List
                 if vm.isLoadingContacts {
                     Spacer()
-                    ProgressView()
-                        .tint(.white)
+                    LoadingView(tint: .white)
                     Spacer()
                 } else if vm.permissionError {
                     Spacer()
@@ -99,14 +98,14 @@ struct AuthAddFriendsView: View {
             VStack(spacing: 12) {
                 Spacer()
                 
-                PrimaryButton(
+                ActionButton(
                     title: "Next",
                     action: {
                         authManager.proceed(to: .profileGravity)
                     }
                 )
                 
-                SecondaryButton(
+                ActionButton(
                     title: "Share Profile",
                     systemImage: "square.and.arrow.up",
                     action: {

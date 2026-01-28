@@ -77,22 +77,6 @@ public struct GlassCardModifier: ViewModifier {
     }
 }
 
-// MARK: - Legacy Compatibility Typealiases
-
-/// Main card glass modifier (standard style, 16pt corners)
-/// - Note: Use `.glassCard()` for new code
-public typealias MainCardGlass = GlassCardModifier
-
-/// Trailing card glass modifier (interactive style, 16pt corners)
-/// - Note: Use `.glassCard(style: .interactive)` for new code
-public struct TrailingCardGlass: ViewModifier {
-    public init() {}
-    
-    public func body(content: Content) -> some View {
-        content.modifier(GlassCardModifier(style: .interactive))
-    }
-}
-
 // MARK: - View Extensions
 
 public extension View {

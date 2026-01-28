@@ -63,7 +63,7 @@ struct AuthForgotPasswordView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            PrimaryButton(
+            ActionButton(
                 title: "Reset password",
                 isLoading: viewModel.isLoading,
                 isDisabled: viewModel.email.trimmed.isEmpty

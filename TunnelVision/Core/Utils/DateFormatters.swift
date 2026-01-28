@@ -247,9 +247,3 @@ public extension AppDateFormatters {
         "\(time24NoLeading.string(from: from)) – \(time24NoLeading.string(from: to))"
     }
 }
-
-// MARK: - Legacy Compatibility
-
-/// Backward-compatible typealias for existing code using HabitDateFormatter
-/// New code should use AppDateFormatters directly.
-public typealias HabitDateFormatter_Legacy = AppDateFormatters

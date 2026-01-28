@@ -260,7 +260,7 @@ Timer and schedule habits support a "Take a Break" mode that temporarily disable
 - CAS: server RPCs (`*_cas`) return `conflict` if `updated_at` newer; client temporarily uses legacy writes while microsecond etag precision is aligned; keep conflict banner logic for future re-enable.
 - Mapping cache: 5s TTL per-habit for goals/timers/schedules/visionGroup to reduce duplicate fetches while keeping freshness.
 - Cache invalidation: list/detail listen to habit create/update/delete and clear caches before reload to avoid stale recurrence or vision links.
-- **Retroactive completion**: On app launch, `ScheduleRetroactiveCompletionService` finds missed schedule habits from past days and marks them complete for the correct historical day.
+- **Retroactive completion**: On app launch, `RetroactiveCompletionService` finds missed schedule habits from past days and marks them complete for the correct historical day.
 - **Week boundary**: Week calculations use Monday as first day (ISO standard) regardless of device locale.
 
 ## Future Enhancements

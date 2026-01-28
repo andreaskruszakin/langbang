@@ -1,7 +1,7 @@
 import Foundation
 
-/// Backward-compatibility wrapper that groups habit-related services.
-/// Now a thin facade over AppDependencies to ensure single source of truth.
+/// Facade that groups habit-related services.
+/// Thin wrapper over AppDependencies to ensure single source of truth.
 @MainActor
 struct HabitServices {
     private let deps: AppDependencies

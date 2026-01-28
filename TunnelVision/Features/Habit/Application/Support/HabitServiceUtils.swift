@@ -29,26 +29,6 @@ enum HabitLogger {
     }
 }
 
-// MARK: - Centralized Date Formatting
-//
-// HabitDateFormatter is now a typealias to AppDateFormatters.
-// See: Core/Utils/DateFormatters.swift for all date formatting utilities.
-
-enum HabitDateFormatter {
-    /// ISO8601 formatter for Supabase timestamps (with fractional seconds for CAS)
-    static var iso8601: ISO8601DateFormatter { AppDateFormatters.iso8601 }
-    
-    /// Parses a time string like "08:30:00" into seconds since midnight
-    static func secondsSinceMidnight(_ time: String) -> Int? {
-        AppDateFormatters.secondsSinceMidnight(time)
-    }
-    
-    /// Returns the start of day (midnight) in a given timezone
-    static func localDayStart(for date: Date, timezone: TimeZone) -> Date? {
-        AppDateFormatters.localDayStart(for: date, timezone: timezone)
-    }
-}
-
 // MARK: - Day Key Utilities
 
 enum DayKeyUtils {

@@ -12,20 +12,23 @@ public enum ActionButtonStyle {
     case apple
     /// Destructive action (e.g. Delete). Dark background, red text.
     case destructive
+    /// Blue action button (e.g. Save, Done in Habit flow).
+    case blue
     
     var tint: Color {
         switch self {
         case .primary, .apple: return .white
-        case .secondary: return ButtonTokens.secondaryTint
+        case .secondary: return Color(.systemGray5)
         case .tertiary: return .clear
         case .destructive: return ButtonTokens.destructiveBackground
+        case .blue: return .blue
         }
     }
     
     var foreground: Color {
         switch self {
         case .primary, .apple: return .black
-        case .secondary: return .white
+        case .secondary, .blue: return .white
         case .tertiary: return .gray
         case .destructive: return .red
         }
@@ -122,7 +125,7 @@ public struct ActionButton: View {
                         .tint(style.foreground)
                 } else if let iconName = effectiveIcon {
                     Image(systemName: iconName)
-                        .font(.system(size: ButtonTokens.iconSize, weight: .semibold))
+                        .font(.system(size: 16, weight: .medium))
                 }
                 
                 Text(title)
@@ -135,7 +138,7 @@ public struct ActionButton: View {
             if let iconName = effectiveIcon {
                 HStack {
                     Image(systemName: iconName)
-                        .font(.system(size: ButtonTokens.iconSize, weight: .semibold))
+                        .font(.system(size: 16, weight: .medium))
                         .opacity(0)
                     Spacer()
                 }
@@ -144,7 +147,7 @@ public struct ActionButton: View {
                 HStack {
                     Spacer()
                     Image(systemName: iconName)
-                        .font(.system(size: ButtonTokens.iconSize, weight: .semibold))
+                        .font(.system(size: 16, weight: .medium))
                         .opacity(0)
                 }
                 .padding(.horizontal, 16)

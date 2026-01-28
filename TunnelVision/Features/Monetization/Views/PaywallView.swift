@@ -98,8 +98,7 @@ struct PaywallView: View {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button(action: { viewModel.restorePurchases() }) {
                         if viewModel.isLoading {
-                            ProgressView()
-                                .tint(.gray)
+                            InlineLoadingView(tint: .gray)
                         } else {
                             Text("Restore")
                                 .font(.subheadline)

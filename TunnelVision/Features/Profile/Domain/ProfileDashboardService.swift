@@ -15,7 +15,7 @@ final class ProfileDashboardService {
         self.edgeRepository = edgeRepository
     }
 
-    func fetchVisionSummaries(userId: UUID, dayKey: String) async throws -> [ProfileVisionSummary] {
+    func fetchVisionSummaries(userId: UUID, dayKey: String) async throws -> [VisionSummary] {
         async let groupsTask: [VisionGroup] = visionRepository.fetchVisionGroups(userId: userId)
         async let habitsTask = habitRepository.fetchHabits(userId: userId)
         async let occsTask = habitRepository.fetchHabitOccurrences(userId: userId, fromDayKey: dayKey, toDayKey: dayKey)
@@ -46,7 +46,7 @@ final class ProfileDashboardService {
             let total = habitCounts[group.id] ?? 0
             guard total > 0 else { return nil }
             let completed = min(total, completedCounts[group.id] ?? 0)
-            return ProfileVisionSummary(
+            return VisionSummary(
                 id: group.id,
                 title: title,
                 emoji: emoji,

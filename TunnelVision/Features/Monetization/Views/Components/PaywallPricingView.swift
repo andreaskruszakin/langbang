@@ -122,7 +122,7 @@ struct PaywallPricingView: View {
     }
     
     private var ctaButton: some View {
-        PrimaryButton(
+        ActionButton(
             title: ctaButtonTitle,
             tintColor: .blue,
             foregroundColor: .white,

@@ -81,7 +81,7 @@ struct AuthNotificationView: View {
                             .multilineTextAlignment(.center)
                     }
                     
-                    PrimaryButton(
+                    ActionButton(
                         title: "Enable Notifications",
                         action: requestNotificationPermission
                     )
