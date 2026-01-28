@@ -119,7 +119,14 @@ struct LeaderboardView: View {
                             }
                         )
 
-                        LeaderboardSegmentControl(metric: vm.metric) { vm.metric = $0 }
+                        Picker("Metric", selection: $vm.metric) {
+                            ForEach(LeaderboardMetric.allCases, id: \.self) { metric in
+                                Text(metric.title)
+                                    .tag(metric)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
 
                         if vm.isLoading {
                             LoadingView()

@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// A high-fidelity segmented picker that supports custom styling without global appearance hacks.
 ///
@@ -22,7 +21,7 @@ public struct StyledSegmentedPicker<T: Hashable>: View {
     public var selectedTintColor: Color? = nil
     public var normalForegroundColor: Color = .white.opacity(0.6)
     public var selectedForegroundColor: Color = .white
-    public var font: UIFont = .systemFont(ofSize: 15, weight: .medium)
+    public var font: Font = .system(size: 15, weight: .medium)
     
     public init(
         selection: Binding<T>,
@@ -33,7 +32,7 @@ public struct StyledSegmentedPicker<T: Hashable>: View {
         selectedTintColor: Color? = nil,
         normalForegroundColor: Color = .white.opacity(0.6),
         selectedForegroundColor: Color = .white,
-        font: UIFont = .systemFont(ofSize: 15, weight: .medium)
+        font: Font = .system(size: 15, weight: .medium)
     ) {
         self._selection = selection
         self.items = items
@@ -47,87 +46,19 @@ public struct StyledSegmentedPicker<T: Hashable>: View {
     }
     
     public var body: some View {
-        SegmentedControlRepresentable(
-            selection: $selection,
-            items: items,
-            titleMapper: titleMapper,
-            backgroundColor: backgroundColor,
-            selectedTintColor: selectedTintColor,
-            normalForegroundColor: normalForegroundColor,
-            selectedForegroundColor: selectedForegroundColor,
-            font: font
-        )
-        .frame(height: height)
-    }
-}
-
-private struct SegmentedControlRepresentable<T: Hashable>: UIViewRepresentable {
-    @Binding var selection: T
-    let items: [T]
-    let titleMapper: (T) -> String
-    let backgroundColor: Color
-    let selectedTintColor: Color?
-    let normalForegroundColor: Color
-    let selectedForegroundColor: Color
-    let font: UIFont
-
-    func makeUIView(context: Context) -> UISegmentedControl {
-        let control = UISegmentedControl(items: items.map { titleMapper($0) })
-        
-        // Initial selection
-        if let index = items.firstIndex(of: selection) {
-            control.selectedSegmentIndex = index
-        }
-        
-        updateStyling(control)
-        
-        control.addTarget(context.coordinator, action: #selector(Coordinator.valueChanged(_:)), for: .valueChanged)
-        
-        return control
-    }
-
-    func updateUIView(_ uiView: UISegmentedControl, context: Context) {
-        if let index = items.firstIndex(of: selection), uiView.selectedSegmentIndex != index {
-            uiView.selectedSegmentIndex = index
-        }
-        updateStyling(uiView)
-    }
-    
-    private func updateStyling(_ control: UISegmentedControl) {
-        control.backgroundColor = UIColor(backgroundColor)
-        if let selectedTintColor {
-            control.selectedSegmentTintColor = UIColor(selectedTintColor)
-        }
-        
-        // Text attributes
-        control.setTitleTextAttributes([
-            .foregroundColor: UIColor(selectedForegroundColor),
-            .font: font
-        ], for: .selected)
-        
-        control.setTitleTextAttributes([
-            .foregroundColor: UIColor(normalForegroundColor),
-            .font: font
-        ], for: .normal)
-    }
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(parent: self)
-    }
-
-    class Coordinator: NSObject {
-        let parent: SegmentedControlRepresentable<T>
-
-        init(parent: SegmentedControlRepresentable<T>) {
-            self.parent = parent
-        }
-
-        @objc func valueChanged(_ sender: UISegmentedControl) {
-            let index = sender.selectedSegmentIndex
-            if index >= 0 && index < parent.items.count {
-                parent.selection = parent.items[index]
+        Picker("", selection: $selection) {
+            ForEach(items, id: \.self) { item in
+                Text(titleMapper(item))
+                    .font(font)
+                    .foregroundStyle(item == selection ? selectedForegroundColor : normalForegroundColor)
+                    .tag(item)
             }
         }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .tint(selectedTintColor ?? Color.accentColor)
+        .frame(height: height)
+        .background(backgroundColor, in: Capsule())
     }
 }
 

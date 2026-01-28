@@ -223,15 +223,6 @@ struct HabitCreationView: View {
             selectedForegroundColor: .white
         )
         .padding(.bottom, 1)
-        .background(
-            RoundedRectangle(cornerRadius: 64)
-                .fill(Color.white.opacity(0.08))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 64)
-                .stroke(Color.white.opacity(0.12), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 64))
     }
 
     @ViewBuilder
