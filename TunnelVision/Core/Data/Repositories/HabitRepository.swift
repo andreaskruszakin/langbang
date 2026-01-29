@@ -607,28 +607,25 @@ public final class HabitRepository: HabitRepositoryProtocol {
         
         let userIdStrings = userIds.map(\.supabaseString)
         
-        // Query habit_progress joined with habits to get user_id, filtered by day_key range
+        // Query completed habit occurrences (joined with progress) for the week window
         struct LeaderboardProgressDTO: Decodable {
             let habit_id: UUID
             let day_key: String
-            let habits: HabitUserDTO
-            
-            struct HabitUserDTO: Decodable {
-                let user_id: UUID
-            }
+            let user_id: UUID
         }
         
         let results: [LeaderboardProgressDTO] = try await client
-            .from("habit_occurrences")
-            .select("habit_id, day_key, habits!inner(user_id)")
-            .in("habits.user_id", values: userIdStrings)
+            .from("v_habit_occurrences_progress")
+            .select("habit_id, day_key, user_id")
+            .in("user_id", values: userIdStrings)
+            .eq("completed", value: true)
             .gte("day_key", value: startKey)
             .lte("day_key", value: endKey)
             .execute()
             .value
         
         return results.map { dto in
-            HabitProgressRow(user_id: dto.habits.user_id, habit_id: dto.habit_id, day_key: dto.day_key)
+            HabitProgressRow(user_id: dto.user_id, habit_id: dto.habit_id, day_key: dto.day_key)
         }
     }
     

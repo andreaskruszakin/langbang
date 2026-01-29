@@ -30,6 +30,7 @@ final class HabitCreationViewModel {
     private let sessionProvider: AuthSessionProviding
     private let reminderScheduler: ReminderScheduler
     private let blockConfigService: HabitBlockConfigService
+    private let habitOutbox: HabitOutboxQueue
 
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }
@@ -58,6 +59,7 @@ final class HabitCreationViewModel {
         self.sessionProvider = resolved.authStore
         self.reminderScheduler = reminderScheduler
         self.blockConfigService = blockConfigService ?? resolved.blockConfigService
+        self.habitOutbox = resolved.habitOutbox
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
@@ -231,10 +233,21 @@ final class HabitCreationViewModel {
                     selection: appSelection,
                     habitId: habitId
                 )
-                try await blockConfigService.replaceBlocks(for: habitId, payloads: payloads)
-                #if DEBUG
-                print("[HabitCreationVM] Saved \(payloads.count) block payload(s) for habit \(habitId)")
-                #endif
+                do {
+                    try await blockConfigService.replaceBlocks(for: habitId, payloads: payloads)
+                    #if DEBUG
+                    print("[HabitCreationVM] Saved \(payloads.count) block payload(s) for habit \(habitId)")
+                    #endif
+                } catch {
+                    if isNetworkError(error) {
+                        habitOutbox.enqueue(.init(habitId: habitId, type: .replaceBlocks, blockPayloads: payloads))
+                        #if DEBUG
+                        print("[HabitCreationVM] Queued block payloads for habit \(habitId)")
+                        #endif
+                    } else {
+                        throw error
+                    }
+                }
             }
 
             // Handle local notification reminders with personalized copy
@@ -293,5 +306,16 @@ private extension HabitCreationViewModel {
         guard let hour = components?.hour else { return nil }
         let minute = components?.minute ?? 0
         return hour * 60 + minute
+    }
+
+    func isNetworkError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        let networkCodes = [
+            NSURLErrorNotConnectedToInternet,
+            NSURLErrorNetworkConnectionLost,
+            NSURLErrorTimedOut,
+            NSURLErrorCannotConnectToHost
+        ]
+        return networkCodes.contains(nsError.code) || nsError.domain == NSURLErrorDomain
     }
 }

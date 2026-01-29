@@ -211,6 +211,16 @@ final class AppDependencies {
         )
     }()
 
+    lazy var habitOutboxQueue: HabitOutboxQueue = {
+        HabitOutboxQueue(
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore,
+            defaultVisionProvider: visionService,
+            draftCache: habitDraftCache,
+            shieldRepository: shieldRepository
+        )
+    }()
+
     lazy var habitDraftCache: HabitDraftCache = {
         HabitDraftCache()
     }()
@@ -248,7 +258,8 @@ final class AppDependencies {
             sessionProvider: authStore,
             defaultVisionProvider: visionService,
             draftCache: habitDraftCache,
-            shieldRepository: shieldRepository
+            shieldRepository: shieldRepository,
+            outbox: habitOutboxQueue
         )
     }()
 

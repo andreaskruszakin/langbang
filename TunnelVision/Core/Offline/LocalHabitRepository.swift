@@ -1,0 +1,339 @@
+import Foundation
+import CoreData
+
+/// Local Core Data cache for habits/occurrences/progress.
+/// Uses background contexts for reads/writes per Apple Core Data guidance.
+final class LocalHabitRepository: @unchecked Sendable {
+    private let store: OfflineStore
+    private let encoder: JSONEncoder
+    private let decoder: JSONDecoder
+
+    init(store: OfflineStore = .shared) {
+        self.store = store
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        self.encoder = encoder
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        self.decoder = decoder
+    }
+
+    // MARK: - Habits
+
+    func fetchHabit(id: UUID) async -> Habit? {
+        let context = store.newBackgroundContext()
+        return await context.perform { [self, decoder] in
+            let request = NSFetchRequest<HabitLocal>(entityName: "HabitLocal")
+            request.fetchLimit = 1
+            request.predicate = NSPredicate(format: "id == %@ AND isSoftDeleted == NO", id as CVarArg)
+            guard let row = try? context.fetch(request).first else { return nil }
+            return decodeHabit(from: row, decoder: decoder)
+        }
+    }
+
+    func fetchHabits(userId: UUID) async -> [Habit] {
+        let context = store.newBackgroundContext()
+        return await context.perform { [self, decoder] in
+            let request = NSFetchRequest<HabitLocal>(entityName: "HabitLocal")
+            request.predicate = NSPredicate(format: "userId == %@ AND isSoftDeleted == NO", userId as CVarArg)
+            request.sortDescriptors = [
+                NSSortDescriptor(key: "updatedAt", ascending: false)
+            ]
+            let rows = (try? context.fetch(request)) ?? []
+            return rows.compactMap { decodeHabit(from: $0, decoder: decoder) }
+        }
+    }
+
+    func fetchHabits(ids: [UUID]) async -> [Habit] {
+        guard ids.isEmpty == false else { return [] }
+        let context = store.newBackgroundContext()
+        return await context.perform { [self, decoder] in
+            let request = NSFetchRequest<HabitLocal>(entityName: "HabitLocal")
+            request.predicate = NSPredicate(format: "id IN %@ AND isSoftDeleted == NO", ids)
+            let rows = (try? context.fetch(request)) ?? []
+            return rows.compactMap { decodeHabit(from: $0, decoder: decoder) }
+        }
+    }
+
+    func upsertHabit(_ habit: Habit) async {
+        await upsertHabits([habit])
+    }
+
+    func upsertHabits(_ habits: [Habit]) async {
+        guard habits.isEmpty == false else { return }
+        let context = store.newBackgroundContext()
+        await context.perform { [self, encoder] in
+            for habit in habits {
+                let request = NSFetchRequest<HabitLocal>(entityName: "HabitLocal")
+                request.fetchLimit = 1
+                request.predicate = NSPredicate(format: "id == %@", habit.id as CVarArg)
+                let row = (try? context.fetch(request).first) ?? HabitLocal(context: context)
+                row.id = habit.id
+                row.userId = habit.userId
+                row.title = habit.title
+                row.emoji = habit.emoji
+                row.habitType = habit.habitType.rawValue
+                row.recurrenceFrequency = habit.recurrence.frequency.rawValue
+                row.recurrenceDaysJSON = encodeDays(habit.recurrence.days)
+                row.createdAt = habit.createdAt
+                row.updatedAt = habit.updatedAt
+                row.deletedAt = nil
+                row.isSoftDeleted = false
+                row.payloadJSON = try? encoder.encode(habit)
+            }
+            try? context.save()
+        }
+    }
+
+    func softDeleteHabit(id: UUID) async {
+        let context = store.newBackgroundContext()
+        await context.perform {
+            let request = NSFetchRequest<HabitLocal>(entityName: "HabitLocal")
+            request.fetchLimit = 1
+            request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+            if let row = try? context.fetch(request).first {
+                row.isSoftDeleted = true
+                row.deletedAt = Date()
+            }
+
+            let occurrenceRequest = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
+            occurrenceRequest.predicate = NSPredicate(format: "habitId == %@", id as CVarArg)
+            let occurrences = (try? context.fetch(occurrenceRequest)) ?? []
+            for occurrence in occurrences {
+                occurrence.isSoftDeleted = true
+            }
+            try? context.save()
+        }
+    }
+
+    // MARK: - Occurrences
+
+    func fetchHabitOccurrence(id: UUID) async -> HabitOccurrence? {
+        let context = store.newBackgroundContext()
+        return await context.perform {
+            let request = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
+            request.fetchLimit = 1
+            request.predicate = NSPredicate(format: "id == %@ AND isSoftDeleted == NO", id as CVarArg)
+            guard let row = try? context.fetch(request).first else { return nil }
+            return self.mapOccurrence(row, in: context)
+        }
+    }
+
+    func fetchHabitOccurrences(habitId: UUID, dayKey: String) async -> [HabitOccurrence] {
+        let context = store.newBackgroundContext()
+        return await context.perform {
+            let request = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
+            request.predicate = NSPredicate(format: "habitId == %@ AND dayKey == %@ AND isSoftDeleted == NO", habitId as CVarArg, dayKey)
+            let rows = (try? context.fetch(request)) ?? []
+            return rows.map { self.mapOccurrence($0, in: context) }
+        }
+    }
+
+    func fetchHabitOccurrenceId(habitId: UUID, dayKey: String) async -> UUID? {
+        let context = store.newBackgroundContext()
+        return await context.perform {
+            let request = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
+            request.fetchLimit = 1
+            request.predicate = NSPredicate(format: "habitId == %@ AND dayKey == %@ AND isSoftDeleted == NO", habitId as CVarArg, dayKey)
+            return (try? context.fetch(request).first)?.id
+        }
+    }
+
+    func fetchHabitOccurrences(habitId: UUID, fromDayKey: String, toDayKey: String) async -> [HabitOccurrence] {
+        let context = store.newBackgroundContext()
+        return await context.perform { [self] in
+            let request = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
+            request.predicate = NSPredicate(
+                format: "habitId == %@ AND dayKey >= %@ AND dayKey <= %@ AND isSoftDeleted == NO",
+                habitId as CVarArg, fromDayKey, toDayKey
+            )
+            let rows = (try? context.fetch(request)) ?? []
+            return rows.map { mapOccurrence($0, in: context) }
+        }
+    }
+
+    func fetchHabitOccurrences(userId: UUID, fromDayKey: String, toDayKey: String) async -> [HabitOccurrence] {
+        // OccurrenceLocal doesn't store userId; join via HabitLocal.
+        let context = store.newBackgroundContext()
+        return await context.perform { [self] in
+            let habitRequest = NSFetchRequest<NSManagedObjectID>(entityName: "HabitLocal")
+            habitRequest.resultType = .managedObjectIDResultType
+            habitRequest.predicate = NSPredicate(format: "userId == %@ AND isSoftDeleted == NO", userId as CVarArg)
+            let habitIds = (try? context.fetch(habitRequest)) ?? []
+            guard habitIds.isEmpty == false else { return [] }
+
+            let habitUUIDs = habitIds.compactMap { id -> UUID? in
+                guard let habit = try? context.existingObject(with: id) as? HabitLocal else { return nil }
+                return habit.id
+            }
+            guard habitUUIDs.isEmpty == false else { return [] }
+
+            let request = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
+            request.predicate = NSPredicate(
+                format: "habitId IN %@ AND dayKey >= %@ AND dayKey <= %@ AND isSoftDeleted == NO",
+                habitUUIDs, fromDayKey, toDayKey
+            )
+            let rows = (try? context.fetch(request)) ?? []
+            return rows.map { mapOccurrence($0, in: context) }
+        }
+    }
+
+    func upsertOccurrences(_ occurrences: [HabitOccurrence]) async {
+        guard occurrences.isEmpty == false else { return }
+        let context = store.newBackgroundContext()
+        await context.perform {
+            for occurrence in occurrences {
+                let request = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
+                request.fetchLimit = 1
+                request.predicate = NSPredicate(format: "id == %@", occurrence.id as CVarArg)
+                let row = (try? context.fetch(request).first) ?? OccurrenceLocal(context: context)
+                row.id = occurrence.id
+                row.habitId = occurrence.habitId
+                row.dayKey = occurrence.dayKey
+                row.startAt = occurrence.startAt
+                row.endAt = occurrence.endAt
+                row.updatedAt = occurrence.updatedAt
+                row.isSoftDeleted = false
+
+                if let progress = occurrence.progress {
+                    self.upsertProgress(progress, occurrenceId: occurrence.id, in: context)
+                }
+            }
+            try? context.save()
+        }
+    }
+
+    func softDeleteOccurrence(id: UUID) async {
+        let context = store.newBackgroundContext()
+        await context.perform {
+            let request = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
+            request.fetchLimit = 1
+            request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+            if let row = try? context.fetch(request).first {
+                row.isSoftDeleted = true
+            }
+            try? context.save()
+        }
+    }
+
+    // MARK: - Progress
+
+    func fetchHabitProgress(id: UUID) async -> HabitOccurrence.ProgressData? {
+        let context = store.newBackgroundContext()
+        return await context.perform { [self] in
+            let request = NSFetchRequest<ProgressLocal>(entityName: "ProgressLocal")
+            request.fetchLimit = 1
+            request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+            guard let row = try? context.fetch(request).first else { return nil }
+            return mapProgress(row)
+        }
+    }
+
+    func fetchHabitProgress(occurrenceId: UUID) async -> [HabitOccurrence.ProgressData] {
+        let context = store.newBackgroundContext()
+        return await context.perform { [self] in
+            let request = NSFetchRequest<ProgressLocal>(entityName: "ProgressLocal")
+            request.predicate = NSPredicate(format: "occurrenceId == %@", occurrenceId as CVarArg)
+            let rows = (try? context.fetch(request)) ?? []
+            return rows.map { mapProgress($0) }
+        }
+    }
+
+    func upsertProgress(_ progress: HabitOccurrence.ProgressData, occurrenceId: UUID) async {
+        let context = store.newBackgroundContext()
+        await context.perform {
+            self.upsertProgress(progress, occurrenceId: occurrenceId, in: context)
+            try? context.save()
+        }
+    }
+
+    func deleteProgress(id: UUID) async {
+        let context = store.newBackgroundContext()
+        await context.perform {
+            let request = NSFetchRequest<ProgressLocal>(entityName: "ProgressLocal")
+            request.fetchLimit = 1
+            request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+            if let row = try? context.fetch(request).first {
+                context.delete(row)
+            }
+            try? context.save()
+        }
+    }
+
+    func deleteProgress(occurrenceId: UUID) async {
+        let context = store.newBackgroundContext()
+        await context.perform {
+            let request = NSFetchRequest<ProgressLocal>(entityName: "ProgressLocal")
+            request.predicate = NSPredicate(format: "occurrenceId == %@", occurrenceId as CVarArg)
+            let rows = (try? context.fetch(request)) ?? []
+            for row in rows {
+                context.delete(row)
+            }
+            try? context.save()
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func decodeHabit(from row: HabitLocal, decoder: JSONDecoder) -> Habit? {
+        if let data = row.payloadJSON, let habit = try? decoder.decode(Habit.self, from: data) {
+            return habit
+        }
+        return nil
+    }
+
+    private func encodeDays(_ days: Set<Int>) -> String? {
+        guard days.isEmpty == false else { return nil }
+        return (try? encoder.encode(Array(days))).flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    private func mapOccurrence(_ row: OccurrenceLocal, in context: NSManagedObjectContext) -> HabitOccurrence {
+        let progress = fetchProgress(for: row.id, in: context)
+        return HabitOccurrence(
+            id: row.id,
+            habitId: row.habitId,
+            dayKey: row.dayKey,
+            startAt: row.startAt,
+            endAt: row.endAt,
+            updatedAt: row.updatedAt ?? Date(),
+            progress: progress
+        )
+    }
+
+    private func fetchProgress(for occurrenceId: UUID, in context: NSManagedObjectContext) -> HabitOccurrence.ProgressData? {
+        let request = NSFetchRequest<ProgressLocal>(entityName: "ProgressLocal")
+        request.fetchLimit = 1
+        request.predicate = NSPredicate(format: "occurrenceId == %@", occurrenceId as CVarArg)
+        guard let row = try? context.fetch(request).first else { return nil }
+        return mapProgress(row)
+    }
+
+    private func mapProgress(_ row: ProgressLocal) -> HabitOccurrence.ProgressData {
+        let unit = ProgressUnit(rawValue: row.unit ?? "") ?? .reps
+        return HabitOccurrence.ProgressData(
+            id: row.id,
+            value: row.value,
+            unit: unit,
+            completed: row.completed,
+            completedAt: row.completedAt,
+            isSkipped: row.isSkipped,
+            updatedAt: row.updatedAt ?? Date()
+        )
+    }
+
+    private func upsertProgress(_ progress: HabitOccurrence.ProgressData, occurrenceId: UUID, in context: NSManagedObjectContext) {
+        let request = NSFetchRequest<ProgressLocal>(entityName: "ProgressLocal")
+        request.fetchLimit = 1
+        request.predicate = NSPredicate(format: "id == %@", progress.id as CVarArg)
+        let row = (try? context.fetch(request).first) ?? ProgressLocal(context: context)
+        row.id = progress.id
+        row.occurrenceId = occurrenceId
+        row.value = progress.value
+        row.unit = progress.unit.rawValue
+        row.completed = progress.completed
+        row.completedAt = progress.completedAt
+        row.isSkipped = progress.isSkipped
+        row.updatedAt = progress.updatedAt
+    }
+}

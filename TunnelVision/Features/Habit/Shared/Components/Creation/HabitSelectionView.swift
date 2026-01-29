@@ -10,6 +10,27 @@ struct HabitSelectionView: View {
     var onOpenInspiration: (() -> Void)?
 
     @State private var presentedType: HabitType?
+    @State private var aiAvailability: AIModelAvailability = .notSupported
+
+    private enum InspirationRowState {
+        case hidden
+        case enabled
+        case disabled(String)
+    }
+
+    private var inspirationRowState: InspirationRowState {
+        switch aiAvailability {
+        case .available:
+            return .enabled
+        case .notEnabled:
+            return .disabled("Turn on Apple Intelligence in Settings")
+        case .modelNotReady:
+            return .disabled("Apple Intelligence is getting ready")
+        case .notSupported:
+            return .hidden
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView { content }
@@ -27,6 +48,9 @@ struct HabitSelectionView: View {
                     .presentationDragIndicator(.visible)
             }
         }
+        .task {
+            aiAvailability = dependencies.habitInspirationAvailabilityProvider.currentAvailability()
+        }
     }
 
     private var content: some View {
@@ -35,8 +59,15 @@ struct HabitSelectionView: View {
                 .font(.system(.footnote, weight: .medium))
                 .foregroundStyle(.gray)
             VStack(alignment: .leading, spacing: 8) {
-                row(system: "wand.and.stars", title: "Get inspired", subtitle: "Use Intelligence for habit ideas") {
-                    onOpenInspiration?()
+                switch inspirationRowState {
+                case .enabled:
+                    row(system: "wand.and.stars", title: "Get inspired", subtitle: "Use Apple Intelligence for habit ideas") {
+                        onOpenInspiration?()
+                    }
+                case .disabled(let subtitle):
+                    row(system: "wand.and.stars", title: "Get inspired", subtitle: subtitle, isEnabled: false, showsChevron: false) { }
+                case .hidden:
+                    EmptyView()
                 }
                 row(system: "sparkles", title: "Browse Suggestions", subtitle: "Popular habits to get you started") {
                     onOpenSuggestions?()
@@ -58,7 +89,14 @@ struct HabitSelectionView: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    private func row(system: String, title: String, subtitle: String, tap: @escaping () -> Void) -> some View {
+    private func row(
+        system: String,
+        title: String,
+        subtitle: String,
+        isEnabled: Bool = true,
+        showsChevron: Bool = true,
+        tap: @escaping () -> Void
+    ) -> some View {
         HStack(spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: system)
@@ -75,10 +113,12 @@ struct HabitSelectionView: View {
                 }
             }
             Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 14).weight(.semibold))
-                .foregroundStyle(.gray)
-                .frame(width: 14, height: 14)
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14).weight(.semibold))
+                    .foregroundStyle(.gray)
+                    .frame(width: 14, height: 14)
+            }
         }
         .padding(16)
         .frame(maxWidth: .infinity)
@@ -89,6 +129,8 @@ struct HabitSelectionView: View {
         // Removed extra clipShape here to avoid double-masking with glassEffect(in:)
         .glassCard(cornerRadius: 16, tint: CardTokens.glassTintStrong, style: .interactive)
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .circular))
+        .opacity(isEnabled ? 1 : 0.6)
+        .allowsHitTesting(isEnabled)
         .onTapGesture {
             tap()
         }

@@ -29,6 +29,7 @@ struct HabitServices {
     var retroactiveCompletionService: RetroactiveCompletionService { deps.retroactiveCompletionService }
     var loginStreakService: AuthLoginStreakService { deps.loginStreakService }
     var offlineQueue: OfflineMutationQueue { deps.offlineMutationQueue }
+    var habitOutbox: HabitOutboxQueue { deps.habitOutboxQueue }
 
     static func live(deps: AppDependencies) -> HabitServices {
         return HabitServices(deps: deps)
