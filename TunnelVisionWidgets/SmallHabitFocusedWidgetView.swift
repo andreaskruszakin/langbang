@@ -10,9 +10,8 @@ struct SmallHabitFocusedWidgetView: View {
     let item: HabitWidgetItem
     let dayKey: String
 
-    private let backgroundColor = Color(red: 18/255, green: 18/255, blue: 18/255)
-    private let grayPrimary = Color(red: 142/255, green: 142/255, blue: 147/255)
-    private let graySecondary = Color(red: 174/255, green: 174/255, blue: 178/255)
+    /// Widget background color (shared with other widgets)
+    private let widgetBackground = Color(red: 18/255, green: 18/255, blue: 18/255)
     
     var body: some View {
         VStack(spacing: 8) {
@@ -33,7 +32,7 @@ struct SmallHabitFocusedWidgetView: View {
             
             Spacer(minLength: 2)
             
-            // Action row (visual only for chevrons)
+            // Action row
             actionRow
         }
         .padding(18)
@@ -46,17 +45,17 @@ struct SmallHabitFocusedWidgetView: View {
         HStack(spacing: 4) {
             if let timeText = item.stats.timeText {
                 Text(timeText)
-                    .foregroundStyle(grayPrimary)
+                    .foregroundStyle(.secondary)
 
                 Text("/")
-                    .foregroundStyle(grayPrimary.opacity(0.6))
+                    .foregroundStyle(.tertiary)
             }
             
             HStack(spacing: 1) {
                 Text(item.stats.points, format: .number)
                 Image(systemName: "bolt.fill")
             }
-            .foregroundStyle(graySecondary)
+            .foregroundStyle(.secondary)
         }
         .font(.system(size: 10))
     }
@@ -65,20 +64,21 @@ struct SmallHabitFocusedWidgetView: View {
 
     private var actionRow: some View {
         HStack(spacing: 10) {
-            chevronCircle("chevron.left")
+            navigationHint("chevron.left")
             completeButton
-            chevronCircle("chevron.right")
+            navigationHint("chevron.right")
         }
     }
 
-    private func chevronCircle(_ systemName: String) -> some View {
+    /// Visual navigation hint (non-interactive, indicates swipe direction in widget stack)
+    private func navigationHint(_ systemName: String) -> some View {
         Circle()
-            .fill(grayPrimary.opacity(0.25))
+            .fill(Color.white.opacity(0.15))
             .frame(width: 27, height: 27)
             .overlay {
                 Image(systemName: systemName)
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(backgroundColor)
+                    .foregroundStyle(.secondary)
             }
             .accessibilityHidden(true)
     }
@@ -91,11 +91,12 @@ struct SmallHabitFocusedWidgetView: View {
                 .overlay {
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .heavy))
-                        .foregroundStyle(item.isCompleted ? .white : backgroundColor)
+                        .foregroundStyle(item.isCompleted ? .white : widgetBackground)
                 }
         }
         .buttonStyle(.plain)
         .disabled(item.isCompleted)
+        .accessibilityLabel(item.isCompleted ? "\(item.name) completed" : "Complete \(item.name)")
     }
 }
 

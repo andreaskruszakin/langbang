@@ -1,11 +1,15 @@
 import Foundation
 
+// MARK: - Constants
+
 enum HabitWidgetConstants {
     static let kind = "TunnelVisionWidgets"
     static let appGroupId = "group.com.davidpukha.TunnelVision"
     static let snapshotKey = "habit_widget_snapshot_v2"
     static let actionQueueKey = "habit_widget_actions_v1"
 }
+
+// MARK: - Models
 
 struct HabitWidgetSnapshot: Codable, Equatable {
     let generatedAt: Date
@@ -96,6 +100,8 @@ struct HabitWidgetAction: Codable, Equatable, Identifiable {
 enum HabitWidgetActionType: String, Codable {
     case complete
 }
+
+// MARK: - Storage
 
 enum HabitWidgetStorage {
     private static var defaults: UserDefaults? {
