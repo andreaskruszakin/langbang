@@ -11,7 +11,8 @@ public final class RepositoryRegistry {
     // MARK: - Clean Architecture Repositories (return Domain Models)
     public lazy var habitRepository: HabitRepositoryProtocol = {
         let remote = HabitRepository(client: client)
-        return CachedHabitRepository(remote: remote)
+        let cached = CachedHabitRepository(remote: remote)
+        return SyncingHabitRepository(remote: cached)
     }()
     public lazy var habitSummaryRepository: HabitSummaryRepositoryProtocol = HabitSummaryRepository(client: client)
     public lazy var profileRepository: ProfileRepositoryProtocol = ProfileRepository(client: client)

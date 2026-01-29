@@ -12,6 +12,7 @@ final class HabitLocal: NSManagedObject {
     @NSManaged var habitType: String?
     @NSManaged var recurrenceFrequency: String?
     @NSManaged var recurrenceDaysJSON: String?
+    @NSManaged var payloadJSON: Data?
     @NSManaged var createdAt: Date?
     @NSManaged var updatedAt: Date?
     @NSManaged var deletedAt: Date?
@@ -71,6 +72,7 @@ enum OfflineModel {
             habitType,
             attribute("recurrenceFrequency", type: .stringAttributeType),
             attribute("recurrenceDaysJSON", type: .stringAttributeType),
+            attribute("payloadJSON", type: .binaryDataAttributeType),
             attribute("createdAt", type: .dateAttributeType),
             attribute("updatedAt", type: .dateAttributeType),
             attribute("deletedAt", type: .dateAttributeType),
