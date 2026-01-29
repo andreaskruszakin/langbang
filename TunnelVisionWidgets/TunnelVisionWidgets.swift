@@ -2,10 +2,14 @@ import WidgetKit
 import SwiftUI
 import AppIntents
 
+// MARK: - Timeline Entry
+
 struct HabitWidgetEntry: TimelineEntry {
     let date: Date
     let snapshot: HabitWidgetSnapshot
 }
+
+// MARK: - Timeline Provider
 
 struct HabitWidgetProvider: TimelineProvider {
     func placeholder(in context: Context) -> HabitWidgetEntry {
@@ -29,6 +33,8 @@ struct HabitWidgetProvider: TimelineProvider {
     }
 }
 
+// MARK: - Widget Configuration
+
 struct TunnelVisionWidgets: Widget {
     private let kind: String = HabitWidgetConstants.kind
     private let widgetBackground = Color(red: 18/255, green: 18/255, blue: 18/255)
@@ -41,8 +47,11 @@ struct TunnelVisionWidgets: Widget {
         .configurationDisplayName("Today")
         .description("Your habits for today.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .contentMarginsDisabled()
     }
 }
+
+// MARK: - Widget View
 
 private struct HabitWidgetView: View {
     let entry: HabitWidgetEntry
@@ -89,73 +98,13 @@ private struct HabitWidgetView: View {
     }
 
     private var largeLayout: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header
-            if entry.snapshot.items.isEmpty {
-                emptyState
-            } else {
-                ForEach(entry.snapshot.items.prefix(6)) { item in
-                    habitRow(item: item)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .widgetURL(URL(string: "tunnelvision://habit"))
+        LargeHabitWidgetView(entry: entry)
+            .widgetURL(URL(string: "tunnelvision://habit"))
     }
 
     private var mediumLayout: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header
-            if entry.snapshot.items.isEmpty {
-                emptyState
-            } else {
-                ForEach(entry.snapshot.items.prefix(4)) { item in
-                    habitRow(item: item)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .widgetURL(URL(string: "tunnelvision://habit"))
-    }
-
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("Today")
-                .font(.headline)
-            Spacer()
-            Text("\(entry.snapshot.completedCount)/\(entry.snapshot.totalCount)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var emptyState: some View {
-        Text("No habits yet")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-    }
-
-    @ViewBuilder
-    private func habitRow(item: HabitWidgetItem) -> some View {
-        HStack(spacing: 8) {
-            Text(item.emoji)
-                .font(.system(size: 16))
-                .frame(width: 22)
-            Text(item.name)
-                .font(.subheadline)
-                .lineLimit(1)
-            Spacer(minLength: 8)
-            if item.isCompleted {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-            } else {
-                Button(intent: CompleteHabitIntent(habitId: item.id, dayKey: entry.snapshot.dayKey)) {
-                    Image(systemName: "circle")
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .opacity(item.state == .upcoming ? 0.7 : 1)
+        MediumHabitWidgetView(entry: entry)
+            .widgetURL(URL(string: "tunnelvision://habit"))
     }
 }
 

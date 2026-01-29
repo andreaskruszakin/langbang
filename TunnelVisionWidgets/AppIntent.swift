@@ -1,6 +1,8 @@
 import AppIntents
 import WidgetKit
 
+// MARK: - Complete Habit Intent
+
 struct CompleteHabitIntent: AppIntent {
     static let title: LocalizedStringResource = "Complete Habit"
     static let description = IntentDescription("Mark a habit as completed from the widget.")
@@ -11,12 +13,16 @@ struct CompleteHabitIntent: AppIntent {
     @Parameter(title: "Day Key")
     var dayKey: String
 
+    // MARK: - Initialization
+
     init() {}
 
     init(habitId: String, dayKey: String) {
         self.habitId = habitId
         self.dayKey = dayKey
     }
+
+    // MARK: - Intent Execution
 
     func perform() async throws -> some IntentResult {
         let action = HabitWidgetAction(
@@ -31,6 +37,8 @@ struct CompleteHabitIntent: AppIntent {
         WidgetCenter.shared.reloadTimelines(ofKind: HabitWidgetConstants.kind)
         return .result()
     }
+
+    // MARK: - Private Helpers
 
     private func optimisticallyCompleteHabit() {
         guard var snapshot = HabitWidgetStorage.loadSnapshot() else { return }
