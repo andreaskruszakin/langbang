@@ -110,7 +110,6 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
             return occurrences
         } catch {
             let cached = await local.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
-            guard cached.isEmpty == false else { throw error }
             return cached
         }
     }
@@ -122,7 +121,6 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
             return occurrences
         } catch {
             let cached = await local.fetchHabitOccurrences(habitId: habitId, fromDayKey: fromDayKey, toDayKey: toDayKey)
-            guard cached.isEmpty == false else { throw error }
             return cached
         }
     }
@@ -134,7 +132,6 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
             return occurrences
         } catch {
             let cached = await local.fetchHabitOccurrences(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
-            guard cached.isEmpty == false else { throw error }
             return cached
         }
     }

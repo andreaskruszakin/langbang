@@ -94,7 +94,15 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
         let tFallback = CFAbsoluteTimeGetCurrent()
         #endif
 
-        let recurrenceData = try await recurrenceService.getOrFetch(userId: userId)
+        let recurrenceData: RecurrenceData
+        do {
+            recurrenceData = try await recurrenceService.getOrFetch(userId: userId)
+        } catch {
+            #if DEBUG
+            print("⚠️ [HabitFeedQueryService] Recurrence fetch failed, using local fallback: \(error)")
+            #endif
+            recurrenceData = fallbackRecurrenceData(from: habits)
+        }
         #if DEBUG
         let tRecurrence = CFAbsoluteTimeGetCurrent()
         #endif
@@ -301,6 +309,35 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
             guard let allowed = recurrenceData.allowedDays[row.habit_id], !allowed.isEmpty else { return true }
             return allowed.contains(weekday)
         }
+    }
+
+    private func fallbackRecurrenceData(from habits: [Habit]) -> RecurrenceData {
+        guard habits.isEmpty == false else {
+            return RecurrenceData(metas: [], daysMap: [:], allowedDays: [:])
+        }
+
+        let metas = habits.map { habit in
+            HabitRecurrenceMeta(
+                id: habit.id,
+                frequency: habit.recurrence.frequency,
+                firstDayKey: habit.createdAt.tv_dayKey()
+            )
+        }
+
+        var daysMap: [UUID: [Int16]] = [:]
+        for habit in habits {
+            let days = habit.recurrence.days.sorted().map(Int16.init)
+            daysMap[habit.id] = days
+        }
+
+        var allowedDays: [UUID: Set<Int16>] = [:]
+        for meta in metas {
+            let explicit = daysMap[meta.id] ?? []
+            let days = explicit.isEmpty ? recurrenceService.defaultDays(for: meta.frequency) : explicit
+            allowedDays[meta.id] = Set(days)
+        }
+
+        return RecurrenceData(metas: metas, daysMap: daysMap, allowedDays: allowedDays)
     }
 
     private func mapDayProgress(rows: [InProgressRow], dayKeys: [String]) -> [DayProgress] {
