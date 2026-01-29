@@ -128,6 +128,21 @@ struct LeaderboardView: View {
                         .labelsHidden()
                         .pickerStyle(.segmented)
 
+                        if vm.isStale {
+                            HStack(spacing: 6) {
+                                Image(systemName: "clock.arrow.circlepath")
+                                Text("Stale data")
+                            }
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .overlay(
+                                Capsule()
+                                    .stroke(Color.white.opacity(0.2), lineWidth: 1)
+                            )
+                        }
+
                         if vm.isLoading {
                             LoadingView()
                                 .padding(.top, 24)

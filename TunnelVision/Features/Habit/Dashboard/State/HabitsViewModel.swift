@@ -582,6 +582,11 @@ final class HabitsViewModel {
                 return
             }
             apply(bundle: bundle, dayProgress: progress)
+            if let cacheProvider = queryService as? HabitQueryCacheProviding {
+                isStale = cacheProvider.lastLoadWasStale
+            } else {
+                isStale = false
+            }
             isLoading = false
             hasLoadedOnce = true
 
@@ -614,6 +619,11 @@ final class HabitsViewModel {
     private func prefillFromQueryCache() -> Bool {
         guard let cached = cachedDayBundle(for: selectedDate) else { return false }
         apply(bundle: cached.bundle, dayProgress: cached.progress)
+        if let cacheProvider = queryService as? HabitQueryCacheProviding {
+            isStale = cacheProvider.lastLoadWasStale
+        } else {
+            isStale = false
+        }
         let totalHabits = cached.bundle.now.count + cached.bundle.upcoming.count + cached.bundle.completed.count + cached.bundle.skipped.count
         hasNoHabits = totalHabits == 0
         isLoading = false

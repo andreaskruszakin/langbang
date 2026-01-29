@@ -130,8 +130,11 @@ final class StreakDetailViewModel {
                 print("⚠️ [StreakDetailVM] Failed to load activity days: \(error)")
                 #endif
                 await MainActor.run {
-                    // Fallback to just current streak days
-                    self.activityDays = self.currentStreakDays
+                    // Keep last known activity days if available; otherwise fallback to current streak days.
+                    let fallback = self.activityDays.isEmpty
+                        ? self.currentStreakDays
+                        : self.activityDays.union(self.currentStreakDays)
+                    self.activityDays = fallback
                     self.isLoading = false
                 }
             }

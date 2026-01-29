@@ -83,7 +83,7 @@ final class ProfileViewModel {
 #if DEBUG
             print("⚠️ [ProfileViewModel] loadVisionsProgress failed: \(error.localizedDescription)")
 #endif
-            self.visions = []
+            // Keep last known data when offline or on transient errors.
         }
     }
 
@@ -127,7 +127,9 @@ final class ProfileViewModel {
             #if DEBUG
             print("⚠️ [ProfileViewModel] loadMetrics failed: \(error.localizedDescription)")
             #endif
-            self.habitsDone = 0
+            if let cached = authStore.userProfile?.stats.habitsDone {
+                self.habitsDone = cached
+            }
         }
     }
 
@@ -189,7 +191,7 @@ final class ProfileViewModel {
 #if DEBUG
             print("⚠️ [ProfileViewModel] loadSetupGroups failed: \(error.localizedDescription)")
 #endif
-            self.setupGroups = []
+            // Keep last known data when offline or on transient errors.
         }
     }
 

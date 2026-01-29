@@ -248,6 +248,7 @@ final class QueuedOccurrenceService: OccurrenceServiceType {
         } catch {
             if isNetworkError(error) {
                 await queue.enqueue(.init(habitId: habitId, date: date, type: .start))
+                return
             }
             throw error
         }
@@ -260,6 +261,7 @@ final class QueuedOccurrenceService: OccurrenceServiceType {
         } catch {
             if isNetworkError(error) {
                 await queue.enqueue(.init(habitId: habitId, date: date, type: .complete))
+                return HabitCompletion(dayKey: date.tv_dayKey())
             }
             throw error
         }
@@ -271,6 +273,7 @@ final class QueuedOccurrenceService: OccurrenceServiceType {
         } catch {
             if isNetworkError(error) {
                 await queue.enqueue(.init(habitId: habitId, date: date, type: .uncomplete))
+                return
             }
             throw error
         }
@@ -282,6 +285,7 @@ final class QueuedOccurrenceService: OccurrenceServiceType {
         } catch {
             if isNetworkError(error) {
                 await queue.enqueue(.init(habitId: habitId, date: date, type: .setProgress(ratio)))
+                return
             }
             throw error
         }

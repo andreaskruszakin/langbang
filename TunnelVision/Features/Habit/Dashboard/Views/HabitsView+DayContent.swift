@@ -32,6 +32,7 @@ extension HabitsView {
         } else if viewModel.hasNoHabits {
             HabitsEmptyView { handleAddHabitTap() }
         } else {
+            staleBadge
             habitListSection
             staleRefreshHint
         }
@@ -70,6 +71,27 @@ extension HabitsView {
             .buttonStyle(.plain)
             .padding(.top, 4)
             .frame(maxWidth: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private var staleBadge: some View {
+        if (viewModel.isStale || isOffline) && !viewModel.isLoading {
+            HStack(spacing: 6) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.system(size: 12, weight: .semibold))
+                Text("Stale data")
+                    .font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .overlay(
+                Capsule()
+                    .stroke(Color.white.opacity(0.2), lineWidth: 1)
+            )
+            .padding(.horizontal, 16)
+            .padding(.bottom, 4)
         }
     }
     

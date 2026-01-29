@@ -7,6 +7,8 @@ import SwiftUI
 struct HabitsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var vm: HabitsViewModel
+    @State private var offlineQueue: OfflineMutationQueue
+    @State private var habitOutbox: HabitOutboxQueue
     let services: HabitServices
     let dependencies: AppDependencies
     
@@ -35,6 +37,8 @@ struct HabitsView: View {
         _vm = State(initialValue: HabitsViewModel(
             dependencies: dependencies
         ))
+        _offlineQueue = State(initialValue: resolved.offlineQueue)
+        _habitOutbox = State(initialValue: resolved.habitOutbox)
         self.services = resolved
         self.dependencies = dependencies
     }
@@ -44,6 +48,7 @@ struct HabitsView: View {
             if #available(iOS 17.0, *) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
+                        offlineStatusBanner
                         calendarSection
                         dayPagerSection(geometry: outerGeo)
                     }
@@ -53,6 +58,7 @@ struct HabitsView: View {
             } else {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
+                        offlineStatusBanner
                         calendarSection
                         dayPagerSection(geometry: outerGeo)
                     }
@@ -88,6 +94,63 @@ struct HabitsView: View {
                         ),
                         progressStore: vm.progressStore
                     )
+    }
+
+    // MARK: - Offline Banner
+
+    var pendingMutationCount: Int {
+        offlineQueue.pendingCount + habitOutbox.pendingCount
+    }
+
+    var isOffline: Bool {
+        !offlineQueue.isOnline || !habitOutbox.isOnline
+    }
+
+    @ViewBuilder
+    private var offlineStatusBanner: some View {
+        if isOffline || pendingMutationCount > 0 {
+            HStack(spacing: 10) {
+                Image(systemName: isOffline ? "wifi.slash" : "arrow.triangle.2.circlepath")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.gray)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(isOffline ? "Offline" : "Syncing changes")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white)
+                    Text(offlineDetailText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 0)
+
+                if pendingMutationCount > 0 {
+                    Text("\(pendingMutationCount)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(
+                            Capsule()
+                                .fill(Color.white.opacity(0.12))
+                        )
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .glassCard(cornerRadius: 14, tint: Color(red: 0.47, green: 0.47, blue: 0.5).opacity(0.16))
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+        }
+    }
+
+    private var offlineDetailText: String {
+        if isOffline {
+            return pendingMutationCount > 0 ? "Changes will sync when you're back online." : "You can keep working offline."
+        }
+        return "Queued changes will sync shortly."
     }
     
     // MARK: - Day Pager Section
