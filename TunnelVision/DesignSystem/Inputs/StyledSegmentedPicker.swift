@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// A high-fidelity segmented picker that supports custom styling without global appearance hacks.
 ///
@@ -44,6 +47,33 @@ public struct StyledSegmentedPicker<T: Hashable>: View {
         self.selectedForegroundColor = selectedForegroundColor
         self.font = font
     }
+
+    #if canImport(UIKit)
+    @available(*, deprecated, message: "Use the SwiftUI.Font initializer instead.")
+    public init(
+        selection: Binding<T>,
+        items: [T],
+        titleMapper: @escaping (T) -> String,
+        height: CGFloat = 32,
+        backgroundColor: Color = .clear,
+        selectedTintColor: Color? = nil,
+        normalForegroundColor: Color = .white.opacity(0.6),
+        selectedForegroundColor: Color = .white,
+        font: UIFont
+    ) {
+        self.init(
+            selection: selection,
+            items: items,
+            titleMapper: titleMapper,
+            height: height,
+            backgroundColor: backgroundColor,
+            selectedTintColor: selectedTintColor,
+            normalForegroundColor: normalForegroundColor,
+            selectedForegroundColor: selectedForegroundColor,
+            font: Font.custom(font.fontName, size: font.pointSize, relativeTo: .body)
+        )
+    }
+    #endif
     
     public var body: some View {
         Picker("", selection: $selection) {
