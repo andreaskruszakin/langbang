@@ -9,8 +9,6 @@
 import Foundation
 
 enum HabitOccurrenceMapper {
-    // Uses centralized AppFormatters from Core/Utils/DateFormatters.swift
-
     /// Maps occurrence DTO to domain model.
     /// - Parameters:
     ///   - occurrence: The occurrence row
@@ -25,9 +23,9 @@ enum HabitOccurrenceMapper {
                 value: NSDecimalNumber(decimal: p.value).doubleValue,
                 unit: SupabaseEnumMapper.toDomain(p.unit),
                 completed: p.completed,
-                completedAt: p.completedAt.flatMap { parseDate($0) },
+                completedAt: p.completedAt.flatMap { $0.iso8601ToDateOrNow() },
                 isSkipped: p.isSkipped,
-                updatedAt: parseDate(p.updatedAt)
+                updatedAt: p.updatedAt.iso8601ToDateOrNow()
             )
         }
 
@@ -35,9 +33,9 @@ enum HabitOccurrenceMapper {
             id: occurrence.id,
             habitId: occurrence.habitId,
             dayKey: occurrence.dayKey,
-            startAt: occurrence.startAt.flatMap { parseDate($0) },
-            endAt: occurrence.endAt.flatMap { parseDate($0) },
-            updatedAt: parseDate(occurrence.updatedAt),
+            startAt: occurrence.startAt.flatMap { $0.iso8601ToDateOrNow() },
+            endAt: occurrence.endAt.flatMap { $0.iso8601ToDateOrNow() },
+            updatedAt: occurrence.updatedAt.iso8601ToDateOrNow(),
             progress: progressData
         )
     }
@@ -50,14 +48,14 @@ enum HabitOccurrenceMapper {
            let unitRaw = row.unit,
            let completed = row.completed,
            let isSkipped = row.isSkipped,
-           let progressUpdatedAt = row.progressUpdatedAt.flatMap(parseDate) {
+           let progressUpdatedAt = row.progressUpdatedAt?.iso8601ToDateOrNow() {
             let unit = ProgressUnit(rawValue: unitRaw) ?? .reps
             progress = HabitOccurrence.ProgressData(
                 id: progressId,
                 value: NSDecimalNumber(decimal: value).doubleValue,
                 unit: unit,
                 completed: completed,
-                completedAt: row.completedAt.flatMap(parseDate),
+                completedAt: row.completedAt?.iso8601ToDateOrNow(),
                 isSkipped: isSkipped,
                 updatedAt: progressUpdatedAt
             )
@@ -69,16 +67,10 @@ enum HabitOccurrenceMapper {
             id: row.id,
             habitId: row.habitId,
             dayKey: row.dayKey,
-            startAt: row.startAt.flatMap(parseDate),
-            endAt: row.endAt.flatMap(parseDate),
-            updatedAt: parseDate(row.updatedAt),
+            startAt: row.startAt?.iso8601ToDateOrNow(),
+            endAt: row.endAt?.iso8601ToDateOrNow(),
+            updatedAt: row.updatedAt.iso8601ToDateOrNow(),
             progress: progress
         )
-    }
-
-    // MARK: - Private Helpers
-
-    private static func parseDate(_ dateString: String) -> Date {
-        dateString.iso8601ToDate() ?? Date()
     }
 }

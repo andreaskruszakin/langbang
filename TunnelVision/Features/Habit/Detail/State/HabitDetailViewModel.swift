@@ -47,22 +47,22 @@ final class HabitDetailViewModel {
     
     // MARK: - Services
     
-    let habitFacade: HabitFacade
+    let habitFacade: HabitFacadeProtocol
     let systemServices: SystemServicesBundle
     
-    // Convenience accessors
-    var feedService: HabitFeedRepository { habitFacade.feedRepository }
+    // Convenience accessors using refactored facade
+    var feedService: HabitFeedRepository { habitFacade.data.feed }
     var dataService: HabitDetailDataServiceType { 
-        SupabaseHabitDetailDataService(habitRepository: habitFacade.habitRepository)
+        RemoteHabitDetailDataService(habitRepository: habitFacade.data.repository)
     }
     var progressService: HabitDetailProgressServiceType { habitFacade.detailProgressService }
-    var queryService: HabitQueryServiceType { habitFacade.queryService as! HabitQueryServiceType }
-    var habitDraftService: HabitDraftService { habitFacade.habitDraftService }
-    var blockingCoordinator: BlockingCoordinator { habitFacade.blockingCoordinator }
+    var queryService: HabitQueryServiceType { habitFacade.data.query as! HabitQueryServiceType }
+    var habitDraftService: HabitDraftService { habitFacade.account.draft }
+    var blockingCoordinator: BlockingCoordinator { habitFacade.actions.blocking }
     var shieldRepository: ShieldRepository { systemServices.shieldRepository }
     var persistedTimerRepository: PersistedTimerRepository { systemServices.persistedTimerRepository }
     var autoStartService: HabitScheduleAutoStartServiceType { 
-        HabitScheduleAutoStartService(habitRepository: habitFacade.habitRepository, shieldRepository: shieldRepository)
+        HabitScheduleAutoStartService(habitRepository: habitFacade.data.repository, shieldRepository: shieldRepository)
     }
     let giftCardManager: GiftCardOfferManaging
     let ticker: HabitTickerType
@@ -207,7 +207,7 @@ final class HabitDetailViewModel {
         kind: HabitKind,
         date: Date,
         initialData: InitialData? = nil,
-        habitFacade: HabitFacade,
+        habitFacade: HabitFacadeProtocol,
         systemServices: SystemServicesBundle,
         giftCardManager: GiftCardOfferManaging,
         ticker: HabitTickerType = HabitTicker(),

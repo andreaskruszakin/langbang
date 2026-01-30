@@ -1,7 +1,7 @@
 import Foundation
 
 /// Mutates habit records and related child rows (schedule/timer/track/recurrence/reminders).
-public final class HabitMutationService {
+public final class HabitMutationService: Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let defaultVisionProvider: DefaultVisionProviding

@@ -16,20 +16,8 @@ protocol HabitQueryServiceType {
     func clearCaches() async
 }
 
-@MainActor
-protocol HabitQueryCacheProviding {
-    func cachedDayWithProgress(date: Date) -> (HabitDayBundle, [DayProgress])?
-    var lastLoadWasStale: Bool { get }
-}
-
-extension HabitQueryServiceType {
-    func loadDayWithProgress(date: Date, forceRefresh: Bool) async throws -> (HabitDayBundle, [DayProgress]) {
-        try await loadDayWithProgress(date: date)
-    }
-}
-
 /// Occurrence lifecycle operations.
-public protocol OccurrenceServiceType {
+public protocol OccurrenceServiceType: Sendable {
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
     @discardableResult
     func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion
@@ -53,12 +41,12 @@ public extension OccurrenceServiceType {
     }
 }
 
-// MARK: - Supabase-backed implementations
+// MARK: - Remote-backed implementations
 
 
 /// Adapter around HabitFeedRepository and Analytics for reads.
 /// Also provides stats methods (merged from HabitStatsService).
-final class SupabaseHabitQueryService: HabitQueryServiceType, HabitQueryService {
+final class RemoteHabitQueryService: HabitQueryServiceType, HabitQueryService {
     private let feed: HabitFeedRepository
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
@@ -78,6 +66,10 @@ final class SupabaseHabitQueryService: HabitQueryServiceType, HabitQueryService 
     }
 
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
+        try await loadDayWithProgress(date: date, forceRefresh: false)
+    }
+
+    func loadDayWithProgress(date: Date, forceRefresh: Bool) async throws -> (HabitDayBundle, [DayProgress]) {
         try await feed.loadDayWithProgress(date: date)
     }
 

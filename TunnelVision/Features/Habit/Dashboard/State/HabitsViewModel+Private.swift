@@ -163,7 +163,7 @@ extension HabitsViewModel {
 
     func rebuildOrderedCaches() {
         let allItems = nowItems + upcomingItems + completedItems + skippedItems
-        let orderedAll = habitOrderStore.sortedByOrder(allItems, idKeyPath: \HabitInstance.id)
+        let orderedAll = data.orderStore.sortedByOrder(allItems, idKeyPath: \HabitInstance.id)
         let activeIds = Set(nowItems.map(\.id) + upcomingItems.map(\.id))
         setOrderedCaches(
             listItems: orderedAll,
@@ -391,11 +391,11 @@ extension HabitsViewModel {
         
         // Use centralized TimerStateResolver to reconcile server data with local reset state
         // This ensures consistent state derivation across all ViewModels
-        let resolver = TimerStateResolver(shieldRepository: shieldRepository)
+        let resolver = TimerStateResolver(shieldRepository: systemServices.shieldRepository)
         let processedNow = bundle.now.map { habit -> HabitInstance in
             guard habit.type == .timer || habit.type == .schedule else { return habit }
             
-            let wasResetToday = shieldRepository.wasResetToday(habitId: habit.id, dayKey: dayKey)
+            let wasResetToday = systemServices.shieldRepository.wasResetToday(habitId: habit.id, dayKey: dayKey)
             let timerState = resolver.resolve(instance: habit, dayKey: dayKey, wasResetToday: wasResetToday)
             
             // If resolver says "ready" but server says "started", override to ready
@@ -414,7 +414,7 @@ extension HabitsViewModel {
         let upcomingIds = Set(filteredUpcoming.map { $0.id })
         let completedIds = Set(bundle.completed.map { $0.id })
         let skippedIds = Set(mergedSkipped.map { $0.id })
-        let orderedAll = habitOrderStore.sortedByOrder(
+        let orderedAll = data.orderStore.sortedByOrder(
             filteredNow + filteredUpcoming + bundle.completed + mergedSkipped,
             idKeyPath: \HabitInstance.id
         )
@@ -445,11 +445,7 @@ extension HabitsViewModel {
         print("[HabitsViewModel] apply now=\(nowItems.count) upcoming=\(upcomingItems.count) completed=\(completedItems.count) skipped=\(skippedItems.count)")
 #endif
         visionInsights = visionInsightsService.insights(from: bundle)
-        if let cacheProvider = queryService as? HabitQueryCacheProviding {
-            isStale = cacheProvider.lastLoadWasStale
-        } else {
-            isStale = false
-        }
+        isStale = false
 
         // Auto-start blocking for schedule habits that are in "now" (active window)
         autoStartBlockingForActiveSchedules(bundle.now)
@@ -497,7 +493,7 @@ extension HabitsViewModel {
         
         Task {
             for habit in scheduleHabits {
-                _ = await blockingCoordinator.startBlocking(instance: habit)
+                _ = await actions.blocking.startBlocking(instance: habit)
             }
         }
     }
@@ -528,7 +524,7 @@ extension HabitsViewModel {
         Task { @MainActor [weak self] in
             do {
                 guard let self else { return }
-                let correctedStreak = try await self.loginStreakService.recalculateStreak()
+                let correctedStreak = try await self.account.loginStreak.recalculateStreak()
                 if currentStreak != correctedStreak {
                     self.loginStreak = correctedStreak
                     #if DEBUG

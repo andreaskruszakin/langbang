@@ -38,28 +38,23 @@ public struct RecurrenceData: Sendable {
 // MARK: - Implementation
 
 public final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType, @unchecked Sendable {
-    private let habitSummaryRepository: HabitSummaryRepositoryProtocol
-    private let cache = RecurrenceCache()
+    private let habitRepository: HabitRepositoryProtocol
     private let calendar = Date.tv_calendar
 
-    public init(habitSummaryRepository: HabitSummaryRepositoryProtocol) {
-        self.habitSummaryRepository = habitSummaryRepository
+    public init(habitRepository: HabitRepositoryProtocol) {
+        self.habitRepository = habitRepository
     }
 
     public func getOrFetch(userId: UUID) async throws -> RecurrenceData {
-        if let cached = await cache.get(userId: userId) {
-            return cached
-        }
-        
-        let habits = try await self.habitSummaryRepository.fetchHabitSummaries(userId: userId)
+        let habits = try await self.habitRepository.fetchHabits(userId: userId)
         
         let metas = habits.map { h in
-            HabitRecurrenceMeta(id: h.id, frequency: h.recurrenceFrequency, firstDayKey: h.createdAt.tv_dayKey())
+            HabitRecurrenceMeta(id: h.id, frequency: h.recurrence.frequency, firstDayKey: h.createdAt.tv_dayKey())
         }
         
         var daysMap: [UUID: [Int16]] = [:]
         for h in habits {
-            daysMap[h.id] = h.recurrenceDays.sorted()
+            daysMap[h.id] = h.recurrence.days.sorted().map(Int16.init)
         }
 
         var allowedDays: [UUID: Set<Int16>] = [:]
@@ -69,9 +64,7 @@ public final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType, @
             allowedDays[meta.id] = Set(days)
         }
 
-        let data = RecurrenceData(metas: metas, daysMap: daysMap, allowedDays: allowedDays)
-        await cache.set(userId: userId, data: data)
-        return data
+        return RecurrenceData(metas: metas, daysMap: daysMap, allowedDays: allowedDays)
     }
 
     public func defaultDays(for frequency: FrequencyType) -> [Int16] {
@@ -91,7 +84,7 @@ public final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType, @
     }
 
     public func clearCache() async {
-        await cache.clear()
+        // No longer needed
     }
 
     // MARK: - Private
@@ -99,28 +92,4 @@ public final class HabitRecurrenceMetaService: HabitRecurrenceMetaServiceType, @
     private static func isValidDayKey(_ key: String) -> Bool {
         key.count == 10 && key.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil
     }
-}
-
-// MARK: - Cache actor
-
-private actor RecurrenceCache {
-    private struct Entry {
-        let data: RecurrenceData
-        let cachedAt: Date
-    }
-
-    private var storage: [UUID: Entry] = [:]
-    private let ttl: TimeInterval = 30
-
-    func get(userId: UUID) -> RecurrenceData? {
-        guard let entry = storage[userId],
-              Date().timeIntervalSince(entry.cachedAt) < ttl else { return nil }
-        return entry.data
-    }
-
-    func set(userId: UUID, data: RecurrenceData) {
-        storage[userId] = Entry(data: data, cachedAt: Date())
-    }
-
-    func clear() { storage.removeAll() }
 }

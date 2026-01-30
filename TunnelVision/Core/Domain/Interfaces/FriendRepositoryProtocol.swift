@@ -3,7 +3,7 @@
 //  TunnelVision
 //
 //  Domain interface defining friend/social data operations.
-//  Implemented by SupabaseFriendRepository in the Data layer.
+//  Implemented by RemoteFriendRepository in the Data layer.
 //
 
 import Foundation

@@ -10,15 +10,26 @@ public final class RepositoryRegistry {
     
     // MARK: - Clean Architecture Repositories (return Domain Models)
     public lazy var habitRepository: HabitRepositoryProtocol = {
-        let remote = HabitRepository(client: client)
-        let cached = CachedHabitRepository(remote: remote)
-        return SyncingHabitRepository(remote: cached)
+        let remote = RemoteHabitRepository(client: client)
+        let local = LocalHabitRepository()
+        return SyncingHabitRepository(local: local, remote: remote)
     }()
-    public lazy var habitSummaryRepository: HabitSummaryRepositoryProtocol = HabitSummaryRepository(client: client)
-    public lazy var profileRepository: ProfileRepositoryProtocol = ProfileRepository(client: client)
-    public lazy var visionRepository: VisionRepositoryProtocol = VisionRepository(client: client)
-    public lazy var edgeRepository: EdgeRepositoryProtocol = EdgeRepository(client: client)
-    lazy var friendRepository: FriendRepositoryProtocol = SupabaseFriendRepository(client: client)
+    public lazy var profileRepository: ProfileRepositoryProtocol = {
+        let remote = RemoteProfileRepository(client: client)
+        let local = LocalProfileRepository()
+        return SyncingProfileRepository(local: local, remote: remote)
+    }()
+    public lazy var visionRepository: VisionRepositoryProtocol = {
+        let remote = RemoteVisionRepository(client: client)
+        let local = LocalVisionRepository()
+        return SyncingVisionRepository(local: local, remote: remote)
+    }()
+    public lazy var edgeRepository: EdgeRepositoryProtocol = RemoteEdgeRepository(client: client)
+    public lazy var friendRepository: FriendRepositoryProtocol = {
+        let remote = RemoteFriendRepository(client: client)
+        let local = LocalFriendRepository()
+        return SyncingFriendRepository(local: local, remote: remote)
+    }()
     
 
     // MARK: - Init

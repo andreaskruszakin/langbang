@@ -74,8 +74,8 @@ enum HabitMapper {
             timezone: habit.timezone ?? TimeZone.current.identifier,
             visibility: visibility,
             visionGroupId: habit.visionGroupId,
-            createdAt: parseDate(habit.createdAt),
-            updatedAt: parseDate(habit.updatedAt),
+            createdAt: habit.createdAt.iso8601ToDateOrNow(),
+            updatedAt: habit.updatedAt.iso8601ToDateOrNow(),
             schedule: scheduleData,
             timer: timerData,
             trackGoal: trackGoalData,
@@ -105,7 +105,7 @@ enum HabitMapper {
         let days = Set((row.recurrenceDays ?? []).map { Int($0) })
         let recurrenceData = Habit.RecurrenceData(frequency: frequency, days: days)
 
-        let reminderData: [Habit.ReminderData] = (row.reminders ?? []).compactMap { reminder in
+        let reminderData: [Habit.ReminderData] = (row.reminders ?? []).compactMap { reminder -> Habit.ReminderData? in
             guard let time = Habit.TimeOfDay(from: reminder.atTime) else { return nil }
             return Habit.ReminderData(id: reminder.id, atTime: time, enabled: reminder.enabled)
         }
@@ -122,8 +122,8 @@ enum HabitMapper {
             timezone: row.timezone ?? TimeZone.current.identifier,
             visibility: visibility,
             visionGroupId: row.visionGroupId,
-            createdAt: parseDate(row.createdAt),
-            updatedAt: parseDate(row.updatedAt),
+            createdAt: row.createdAt.iso8601ToDateOrNow(),
+            updatedAt: row.updatedAt.iso8601ToDateOrNow(),
             schedule: scheduleData,
             timer: timerData,
             trackGoal: trackGoalData,
@@ -180,11 +180,5 @@ enum HabitMapper {
     static func toDomain(_ dto: PublicSchema.HabitRemindersSelect) -> Habit.ReminderData? {
         guard let time = Habit.TimeOfDay(from: dto.atTime) else { return nil }
         return Habit.ReminderData(id: dto.id, atTime: time, enabled: dto.enabled)
-    }
-
-    // MARK: - Private Helpers
-
-    private static func parseDate(_ dateString: String) -> Date {
-        dateString.iso8601ToDate() ?? Date()
     }
 }

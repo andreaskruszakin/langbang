@@ -9,47 +9,21 @@ import Foundation
 
 enum HabitBlockMapper {
     static func toDomain(_ dto: PublicSchema.HabitBlocksSelect) -> HabitBlock {
-        let identifiers: [String] = {
-            switch dto.identifiers.value {
-            case let array as [String]:
-                return array
-            case let string as String:
-                return [string]
-            case let array as [Any]:
-                return array.compactMap { $0 as? String }
-            default:
-                return []
-            }
-        }()
-
-        return HabitBlock(
+        HabitBlock(
             id: dto.id,
             habitId: dto.habitId,
             itemType: dto.itemType,
-            identifiers: identifiers,
+            identifiers: AnyJSONMapper.toStringArray(dto.identifiers),
             active: dto.active
         )
     }
 
     static func toDomain(_ row: HabitBlockRow) -> HabitBlock {
-        let identifiers: [String] = {
-            switch row.identifiers.value {
-            case let array as [String]:
-                return array
-            case let string as String:
-                return [string]
-            case let array as [Any]:
-                return array.compactMap { $0 as? String }
-            default:
-                return []
-            }
-        }()
-
-        return HabitBlock(
+        HabitBlock(
             id: row.id,
             habitId: row.habitId,
             itemType: row.itemType,
-            identifiers: identifiers,
+            identifiers: AnyJSONMapper.toStringArray(row.identifiers),
             active: row.active
         )
     }

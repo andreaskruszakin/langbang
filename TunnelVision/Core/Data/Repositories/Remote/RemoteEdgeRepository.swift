@@ -1,7 +1,7 @@
 import Supabase
 import Foundation
 
-public final class EdgeRepository: EdgeRepositoryProtocol {
+public final class RemoteEdgeRepository: EdgeRepositoryProtocol {
     private let client: SupabaseClient
     
     public init(client: SupabaseClient) {
@@ -28,8 +28,12 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
             p_start_at: startAt,
             p_if_match: AppFormatters.iso8601.string(from: ifMatch)
         )
-        let res = try await client.rpc("start_habit_occurrence_cas", params: params).execute()
-        return parseRpcResult(res.data)
+        do {
+            let res = try await client.rpc("start_habit_occurrence_cas", params: params).execute()
+            return parseRpcResult(res.data)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func callProgressCAS(
@@ -56,8 +60,12 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
             p_completed: completed,
             p_if_match: AppFormatters.iso8601.string(from: ifMatch)
         )
-        let res = try await client.rpc("upsert_habit_progress_cas", params: params).execute()
-        return parseRpcResult(res.data)
+        do {
+            let res = try await client.rpc("upsert_habit_progress_cas", params: params).execute()
+            return parseRpcResult(res.data)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func callUncompleteCAS(
@@ -75,8 +83,12 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
             p_day_key: dayKey,
             p_if_match: AppFormatters.iso8601.string(from: ifMatch)
         )
-        let res = try await client.rpc("uncomplete_habit_cas", params: params).execute()
-        return parseRpcResult(res.data)
+        do {
+            let res = try await client.rpc("uncomplete_habit_cas", params: params).execute()
+            return parseRpcResult(res.data)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     private func parseRpcResult(_ data: Data) -> String {
@@ -87,19 +99,23 @@ public final class EdgeRepository: EdgeRepositoryProtocol {
     }
 
     public func fetchPercentileRank(userId: UUID) async throws -> Int? {
-        let response = try await client
-            .rpc("get_user_percentile", params: ["p_user_id": userId.supabaseString])
-            .execute()
-        
-        struct PercentileResponse: Decodable {
-            let percentileRank: Int?
-            enum CodingKeys: String, CodingKey {
-                case percentileRank = "percentileRank"
+        do {
+            let response = try await client
+                .rpc("get_user_percentile", params: ["p_user_id": userId.supabaseString])
+                .execute()
+            
+            struct PercentileResponse: Decodable {
+                let percentileRank: Int?
+                enum CodingKeys: String, CodingKey {
+                    case percentileRank = "percentileRank"
+                }
             }
+            
+            let result = try JSONDecoder().decode(PercentileResponse.self, from: response.data)
+            return result.percentileRank
+        } catch {
+            throw error.asServiceError
         }
-        
-        let result = try JSONDecoder().decode(PercentileResponse.self, from: response.data)
-        return result.percentileRank
     }
 
 }

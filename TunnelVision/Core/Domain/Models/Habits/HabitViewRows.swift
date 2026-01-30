@@ -1,4 +1,5 @@
 import Foundation
+import Supabase
 
 // View-backed row models for habit queries.
 // Keep these in Domain/Models/Habits for internal use across repositories + mappers.
@@ -95,7 +96,7 @@ struct HabitBlockRow: Decodable {
     let id: UUID
     let habitId: UUID
     let itemType: String
-    let identifiers: AnyCodable
+    let identifiers: AnyJSON
     let active: Bool
 
     enum CodingKeys: String, CodingKey {

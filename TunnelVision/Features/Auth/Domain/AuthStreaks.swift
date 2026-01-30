@@ -94,7 +94,7 @@ struct AuthStreakCalculator {
 
 /// Tracks consecutive days of activity (streak).
 @MainActor
-public final class AuthLoginStreakService {
+public final class AuthLoginStreakService: Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
     private let sessionProvider: AuthSessionProviding

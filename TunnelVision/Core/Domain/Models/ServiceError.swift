@@ -6,4 +6,5 @@ enum ServiceError: Error {
     case backend(String)
     case conflict
     case encodingFailed
+    case notFound
 }

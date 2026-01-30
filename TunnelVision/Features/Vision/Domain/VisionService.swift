@@ -26,7 +26,7 @@ public struct VisionDefaults {
     public static let emoji = "⛰️"
 }
 
-public protocol DefaultVisionProviding {
+public protocol DefaultVisionProviding: Sendable {
     func ensureDefaultVisionGroup() async throws -> VisionGroup
 }
 

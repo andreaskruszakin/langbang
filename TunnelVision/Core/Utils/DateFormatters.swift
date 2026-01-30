@@ -236,6 +236,11 @@ public extension String {
         }
         return nil
     }
+    
+    /// Parses an ISO8601 string to Date, falling back to current Date if parsing fails.
+    func iso8601ToDateOrNow() -> Date {
+        iso8601ToDate() ?? Date()
+    }
 }
 
 // MARK: - Time Parsing Utilities

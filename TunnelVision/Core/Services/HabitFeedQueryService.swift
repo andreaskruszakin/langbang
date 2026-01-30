@@ -20,7 +20,6 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
 
     public init(
         habitRepository: HabitRepositoryProtocol,
-        habitSummaryRepository: HabitSummaryRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
         autoStartService: HabitScheduleAutoStartServiceType,
         mapper: HabitFeedMapper,
@@ -28,7 +27,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
     ) {
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
-        self.recurrenceService = HabitRecurrenceMetaService(habitSummaryRepository: habitSummaryRepository)
+        self.recurrenceService = HabitRecurrenceMetaService(habitRepository: habitRepository)
         self.autoStartService = autoStartService
         self.mapper = mapper
         self.shieldRepository = shieldRepository
@@ -66,20 +65,11 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
         
         // Background: ensure occurrences for habits without data
         // Fire-and-forget - don't block the UI render
-        let habitsNeedingOccurrences = findHabitsNeedingOccurrences(
+        ensureOccurrencesInBackground(
             habits: habits,
             existingRows: rows,
-            dayKeys: weekWindow.dayKeys
+            weekWindow: weekWindow
         )
-        if !habitsNeedingOccurrences.isEmpty {
-            Task(priority: .utility) { [weak self] in
-                guard let self else { return }
-                await self.ensureOccurrencesForHabits(
-                    startDate: weekWindow.startOfWeek,
-                    endDate: weekWindow.endOfWeek
-                )
-            }
-        }
         #if DEBUG
         let tEnsure = CFAbsoluteTimeGetCurrent()
         #endif
@@ -166,6 +156,28 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
 
     // MARK: - Background Occurrence Creation (Non-Blocking)
     
+    private func ensureOccurrencesInBackground(
+        habits: [Habit],
+        existingRows: [InProgressRow],
+        weekWindow: WeekWindow
+    ) {
+        let habitsNeedingOccurrences = findHabitsNeedingOccurrences(
+            habits: habits,
+            existingRows: existingRows,
+            dayKeys: weekWindow.dayKeys
+        )
+        
+        if !habitsNeedingOccurrences.isEmpty {
+            Task(priority: .utility) { [weak self] in
+                guard let self else { return }
+                await self.ensureOccurrencesForHabits(
+                    startDate: weekWindow.startOfWeek,
+                    endDate: weekWindow.endOfWeek
+                )
+            }
+        }
+    }
+    
     /// Finds habits that need occurrences created for the given day keys.
     /// Used to determine what background work is needed without blocking UI.
     private func findHabitsNeedingOccurrences(
@@ -228,7 +240,14 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
         async let occsTask = self.habitRepository.fetchHabitOccurrences(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
         
         let (habits, occs) = try await (habitsTask, occsTask)
-        let habitMap = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, $0) })
+        
+        // Deduplicate habits by ID, keeping the most recently updated one
+        // This handles edge cases where the database has duplicate habit records
+        let deduplicatedHabits = Dictionary(habits.map { ($0.id, $0) }, uniquingKeysWith: { habit1, habit2 in
+            // Keep the habit with the most recent updatedAt timestamp
+            return habit1.updatedAt > habit2.updatedAt ? habit1 : habit2
+        })
+        let habitMap = deduplicatedHabits
 
         let rows = occs.compactMap { occ -> InProgressRow? in
             guard let habit = habitMap[occ.habitId] else { return nil }
@@ -251,7 +270,9 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
                 completed_at: occ.progress?.completedAt
             )
         }
-        return QueryResult(rows: rows, habits: habits)
+        
+        // Return deduplicated habits for downstream use
+        return QueryResult(rows: rows, habits: Array(deduplicatedHabits.values))
     }
 
     private func buildFallbackRows(habits: [Habit], selectedDate: Date) -> [InProgressRow] {
@@ -301,7 +322,9 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
             guard let value = recurrenceService.weekdayForDayKey(key) else { return nil }
             weekdayByKey[key] = value; return value
         }
-        let metaByHabit = Dictionary(uniqueKeysWithValues: recurrenceData.metas.map { ($0.id, $0) })
+        // Deduplicate metas by habit ID, keeping the first occurrence
+        // This handles edge cases where recurrence data has duplicates
+        let metaByHabit = Dictionary(recurrenceData.metas.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return rows.filter { row in
             guard let meta = metaByHabit[row.habit_id] else { return true }
             if let minKey = meta.firstDayKey, row.day_key < minKey { return false }

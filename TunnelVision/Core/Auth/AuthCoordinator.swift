@@ -84,6 +84,7 @@ final class AuthCoordinator {
     
     private func handleUnauthenticated() {
         avatarStore.reset()
+        Task { await SyncTracker.shared.reset() }
     }
 
     private func handleGlobalAuthError(_ error: AuthError) {

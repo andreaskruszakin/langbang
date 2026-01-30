@@ -1,7 +1,7 @@
 import Foundation
 
 /// Loads and caches full habit drafts for editing.
-public final class HabitDraftService {
+public final class HabitDraftService: Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let cache: HabitDraftCache

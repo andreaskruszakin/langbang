@@ -17,16 +17,25 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
     // MARK: - Standard Habit CRUD
 
     func fetchHabit(id: UUID) async throws -> Habit {
-        do {
-            let habit = try await remote.fetchHabit(id: id)
-            await local.upsertHabit(habit)
-            return habit
-        } catch {
-            if let cached = await local.fetchHabit(id: id) {
-                return annotate(cached, isFromCache: true, isStale: true)
+        if let cached = await local.fetchHabit(id: id) {
+            let syncKey = "habit_\(id.supabaseString)"
+            if await SyncTracker.shared.startSync(key: syncKey) {
+                Task {
+                    do {
+                        let fresh = try await remote.fetchHabit(id: id)
+                        await local.upsertHabit(fresh)
+                        await SyncTracker.shared.endSync(key: syncKey, success: true)
+                    } catch {
+                        await SyncTracker.shared.endSync(key: syncKey, success: false)
+                    }
+                }
             }
-            throw error
+            return annotate(cached, isFromCache: true, isStale: true)
         }
+        
+        let habit = try await remote.fetchHabit(id: id)
+        await local.upsertHabit(habit)
+        return habit
     }
 
     func fetchHabit(id: UUID, forceRefresh: Bool) async throws -> Habit {
@@ -39,27 +48,51 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
     }
 
     func fetchHabits(ids: [UUID]) async throws -> [Habit] {
-        do {
-            let habits = try await remote.fetchHabits(ids: ids)
-            await local.upsertHabits(habits)
-            return habits
-        } catch {
-            let cached = await local.fetchHabits(ids: ids)
-            guard cached.isEmpty == false else { throw error }
+        let cached = await local.fetchHabits(ids: ids)
+        if !cached.isEmpty {
+            let syncKey = "habits_batch_\(ids.count)" 
+            if await SyncTracker.shared.startSync(key: syncKey) {
+                Task {
+                    do {
+                        let fresh = try await remote.fetchHabits(ids: ids)
+                        await local.upsertHabits(fresh)
+                        await SyncTracker.shared.endSync(key: syncKey, success: true)
+                    } catch {
+                        await SyncTracker.shared.endSync(key: syncKey, success: false)
+                    }
+                }
+            }
             return annotate(cached, isFromCache: true, isStale: true)
         }
+        
+        let habits = try await remote.fetchHabits(ids: ids)
+        await local.upsertHabits(habits)
+        return habits
     }
 
     func fetchHabits(userId: UUID) async throws -> [Habit] {
-        do {
-            let habits = try await remote.fetchHabits(userId: userId)
-            await local.upsertHabits(habits)
-            return habits
-        } catch {
-            let cached = await local.fetchHabits(userId: userId)
-            guard cached.isEmpty == false else { throw error }
+        let cached = await local.fetchHabits(userId: userId)
+        let syncKey = "habits_list_\(userId.supabaseString)"
+        
+        if !cached.isEmpty {
+            if await SyncTracker.shared.startSync(key: syncKey) {
+                Task {
+                    do {
+                        let fresh = try await remote.fetchHabits(userId: userId)
+                        await local.upsertHabits(fresh)
+                        await SyncTracker.shared.endSync(key: syncKey, success: true)
+                    } catch {
+                        await SyncTracker.shared.endSync(key: syncKey, success: false)
+                    }
+                }
+            }
             return annotate(cached, isFromCache: true, isStale: true)
         }
+        
+        let habits = try await remote.fetchHabits(userId: userId)
+        await local.upsertHabits(habits)
+        await SyncTracker.shared.endSync(key: syncKey, success: true)
+        return habits
     }
 
     func fetchHabits(userId: UUID, forceRefresh: Bool) async throws -> [Habit] {
@@ -91,49 +124,66 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
     // MARK: - Standard Habit Occurrence CRUD
 
     func fetchHabitOccurrence(id: UUID) async throws -> HabitOccurrence {
-        do {
-            let occurrence = try await remote.fetchHabitOccurrence(id: id)
-            await local.upsertOccurrences([occurrence])
-            return occurrence
-        } catch {
-            if let cached = await local.fetchHabitOccurrence(id: id) {
-                return cached
+        if let cached = await local.fetchHabitOccurrence(id: id) {
+            Task {
+                if let fresh = try? await remote.fetchHabitOccurrence(id: id) {
+                    await local.upsertOccurrences([fresh])
+                }
             }
-            throw error
+            return cached
         }
+        
+        let occurrence = try await remote.fetchHabitOccurrence(id: id)
+        await local.upsertOccurrences([occurrence])
+        return occurrence
     }
 
     func fetchHabitOccurrences(habitId: UUID, dayKey: String) async throws -> [HabitOccurrence] {
-        do {
-            let occurrences = try await remote.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
-            await local.upsertOccurrences(occurrences)
-            return occurrences
-        } catch {
-            let cached = await local.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
+        let cached = await local.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
+        if !cached.isEmpty {
+            Task {
+                if let fresh = try? await remote.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey) {
+                    await local.upsertOccurrences(fresh)
+                }
+            }
             return cached
         }
+        
+        let occurrences = try await remote.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
+        await local.upsertOccurrences(occurrences)
+        return occurrences
     }
 
     func fetchHabitOccurrences(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
-        do {
-            let occurrences = try await remote.fetchHabitOccurrences(habitId: habitId, fromDayKey: fromDayKey, toDayKey: toDayKey)
-            await local.upsertOccurrences(occurrences)
-            return occurrences
-        } catch {
-            let cached = await local.fetchHabitOccurrences(habitId: habitId, fromDayKey: fromDayKey, toDayKey: toDayKey)
+        let cached = await local.fetchHabitOccurrences(habitId: habitId, fromDayKey: fromDayKey, toDayKey: toDayKey)
+        if !cached.isEmpty {
+            Task {
+                if let fresh = try? await remote.fetchHabitOccurrences(habitId: habitId, fromDayKey: fromDayKey, toDayKey: toDayKey) {
+                    await local.upsertOccurrences(fresh)
+                }
+            }
             return cached
         }
+        
+        let occurrences = try await remote.fetchHabitOccurrences(habitId: habitId, fromDayKey: fromDayKey, toDayKey: toDayKey)
+        await local.upsertOccurrences(occurrences)
+        return occurrences
     }
 
     func fetchHabitOccurrences(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
-        do {
-            let occurrences = try await remote.fetchHabitOccurrences(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
-            await local.upsertOccurrences(occurrences)
-            return occurrences
-        } catch {
-            let cached = await local.fetchHabitOccurrences(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
+        let cached = await local.fetchHabitOccurrences(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
+        if !cached.isEmpty {
+            Task {
+                if let fresh = try? await remote.fetchHabitOccurrences(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey) {
+                    await local.upsertOccurrences(fresh)
+                }
+            }
             return cached
         }
+        
+        let occurrences = try await remote.fetchHabitOccurrences(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
+        await local.upsertOccurrences(occurrences)
+        return occurrences
     }
 
     func createHabitOccurrence(_ item: HabitOccurrence) async throws -> HabitOccurrence {
@@ -156,29 +206,39 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
     // MARK: - Standard Habit Progress CRUD
 
     func fetchHabitProgress(id: UUID) async throws -> HabitOccurrence.ProgressData {
-        do {
-            let progress = try await remote.fetchHabitProgress(id: id)
-            return progress
-        } catch {
-            if let cached = await local.fetchHabitProgress(id: id) {
-                return cached
+        if let cached = await local.fetchHabitProgress(id: id) {
+            Task {
+                if let fresh = try? await remote.fetchHabitProgress(id: id) {
+                    await local.upsertProgress(fresh, occurrenceId: fresh.id) // occurrenceId is same as progress id in some contexts, but should be verified if local repo needs it
+                }
             }
-            throw error
+            return cached
         }
+        
+        let progress = try await remote.fetchHabitProgress(id: id)
+        // Note: remote fetch for single progress doesn't easily provide occurrenceId, 
+        // but local upsert needs it. Syncing single progress is rare.
+        return progress
     }
 
     func fetchHabitProgress(occurrenceId: UUID) async throws -> [HabitOccurrence.ProgressData] {
-        do {
-            let progress = try await remote.fetchHabitProgress(occurrenceId: occurrenceId)
-            for entry in progress {
-                await local.upsertProgress(entry, occurrenceId: occurrenceId)
+        let cached = await local.fetchHabitProgress(occurrenceId: occurrenceId)
+        if !cached.isEmpty {
+            Task {
+                if let fresh = try? await remote.fetchHabitProgress(occurrenceId: occurrenceId) {
+                    for entry in fresh {
+                        await local.upsertProgress(entry, occurrenceId: occurrenceId)
+                    }
+                }
             }
-            return progress
-        } catch {
-            let cached = await local.fetchHabitProgress(occurrenceId: occurrenceId)
-            guard cached.isEmpty == false else { throw error }
             return cached
         }
+        
+        let progress = try await remote.fetchHabitProgress(occurrenceId: occurrenceId)
+        for entry in progress {
+            await local.upsertProgress(entry, occurrenceId: occurrenceId)
+        }
+        return progress
     }
 
     func createHabitProgress(_ item: HabitOccurrence.ProgressData, occurrenceId: UUID) async throws -> HabitOccurrence.ProgressData {

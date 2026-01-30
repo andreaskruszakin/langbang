@@ -64,11 +64,17 @@ final class LocalHabitRepository: @unchecked Sendable {
         guard habits.isEmpty == false else { return }
         let context = store.newBackgroundContext()
         await context.perform { [self, encoder] in
+            let ids = habits.map { $0.id }
+            let request = NSFetchRequest<HabitLocal>(entityName: "HabitLocal")
+            request.predicate = NSPredicate(format: "id IN %@", ids as CVarArg)
+            let existingRows = (try? context.fetch(request)) ?? []
+            
+            // Deduplicate existing rows by ID, keeping the first occurrence
+            // This handles CoreData corruption or duplicate inserts
+            let existingMap = Dictionary(existingRows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            
             for habit in habits {
-                let request = NSFetchRequest<HabitLocal>(entityName: "HabitLocal")
-                request.fetchLimit = 1
-                request.predicate = NSPredicate(format: "id == %@", habit.id as CVarArg)
-                let row = (try? context.fetch(request).first) ?? HabitLocal(context: context)
+                let row = existingMap[habit.id] ?? HabitLocal(context: context)
                 row.id = habit.id
                 row.userId = habit.userId
                 row.title = habit.title
@@ -183,11 +189,17 @@ final class LocalHabitRepository: @unchecked Sendable {
         guard occurrences.isEmpty == false else { return }
         let context = store.newBackgroundContext()
         await context.perform {
+            let ids = occurrences.map { $0.id }
+            let request = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
+            request.predicate = NSPredicate(format: "id IN %@", ids as CVarArg)
+            let existingRows = (try? context.fetch(request)) ?? []
+            
+            // Deduplicate existing rows by ID, keeping the first occurrence
+            // This handles CoreData corruption or duplicate inserts
+            let existingMap = Dictionary(existingRows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            
             for occurrence in occurrences {
-                let request = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
-                request.fetchLimit = 1
-                request.predicate = NSPredicate(format: "id == %@", occurrence.id as CVarArg)
-                let row = (try? context.fetch(request).first) ?? OccurrenceLocal(context: context)
+                let row = existingMap[occurrence.id] ?? OccurrenceLocal(context: context)
                 row.id = occurrence.id
                 row.habitId = occurrence.habitId
                 row.dayKey = occurrence.dayKey

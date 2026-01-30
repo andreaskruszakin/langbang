@@ -9,15 +9,13 @@
 import Foundation
 
 enum VisionGroupMapper {
-    // Uses centralized AppFormatters from Core/Utils/DateFormatters.swift
-
     static func toDomain(_ dto: PublicSchema.VisionGroupsSelect) -> VisionGroup {
         VisionGroup(
             id: dto.id,
             userId: dto.userId,
             name: dto.name,
             emoji: dto.emoji,
-            createdAt: dto.createdAt.iso8601ToDate() ?? Date()
+            createdAt: dto.createdAt.iso8601ToDateOrNow()
         )
     }
 }

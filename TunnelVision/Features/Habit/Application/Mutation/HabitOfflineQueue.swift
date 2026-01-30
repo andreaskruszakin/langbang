@@ -41,7 +41,6 @@ final class OfflineMutationQueue {
     private var flushTask: Task<Void, Never>?
     private let habitRepository: HabitRepositoryProtocol
     private let edgeRepository: EdgeRepositoryProtocol
-    private let habitSummaryRepository: HabitSummaryRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
 
     private var fileURL: URL? {
@@ -52,13 +51,11 @@ final class OfflineMutationQueue {
     init(
         habitRepository: HabitRepositoryProtocol,
         edgeRepository: EdgeRepositoryProtocol,
-        habitSummaryRepository: HabitSummaryRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
         monitor: NWPathMonitor = NWPathMonitor()
     ) {
         self.habitRepository = habitRepository
         self.edgeRepository = edgeRepository
-        self.habitSummaryRepository = habitSummaryRepository
         self.sessionProvider = sessionProvider
         self.monitor = monitor
         Task { await loadFromDisk() }
@@ -164,7 +161,6 @@ final class OfflineMutationQueue {
             let service = HabitOccurrenceMutationService(
                 habitRepository: habitRepository,
                 edgeRepository: edgeRepository,
-                habitSummaryRepository: habitSummaryRepository,
                 sessionProvider: sessionProvider
             )
             await self.flush(using: service)

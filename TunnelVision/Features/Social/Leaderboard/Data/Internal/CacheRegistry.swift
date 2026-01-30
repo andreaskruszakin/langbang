@@ -1,10 +1,10 @@
 import Foundation
 
-protocol CacheIdentifying: AnyObject {
+protocol CacheIdentifying: AnyObject, Sendable {
     var cacheIdentifier: String { get }
 }
 
-protocol CacheClearable: AnyObject {
+protocol CacheClearable: AnyObject, Sendable {
     func clearAllCache()
 }
 

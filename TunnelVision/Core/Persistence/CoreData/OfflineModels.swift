@@ -42,6 +42,37 @@ final class ProgressLocal: NSManagedObject {
     @NSManaged var updatedAt: Date?
 }
 
+@objc(ProfileLocal)
+final class ProfileLocal: NSManagedObject {
+    @NSManaged var id: UUID
+    @NSManaged var username: String
+    @NSManaged var displayName: String?
+    @NSManaged var email: String?
+    @NSManaged var profileImageUrl: String?
+    @NSManaged var isPremium: Bool
+    @NSManaged var payloadJSON: Data?
+    @NSManaged var updatedAt: Date?
+}
+
+@objc(VisionLocal)
+final class VisionLocal: NSManagedObject {
+    @NSManaged var id: UUID
+    @NSManaged var userId: UUID
+    @NSManaged var name: String
+    @NSManaged var emoji: String?
+    @NSManaged var createdAt: Date?
+}
+
+@objc(FriendLocal)
+final class FriendLocal: NSManagedObject {
+    @NSManaged var id: UUID
+    @NSManaged var requesterId: UUID
+    @NSManaged var addresseeId: UUID
+    @NSManaged var status: String
+    @NSManaged var createdAt: Date?
+    @NSManaged var ownerId: UUID // The user who 'owns' this cached friendship list
+}
+
 @objc(OutboxMutation)
 final class OutboxMutation: NSManagedObject {
     @NSManaged var id: UUID
@@ -149,7 +180,58 @@ enum OfflineModel {
             singleIndex("outbox_status_idx", outboxStatus)
         ]
 
-        model.entities = [habit, occurrence, progress, outbox]
+        let profile = NSEntityDescription()
+        profile.name = "ProfileLocal"
+        profile.managedObjectClassName = NSStringFromClass(ProfileLocal.self)
+        let profileId = attribute("id", type: .UUIDAttributeType, optional: false)
+        profile.properties = [
+            profileId,
+            attribute("username", type: .stringAttributeType, optional: false),
+            attribute("displayName", type: .stringAttributeType),
+            attribute("email", type: .stringAttributeType),
+            attribute("profileImageUrl", type: .stringAttributeType),
+            attribute("isPremium", type: .booleanAttributeType, optional: false),
+            attribute("payloadJSON", type: .binaryDataAttributeType),
+            attribute("updatedAt", type: .dateAttributeType)
+        ]
+        profile.indexes = [singleIndex("profile_id_idx", profileId)]
+
+        let vision = NSEntityDescription()
+        vision.name = "VisionLocal"
+        vision.managedObjectClassName = NSStringFromClass(VisionLocal.self)
+        let visionId = attribute("id", type: .UUIDAttributeType, optional: false)
+        let visionUserId = attribute("userId", type: .UUIDAttributeType, optional: false)
+        vision.properties = [
+            visionId,
+            visionUserId,
+            attribute("name", type: .stringAttributeType, optional: false),
+            attribute("emoji", type: .stringAttributeType),
+            attribute("createdAt", type: .dateAttributeType)
+        ]
+        vision.indexes = [
+            singleIndex("vision_id_idx", visionId),
+            singleIndex("vision_user_id_idx", visionUserId)
+        ]
+
+        let friend = NSEntityDescription()
+        friend.name = "FriendLocal"
+        friend.managedObjectClassName = NSStringFromClass(FriendLocal.self)
+        let friendId = attribute("id", type: .UUIDAttributeType, optional: false)
+        let friendOwnerId = attribute("ownerId", type: .UUIDAttributeType, optional: false)
+        friend.properties = [
+            friendId,
+            attribute("requesterId", type: .UUIDAttributeType, optional: false),
+            attribute("addresseeId", type: .UUIDAttributeType, optional: false),
+            attribute("status", type: .stringAttributeType, optional: false),
+            attribute("createdAt", type: .dateAttributeType),
+            friendOwnerId
+        ]
+        friend.indexes = [
+            singleIndex("friend_id_idx", friendId),
+            singleIndex("friend_owner_id_idx", friendOwnerId)
+        ]
+
+        model.entities = [habit, occurrence, progress, outbox, profile, vision, friend]
         return model
     }
 

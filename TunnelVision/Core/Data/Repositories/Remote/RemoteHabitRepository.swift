@@ -1,7 +1,7 @@
 import Supabase
 import Foundation
 
-public final class HabitRepository: HabitRepositoryProtocol {
+public final class RemoteHabitRepository: HabitRepositoryProtocol {
     private let client: SupabaseClient
     
     public init(client: SupabaseClient) {
@@ -11,38 +11,50 @@ public final class HabitRepository: HabitRepositoryProtocol {
     // MARK: - Standard Habit CRUD
 
     public func fetchHabit(id: UUID) async throws -> Habit {
-        DBCallCounter.increment()
-        let row: HabitFullRow = try await client
-            .from("v_habits_full")
-            .select()
-            .eq("id", value: id.supabaseString)
-            .single()
-            .execute()
-            .value
-        return HabitMapper.toDomain(row)
+        do {
+            DBCallCounter.increment()
+            let row: HabitFullRow = try await client
+                .from("v_habits_full")
+                .select()
+                .eq("id", value: id.supabaseString)
+                .single()
+                .execute()
+                .value
+            return HabitMapper.toDomain(row)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func fetchHabits(ids: [UUID]) async throws -> [Habit] {
         guard !ids.isEmpty else { return [] }
-        DBCallCounter.increment()
-        let rows: [HabitFullRow] = try await client
-            .from("v_habits_full")
-            .select()
-            .in("id", values: ids.supabaseStrings)
-            .execute()
-            .value
-        return rows.map { HabitMapper.toDomain($0) }
+        do {
+            DBCallCounter.increment()
+            let rows: [HabitFullRow] = try await client
+                .from("v_habits_full")
+                .select()
+                .in("id", values: ids.supabaseStrings)
+                .execute()
+                .value
+            return rows.map { HabitMapper.toDomain($0) }
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func fetchHabits(userId: UUID) async throws -> [Habit] {
-        DBCallCounter.increment()
-        let rows: [HabitFullRow] = try await client
-            .from("v_habits_full")
-            .select()
-            .eq("user_id", value: userId.supabaseString)
-            .execute()
-            .value
-        return rows.map { HabitMapper.toDomain($0) }
+        do {
+            DBCallCounter.increment()
+            let rows: [HabitFullRow] = try await client
+                .from("v_habits_full")
+                .select()
+                .eq("user_id", value: userId.supabaseString)
+                .execute()
+                .value
+            return rows.map { HabitMapper.toDomain($0) }
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func createHabit(_ item: Habit) async throws -> Habit {
@@ -59,29 +71,37 @@ public final class HabitRepository: HabitRepositoryProtocol {
             visibility: item.visibility.rawValue,
             visionGroupId: item.visionGroupId
         )
-        DBCallCounter.increment()
-        _ = try await client.from("habits").insert(insert).execute()
-        return try await fetchHabit(id: item.id)
+        do {
+            DBCallCounter.increment()
+            _ = try await client.from("habits").insert(insert).execute()
+            return try await fetchHabit(id: item.id)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func deleteHabit(id: UUID) async throws {
         let habitIdStr = id.supabaseString
-        DBCallCounter.increment()
-        _ = try? await client.from("habit_occurrences").delete().eq("habit_id", value: habitIdStr).execute()
-        DBCallCounter.increment()
-        _ = try? await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitIdStr).execute()
-        DBCallCounter.increment()
-        _ = try? await client.from("habit_recurrences").delete().eq("habit_id", value: habitIdStr).execute()
-        DBCallCounter.increment()
-        _ = try? await client.from("habit_schedule").delete().eq("habit_id", value: habitIdStr).execute()
-        DBCallCounter.increment()
-        _ = try? await client.from("habit_timer").delete().eq("habit_id", value: habitIdStr).execute()
-        DBCallCounter.increment()
-        _ = try? await client.from("habit_track_goal").delete().eq("habit_id", value: habitIdStr).execute()
-        DBCallCounter.increment()
-        _ = try? await client.from("habit_reminders").delete().eq("habit_id", value: habitIdStr).execute()
-        DBCallCounter.increment()
-        try await client.from("habits").delete().eq("id", value: habitIdStr).execute()
+        do {
+            DBCallCounter.increment()
+            _ = try? await client.from("habit_occurrences").delete().eq("habit_id", value: habitIdStr).execute()
+            DBCallCounter.increment()
+            _ = try? await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitIdStr).execute()
+            DBCallCounter.increment()
+            _ = try? await client.from("habit_recurrences").delete().eq("habit_id", value: habitIdStr).execute()
+            DBCallCounter.increment()
+            _ = try? await client.from("habit_schedule").delete().eq("habit_id", value: habitIdStr).execute()
+            DBCallCounter.increment()
+            _ = try? await client.from("habit_timer").delete().eq("habit_id", value: habitIdStr).execute()
+            DBCallCounter.increment()
+            _ = try? await client.from("habit_track_goal").delete().eq("habit_id", value: habitIdStr).execute()
+            DBCallCounter.increment()
+            _ = try? await client.from("habit_reminders").delete().eq("habit_id", value: habitIdStr).execute()
+            DBCallCounter.increment()
+            try await client.from("habits").delete().eq("id", value: habitIdStr).execute()
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     // MARK: - Specialized Blocking Query
@@ -104,49 +124,65 @@ public final class HabitRepository: HabitRepositoryProtocol {
     // MARK: - Standard Habit Occurrence CRUD
 
     public func fetchHabitOccurrence(id: UUID) async throws -> HabitOccurrence {
-        let row: HabitOccurrenceProgressRow = try await client
-            .from("v_habit_occurrences_progress")
-            .select()
-            .eq("id", value: id.supabaseString)
-            .single()
-            .execute()
-            .value
-        return HabitOccurrenceMapper.toDomain(row)
+        do {
+            let row: HabitOccurrenceProgressRow = try await client
+                .from("v_habit_occurrences_progress")
+                .select()
+                .eq("id", value: id.supabaseString)
+                .single()
+                .execute()
+                .value
+            return HabitOccurrenceMapper.toDomain(row)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func fetchHabitOccurrences(habitId: UUID, dayKey: String) async throws -> [HabitOccurrence] {
-        let rows: [HabitOccurrenceProgressRow] = try await client
-            .from("v_habit_occurrences_progress")
-            .select()
-            .eq("habit_id", value: habitId.supabaseString)
-            .eq("day_key", value: dayKey)
-            .execute()
-            .value
-        return rows.map { HabitOccurrenceMapper.toDomain($0) }
+        do {
+            let rows: [HabitOccurrenceProgressRow] = try await client
+                .from("v_habit_occurrences_progress")
+                .select()
+                .eq("habit_id", value: habitId.supabaseString)
+                .eq("day_key", value: dayKey)
+                .execute()
+                .value
+            return rows.map { HabitOccurrenceMapper.toDomain($0) }
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func fetchHabitOccurrences(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
-        let rows: [HabitOccurrenceProgressRow] = try await client
-            .from("v_habit_occurrences_progress")
-            .select()
-            .eq("habit_id", value: habitId.supabaseString)
-            .gte("day_key", value: fromDayKey)
-            .lte("day_key", value: toDayKey)
-            .execute()
-            .value
-        return rows.map { HabitOccurrenceMapper.toDomain($0) }
+        do {
+            let rows: [HabitOccurrenceProgressRow] = try await client
+                .from("v_habit_occurrences_progress")
+                .select()
+                .eq("habit_id", value: habitId.supabaseString)
+                .gte("day_key", value: fromDayKey)
+                .lte("day_key", value: toDayKey)
+                .execute()
+                .value
+            return rows.map { HabitOccurrenceMapper.toDomain($0) }
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func fetchHabitOccurrences(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
-        let rows: [HabitOccurrenceProgressRow] = try await client
-            .from("v_habit_occurrences_progress")
-            .select()
-            .eq("user_id", value: userId.supabaseString)
-            .gte("day_key", value: fromDayKey)
-            .lte("day_key", value: toDayKey)
-            .execute()
-            .value
-        return rows.map { HabitOccurrenceMapper.toDomain($0) }
+        do {
+            let rows: [HabitOccurrenceProgressRow] = try await client
+                .from("v_habit_occurrences_progress")
+                .select()
+                .eq("user_id", value: userId.supabaseString)
+                .gte("day_key", value: fromDayKey)
+                .lte("day_key", value: toDayKey)
+                .execute()
+                .value
+            return rows.map { HabitOccurrenceMapper.toDomain($0) }
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func createHabitOccurrence(_ item: HabitOccurrence) async throws -> HabitOccurrence {
@@ -158,8 +194,12 @@ public final class HabitRepository: HabitRepositoryProtocol {
             startAt: item.startAt.map { AppFormatters.iso8601.string(from: $0) },
             updatedAt: nil
         )
-        let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").insert(insert).select().single().execute().value
-        return HabitOccurrenceMapper.toDomain(dto)
+        do {
+            let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").insert(insert).select().single().execute().value
+            return HabitOccurrenceMapper.toDomain(dto)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func updateHabitOccurrence(_ item: HabitOccurrence) async throws -> HabitOccurrence {
@@ -171,54 +211,70 @@ public final class HabitRepository: HabitRepositoryProtocol {
             startAt: item.startAt.map { AppFormatters.iso8601.string(from: $0) },
             updatedAt: nil
         )
-        let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: item.id.supabaseString).select().single().execute().value
-        return HabitOccurrenceMapper.toDomain(dto)
+        do {
+            let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: item.id.supabaseString).select().single().execute().value
+            return HabitOccurrenceMapper.toDomain(dto)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func deleteHabitOccurrence(id: UUID) async throws {
-        _ = try await client.from("habit_occurrences").delete().eq("id", value: id.supabaseString).execute()
+        do {
+            _ = try await client.from("habit_occurrences").delete().eq("id", value: id.supabaseString).execute()
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     // MARK: - Standard Habit Progress CRUD
 
     public func fetchHabitProgress(id: UUID) async throws -> HabitOccurrence.ProgressData {
-        let dto: PublicSchema.HabitProgressSelect = try await client
-            .from("habit_progress")
-            .select()
-            .eq("id", value: id.supabaseString)
-            .single()
-            .execute()
-            .value
-        
-        return HabitOccurrence.ProgressData(
-            id: dto.id,
-            value: NSDecimalNumber(decimal: dto.value).doubleValue,
-            unit: SupabaseEnumMapper.toDomain(dto.unit),
-            completed: dto.completed,
-            completedAt: dto.completedAt?.iso8601ToDate(),
-            isSkipped: dto.isSkipped,
-            updatedAt: dto.updatedAt.iso8601ToDate() ?? Date()
-        )
-    }
-
-    public func fetchHabitProgress(occurrenceId: UUID) async throws -> [HabitOccurrence.ProgressData] {
-        let dtos: [PublicSchema.HabitProgressSelect] = try await client
-            .from("habit_progress")
-            .select()
-            .eq("occurrence_id", value: occurrenceId.supabaseString)
-            .execute()
-            .value
-        
-        return dtos.map { dto in
-            HabitOccurrence.ProgressData(
+        do {
+            let dto: PublicSchema.HabitProgressSelect = try await client
+                .from("habit_progress")
+                .select()
+                .eq("id", value: id.supabaseString)
+                .single()
+                .execute()
+                .value
+            
+            return HabitOccurrence.ProgressData(
                 id: dto.id,
                 value: NSDecimalNumber(decimal: dto.value).doubleValue,
                 unit: SupabaseEnumMapper.toDomain(dto.unit),
                 completed: dto.completed,
                 completedAt: dto.completedAt?.iso8601ToDate(),
                 isSkipped: dto.isSkipped,
-                updatedAt: dto.updatedAt.iso8601ToDate() ?? Date()
+                updatedAt: dto.updatedAt.iso8601ToDateOrNow()
             )
+        } catch {
+            throw error.asServiceError
+        }
+    }
+
+    public func fetchHabitProgress(occurrenceId: UUID) async throws -> [HabitOccurrence.ProgressData] {
+        do {
+            let dtos: [PublicSchema.HabitProgressSelect] = try await client
+                .from("habit_progress")
+                .select()
+                .eq("occurrence_id", value: occurrenceId.supabaseString)
+                .execute()
+                .value
+            
+            return dtos.map { dto in
+                HabitOccurrence.ProgressData(
+                    id: dto.id,
+                    value: NSDecimalNumber(decimal: dto.value).doubleValue,
+                    unit: SupabaseEnumMapper.toDomain(dto.unit),
+                    completed: dto.completed,
+                    completedAt: dto.completedAt?.iso8601ToDate(),
+                    isSkipped: dto.isSkipped,
+                    updatedAt: dto.updatedAt.iso8601ToDateOrNow()
+                )
+            }
+        } catch {
+            throw error.asServiceError
         }
     }
 
@@ -478,9 +534,13 @@ public final class HabitRepository: HabitRepositoryProtocol {
 
     public func updateHabits(userId: UUID, fromOldVisionId: UUID, toNewVisionId: UUID) async throws -> Int {
         struct UpdateVision: Encodable { let vision_group_id: String }
-        let res = try await client.from("habits").update(UpdateVision(vision_group_id: toNewVisionId.supabaseString)).eq("user_id", value: userId.supabaseString).eq("vision_group_id", value: fromOldVisionId.supabaseString).select("id").execute()
-        let affected = try JSONDecoder.tv().decode([[String: String]].self, from: res.data)
-        return affected.count
+        do {
+            let res = try await client.from("habits").update(UpdateVision(vision_group_id: toNewVisionId.supabaseString)).eq("user_id", value: userId.supabaseString).eq("vision_group_id", value: fromOldVisionId.supabaseString).select("id").execute()
+            let affected = try JSONDecoder.tv().decode([[String: String]].self, from: res.data)
+            return affected.count
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func updateHabitProgress(habitId: UUID, dayKey: String, value: Double, unit: String, completed: Bool) async throws {
@@ -492,7 +552,11 @@ public final class HabitRepository: HabitRepositoryProtocol {
             let p_completed: Bool
         }
         let params = UpsertProgParams(p_habit_id: habitId.supabaseString, p_day_key: dayKey, p_value: value, p_unit: unit, p_completed: completed)
-        _ = try await client.rpc("upsert_habit_progress", params: params).execute()
+        do {
+            _ = try await client.rpc("upsert_habit_progress", params: params).execute()
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func updateHabitProgress(id: UUID, value: Double, unit: String, completed: Bool, completedAt: String?) async throws -> HabitOccurrence.ProgressData {
@@ -506,13 +570,17 @@ public final class HabitRepository: HabitRepositoryProtocol {
             updatedAt: nil,
             value: Decimal(value)
         )
-        let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").update(update).eq("id", value: id.supabaseString).select().single().execute().value
-        return try await fetchHabitProgress(id: dto.id)
+        do {
+            let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").update(update).eq("id", value: id.supabaseString).select().single().execute().value
+            return try await fetchHabitProgress(id: dto.id)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func createHabitProgress(occurrenceId: UUID, value: Double, unit: String, completed: Bool, completedAt: String?) async throws -> HabitOccurrence.ProgressData {
         guard let progressUnit = PublicSchema.ProgressUnit(rawValue: unit) else {
-             throw NSError(domain: "HabitRepository", code: 400, userInfo: [NSLocalizedDescriptionKey: "Invalid progress unit: \(unit)"])
+             throw ServiceError.invalidPayload
         }
         let insert = PublicSchema.HabitProgressInsert(
             completed: completed,
@@ -524,33 +592,49 @@ public final class HabitRepository: HabitRepositoryProtocol {
             updatedAt: nil,
             value: Decimal(value)
         )
-        let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").insert(insert).select().single().execute().value
-        return try await fetchHabitProgress(id: dto.id)
+        do {
+            let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").insert(insert).select().single().execute().value
+            return try await fetchHabitProgress(id: dto.id)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func fetchHabitOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID? {
-        let response = try await client.from("habit_occurrences").select("id").eq("habit_id", value: habitId.supabaseString).eq("day_key", value: dayKey).limit(1).execute()
-        struct Row: Decodable { let id: UUID }
-        let rows = try JSONDecoder.tv().decode([Row].self, from: response.data)
-        return rows.first?.id
+        do {
+            let response = try await client.from("habit_occurrences").select("id").eq("habit_id", value: habitId.supabaseString).eq("day_key", value: dayKey).limit(1).execute()
+            struct Row: Decodable { let id: UUID }
+            let rows = try JSONDecoder.tv().decode([Row].self, from: response.data)
+            return rows.first?.id
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func createHabitOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence {
         let normalizedKey = DayKeyUtils.sanitize(dayKey)
         struct InsertOcc: Encodable { let habit_id: String; let day_key: String }
         let payload = InsertOcc(habit_id: habitId.supabaseString, day_key: normalizedKey)
-        let res = try await client.from("habit_occurrences").upsert(payload, onConflict: "habit_id,day_key").select("id").single().execute()
-        struct Row: Decodable { let id: UUID }
-        let id = try JSONDecoder.tv().decode(Row.self, from: res.data).id
-        return try await fetchHabitOccurrence(id: id)
+        do {
+            let res = try await client.from("habit_occurrences").upsert(payload, onConflict: "habit_id,day_key").select("id").single().execute()
+            struct Row: Decodable { let id: UUID }
+            let id = try JSONDecoder.tv().decode(Row.self, from: res.data).id
+            return try await fetchHabitOccurrence(id: id)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func createHabitOccurrence(habitId: UUID, dayKey: String, startAt: Date?) async throws -> HabitOccurrence {
         let normalizedKey = DayKeyUtils.sanitize(dayKey)
         struct InsertOcc: Encodable { let habit_id: String; let day_key: String; let start_at: String? }
         let payload = InsertOcc(habit_id: habitId.supabaseString, day_key: normalizedKey, start_at: startAt.map { AppFormatters.iso8601.string(from: $0) })
-        let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").upsert(payload, onConflict: "habit_id,day_key").select().single().execute().value
-        return HabitOccurrenceMapper.toDomain(dto)
+        do {
+            let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").upsert(payload, onConflict: "habit_id,day_key").select().single().execute().value
+            return HabitOccurrenceMapper.toDomain(dto)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     public func updateHabitOccurrence(id: UUID, startAt: Date?, endAt: Date?) async throws -> HabitOccurrence {
@@ -562,19 +646,27 @@ public final class HabitRepository: HabitRepositoryProtocol {
             startAt: startAt.map { AppFormatters.iso8601.string(from: $0) },
             updatedAt: nil
         )
-        let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: id.supabaseString).select().single().execute().value
-        return HabitOccurrenceMapper.toDomain(dto)
+        do {
+            let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: id.supabaseString).select().single().execute().value
+            return HabitOccurrenceMapper.toDomain(dto)
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     private func replaceHabitRecurrenceDays(habitId: UUID, dows: [Int16]) async throws {
         let habitIdStr = habitId.supabaseString
-        DBCallCounter.increment()
-        _ = try await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitIdStr).execute()
-        guard !dows.isEmpty else { return }
-        struct Day: Encodable { let habit_id: String; let dow: Int16 }
-        let rows = dows.map { Day(habit_id: habitIdStr, dow: $0) }
-        DBCallCounter.increment()
-        try await client.from("habit_recurrence_days").insert(rows).execute()
+        do {
+            DBCallCounter.increment()
+            _ = try await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitIdStr).execute()
+            guard !dows.isEmpty else { return }
+            struct Day: Encodable { let habit_id: String; let dow: Int16 }
+            let rows = dows.map { Day(habit_id: habitIdStr, dow: $0) }
+            DBCallCounter.increment()
+            try await client.from("habit_recurrence_days").insert(rows).execute()
+        } catch {
+            throw error.asServiceError
+        }
     }
     
     // MARK: - Shared Methods (used by HabitMutationService)
@@ -583,14 +675,22 @@ public final class HabitRepository: HabitRepositoryProtocol {
         var payloadWithId = payload
         let createdId = habitId(from: payloadWithId) ?? UUID()
         payloadWithId["id"] = AnyCodable(createdId.uuidString)
-        DBCallCounter.increment()
-        _ = try await client.from("habits").insert(payloadWithId).execute()
-        return createdId
+        do {
+            DBCallCounter.increment()
+            _ = try await client.from("habits").insert(payloadWithId).execute()
+            return createdId
+        } catch {
+            throw error.asServiceError
+        }
     }
     
     public func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws {
-        DBCallCounter.increment()
-        _ = try await client.from("habits").update(payload).eq("id", value: id).execute()
+        do {
+            DBCallCounter.increment()
+            _ = try await client.from("habits").update(payload).eq("id", value: id).execute()
+        } catch {
+            throw error.asServiceError
+        }
     }
 
     private func habitId(from payload: [String: AnyCodable]) -> UUID? {
@@ -614,18 +714,22 @@ public final class HabitRepository: HabitRepositoryProtocol {
             let user_id: UUID
         }
         
-        let results: [LeaderboardProgressDTO] = try await client
-            .from("v_habit_occurrences_progress")
-            .select("habit_id, day_key, user_id")
-            .in("user_id", values: userIdStrings)
-            .eq("completed", value: true)
-            .gte("day_key", value: startKey)
-            .lte("day_key", value: endKey)
-            .execute()
-            .value
-        
-        return results.map { dto in
-            HabitProgressRow(user_id: dto.user_id, habit_id: dto.habit_id, day_key: dto.day_key)
+        do {
+            let results: [LeaderboardProgressDTO] = try await client
+                .from("v_habit_occurrences_progress")
+                .select("habit_id, day_key, user_id")
+                .in("user_id", values: userIdStrings)
+                .eq("completed", value: true)
+                .gte("day_key", value: startKey)
+                .lte("day_key", value: endKey)
+                .execute()
+                .value
+            
+            return results.map { dto in
+                HabitProgressRow(user_id: dto.user_id, habit_id: dto.habit_id, day_key: dto.day_key)
+            }
+        } catch {
+            throw error.asServiceError
         }
     }
     
@@ -643,18 +747,22 @@ public final class HabitRepository: HabitRepositoryProtocol {
             p_end_date: AppFormatters.dayKeyUTC.string(from: endDate)
         )
         
-        let response = try await client
-            .rpc("ensure_habit_occurrences", params: params)
-            .execute()
-        
-        // Parse the integer result
-        if let count = try? JSONDecoder().decode(Int.self, from: response.data) {
-            #if DEBUG
-            print("✅ [BatchOccurrences] Created \(count) occurrences")
-            #endif
-            return count
+        do {
+            let response = try await client
+                .rpc("ensure_habit_occurrences", params: params)
+                .execute()
+            
+            // Parse the integer result
+            if let count = try? JSONDecoder().decode(Int.self, from: response.data) {
+                #if DEBUG
+                print("✅ [BatchOccurrences] Created \(count) occurrences")
+                #endif
+                return count
+            }
+            
+            return 0
+        } catch {
+            throw error.asServiceError
         }
-        
-        return 0
     }
 }
