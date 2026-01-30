@@ -163,6 +163,7 @@ struct AddHabitProgressIntent: AppIntent {
         snapshot.items[index].trackDone = next
         snapshot.items[index].trackTotal = normalizedTotal
         snapshot.items[index].progress = ratio
+        snapshot.items[index].stats.timeText = "\(next)/\(normalizedTotal) times"
 
         if next >= normalizedTotal {
             snapshot.items[index].isCompleted = true

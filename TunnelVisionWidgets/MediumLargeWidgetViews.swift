@@ -76,11 +76,10 @@ struct MediumHabitWidgetView: View {
     /// Maximum number of habits to display in medium widget
     private static let maxItems = 3
     
-    /// Display items: active first, then upcoming, limited to max capacity
+    /// Display items: preserve saved order, show active/upcoming only
     private var displayItems: [HabitWidgetItem] {
-        let active = entry.snapshot.items.filter { $0.state == .now && !$0.isCompleted }
-        let upcoming = entry.snapshot.items.filter { $0.state == .upcoming }
-        return Array((active + upcoming).prefix(Self.maxItems))
+        let visible = entry.snapshot.items.filter { $0.state != .completed }
+        return Array(visible.prefix(Self.maxItems))
     }
     
     var body: some View {
@@ -94,7 +93,13 @@ struct MediumHabitWidgetView: View {
                     emptyCardState
                 } else {
                     ForEach(displayItems) { item in
-                        HabitCardView(item: item, dayKey: entry.snapshot.dayKey, isLarge: false)
+                        HabitCardView(
+                            item: item,
+                            dayKey: entry.snapshot.dayKey,
+                            snapshotGeneratedAt: entry.snapshot.generatedAt,
+                            timelineDate: entry.date,
+                            isLarge: false
+                        )
                     }
                 }
                 Spacer(minLength: 0)
@@ -128,11 +133,10 @@ struct LargeHabitWidgetView: View {
     /// Maximum number of habits to display in large widget
     private static let maxItems = 6
     
-    /// Display items: active first, then upcoming, limited to max capacity
+    /// Display items: preserve saved order, show active/upcoming only
     private var displayItems: [HabitWidgetItem] {
-        let active = entry.snapshot.items.filter { $0.state == .now && !$0.isCompleted }
-        let upcoming = entry.snapshot.items.filter { $0.state == .upcoming }
-        return Array((active + upcoming).prefix(Self.maxItems))
+        let visible = entry.snapshot.items.filter { $0.state != .completed }
+        return Array(visible.prefix(Self.maxItems))
     }
     
     var body: some View {
@@ -149,7 +153,13 @@ struct LargeHabitWidgetView: View {
                     emptyCardState
                 } else {
                     ForEach(displayItems) { item in
-                        HabitCardView(item: item, dayKey: entry.snapshot.dayKey, isLarge: true)
+                        HabitCardView(
+                            item: item,
+                            dayKey: entry.snapshot.dayKey,
+                            snapshotGeneratedAt: entry.snapshot.generatedAt,
+                            timelineDate: entry.date,
+                            isLarge: true
+                        )
                     }
                 }
                 Spacer(minLength: 0)
@@ -249,6 +259,8 @@ struct HabitsSidebarView: View {
 struct HabitCardView: View {
     let item: HabitWidgetItem
     let dayKey: String
+    let snapshotGeneratedAt: Date
+    let timelineDate: Date
     var isLarge: Bool = false // Large widget uses more padding
     
     // MARK: - Computed Display Properties
@@ -265,11 +277,26 @@ struct HabitCardView: View {
     
     /// Whether to show the action button
     private var showsAction: Bool {
-        !item.isCompleted && item.state == .now
+        guard !item.isCompleted else { return false }
+        if item.actionKind == .start { return true }
+        return item.state == .now
     }
     
-    /// Action button symbol (always checkmark for widgets)
+    /// Action button symbol
     private var actionSymbol: String { item.actionKind.symbolName }
+
+    /// Progress for ring (supports approximate timer updates)
+    private var ringProgress: Double {
+        if item.timerIsRunning,
+           let total = item.timerTotalSeconds,
+           let remaining = item.timerRemainingSeconds,
+           total > 0 {
+            let elapsed = max(0, timelineDate.timeIntervalSince(snapshotGeneratedAt))
+            let updatedRemaining = max(0, remaining - elapsed)
+            return min(1, max(0, (total - updatedRemaining) / total))
+        }
+        return item.progress
+    }
     
     var body: some View {
         HStack(spacing: 8) {
@@ -338,15 +365,15 @@ struct HabitCardView: View {
                     style: StrokeStyle(
                         lineWidth: 1.5,
                         lineCap: .round,
-                        dash: item.progress > 0 ? [] : [2, 2]
+                        dash: ringProgress > 0 ? [] : [2, 2]
                     )
                 )
                 .frame(width: 22, height: 22)
             
             // Progress ring (if applicable)
-            if item.progress > 0 && item.progress < 1.0 {
+            if ringProgress > 0 && ringProgress < 1.0 {
                 Circle()
-                    .trim(from: 0, to: item.progress)
+                    .trim(from: 0, to: ringProgress)
                     .stroke(Color.white, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                     .frame(width: 22, height: 22)
                     .rotationEffect(.degrees(-90))
@@ -369,11 +396,10 @@ struct HabitCardView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Add progress for \(item.name)")
         case .start:
-            Button(intent: StartHabitIntent(habitId: item.id, dayKey: dayKey)) {
+            Link(destination: URL(string: "tunnelvision://habit/\(item.id)")!) {
                 actionButtonContent
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Start \(item.name)")
+            .accessibilityLabel("Open \(item.name)")
         case .complete:
             Button(intent: CompleteHabitIntent(habitId: item.id, dayKey: dayKey)) {
                 actionButtonContent

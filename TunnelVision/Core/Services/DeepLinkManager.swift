@@ -43,6 +43,8 @@ final class DeepLinkManager {
         switch url.host {
         case "habit":
             return handleHabitLink(url)
+        case "habits":
+            return true
         case "auth-callback":
             // Auth callbacks are handled by the auth manager
             return false

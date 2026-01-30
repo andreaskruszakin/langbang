@@ -875,6 +875,18 @@ CREATE TABLE IF NOT EXISTS "public"."device_tokens" (
 ALTER TABLE "public"."device_tokens" OWNER TO "postgres";
 
 
+CREATE TABLE IF NOT EXISTS "public"."widget_push_tokens" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "token" "text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"(),
+    "updated_at" timestamp with time zone DEFAULT "now"()
+);
+
+
+ALTER TABLE "public"."widget_push_tokens" OWNER TO "postgres";
+
+
 CREATE TABLE IF NOT EXISTS "public"."friends" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "requester_id" "uuid" NOT NULL,
@@ -1321,6 +1333,16 @@ ALTER TABLE ONLY "public"."device_tokens"
 
 
 
+ALTER TABLE ONLY "public"."widget_push_tokens"
+    ADD CONSTRAINT "widget_push_tokens_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."widget_push_tokens"
+    ADD CONSTRAINT "widget_push_tokens_user_id_token_key" UNIQUE ("user_id", "token");
+
+
+
 ALTER TABLE ONLY "public"."friends"
     ADD CONSTRAINT "friends_pkey" PRIMARY KEY ("id");
 
@@ -1473,6 +1495,10 @@ CREATE INDEX "habit_occurrences_habit_day_idx" ON "public"."habit_occurrences" U
 
 
 CREATE INDEX "habit_progress_occ_idx" ON "public"."habit_progress" USING "btree" ("occurrence_id");
+
+
+
+CREATE INDEX "widget_push_tokens_user_id_idx" ON "public"."widget_push_tokens" USING "btree" ("user_id");
 
 
 
@@ -1755,6 +1781,11 @@ ALTER TABLE ONLY "public"."device_tokens"
 
 
 
+ALTER TABLE ONLY "public"."widget_push_tokens"
+    ADD CONSTRAINT "widget_push_tokens_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
 ALTER TABLE ONLY "public"."friends"
     ADD CONSTRAINT "friends_friend_id_fkey" FOREIGN KEY ("addressee_id") REFERENCES "auth"."users"("id");
 
@@ -1947,6 +1978,22 @@ CREATE POLICY "device_tokens_select_own" ON "public"."device_tokens" FOR SELECT 
 
 
 CREATE POLICY "device_tokens_update_own" ON "public"."device_tokens" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+ALTER TABLE "public"."widget_push_tokens" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "widget_push_tokens_delete_own" ON "public"."widget_push_tokens" FOR DELETE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+CREATE POLICY "widget_push_tokens_insert_own" ON "public"."widget_push_tokens" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+CREATE POLICY "widget_push_tokens_select_own" ON "public"."widget_push_tokens" FOR SELECT TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+CREATE POLICY "widget_push_tokens_update_own" ON "public"."widget_push_tokens" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
 
 
 
@@ -2948,6 +2995,12 @@ GRANT ALL ON TABLE "public"."device_tokens" TO "service_role";
 
 
 
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."widget_push_tokens" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."widget_push_tokens" TO "authenticated";
+GRANT ALL ON TABLE "public"."widget_push_tokens" TO "service_role";
+
+
+
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."friends" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."friends" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."friends" TO "service_role";
@@ -3126,12 +3179,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INS
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "service_role";
-
-
-
-
-
-
 
 
 

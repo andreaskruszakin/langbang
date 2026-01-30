@@ -148,6 +148,7 @@ struct TunnelVisionApp: App {
                 Task { @MainActor in
                     await appDependencies.habitWidgetActionProcessor.processPendingActions()
                     await appDependencies.habitWidgetSnapshotWriter.refreshToday()
+                    appDependencies.authCoordinator.syncWidgetTokenIfNeeded()
                 }
             }
             .onReceive(habitChangePublisher) { _ in

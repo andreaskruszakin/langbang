@@ -2,9 +2,11 @@ import Foundation
 
 enum HabitWidgetConstants {
     static let kind = "TunnelVisionWidgets"
-    static let snapshotKey = "habit_widget_snapshot_v3"
+    static let snapshotKey = "habit_widget_snapshot_v4"
     static let actionQueueKey = "habit_widget_actions_v1"
     static let premiumStatusKey = "habit_widget_premium_status_v1"
+    static let widgetPushTokenKey = "habit_widget_push_token_v1"
+    static let widgetPushTokenRegisteredKey = "habit_widget_push_token_registered_v1"
 }
 
 struct HabitWidgetSnapshot: Codable, Equatable {
@@ -37,6 +39,9 @@ struct HabitWidgetItem: Codable, Equatable, Identifiable {
     var actionKind: HabitWidgetActionKind = .complete
     var trackDone: Int? = nil
     var trackTotal: Int? = nil
+    var timerTotalSeconds: Double? = nil
+    var timerRemainingSeconds: Double? = nil
+    var timerIsRunning: Bool = false
 }
 
 enum HabitWidgetItemState: String, Codable {
@@ -126,5 +131,23 @@ enum HabitWidgetStorage {
 
     static func loadIsPremium() -> Bool {
         defaults?.bool(forKey: HabitWidgetConstants.premiumStatusKey) ?? false
+    }
+
+    static func loadWidgetPushToken() -> String? {
+        defaults?.string(forKey: HabitWidgetConstants.widgetPushTokenKey)
+    }
+
+    static func saveWidgetPushToken(_ token: String) {
+        defaults?.set(token, forKey: HabitWidgetConstants.widgetPushTokenKey)
+        defaults?.synchronize()
+    }
+
+    static func loadWidgetPushTokenRegistered() -> String? {
+        defaults?.string(forKey: HabitWidgetConstants.widgetPushTokenRegisteredKey)
+    }
+
+    static func saveWidgetPushTokenRegistered(_ token: String) {
+        defaults?.set(token, forKey: HabitWidgetConstants.widgetPushTokenRegisteredKey)
+        defaults?.synchronize()
     }
 }

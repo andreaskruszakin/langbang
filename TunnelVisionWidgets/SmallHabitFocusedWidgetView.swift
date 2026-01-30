@@ -97,11 +97,10 @@ struct SmallHabitFocusedWidgetView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add progress for \(item.name)")
             case .start:
-                Button(intent: StartHabitIntent(habitId: item.id, dayKey: dayKey)) {
+                Link(destination: URL(string: "tunnelvision://habit/\(item.id)")!) {
                     actionCircle(symbolName: "play.fill", fill: .white, symbolColor: widgetBackground)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Start \(item.name)")
+                .accessibilityLabel("Open \(item.name)")
             case .complete:
                 Button(intent: CompleteHabitIntent(habitId: item.id, dayKey: dayKey)) {
                     actionCircle(symbolName: "checkmark", fill: .white, symbolColor: widgetBackground)
