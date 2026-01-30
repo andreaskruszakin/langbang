@@ -37,42 +37,6 @@ public extension String {
         let t = trimmed
         return t.isEmpty ? fallback : t
     }
-    
-    // MARK: - Day Key Math
-    
-    /// Returns true if this dayKey is exactly 1 day before the given reference key
-    func isYesterday(relativeTo referenceKey: String) -> Bool {
-        guard let refDate = referenceKey.dayKeyToDate(),
-              let myDate = self.dayKeyToDate() else { return false }
-        
-        let calendar = Date.tv_calendar
-        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: refDate) else { return false }
-        
-        return calendar.isDate(myDate, inSameDayAs: yesterday)
-    }
-    
-    /// Returns the number of days between this key and the end key
-    func daysBetween(to endKey: String) -> Int {
-        guard let startDate = self.dayKeyToDate(),
-              let endDate = endKey.dayKeyToDate() else { return 0 }
-        
-        let components = Date.tv_calendar.dateComponents([.day], from: startDate, to: endDate)
-        return components.day ?? 0
-    }
-    
-    /// Returns the next day's key
-    var nextDayKey: String? {
-        guard let date = self.dayKeyToDate(),
-              let next = Date.tv_calendar.date(byAdding: .day, value: 1, to: date) else { return nil }
-        return next.toDayKey()
-    }
-    
-    /// Returns the previous day's key
-    var previousDayKey: String? {
-        guard let date = self.dayKeyToDate(),
-              let prev = Date.tv_calendar.date(byAdding: .day, value: -1, to: date) else { return nil }
-        return prev.toDayKey()
-    }
 }
 
 public extension Optional where Wrapped == String {
@@ -96,20 +60,6 @@ public extension Array where Element == UUID {
     /// Converts array of UUIDs to lowercase strings for Supabase queries
     var supabaseStrings: [String] {
         map { $0.supabaseString }
-    }
-}
-
-// MARK: - DateComponents Extensions
-
-public extension DateComponents {
-    /// Parses a time string (HH:mm:ss or HH:mm) into DateComponents with hour and minute
-    static func fromTimeString(_ timeStr: String?) -> DateComponents? {
-        guard let timeStr = timeStr else { return nil }
-        let parts = timeStr.split(separator: ":")
-        guard parts.count >= 2,
-              let hour = Int(parts[0]),
-              let minute = Int(parts[1]) else { return nil }
-        return DateComponents(hour: hour, minute: minute)
     }
 }
 

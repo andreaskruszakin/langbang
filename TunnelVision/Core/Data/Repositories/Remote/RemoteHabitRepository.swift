@@ -61,7 +61,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         let insert = PublicSchema.HabitsInsert(
             createdAt: nil,
             emoji: item.emoji,
-            frequencyType: SupabaseEnumMapper.toSupabase(item.recurrence.frequency),
+            frequencyType: PublicSchema.FrequencyType(rawValue: item.recurrence.frequency.rawValue) ?? .daily,
             habitType: PublicSchema.HabitType(rawValue: item.habitType.rawValue),
             id: item.id,
             timezone: item.timezone,
@@ -242,7 +242,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             return HabitOccurrence.ProgressData(
                 id: dto.id,
                 value: NSDecimalNumber(decimal: dto.value).doubleValue,
-                unit: SupabaseEnumMapper.toDomain(dto.unit),
+                unit: ProgressUnit(rawValue: dto.unit.rawValue) ?? .reps,
                 completed: dto.completed,
                 completedAt: dto.completedAt?.iso8601ToDate(),
                 isSkipped: dto.isSkipped,
@@ -266,7 +266,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 HabitOccurrence.ProgressData(
                     id: dto.id,
                     value: NSDecimalNumber(decimal: dto.value).doubleValue,
-                    unit: SupabaseEnumMapper.toDomain(dto.unit),
+                    unit: ProgressUnit(rawValue: dto.unit.rawValue) ?? .reps,
                     completed: dto.completed,
                     completedAt: dto.completedAt?.iso8601ToDate(),
                     isSkipped: dto.isSkipped,
@@ -285,7 +285,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             id: item.id,
             isSkipped: item.isSkipped,
             occurrenceId: occurrenceId,
-            unit: SupabaseEnumMapper.toSupabase(item.unit),
+            unit: PublicSchema.ProgressUnit(rawValue: item.unit.rawValue) ?? .reps,
             updatedAt: nil,
             value: Decimal(item.value)
         )
@@ -300,7 +300,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             id: nil,
             isSkipped: item.isSkipped,
             occurrenceId: nil,
-            unit: SupabaseEnumMapper.toSupabase(item.unit),
+            unit: PublicSchema.ProgressUnit(rawValue: item.unit.rawValue) ?? .reps,
             updatedAt: nil,
             value: Decimal(item.value)
         )
@@ -429,7 +429,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func createHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws -> Habit.RecurrenceData {
         let insert = PublicSchema.HabitRecurrencesInsert(
-            frequency: SupabaseEnumMapper.toSupabase(item.frequency),
+            frequency: PublicSchema.FrequencyType(rawValue: item.frequency.rawValue) ?? .daily,
             habitId: habitId,
             rules: nil,
             updatedAt: nil
@@ -442,7 +442,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func updateHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws {
         let update = PublicSchema.HabitRecurrencesUpdate(
-            frequency: SupabaseEnumMapper.toSupabase(item.frequency),
+            frequency: PublicSchema.FrequencyType(rawValue: item.frequency.rawValue) ?? .daily,
             habitId: nil,
             rules: nil,
             updatedAt: nil

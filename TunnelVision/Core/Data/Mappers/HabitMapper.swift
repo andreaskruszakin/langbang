@@ -48,7 +48,7 @@ enum HabitMapper {
 
         // Map recurrence
         let recurrenceData = Habit.RecurrenceData(
-            frequency: recurrence.map { SupabaseEnumMapper.toDomain($0.frequency) } ?? .none,
+            frequency: recurrence.map { FrequencyType(rawValue: $0.frequency.rawValue) ?? .daily } ?? .none,
             days: Set(recurrenceDays.map { Int($0.dow) })
         )
 
@@ -172,7 +172,7 @@ enum HabitMapper {
 
     static func toDomain(_ dto: PublicSchema.HabitRecurrencesSelect, days: [PublicSchema.HabitRecurrenceDaysSelect] = []) -> Habit.RecurrenceData {
         Habit.RecurrenceData(
-            frequency: SupabaseEnumMapper.toDomain(dto.frequency),
+            frequency: FrequencyType(rawValue: dto.frequency.rawValue) ?? .daily,
             days: Set(days.map { Int($0.dow) })
         )
     }

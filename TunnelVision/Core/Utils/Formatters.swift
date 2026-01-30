@@ -1,16 +1,8 @@
 import Foundation
 
-// MARK: - Centralized Date Formatters
-//
-// All DateFormatter instances are expensive to create. This enum provides
-// lazy static formatters that are created once and reused throughout the app.
-//
-// Usage:
-//   let dayKey = AppFormatters.dayKey.string(from: date)
-//   let date = AppFormatters.dayKey.date(from: "2024-01-15")
-//   let time = date.toTimeString()
-//   let iso = date.toISO8601()
+// MARK: - AppFormatters
 
+/// Centralized Date and Number formatters.
 public enum AppFormatters {
     
     // MARK: - Byte Count
@@ -83,9 +75,8 @@ public enum AppFormatters {
         return f
     }()
     
-    // MARK: - Supabase Timestamp Formats (for decoding)
+    // MARK: - Supabase Timestamp Formats
     
-    /// Supabase timestamp with microseconds
     public static let supabaseTimestamp: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS"
@@ -94,7 +85,6 @@ public enum AppFormatters {
         return f
     }()
     
-    /// Supabase timestamp with microseconds and Z suffix
     public static let supabaseTimestampZ: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'"
@@ -103,7 +93,6 @@ public enum AppFormatters {
         return f
     }()
     
-    /// Supabase timestamp with Z suffix (no microseconds)
     public static let supabaseTimestampNoMicro: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
@@ -112,16 +101,14 @@ public enum AppFormatters {
         return f
     }()
 
-    /// Supabase timestamp with offset suffix
     public static let supabaseTimestampOffset: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSSZ" // handles +0000 or +00:00
+        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSSZ"
         f.timeZone = TimeZone(secondsFromGMT: 0)
         f.locale = Locale(identifier: "en_US_POSIX")
         return f
     }()
 
-    /// All formatters used for decoding Supabase dates, ordered by commonality.
     public static let decodingFormatters: [Any] = [
         iso8601,
         iso8601NoFraction,
@@ -130,51 +117,139 @@ public enum AppFormatters {
         supabaseTimestampNoMicro,
         supabaseTimestampOffset
     ]
+    
+    // MARK: - Utilities
+    
+    public static func secondsSinceMidnight(_ time: String) -> Int? {
+        let parts = time.split(separator: ":").compactMap { Int($0) }
+        guard parts.count >= 2 else { return nil }
+        let hour = parts[0]
+        let minute = parts[1]
+        let second = parts.count > 2 ? parts[2] : 0
+        return hour * 3600 + minute * 60 + second
+    }
+    
+    public static func localDayStart(for date: Date, timezone: TimeZone) -> Date? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timezone
+        let comps = calendar.dateComponents([.year, .month, .day], from: date)
+        return calendar.date(from: comps)
+    }
+    
+    public static func formatTimeRange(from: Date, to: Date) -> String {
+        "\(from.formatted(.tv_time24NoLeading)) – \(to.formatted(.tv_time24NoLeading))"
+    }
 }
 
-// MARK: - Modern Semantic Format Styles
+// MARK: - TimeFormatters
+
+public enum TimeFormatters {
+    public static func prettyHM(_ seconds: TimeInterval) -> String {
+        prettyHM(Int(seconds))
+    }
+    
+    public static func prettyHM(_ seconds: Int) -> String {
+        let h = seconds / 3600
+        let m = (seconds % 3600) / 60
+        if h > 0 {
+            return m > 0 ? "\(h)h \(m)m" : "\(h)h"
+        }
+        return "\(m)m"
+    }
+    
+    public static func startingIn(_ seconds: TimeInterval) -> String {
+        guard seconds > 0 else { return "0m" }
+        return prettyHM(seconds)
+    }
+    
+    public static func hms(_ seconds: Int) -> String {
+        let h = seconds / 3600
+        let m = (seconds % 3600) / 60
+        let s = seconds % 60
+        return String(format: "%02d:%02d:%02d", h, m, s)
+    }
+    
+    public static func hms(_ seconds: TimeInterval) -> String {
+        hms(Int(max(0, seconds)))
+    }
+    
+    public static func remaining(_ seconds: TimeInterval) -> String {
+        remaining(Int(max(0, seconds)))
+    }
+    
+    public static func remaining(_ seconds: Int) -> String {
+        let t = max(0, seconds)
+        let h = t / 3600
+        let m = (t % 3600) / 60
+        let s = t % 60
+        
+        if h > 0 {
+            return String(format: "%d:%02d:%02d", h, m, s)
+        }
+        return String(format: "%d:%02d", m, s)
+    }
+    
+    public static func breakDuration(_ seconds: TimeInterval) -> String {
+        remaining(seconds)
+    }
+}
+
+// MARK: - RecurrenceLabelFormatter
+
+enum RecurrenceLabelFormatter {
+    static func label(for days: Set<Int>, placeholder: String = "") -> String {
+        if days.isEmpty { return placeholder }
+        if days.count == 7 { return "Daily" }
+        if days == Set([1, 2, 3, 4, 5]) { return "Weekdays" }
+        if days == Set([6, 7]) { return "Weekends" }
+        let names = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        let sorted = days.sorted()
+        if sorted.count == 1, let day = sorted.first, day >= 1 && day <= 7 {
+            return "Every \(names[day])"
+        }
+        if sorted.count <= 3 {
+            let label = sorted
+                .compactMap { ($0 >= 1 && $0 <= 7) ? names[$0] : nil }
+                .joined(separator: ", ")
+            return label.isEmpty ? placeholder : "Every \(label)"
+        }
+        return "\(sorted.count)x/week"
+    }
+}
+
+// MARK: - Date Formatting Extensions
 
 public extension FormatStyle where Self == Date.FormatStyle {
-    /// 24-hour time (e.g., 14:30)
     static var tv_time24: Date.FormatStyle {
         .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
     }
 
-    /// 24-hour time without leading zero (e.g., 9:30)
     static var tv_time24NoLeading: Date.FormatStyle {
         .dateTime.hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits)
     }
     
-    /// 12-hour time with AM/PM (e.g., 2:30 PM)
     static var tv_time12: Date.FormatStyle {
         .dateTime.hour(.defaultDigits(amPM: .narrow)).minute(.twoDigits)
     }
     
-    /// Short month and day (e.g., Jan 15)
     static var tv_monthDay: Date.FormatStyle {
         .dateTime.month(.abbreviated).day()
     }
     
-    /// Abbreviated weekday (e.g., Mon)
     static var tv_weekday: Date.FormatStyle {
         .dateTime.weekday(.abbreviated)
     }
     
-    /// Full weekday (e.g., Monday)
     static var tv_weekdayFull: Date.FormatStyle {
         .dateTime.weekday(.wide)
     }
 }
 
-// MARK: - Date Extensions
-
 public extension Date {
-    /// Converts date to day key string (yyyy-MM-dd) in current timezone
     func toDayKey() -> String {
         AppFormatters.dayKey.string(from: self)
     }
     
-    /// Converts date to day key string in specified timezone
     func toDayKey(timeZone: TimeZone) -> String {
         if timeZone == .current {
             return AppFormatters.dayKey.string(from: self)
@@ -190,82 +265,69 @@ public extension Date {
         return formatter.string(from: self)
     }
     
-    /// Converts date to ISO8601 string with fractional seconds
     func toISO8601() -> String {
         AppFormatters.iso8601.string(from: self)
     }
     
-    /// Converts date to 24-hour time string (HH:mm)
     func toTimeString() -> String {
         self.formatted(.tv_time24)
     }
     
-    /// Converts date to 12-hour time string (h:mm a)
     func toTime12String() -> String {
         self.formatted(.tv_time12)
     }
     
-    /// Converts date to short month-day string (MMM d)
     func toMonthDayString() -> String {
         self.formatted(.tv_monthDay)
     }
     
-    /// Converts date to short weekday string (EEE)
     func toWeekdayString() -> String {
         self.formatted(.tv_weekday)
     }
 }
 
-// MARK: - String Extensions
-
 public extension String {
-    /// Parses a day key string (yyyy-MM-dd) to Date in current timezone
     func dayKeyToDate() -> Date? {
         AppFormatters.dayKey.date(from: self)
     }
     
-    /// Parses an ISO8601 string to Date (tries multiple formats)
     func iso8601ToDate() -> Date? {
-        // Try with fractional seconds first
-        if let date = AppFormatters.iso8601.date(from: self) {
-            return date
-        }
-        // Try without fractional seconds
-        if let date = AppFormatters.iso8601NoFraction.date(from: self) {
-            return date
-        }
+        if let date = AppFormatters.iso8601.date(from: self) { return date }
+        if let date = AppFormatters.iso8601NoFraction.date(from: self) { return date }
         return nil
     }
     
-    /// Parses an ISO8601 string to Date, falling back to current Date if parsing fails.
     func iso8601ToDateOrNow() -> Date {
         iso8601ToDate() ?? Date()
     }
-}
-
-// MARK: - Time Parsing Utilities
-
-public extension AppFormatters {
-    /// Parses a time string like "08:30:00" or "08:30" into seconds since midnight
-    static func secondsSinceMidnight(_ time: String) -> Int? {
-        let parts = time.split(separator: ":").compactMap { Int($0) }
-        guard parts.count >= 2 else { return nil }
-        let hour = parts[0]
-        let minute = parts[1]
-        let second = parts.count > 2 ? parts[2] : 0
-        return hour * 3600 + minute * 60 + second
+    
+    func isYesterday(relativeTo referenceKey: String) -> Bool {
+        guard let refDate = referenceKey.dayKeyToDate(),
+              let myDate = self.dayKeyToDate() else { return false }
+        
+        let calendar = Date.tv_calendar
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: refDate) else { return false }
+        
+        return calendar.isDate(myDate, inSameDayAs: yesterday)
     }
     
-    /// Returns the start of day (midnight) in a given timezone
-    static func localDayStart(for date: Date, timezone: TimeZone) -> Date? {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timezone
-        let comps = calendar.dateComponents([.year, .month, .day], from: date)
-        return calendar.date(from: comps)
+    func daysBetween(to endKey: String) -> Int {
+        guard let startDate = self.dayKeyToDate(),
+              let endDate = endKey.dayKeyToDate() else { return 0 }
+        
+        let components = Date.tv_calendar.dateComponents([.day], from: startDate, to: endDate)
+        return components.day ?? 0
     }
     
-    /// Formats a time range as "HH:mm – HH:mm"
-    static func formatTimeRange(from: Date, to: Date) -> String {
-        "\(from.formatted(.tv_time24NoLeading)) – \(to.formatted(.tv_time24NoLeading))"
+    var nextDayKey: String? {
+        guard let date = self.dayKeyToDate(),
+              let next = Date.tv_calendar.date(byAdding: .day, value: 1, to: date) else { return nil }
+        return next.toDayKey()
+    }
+    
+    var previousDayKey: String? {
+        guard let date = self.dayKeyToDate(),
+              let prev = Date.tv_calendar.date(byAdding: .day, value: -1, to: date) else { return nil }
+        return prev.toDayKey()
     }
 }

@@ -21,7 +21,7 @@ enum HabitOccurrenceMapper {
             HabitOccurrence.ProgressData(
                 id: p.id,
                 value: NSDecimalNumber(decimal: p.value).doubleValue,
-                unit: SupabaseEnumMapper.toDomain(p.unit),
+                unit: ProgressUnit(rawValue: p.unit.rawValue) ?? .reps,
                 completed: p.completed,
                 completedAt: p.completedAt.flatMap { $0.iso8601ToDateOrNow() },
                 isSkipped: p.isSkipped,

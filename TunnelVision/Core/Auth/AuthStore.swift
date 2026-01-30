@@ -3,31 +3,22 @@ import Combine
 import Auth
 import Observation
 
+// MARK: - Protocols
+
 /// Read-only interface for authentication state.
-/// ViewModels should depend on this protocol rather than the concrete store.
 @MainActor
 public protocol AuthStoreProtocol {
-    /// True if the user has an active session.
     var isAuthenticated: Bool { get }
-    
-    /// The low-level Supabase User object.
     var currentUser: User? { get }
-    
-    /// The application-specific user profile.
     var userProfile: AppUser? { get }
-    
-    /// True if an authentication or profile operation is in progress.
     var isLoading: Bool { get }
-    
-    /// The last error message, if any.
     var error: String? { get }
-    
-    /// True if the initial session check has completed.
     var isInitialized: Bool { get }
 }
 
+// MARK: - Models
+
 /// A thread-safe, immutable representation of the current user's identity.
-/// Suitable for passing to background services.
 public struct UserSession: Sendable, Equatable {
     public let userId: UUID
     public let email: String?
@@ -39,12 +30,11 @@ public struct UserSession: Sendable, Equatable {
 }
 
 /// Protocol for objects that can provide the current user session.
-/// Designed to be Sendable so it can be passed to background services.
 public protocol AuthSessionProviding: Sendable {
-    /// Returns the current user session, if one exists.
     func getCurrentSession() -> UserSession?
 }
 
+// MARK: - AuthStore
 
 /// Single source of truth for authentication state.
 @MainActor
@@ -137,7 +127,6 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
     func setAuthenticated(user: User) {
         let isNewUser = state.currentUser?.id != user.id
         
-        // If user changed, clear old profile
         if isNewUser {
             state.userProfile = nil
         }
@@ -166,7 +155,6 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
         state.isLoading = false
     }
     
-    /// Resets state (e.g., on sign out).
     func signOut() {
         sessionLock.withLock { _currentSession = nil }
         var newState = State()
