@@ -206,7 +206,7 @@ struct PublicProfileView: View {
             
             do {
                 let draft = try await vm.loadHabitForCopy(habitId: item.id)
-                let viewModel = HabitCreationViewModel(dependencies: dependencies, initial: draft)
+                let viewModel = HabitCreationViewModel(habitFacade: dependencies.habitFacade, initial: draft)
                 await MainActor.run {
                 copyHabitRoute = HabitCopyRoute(viewModel: viewModel)
                 }

@@ -444,7 +444,6 @@ extension HabitsViewModel {
         progressStore.logDebugSnapshot(prefix: "apply")
         print("[HabitsViewModel] apply now=\(nowItems.count) upcoming=\(upcomingItems.count) completed=\(completedItems.count) skipped=\(skippedItems.count)")
 #endif
-        visionInsights = visionInsightsService.insights(from: bundle)
         isStale = false
 
         // Auto-start blocking for schedule habits that are in "now" (active window)
