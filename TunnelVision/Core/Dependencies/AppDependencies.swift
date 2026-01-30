@@ -273,7 +273,8 @@ final class AppDependencies {
             sessionProvider: authStore,
             habitRepository: repositoryRegistry.habitRepository,
             habitOrderStore: habitOrderStore,
-            shieldRepository: shieldRepository
+            shieldRepository: shieldRepository,
+            subscriptionManager: subscriptionManager
         )
     }()
 

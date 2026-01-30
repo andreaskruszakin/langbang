@@ -5,8 +5,9 @@ import Foundation
 enum HabitWidgetConstants {
     static let kind = "TunnelVisionWidgets"
     static let appGroupId = "group.com.davidpukha.TunnelVision"
-    static let snapshotKey = "habit_widget_snapshot_v2"
+    static let snapshotKey = "habit_widget_snapshot_v3"
     static let actionQueueKey = "habit_widget_actions_v1"
+    static let premiumStatusKey = "habit_widget_premium_status_v1"
 }
 
 // MARK: - Models
@@ -33,7 +34,10 @@ struct HabitWidgetSnapshot: Codable, Equatable {
                     isCompleted: false,
                     state: .now,
                     stats: HabitWidgetStats(timeText: "30m", points: 62),
-                    isCompletable: true
+                    isCompletable: true,
+                    actionKind: .complete,
+                    trackDone: 4,
+                    trackTotal: 8
                 ),
                 HabitWidgetItem(
                     id: UUID().uuidString,
@@ -43,7 +47,10 @@ struct HabitWidgetSnapshot: Codable, Equatable {
                     isCompleted: true,
                     state: .completed,
                     stats: HabitWidgetStats(timeText: "3/3 times", points: 0),
-                    isCompletable: false
+                    isCompletable: false,
+                    actionKind: .complete,
+                    trackDone: 3,
+                    trackTotal: 3
                 ),
                 HabitWidgetItem(
                     id: UUID().uuidString,
@@ -53,7 +60,10 @@ struct HabitWidgetSnapshot: Codable, Equatable {
                     isCompleted: false,
                     state: .upcoming,
                     stats: HabitWidgetStats(timeText: "21:30 - 06:00", points: 0),
-                    isCompletable: false
+                    isCompletable: false,
+                    actionKind: .start,
+                    trackDone: nil,
+                    trackTotal: nil
                 )
             ]
         )
@@ -69,12 +79,29 @@ struct HabitWidgetItem: Codable, Equatable, Identifiable {
     var state: HabitWidgetItemState
     var stats: HabitWidgetStats
     var isCompletable: Bool
+    var actionKind: HabitWidgetActionKind = .complete
+    var trackDone: Int? = nil
+    var trackTotal: Int? = nil
 }
 
 enum HabitWidgetItemState: String, Codable {
     case now
     case upcoming
     case completed
+}
+
+enum HabitWidgetActionKind: String, Codable {
+    case complete
+    case add
+    case start
+
+    var symbolName: String {
+        switch self {
+        case .complete: return "checkmark"
+        case .add: return "plus"
+        case .start: return "play.fill"
+        }
+    }
 }
 
 struct HabitWidgetStats: Codable, Equatable {
@@ -95,10 +122,14 @@ struct HabitWidgetAction: Codable, Equatable, Identifiable {
     let habitId: String
     let dayKey: String
     let createdAt: Date
+    let trackDone: Int?
+    let trackTotal: Int?
 }
 
 enum HabitWidgetActionType: String, Codable {
     case complete
+    case start
+    case trackAdd
 }
 
 // MARK: - Storage
@@ -140,6 +171,10 @@ enum HabitWidgetStorage {
         var actions = loadActions()
         actions.append(action)
         saveActions(actions)
+    }
+
+    static func loadIsPremium() -> Bool {
+        defaults?.bool(forKey: HabitWidgetConstants.premiumStatusKey) ?? false
     }
 
     private static func saveActions(_ actions: [HabitWidgetAction]) {

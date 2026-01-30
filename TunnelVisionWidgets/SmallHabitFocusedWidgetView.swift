@@ -65,7 +65,7 @@ struct SmallHabitFocusedWidgetView: View {
     private var actionRow: some View {
         HStack(spacing: 10) {
             navigationHint("chevron.left")
-            completeButton
+            primaryActionButton
             navigationHint("chevron.right")
         }
     }
@@ -83,20 +83,44 @@ struct SmallHabitFocusedWidgetView: View {
             .accessibilityHidden(true)
     }
     
-    private var completeButton: some View {
-        Button(intent: CompleteHabitIntent(habitId: item.id, dayKey: dayKey)) {
-            Circle()
-                .fill(item.isCompleted ? .green : .white)
-                .frame(width: 37, height: 37)
-                .overlay {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .heavy))
-                        .foregroundStyle(item.isCompleted ? .white : widgetBackground)
+    @ViewBuilder
+    private var primaryActionButton: some View {
+        if item.isCompleted {
+            actionCircle(symbolName: "checkmark", fill: .green, symbolColor: .white)
+                .accessibilityLabel("\(item.name) completed")
+        } else {
+            switch item.actionKind {
+            case .add:
+                Button(intent: AddHabitProgressIntent(habitId: item.id, dayKey: dayKey)) {
+                    actionCircle(symbolName: "plus", fill: .white, symbolColor: widgetBackground)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add progress for \(item.name)")
+            case .start:
+                Button(intent: StartHabitIntent(habitId: item.id, dayKey: dayKey)) {
+                    actionCircle(symbolName: "play.fill", fill: .white, symbolColor: widgetBackground)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Start \(item.name)")
+            case .complete:
+                Button(intent: CompleteHabitIntent(habitId: item.id, dayKey: dayKey)) {
+                    actionCircle(symbolName: "checkmark", fill: .white, symbolColor: widgetBackground)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Complete \(item.name)")
+            }
         }
-        .buttonStyle(.plain)
-        .disabled(item.isCompleted)
-        .accessibilityLabel(item.isCompleted ? "\(item.name) completed" : "Complete \(item.name)")
+    }
+
+    private func actionCircle(symbolName: String, fill: Color, symbolColor: Color) -> some View {
+        Circle()
+            .fill(fill)
+            .frame(width: 37, height: 37)
+            .overlay {
+                Image(systemName: symbolName)
+                    .font(.system(size: 12, weight: .heavy))
+                    .foregroundStyle(symbolColor)
+            }
     }
 }
 

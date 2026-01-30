@@ -61,7 +61,10 @@ struct FreePlanSheetView: View {
             
             FreePlanFeatureRow(title: "Premium Badge on Profile")
             
-            FreePlanFeatureRow(title: "Future updates")
+            FreePlanFeatureRow(
+                title: "Medium & Large Widgets",
+                description: "Bigger Home Screen widgets for quicker check-ins"
+            )
         }
     }
     
@@ -170,4 +173,3 @@ private struct FreePlanFeatureRow: View {
     )
     .preferredColorScheme(.dark)
 }
-

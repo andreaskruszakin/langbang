@@ -182,9 +182,15 @@ private struct PricingOptionRow: View {
     let isPopular: Bool
     let action: () -> Void
     
-    /// Right side price text with "/month" suffix
-    private var rightPriceText: String {
-        "\(viewModel.pricePerMonth(for: plan))/month"
+    private var billedAmountText: String {
+        viewModel.periodText(for: plan)
+    }
+    
+    private var billingDetailText: String {
+        if plan == .yearly {
+            return "Billed annually (\(viewModel.pricePerMonth(for: .yearly))/month)"
+        }
+        return "Billed monthly"
     }
     
     var body: some View {
@@ -198,29 +204,26 @@ private struct PricingOptionRow: View {
                             .font(.headline)
                             .foregroundStyle(.white)
                         
-                        // Only show period text for yearly plan
-                        if plan == .yearly {
-                        Text(viewModel.periodText(for: plan))
-                            .font(.subheadline)
+                        Text(billingDetailText)
+                            .font(.caption)
                             .foregroundStyle(.gray)
-                        }
                     }
                     
                     Spacer()
                     
-                    // Right side: Price/month + trial text
+                    // Right side: Billed amount + trial text
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text(rightPriceText)
-                            .font(.system(size: 15, weight: .semibold))
+                        Text(billedAmountText)
+                            .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(.white)
                         
                         Text(plan.trialText)
-                            .font(.subheadline)
+                            .font(.caption)
                             .foregroundStyle(.gray)
                     }
                 }
                 .padding()
-                .frame(height: 72)
+                .frame(minHeight: 72)
                 .background(Color.white.opacity(0.05))
                 .clipShape(.rect(cornerRadius: 16))
                 .overlay(

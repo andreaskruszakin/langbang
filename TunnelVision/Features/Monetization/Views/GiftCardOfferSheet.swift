@@ -104,7 +104,7 @@ struct GiftCardOfferSheet: View {
                     divider
                     featureRow(title: "Scheduled Blocks", isFree: false, isPro: true)
                     divider
-                    featureRow(title: "Premium Badge", isFree: false, isPro: true)
+                    featureRow(title: "Widgets", isFree: false, isPro: true)
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 32)

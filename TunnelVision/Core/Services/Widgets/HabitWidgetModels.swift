@@ -2,8 +2,9 @@ import Foundation
 
 enum HabitWidgetConstants {
     static let kind = "TunnelVisionWidgets"
-    static let snapshotKey = "habit_widget_snapshot_v2"
+    static let snapshotKey = "habit_widget_snapshot_v3"
     static let actionQueueKey = "habit_widget_actions_v1"
+    static let premiumStatusKey = "habit_widget_premium_status_v1"
 }
 
 struct HabitWidgetSnapshot: Codable, Equatable {
@@ -33,12 +34,21 @@ struct HabitWidgetItem: Codable, Equatable, Identifiable {
     var state: HabitWidgetItemState
     var stats: HabitWidgetStats
     var isCompletable: Bool
+    var actionKind: HabitWidgetActionKind = .complete
+    var trackDone: Int? = nil
+    var trackTotal: Int? = nil
 }
 
 enum HabitWidgetItemState: String, Codable {
     case now
     case upcoming
     case completed
+}
+
+enum HabitWidgetActionKind: String, Codable {
+    case complete
+    case add
+    case start
 }
 
 struct HabitWidgetStats: Codable, Equatable {
@@ -55,10 +65,14 @@ struct HabitWidgetAction: Codable, Equatable, Identifiable {
     let habitId: String
     let dayKey: String
     let createdAt: Date
+    let trackDone: Int?
+    let trackTotal: Int?
 }
 
 enum HabitWidgetActionType: String, Codable {
     case complete
+    case start
+    case trackAdd
 }
 
 enum HabitWidgetStorage {
@@ -103,5 +117,14 @@ enum HabitWidgetStorage {
         guard let data = try? encoder.encode(actions) else { return }
         defaults?.set(data, forKey: HabitWidgetConstants.actionQueueKey)
         defaults?.synchronize()
+    }
+
+    static func saveIsPremium(_ isPremium: Bool) {
+        defaults?.set(isPremium, forKey: HabitWidgetConstants.premiumStatusKey)
+        defaults?.synchronize()
+    }
+
+    static func loadIsPremium() -> Bool {
+        defaults?.bool(forKey: HabitWidgetConstants.premiumStatusKey) ?? false
     }
 }

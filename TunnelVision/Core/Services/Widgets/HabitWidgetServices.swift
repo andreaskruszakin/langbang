@@ -8,22 +8,26 @@ final class HabitWidgetSnapshotWriter {
     private let momentumService: HabitMomentumService
     private let habitOrderStore: HabitOrderStoring
     private let shieldRepository: ShieldRepository
+    private let subscriptionManager: SubscriptionManager
 
     init(
         queryService: HabitQueryServiceType,
         sessionProvider: AuthSessionProviding,
         habitRepository: HabitRepositoryProtocol,
         habitOrderStore: HabitOrderStoring,
-        shieldRepository: ShieldRepository
+        shieldRepository: ShieldRepository,
+        subscriptionManager: SubscriptionManager
     ) {
         self.queryService = queryService
         self.sessionProvider = sessionProvider
         self.momentumService = HabitMomentumService(habitRepository: habitRepository)
         self.habitOrderStore = habitOrderStore
         self.shieldRepository = shieldRepository
+        self.subscriptionManager = subscriptionManager
     }
 
     func refreshToday() async {
+        HabitWidgetStorage.saveIsPremium(subscriptionManager.isPremium)
         guard sessionProvider.getCurrentSession()?.userId != nil else {
             HabitWidgetStorage.clearSnapshot()
             WidgetCenter.shared.reloadTimelines(ofKind: HabitWidgetConstants.kind)
@@ -48,11 +52,18 @@ final class HabitWidgetSnapshotWriter {
     private func mapSnapshot(from bundle: HabitDayBundle) async -> HabitWidgetSnapshot {
         let nowDate = Date()
         let dayKey = bundle.dateKey
-        let allItemsRaw = bundle.now + bundle.upcoming + bundle.completed + bundle.skipped
+        let isDisabled: (HabitInstance) -> Bool = { habit in
+            HabitDisableStateStore.isDisabled(habitId: habit.id, dayKey: dayKey)
+        }
+        let nowFiltered = bundle.now.filter { !isDisabled($0) }
+        let upcomingFiltered = bundle.upcoming.filter { !isDisabled($0) }
+        let completedFiltered = bundle.completed.filter { !isDisabled($0) }
+        let skippedFiltered = bundle.skipped.filter { !isDisabled($0) }
+        let allItemsRaw = nowFiltered + upcomingFiltered + completedFiltered + skippedFiltered
         let orderedAll = habitOrderStore.sortedByOrder(allItemsRaw, idKeyPath: \.id)
-        let activeIds = Set(bundle.now.map(\.id) + bundle.upcoming.map(\.id))
+        let activeIds = Set(nowFiltered.map(\.id) + upcomingFiltered.map(\.id))
         let orderedActive = orderedAll.filter { activeIds.contains($0.id) }
-        let mainActive = orderedActive.filter { !HabitDisableStateStore.isDisabled(habitId: $0.id, dayKey: dayKey) }
+        let mainActive = orderedActive
 
         let activeRows = HabitsMainRowMapper.rows(
             active: mainActive,
@@ -75,7 +86,7 @@ final class HabitWidgetSnapshotWriter {
             focusMomentum = 0
         }
 
-        let nowItems = bundle.now.map {
+        let nowItems = nowFiltered.map {
             mapItem(
                 $0,
                 state: .now,
@@ -86,7 +97,7 @@ final class HabitWidgetSnapshotWriter {
                 rowMap: rowMap
             )
         }
-        let upcomingItems = bundle.upcoming.map {
+        let upcomingItems = upcomingFiltered.map {
             mapItem(
                 $0,
                 state: .upcoming,
@@ -97,7 +108,7 @@ final class HabitWidgetSnapshotWriter {
                 rowMap: rowMap
             )
         }
-        let completedItems = bundle.completed.map {
+        let completedItems = completedFiltered.map {
             mapItem(
                 $0,
                 state: .completed,
@@ -108,7 +119,7 @@ final class HabitWidgetSnapshotWriter {
                 rowMap: rowMap
             )
         }
-        let skippedItems = bundle.skipped.map {
+        let skippedItems = skippedFiltered.map {
             mapItem(
                 $0,
                 state: .completed,
@@ -154,8 +165,10 @@ final class HabitWidgetSnapshotWriter {
             shieldRepository: shieldRepository
         ).first
         let timeText = makeTimeText(for: instance, dayKey: dayKey, row: row)
-        let isCompletable = !isCompleted && row?.actionStyle.symbolName == "checkmark"
+        let actionKind = mapActionKind(from: row?.actionStyle, isCompleted: isCompleted)
+        let isCompletable = !isCompleted && actionKind == .complete
         let points = instance.id == focusId ? focusMomentum : 0
+        let trackValues = trackProgressValues(for: instance)
         return HabitWidgetItem(
             id: instance.id.uuidString,
             name: instance.name,
@@ -164,8 +177,35 @@ final class HabitWidgetSnapshotWriter {
             isCompleted: isCompleted,
             state: state,
             stats: HabitWidgetStats(timeText: timeText, points: points),
-            isCompletable: isCompletable
+            isCompletable: isCompletable,
+            actionKind: actionKind,
+            trackDone: trackValues.done,
+            trackTotal: trackValues.total
         )
+    }
+
+    private func mapActionKind(
+        from actionStyle: HabitRowActionStyle?,
+        isCompleted: Bool
+    ) -> HabitWidgetActionKind {
+        guard !isCompleted else { return .complete }
+        switch actionStyle {
+        case .start:
+            return .start
+        case .add, .progressAdd:
+            return .add
+        case .complete, .progressComplete:
+            return .complete
+        case .none:
+            return .add
+        }
+    }
+
+    private func trackProgressValues(for instance: HabitInstance) -> (done: Int?, total: Int?) {
+        guard case .reps(let done, let total) = instance.progress else {
+            return (nil, nil)
+        }
+        return (done, total)
     }
 
     private func makeTimeText(
@@ -173,6 +213,17 @@ final class HabitWidgetSnapshotWriter {
         dayKey: String,
         row: HabitsMainRow?
     ) -> String? {
+        if instance.type == .timer || instance.type == .schedule {
+            let wasReset = shieldRepository.wasResetToday(habitId: instance.id, dayKey: dayKey)
+            let parts = HabitRowDetailsFormatter.mainSubtitleParts(
+                item: instance,
+                showRecurrenceLabel: false,
+                dayKey: dayKey,
+                wasResetToday: wasReset
+            )
+            guard !parts.isEmpty else { return nil }
+            return makeSubtitleText(from: parts)
+        }
         if let row {
             return makeSubtitleText(from: row.subtitleParts)
         }
@@ -225,6 +276,14 @@ final class HabitWidgetActionProcessor {
                 switch action.type {
                 case .complete:
                     _ = try await occurrenceService.complete(habitId: habitId, date: actionDate, ifUnchangedSince: nil)
+                case .start:
+                    try await occurrenceService.start(habitId: habitId, date: actionDate, ifUnchangedSince: nil)
+                case .trackAdd:
+                    guard let done = action.trackDone, let total = action.trackTotal else { break }
+                    let normalizedTotal = max(total, 1)
+                    let next = min(normalizedTotal, done + 1)
+                    let ratio = Double(next) / Double(normalizedTotal)
+                    try await occurrenceService.setTrackProgress(habitId: habitId, date: actionDate, ratio: ratio, ifUnchangedSince: nil)
                 }
             } catch {
                 remaining.append(action)

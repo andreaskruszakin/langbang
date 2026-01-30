@@ -23,6 +23,51 @@ private enum WidgetDesignTokens {
     static let cardSpacing: CGFloat = 2
 }
 
+// MARK: - Premium Locked State
+
+struct PremiumLockedWidgetView: View {
+    let size: WidgetFamily
+
+    private var message: String {
+        switch size {
+        case .systemLarge:
+            return "Large widgets require Premium."
+        case .systemMedium:
+            return "Medium widgets require Premium."
+        default:
+            return "Premium widget."
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "lock.fill")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white)
+            Text("Premium only")
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(.white)
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.7))
+                .multilineTextAlignment(.center)
+            Text("Tap to upgrade")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.9))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: WidgetDesignTokens.cardCornerRadius, style: .continuous)
+                .fill(WidgetDesignTokens.cardBackground)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: WidgetDesignTokens.cardCornerRadius, style: .continuous)
+                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+        )
+    }
+}
+
 // MARK: - Medium Widget Layout
 
 struct MediumHabitWidgetView: View {
@@ -220,11 +265,11 @@ struct HabitCardView: View {
     
     /// Whether to show the action button
     private var showsAction: Bool {
-        !item.isCompleted && item.isCompletable
+        !item.isCompleted && item.state == .now
     }
     
     /// Action button symbol (always checkmark for widgets)
-    private var actionSymbol: String { "checkmark" }
+    private var actionSymbol: String { item.actionKind.symbolName }
     
     var body: some View {
         HStack(spacing: 8) {
@@ -245,16 +290,13 @@ struct HabitCardView: View {
                 // Subtitle
                 subtitleView
             }
+            .widgetInvalidatable()
             
             Spacer(minLength: 0)
             
             // Action Button
             if showsAction {
-                Button(intent: CompleteHabitIntent(habitId: item.id, dayKey: dayKey)) {
-                    actionButtonContent
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Complete \(item.name)")
+                actionButton
             } else if item.isCompleted {
                 completedIndicator
                     .accessibilityLabel("\(item.name) completed")
@@ -316,10 +358,34 @@ struct HabitCardView: View {
                 .foregroundStyle(.white)
         }
     }
+
+    @ViewBuilder
+    private var actionButton: some View {
+        switch item.actionKind {
+        case .add:
+            Button(intent: AddHabitProgressIntent(habitId: item.id, dayKey: dayKey)) {
+                actionButtonContent
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Add progress for \(item.name)")
+        case .start:
+            Button(intent: StartHabitIntent(habitId: item.id, dayKey: dayKey)) {
+                actionButtonContent
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Start \(item.name)")
+        case .complete:
+            Button(intent: CompleteHabitIntent(habitId: item.id, dayKey: dayKey)) {
+                actionButtonContent
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Complete \(item.name)")
+        }
+    }
     
     // MARK: - Completed Indicator
     
-    private var completedIndicator: some View {
+private var completedIndicator: some View {
         ZStack {
             Circle()
                 .fill(WidgetDesignTokens.statusDone)
@@ -328,6 +394,17 @@ struct HabitCardView: View {
             Image(systemName: "checkmark")
                 .font(.system(size: 8, weight: .heavy))
                 .foregroundStyle(.white)
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func widgetInvalidatable() -> some View {
+        if #available(iOS 17.0, *) {
+            self.invalidatableContent()
+        } else {
+            self
         }
     }
 }
@@ -353,7 +430,10 @@ private enum PreviewData {
                     isCompleted: false,
                     state: .now,
                     stats: HabitWidgetStats(timeText: "Daily", points: 45),
-                    isCompletable: true
+                    isCompletable: false,
+                    actionKind: .add,
+                    trackDone: 0,
+                    trackTotal: 1
                 ),
                 // 2. In-progress habit - shows solid ring with progress
                 HabitWidgetItem(
@@ -364,7 +444,10 @@ private enum PreviewData {
                     isCompleted: false,
                     state: .now,
                     stats: HabitWidgetStats(timeText: "2/3 sets", points: 30),
-                    isCompletable: true
+                    isCompletable: false,
+                    actionKind: .add,
+                    trackDone: 2,
+                    trackTotal: 3
                 ),
                 // 3. Timer-based in progress - shows remaining time
                 HabitWidgetItem(
@@ -375,7 +458,8 @@ private enum PreviewData {
                     isCompleted: false,
                     state: .now,
                     stats: HabitWidgetStats(timeText: "Remaining 18:30", points: 50),
-                    isCompletable: true
+                    isCompletable: true,
+                    actionKind: .complete
                 ),
                 // 4. Completed habit - shows green checkmark, strikethrough
                 HabitWidgetItem(
@@ -386,7 +470,10 @@ private enum PreviewData {
                     isCompleted: true,
                     state: .completed,
                     stats: HabitWidgetStats(timeText: "3/3 chapters", points: 0),
-                    isCompletable: false
+                    isCompletable: false,
+                    actionKind: .complete,
+                    trackDone: 3,
+                    trackTotal: 3
                 ),
                 // 5. Upcoming habit (time window not started) - no action button
                 HabitWidgetItem(
@@ -397,7 +484,8 @@ private enum PreviewData {
                     isCompleted: false,
                     state: .upcoming,
                     stats: HabitWidgetStats(timeText: "18:00 – 20:00", points: 0),
-                    isCompletable: false
+                    isCompletable: false,
+                    actionKind: .start
                 ),
                 // 6. Active count-based habit
                 HabitWidgetItem(
@@ -408,7 +496,10 @@ private enum PreviewData {
                     isCompleted: false,
                     state: .now,
                     stats: HabitWidgetStats(timeText: "4/8 glasses", points: 20),
-                    isCompletable: true
+                    isCompletable: false,
+                    actionKind: .add,
+                    trackDone: 4,
+                    trackTotal: 8
                 )
             ]
         )
@@ -549,6 +640,20 @@ private enum PreviewData {
         ]
     )
     HabitWidgetEntry(date: Date(), snapshot: snapshot)
+}
+
+// MARK: - Premium Locked Previews
+
+#Preview("Medium - Premium Locked") {
+    PremiumLockedWidgetView(size: .systemMedium)
+        .frame(width: 329, height: 155)
+        .background(Color.black)
+}
+
+#Preview("Large - Premium Locked") {
+    PremiumLockedWidgetView(size: .systemLarge)
+        .frame(width: 329, height: 345)
+        .background(Color.black)
 }
 
 // MARK: - Maximum Capacity Previews

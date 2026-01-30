@@ -44,8 +44,8 @@ struct TunnelVisionWidgets: Widget {
             HabitWidgetView(entry: entry)
                 .containerBackground(widgetBackground, for: .widget)
         }
-        .configurationDisplayName("Today")
-        .description("Your habits for today.")
+        .configurationDisplayName("Daily Habits")
+        .description("Stay on track with today’s plan.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }
@@ -56,6 +56,12 @@ struct TunnelVisionWidgets: Widget {
 private struct HabitWidgetView: View {
     let entry: HabitWidgetEntry
     @Environment(\.widgetFamily) private var family
+    private var isPremium: Bool {
+        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
+            return true
+        }
+        return HabitWidgetStorage.loadIsPremium()
+    }
 
     var body: some View {
         switch family {
@@ -91,20 +97,31 @@ private struct HabitWidgetView: View {
                         .multilineTextAlignment(.center)
                     Spacer(minLength: 0)
                 }
-                .widgetURL(URL(string: "tunnelvision://"))
             }
         }
         .widgetURL(URL(string: "tunnelvision://habit"))
     }
 
     private var largeLayout: some View {
-        LargeHabitWidgetView(entry: entry)
-            .widgetURL(URL(string: "tunnelvision://habit"))
+        Group {
+            if isPremium {
+                LargeHabitWidgetView(entry: entry)
+            } else {
+                PremiumLockedWidgetView(size: .systemLarge)
+            }
+        }
+        .widgetURL(URL(string: isPremium ? "tunnelvision://habit" : "tunnelvision://paywall"))
     }
 
     private var mediumLayout: some View {
-        MediumHabitWidgetView(entry: entry)
-            .widgetURL(URL(string: "tunnelvision://habit"))
+        Group {
+            if isPremium {
+                MediumHabitWidgetView(entry: entry)
+            } else {
+                PremiumLockedWidgetView(size: .systemMedium)
+            }
+        }
+        .widgetURL(URL(string: isPremium ? "tunnelvision://habit" : "tunnelvision://paywall"))
     }
 }
 
