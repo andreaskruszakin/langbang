@@ -17,20 +17,39 @@ struct HabitWidgetProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (HabitWidgetEntry) -> Void) {
+        let now = Date()
         let snapshot = HabitWidgetStorage.loadSnapshot() ?? HabitWidgetSnapshot.placeholder()
-        completion(HabitWidgetEntry(date: Date(), snapshot: snapshot))
+        completion(HabitWidgetEntry(date: now, snapshot: snapshot))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<HabitWidgetEntry>) -> Void) {
+        let now = Date()
+        let todayKey = widgetDayKey(for: now)
         let snapshot = HabitWidgetStorage.loadSnapshot() ?? HabitWidgetSnapshot.placeholder()
-        let entry = HabitWidgetEntry(date: Date(), snapshot: snapshot)
-        let nextRefresh = Calendar.current.nextDate(
-            after: Date(),
-            matching: DateComponents(hour: 0, minute: 0),
-            matchingPolicy: .nextTime
-        ) ?? Date().addingTimeInterval(4 * 60 * 60)
-        completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
+        let entry = HabitWidgetEntry(date: now, snapshot: snapshot)
+        let isStale = snapshot.dayKey != todayKey
+        let hasActiveTimer = !isStale && snapshot.items.contains { $0.timerIsRunning }
+        let refreshInterval: TimeInterval = hasActiveTimer ? 15 * 60 : 60 * 60
+        let nextRefresh = now.addingTimeInterval(refreshInterval)
+        let midnight = nextMidnight(after: now)
+        let refreshDate = min(nextRefresh, midnight)
+        completion(Timeline(entries: [entry], policy: .after(refreshDate)))
     }
+}
+
+private func widgetDayKey(for date: Date) -> String {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = .autoupdatingCurrent
+    formatter.dateFormat = "yyyy-MM-dd"
+    return formatter.string(from: date)
+}
+
+private func nextMidnight(after date: Date) -> Date {
+    let calendar = Calendar.autoupdatingCurrent
+    let startOfDay = calendar.startOfDay(for: date)
+    return calendar.date(byAdding: .day, value: 1, to: startOfDay) ?? date.addingTimeInterval(24 * 60 * 60)
 }
 
 // MARK: - Widget Configuration
@@ -40,7 +59,7 @@ struct TunnelVisionWidgets: Widget {
     private let widgetBackground = Color(red: 18/255, green: 18/255, blue: 18/255)
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: HabitWidgetProvider()) { entry in
+        let base = StaticConfiguration(kind: kind, provider: HabitWidgetProvider()) { entry in
             HabitWidgetView(entry: entry)
                 .containerBackground(widgetBackground, for: .widget)
         }
@@ -48,6 +67,11 @@ struct TunnelVisionWidgets: Widget {
         .description("Stay on track with today’s plan.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
+        if #available(iOS 26.0, *) {
+            return base.pushHandler(TunnelVisionWidgetPushHandler.self)
+        } else {
+            return base
+        }
     }
 }
 
@@ -99,7 +123,14 @@ private struct HabitWidgetView: View {
                 }
             }
         }
-        .widgetURL(URL(string: "tunnelvision://habit"))
+        .widgetURL(URL(string: smallWidgetURL))
+    }
+
+    private var smallWidgetURL: String {
+        if let firstItem = entry.snapshot.items.first(where: { $0.isCompletable }) {
+            return "tunnelvision://habit/\(firstItem.id)"
+        }
+        return "tunnelvision://habits"
     }
 
     private var largeLayout: some View {
@@ -110,7 +141,7 @@ private struct HabitWidgetView: View {
                 PremiumLockedWidgetView(size: .systemLarge)
             }
         }
-        .widgetURL(URL(string: isPremium ? "tunnelvision://habit" : "tunnelvision://paywall"))
+        .widgetURL(URL(string: isPremium ? "tunnelvision://habits" : "tunnelvision://paywall"))
     }
 
     private var mediumLayout: some View {
@@ -121,7 +152,7 @@ private struct HabitWidgetView: View {
                 PremiumLockedWidgetView(size: .systemMedium)
             }
         }
-        .widgetURL(URL(string: isPremium ? "tunnelvision://habit" : "tunnelvision://paywall"))
+        .widgetURL(URL(string: isPremium ? "tunnelvision://habits" : "tunnelvision://paywall"))
     }
 }
 

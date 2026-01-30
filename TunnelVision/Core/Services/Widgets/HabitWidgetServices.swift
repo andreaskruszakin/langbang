@@ -86,52 +86,33 @@ final class HabitWidgetSnapshotWriter {
             focusMomentum = 0
         }
 
-        let nowItems = nowFiltered.map {
-            mapItem(
-                $0,
-                state: .now,
-                focusId: focusCompletableId,
-                focusMomentum: focusMomentum,
-                dayKey: dayKey,
-                now: nowDate,
-                rowMap: rowMap
-            )
-        }
-        let upcomingItems = upcomingFiltered.map {
-            mapItem(
-                $0,
-                state: .upcoming,
-                focusId: focusCompletableId,
-                focusMomentum: focusMomentum,
-                dayKey: dayKey,
-                now: nowDate,
-                rowMap: rowMap
-            )
-        }
-        let completedItems = completedFiltered.map {
-            mapItem(
-                $0,
-                state: .completed,
-                focusId: focusCompletableId,
-                focusMomentum: focusMomentum,
-                dayKey: dayKey,
-                now: nowDate,
-                rowMap: rowMap
-            )
-        }
-        let skippedItems = skippedFiltered.map {
-            mapItem(
-                $0,
-                state: .completed,
+        let nowIds = Set(nowFiltered.map(\.id))
+        let upcomingIds = Set(upcomingFiltered.map(\.id))
+        let completedIds = Set(completedFiltered.map(\.id))
+        let skippedIds = Set(skippedFiltered.map(\.id))
+
+        let allItems = orderedAll.map { instance in
+            let isSkipped = skippedIds.contains(instance.id)
+            let isCompletedState = completedIds.contains(instance.id) || isSkipped
+            let state: HabitWidgetItemState
+            if isCompletedState {
+                state = .completed
+            } else if nowIds.contains(instance.id) {
+                state = .now
+            } else {
+                state = .upcoming
+            }
+            return mapItem(
+                instance,
+                state: state,
                 focusId: focusCompletableId,
                 focusMomentum: focusMomentum,
                 dayKey: dayKey,
                 now: nowDate,
                 rowMap: rowMap,
-                forceCompleted: true
+                forceCompleted: isSkipped
             )
         }
-        let allItems = nowItems + upcomingItems + completedItems + skippedItems
         let limitedItems = Array(allItems.prefix(6))
         let completedCount = allItems.filter { $0.isCompleted }.count
 
@@ -165,10 +146,17 @@ final class HabitWidgetSnapshotWriter {
             shieldRepository: shieldRepository
         ).first
         let timeText = makeTimeText(for: instance, dayKey: dayKey, row: row)
-        let actionKind = mapActionKind(from: row?.actionStyle, isCompleted: isCompleted)
+        let actionKind = mapActionKind(from: row?.actionStyle, isCompleted: isCompleted, instance: instance)
         let isCompletable = !isCompleted && actionKind == .complete
         let points = instance.id == focusId ? focusMomentum : 0
         let trackValues = trackProgressValues(for: instance)
+        let timerValues = timerProgressValues(for: instance)
+        let updatedTimeText = updatedTrackTimeText(
+            current: timeText,
+            instance: instance,
+            trackDone: trackValues.done,
+            trackTotal: trackValues.total
+        )
         return HabitWidgetItem(
             id: instance.id.uuidString,
             name: instance.name,
@@ -176,19 +164,26 @@ final class HabitWidgetSnapshotWriter {
             progress: progress,
             isCompleted: isCompleted,
             state: state,
-            stats: HabitWidgetStats(timeText: timeText, points: points),
+            stats: HabitWidgetStats(timeText: updatedTimeText, points: points),
             isCompletable: isCompletable,
             actionKind: actionKind,
             trackDone: trackValues.done,
-            trackTotal: trackValues.total
+            trackTotal: trackValues.total,
+            timerTotalSeconds: timerValues.total,
+            timerRemainingSeconds: timerValues.remaining,
+            timerIsRunning: timerValues.isRunning
         )
     }
 
     private func mapActionKind(
         from actionStyle: HabitRowActionStyle?,
-        isCompleted: Bool
+        isCompleted: Bool,
+        instance: HabitInstance
     ) -> HabitWidgetActionKind {
         guard !isCompleted else { return .complete }
+        if (instance.type == .timer || instance.type == .schedule), !instance.hasBeenStarted {
+            return .start
+        }
         switch actionStyle {
         case .start:
             return .start
@@ -206,6 +201,30 @@ final class HabitWidgetSnapshotWriter {
             return (nil, nil)
         }
         return (done, total)
+    }
+
+    private func timerProgressValues(for instance: HabitInstance) -> (total: Double?, remaining: Double?, isRunning: Bool) {
+        guard case .time(let total, let remaining) = instance.progress else {
+            return (nil, nil, false)
+        }
+        let normalizedTotal = max(0, total)
+        let normalizedRemaining = max(0, min(remaining, total))
+        return (normalizedTotal, normalizedRemaining, instance.hasBeenStarted)
+    }
+
+    private func updatedTrackTimeText(
+        current: String?,
+        instance: HabitInstance,
+        trackDone: Int?,
+        trackTotal: Int?
+    ) -> String? {
+        guard instance.type == .track,
+              let done = trackDone,
+              let total = trackTotal,
+              total > 0 else {
+            return current
+        }
+        return "\(done)/\(total) times"
     }
 
     private func makeTimeText(
