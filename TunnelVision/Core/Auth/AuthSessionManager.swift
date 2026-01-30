@@ -2,9 +2,16 @@ import Foundation
 import Supabase
 import Auth
 
+// @MainActor
+// public protocol AuthSignOutProviding {
+//     /// Performs sign out operation.
+//     func signOut() async throws
+// }
+
+
 /// Owns auth/session flows while syncing state back to AuthStore.
 @MainActor
-final class AuthSessionManager: AuthSignOutProviding {
+final class AuthSessionManager {
     private let client: SupabaseClient
     private let store: AuthStore
     private let profileService: ProfileService
@@ -64,7 +71,7 @@ final class AuthSessionManager: AuthSignOutProviding {
                 #if DEBUG
                 print("⏱️ AuthSessionManager: Bootstrap window finished. Proceeding with current state.")
                 #endif
-                store.update(isLoading: false, isInitialized: true)
+                store.markInitialized()
             }
         }
     }
@@ -106,7 +113,7 @@ final class AuthSessionManager: AuthSignOutProviding {
                 
                 // Once we have processed the first event (initialSession or other), mark as initialized
                 if store.isLoading {
-                    store.update(isLoading: false, isInitialized: true)
+                    store.markInitialized()
                 }
             }
         }
@@ -222,42 +229,24 @@ final class AuthSessionManager: AuthSignOutProviding {
     private func handleAuthError(_ error: Error) -> AuthError {
         let mapped = AuthError.map(error)
         if mapped == .sessionExpired {
-            store.update(authError: mapped)
+            store.setAuthError(mapped)
         }
         return mapped
     }
 
     private func applySession(_ user: User) {
-        let didChangeUser = store.currentUser?.id != user.id
-        store.update(
-            isAuthenticated: true,
-            user: user,
-            isLoading: false,
-            isInitialized: true,
-            clearProfile: didChangeUser
-        )
+        store.setAuthenticated(user: user)
         markAuthenticated(userId: user.id.uuidString)
-        if didChangeUser {
-            store.sessionStarted.send(user.id)
-        }
     }
 
     private func applyProfile(_ profile: AppUser?) {
         guard let profile else { return }
-        store.update(profile: profile)
+        store.setProfile(profile)
     }
 
     private func clearSession() {
         clearAuthenticatedFlag()
-        store.update(
-            isAuthenticated: false,
-            user: nil,
-            profile: nil,
-            isLoading: false,
-            isInitialized: true,
-            clearUser: true,
-            clearProfile: true
-        )
+        store.signOut()
     }
 
     /// Retries session refresh with a specific configuration.

@@ -119,7 +119,7 @@ final class AuthCoordinator {
 
     private func handleGlobalAuthError(_ error: AuthError) {
         if case .sessionExpired = error {
-            authStore.reset()
+            authStore.signOut()
         }
     }
 }

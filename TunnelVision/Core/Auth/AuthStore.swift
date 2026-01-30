@@ -3,6 +3,49 @@ import Combine
 import Auth
 import Observation
 
+/// Read-only interface for authentication state.
+/// ViewModels should depend on this protocol rather than the concrete store.
+@MainActor
+public protocol AuthStoreProtocol {
+    /// True if the user has an active session.
+    var isAuthenticated: Bool { get }
+    
+    /// The low-level Supabase User object.
+    var currentUser: User? { get }
+    
+    /// The application-specific user profile.
+    var userProfile: AppUser? { get }
+    
+    /// True if an authentication or profile operation is in progress.
+    var isLoading: Bool { get }
+    
+    /// The last error message, if any.
+    var error: String? { get }
+    
+    /// True if the initial session check has completed.
+    var isInitialized: Bool { get }
+}
+
+/// A thread-safe, immutable representation of the current user's identity.
+/// Suitable for passing to background services.
+public struct UserSession: Sendable, Equatable {
+    public let userId: UUID
+    public let email: String?
+    
+    public init(userId: UUID, email: String?) {
+        self.userId = userId
+        self.email = email
+    }
+}
+
+/// Protocol for objects that can provide the current user session.
+/// Designed to be Sendable so it can be passed to background services.
+public protocol AuthSessionProviding: Sendable {
+    /// Returns the current user session, if one exists.
+    func getCurrentSession() -> UserSession?
+}
+
+
 /// Single source of truth for authentication state.
 @MainActor
 @Observable
@@ -71,56 +114,60 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
     
     // MARK: - Internal Update Methods
     
-    /// Updates state atomically.
-    func update(
-        isAuthenticated: Bool? = nil,
-        user: User? = nil,
-        profile: AppUser? = nil,
-        isLoading: Bool? = nil,
-        isInitialized: Bool? = nil,
-        error: String? = nil,
-        authError: AuthError? = nil,
-        clearUser: Bool = false,
-        clearProfile: Bool = false
-    ) {
-        var next = state
+    func startLoading() {
+        state.isLoading = true
+        state.error = nil
+    }
+
+    func stopLoading() {
+        state.isLoading = false
+    }
+
+    func setError(_ message: String) {
+        state.error = message
+        state.isLoading = false
+    }
+    
+    func setAuthError(_ error: AuthError) {
+        state.lastAuthError = error
+        state.error = error.localizedDescription
+        state.isLoading = false
+    }
+
+    func setAuthenticated(user: User) {
+        let isNewUser = state.currentUser?.id != user.id
         
-        if let isAuthenticated = isAuthenticated { next.isAuthenticated = isAuthenticated }
-        
-        if clearUser {
-            next.currentUser = nil
-            sessionLock.withLock { self._currentSession = nil }
-        } else if let user = user { 
-            next.currentUser = user 
-            sessionLock.withLock {
-                self._currentSession = UserSession(userId: user.id, email: user.email)
-            }
+        // If user changed, clear old profile
+        if isNewUser {
+            state.userProfile = nil
         }
         
-        if clearProfile {
-            next.userProfile = nil
-        } else if let profile = profile {
-            next.userProfile = profile
+        state.isAuthenticated = true
+        state.currentUser = user
+        state.error = nil
+        state.isLoading = false
+        state.isInitialized = true
+        
+        sessionLock.withLock {
+            self._currentSession = UserSession(userId: user.id, email: user.email)
         }
         
-        if let isLoading = isLoading { next.isLoading = isLoading }
-        if let isInitialized = isInitialized { next.isInitialized = isInitialized }
-        
-        if let error = error { 
-            next.error = error 
-        } else if isAuthenticated == true || user != nil {
-            next.error = nil
-        }
-        
-        if let authError = authError { next.lastAuthError = authError }
-        
-        if next != state {
-            state = next
+        if isNewUser {
+            sessionStarted.send(user.id)
         }
     }
     
+    func setProfile(_ profile: AppUser) {
+        state.userProfile = profile
+    }
+    
+    func markInitialized() {
+        state.isInitialized = true
+        state.isLoading = false
+    }
+    
     /// Resets state (e.g., on sign out).
-    func reset() {
+    func signOut() {
         sessionLock.withLock { _currentSession = nil }
         var newState = State()
         newState.isLoading = false

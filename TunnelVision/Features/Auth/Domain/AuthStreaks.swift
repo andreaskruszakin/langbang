@@ -171,7 +171,7 @@ public final class AuthLoginStreakService: Sendable {
         _ = try await profileRepository.updateProfile(updatedProfile)
         
         if let currentLocalProfile = (sessionProvider as? AuthStore)?.userProfile {
-            (sessionProvider as? AuthStore)?.update(profile: currentLocalProfile.updated(stats: updatedStats))
+            (sessionProvider as? AuthStore)?.setProfile(currentLocalProfile.updated(stats: updatedStats))
         }
     }
 }

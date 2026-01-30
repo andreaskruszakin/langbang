@@ -1,12 +1,9 @@
 import Foundation
 
 // MARK: - String Extensions
-//
-// Common string manipulation utilities consolidated from 30+ duplicate implementations.
 
 public extension String {
     /// Returns string with leading/trailing whitespace and newlines removed
-    /// Use instead of `trimmingCharacters(in: .whitespacesAndNewlines)`
     var trimmed: String {
         trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -22,55 +19,32 @@ public extension String {
         return t.isEmpty ? nil : t
     }
     
-    // MARK: - Time String Formatting
-    
     /// Truncates time string "HH:mm:ss" to "HH:mm"
-    ///
-    /// Examples:
-    ///   - "14:30:00" → "14:30"
-    ///   - "08:15" → "08:15"
-    ///   - "invalid" → "invalid"
     var hourMinute: String {
         let parts = split(separator: ":")
         guard parts.count >= 2 else { return self }
         return "\(parts[0]):\(parts[1])"
     }
     
-    // MARK: - String Combination
-    
     /// Combines self with optional detail using a separator.
-    ///
-    /// Examples:
-    ///   - "Daily".appending(detail: "1h 30m") → "Daily, 1h 30m"
-    ///   - "".appending(detail: "1h 30m") → "1h 30m"
-    ///   - "Daily".appending(detail: nil) → "Daily"
-    ///   - "Daily".appending(detail: "") → "Daily"
     func appending(detail: String?, separator: String = ", ") -> String {
         guard let detail, !detail.isEmpty else { return self }
         return isEmpty ? detail : "\(self)\(separator)\(detail)"
     }
     
-    // MARK: - Fallback for Blank Strings
-    
     /// Returns trimmed self or fallback if blank.
-    ///
-    /// Examples:
-    ///   - "  Hello  ".orDefault("Untitled") → "Hello"
-    ///   - "".orDefault("Untitled") → "Untitled"
-    ///   - "   ".orDefault("Untitled") → "Untitled"
     func orDefault(_ fallback: String) -> String {
         let t = trimmed
         return t.isEmpty ? fallback : t
     }
     
-    // MARK: - Day Key Math (Core/Utils/DateFormatters.swift dependencies)
+    // MARK: - Day Key Math
     
     /// Returns true if this dayKey is exactly 1 day before the given reference key
     func isYesterday(relativeTo referenceKey: String) -> Bool {
         guard let refDate = referenceKey.dayKeyToDate(),
               let myDate = self.dayKeyToDate() else { return false }
         
-        // Use configured calendar from DateFormatters
         let calendar = Date.tv_calendar
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: refDate) else { return false }
         
@@ -101,18 +75,67 @@ public extension String {
     }
 }
 
-// MARK: - Optional String Extensions
-
 public extension Optional where Wrapped == String {
     /// Returns trimmed string or fallback if nil/blank.
-    ///
-    /// Examples:
-    ///   - "  Hello  ".orDefault("Untitled") → "Hello"
-    ///   - "".orDefault("Untitled") → "Untitled"
-    ///   - nil.orDefault("Untitled") → "Untitled"
-    ///   - "   ".orDefault("Untitled") → "Untitled"
     func orDefault(_ fallback: String) -> String {
         guard let value = self?.trimmed, !value.isEmpty else { return fallback }
         return value
+    }
+}
+
+// MARK: - UUID Extensions
+
+public extension UUID {
+    /// Returns the UUID string in lowercase format required by Supabase
+    var supabaseString: String {
+        uuidString.lowercased()
+    }
+}
+
+public extension Array where Element == UUID {
+    /// Converts array of UUIDs to lowercase strings for Supabase queries
+    var supabaseStrings: [String] {
+        map { $0.supabaseString }
+    }
+}
+
+// MARK: - DateComponents Extensions
+
+public extension DateComponents {
+    /// Parses a time string (HH:mm:ss or HH:mm) into DateComponents with hour and minute
+    static func fromTimeString(_ timeStr: String?) -> DateComponents? {
+        guard let timeStr = timeStr else { return nil }
+        let parts = timeStr.split(separator: ":")
+        guard parts.count >= 2,
+              let hour = Int(parts[0]),
+              let minute = Int(parts[1]) else { return nil }
+        return DateComponents(hour: hour, minute: minute)
+    }
+}
+
+// MARK: - JSONDecoder Extensions
+
+public extension JSONDecoder {
+    /// Standard TunnelVision decoder with flexible ISO-8601/Supabase date support.
+    static func tv() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .tv_iso8601Compatible
+        return decoder
+    }
+}
+
+public extension JSONDecoder.DateDecodingStrategy {
+    /// Shared flexible ISO-8601/Supabase date decoding strategy
+    static var tv_iso8601Compatible: JSONDecoder.DateDecodingStrategy { 
+        .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let dateString = try container.decode(String.self)
+
+            for formatter in AppFormatters.decodingFormatters {
+                if let iso = formatter as? ISO8601DateFormatter, let d = iso.date(from: dateString) { return d }
+                if let df = formatter as? DateFormatter, let d = df.date(from: dateString) { return d }
+            }
+            return Date()
+        } 
     }
 }

@@ -27,7 +27,7 @@ final class ProfileManager {
                         updateLocalProfile(profile)
                     }
                 } catch {
-                    store.update(error: error.localizedDescription)
+                    store.setError(error.localizedDescription)
                 }
             }
         }
@@ -88,13 +88,13 @@ final class ProfileManager {
 
     /// Executes an async block while managing the global loading state.
     private func performWithLoading<T>(_ block: () async throws -> T) async rethrows -> T {
-        store.update(isLoading: true)
-        defer { store.update(isLoading: false) }
+        store.startLoading()
+        defer { store.stopLoading() }
         return try await block()
     }
 
     private func updateLocalProfile(_ profile: AppUser) {
-        store.update(profile: profile)
+        store.setProfile(profile)
         if let url = profile.profileImageUrl, !url.isEmpty {
             UserDefaults.standard.setValue(url, forKey: Self.profileImageCacheKey)
         }

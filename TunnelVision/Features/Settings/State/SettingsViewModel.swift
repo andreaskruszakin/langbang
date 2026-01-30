@@ -11,7 +11,7 @@ final class SettingsViewModel {
     // Inputs
     private let authStore: AuthStore
     private let profileManager: ProfileManager
-    private let authSignOutProvider: AuthSignOutProviding
+    private let authSignOutProvider: AuthSessionManager
     private let notificationAuthorizationService: NotificationAuthorizationProviding
     private let urlOpener: URLOpening
     private let imageCache: ImageCaching
