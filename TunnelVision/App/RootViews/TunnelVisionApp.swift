@@ -341,7 +341,7 @@ struct TunnelVisionApp: App {
         hasReconciledTimerBlocks = true
         
         Task {
-            await appDependencies.retroactiveCompletionService.completeMissedScheduleHabits()
+            await appDependencies.habitSystemEngine.performMaintenance()
             await appDependencies.timerRecoveryCoordinator.reconcileActiveTimerBlocks()
             
             await MainActor.run {

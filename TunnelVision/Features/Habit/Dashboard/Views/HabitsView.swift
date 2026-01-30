@@ -7,9 +7,6 @@ import SwiftUI
 struct HabitsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var vm: HabitsViewModel
-    @State private var offlineQueue: OfflineMutationQueue
-    @State private var habitOutbox: HabitOutboxQueue
-    let services: HabitServices
     let dependencies: AppDependencies
     
     // MARK: - Sheet States
@@ -32,14 +29,10 @@ struct HabitsView: View {
     // MARK: - Body
 
     @MainActor
-    init(services: HabitServices? = nil, dependencies: AppDependencies) {
-        let resolved: HabitServices = services ?? HabitServices.live(deps: dependencies)
+    init(dependencies: AppDependencies) {
         _vm = State(initialValue: HabitsViewModel(
             dependencies: dependencies
         ))
-        _offlineQueue = State(initialValue: resolved.offlineQueue)
-        _habitOutbox = State(initialValue: resolved.habitOutbox)
-        self.services = resolved
         self.dependencies = dependencies
     }
 
@@ -99,11 +92,11 @@ struct HabitsView: View {
     // MARK: - Offline Banner
 
     var pendingMutationCount: Int {
-        offlineQueue.pendingCount + habitOutbox.pendingCount
+        0 // TODO: Connect to OfflineMutationManager monitor if needed
     }
 
     var isOffline: Bool {
-        !offlineQueue.isOnline || !habitOutbox.isOnline
+        false // Will be handled by global banner if necessary
     }
 
     @ViewBuilder

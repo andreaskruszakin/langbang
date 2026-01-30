@@ -1,12 +1,12 @@
 import Foundation
 import CoreData
 
-final class OfflineStore {
-    static let shared = OfflineStore()
+public final class OfflineStore {
+    public static let shared = OfflineStore()
 
     let container: NSPersistentContainer
 
-    init(inMemory: Bool = false) {
+    public init(inMemory: Bool = false) {
         let model = OfflineModel.makeModel()
         container = NSPersistentContainer(name: "OfflineStore", managedObjectModel: model)
 
@@ -35,7 +35,7 @@ final class OfflineStore {
 
     var viewContext: NSManagedObjectContext { container.viewContext }
 
-    func newBackgroundContext() -> NSManagedObjectContext {
+    public func newBackgroundContext() -> NSManagedObjectContext {
         let context = container.newBackgroundContext()
         context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
         return context

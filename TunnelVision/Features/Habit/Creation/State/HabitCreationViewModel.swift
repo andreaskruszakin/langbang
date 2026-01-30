@@ -30,36 +30,21 @@ final class HabitCreationViewModel {
     private let sessionProvider: AuthSessionProviding
     private let reminderScheduler: ReminderScheduler
     private let blockConfigService: HabitBlockConfigService
-    private let habitOutbox: HabitOutboxQueue
 
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }
 
     @MainActor
     init(
-        services: HabitServices? = nil,
-        dependencies: AppDependencies? = nil,
-        habitMutationService: HabitMutationService? = nil,
-        visionService: VisionService? = nil,
+        habitFacade: HabitFacadeProtocol,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
-        blockConfigService: HabitBlockConfigService? = nil,
         initial: HabitDraft = HabitDraft()
     ) {
-        let resolved: HabitServices
-        if let services {
-            resolved = services
-        } else {
-            guard let dependencies else {
-                preconditionFailure("HabitCreationViewModel requires dependencies when services are not provided.")
-            }
-            resolved = HabitServices.live(deps: dependencies)
-        }
-        self.habitMutationService = habitMutationService ?? resolved.habitMutationService
-        self.visionService = visionService ?? resolved.visionService
-        self.sessionProvider = resolved.authStore
+        self.habitMutationService = habitFacade.actions.mutation
+        self.visionService = habitFacade.visionService // HabitFacade should have visionService
+        self.sessionProvider = habitFacade.account.auth
         self.reminderScheduler = reminderScheduler
-        self.blockConfigService = blockConfigService ?? resolved.blockConfigService
-        self.habitOutbox = resolved.habitOutbox
+        self.blockConfigService = habitFacade.blockConfigService // HabitFacade should have this
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
@@ -233,21 +218,10 @@ final class HabitCreationViewModel {
                     selection: appSelection,
                     habitId: habitId
                 )
-                do {
-                    try await blockConfigService.replaceBlocks(for: habitId, payloads: payloads)
-                    #if DEBUG
-                    print("[HabitCreationVM] Saved \(payloads.count) block payload(s) for habit \(habitId)")
-                    #endif
-                } catch {
-                    if isNetworkError(error) {
-                        habitOutbox.enqueue(.init(habitId: habitId, type: .replaceBlocks, blockPayloads: payloads))
-                        #if DEBUG
-                        print("[HabitCreationVM] Queued block payloads for habit \(habitId)")
-                        #endif
-                    } else {
-                        throw error
-                    }
-                }
+                try await blockConfigService.replaceBlocks(for: habitId, payloads: payloads)
+                #if DEBUG
+                print("[HabitCreationVM] Saved \(payloads.count) block payload(s) for habit \(habitId)")
+                #endif
             }
 
             // Handle local notification reminders with personalized copy

@@ -28,11 +28,9 @@ struct HabitDetailView: View {
         habitId: UUID,
         kind: HabitDetailViewModel.HabitKind,
         date: Date = Date(),
-        services: HabitServices? = nil,
         dependencies: AppDependencies
     ) {
         self.dependencies = dependencies
-        _ = services ?? HabitServices.live(deps: dependencies)
         _vm = State(initialValue: HabitDetailViewModel(
             habitId: habitId,
             kind: kind,
@@ -45,7 +43,7 @@ struct HabitDetailView: View {
     
     /// Initialize with cached HabitInstance for instant loading
     @MainActor
-    init(item: HabitInstance, date: Date = Date(), services: HabitServices? = nil, dependencies: AppDependencies) {
+    init(item: HabitInstance, date: Date = Date(), dependencies: AppDependencies) {
         self.dependencies = dependencies
         let kind: HabitDetailViewModel.HabitKind = {
             switch item.type {
@@ -55,7 +53,6 @@ struct HabitDetailView: View {
             }
         }()
         let initialData = HabitDetailViewModel.InitialData(from: item)
-        _ = services ?? HabitServices.live(deps: dependencies)
         _vm = State(initialValue: HabitDetailViewModel(
             habitId: item.id,
             kind: kind,
@@ -352,5 +349,5 @@ struct HabitDetailView: View {
 // MARK: - Preview
 
 #Preview {
-    HabitDetailView(habitId: UUID(), kind: .schedule, dependencies: AppDependencies())
+    HabitDetailView(habitId: UUID(), kind: HabitDetailViewModel.HabitKind.schedule, dependencies: AppDependencies())
 }

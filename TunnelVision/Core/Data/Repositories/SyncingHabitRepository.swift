@@ -5,13 +5,16 @@ import Foundation
 final class SyncingHabitRepository: HabitRepositoryProtocol {
     private let local: LocalHabitRepository
     private let remote: HabitRepositoryProtocol
+    private let outbox: OfflineMutationManager
 
     init(
         local: LocalHabitRepository = LocalHabitRepository(),
-        remote: HabitRepositoryProtocol
+        remote: HabitRepositoryProtocol,
+        outbox: OfflineMutationManager = .shared
     ) {
         self.local = local
         self.remote = remote
+        self.outbox = outbox
     }
 
     // MARK: - Standard Habit CRUD
@@ -415,9 +418,27 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
     }
 
     func createHabitOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence {
-        let created = try await remote.createHabitOccurrence(habitId: habitId, dayKey: dayKey)
-        await local.upsertOccurrences([created])
-        return created
+        do {
+            let created = try await remote.createHabitOccurrence(habitId: habitId, dayKey: dayKey)
+            await local.upsertOccurrences([created])
+            return created
+        } catch {
+            if isNetworkError(error) {
+                let occurrence = HabitOccurrence(
+                    id: UUID(),
+                    habitId: habitId,
+                    dayKey: dayKey,
+                    startAt: nil,
+                    endAt: nil,
+                    updatedAt: Date(),
+                    progress: nil
+                )
+                await local.upsertOccurrences([occurrence])
+                outbox.enqueue(type: "createHabitOccurrence", entityId: habitId, payload: ["dayKey": dayKey])
+                return occurrence
+            }
+            throw error
+        }
     }
 
     func createHabitOccurrence(habitId: UUID, dayKey: String, startAt: Date?) async throws -> HabitOccurrence {
@@ -436,6 +457,83 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
 
     func ensureOccurrences(startDate: Date, endDate: Date) async throws -> Int {
         try await remote.ensureOccurrences(startDate: startDate, endDate: endDate)
+    }
+
+    // MARK: - Offline Handling
+
+    /// Flushes any pending habit mutations from the outbox.
+    public func flushPendingMutations() async {
+        let pending = await outbox.fetchPending()
+        guard !pending.isEmpty else { return }
+
+        for mutation in pending {
+            do {
+                switch mutation.type {
+                case "createHabitOccurrence":
+                    if let payload = try? decode(mutation.payloadJSON, as: [String: String].self),
+                       let habitId = mutation.entityId,
+                       let dayKey = payload["dayKey"] {
+                        _ = try await remote.createHabitOccurrence(habitId: habitId, dayKey: dayKey)
+                    }
+                case "updateHabitProgress":
+                    if let payload = try? decode(mutation.payloadJSON, as: ProgressPayload.self),
+                       let habitId = mutation.entityId {
+                        try await remote.updateHabitProgress(
+                            habitId: habitId,
+                            dayKey: payload.dayKey,
+                            value: payload.value,
+                            unit: payload.unit,
+                            completed: payload.completed
+                        )
+                    }
+                case "startHabit":
+                    if let payload = try? decode(mutation.payloadJSON, as: StartPayload.self),
+                       let habitId = mutation.entityId {
+                        _ = try await remote.createHabitOccurrence(habitId: habitId, dayKey: payload.dayKey, startAt: payload.startAt)
+                    }
+                default:
+                    #if DEBUG
+                    print("⚠️ [SyncingHabitRepository] Unhandled mutation type: \(mutation.type)")
+                    #endif
+                }
+                outbox.markCompleted(id: mutation.id)
+            } catch {
+                if !isNetworkError(error) {
+                    outbox.markFailed(id: mutation.id, error: error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    private func isNetworkError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        let networkCodes = [
+            NSURLErrorNotConnectedToInternet,
+            NSURLErrorNetworkConnectionLost,
+            NSURLErrorTimedOut,
+            NSURLErrorCannotConnectToHost,
+            NSURLErrorDataNotAllowed
+        ]
+        return networkCodes.contains(nsError.code) || nsError.domain == NSURLErrorDomain
+    }
+
+    private func decode<T: Decodable>(_ data: Data?, as type: T.Type) throws -> T {
+        guard let data = data else { throw NSError(domain: "SyncingHabitRepository", code: -1) }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(T.self, from: data)
+    }
+
+    private struct ProgressPayload: Codable {
+        let dayKey: String
+        let value: Double
+        let unit: String
+        let completed: Bool
+    }
+
+    private struct StartPayload: Codable {
+        let dayKey: String
+        let startAt: Date
     }
 
     // MARK: - Shared Methods (used by HabitMutationService)

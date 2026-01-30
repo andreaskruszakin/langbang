@@ -13,22 +13,17 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let calendar = Date.tv_calendar
-    private let recurrenceService: HabitRecurrenceMetaServiceType
-    private let autoStartService: HabitScheduleAutoStartServiceType
     private let mapper: HabitFeedMapper
     private let shieldRepository: ShieldRepository
 
     public init(
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
-        autoStartService: HabitScheduleAutoStartServiceType,
         mapper: HabitFeedMapper,
         shieldRepository: ShieldRepository
     ) {
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
-        self.recurrenceService = HabitRecurrenceMetaService(habitRepository: habitRepository)
-        self.autoStartService = autoStartService
         self.mapper = mapper
         self.shieldRepository = shieldRepository
     }
@@ -36,8 +31,8 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
     // MARK: - Public
 
     public func clearCaches() async {
-        await recurrenceService.clearCache()
-        HabitLogger.debug("HabitFeedQueryService: cleared all caches")
+        // Caching is now handled by the SyncingHabitRepository
+        HabitLogger.debug("HabitFeedQueryService: clearCaches (delegated to repository)")
     }
 
     public func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
@@ -84,15 +79,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
         let tFallback = CFAbsoluteTimeGetCurrent()
         #endif
 
-        let recurrenceData: RecurrenceData
-        do {
-            recurrenceData = try await recurrenceService.getOrFetch(userId: userId)
-        } catch {
-            #if DEBUG
-            print("⚠️ [HabitFeedQueryService] Recurrence fetch failed, using local fallback: \(error)")
-            #endif
-            recurrenceData = fallbackRecurrenceData(from: habits)
-        }
+        let recurrenceData = buildRecurrenceData(from: habits)
         #if DEBUG
         let tRecurrence = CFAbsoluteTimeGetCurrent()
         #endif
@@ -113,8 +100,8 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
             selectedDate: date,
             allowedDays: recurrenceData.allowedDays,
             shieldRepository: shieldRepository,
-            autoStartHandler: { [autoStartService] reqs in
-                await autoStartService.scheduleAutoStart(reqs)
+            autoStartHandler: { _ in
+                // Auto-start is now handled by HabitSystemEngine during app maintenance
             }
         )
         #if DEBUG
@@ -316,29 +303,23 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
 
     private func filterRowsByRecurrence(_ rows: [InProgressRow], recurrenceData: RecurrenceData) -> [InProgressRow] {
         guard !rows.isEmpty, !recurrenceData.metas.isEmpty else { return rows }
-        var weekdayByKey: [String: Int16] = [:]
-        func weekday(for key: String) -> Int16? {
-            if let cached = weekdayByKey[key] { return cached }
-            guard let value = recurrenceService.weekdayForDayKey(key) else { return nil }
-            weekdayByKey[key] = value; return value
-        }
-        // Deduplicate metas by habit ID, keeping the first occurrence
-        // This handles edge cases where recurrence data has duplicates
+        
         let metaByHabit = Dictionary(recurrenceData.metas.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        
         return rows.filter { row in
             guard let meta = metaByHabit[row.habit_id] else { return true }
             if let minKey = meta.firstDayKey, row.day_key < minKey { return false }
-            guard let weekday = weekday(for: row.day_key) else { return true }
+            
+            guard let date = row.day_key.dayKeyToDate() else { return true }
+            let weekday = calendar.component(.weekday, from: date)
+            let isoWeekday = (weekday == 1) ? 7 : Int16(weekday - 1)
+            
             guard let allowed = recurrenceData.allowedDays[row.habit_id], !allowed.isEmpty else { return true }
-            return allowed.contains(weekday)
+            return allowed.contains(isoWeekday)
         }
     }
 
-    private func fallbackRecurrenceData(from habits: [Habit]) -> RecurrenceData {
-        guard habits.isEmpty == false else {
-            return RecurrenceData(metas: [], daysMap: [:], allowedDays: [:])
-        }
-
+    private func buildRecurrenceData(from habits: [Habit]) -> RecurrenceData {
         let metas = habits.map { habit in
             HabitRecurrenceMeta(
                 id: habit.id,
@@ -348,19 +329,26 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
         }
 
         var daysMap: [UUID: [Int16]] = [:]
+        var allowedDays: [UUID: Set<Int16>] = [:]
+        
         for habit in habits {
             let days = habit.recurrence.days.sorted().map(Int16.init)
             daysMap[habit.id] = days
-        }
-
-        var allowedDays: [UUID: Set<Int16>] = [:]
-        for meta in metas {
-            let explicit = daysMap[meta.id] ?? []
-            let days = explicit.isEmpty ? recurrenceService.defaultDays(for: meta.frequency) : explicit
-            allowedDays[meta.id] = Set(days)
+            
+            let explicit = days
+            let finalDays: [Int16] = explicit.isEmpty ? defaultDays(for: habit.recurrence.frequency) : explicit
+            allowedDays[habit.id] = Set(finalDays)
         }
 
         return RecurrenceData(metas: metas, daysMap: daysMap, allowedDays: allowedDays)
+    }
+
+    private func defaultDays(for frequency: FrequencyType) -> [Int16] {
+        switch frequency {
+        case .weekdays: return [1, 2, 3, 4, 5]
+        case .weekends: return [6, 7]
+        default: return Array(1...7).map(Int16.init)
+        }
     }
 
     private func mapDayProgress(rows: [InProgressRow], dayKeys: [String]) -> [DayProgress] {

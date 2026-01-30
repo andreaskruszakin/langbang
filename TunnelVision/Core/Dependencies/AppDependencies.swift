@@ -219,11 +219,7 @@ final class AppDependencies {
 
     // MARK: - Habit Core Services
 
-    lazy var habitServices: HabitServices = {
-        HabitServices.live(deps: self)
-    }()
-    
-    lazy var habitQueryService: HabitQueryService = {
+    lazy var habitQueryService: HabitQueryServiceType = {
         RemoteHabitQueryService(
             feed: feedRepository,
             habitRepository: repositoryRegistry.habitRepository,
@@ -239,16 +235,14 @@ final class AppDependencies {
         HabitFeedQueryService(
             habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore,
-            autoStartService: habitScheduleAutoStartService,
             mapper: habitFeedMapper,
             shieldRepository: shieldRepository
         )
     }()
 
-    lazy var habitOccurrenceMutationService: HabitOccurrenceMutationServiceType & OccurrenceServiceType = {
-        HabitOccurrenceMutationService(
+    lazy var occurrenceService: OccurrenceServiceType = {
+        OccurrenceService(
             habitRepository: repositoryRegistry.habitRepository,
-            edgeRepository: repositoryRegistry.edgeRepository,
             sessionProvider: authStore
         )
     }()
@@ -256,7 +250,7 @@ final class AppDependencies {
     lazy var feedRepository: HabitFeedRepository = {
         HabitFeedRepositoryImpl(
             queryService: habitFeedQueryService,
-            mutationService: habitOccurrenceMutationService
+            occurrenceService: occurrenceService
         )
     }()
     
@@ -265,53 +259,46 @@ final class AppDependencies {
             habitRepository: repositoryRegistry.habitRepository,
             feedRepository: feedRepository,
             queryService: habitQueryService,
-            occurrenceService: QueuedOccurrenceService(
-                base: habitOccurrenceMutationService,
-                queue: offlineMutationQueue
-            ),
+            occurrenceService: occurrenceService,
             mutationService: habitMutationService,
             blockingCoordinator: blockingCoordinator,
-            retroactiveCompletionService: retroactiveCompletionService,
             loginStreakService: loginStreakService,
             habitOrderStore: habitOrderStore,
             habitDraftService: habitDraftService,
             detailProgressService: RemoteHabitDetailProgressService(feed: feedRepository),
-            authStore: authStore
+            authStore: authStore,
+            visionService: visionService,
+            blockConfigService: blockConfigService
         )
     }()
 
-    // MARK: - Habit Features (Drafts, AI, Outbox)
-
-    lazy var offlineMutationQueue: OfflineMutationQueue = {
-        OfflineMutationQueue(
-            habitRepository: repositoryRegistry.habitRepository,
-            edgeRepository: repositoryRegistry.edgeRepository,
-            sessionProvider: authStore
-        )
-    }()
-
-    lazy var habitOutboxQueue: HabitOutboxQueue = {
-        HabitOutboxQueue(
-            habitRepository: repositoryRegistry.habitRepository,
-            sessionProvider: authStore,
-            defaultVisionProvider: visionService,
-            draftCache: habitDraftCache,
-            shieldRepository: shieldRepository
-        )
-    }()
-
-    lazy var habitDraftCache: HabitDraftCache = {
-        HabitDraftCache()
-    }()
+    // MARK: - Habit Core Services (Refactored to Core/Services/Habit)
 
     lazy var habitDraftService: HabitDraftService = {
         HabitDraftService(
             habitRepository: repositoryRegistry.habitRepository,
-            visionRepository: repositoryRegistry.visionRepository,
-            cache: habitDraftCache
+            visionRepository: repositoryRegistry.visionRepository
         )
     }()
 
+    lazy var habitMutationService: HabitMutationService = {
+        HabitMutationService(
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore,
+            defaultVisionProvider: visionService,
+            shieldRepository: shieldRepository
+        )
+    }()
+
+    lazy var habitSystemEngine: HabitSystemEngine = {
+        HabitSystemEngine(
+            habitRepository: repositoryRegistry.habitRepository,
+            shieldRepository: shieldRepository,
+            sessionProvider: authStore,
+            persistedTimerRepository: persistedTimerRepository
+        )
+    }()
+    
     lazy var habitInspirationAvailabilityProvider: AIModelAvailabilityProviding = {
         SystemAIModelAvailabilityProvider()
     }()
@@ -330,23 +317,12 @@ final class AppDependencies {
     lazy var habitInspirationStaticService: HabitInspirationGenerating = {
         StaticHabitInspirationService()
     }()
-
-    lazy var habitMutationService: HabitMutationService = {
-        HabitMutationService(
-            habitRepository: repositoryRegistry.habitRepository,
-            sessionProvider: authStore,
-            defaultVisionProvider: visionService,
-            draftCache: habitDraftCache,
-            shieldRepository: shieldRepository,
-            outbox: habitOutboxQueue
-        )
-    }()
     
     // MARK: - Widgets
 
     lazy var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriter = {
         HabitWidgetSnapshotWriter(
-            queryService: habitServices.queryService,
+            queryService: habitQueryService,
             sessionProvider: authStore,
             habitRepository: repositoryRegistry.habitRepository,
             habitOrderStore: habitOrderStore,
@@ -357,7 +333,7 @@ final class AppDependencies {
 
     lazy var habitWidgetActionProcessor: HabitWidgetActionProcessor = {
         HabitWidgetActionProcessor(
-            occurrenceService: habitServices.occurrenceService,
+            occurrenceService: occurrenceService,
             sessionProvider: authStore,
             snapshotWriter: habitWidgetSnapshotWriter
         )
@@ -403,22 +379,6 @@ final class AppDependencies {
             authStore: authStore,
             shieldRepository: shieldRepository,
             focusOrchestrator: focusOrchestrator
-        )
-    }()
-    
-    lazy var habitScheduleAutoStartService: HabitScheduleAutoStartService = {
-        HabitScheduleAutoStartService(
-            habitRepository: repositoryRegistry.habitRepository,
-            shieldRepository: shieldRepository
-        )
-    }()
-
-    lazy var retroactiveCompletionService: RetroactiveCompletionService = {
-        RetroactiveCompletionService(
-            sessionProvider: authStore,
-            habitRepository: repositoryRegistry.habitRepository,
-            shieldRepository: shieldRepository,
-            persistedTimerRepository: persistedTimerRepository
         )
     }()
 

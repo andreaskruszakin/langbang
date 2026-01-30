@@ -289,11 +289,10 @@ struct HabitCreationView: View {
 #Preview {
     let deps = AppDependencies()
     let vm = HabitCreationViewModel(
-        dependencies: deps,
-        habitMutationService: deps.habitMutationService,
+        habitFacade: deps.habitFacade,
         initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track)
     )
-    return NavigationStack { HabitCreationView(viewModel: vm, dependencies: deps) }
+    NavigationStack { HabitCreationView(viewModel: vm, dependencies: deps) }
         .preferredColorScheme(.dark)
         .withAppDependencies(deps)
 }

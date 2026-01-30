@@ -56,14 +56,12 @@ final class HabitDetailViewModel {
         RemoteHabitDetailDataService(habitRepository: habitFacade.data.repository)
     }
     var progressService: HabitDetailProgressServiceType { habitFacade.detailProgressService }
-    var queryService: HabitQueryServiceType { habitFacade.data.query as! HabitQueryServiceType }
+    var queryService: HabitQueryServiceType { habitFacade.data.query }
     var habitDraftService: HabitDraftService { habitFacade.account.draft }
     var blockingCoordinator: BlockingCoordinator { habitFacade.actions.blocking }
     var shieldRepository: ShieldRepository { systemServices.shieldRepository }
     var persistedTimerRepository: PersistedTimerRepository { systemServices.persistedTimerRepository }
-    var autoStartService: HabitScheduleAutoStartServiceType { 
-        HabitScheduleAutoStartService(habitRepository: habitFacade.data.repository, shieldRepository: shieldRepository)
-    }
+    
     let giftCardManager: GiftCardOfferManaging
     let ticker: HabitTickerType
     let dayKeyProvider: DayKeyProviderType

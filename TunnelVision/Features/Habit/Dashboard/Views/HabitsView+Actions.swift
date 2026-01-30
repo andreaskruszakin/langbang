@@ -12,12 +12,11 @@ extension HabitsView {
     /// Opens the edit sheet for a habit, loading full data first.
     func openEdit(for item: HabitInstance) {
         Task { @MainActor in
-            let habitDraftService = services.habitDraftService
-            let habitMutationService = services.habitMutationService
+            let habitDraftService = dependencies.habitFacade.habitDraftService
             
             do {
                 let draft = try await habitDraftService.loadHabitForEdit(id: item.id)
-                let viewModel = HabitCreationViewModel(services: services, habitMutationService: habitMutationService, initial: draft)
+                let viewModel = HabitCreationViewModel(habitFacade: dependencies.habitFacade, initial: draft)
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             } catch {
                 #if DEBUG
@@ -32,7 +31,7 @@ extension HabitsView {
                     selectedDays: Set(1...7),
                     reminderOn: false
                 )
-                let viewModel = HabitCreationViewModel(services: services, habitMutationService: habitMutationService, initial: draft)
+                let viewModel = HabitCreationViewModel(habitFacade: dependencies.habitFacade, initial: draft)
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
             }
         }

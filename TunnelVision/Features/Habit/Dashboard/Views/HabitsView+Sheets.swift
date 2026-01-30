@@ -62,7 +62,6 @@ extension View {
     private func habitSelectionSheet(view: HabitsView) -> some View {
         HabitSelectionView(
             dependencies: view.dependencies,
-            services: view.services,
             onOpenSuggestions: {
                 view.showHabitSelection = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -102,8 +101,7 @@ extension View {
         return NavigationStack {
             HabitCreationView(
                 viewModel: HabitCreationViewModel(
-                    services: view.services,
-                    habitMutationService: view.services.habitMutationService,
+                    habitFacade: view.dependencies.habitFacade,
                     initial: draft
                 ),
                 dependencies: view.dependencies,
@@ -129,7 +127,7 @@ extension View {
     }
     
     private func habitDetailSheet(view: HabitsView, route: HabitDetailRoute) -> some View {
-        HabitDetailView(item: route.item, date: route.date, services: view.services, dependencies: view.dependencies)
+        HabitDetailView(item: route.item, date: route.date, dependencies: view.dependencies)
             .id(route.id)
             .presentationDetents([.fraction(0.75), .large])
             .presentationDragIndicator(.visible)

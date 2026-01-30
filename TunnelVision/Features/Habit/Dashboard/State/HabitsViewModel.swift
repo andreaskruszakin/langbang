@@ -27,7 +27,6 @@ final class HabitsViewModel {
     var error: String?
     /// True when we've successfully loaded but found no habits for the user
     var hasNoHabits: Bool = false
-    var visionInsights: [VisionInsightsService.Insight] = []
     private(set) var orderedListItems: [HabitInstance] = []
     private(set) var orderedActiveItemsCache: [HabitInstance] = []
     private(set) var mainRowSectionsCache = HabitsViewModel.HabitsMainRowSections(activeRows: [], completedRows: [])
@@ -118,7 +117,6 @@ final class HabitsViewModel {
     internal var mainRowSectionsDayKey: String?
     private var hasLoadedOnce = false
     private var currentlyLoadingKey: String?
-    internal let visionInsightsService = VisionInsightsService()
 
     // Convenience accessors mapping to the new facade structure
     internal var data: HabitDataFacade { habitFacade.data }
@@ -127,7 +125,7 @@ final class HabitsViewModel {
     
     // Typed query service accessor
     internal var queryService: HabitQueryServiceType { 
-        data.query as! HabitQueryServiceType 
+        data.query
     }
 
     // MARK: - Initialization
@@ -275,25 +273,22 @@ final class HabitsViewModel {
 
         if hasLoadedOnce {
             async let silentRefreshTask: Void = silentRefresh()
-            async let retroactiveTask: Void = actions.retroactive.completeMissedScheduleHabits()
             async let flushTask: Void = flushPendingIfNeeded()
             async let dayStreakTask: Void = refreshDayStreak(asOf: selectedDate)
             async let loginStreakTask: Void = refreshLoginStreak()
-            _ = await (silentRefreshTask, retroactiveTask, flushTask, dayStreakTask, loginStreakTask)
+            _ = await (silentRefreshTask, flushTask, dayStreakTask, loginStreakTask)
         } else {
             await load()
-            async let retroactiveTask: Void = actions.retroactive.completeMissedScheduleHabits()
             async let flushTask: Void = flushPendingIfNeeded()
             async let dayStreakTask: Void = refreshDayStreak(asOf: selectedDate)
             async let loginStreakTask: Void = refreshLoginStreak()
-            _ = await (retroactiveTask, flushTask, dayStreakTask, loginStreakTask)
+            _ = await (flushTask, dayStreakTask, loginStreakTask)
         }
     }
 
     private func flushPendingIfNeeded() async {
-        if let queued = actions.occurrence as? QueuedOccurrenceService {
-            await queued.flushPending()
-        }
+        // Flushing is now handled by HabitSystemEngine during app maintenance
+        // This method kept for future use if needed
     }
     
     /// ✅ Silent background refresh without showing loading state.
