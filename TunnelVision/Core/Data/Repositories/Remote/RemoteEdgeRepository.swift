@@ -24,7 +24,7 @@ public final class RemoteEdgeRepository: EdgeRepositoryProtocol {
             let result = try JSONDecoder().decode(PercentileResponse.self, from: response.data)
             return result.percentileRank
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 

@@ -35,14 +35,14 @@ final class ProfileManager {
 
     func updateProfile(username: String, displayName: String) async throws {
         guard !username.trimmed.isEmpty, !displayName.trimmed.isEmpty else {
-            throw AuthError.unknown("Username and display name cannot be empty")
+            throw CoreError.unknown("Username and display name cannot be empty")
         }
 
         let needsUsernameCheck = store.userProfile?.username != username
         if needsUsernameCheck {
             let isAvailable = try await service.isUsernameAvailable(username)
             guard isAvailable else {
-                throw AuthError.unknown("Username already taken")
+                throw CoreError.unknown("Username already taken")
             }
         }
 
@@ -59,7 +59,7 @@ final class ProfileManager {
     func createUserProfile(username: String, displayName: String) async throws -> AppUser? {
         let isAvailable = try await service.isUsernameAvailable(username)
         guard isAvailable else {
-            throw AuthError.unknown("Username already taken")
+            throw CoreError.unknown("Username already taken")
         }
 
         return try await performWithLoading {
@@ -106,7 +106,7 @@ final class ProfileManager {
     @discardableResult
     func uploadProfileImage(data: Data) async throws -> String {
         guard let uid = store.currentUser?.id else {
-            throw AuthError.unknown("User not authenticated")
+            throw CoreError.unknown("User not authenticated")
         }
         
         return try await performWithLoading {

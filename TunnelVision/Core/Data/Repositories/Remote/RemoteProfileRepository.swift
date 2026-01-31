@@ -22,7 +22,7 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
             let email = try? await client.auth.session.user.email
             return UserMapper.toDomain(dto, email: email ?? "")
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -38,7 +38,7 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
 
             return dtos.map { UserMapper.toDomain($0) }
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -54,7 +54,7 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
 
             return dtos.map { UserMapper.toDomain($0) }
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -104,7 +104,7 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
 
             return UserMapper.toDomain(dto, email: user.email)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -133,7 +133,7 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
 
             return UserMapper.toDomain(dto, email: user.email)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -167,7 +167,7 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
             let email = try? await client.auth.session.user.email
             return UserMapper.toDomain(dto, email: email ?? "")
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -179,7 +179,7 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
                 .eq("id", value: id)
                 .execute()
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -195,7 +195,7 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
 
             return UserReportMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -208,7 +208,7 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
                 .execute()
             return (response.count ?? 0) == 0
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -220,7 +220,7 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
                 options: .init(cacheControl: cacheControl, contentType: contentType, upsert: true)
             )
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 

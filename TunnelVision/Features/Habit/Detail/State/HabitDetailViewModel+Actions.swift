@@ -193,14 +193,11 @@ extension HabitDetailViewModel {
                 // Don't reload progress after start - optimistic state is authoritative
                 // Reloading would fetch stale server data and reset our fresh start state
                 await refreshStreakCount()
-            } catch ServiceError.conflict {
+            } catch CoreError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
                 restore(snapshot)
             } catch {
-                #if DEBUG
-                print("❌ [HabitDetailVM] start() failed: \(error.localizedDescription)")
-                #endif
                 restore(snapshot)
                 errorMessage = error.localizedDescription
             }
@@ -228,14 +225,11 @@ extension HabitDetailViewModel {
                 
                 // Trigger Early Member offer check on first habit completion
                 giftCardManager.onFirstHabitCompleted()
-            } catch ServiceError.conflict {
+            } catch CoreError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
                 restore(snapshot)
             } catch {
-                #if DEBUG
-                print("❌ [HabitDetailVM] complete() failed: \(error.localizedDescription)")
-                #endif
                 restore(snapshot)
                 errorMessage = error.localizedDescription
             }
@@ -284,15 +278,12 @@ extension HabitDetailViewModel {
                 }
                 await refreshStreakCount()
                 await refreshHabitStats()
-            } catch ServiceError.conflict {
+            } catch CoreError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
                 restore(snapshot)
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)
             } catch {
-                #if DEBUG
-                print("❌ [HabitDetailVM] Undo failed: \(error.localizedDescription)")
-                #endif
                 restore(snapshot)
                 errorMessage = error.localizedDescription
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)

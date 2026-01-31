@@ -31,7 +31,7 @@ final class RemoteFriendRepository: FriendRepositoryProtocol {
 
             return dtos.map(FriendMapper.toDomain)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -47,7 +47,7 @@ final class RemoteFriendRepository: FriendRepositoryProtocol {
 
             return dtos.map(FriendMapper.toDomain)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -63,7 +63,7 @@ final class RemoteFriendRepository: FriendRepositoryProtocol {
 
             return dtos.first.map(FriendMapper.toDomain)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -87,7 +87,7 @@ final class RemoteFriendRepository: FriendRepositoryProtocol {
 
             return FriendMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -112,7 +112,7 @@ final class RemoteFriendRepository: FriendRepositoryProtocol {
 
             return FriendMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -124,7 +124,7 @@ final class RemoteFriendRepository: FriendRepositoryProtocol {
                 .eq("id", value: friendId)
                 .execute()
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -136,7 +136,7 @@ final class RemoteFriendRepository: FriendRepositoryProtocol {
                 .eq("id", value: friendId)
                 .execute()
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -156,7 +156,7 @@ final class RemoteFriendRepository: FriendRepositoryProtocol {
                 .eq("id", value: friendId)
                 .execute()
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 }

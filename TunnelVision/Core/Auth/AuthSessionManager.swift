@@ -121,7 +121,7 @@ final class AuthSessionManager {
             let profile = try? await profileService.fetchProfile(id: session.user.id)
             applyProfile(profile)
         } catch {
-            let mapped = handleAuthError(error)
+            let mapped = handleCoreError(error)
             if mapped != .networkError {
                 clearSession()
                 throw mapped
@@ -133,7 +133,7 @@ final class AuthSessionManager {
         do {
             try await client.auth.resetPasswordForEmail(email, redirectTo: SupabaseConfig.resetPasswordRedirectURL)
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
 
@@ -152,7 +152,7 @@ final class AuthSessionManager {
             applyProfile(profile)
             return session.user
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
 
@@ -173,7 +173,7 @@ final class AuthSessionManager {
             applyProfile(profile)
             return result.user
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
 
@@ -185,7 +185,7 @@ final class AuthSessionManager {
             applyProfile(profile)
             return result.user
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
 
@@ -194,7 +194,7 @@ final class AuthSessionManager {
             try await client.auth.signOut()
             clearSession()
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
     
@@ -215,14 +215,14 @@ final class AuthSessionManager {
         do {
             try await client.auth.update(user: UserAttributes(password: newPassword))
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
 
-    private func handleAuthError(_ error: Error) -> AuthError {
-        let mapped = AuthError.map(error)
+    private func handleCoreError(_ error: Error) -> CoreError {
+        let mapped = error.asCoreError
         if mapped == .sessionExpired {
-            store.setAuthError(mapped)
+            store.setCoreError(mapped)
         }
         return mapped
     }

@@ -32,29 +32,17 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
 
     public func clearCaches() async {
         // Caching is now handled by the SyncingHabitRepository
-        HabitLogger.debug("HabitFeedQueryService: clearCaches (delegated to repository)")
     }
 
     public func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
-        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
 
-        #if DEBUG
-        let t0 = CFAbsoluteTimeGetCurrent()
-        #endif
         let weekWindow = computeWeekWindow(for: date)
-        #if DEBUG
-        let tWindow = CFAbsoluteTimeGetCurrent()
-        #endif
         
-        // ⚡ CRITICAL FIX: Don't block UI on occurrence creation
         // Query existing data first, create missing occurrences in background
         let queryResult = try await queryInProgressRows(userId: userId, fromDayKey: weekWindow.fromKey, toDayKey: weekWindow.toKey)
         var rows = queryResult.rows
         let habits = queryResult.habits
-        #if DEBUG
-        let tQuery = CFAbsoluteTimeGetCurrent()
-        #endif
-        HabitLogger.debug("queryInProgressRows: \(rows.count) rows, \(habits.count) habits")
         
         // Background: ensure occurrences for habits without data
         ensureOccurrencesInBackground(
@@ -62,24 +50,14 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
             existingRows: rows,
             weekWindow: weekWindow
         )
-        #if DEBUG
-        let tEnsure = CFAbsoluteTimeGetCurrent()
-        #endif
 
         rows = deduplicateRows(rows)
 
         if rows.isEmpty {
-            HabitLogger.debug("No rows - fallback to direct habit fetch")
             rows = buildFallbackRows(habits: habits, selectedDate: date)
         }
-        #if DEBUG
-        let tFallback = CFAbsoluteTimeGetCurrent()
-        #endif
 
         let recurrenceData = buildRecurrenceData(from: habits)
-        #if DEBUG
-        let tRecurrence = CFAbsoluteTimeGetCurrent()
-        #endif
         rows = filterRowsByRecurrence(rows, recurrenceData: recurrenceData)
 
         let dayProgress = mapDayProgress(rows: rows, dayKeys: weekWindow.dayKeys)
@@ -100,23 +78,11 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
                 // Auto-start is now handled by HabitSystemEngine during app maintenance
             }
         )
-        #if DEBUG
-        let tMap = CFAbsoluteTimeGetCurrent()
-        #endif
 
         let isToday = Date.tv_calendar.isDateInToday(date)
         let (now, upcoming, completed, skipped) = classifyInstances(instances, isToday: isToday)
 
         let bundle = HabitDayBundle(dateKey: selectedKey, now: now, upcoming: upcoming, completed: completed, skipped: skipped, windowStats: window)
-        #if DEBUG
-        let tEnd = CFAbsoluteTimeGetCurrent()
-        let fmt = { (t: Double) in String(format: "%.2fms", t * 1000) }
-        HabitLogger.debug(
-            "HabitFeedQueryService timings: window=\(fmt(tWindow - t0)) ensure=\(fmt(tEnsure - tWindow)) " +
-            "query=\(fmt(tQuery - tEnsure)) fallback=\(fmt(tFallback - tQuery)) " +
-            "recurrence=\(fmt(tRecurrence - tFallback)) map=\(fmt(tMap - tRecurrence)) total=\(fmt(tEnd - t0))"
-        )
-        #endif
         return (bundle, dayProgress)
     }
 
@@ -196,9 +162,6 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
         do {
             _ = try await habitRepository.ensureOccurrences(startDate: startDate, endDate: endDate)
         } catch {
-            #if DEBUG
-            print("⚠️ [Background] Occurrence batch ensure failed: \(error.localizedDescription)")
-            #endif
         }
     }
 

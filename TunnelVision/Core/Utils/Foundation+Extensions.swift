@@ -49,19 +49,7 @@ public extension Optional where Wrapped == String {
 
 // MARK: - UUID Extensions
 
-public extension UUID {
-    /// Returns the UUID string in lowercase format required by Supabase
-    var supabaseString: String {
-        uuidString.lowercased()
-    }
-}
-
-public extension Array where Element == UUID {
-    /// Converts array of UUIDs to lowercase strings for Supabase queries
-    var supabaseStrings: [String] {
-        map { $0.uuidString.lowercased() }
-    }
-}
+// Standard uuidString.lowercased() is used for Supabase queries.
 
 // MARK: - JSONDecoder Extensions
 

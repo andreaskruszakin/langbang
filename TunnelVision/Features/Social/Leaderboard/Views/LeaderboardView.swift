@@ -101,7 +101,7 @@ struct LeaderboardView: View {
                             subtitle: headerSubtitle,
                             animationTrigger: vm.metric.hashValue, // Pass the state that changes
                             onAvatarTap: { avatar in
-                                if let entry = vm.entries.first(where: { $0.id.supabaseString == avatar.userId.lowercased() }) {
+                                if let entry = vm.entries.first(where: { $0.id.uuidString.lowercased() == avatar.userId.lowercased() }) {
                                     profileRouter.presentProfile(
                                         userId: entry.id,
                                         prefill: PublicProfilePrefill(

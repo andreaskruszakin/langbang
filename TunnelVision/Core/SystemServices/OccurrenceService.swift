@@ -16,85 +16,47 @@ public final class OccurrenceService: OccurrenceServiceType {
     
     public func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
         guard sessionProvider.getCurrentSession()?.userId != nil else {
-            throw OccurrenceError.notAuthenticated
+            throw CoreError.notAuthenticated
         }
         
-        let dayKey = date.tv_dayKey()
+        let dayKey = date.toDayKey()
+        let existing = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
         
-        // Check if occurrence already exists
-        let existingOccurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
-        
-        if let existing = existingOccurrences.first {
-            // Update with start time if not already started
-            if existing.startAt == nil {
-                let updated = HabitOccurrence(
-                    id: existing.id,
-                    habitId: existing.habitId,
-                    dayKey: existing.dayKey,
-                    startAt: Date(),
-                    endAt: existing.endAt,
-                    updatedAt: Date(),
-                    progress: existing.progress
-                )
-                _ = try await habitRepository.updateHabitOccurrence(updated)
-            }
-        } else {
-            // Create new occurrence
-            let occurrence = HabitOccurrence(
-                id: UUID(),
-                habitId: habitId,
-                dayKey: dayKey,
+        if existing.startAt == nil {
+            let updated = HabitOccurrence(
+                id: existing.id,
+                habitId: existing.habitId,
+                dayKey: existing.dayKey,
                 startAt: Date(),
-                endAt: nil,
+                endAt: existing.endAt,
                 updatedAt: Date(),
-                progress: nil
+                progress: existing.progress
             )
-            _ = try await habitRepository.createHabitOccurrence(occurrence)
+            _ = try await habitRepository.updateHabitOccurrence(updated)
         }
     }
     
     @discardableResult
     public func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion {
         guard sessionProvider.getCurrentSession()?.userId != nil else {
-            throw OccurrenceError.notAuthenticated
+            throw CoreError.notAuthenticated
         }
         
-        let dayKey = date.tv_dayKey()
+        let dayKey = date.toDayKey()
         let now = Date()
+        let existing = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
         
-        // Fetch or create occurrence
-        let existingOccurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
-        let occurrenceId: UUID
+        let updated = HabitOccurrence(
+            id: existing.id,
+            habitId: existing.habitId,
+            dayKey: existing.dayKey,
+            startAt: existing.startAt ?? now,
+            endAt: now,
+            updatedAt: now,
+            progress: existing.progress
+        )
+        _ = try await habitRepository.updateHabitOccurrence(updated)
         
-        if let existing = existingOccurrences.first {
-            occurrenceId = existing.id
-            // Update occurrence with end time
-            let updated = HabitOccurrence(
-                id: existing.id,
-                habitId: existing.habitId,
-                dayKey: existing.dayKey,
-                startAt: existing.startAt ?? now,
-                endAt: now,
-                updatedAt: now,
-                progress: existing.progress
-            )
-            _ = try await habitRepository.updateHabitOccurrence(updated)
-        } else {
-            // Create new completed occurrence
-            let occurrence = HabitOccurrence(
-                id: UUID(),
-                habitId: habitId,
-                dayKey: dayKey,
-                startAt: now,
-                endAt: now,
-                updatedAt: now,
-                progress: nil
-            )
-            occurrenceId = occurrence.id
-            _ = try await habitRepository.createHabitOccurrence(occurrence)
-        }
-        
-        // Create or update progress to mark as completed
         let progressData = HabitOccurrence.ProgressData(
             id: UUID(),
             value: 1.0,
@@ -104,19 +66,17 @@ public final class OccurrenceService: OccurrenceServiceType {
             isSkipped: false,
             updatedAt: now
         )
-        _ = try await habitRepository.createHabitProgress(progressData, occurrenceId: occurrenceId)
+        _ = try await habitRepository.createHabitProgress(progressData, occurrenceId: existing.id)
         
         return HabitCompletion(dayKey: dayKey)
     }
     
     public func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
         guard sessionProvider.getCurrentSession()?.userId != nil else {
-            throw OccurrenceError.notAuthenticated
+            throw CoreError.notAuthenticated
         }
         
-        let dayKey = date.tv_dayKey()
-        
-        // Find and delete the occurrence
+        let dayKey = date.toDayKey()
         let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
         for occurrence in occurrences {
             try await habitRepository.deleteHabitOccurrence(id: occurrence.id)
@@ -125,54 +85,33 @@ public final class OccurrenceService: OccurrenceServiceType {
     
     public func skip(habitId: UUID, date: Date) async throws {
         guard sessionProvider.getCurrentSession()?.userId != nil else {
-            throw OccurrenceError.notAuthenticated
+            throw CoreError.notAuthenticated
         }
         
-        let dayKey = date.tv_dayKey()
+        let dayKey = date.toDayKey()
+        let occurrence = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
         
-        // Create an occurrence marked as skipped (no start/end time, no progress)
-        let occurrence = HabitOccurrence(
+        let progressData = HabitOccurrence.ProgressData(
             id: UUID(),
-            habitId: habitId,
-            dayKey: dayKey,
-            startAt: nil,
-            endAt: nil,
-            updatedAt: Date(),
-            progress: nil
+            value: 0,
+            unit: .percent,
+            completed: false,
+            completedAt: nil,
+            isSkipped: true,
+            updatedAt: Date()
         )
-        _ = try await habitRepository.createHabitOccurrence(occurrence)
+        _ = try await habitRepository.createHabitProgress(progressData, occurrenceId: occurrence.id)
     }
     
     public func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws {
         guard sessionProvider.getCurrentSession()?.userId != nil else {
-            throw OccurrenceError.notAuthenticated
+            throw CoreError.notAuthenticated
         }
         
-        let dayKey = date.tv_dayKey()
+        let dayKey = date.toDayKey()
         let now = Date()
+        let existing = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
         
-        // Fetch or create occurrence
-        let existingOccurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
-        let occurrenceId: UUID
-        
-        if let existing = existingOccurrences.first {
-            occurrenceId = existing.id
-        } else {
-            // Create new occurrence for progress
-            let occurrence = HabitOccurrence(
-                id: UUID(),
-                habitId: habitId,
-                dayKey: dayKey,
-                startAt: now,
-                endAt: nil,
-                updatedAt: now,
-                progress: nil
-            )
-            occurrenceId = occurrence.id
-            _ = try await habitRepository.createHabitOccurrence(occurrence)
-        }
-        
-        // Update progress
         let progressData = HabitOccurrence.ProgressData(
             id: UUID(),
             value: ratio,
@@ -182,11 +121,7 @@ public final class OccurrenceService: OccurrenceServiceType {
             isSkipped: false,
             updatedAt: now
         )
-        _ = try await habitRepository.createHabitProgress(progressData, occurrenceId: occurrenceId)
+        _ = try await habitRepository.createHabitProgress(progressData, occurrenceId: existing.id)
     }
-}
-
-enum OccurrenceError: Error {
-    case notAuthenticated
 }
 

@@ -13,6 +13,7 @@ public protocol AuthStoreProtocol {
     var userProfile: AppUser? { get }
     var isLoading: Bool { get }
     var error: String? { get }
+    var lastCoreError: CoreError? { get }
     var isInitialized: Bool { get }
 }
 
@@ -47,7 +48,7 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
         public var userProfile: AppUser?
         public var isLoading = true
         public var error: String?
-        public var lastAuthError: AuthError?
+        public var lastCoreError: CoreError?
         public var isInitialized = false
 
         public static func == (lhs: State, rhs: State) -> Bool {
@@ -56,7 +57,7 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
             lhs.userProfile == rhs.userProfile &&
             lhs.isLoading == rhs.isLoading &&
             lhs.error == rhs.error &&
-            lhs.lastAuthError == rhs.lastAuthError &&
+            lhs.lastCoreError == rhs.lastCoreError &&
             lhs.isInitialized == rhs.isInitialized
         }
     }
@@ -76,7 +77,7 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
     public var userProfile: AppUser? { state.userProfile }
     public var isLoading: Bool { state.isLoading }
     public var error: String? { state.error }
-    public var lastAuthError: AuthError? { state.lastAuthError }
+    public var lastCoreError: CoreError? { state.lastCoreError }
     public var isInitialized: Bool { state.isInitialized }
     
     // MARK: - Events
@@ -118,8 +119,8 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
         state.isLoading = false
     }
     
-    func setAuthError(_ error: AuthError) {
-        state.lastAuthError = error
+    func setCoreError(_ error: CoreError) {
+        state.lastCoreError = error
         state.error = error.localizedDescription
         state.isLoading = false
     }

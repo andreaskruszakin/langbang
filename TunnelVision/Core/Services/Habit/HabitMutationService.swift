@@ -26,7 +26,7 @@ public final class HabitMutationService: Sendable {
 
     public func createHabit(from draft: HabitDraft, withId forcedId: UUID? = nil) async throws -> Habit {
         guard let userId = sessionProvider.getCurrentSession()?.userId else {
-            throw ServiceError.notAuthenticated
+            throw CoreError.notAuthenticated
         }
 
         // Rule: Every habit must have a vision. If none provided, resolve or create "Better Me".
@@ -47,7 +47,7 @@ public final class HabitMutationService: Sendable {
     }
 
     public func updateHabit(id: UUID, from draft: HabitDraft) async throws -> Habit {
-        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
 
         let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
         let payload = makeUpdatePayload(from: sanitizedDraft)

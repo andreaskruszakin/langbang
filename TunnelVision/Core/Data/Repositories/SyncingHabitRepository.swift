@@ -417,28 +417,22 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
         }
     }
 
-    func createHabitOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence {
-        do {
-            let created = try await remote.createHabitOccurrence(habitId: habitId, dayKey: dayKey)
-            await local.upsertOccurrences([created])
-            return created
-        } catch {
-            if isNetworkError(error) {
-                let occurrence = HabitOccurrence(
-                    id: UUID(),
-                    habitId: habitId,
-                    dayKey: dayKey,
-                    startAt: nil,
-                    endAt: nil,
-                    updatedAt: Date(),
-                    progress: nil
-                )
-                await local.upsertOccurrences([occurrence])
-                outbox.enqueue(type: "createHabitOccurrence", entityId: habitId, payload: ["dayKey": dayKey])
-                return occurrence
+    func getOrCreateOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence {
+        if let cached = await local.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey).first {
+            Task {
+                if let fresh = try? await remote.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey) {
+                    await local.upsertOccurrences([fresh])
+                }
             }
-            throw error
+            return cached
         }
+        let created = try await remote.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
+        await local.upsertOccurrences([created])
+        return created
+    }
+
+    func createHabitOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence {
+        return try await getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
     }
 
     func createHabitOccurrence(habitId: UUID, dayKey: String, startAt: Date?) async throws -> HabitOccurrence {

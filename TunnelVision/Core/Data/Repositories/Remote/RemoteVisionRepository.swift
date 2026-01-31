@@ -22,7 +22,7 @@ public final class RemoteVisionRepository: VisionRepositoryProtocol {
 
             return VisionGroupMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -38,7 +38,7 @@ public final class RemoteVisionRepository: VisionRepositoryProtocol {
 
             return dtos.map(VisionGroupMapper.toDomain)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -62,7 +62,7 @@ public final class RemoteVisionRepository: VisionRepositoryProtocol {
 
             return VisionGroupMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -87,7 +87,7 @@ public final class RemoteVisionRepository: VisionRepositoryProtocol {
 
             return VisionGroupMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -99,7 +99,7 @@ public final class RemoteVisionRepository: VisionRepositoryProtocol {
                 .eq("id", value: id)
                 .execute()
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -117,7 +117,7 @@ public final class RemoteVisionRepository: VisionRepositoryProtocol {
 
             return VisionCaptureMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -134,7 +134,7 @@ public final class RemoteVisionRepository: VisionRepositoryProtocol {
 
             return dtos.first.map(VisionCaptureMapper.toDomain)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -150,7 +150,7 @@ public final class RemoteVisionRepository: VisionRepositoryProtocol {
 
             return dtos.map(VisionCaptureMapper.toDomain)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -174,7 +174,7 @@ public final class RemoteVisionRepository: VisionRepositoryProtocol {
 
             return VisionCaptureMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 }

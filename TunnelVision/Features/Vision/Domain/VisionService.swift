@@ -71,7 +71,7 @@ public final class VisionService: DefaultVisionProviding {
     // MARK: - CRUD Operations
     
     func listMine() async throws -> [VisionGroup] {
-        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         return try await visionRepository.fetchVisionGroups(userId: uid)
     }
     
@@ -86,12 +86,12 @@ public final class VisionService: DefaultVisionProviding {
     }
 
     func countHabits(in visionId: UUID) async throws -> Int {
-        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         return try await habitRepository.fetchHabitCount(userId: uid, visionGroupId: visionId)
     }
     
     func create(name: String, emoji: String?) async throws -> VisionGroup {
-        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         
         let newGroup = VisionGroup(
             id: UUID(),
@@ -130,7 +130,7 @@ public final class VisionService: DefaultVisionProviding {
     /// Returns the per-user default vision group ("Better Me"), creating it if needed.
     /// Also migrates legacy "Foundation" groups to the new name.
     public func ensureDefaultVisionGroup() async throws -> VisionGroup {
-        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
 
         // Check cache first
         if let cached = await cache.get(uid) {
@@ -144,7 +144,7 @@ public final class VisionService: DefaultVisionProviding {
     
     /// Fetches the most recently created vision group for the user.
     func fetchLastUsedVision() async throws -> VisionGroup {
-        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         
         let groups = try await visionRepository.fetchVisionGroups(userId: uid)
         let sorted = groups.sorted { $0.createdAt > $1.createdAt }
@@ -158,7 +158,7 @@ public final class VisionService: DefaultVisionProviding {
     
     /// Fetches the most recently created vision group, excluding a specific one.
     func fetchMostRecentVision(excluding excludingId: UUID) async throws -> VisionGroup {
-        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         
         let groups = try await visionRepository.fetchVisionGroups(userId: uid)
         let sorted = groups
@@ -189,14 +189,6 @@ public final class VisionService: DefaultVisionProviding {
         // Create first vision based on onboarding selection or fallback
         let visionName = onboardingVisionName ?? VisionDefaults.name
         let visionEmoji = onboardingVisionEmoji ?? VisionDefaults.emoji
-        
-        #if DEBUG
-        if onboardingVisionName != nil {
-            print("✨ [VisionService] Creating first vision from onboarding: \(visionEmoji) \(visionName)")
-        } else {
-            print("✨ [VisionService] Creating default vision: \(visionEmoji) \(visionName)")
-        }
-        #endif
         
         // Clear onboarding selection after use
         onboardingVisionName = nil
@@ -232,15 +224,12 @@ extension VisionService: VisionManaging {
         // First, migrate all habits from the deleted vision to the default vision
         let fallbackVision = try await ensureDefaultVisionGroup()
         if fallbackVision.id != id {
-            guard let uid = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+            guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
             let migratedCount = try await self.habitRepository.updateHabits(
                 userId: uid,
                 fromOldVisionId: id,
                 toNewVisionId: fallbackVision.id
             )
-            #if DEBUG
-            print("🔄 [VisionService] Migrated \(migratedCount) habits to fallback vision before deletion")
-            #endif
             
             if migratedCount > 0 {
                 await MainActor.run {

@@ -84,14 +84,11 @@ final class PublicProfileViewModel {
         isLoading = true
         defer { isLoading = false }
         
-        // Run profile and metrics in parallel
         async let profileTask: () = loadProfile()
         async let metricsTask: () = loadMetrics()
         
-        // Wait for both tasks
         _ = await (profileTask, metricsTask)
         
-        // Only load setup groups after profile loads (needs privacy setting)
         if showHabitsOnPublicProfile {
             await loadSetupGroups()
         } else {
@@ -100,7 +97,7 @@ final class PublicProfileViewModel {
     }
 
     private func prefillFromAvatarCache() {
-        let key = userId.supabaseString
+        let key = userId.uuidString.lowercased()
         if let record = avatarStore.record(for: key) {
             applyAvatarRecord(record)
         }
@@ -117,7 +114,7 @@ final class PublicProfileViewModel {
             self.isNameLoaded = true
         }
         avatarStore.upsert(
-            userId: userId.supabaseString,
+            userId: userId.uuidString.lowercased(),
             url: prefill.avatarURL,
             username: prefill.username,
             displayName: prefill.displayName
@@ -138,9 +135,6 @@ final class PublicProfileViewModel {
     }
 
     private func loadProfile() async {
-        #if DEBUG
-        print("📌 [PublicProfileViewModel] loading profile for: \(userId.supabaseString)")
-        #endif
         do {
             guard let profile = try await profileService.fetchProfile(id: userId) else {
                 return
@@ -157,7 +151,7 @@ final class PublicProfileViewModel {
                 self.isNameLoaded = hasName || self.isNameLoaded
             }
             avatarStore.upsert(
-                userId: userId.supabaseString,
+                userId: userId.uuidString.lowercased(),
                 url: profile.profileImageUrl,
                 username: username,
                 displayName: displayName
@@ -173,16 +167,10 @@ final class PublicProfileViewModel {
         do {
             try await fetchMetrics()
         } catch {
-            // Treat both Swift task cancellation and URLSession-level
-            // `URLError.cancelled` as benign so we don't spam logs.
             guard !isBenignCancellation(error) else { return }
-            #if DEBUG
-                print("⚠️ [PublicProfileViewModel] loadMetrics failed: \(error.localizedDescription)")
-            #endif
         }
     }
 
-    // MARK: - Metrics helpers
     private func fetchMetrics() async throws {
         async let completionsTask = dashboardService.fetchHabitCompletionCount(userId: userId)
         async let profileTask = profileService.fetchProfile(id: userId)
@@ -192,7 +180,6 @@ final class PublicProfileViewModel {
         self.streakDays = profile?.stats.loginStreak ?? 0
     }
 
-    // MARK: - Setup Groups
     private func loadSetupGroups() async {
         do {
             self.setupGroups = try await dashboardService.fetchPublicSetupGroups(
@@ -200,19 +187,10 @@ final class PublicProfileViewModel {
                 viewerId: authStore.currentUser?.id
             )
         } catch {
-            // Ignore "expected" cancellation paths (e.g. navigating away)
-            // and keep any previously loaded setup groups.
             guard !isBenignCancellation(error) else { return }
-#if DEBUG
-            print("⚠️ [PublicProfileViewModel] loadSetupGroups failed: \(error.localizedDescription)")
-#endif
         }
     }
 
-    // Note: normalizedTitle() moved to String.orDefault() extension in Core/Utils/String+Extensions.swift
-
-    /// Returns true for cancellation-style errors where it's safe to silently
-    /// bail out without treating the load as a hard failure.
     private func isBenignCancellation(_ error: Error) -> Bool {
         if error is CancellationError { return true }
         if let urlError = error as? URLError, urlError.code == .cancelled {
@@ -221,16 +199,11 @@ final class PublicProfileViewModel {
         return false
     }
 
-    // MARK: - Copy Habit
-    
-    /// Loads full habit data for copying to the current user's account.
-    /// Returns a HabitDraft without existingHabitId so it creates a new habit.
     func loadHabitForCopy(habitId: UUID) async throws -> HabitDraft {
-        // Fetch all data at once using standard fetchHabit (which joins everything)
         let habit = try await dashboardService.fetchHabit(id: habitId)
         
         var draft = HabitDraft(
-            existingHabitId: nil, // Copying creates a NEW habit
+            existingHabitId: nil,
             name: habit.title,
             emoji: habit.emoji,
             type: habit.habitType,
@@ -239,30 +212,25 @@ final class PublicProfileViewModel {
             visionId: habit.visionGroupId
         )
         
-        // Parse schedule data
         if let schedule = habit.schedule {
             draft.fromTime = schedule.fromTime.toDateComponents()
             draft.toTime = schedule.toTime.toDateComponents()
         }
         
-        // Parse timer data
         if let timer = habit.timer {
             draft.durationSeconds = timer.durationSeconds
         }
         
-        // Parse track goal data
         if let track = habit.trackGoal {
             draft.goalValue = track.goalValue
             draft.goalUnit = track.goalUnit
             draft.goalEnabled = track.goalValue > 1 || track.goalUnit != HabitUnit.times.rawValue
         }
         
-        // Default to all days if empty
         if draft.selectedDays.isEmpty {
             draft.selectedDays = Set(1...7)
         }
         
-        // Parse reminder data (copying first one if exists)
         if let reminder = habit.reminders.first {
             draft.reminderOn = reminder.enabled
             draft.reminderAt = reminder.atTime.toDateComponents()
@@ -271,35 +239,26 @@ final class PublicProfileViewModel {
         return draft
     }
     
-    // MARK: - Friend/Block/Report Actions
-    
-    /// Check and update friendship status with this user
     func checkFriendshipStatus() async {
         do {
             let status = try await friendsService.getFriendshipStatus(with: userId)
             self.isFriend = (status == "accepted")
             self.isBlocked = (status == "blocked")
         } catch {
-            #if DEBUG
-            print("⚠️ [PublicProfileVM] checkFriendshipStatus failed: \(error)")
-            #endif
         }
     }
     
-    /// Remove this user as a friend
     func removeFriend() async throws {
         try await friendsService.remove(friendUserId: userId)
         self.isFriend = false
     }
     
-    /// Block this user
     func blockUser() async throws {
         try await friendsService.blockUser(userId)
         self.isBlocked = true
         self.isFriend = false
     }
     
-    /// Report this user for abusive behavior
     func reportUser(reason: String, details: String? = nil) async throws {
         try await friendsService.reportUser(userId, reason: reason, details: details)
     }

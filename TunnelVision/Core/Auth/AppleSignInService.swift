@@ -2,23 +2,6 @@ import Foundation
 import AuthenticationServices
 import UIKit
 
-/// Specialized error for Apple Sign In failures
-enum AppleSignInError: LocalizedError {
-    case canceled
-    case invalidCredential
-    case invalidIdentityToken
-    case custom(String)
-    
-    var errorDescription: String? {
-        switch self {
-        case .canceled: return "Sign in was canceled."
-        case .invalidCredential: return "Invalid Apple ID credential."
-        case .invalidIdentityToken: return "Unable to fetch identity token."
-        case .custom(let msg): return msg
-        }
-    }
-}
-
 /// Results of a successful Apple Sign In
 public struct AppleSignInResult: Sendable {
     public let idToken: String
@@ -66,7 +49,7 @@ extension AppleSignInService: ASAuthorizationControllerDelegate {
               let appleIDToken = appleIDCredential.identityToken,
               let idTokenString = String(data: appleIDToken, encoding: .utf8),
               let nonce = currentNonce else {
-            continuation?.resume(throwing: AppleSignInError.invalidIdentityToken)
+            continuation?.resume(throwing: CoreError.invalidPayload)
             continuation = nil
             return
         }
@@ -78,7 +61,7 @@ extension AppleSignInService: ASAuthorizationControllerDelegate {
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         let mappedError: Error
         if let authError = error as? ASAuthorizationError, authError.code == .canceled {
-            mappedError = AppleSignInError.canceled
+            mappedError = CoreError.canceled
         } else {
             mappedError = error
         }

@@ -331,3 +331,23 @@ public extension String {
         return prev.toDayKey()
     }
 }
+
+// MARK: - DayKeyUtils
+
+public enum DayKeyUtils {
+    public static func dayKey(_ date: Date, timeZone: TimeZone? = nil) -> String {
+        return date.toDayKey(timeZone: timeZone ?? .current)
+    }
+    
+    public static func isValid(_ key: String) -> Bool {
+        return AppFormatters.dayKey.date(from: key) != nil
+    }
+    
+    public static func sanitize(_ key: String) -> String {
+        return key.trimmed
+    }
+    
+    public static func normalize(_ keys: [String]) -> [String] {
+        return Array(Set(keys.map { sanitize($0) })).sorted()
+    }
+}

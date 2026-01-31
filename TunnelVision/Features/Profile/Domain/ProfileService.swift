@@ -18,9 +18,6 @@ final class ProfileService {
     }
 
     func fetchProfile(id: UUID) async throws -> AppUser? {
-        #if DEBUG
-        print("📌 [ProfileService] fetchProfile requested for id=\(id.supabaseString)")
-        #endif
         return try await self.profileRepository.fetchProfile(id: id)
     }
 
@@ -29,7 +26,7 @@ final class ProfileService {
     }
 
     func updateDisplayName(_ newDisplayName: String) async throws {
-        guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         _ = try await self.profileRepository.updateProfileFields(
             id: id,
             username: nil,
@@ -40,7 +37,7 @@ final class ProfileService {
     }
 
     func updateUsername(_ newUsername: String) async throws {
-        guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         _ = try await self.profileRepository.updateProfileFields(
             id: id,
             username: newUsername,
@@ -51,7 +48,7 @@ final class ProfileService {
     }
 
     func updateProfile(username: String, displayName: String) async throws {
-        guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         _ = try await self.profileRepository.updateProfileFields(
             id: id,
             username: username,
@@ -62,7 +59,7 @@ final class ProfileService {
     }
     
     func updateShowHabitsOnPublicProfile(_ show: Bool) async throws {
-        guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         _ = try await self.profileRepository.updateProfileFields(
             id: id,
             username: nil,
@@ -74,7 +71,7 @@ final class ProfileService {
 
     func upsertProfile(username: String, displayName: String) async throws -> AppUser {
         guard let uid = sessionProvider.getCurrentSession()?.userId else {
-            throw ServiceError.notAuthenticated
+            throw CoreError.notAuthenticated
         }
 
         let user: AppUser
@@ -114,7 +111,7 @@ final class ProfileService {
         // Prefer JPEG for compatibility; WebP is handled by render at read time
         let versionedPath: String
         
-        if let uid = sessionProvider.getCurrentSession()?.userId.supabaseString {
+        if let uid = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
             versionedPath = "\(uid)/avatars/avatar_\(hash).jpg"
         } else {
             versionedPath = filePath
@@ -130,10 +127,7 @@ final class ProfileService {
     }
 
     func updateProfileImageURL(_ url: String) async throws {
-        guard let id = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
-        #if DEBUG
-        print("[ProfileService] updateProfileImageURL id=\(id.supabaseString) url=\(url)")
-        #endif
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         _ = try await self.profileRepository.updateProfileFields(
             id: id,
             username: nil,

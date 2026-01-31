@@ -22,7 +22,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 .value
             return HabitMapper.toDomain(row)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -33,12 +33,12 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let rows: [HabitFullRow] = try await client
                 .from("v_habits_full")
                 .select()
-                .in("id", values: ids.uuidString.lowercased()s)
+                .in("id", values: ids.map { $0.uuidString.lowercased() })
                 .execute()
                 .value
             return rows.map { HabitMapper.toDomain($0) }
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -53,7 +53,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 .value
             return rows.map { HabitMapper.toDomain($0) }
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -76,7 +76,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             _ = try await client.from("habits").insert(insert).execute()
             return try await fetchHabit(id: item.id)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -100,7 +100,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             DBCallCounter.increment()
             try await client.from("habits").delete().eq("id", value: habitIdStr).execute()
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -134,7 +134,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 .value
             return HabitOccurrenceMapper.toDomain(row)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -149,7 +149,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 .value
             return rows.map { HabitOccurrenceMapper.toDomain($0) }
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -165,7 +165,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 .value
             return rows.map { HabitOccurrenceMapper.toDomain($0) }
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -181,7 +181,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 .value
             return rows.map { HabitOccurrenceMapper.toDomain($0) }
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -198,7 +198,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").insert(insert).select().single().execute().value
             return HabitOccurrenceMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -215,7 +215,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: item.id.uuidString.lowercased()).select().single().execute().value
             return HabitOccurrenceMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -223,7 +223,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         do {
             _ = try await client.from("habit_occurrences").delete().eq("id", value: id.uuidString.lowercased()).execute()
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -249,7 +249,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 updatedAt: dto.updatedAt.iso8601ToDateOrNow()
             )
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -274,7 +274,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 )
             }
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -539,7 +539,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let affected = try JSONDecoder.tv().decode([[String: String]].self, from: res.data)
             return affected.count
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -555,7 +555,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         do {
             _ = try await client.rpc("upsert_habit_progress", params: params).execute()
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -574,13 +574,13 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").update(update).eq("id", value: id.uuidString.lowercased()).select().single().execute().value
             return try await fetchHabitProgress(id: dto.id)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
     public func createHabitProgress(occurrenceId: UUID, value: Double, unit: String, completed: Bool, completedAt: String?) async throws -> HabitOccurrence.ProgressData {
         guard let progressUnit = PublicSchema.ProgressUnit(rawValue: unit) else {
-             throw ServiceError.invalidPayload
+             throw CoreError.invalidPayload
         }
         let insert = PublicSchema.HabitProgressInsert(
             completed: completed,
@@ -596,7 +596,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").insert(insert).select().single().execute().value
             return try await fetchHabitProgress(id: dto.id)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -607,12 +607,12 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let rows = try JSONDecoder.tv().decode([Row].self, from: response.data)
             return rows.first?.id
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
-    public func createHabitOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence {
-        let normalizedKey = DayKeyUtils.sanitize(dayKey)
+    public func getOrCreateOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence {
+        let normalizedKey = dayKey.trimmed
         struct InsertOcc: Encodable { let habit_id: String; let day_key: String }
         let payload = InsertOcc(habit_id: habitId.uuidString.lowercased(), day_key: normalizedKey)
         do {
@@ -621,8 +621,12 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let id = try JSONDecoder.tv().decode(Row.self, from: res.data).id
             return try await fetchHabitOccurrence(id: id)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
+    }
+
+    public func createHabitOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence {
+        return try await getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
     }
 
     public func createHabitOccurrence(habitId: UUID, dayKey: String, startAt: Date?) async throws -> HabitOccurrence {
@@ -633,7 +637,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").upsert(payload, onConflict: "habit_id,day_key").select().single().execute().value
             return HabitOccurrenceMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -650,7 +654,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: id.uuidString.lowercased()).select().single().execute().value
             return HabitOccurrenceMapper.toDomain(dto)
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -665,7 +669,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             DBCallCounter.increment()
             try await client.from("habit_recurrence_days").insert(rows).execute()
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
     
@@ -680,7 +684,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             _ = try await client.from("habits").insert(payloadWithId).execute()
             return createdId
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
     
@@ -689,7 +693,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             DBCallCounter.increment()
             _ = try await client.from("habits").update(payload).eq("id", value: id).execute()
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 
@@ -705,7 +709,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitProgressRow] {
         guard !userIds.isEmpty else { return [] }
         
-        let userIdStrings = userIds.map(\.uuidString.lowercased())
+        let userIdStrings = userIds.map { $0.uuidString.lowercased() }
         
         // Query completed habit occurrences (joined with progress) for the week window
         struct LeaderboardProgressDTO: Decodable {
@@ -729,7 +733,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 HabitProgressRow(user_id: dto.user_id, habit_id: dto.habit_id, day_key: dto.day_key)
             }
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
     
@@ -754,15 +758,12 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             
             // Parse the integer result
             if let count = try? JSONDecoder().decode(Int.self, from: response.data) {
-                #if DEBUG
-                print("✅ [BatchOccurrences] Created \(count) occurrences")
-                #endif
                 return count
             }
             
             return 0
         } catch {
-            throw error.asServiceError
+            throw error.asCoreError
         }
     }
 }
