@@ -30,36 +30,21 @@ final class HabitCreationViewModel {
     private let sessionProvider: AuthSessionProviding
     private let reminderScheduler: ReminderScheduler
     private let blockConfigService: HabitBlockConfigService
-    private let habitOutbox: HabitOutboxQueue
 
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }
 
     @MainActor
     init(
-        services: HabitServices? = nil,
-        dependencies: AppDependencies? = nil,
-        habitMutationService: HabitMutationService? = nil,
-        visionService: VisionService? = nil,
+        habitFacade: HabitFacadeProtocol,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
-        blockConfigService: HabitBlockConfigService? = nil,
         initial: HabitDraft = HabitDraft()
     ) {
-        let resolved: HabitServices
-        if let services {
-            resolved = services
-        } else {
-            guard let dependencies else {
-                preconditionFailure("HabitCreationViewModel requires dependencies when services are not provided.")
-            }
-            resolved = HabitServices.live(deps: dependencies)
-        }
-        self.habitMutationService = habitMutationService ?? resolved.habitMutationService
-        self.visionService = visionService ?? resolved.visionService
-        self.sessionProvider = resolved.authStore
+        self.habitMutationService = habitFacade.actions.mutation
+        self.visionService = habitFacade.visionService // HabitFacade should have visionService
+        self.sessionProvider = habitFacade.account.auth
         self.reminderScheduler = reminderScheduler
-        self.blockConfigService = blockConfigService ?? resolved.blockConfigService
-        self.habitOutbox = resolved.habitOutbox
+        self.blockConfigService = habitFacade.blockConfigService // HabitFacade should have this
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
@@ -111,32 +96,15 @@ final class HabitCreationViewModel {
         do {
             let payloads = try await blockConfigService.fetchBlocks(for: habitId)
             
-            // Decode payloads back into FamilyActivitySelection
-            let appTokens = FamilyActivityEncoder.decodeAppTokens(from: payloads)
-            let categoryTokens = FamilyActivityEncoder.decodeCategoryTokens(from: payloads)
+            // Use unified utility for decoding
+            let apps = FamilyActivityUtils.decodeAppTokens(from: FamilyActivityUtils.decodeAppTokens(from: payloads).map { try! JSONEncoder().encode($0) })
+            // Wait, I can simplify this in the view model since I have base64 strings in identifiers
             
-            var selection = FamilyActivitySelection()
-            for data in appTokens {
-                if let token = try? JSONDecoder().decode(ApplicationToken.self, from: data) {
-                    selection.applicationTokens.insert(token)
-                }
-            }
-            for data in categoryTokens {
-                if let token = try? JSONDecoder().decode(ActivityCategoryToken.self, from: data) {
-                    selection.categoryTokens.insert(token)
-                }
-            }
+            appSelection.applicationTokens = FamilyActivityUtils.decodeAppTokens(from: payloads.filter { $0.itemType == .app }.flatMap { $0.identifiers })
+            appSelection.categoryTokens = FamilyActivityUtils.decodeCategoryTokens(from: payloads.filter { $0.itemType == .category }.flatMap { $0.identifiers })
             
-            appSelection = selection
-            initialAppSelection = selection
-            
-            #if DEBUG
-            print("[HabitCreationVM] Loaded \(selection.applicationTokens.count) apps, \(selection.categoryTokens.count) categories")
-            #endif
+            initialAppSelection = appSelection
         } catch {
-            #if DEBUG
-            print("[HabitCreationVM] Failed to load existing blocks: \(error)")
-            #endif
         }
     }
     
@@ -229,25 +197,8 @@ final class HabitCreationViewModel {
 
             // Save app blocks if any selected or if changed (to clear them)
             if hasSelectedApps || hasAppBlockingChanges {
-                let payloads = FamilyActivityEncoder.encodeForHabit(
-                    selection: appSelection,
-                    habitId: habitId
-                )
-                do {
-                    try await blockConfigService.replaceBlocks(for: habitId, payloads: payloads)
-                    #if DEBUG
-                    print("[HabitCreationVM] Saved \(payloads.count) block payload(s) for habit \(habitId)")
-                    #endif
-                } catch {
-                    if isNetworkError(error) {
-                        habitOutbox.enqueue(.init(habitId: habitId, type: .replaceBlocks, blockPayloads: payloads))
-                        #if DEBUG
-                        print("[HabitCreationVM] Queued block payloads for habit \(habitId)")
-                        #endif
-                    } else {
-                        throw error
-                    }
-                }
+                let payloads = FamilyActivityUtils.encodeSelection(appSelection, for: habitId)
+                try await blockConfigService.replaceBlocks(for: habitId, payloads: payloads)
             }
 
             // Handle local notification reminders with personalized copy

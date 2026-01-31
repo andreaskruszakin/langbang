@@ -34,14 +34,14 @@ protocol HabitDetailDataServiceType {
 }
 
 /// Protocol for loading progress snapshots
-public protocol HabitDetailProgressServiceType {
+public protocol HabitDetailProgressServiceType: Sendable {
     func loadProgressSnapshot(habitId: UUID, date: Date) async throws -> HabitInstance?
 }
 
-// MARK: - SupabaseHabitDetailDataService
+// MARK: - RemoteHabitDetailDataService
 
-/// Supabase implementation of habit detail data service
-final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
+/// Remote implementation of habit detail data service
+final class RemoteHabitDetailDataService: HabitDetailDataServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let momentumService: HabitMomentumService
     
@@ -137,10 +137,10 @@ final class SupabaseHabitDetailDataService: HabitDetailDataServiceType {
     }
 }
 
-// MARK: - SupabaseHabitDetailProgressService
+// MARK: - RemoteHabitDetailProgressService
 
-/// Supabase implementation of progress snapshot service
-public final class SupabaseHabitDetailProgressService: HabitDetailProgressServiceType {
+/// Remote implementation of progress snapshot service
+public final class RemoteHabitDetailProgressService: HabitDetailProgressServiceType {
     private let feed: HabitFeedRepository
     
     public init(feed: HabitFeedRepository) {

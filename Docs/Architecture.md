@@ -32,7 +32,8 @@ These guardrails keep the app predictable, testable, and production‑safe.
 - Prefer partial updates instead of fetch‑modify‑send full models.
 
 ## Caching
-- Cache behavior lives in Core/Cache or repository decorators.
+- Cache behavior lives in Core/Data/Repositories via the Hybrid Pattern (SyncingRepository).
+- Core Data (LocalRepository) is the primary source of truth for offline data.
 - Features should not create their own persistent caches.
 
 ## Dependency Injection

@@ -1,8 +1,6 @@
 import Foundation
 
 enum UserReportMapper {
-    // Uses centralized AppFormatters from Core/Utils/DateFormatters.swift
-
     static func toDomain(_ dto: PublicSchema.UserReportsSelect) -> UserReport {
         UserReport(
             id: dto.id,
@@ -10,7 +8,7 @@ enum UserReportMapper {
             reportedUserId: dto.reportedUserId,
             reason: dto.reason,
             details: dto.details,
-            createdAt: (dto.createdAt ?? "").iso8601ToDate() ?? Date()
+            createdAt: (dto.createdAt ?? "").iso8601ToDateOrNow()
         )
     }
 

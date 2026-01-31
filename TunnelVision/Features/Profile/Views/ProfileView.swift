@@ -244,14 +244,12 @@ struct ProfileView: View {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
             let habitDraftService = dependencies.habitDraftService
-            let habitMutationService = dependencies.habitMutationService
             
             do {
                 // Use the comprehensive loadHabitForEdit that fetches everything
                 let draft = try await habitDraftService.loadHabitForEdit(id: item.id)
                 let viewModel = HabitCreationViewModel(
-                    dependencies: dependencies,
-                    habitMutationService: habitMutationService,
+                    habitFacade: dependencies.habitFacade,
                     initial: draft
                 )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
@@ -270,8 +268,7 @@ struct ProfileView: View {
                     reminderOn: false
                 )
                 let viewModel = HabitCreationViewModel(
-                    dependencies: dependencies,
-                    habitMutationService: habitMutationService,
+                    habitFacade: dependencies.habitFacade,
                     initial: draft
                 )
                 editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)

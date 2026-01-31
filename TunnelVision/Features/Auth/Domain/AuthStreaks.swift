@@ -94,7 +94,7 @@ struct AuthStreakCalculator {
 
 /// Tracks consecutive days of activity (streak).
 @MainActor
-public final class AuthLoginStreakService {
+public final class AuthLoginStreakService: Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
@@ -107,7 +107,7 @@ public final class AuthLoginStreakService {
 
     @discardableResult
     func recordAppOpen() async throws -> Int {
-        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         let today = Date().toDayKey()
         let profile = try await profileRepository.fetchProfile(id: userId)
         
@@ -134,7 +134,7 @@ public final class AuthLoginStreakService {
 
     @discardableResult
     func recalculateStreak() async throws -> Int {
-        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw ServiceError.notAuthenticated }
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         let today = Date().toDayKey()
         guard let sixMonthsAgo = Calendar.current.date(byAdding: .month, value: -6, to: Date()) else { return 1 }
         
@@ -171,7 +171,7 @@ public final class AuthLoginStreakService {
         _ = try await profileRepository.updateProfile(updatedProfile)
         
         if let currentLocalProfile = (sessionProvider as? AuthStore)?.userProfile {
-            (sessionProvider as? AuthStore)?.update(profile: currentLocalProfile.updated(stats: updatedStats))
+            (sessionProvider as? AuthStore)?.setProfile(currentLocalProfile.updated(stats: updatedStats))
         }
     }
 }

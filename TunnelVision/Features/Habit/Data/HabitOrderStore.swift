@@ -4,7 +4,7 @@ import Foundation
 
 /// Persists user-defined habit display order using UserDefaults.
 /// Order is stored as an array of habit UUIDs (top = first, bottom = last).
-public protocol HabitOrderStoring: AnyObject {
+public protocol HabitOrderStoring: Sendable {
     var savedOrder: [UUID] { get }
     func saveOrder(_ ids: [UUID])
     func sortedByOrder<T>(_ items: [T], idKeyPath: KeyPath<T, UUID>) -> [T]
@@ -15,7 +15,7 @@ public final class HabitOrderStore {
     public static let shared = HabitOrderStore()
     
     private let key = "habitDisplayOrder"
-    private let defaults: UserDefaults
+    private nonisolated(unsafe) let defaults: UserDefaults
     
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

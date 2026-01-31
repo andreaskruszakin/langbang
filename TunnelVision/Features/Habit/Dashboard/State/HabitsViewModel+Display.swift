@@ -132,7 +132,7 @@ extension HabitsViewModel {
             completed: mainCompletedItems,
             dayKey: dayKey,
             now: now,
-            shieldRepository: shieldRepository
+            shieldRepository: systemServices.shieldRepository
         )
         let sections = HabitsMainRowDisplayMapper.sections(from: rows)
         setMainRowSectionsCache(sections, dayKey: dayKey)
@@ -150,7 +150,7 @@ extension HabitsViewModel {
             completed: mainCompletedItems,
             dayKey: dayKey,
             now: now,
-            shieldRepository: shieldRepository
+            shieldRepository: systemServices.shieldRepository
         )
         return HabitsMainRowDisplayMapper.sections(from: rows)
     }
@@ -168,7 +168,7 @@ extension HabitsViewModel {
 
         let subtitleText: String = {
             guard let disabledUntilKey else {
-                let wasReset = shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
+                let wasReset = systemServices.shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
                 return HabitRowDetailsFormatter.listSubtitleText(
                     item: item,
                     showRecurrenceLabel: showRecurrenceLabel,

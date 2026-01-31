@@ -119,8 +119,6 @@ final class AppDependencies {
     var client: SupabaseClient { clientProvider.client }
     // MARK: - Feature Services
     
-
-    
     lazy var contactsService: ContactsServiceProtocol = {
         ContactsService()
     }()
@@ -128,6 +126,8 @@ final class AppDependencies {
     lazy var analyticsService: AnalyticsService = {
         AnalyticsService(habitRepository: repositoryRegistry.habitRepository)
     }()
+    
+    // MARK: - User & Profile Services
     
     lazy var profileService: ProfileService = {
         ProfileService(
@@ -140,10 +140,24 @@ final class AppDependencies {
     lazy var profileManager: ProfileManager = {
         ProfileManager(
             store: authStore,
-            service: profileService,
+            service: profileService
         )
     }()
 
+    lazy var friendsService: FriendsService = {
+        FriendsService(
+            friendRepository: repositoryRegistry.friendRepository,
+            profileRepository: repositoryRegistry.profileRepository,
+            sessionProvider: authStore
+        )
+    }()
+    
+    lazy var avatarStore: AvatarStore = {
+        AvatarStore.shared
+    }()
+
+    // MARK: - Auth & Subscription
+    
     lazy var authFlowManager: AuthFlowManager = {
         AuthFlowManager(
             authStore: authStore,
@@ -152,14 +166,14 @@ final class AppDependencies {
         )
     }()
     
-    lazy var visionService: VisionService = {
-        VisionService(
+    lazy var loginStreakService: AuthLoginStreakService = {
+        AuthLoginStreakService(
             habitRepository: repositoryRegistry.habitRepository,
-            visionRepository: repositoryRegistry.visionRepository,
+            profileRepository: repositoryRegistry.profileRepository,
             sessionProvider: authStore
         )
     }()
-
+    
     lazy var subscriptionManager: SubscriptionManager = {
         SubscriptionManager(
             visionRepository: repositoryRegistry.visionRepository,
@@ -169,70 +183,122 @@ final class AppDependencies {
             subscriptionStatusProvider: subscriptionStatusProvider
         )
     }()
-
-    lazy var avatarStore: AvatarStore = {
-        AvatarStore.shared
-    }()
     
     lazy var giftCardOfferManager: GiftCardOfferManager = {
         GiftCardOfferManager(subscriptionStatusProvider: subscriptionStatusProvider)
     }()
-
-    lazy var habitScheduleAutoStartService: HabitScheduleAutoStartService = {
-        HabitScheduleAutoStartService(
+    
+    // MARK: - Vision & Dashboard
+    
+    lazy var visionService: VisionService = {
+        VisionService(
             habitRepository: repositoryRegistry.habitRepository,
-            shieldRepository: shieldRepository
+            visionRepository: repositoryRegistry.visionRepository,
+            sessionProvider: authStore
+        )
+    }()
+    
+    lazy var profileDashboardService: ProfileDashboardService = {
+        ProfileDashboardService(
+            habitRepository: repositoryRegistry.habitRepository,
+            visionRepository: repositoryRegistry.visionRepository,
+            edgeRepository: repositoryRegistry.edgeRepository
         )
     }()
 
-    lazy var retroactiveCompletionService: RetroactiveCompletionService = {
-        RetroactiveCompletionService(
-            sessionProvider: authStore,
-            habitRepository: repositoryRegistry.habitRepository,
-            shieldRepository: shieldRepository,
-            persistedTimerRepository: persistedTimerRepository
-        )
-    }()
-
-    lazy var loginStreakService: AuthLoginStreakService = {
-        AuthLoginStreakService(
-            habitRepository: repositoryRegistry.habitRepository,
+    lazy var leaderboardService: LeaderboardServiceProtocol = {
+        let remote = LeaderboardService(
+            friendRepository: repositoryRegistry.friendRepository,
             profileRepository: repositoryRegistry.profileRepository,
-            sessionProvider: authStore
-        )
-    }()
-
-    lazy var offlineMutationQueue: OfflineMutationQueue = {
-        OfflineMutationQueue(
-            habitRepository: repositoryRegistry.habitRepository,
-            edgeRepository: repositoryRegistry.edgeRepository,
-            habitSummaryRepository: repositoryRegistry.habitSummaryRepository,
-            sessionProvider: authStore
-        )
-    }()
-
-    lazy var habitOutboxQueue: HabitOutboxQueue = {
-        HabitOutboxQueue(
             habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore,
-            defaultVisionProvider: visionService,
-            draftCache: habitDraftCache,
+            avatarStore: avatarStore
+        )
+        return SyncingLeaderboardRepository(remote: remote)
+    }()
+
+    // MARK: - Habit Core Services
+
+    lazy var habitQueryService: HabitQueryServiceType = {
+        RemoteHabitQueryService(
+            feed: feedRepository,
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore
+        )
+    }()
+    
+    lazy var habitFeedMapper: HabitFeedMapper = {
+        HabitFeedMapper()
+    }()
+
+    lazy var habitFeedQueryService: HabitFeedQueryServiceType = {
+        HabitFeedQueryService(
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore,
+            mapper: habitFeedMapper,
             shieldRepository: shieldRepository
         )
     }()
 
-    lazy var habitDraftCache: HabitDraftCache = {
-        HabitDraftCache()
+    lazy var occurrenceService: OccurrenceServiceType = {
+        OccurrenceService(
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore
+        )
     }()
+
+    lazy var feedRepository: HabitFeedRepository = {
+        HabitFeedRepositoryImpl(
+            queryService: habitFeedQueryService,
+            occurrenceService: occurrenceService
+        )
+    }()
+    
+    lazy var habitFacade: HabitFacadeProtocol = {
+        HabitFacade(
+            habitRepository: repositoryRegistry.habitRepository,
+            feedRepository: feedRepository,
+            queryService: habitQueryService,
+            occurrenceService: occurrenceService,
+            mutationService: habitMutationService,
+            blockingCoordinator: blockingCoordinator,
+            loginStreakService: loginStreakService,
+            habitOrderStore: habitOrderStore,
+            habitDraftService: habitDraftService,
+            detailProgressService: RemoteHabitDetailProgressService(feed: feedRepository),
+            authStore: authStore,
+            visionService: visionService,
+            blockConfigService: blockConfigService
+        )
+    }()
+
+    // MARK: - Habit Core Services (Refactored to Core/Services/Habit)
 
     lazy var habitDraftService: HabitDraftService = {
         HabitDraftService(
             habitRepository: repositoryRegistry.habitRepository,
-            visionRepository: repositoryRegistry.visionRepository,
-            cache: habitDraftCache
+            visionRepository: repositoryRegistry.visionRepository
         )
     }()
 
+    lazy var habitMutationService: HabitMutationService = {
+        HabitMutationService(
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore,
+            defaultVisionProvider: visionService,
+            shieldRepository: shieldRepository
+        )
+    }()
+
+    lazy var habitSystemEngine: HabitSystemEngine = {
+        HabitSystemEngine(
+            habitRepository: repositoryRegistry.habitRepository,
+            shieldRepository: shieldRepository,
+            sessionProvider: authStore,
+            persistedTimerRepository: persistedTimerRepository
+        )
+    }()
+    
     lazy var habitInspirationAvailabilityProvider: AIModelAvailabilityProviding = {
         SystemAIModelAvailabilityProvider()
     }()
@@ -251,25 +317,12 @@ final class AppDependencies {
     lazy var habitInspirationStaticService: HabitInspirationGenerating = {
         StaticHabitInspirationService()
     }()
-
-    lazy var habitMutationService: HabitMutationService = {
-        HabitMutationService(
-            habitRepository: repositoryRegistry.habitRepository,
-            sessionProvider: authStore,
-            defaultVisionProvider: visionService,
-            draftCache: habitDraftCache,
-            shieldRepository: shieldRepository,
-            outbox: habitOutboxQueue
-        )
-    }()
-
-    lazy var habitServices: HabitServices = {
-        HabitServices.live(deps: self)
-    }()
+    
+    // MARK: - Widgets
 
     lazy var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriter = {
         HabitWidgetSnapshotWriter(
-            queryService: habitServices.queryService,
+            queryService: habitQueryService,
             sessionProvider: authStore,
             habitRepository: repositoryRegistry.habitRepository,
             habitOrderStore: habitOrderStore,
@@ -280,37 +333,13 @@ final class AppDependencies {
 
     lazy var habitWidgetActionProcessor: HabitWidgetActionProcessor = {
         HabitWidgetActionProcessor(
-            occurrenceService: habitServices.occurrenceService,
+            occurrenceService: occurrenceService,
             sessionProvider: authStore,
             snapshotWriter: habitWidgetSnapshotWriter
         )
     }()
     
-    lazy var friendsService: FriendsService = {
-        FriendsService(
-            friendRepository: repositoryRegistry.friendRepository,
-            profileRepository: repositoryRegistry.profileRepository,
-            sessionProvider: authStore
-        )
-    }()
-
-    lazy var profileDashboardService: ProfileDashboardService = {
-        ProfileDashboardService(
-            habitRepository: repositoryRegistry.habitRepository,
-            visionRepository: repositoryRegistry.visionRepository,
-            edgeRepository: repositoryRegistry.edgeRepository
-        )
-    }()
-
-    lazy var leaderboardService: LeaderboardServiceProtocol = {
-        LeaderboardService(
-            friendRepository: repositoryRegistry.friendRepository,
-            profileRepository: repositoryRegistry.profileRepository,
-            habitRepository: repositoryRegistry.habitRepository,
-            sessionProvider: authStore,
-            avatarStore: avatarStore
-        )
-    }();
+    // MARK: - Blocking & System Services
 
     lazy var blockConfigService: HabitBlockConfigService = {
         HabitBlockConfigService(
@@ -353,14 +382,6 @@ final class AppDependencies {
         )
     }()
 
-    lazy var habitQueryService: HabitQueryService = {
-        SupabaseHabitQueryService(
-            feed: feedRepository,
-            habitRepository: repositoryRegistry.habitRepository,
-            sessionProvider: authStore
-        )
-    }()
-
     lazy var timerRecoveryCoordinator: RecoverableTimerCoordinator = {
         let impl = RecoverableTimerCoordinatorImpl(
             habitRepository: repositoryRegistry.habitRepository,
@@ -370,38 +391,7 @@ final class AppDependencies {
         )
         return impl
     }()
-
-    lazy var habitFeedMapper: HabitFeedMapper = {
-        HabitFeedMapper()
-    }()
-
-    lazy var habitFeedQueryService: HabitFeedQueryServiceType = {
-        HabitFeedQueryService(
-            habitRepository: repositoryRegistry.habitRepository,
-            habitSummaryRepository: repositoryRegistry.habitSummaryRepository,
-            sessionProvider: authStore,
-            autoStartService: habitScheduleAutoStartService,
-            mapper: habitFeedMapper,
-            shieldRepository: shieldRepository
-        )
-    }()
-
-    lazy var habitOccurrenceMutationService: HabitOccurrenceMutationServiceType & OccurrenceServiceType = {
-        HabitOccurrenceMutationService(
-            habitRepository: repositoryRegistry.habitRepository,
-            edgeRepository: repositoryRegistry.edgeRepository,
-            habitSummaryRepository: repositoryRegistry.habitSummaryRepository,
-            sessionProvider: authStore
-        )
-    }()
-
-    lazy var feedRepository: HabitFeedRepository = {
-        HabitFeedRepositoryImpl(
-            queryService: habitFeedQueryService,
-            mutationService: habitOccurrenceMutationService
-        )
-    }()
-
+    
     lazy var systemServicesBundle: SystemServicesBundle = {
         SystemServicesBundleImpl(
             blockingCoordinator: blockingCoordinator,
@@ -409,26 +399,6 @@ final class AppDependencies {
             timerRecoveryCoordinator: timerRecoveryCoordinator,
             shieldRepository: shieldRepository,
             persistedTimerRepository: persistedTimerRepository
-        )
-    }()
-
-    lazy var habitFacade: HabitFacade = {
-        HabitFacadeImpl(
-            habitRepository: repositoryRegistry.habitRepository,
-            feedRepository: feedRepository,
-            queryService: habitQueryService,
-            occurrenceService: QueuedOccurrenceService(
-                base: habitOccurrenceMutationService,
-                queue: offlineMutationQueue
-            ),
-            mutationService: habitMutationService,
-            blockingCoordinator: blockingCoordinator,
-            retroactiveCompletionService: retroactiveCompletionService,
-            loginStreakService: loginStreakService,
-            habitOrderStore: habitOrderStore,
-            habitDraftService: habitDraftService,
-            detailProgressService: SupabaseHabitDetailProgressService(feed: feedRepository),
-            authStore: authStore
         )
     }()
 

@@ -9,19 +9,13 @@
 import Foundation
 
 enum FriendMapper {
-    // Uses centralized AppFormatters from Core/Utils/DateFormatters.swift
-
     static func toDomain(_ dto: PublicSchema.FriendsSelect) -> Friend {
         Friend(
             id: dto.id,
             requesterId: dto.requesterId,
             addresseeId: dto.addresseeId,
-            status: SupabaseEnumMapper.toDomain(dto.status),
-            createdAt: dto.createdAt.flatMap { parseDate($0) } ?? Date()
+            status: FriendStatus(rawValue: dto.status.rawValue) ?? .pending,
+            createdAt: dto.createdAt.flatMap { $0.iso8601ToDateOrNow() } ?? Date()
         )
-    }
-
-    private static func parseDate(_ dateString: String) -> Date {
-        dateString.iso8601ToDate() ?? Date()
     }
 }

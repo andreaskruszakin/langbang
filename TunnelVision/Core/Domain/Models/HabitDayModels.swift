@@ -16,7 +16,7 @@ public struct HabitFriend: Identifiable, Codable, Equatable {
     }
 }
 
-public enum HabitProgress: Codable, Equatable {
+public enum HabitProgress: Codable, Equatable, Sendable {
     case time(total: TimeInterval, remaining: TimeInterval)
     case reps(done: Int, total: Int)
 

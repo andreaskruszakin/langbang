@@ -29,7 +29,7 @@ Current protocols and implementations:
 - `HabitFeedRepository` → feature-scoped implementations
 - `ProfileRepositoryProtocol` → `ProfileRepository`
 - `VisionRepositoryProtocol` → `VisionRepository`
-- `FriendRepositoryProtocol` → `SupabaseFriendRepository`
+- `FriendRepositoryProtocol` → `RemoteFriendRepository`
 - `EdgeRepositoryProtocol` → `EdgeRepository`
 
 ## Benefits

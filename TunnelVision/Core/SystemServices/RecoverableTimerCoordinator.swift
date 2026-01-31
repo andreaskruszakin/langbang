@@ -138,7 +138,9 @@ public final class RecoverableTimerCoordinatorImpl: RecoverableTimerCoordinator 
             async let occsTask = habitRepository.fetchHabitOccurrences(userId: userId, fromDayKey: todayKey, toDayKey: todayKey)
             
             let (habits, occs) = try await (habitsTask, occsTask)
-            let habitMap = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, $0) })
+            let habitMap = Dictionary(habits.map { ($0.id, $0) }, uniquingKeysWith: { h1, h2 in
+                return h1.updatedAt > h2.updatedAt ? h1 : h2
+            })
             
             // Filter for active timer habits only
             let activePairs = occs.compactMap { occ -> (HabitOccurrence, Habit)? in

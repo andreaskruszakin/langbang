@@ -8,14 +8,14 @@ import Foundation
 public final class HabitFeedRepositoryImpl: HabitFeedRepository {
 
     private let queryService: HabitFeedQueryServiceType
-    private let mutationService: HabitOccurrenceMutationServiceType
+    private let occurrenceService: OccurrenceServiceType
 
     public init(
         queryService: HabitFeedQueryServiceType,
-        mutationService: HabitOccurrenceMutationServiceType
+        occurrenceService: OccurrenceServiceType
     ) {
         self.queryService = queryService
-        self.mutationService = mutationService
+        self.occurrenceService = occurrenceService
     }
 
     // MARK: - Query
@@ -36,23 +36,23 @@ public final class HabitFeedRepositoryImpl: HabitFeedRepository {
     // MARK: - Mutations
 
     public func start(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        try await mutationService.start(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
+        try await occurrenceService.start(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
     }
 
     public func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletionRecord {
-        let completion = try await mutationService.complete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
+        let completion = try await occurrenceService.complete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
         return HabitCompletionRecord(id: UUID(), habitId: habitId, dateKey: completion.dayKey, completedAt: Date())
     }
 
     public func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {
-        try await mutationService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
+        try await occurrenceService.uncomplete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
     }
 
     public func skip(habitId: UUID, on date: Date) async throws {
-        try await mutationService.skip(habitId: habitId, date: date)
+        try await occurrenceService.skip(habitId: habitId, date: date)
     }
 
     public func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date? = nil) async throws {
-        try await mutationService.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: ifUnchangedSince)
+        try await occurrenceService.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: ifUnchangedSince)
     }
 }

@@ -114,11 +114,10 @@ struct EditHabitSheet: View {
     
     private func loadHabitData() async {
         do {
-            let draft = try await dependencies.habitDraftService.loadHabitForEdit(id: habitId)
+            let draft = try await dependencies.habitFacade.habitDraftService.loadHabitForEdit(id: habitId)
             await MainActor.run {
                 vmEdit = HabitCreationViewModel(
-                    dependencies: dependencies,
-                    habitMutationService: dependencies.habitMutationService,
+                    habitFacade: dependencies.habitFacade,
                     initial: draft
                 )
                 isLoading = false
@@ -149,8 +148,7 @@ struct EditHabitSheet: View {
         )
         await MainActor.run {
             vmEdit = HabitCreationViewModel(
-                dependencies: dependencies,
-                habitMutationService: dependencies.habitMutationService,
+                habitFacade: dependencies.habitFacade,
                 initial: draft
             )
             isLoading = false

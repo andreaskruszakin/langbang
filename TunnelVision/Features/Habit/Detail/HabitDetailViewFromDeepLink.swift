@@ -51,11 +51,11 @@ struct HabitDetailViewFromDeepLink: View {
         defer { isLoading = false }
         
         do {
-            let services = HabitServices.live(deps: dependencies)
-            let habitType = try await services.detailDataService.loadHabitType(habitId: habitId)
+            // Load the full habit to get its type
+            let habit = try await dependencies.habitFacade.habitRepository.fetchHabit(id: habitId)
             
             // Map to HabitKind
-            switch habitType {
+            switch habit.habitType {
             case .timer:
                 habitKind = .timer
             case .schedule:
@@ -75,5 +75,5 @@ struct HabitDetailViewFromDeepLink: View {
 
 #Preview {
     let deps = AppDependencies()
-    return HabitDetailViewFromDeepLink(habitId: UUID(), dependencies: deps)
+    HabitDetailViewFromDeepLink(habitId: UUID(), dependencies: deps)
 }

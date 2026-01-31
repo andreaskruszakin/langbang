@@ -3,7 +3,6 @@ import SwiftUI
 /// Primary Habits entry screen that connects HabitsMainView to live data/services.
 struct HabitsMainScreen: View {
     @State private var vm: HabitsViewModel
-    let services: HabitServices
     let dependencies: AppDependencies
 
     @State private var showListView = false
@@ -16,12 +15,10 @@ struct HabitsMainScreen: View {
     @State var showStreakDetail: Bool = false
 
     @MainActor
-    init(services: HabitServices? = nil, dependencies: AppDependencies) {
-        let resolved: HabitServices = services ?? HabitServices.live(deps: dependencies)
+    init(dependencies: AppDependencies) {
         _vm = State(initialValue: HabitsViewModel(
             dependencies: dependencies
         ))
-        self.services = resolved
         self.dependencies = dependencies
     }
 
@@ -36,7 +33,7 @@ struct HabitsMainScreen: View {
             }
         }
         .navigationDestination(isPresented: $showListView) {
-            HabitsView(services: services, dependencies: dependencies)
+            HabitsView(dependencies: dependencies)
         }
         .habitsMainSheets(view: self)
         .task { await vm.onAppear() }

@@ -1,6 +1,6 @@
 import Foundation
 
-public protocol VisionRepositoryProtocol {
+public protocol VisionRepositoryProtocol: Sendable {
     // MARK: - Vision Groups
     func fetchVisionGroup(id: UUID) async throws -> VisionGroup
     func fetchVisionGroups(userId: UUID) async throws -> [VisionGroup]

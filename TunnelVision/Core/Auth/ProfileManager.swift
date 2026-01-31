@@ -27,7 +27,7 @@ final class ProfileManager {
                         updateLocalProfile(profile)
                     }
                 } catch {
-                    store.update(error: error.localizedDescription)
+                    store.setError(error.localizedDescription)
                 }
             }
         }
@@ -35,14 +35,14 @@ final class ProfileManager {
 
     func updateProfile(username: String, displayName: String) async throws {
         guard !username.trimmed.isEmpty, !displayName.trimmed.isEmpty else {
-            throw AuthError.unknown("Username and display name cannot be empty")
+            throw CoreError.unknown("Username and display name cannot be empty")
         }
 
         let needsUsernameCheck = store.userProfile?.username != username
         if needsUsernameCheck {
             let isAvailable = try await service.isUsernameAvailable(username)
             guard isAvailable else {
-                throw AuthError.unknown("Username already taken")
+                throw CoreError.unknown("Username already taken")
             }
         }
 
@@ -59,7 +59,7 @@ final class ProfileManager {
     func createUserProfile(username: String, displayName: String) async throws -> AppUser? {
         let isAvailable = try await service.isUsernameAvailable(username)
         guard isAvailable else {
-            throw AuthError.unknown("Username already taken")
+            throw CoreError.unknown("Username already taken")
         }
 
         return try await performWithLoading {
@@ -88,13 +88,13 @@ final class ProfileManager {
 
     /// Executes an async block while managing the global loading state.
     private func performWithLoading<T>(_ block: () async throws -> T) async rethrows -> T {
-        store.update(isLoading: true)
-        defer { store.update(isLoading: false) }
+        store.startLoading()
+        defer { store.stopLoading() }
         return try await block()
     }
 
     private func updateLocalProfile(_ profile: AppUser) {
-        store.update(profile: profile)
+        store.setProfile(profile)
         if let url = profile.profileImageUrl, !url.isEmpty {
             UserDefaults.standard.setValue(url, forKey: Self.profileImageCacheKey)
         }
@@ -106,7 +106,7 @@ final class ProfileManager {
     @discardableResult
     func uploadProfileImage(data: Data) async throws -> String {
         guard let uid = store.currentUser?.id else {
-            throw AuthError.unknown("User not authenticated")
+            throw CoreError.unknown("User not authenticated")
         }
         
         return try await performWithLoading {

@@ -69,8 +69,8 @@ struct TunnelVisionApp: App {
 #if canImport(UIKit)
         pushDelegate.dependencies = deps
 #endif
-        // ✅ Initialize cache prewarmer early for instant habit loading
-        HabitCachePrewarmer.initialize(dependencies: deps)
+        // Initialize focus coordinator
+        deps.focusOrchestrator.send(.rehydrate(.idle))
         
         // ✅ Configure Superwall SDK
         // Note: Superwall checks StoreKit on configure, which may show Apple ID sign-in on real devices
@@ -342,7 +342,7 @@ struct TunnelVisionApp: App {
         hasReconciledTimerBlocks = true
         
         Task {
-            await appDependencies.retroactiveCompletionService.completeMissedScheduleHabits()
+            await appDependencies.habitSystemEngine.performMaintenance()
             await appDependencies.timerRecoveryCoordinator.reconcileActiveTimerBlocks()
             
             await MainActor.run {

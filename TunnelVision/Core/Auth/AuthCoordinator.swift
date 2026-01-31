@@ -15,7 +15,7 @@ final class AuthCoordinator {
     private var didRequestWidgetReload = false
     
     private var pendingPushToken: String?
-    private var lastAuthError: AuthError?
+    private var lastCoreError: CoreError?
     private var lastIsAuthenticated: Bool?
     
     init(
@@ -71,7 +71,7 @@ final class AuthCoordinator {
         }
         withObservationTracking { [weak self] in
             guard let self else { return }
-            _ = authStore.lastAuthError
+            _ = authStore.lastCoreError
             _ = authStore.isAuthenticated
         } onChange: { [weak self] in
             Task { @MainActor in
@@ -82,9 +82,9 @@ final class AuthCoordinator {
                 }
                 self.lastIsAuthenticated = isAuthenticated
 
-                if let error = self.authStore.lastAuthError, error != self.lastAuthError {
-                    self.lastAuthError = error
-                    self.handleGlobalAuthError(error)
+                if let error = self.authStore.lastCoreError, error != self.lastCoreError {
+                    self.lastCoreError = error
+                    self.handleGlobalCoreError(error)
                 }
 
                 self.observeAuthStore()
@@ -102,9 +102,6 @@ final class AuthCoordinator {
 
     private func registerWidgetTokenIfNeeded(userId: UUID) {
         guard let token = HabitWidgetStorage.loadWidgetPushToken() else {
-            #if DEBUG
-            print("🧩 [AuthCoordinator] No widget push token yet.")
-            #endif
             return
         }
         guard token != HabitWidgetStorage.loadWidgetPushTokenRegistered() else { return }
@@ -114,11 +111,12 @@ final class AuthCoordinator {
     
     private func handleUnauthenticated() {
         avatarStore.reset()
+        Task { await SyncTracker.shared.reset() }
     }
 
-    private func handleGlobalAuthError(_ error: AuthError) {
+    private func handleGlobalCoreError(_ error: CoreError) {
         if case .sessionExpired = error {
-            authStore.reset()
+            authStore.signOut()
         }
     }
 }

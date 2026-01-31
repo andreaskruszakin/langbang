@@ -103,12 +103,9 @@ extension HabitDetailViewModel {
         // Stop blocking
         blockingCoordinator.stopBlocking(habitId: habitId)
         
-        // Mark as reset to prevent auto-start and enable timer mode
-        let dayKey = DayKeyUtils.dayKey(date)
-        autoStartService.markAsReset(habitId: habitId, dayKey: dayKey)
-        
         // For scheduled and timer habits, mark as reset so stale server data is ignored
         if kind == .schedule || kind == .timer {
+            let dayKey = DayKeyUtils.dayKey(date)
             shieldRepository.markAsReset(habitId: habitId, dayKey: dayKey)
         }
         

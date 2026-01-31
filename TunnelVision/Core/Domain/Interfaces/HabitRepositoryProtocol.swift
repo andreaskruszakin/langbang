@@ -81,6 +81,7 @@ public protocol HabitRepositoryProtocol: Sendable {
     func updateHabitProgress(habitId: UUID, dayKey: String, value: Double, unit: String, completed: Bool) async throws
     func createHabitProgress(occurrenceId: UUID, value: Double, unit: String, completed: Bool, completedAt: String?) async throws -> HabitOccurrence.ProgressData
     func fetchHabitOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID?
+    func getOrCreateOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence
     func createHabitOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence
     func createHabitOccurrence(habitId: UUID, dayKey: String, startAt: Date?) async throws -> HabitOccurrence
     func updateHabitOccurrence(id: UUID, startAt: Date?, endAt: Date?) async throws -> HabitOccurrence

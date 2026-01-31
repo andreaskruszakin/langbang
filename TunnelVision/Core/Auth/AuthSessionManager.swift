@@ -2,9 +2,16 @@ import Foundation
 import Supabase
 import Auth
 
+// @MainActor
+// public protocol AuthSignOutProviding {
+//     /// Performs sign out operation.
+//     func signOut() async throws
+// }
+
+
 /// Owns auth/session flows while syncing state back to AuthStore.
 @MainActor
-final class AuthSessionManager: AuthSignOutProviding {
+final class AuthSessionManager {
     private let client: SupabaseClient
     private let store: AuthStore
     private let profileService: ProfileService
@@ -61,10 +68,7 @@ final class AuthSessionManager: AuthSignOutProviding {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             
             if store.isLoading {
-                #if DEBUG
-                print("⏱️ AuthSessionManager: Bootstrap window finished. Proceeding with current state.")
-                #endif
-                store.update(isLoading: false, isInitialized: true)
+                store.markInitialized()
             }
         }
     }
@@ -75,10 +79,6 @@ final class AuthSessionManager: AuthSignOutProviding {
         
         Task {
             for await (event, session) in client.auth.authStateChanges {
-                #if DEBUG
-                print("🔐 [AuthSessionManager] Auth Event: \(event)")
-                #endif
-                
                 switch event {
                 case .initialSession:
                     if let session, session.isExpired {
@@ -106,7 +106,7 @@ final class AuthSessionManager: AuthSignOutProviding {
                 
                 // Once we have processed the first event (initialSession or other), mark as initialized
                 if store.isLoading {
-                    store.update(isLoading: false, isInitialized: true)
+                    store.markInitialized()
                 }
             }
         }
@@ -121,7 +121,7 @@ final class AuthSessionManager: AuthSignOutProviding {
             let profile = try? await profileService.fetchProfile(id: session.user.id)
             applyProfile(profile)
         } catch {
-            let mapped = handleAuthError(error)
+            let mapped = handleCoreError(error)
             if mapped != .networkError {
                 clearSession()
                 throw mapped
@@ -133,7 +133,7 @@ final class AuthSessionManager: AuthSignOutProviding {
         do {
             try await client.auth.resetPasswordForEmail(email, redirectTo: SupabaseConfig.resetPasswordRedirectURL)
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
 
@@ -152,7 +152,7 @@ final class AuthSessionManager: AuthSignOutProviding {
             applyProfile(profile)
             return session.user
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
 
@@ -173,7 +173,7 @@ final class AuthSessionManager: AuthSignOutProviding {
             applyProfile(profile)
             return result.user
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
 
@@ -185,7 +185,7 @@ final class AuthSessionManager: AuthSignOutProviding {
             applyProfile(profile)
             return result.user
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
 
@@ -194,7 +194,7 @@ final class AuthSessionManager: AuthSignOutProviding {
             try await client.auth.signOut()
             clearSession()
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
     
@@ -215,49 +215,31 @@ final class AuthSessionManager: AuthSignOutProviding {
         do {
             try await client.auth.update(user: UserAttributes(password: newPassword))
         } catch {
-            throw handleAuthError(error)
+            throw handleCoreError(error)
         }
     }
 
-    private func handleAuthError(_ error: Error) -> AuthError {
-        let mapped = AuthError.map(error)
+    private func handleCoreError(_ error: Error) -> CoreError {
+        let mapped = error.asCoreError
         if mapped == .sessionExpired {
-            store.update(authError: mapped)
+            store.setCoreError(mapped)
         }
         return mapped
     }
 
     private func applySession(_ user: User) {
-        let didChangeUser = store.currentUser?.id != user.id
-        store.update(
-            isAuthenticated: true,
-            user: user,
-            isLoading: false,
-            isInitialized: true,
-            clearProfile: didChangeUser
-        )
+        store.setAuthenticated(user: user)
         markAuthenticated(userId: user.id.uuidString)
-        if didChangeUser {
-            store.sessionStarted.send(user.id)
-        }
     }
 
     private func applyProfile(_ profile: AppUser?) {
         guard let profile else { return }
-        store.update(profile: profile)
+        store.setProfile(profile)
     }
 
     private func clearSession() {
         clearAuthenticatedFlag()
-        store.update(
-            isAuthenticated: false,
-            user: nil,
-            profile: nil,
-            isLoading: false,
-            isInitialized: true,
-            clearUser: true,
-            clearProfile: true
-        )
+        store.signOut()
     }
 
     /// Retries session refresh with a specific configuration.

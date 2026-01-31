@@ -62,9 +62,6 @@ final class SubscriptionManager {
             let habits = try await habitRepository.fetchHabits(userId: userId)
             return habits.count
         } catch {
-            #if DEBUG
-            print("[SubscriptionManager] Failed to fetch habit count: \(error)")
-            #endif
             return 0
         }
     }
@@ -76,9 +73,6 @@ final class SubscriptionManager {
             let groups = try await visionRepository.fetchVisionGroups(userId: userId)
             return groups.count
         } catch {
-            #if DEBUG
-            print("[SubscriptionManager] Failed to fetch vision count: \(error)")
-            #endif
             return 0
         }
     }
@@ -94,14 +88,7 @@ final class SubscriptionManager {
             var profile = try await profileRepository.fetchProfile(id: userId)
             profile.isPremium = isPremium
             _ = try await profileRepository.updateProfile(profile)
-            
-            #if DEBUG
-            print("[SubscriptionManager] Synced premium status: \(isPremium)")
-            #endif
         } catch {
-            #if DEBUG
-            print("[SubscriptionManager] Failed to sync premium status: \(error)")
-            #endif
         }
     }
 }

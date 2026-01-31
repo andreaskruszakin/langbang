@@ -18,3 +18,7 @@ Sources/
 !Docs/
 !Docs/**
 Docs/.DS_Store
+
+.gemini/
+.agents/
+GEMINI.md

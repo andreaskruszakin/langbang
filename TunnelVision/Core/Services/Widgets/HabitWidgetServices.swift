@@ -72,7 +72,7 @@ final class HabitWidgetSnapshotWriter {
             now: nowDate,
             shieldRepository: shieldRepository
         )
-        let rowMap = Dictionary(uniqueKeysWithValues: activeRows.map { ($0.id, $0) })
+        let rowMap = Dictionary(activeRows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         let focusCompletableId = mainActive.first { item in
             guard let row = rowMap[item.id] else { return false }
