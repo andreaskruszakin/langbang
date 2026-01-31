@@ -68,9 +68,6 @@ final class AuthSessionManager {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             
             if store.isLoading {
-                #if DEBUG
-                print("⏱️ AuthSessionManager: Bootstrap window finished. Proceeding with current state.")
-                #endif
                 store.markInitialized()
             }
         }
@@ -82,10 +79,6 @@ final class AuthSessionManager {
         
         Task {
             for await (event, session) in client.auth.authStateChanges {
-                #if DEBUG
-                print("🔐 [AuthSessionManager] Auth Event: \(event)")
-                #endif
-                
                 switch event {
                 case .initialSession:
                     if let session, session.isExpired {

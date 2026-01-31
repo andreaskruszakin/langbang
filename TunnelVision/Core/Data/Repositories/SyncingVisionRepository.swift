@@ -20,7 +20,7 @@ final class SyncingVisionRepository: VisionRepositoryProtocol {
 
     func fetchVisionGroups(userId: UUID) async throws -> [VisionGroup] {
         let cached = await local.fetchVisionGroups(userId: userId)
-        let syncKey = "visions_list_\(userId.supabaseString)"
+        let syncKey = "visions_list_\(userId.uuidString.lowercased())"
         
         if !cached.isEmpty {
             if await SyncTracker.shared.startSync(key: syncKey) {

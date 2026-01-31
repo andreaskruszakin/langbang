@@ -102,9 +102,6 @@ final class AuthCoordinator {
 
     private func registerWidgetTokenIfNeeded(userId: UUID) {
         guard let token = HabitWidgetStorage.loadWidgetPushToken() else {
-            #if DEBUG
-            print("🧩 [AuthCoordinator] No widget push token yet.")
-            #endif
             return
         }
         guard token != HabitWidgetStorage.loadWidgetPushTokenRegistered() else { return }

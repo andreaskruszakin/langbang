@@ -11,7 +11,7 @@ final class SyncingFriendRepository: FriendRepositoryProtocol {
 
     func fetchFriends(userId: UUID) async throws -> [Friend] {
         let cached = await local.fetchFriends(ownerId: userId)
-        let syncKey = "friends_list_\(userId.supabaseString)"
+        let syncKey = "friends_list_\(userId.uuidString.lowercased())"
         
         if !cached.isEmpty {
             if await SyncTracker.shared.startSync(key: syncKey) {

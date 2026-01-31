@@ -21,7 +21,7 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
 
     func fetchHabit(id: UUID) async throws -> Habit {
         if let cached = await local.fetchHabit(id: id) {
-            let syncKey = "habit_\(id.supabaseString)"
+            let syncKey = "habit_\(id.uuidString.lowercased())"
             if await SyncTracker.shared.startSync(key: syncKey) {
                 Task {
                     do {
@@ -75,7 +75,7 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
 
     func fetchHabits(userId: UUID) async throws -> [Habit] {
         let cached = await local.fetchHabits(userId: userId)
-        let syncKey = "habits_list_\(userId.supabaseString)"
+        let syncKey = "habits_list_\(userId.uuidString.lowercased())"
         
         if !cached.isEmpty {
             if await SyncTracker.shared.startSync(key: syncKey) {

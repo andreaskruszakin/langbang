@@ -16,7 +16,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let row: HabitFullRow = try await client
                 .from("v_habits_full")
                 .select()
-                .eq("id", value: id.supabaseString)
+                .eq("id", value: id.uuidString.lowercased())
                 .single()
                 .execute()
                 .value
@@ -33,7 +33,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let rows: [HabitFullRow] = try await client
                 .from("v_habits_full")
                 .select()
-                .in("id", values: ids.supabaseStrings)
+                .in("id", values: ids.uuidString.lowercased()s)
                 .execute()
                 .value
             return rows.map { HabitMapper.toDomain($0) }
@@ -48,7 +48,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let rows: [HabitFullRow] = try await client
                 .from("v_habits_full")
                 .select()
-                .eq("user_id", value: userId.supabaseString)
+                .eq("user_id", value: userId.uuidString.lowercased())
                 .execute()
                 .value
             return rows.map { HabitMapper.toDomain($0) }
@@ -81,7 +81,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     }
 
     public func deleteHabit(id: UUID) async throws {
-        let habitIdStr = id.supabaseString
+        let habitIdStr = id.uuidString.lowercased()
         do {
             DBCallCounter.increment()
             _ = try? await client.from("habit_occurrences").delete().eq("habit_id", value: habitIdStr).execute()
@@ -111,7 +111,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         let rows: [HabitFullWithBlocksRow] = try await client
             .from("v_habits_full_with_blocks")
             .select()
-            .eq("user_id", value: userId.supabaseString)
+            .eq("user_id", value: userId.uuidString.lowercased())
             .execute()
             .value
         return rows.map { row in
@@ -125,10 +125,10 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabitOccurrence(id: UUID) async throws -> HabitOccurrence {
         do {
-            let row: HabitOccurrenceProgressRow = try await client
+            let row: HabitOccurrenceRow = try await client
                 .from("v_habit_occurrences_progress")
                 .select()
-                .eq("id", value: id.supabaseString)
+                .eq("id", value: id.uuidString.lowercased())
                 .single()
                 .execute()
                 .value
@@ -140,10 +140,10 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabitOccurrences(habitId: UUID, dayKey: String) async throws -> [HabitOccurrence] {
         do {
-            let rows: [HabitOccurrenceProgressRow] = try await client
+            let rows: [HabitOccurrenceRow] = try await client
                 .from("v_habit_occurrences_progress")
                 .select()
-                .eq("habit_id", value: habitId.supabaseString)
+                .eq("habit_id", value: habitId.uuidString.lowercased())
                 .eq("day_key", value: dayKey)
                 .execute()
                 .value
@@ -155,10 +155,10 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabitOccurrences(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
         do {
-            let rows: [HabitOccurrenceProgressRow] = try await client
+            let rows: [HabitOccurrenceRow] = try await client
                 .from("v_habit_occurrences_progress")
                 .select()
-                .eq("habit_id", value: habitId.supabaseString)
+                .eq("habit_id", value: habitId.uuidString.lowercased())
                 .gte("day_key", value: fromDayKey)
                 .lte("day_key", value: toDayKey)
                 .execute()
@@ -171,10 +171,10 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabitOccurrences(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
         do {
-            let rows: [HabitOccurrenceProgressRow] = try await client
+            let rows: [HabitOccurrenceRow] = try await client
                 .from("v_habit_occurrences_progress")
                 .select()
-                .eq("user_id", value: userId.supabaseString)
+                .eq("user_id", value: userId.uuidString.lowercased())
                 .gte("day_key", value: fromDayKey)
                 .lte("day_key", value: toDayKey)
                 .execute()
@@ -212,7 +212,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             updatedAt: nil
         )
         do {
-            let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: item.id.supabaseString).select().single().execute().value
+            let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: item.id.uuidString.lowercased()).select().single().execute().value
             return HabitOccurrenceMapper.toDomain(dto)
         } catch {
             throw error.asServiceError
@@ -221,7 +221,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func deleteHabitOccurrence(id: UUID) async throws {
         do {
-            _ = try await client.from("habit_occurrences").delete().eq("id", value: id.supabaseString).execute()
+            _ = try await client.from("habit_occurrences").delete().eq("id", value: id.uuidString.lowercased()).execute()
         } catch {
             throw error.asServiceError
         }
@@ -234,7 +234,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let dto: PublicSchema.HabitProgressSelect = try await client
                 .from("habit_progress")
                 .select()
-                .eq("id", value: id.supabaseString)
+                .eq("id", value: id.uuidString.lowercased())
                 .single()
                 .execute()
                 .value
@@ -258,7 +258,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let dtos: [PublicSchema.HabitProgressSelect] = try await client
                 .from("habit_progress")
                 .select()
-                .eq("occurrence_id", value: occurrenceId.supabaseString)
+                .eq("occurrence_id", value: occurrenceId.uuidString.lowercased())
                 .execute()
                 .value
             
@@ -304,22 +304,22 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             updatedAt: nil,
             value: Decimal(item.value)
         )
-        let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").update(update).eq("id", value: item.id.supabaseString).select().single().execute().value
+        let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").update(update).eq("id", value: item.id.uuidString.lowercased()).select().single().execute().value
         return try await fetchHabitProgress(id: dto.id)
     }
 
     public func deleteHabitProgress(id: UUID) async throws {
-        _ = try await client.from("habit_progress").delete().eq("id", value: id.supabaseString).execute()
+        _ = try await client.from("habit_progress").delete().eq("id", value: id.uuidString.lowercased()).execute()
     }
 
     public func deleteHabitProgress(occurrenceId: UUID) async throws {
-        _ = try await client.from("habit_progress").delete().eq("occurrence_id", value: occurrenceId.supabaseString).execute()
+        _ = try await client.from("habit_progress").delete().eq("occurrence_id", value: occurrenceId.uuidString.lowercased()).execute()
     }
 
     // MARK: - Standard Habit Block CRUD
 
     public func fetchHabitBlocks(habitId: UUID) async throws -> [HabitBlock] {
-        let dtos: [PublicSchema.HabitBlocksSelect] = try await client.from("habit_blocks").select().eq("habit_id", value: habitId.supabaseString).execute().value
+        let dtos: [PublicSchema.HabitBlocksSelect] = try await client.from("habit_blocks").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
         return dtos.map { HabitBlockMapper.toDomain($0) }
     }
 
@@ -331,12 +331,12 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func updateHabitBlock(_ item: HabitBlock) async throws -> HabitBlock {
         let update = PublicSchema.HabitBlocksUpdate(active: item.active, createdAt: nil, habitId: nil, id: nil, identifiers: try AnyJSON(item.identifiers), itemType: nil, updatedAt: nil)
-        let dto: PublicSchema.HabitBlocksSelect = try await client.from("habit_blocks").update(update).eq("id", value: item.id.supabaseString).select().single().execute().value
+        let dto: PublicSchema.HabitBlocksSelect = try await client.from("habit_blocks").update(update).eq("id", value: item.id.uuidString.lowercased()).select().single().execute().value
         return HabitBlockMapper.toDomain(dto)
     }
 
     public func deleteHabitBlock(habitId: UUID, itemType: String?) async throws {
-        var query = client.from("habit_blocks").delete().eq("habit_id", value: habitId.supabaseString)
+        var query = client.from("habit_blocks").delete().eq("habit_id", value: habitId.uuidString.lowercased())
         if let itemType = itemType { query = query.eq("item_type", value: itemType) }
         _ = try await query.execute()
     }
@@ -345,7 +345,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabitTrackGoal(habitId: UUID) async throws -> Habit.TrackGoalData? {
         DBCallCounter.increment()
-        let dtos: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().eq("habit_id", value: habitId.supabaseString).execute().value
+        let dtos: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
         return dtos.first.map { HabitMapper.toDomain($0) }
     }
 
@@ -359,18 +359,18 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func updateHabitTrackGoal(_ item: Habit.TrackGoalData, habitId: UUID) async throws -> Habit.TrackGoalData {
         let update = PublicSchema.HabitTrackGoalUpdate(goalUnit: item.goalUnit, goalValue: Int32(item.goalValue), habitId: nil)
         DBCallCounter.increment()
-        let dto: PublicSchema.HabitTrackGoalSelect = try await client.from("habit_track_goal").update(update).eq("habit_id", value: habitId.supabaseString).select().single().execute().value
+        let dto: PublicSchema.HabitTrackGoalSelect = try await client.from("habit_track_goal").update(update).eq("habit_id", value: habitId.uuidString.lowercased()).select().single().execute().value
         return HabitMapper.toDomain(dto)
     }
 
     public func deleteHabitTrackGoal(habitId: UUID) async throws {
         DBCallCounter.increment()
-        _ = try await client.from("habit_track_goal").delete().eq("habit_id", value: habitId.supabaseString).execute()
+        _ = try await client.from("habit_track_goal").delete().eq("habit_id", value: habitId.uuidString.lowercased()).execute()
     }
 
     public func fetchHabitSchedule(habitId: UUID) async throws -> Habit.ScheduleData? {
         DBCallCounter.increment()
-        let dtos: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().eq("habit_id", value: habitId.supabaseString).execute().value
+        let dtos: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
         return dtos.first.flatMap { HabitMapper.toDomain($0) }
     }
 
@@ -384,18 +384,18 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func updateHabitSchedule(_ item: Habit.ScheduleData, habitId: UUID) async throws -> Habit.ScheduleData {
         let update = PublicSchema.HabitScheduleUpdate(fromTime: item.fromTime.asString, habitId: nil, toTime: item.toTime.asString)
         DBCallCounter.increment()
-        let dto: PublicSchema.HabitScheduleSelect = try await client.from("habit_schedule").update(update).eq("habit_id", value: habitId.supabaseString).select().single().execute().value
+        let dto: PublicSchema.HabitScheduleSelect = try await client.from("habit_schedule").update(update).eq("habit_id", value: habitId.uuidString.lowercased()).select().single().execute().value
         return HabitMapper.toDomain(dto) ?? item
     }
 
     public func deleteHabitSchedule(habitId: UUID) async throws {
         DBCallCounter.increment()
-        _ = try await client.from("habit_schedule").delete().eq("habit_id", value: habitId.supabaseString).execute()
+        _ = try await client.from("habit_schedule").delete().eq("habit_id", value: habitId.uuidString.lowercased()).execute()
     }
 
     public func fetchHabitTimer(habitId: UUID) async throws -> Habit.TimerData? {
         DBCallCounter.increment()
-        let dtos: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().eq("habit_id", value: habitId.supabaseString).execute().value
+        let dtos: [PublicSchema.HabitTimerSelect] = try await client.from("habit_timer").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
         return dtos.first.map { HabitMapper.toDomain($0) }
     }
 
@@ -409,21 +409,21 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func updateHabitTimer(_ item: Habit.TimerData, habitId: UUID) async throws -> Habit.TimerData {
         let update = PublicSchema.HabitTimerUpdate(durationSeconds: Int32(item.durationSeconds), habitId: nil)
         DBCallCounter.increment()
-        let dto: PublicSchema.HabitTimerSelect = try await client.from("habit_timer").update(update).eq("habit_id", value: habitId.supabaseString).select().single().execute().value
+        let dto: PublicSchema.HabitTimerSelect = try await client.from("habit_timer").update(update).eq("habit_id", value: habitId.uuidString.lowercased()).select().single().execute().value
         return HabitMapper.toDomain(dto)
     }
 
     public func deleteHabitTimer(habitId: UUID) async throws {
         DBCallCounter.increment()
-        _ = try await client.from("habit_timer").delete().eq("habit_id", value: habitId.supabaseString).execute()
+        _ = try await client.from("habit_timer").delete().eq("habit_id", value: habitId.uuidString.lowercased()).execute()
     }
 
     public func fetchHabitRecurrence(habitId: UUID) async throws -> Habit.RecurrenceData? {
         DBCallCounter.increment()
-        let dtos: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().eq("habit_id", value: habitId.supabaseString).execute().value
+        let dtos: [PublicSchema.HabitRecurrencesSelect] = try await client.from("habit_recurrences").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
         guard let dto = dtos.first else { return nil }
         DBCallCounter.increment()
-        let days: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().eq("habit_id", value: habitId.supabaseString).execute().value
+        let days: [PublicSchema.HabitRecurrenceDaysSelect] = try await client.from("habit_recurrence_days").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
         return HabitMapper.toDomain(dto, days: days)
     }
 
@@ -448,20 +448,20 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             updatedAt: nil
         )
         DBCallCounter.increment()
-        _ = try await client.from("habit_recurrences").update(update).eq("habit_id", value: habitId.supabaseString).execute()
+        _ = try await client.from("habit_recurrences").update(update).eq("habit_id", value: habitId.uuidString.lowercased()).execute()
         try await replaceHabitRecurrenceDays(habitId: habitId, dows: item.days.sorted().map { Int16($0) })
     }
 
     public func deleteHabitRecurrence(habitId: UUID) async throws {
         DBCallCounter.increment()
-        _ = try await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitId.supabaseString).execute()
+        _ = try await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitId.uuidString.lowercased()).execute()
         DBCallCounter.increment()
-        _ = try await client.from("habit_recurrences").delete().eq("habit_id", value: habitId.supabaseString).execute()
+        _ = try await client.from("habit_recurrences").delete().eq("habit_id", value: habitId.uuidString.lowercased()).execute()
     }
 
     public func fetchHabitReminders(habitId: UUID) async throws -> [Habit.ReminderData] {
         DBCallCounter.increment()
-        let dtos: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().eq("habit_id", value: habitId.supabaseString).execute().value
+        let dtos: [PublicSchema.HabitRemindersSelect] = try await client.from("habit_reminders").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
         return dtos.compactMap { HabitMapper.toDomain($0) }
     }
 
@@ -475,24 +475,24 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func updateHabitReminder(_ item: Habit.ReminderData) async throws -> Habit.ReminderData {
         let update = PublicSchema.HabitRemindersUpdate(atTime: item.atTime.asString, enabled: item.enabled, habitId: nil, id: nil)
         DBCallCounter.increment()
-        let dto: PublicSchema.HabitRemindersSelect = try await client.from("habit_reminders").update(update).eq("id", value: item.id.supabaseString).select().single().execute().value
+        let dto: PublicSchema.HabitRemindersSelect = try await client.from("habit_reminders").update(update).eq("id", value: item.id.uuidString.lowercased()).select().single().execute().value
         return HabitMapper.toDomain(dto) ?? item
     }
 
     public func deleteHabitReminder(id: UUID) async throws {
         DBCallCounter.increment()
-        _ = try await client.from("habit_reminders").delete().eq("id", value: id.supabaseString).execute()
+        _ = try await client.from("habit_reminders").delete().eq("id", value: id.uuidString.lowercased()).execute()
     }
 
     public func deleteHabitReminders(habitId: UUID) async throws {
         DBCallCounter.increment()
-        _ = try await client.from("habit_reminders").delete().eq("habit_id", value: habitId.supabaseString).execute()
+        _ = try await client.from("habit_reminders").delete().eq("habit_id", value: habitId.uuidString.lowercased()).execute()
     }
 
     // MARK: - Standardized Query Methods (Domain Models)
 
     public func fetchHabitCompletions(userId: UUID, upToDayKey: String?) async throws -> [HabitCompletion] {
-        var query = client.from("v_habits_in_progress").select("day_key").eq("user_id", value: userId.supabaseString).eq("completed", value: true)
+        var query = client.from("v_habits_in_progress").select("day_key").eq("user_id", value: userId.uuidString.lowercased()).eq("completed", value: true)
         if let upToDayKey = upToDayKey {
             query = query.lte("day_key", value: upToDayKey)
         }
@@ -503,21 +503,21 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     }
 
     public func fetchHabitCompletions(habitId: UUID) async throws -> [HabitCompletion] {
-        let response = try await client.from("v_habits_in_progress").select("day_key").eq("habit_id", value: habitId.supabaseString).eq("completed", value: true).execute()
+        let response = try await client.from("v_habits_in_progress").select("day_key").eq("habit_id", value: habitId.uuidString.lowercased()).eq("completed", value: true).execute()
         struct DayKeyRow: Decodable { let day_key: String }
         let rows = try JSONDecoder.tv().decode([DayKeyRow].self, from: response.data)
         return rows.map { HabitCompletion(dayKey: $0.day_key) }
     }
 
     public func fetchHabitSkips(habitId: UUID) async throws -> [HabitSkip] {
-        let response = try await client.from("v_habits_in_progress").select("day_key").eq("habit_id", value: habitId.supabaseString).eq("is_skipped", value: true).execute()
+        let response = try await client.from("v_habits_in_progress").select("day_key").eq("habit_id", value: habitId.uuidString.lowercased()).eq("is_skipped", value: true).execute()
         struct DayKeyRow: Decodable { let day_key: String }
         let rows = try JSONDecoder.tv().decode([DayKeyRow].self, from: response.data)
         return rows.map { HabitSkip(dayKey: $0.day_key) }
     }
 
     public func fetchHabitStats(userId: UUID) async throws -> HabitStats {
-        let response = try await client.rpc("habits_done_today", params: ["user_uuid": userId.supabaseString]).execute()
+        let response = try await client.rpc("habits_done_today", params: ["user_uuid": userId.uuidString.lowercased()]).execute()
         if let dict = try JSONSerialization.jsonObject(with: response.data) as? [[String: Any]], 
            let value = dict.first?["habits_done_today"] as? Int { 
             return HabitStats(habitsDoneToday: value) 
@@ -526,7 +526,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     }
 
     public func fetchHabitCount(userId: UUID, visionGroupId: UUID) async throws -> Int {
-        let res = try await client.from("habits").select("id", head: true, count: .exact).eq("user_id", value: userId.supabaseString).eq("vision_group_id", value: visionGroupId.supabaseString).execute()
+        let res = try await client.from("habits").select("id", head: true, count: .exact).eq("user_id", value: userId.uuidString.lowercased()).eq("vision_group_id", value: visionGroupId.uuidString.lowercased()).execute()
         return res.count ?? 0
     }
 
@@ -535,7 +535,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func updateHabits(userId: UUID, fromOldVisionId: UUID, toNewVisionId: UUID) async throws -> Int {
         struct UpdateVision: Encodable { let vision_group_id: String }
         do {
-            let res = try await client.from("habits").update(UpdateVision(vision_group_id: toNewVisionId.supabaseString)).eq("user_id", value: userId.supabaseString).eq("vision_group_id", value: fromOldVisionId.supabaseString).select("id").execute()
+            let res = try await client.from("habits").update(UpdateVision(vision_group_id: toNewVisionId.uuidString.lowercased())).eq("user_id", value: userId.uuidString.lowercased()).eq("vision_group_id", value: fromOldVisionId.uuidString.lowercased()).select("id").execute()
             let affected = try JSONDecoder.tv().decode([[String: String]].self, from: res.data)
             return affected.count
         } catch {
@@ -551,7 +551,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             let p_unit: String
             let p_completed: Bool
         }
-        let params = UpsertProgParams(p_habit_id: habitId.supabaseString, p_day_key: dayKey, p_value: value, p_unit: unit, p_completed: completed)
+        let params = UpsertProgParams(p_habit_id: habitId.uuidString.lowercased(), p_day_key: dayKey, p_value: value, p_unit: unit, p_completed: completed)
         do {
             _ = try await client.rpc("upsert_habit_progress", params: params).execute()
         } catch {
@@ -571,7 +571,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             value: Decimal(value)
         )
         do {
-            let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").update(update).eq("id", value: id.supabaseString).select().single().execute().value
+            let dto: PublicSchema.HabitProgressSelect = try await client.from("habit_progress").update(update).eq("id", value: id.uuidString.lowercased()).select().single().execute().value
             return try await fetchHabitProgress(id: dto.id)
         } catch {
             throw error.asServiceError
@@ -602,7 +602,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabitOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID? {
         do {
-            let response = try await client.from("habit_occurrences").select("id").eq("habit_id", value: habitId.supabaseString).eq("day_key", value: dayKey).limit(1).execute()
+            let response = try await client.from("habit_occurrences").select("id").eq("habit_id", value: habitId.uuidString.lowercased()).eq("day_key", value: dayKey).limit(1).execute()
             struct Row: Decodable { let id: UUID }
             let rows = try JSONDecoder.tv().decode([Row].self, from: response.data)
             return rows.first?.id
@@ -614,7 +614,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func createHabitOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence {
         let normalizedKey = DayKeyUtils.sanitize(dayKey)
         struct InsertOcc: Encodable { let habit_id: String; let day_key: String }
-        let payload = InsertOcc(habit_id: habitId.supabaseString, day_key: normalizedKey)
+        let payload = InsertOcc(habit_id: habitId.uuidString.lowercased(), day_key: normalizedKey)
         do {
             let res = try await client.from("habit_occurrences").upsert(payload, onConflict: "habit_id,day_key").select("id").single().execute()
             struct Row: Decodable { let id: UUID }
@@ -628,7 +628,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func createHabitOccurrence(habitId: UUID, dayKey: String, startAt: Date?) async throws -> HabitOccurrence {
         let normalizedKey = DayKeyUtils.sanitize(dayKey)
         struct InsertOcc: Encodable { let habit_id: String; let day_key: String; let start_at: String? }
-        let payload = InsertOcc(habit_id: habitId.supabaseString, day_key: normalizedKey, start_at: startAt.map { AppFormatters.iso8601.string(from: $0) })
+        let payload = InsertOcc(habit_id: habitId.uuidString.lowercased(), day_key: normalizedKey, start_at: startAt.map { AppFormatters.iso8601.string(from: $0) })
         do {
             let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").upsert(payload, onConflict: "habit_id,day_key").select().single().execute().value
             return HabitOccurrenceMapper.toDomain(dto)
@@ -647,7 +647,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             updatedAt: nil
         )
         do {
-            let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: id.supabaseString).select().single().execute().value
+            let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: id.uuidString.lowercased()).select().single().execute().value
             return HabitOccurrenceMapper.toDomain(dto)
         } catch {
             throw error.asServiceError
@@ -655,7 +655,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     }
 
     private func replaceHabitRecurrenceDays(habitId: UUID, dows: [Int16]) async throws {
-        let habitIdStr = habitId.supabaseString
+        let habitIdStr = habitId.uuidString.lowercased()
         do {
             DBCallCounter.increment()
             _ = try await client.from("habit_recurrence_days").delete().eq("habit_id", value: habitIdStr).execute()
@@ -705,7 +705,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitProgressRow] {
         guard !userIds.isEmpty else { return [] }
         
-        let userIdStrings = userIds.map(\.supabaseString)
+        let userIdStrings = userIds.map(\.uuidString.lowercased())
         
         // Query completed habit occurrences (joined with progress) for the week window
         struct LeaderboardProgressDTO: Decodable {

@@ -32,7 +32,7 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
             let dtos: [PublicSchema.UserProfilesSelect] = try await client
                 .from("user_profiles")
                 .select()
-                .in("id", values: ids.map { $0.supabaseString })
+                .in("id", values: ids.map { $0.uuidString.lowercased() })
                 .execute()
                 .value
 

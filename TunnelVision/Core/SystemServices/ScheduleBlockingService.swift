@@ -19,7 +19,6 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
     private let store: ScheduleBlockingStore
     private let habitRepository: HabitRepositoryProtocol
     private let authStore: AuthStore
-    private let tokenService: FamilyTokenService
     private let notificationCenter: UNUserNotificationCenter
     private let shieldRepository: ShieldRepository
     private let focusOrchestrator: FocusOrchestrator
@@ -27,7 +26,6 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
     public init(
         center: DeviceActivityCenter = DeviceActivityCenter(),
         store: ScheduleBlockingStore = .shared,
-        tokenService: FamilyTokenService = FamilyTokenService(),
         notificationCenter: UNUserNotificationCenter = .current(),
         habitRepository: HabitRepositoryProtocol,
         authStore: AuthStore,
@@ -36,7 +34,6 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
     ) {
         self.center = center
         self.store = store
-        self.tokenService = tokenService
         self.notificationCenter = notificationCenter
         self.habitRepository = habitRepository
         self.authStore = authStore
@@ -66,14 +63,7 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
             
             // Schedule daily start-time notifications
             await scheduleNotifications(for: schedules)
-            
-            #if DEBUG
-            print("📅 [ScheduleBlockingService] Synced \(schedules.count) schedules")
-            #endif
         } catch {
-            #if DEBUG
-            print("⚠️ [ScheduleBlockingService] Sync failed: \(error)")
-            #endif
         }
     }
     
@@ -161,8 +151,8 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
             
             let deviceSchedule = DeviceActivitySchedule(intervalStart: startComponents, intervalEnd: endComponents, repeats: true, warningTime: DateComponents(minute: 5))
             
-            let appTokens = tokenService.decodeAppTokens(from: schedule.appTokens)
-            let categoryTokens = tokenService.decodeCategoryTokens(from: schedule.categoryTokens)
+            let appTokens = FamilyActivityUtils.decodeAppTokens(from: schedule.appTokens)
+            let categoryTokens = FamilyActivityUtils.decodeCategoryTokens(from: schedule.categoryTokens)
             
             var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
             if !appTokens.isEmpty || !categoryTokens.isEmpty {

@@ -60,7 +60,7 @@ public final class PersistedTimerRepositoryImpl: PersistedTimerRepository {
     
     public func remove(habitId: UUID) {
         var timers = getActiveTimers()
-        let habitIdString = habitId.supabaseString
+        let habitIdString = habitId.uuidString.lowercased()
         timers.removeAll { $0.habitId.lowercased() == habitIdString }
         
         if let data = try? JSONEncoder().encode(timers) {

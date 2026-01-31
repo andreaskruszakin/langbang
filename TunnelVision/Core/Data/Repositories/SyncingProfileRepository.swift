@@ -11,7 +11,7 @@ final class SyncingProfileRepository: ProfileRepositoryProtocol {
 
     func fetchProfile(id: UUID) async throws -> AppUser {
         if let cached = await local.fetchProfile(id: id) {
-            let syncKey = "profile_\(id.supabaseString)"
+            let syncKey = "profile_\(id.uuidString.lowercased())"
             if await SyncTracker.shared.startSync(key: syncKey) {
                 Task {
                     do {

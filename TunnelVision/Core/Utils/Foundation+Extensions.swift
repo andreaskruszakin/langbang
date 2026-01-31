@@ -59,7 +59,7 @@ public extension UUID {
 public extension Array where Element == UUID {
     /// Converts array of UUIDs to lowercase strings for Supabase queries
     var supabaseStrings: [String] {
-        map { $0.supabaseString }
+        map { $0.uuidString.lowercased() }
     }
 }
 

@@ -144,21 +144,17 @@ public final class ScheduleBlockingStore {
 
     /// Saves all scheduled blocks (replaces existing)
 
-    public func saveSchedules(_ schedules: [ScheduledBlock]) {
+        public func saveSchedules(_ schedules: [ScheduledBlock]) {
 
-        appGroup.set(schedules, forKey: Self.schedulesKey)
+            appGroup.set(schedules, forKey: Self.schedulesKey)
 
-        #if DEBUG
+        }
 
-        print("📅 [ScheduleBlockingStore] Saved \(schedules.count) schedules")
+        
 
-        #endif
-
-    }
+        /// Adds or updates a single schedule
 
     
-
-    /// Adds or updates a single schedule
 
     public func upsertSchedule(_ schedule: ScheduledBlock) {
 
@@ -196,21 +192,17 @@ public final class ScheduleBlockingStore {
 
     /// Clears all schedules
 
-    public func clearAll() {
+        public func clearAll() {
 
-        appGroup.remove(forKey: Self.schedulesKey)
+            appGroup.remove(forKey: Self.schedulesKey)
 
-        #if DEBUG
+        }
 
-        print("📅 [ScheduleBlockingStore] Cleared all schedules")
+        
 
-        #endif
-
-    }
+        /// Gets schedule for a specific habit
 
     
-
-    /// Gets schedule for a specific habit
 
     public func getSchedule(habitId: UUID) -> ScheduledBlock? {
 

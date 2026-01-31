@@ -41,21 +41,21 @@ enum HabitOccurrenceMapper {
     }
 
     /// Maps view row to domain model (occurrence + progress in one row).
-    static func toDomain(_ row: HabitOccurrenceProgressRow) -> HabitOccurrence {
+    static func toDomain(_ row: HabitOccurrenceRow) -> HabitOccurrence {
         let progress: HabitOccurrence.ProgressData?
         if let progressId = row.progressId,
            let value = row.value,
            let unitRaw = row.unit,
            let completed = row.completed,
            let isSkipped = row.isSkipped,
-           let progressUpdatedAt = row.progressUpdatedAt?.iso8601ToDateOrNow() {
+           let progressUpdatedAt = row.progressUpdatedAt {
             let unit = ProgressUnit(rawValue: unitRaw) ?? .reps
             progress = HabitOccurrence.ProgressData(
                 id: progressId,
-                value: NSDecimalNumber(decimal: value).doubleValue,
+                value: value,
                 unit: unit,
                 completed: completed,
-                completedAt: row.completedAt?.iso8601ToDateOrNow(),
+                completedAt: row.completedAt,
                 isSkipped: isSkipped,
                 updatedAt: progressUpdatedAt
             )
@@ -64,12 +64,12 @@ enum HabitOccurrenceMapper {
         }
 
         return HabitOccurrence(
-            id: row.id,
+            id: row.occurrenceId ?? UUID(),
             habitId: row.habitId,
             dayKey: row.dayKey,
-            startAt: row.startAt?.iso8601ToDateOrNow(),
-            endAt: row.endAt?.iso8601ToDateOrNow(),
-            updatedAt: row.updatedAt.iso8601ToDateOrNow(),
+            startAt: row.startAt,
+            endAt: row.endAt,
+            updatedAt: row.updatedAt ?? Date(),
             progress: progress
         )
     }

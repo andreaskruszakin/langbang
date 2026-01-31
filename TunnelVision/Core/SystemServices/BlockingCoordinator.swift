@@ -52,8 +52,8 @@ public final class BlockingCoordinatorImpl: BlockingCoordinator {
     ) async -> Bool {
         activeHabitBlocks.insert(habitId)
         
-        let appTokens = FamilyActivityEncoder.decodeAppTokens(from: payloads)
-        let categoryTokens = FamilyActivityEncoder.decodeCategoryTokens(from: payloads)
+        let appTokens = FamilyActivityUtils.decodeAppTokens(from: payloads)
+        let categoryTokens = FamilyActivityUtils.decodeCategoryTokens(from: payloads)
         
         let session = FocusSession(
             id: habitId,
@@ -124,8 +124,8 @@ public final class BlockingCoordinatorImpl: BlockingCoordinator {
         activeHabitBlocks.insert(instance.id)
         shieldRepository.setActiveHabit(id: instance.id, name: instance.name, emoji: instance.emoji)
         
-        let appTokens = FamilyActivityEncoder.decodeAppTokens(from: payloads)
-        let categoryTokens = FamilyActivityEncoder.decodeCategoryTokens(from: payloads)
+        let appTokens = FamilyActivityUtils.decodeAppTokens(from: payloads)
+        let categoryTokens = FamilyActivityUtils.decodeCategoryTokens(from: payloads)
         
         let session = FocusSession(
             id: instance.id,
