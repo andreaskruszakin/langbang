@@ -79,16 +79,8 @@ public final class HabitSystemEngine: Sendable {
     }
     
     private func startHabit(_ habit: Habit, dayKey: String, startAt: Date) async throws {
-        let occurrence = HabitOccurrence(
-            id: UUID(),
-            habitId: habit.id,
-            dayKey: dayKey,
-            startAt: startAt,
-            endAt: nil,
-            updatedAt: Date(),
-            progress: nil
-        )
-        _ = try await habitRepository.createHabitOccurrence(occurrence)
+        // Upsert by habit/day to avoid unique constraint violations when occurrence already exists.
+        _ = try await habitRepository.createHabitOccurrence(habitId: habit.id, dayKey: dayKey, startAt: startAt)
     }
     
     private func completeHabit(habitId: UUID, date: Date) async throws {
