@@ -2,8 +2,8 @@ import Foundation
 
 /// A unified model representing an active focus intent (Timer or Schedule).
 /// This is a pure domain model used by the FocusEngine to manage state.
-public struct FocusSession: Equatable, Identifiable, Codable {
-    public enum SessionType: String, Codable {
+public struct FocusSession: Equatable, Identifiable, Sendable, Codable {
+    public enum SessionType: String, Sendable, Codable {
         case timer
         case schedule
     }

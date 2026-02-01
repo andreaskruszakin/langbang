@@ -65,7 +65,7 @@ public final class ShieldRepositoryImpl: ShieldRepositoryProtocol {
 
     public func setBreakState(habitId: UUID, startTime: Date?, endTime: Date?, durationMinutes: Int) {
         let defaults = UserDefaults.standard
-        let appGroup = UserDefaults(suiteName: "ShieldContextStore.appGroupId")
+        let appGroup = UserDefaults(suiteName: Self.appGroupId)
         
         let sKey = startKey(habitId)
         let eKey = endKey(habitId)
@@ -83,7 +83,7 @@ public final class ShieldRepositoryImpl: ShieldRepositoryProtocol {
     
     public func removeBreakState(habitId: UUID) {
         let defaults = UserDefaults.standard
-        let appGroup = UserDefaults(suiteName: "ShieldContextStore.appGroupId")
+        let appGroup = UserDefaults(suiteName: Self.appGroupId)
         
         let sKey = startKey(habitId)
         let eKey = endKey(habitId)

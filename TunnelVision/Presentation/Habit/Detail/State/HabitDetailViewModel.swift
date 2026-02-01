@@ -57,7 +57,7 @@ final class HabitDetailViewModel {
     }
     var progressService: HabitDetailProgressServiceType { habitFacade.detailProgressService }
     var queryService: HabitQueryServiceType { habitFacade.data.query }
-    var habitDraftService: HabitDraftService { habitFacade.account.draft }
+    var habitDraftService: any HabitDraftServiceType { habitFacade.account.draft }
     var blockingCoordinator: BlockingCoordinator { habitFacade.actions.blocking }
     var shieldRepository: ShieldRepositoryProtocol { systemServices.shieldRepository }
     var persistedTimerRepository: PersistedTimerRepository { systemServices.persistedTimerRepository }

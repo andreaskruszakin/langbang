@@ -1,5 +1,6 @@
 import Foundation
 
+@MainActor
 public protocol ProfileManagerProtocol: AnyObject {
     func fetchUserProfile()
     func updateProfile(username: String, displayName: String) async throws

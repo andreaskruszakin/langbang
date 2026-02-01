@@ -11,13 +11,13 @@ public protocol HabitDataFacade: Sendable {
 
 public protocol HabitActionFacade: Sendable {
     var occurrence: OccurrenceServiceType { get }
-    var mutation: HabitMutationService { get }
+    var mutation: HabitMutationServiceType { get }
     var blocking: BlockingCoordinator { get }
 }
 
 public protocol HabitAccountFacade: Sendable {
     var loginStreak: AuthLoginStreakService { get }
-    var draft: HabitDraftService { get }
+    var draft: HabitDraftServiceType { get }
     var auth: AuthStore { get }
 }
 
@@ -33,11 +33,11 @@ public protocol HabitFacadeProtocol: AnyObject {
     var feedRepository: HabitFeedRepository { get }
     var queryService: HabitQueryServiceType { get }
     var occurrenceService: OccurrenceServiceType { get }
-    var mutationService: HabitMutationService { get }
+    var mutationService: HabitMutationServiceType { get }
     var blockingCoordinator: BlockingCoordinator { get }
     var loginStreakService: AuthLoginStreakService { get }
     var habitOrderStore: HabitOrderStoring { get }
-    var habitDraftService: HabitDraftService { get }
+    var habitDraftService: HabitDraftServiceType { get }
     var detailProgressService: HabitDetailProgressServiceType { get }
     var authStore: AuthStore { get }
     

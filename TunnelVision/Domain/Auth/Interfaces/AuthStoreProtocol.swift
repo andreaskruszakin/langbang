@@ -18,6 +18,7 @@ public protocol AuthSessionProviding: Sendable {
 }
 
 /// Read-only interface for authentication state.
+@MainActor
 public protocol AuthStoreProtocol {
     var isAuthenticated: Bool { get }
     var userProfile: AppUser? { get }

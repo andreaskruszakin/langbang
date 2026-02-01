@@ -9,8 +9,8 @@ import Observation
 final class SettingsViewModel {
     // Inputs
     private let authStore: AuthStore
-    private let profileManager: ProfileManager
-    private let authSignOutProvider: AuthSessionManager
+    private let profileManager: any ProfileManagerProtocol
+    private let authSignOutProvider: any AuthManagerProtocol
     private let notificationAuthorizationService: NotificationAuthorizationProviding
     private let urlOpener: URLOpening
     private let imageCache: ImageCaching

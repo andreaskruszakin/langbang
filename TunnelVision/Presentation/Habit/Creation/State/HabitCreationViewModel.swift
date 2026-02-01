@@ -25,7 +25,7 @@ final class HabitCreationViewModel {
     private let originalVisionId: UUID?
     private var didLoadDefaultVision = false
 
-    private let habitMutationService: HabitMutationService
+    private let habitMutationService: HabitMutationServiceType
     let visionService: VisionService
     private let sessionProvider: AuthSessionProviding
     private let reminderScheduler: ReminderScheduler

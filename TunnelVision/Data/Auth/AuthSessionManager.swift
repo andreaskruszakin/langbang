@@ -2,16 +2,9 @@ import Foundation
 import Supabase
 import Auth
 
-// @MainActor
-// public protocol AuthSignOutProviding {
-//     /// Performs sign out operation.
-//     func signOut() async throws
-// }
-
-
 /// Owns auth/session flows while syncing state back to AuthStore.
 @MainActor
-final class AuthSessionManager {
+final class AuthSessionManager: AuthManagerProtocol {
     private let client: SupabaseClient
     private let store: AuthStore
     private let profileService: ProfileService
@@ -137,7 +130,7 @@ final class AuthSessionManager {
         }
     }
 
-    func signInWithApple() async throws -> User {
+    func signInWithApple() async throws {
         do {
             let credentials = try await appleSignInService.startSignIn()
             let session = try await client.auth.signInWithIdToken(
@@ -150,13 +143,12 @@ final class AuthSessionManager {
             applySession(session.user)
             let profile = try? await profileService.fetchProfile(id: session.user.id)
             applyProfile(profile)
-            return session.user
         } catch {
             throw handleCoreError(error)
         }
     }
 
-    func signUp(email: String, password: String) async throws -> User {
+    func signUp(email: String, password: String) async throws {
         do {
             _ = try await client.auth.signUp(email: email, password: password)
 
@@ -164,26 +156,24 @@ final class AuthSessionManager {
                 applySession(existingSession.user)
                 let profile = try? await profileService.fetchProfile(id: existingSession.user.id)
                 applyProfile(profile)
-                return existingSession.user
+                return
             }
             
             let result = try await client.auth.signIn(email: email, password: password)
             applySession(result.user)
             let profile = try? await profileService.fetchProfile(id: result.user.id)
             applyProfile(profile)
-            return result.user
         } catch {
             throw handleCoreError(error)
         }
     }
 
-    func signIn(email: String, password: String) async throws -> User {
+    func signIn(email: String, password: String) async throws {
         do {
             let result = try await client.auth.signIn(email: email, password: password)
             applySession(result.user)
             let profile = try? await profileService.fetchProfile(id: result.user.id)
             applyProfile(profile)
-            return result.user
         } catch {
             throw handleCoreError(error)
         }

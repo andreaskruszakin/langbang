@@ -2,7 +2,7 @@ import Foundation
 
 /// Represents the global state of the application's focus system.
 /// This follows the Unidirectional Data Flow (UDF) pattern.
-public enum FocusState: Codable, Equatable {
+public enum FocusState: Codable, Equatable, Sendable {
     /// No focus sessions are active.
     case idle
     

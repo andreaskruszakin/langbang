@@ -28,20 +28,6 @@ enum AppContainerRegistry {
 /// 
 /// This class owns all core dependencies and wires them together at app launch.
 /// It replaces scattered singleton usages with explicit dependency injection.
-///
-/// ## Usage
-/// - Created once in TunnelVisionApp
-/// - Injected via SwiftUI Environment
-/// - ViewModels receive dependencies via init parameters or Environment
-///
-/// ## Architecture
-/// ```
-/// AppContainer (composition root)
-/// ├── SupabaseClientProvider (client + realtime)
-/// ├── AuthStore (auth state)
-/// ├── RepositoryRegistry (data access)
-/// └── Feature Services (business logic)
-/// ```
 @MainActor
 final class AppContainer {
     
@@ -54,7 +40,7 @@ final class AppContainer {
     let authStore: AuthStore
     
     /// Auth session manager
-    lazy var authManager: AuthSessionManager = {
+    lazy var authManager: AuthManagerProtocol = {
         AuthSessionManager(
             client: clientProvider.client,
             store: authStore,
@@ -141,7 +127,7 @@ final class AppContainer {
         )
     }()
     
-    lazy var profileManager: ProfileManager = {
+    lazy var profileManager: ProfileManagerProtocol = {
         ProfileManager(
             store: authStore,
             service: profileService
@@ -429,7 +415,7 @@ final class AppContainer {
     
     // MARK: - Init
     
-    /// Creates the composition root with all dependencies.
+    /// Creates the composition root with all dependencies. 
     /// 
     /// - Parameters:
     ///   - clientProvider: Custom client provider (for testing)

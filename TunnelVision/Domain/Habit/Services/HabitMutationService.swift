@@ -3,7 +3,7 @@ import Foundation
 /// Coordinator for habit mutations.
 /// Handles high-level business rules (e.g. vision resolution) and delegates 
 /// technical persistence and offline queuing to the Repository.
-public final class HabitMutationService: Sendable {
+public final class HabitMutationService: HabitMutationServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let defaultVisionProvider: DefaultVisionProviding
@@ -99,13 +99,6 @@ public final class HabitMutationService: Sendable {
             _ = try? await habitRepository.createHabitTrackGoal(track, habitId: habitId)
             _ = try? await habitRepository.updateHabitTrackGoal(track, habitId: habitId)
         }
-
-        // 3. Persist final habit type (handled by Data layer in updateHabit if needed, 
-        //    but here we call updateHabit again with a specific payload if the schema requires it).
-        //    Wait, we removed AnyCodable. Let's assume the Data layer's updateHabit(id:from:) handles this.
-        //    In original code: try await habitRepository.updateHabit(id: habitId, payload: ["habit_type": AnyCodable(draft.type.rawValue)])
-        //    If updateHabit(id:from:) already updates the habit_type, we don't need this.
-        //    But HabitDraft HAS a type property. So it should be handled there.
 
         // 4. Reminders
         if draft.reminderOn {

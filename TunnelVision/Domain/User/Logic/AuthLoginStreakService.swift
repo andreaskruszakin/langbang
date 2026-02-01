@@ -81,12 +81,13 @@ public final class AuthLoginStreakService: AuthLoginStreakServiceProtocol {
         updatedProfile.stats = updatedStats
         _ = try await profileRepository.updateProfile(updatedProfile)
         
+        let finalizedProfile = updatedProfile
         // Post notification so the App Layer (AuthStore) can update its local profile state
         // This avoids a circular dependency or illegal layer cast.
         await MainActor.run {
             NotificationCenter.default.post(
                 name: .authProfileUpdated,
-                object: updatedProfile
+                object: finalizedProfile
             )
         }
     }

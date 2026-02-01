@@ -24,9 +24,9 @@ final class AuthViewModel {
     
     // MARK: - Dependencies
     
-    private let authManager: AuthSessionManager
+    private let authManager: any AuthManagerProtocol
     private let authFlowManager: AuthFlowManager
-    private let profileManager: ProfileManager
+    private let profileManager: any ProfileManagerProtocol
     private let keyboardDismisser: KeyboardDismissing
 
     // MARK: - Init
