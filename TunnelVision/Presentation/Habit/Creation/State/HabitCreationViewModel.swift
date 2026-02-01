@@ -29,7 +29,7 @@ final class HabitCreationViewModel {
     let visionService: VisionService
     private let sessionProvider: AuthSessionProviding
     private let reminderScheduler: ReminderScheduler
-    private let blockConfigService: HabitBlockConfigService
+    private let blockConfigService: HabitBlockConfigServiceProtocol
 
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }

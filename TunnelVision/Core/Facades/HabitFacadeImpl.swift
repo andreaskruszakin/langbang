@@ -67,7 +67,7 @@ public final class HabitFacade: HabitFacadeProtocol {
     public let detailProgressService: HabitDetailProgressServiceType
     public let authStore: AuthStore
     public let visionService: VisionService
-    public let blockConfigService: HabitBlockConfigService
+    public let blockConfigService: HabitBlockConfigServiceProtocol
     
     public init(
         habitRepository: HabitRepositoryProtocol,
@@ -82,7 +82,7 @@ public final class HabitFacade: HabitFacadeProtocol {
         detailProgressService: HabitDetailProgressServiceType,
         authStore: AuthStore,
         visionService: VisionService,
-        blockConfigService: HabitBlockConfigService
+        blockConfigService: HabitBlockConfigServiceProtocol
     ) {
         self.habitRepository = habitRepository
         self.feedRepository = feedRepository

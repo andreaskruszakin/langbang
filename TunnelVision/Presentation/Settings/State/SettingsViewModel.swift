@@ -1,7 +1,6 @@
 import Foundation
 import SwiftUI
 import PhotosUI
-import UserNotifications
 import Observation
 
 // MARK: - ViewModel for SettingsView

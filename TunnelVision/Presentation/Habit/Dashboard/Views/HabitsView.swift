@@ -31,7 +31,11 @@ struct HabitsView: View {
     @MainActor
     init(dependencies: AppContainer) {
         _vm = State(initialValue: HabitsViewModel(
-            dependencies: dependencies
+            habitFacade: dependencies.habitFacade,
+            systemServices: dependencies.systemServicesBundle,
+            giftCardManager: dependencies.giftCardOfferManager,
+            subscriptionManager: dependencies.subscriptionManager,
+            sessionProvider: dependencies.authStore
         ))
         self.dependencies = dependencies
     }

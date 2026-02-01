@@ -43,5 +43,5 @@ public protocol HabitFacadeProtocol: AnyObject {
     
     // Added services
     var visionService: VisionService { get }
-    var blockConfigService: HabitBlockConfigService { get }
+    var blockConfigService: HabitBlockConfigServiceProtocol { get }
 }

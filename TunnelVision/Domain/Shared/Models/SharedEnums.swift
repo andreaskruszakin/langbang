@@ -1,6 +1,6 @@
 import Foundation
 
-public enum FrequencyType: String, Codable, CaseIterable, Sendable {
+public enum FrequencyType: String, CaseIterable, Sendable, Codable {
     case none = "none"
     case daily = "daily"
     case weekdays = "weekdays"
@@ -9,13 +9,13 @@ public enum FrequencyType: String, Codable, CaseIterable, Sendable {
     case custom = "custom"
 }
 
-public enum ProgressUnit: String, Codable, CaseIterable, Sendable {
+public enum ProgressUnit: String, CaseIterable, Sendable, Codable {
     case reps = "reps"
     case seconds = "seconds"
     case percent = "percent"
 }
 
-public enum FriendStatus: String, Codable, CaseIterable, Sendable {
+public enum FriendStatus: String, CaseIterable, Sendable, Codable {
     case pending = "pending"
     case accepted = "accepted"
     case blocked = "blocked"

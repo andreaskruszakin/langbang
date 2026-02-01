@@ -36,6 +36,12 @@ enum CryptoUtils {
         let hashed = SHA256.hash(data: data)
         return hashed.compactMap { String(format: "%02x", $0) }.joined()
     }
+    
+    /// Computes SHA1 hash of the input data.
+    static func sha1(_ data: Data) -> String {
+        let hashed = Insecure.SHA1.hash(data: data)
+        return hashed.compactMap { String(format: "%02x", $0) }.joined()
+    }
 }
 
 // MARK: - DBCallCounter

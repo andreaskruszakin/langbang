@@ -393,6 +393,14 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
 
     // MARK: - Specialized Methods (Pillar Verbs Only)
 
+    func createHabit(from draft: HabitDraft, userId: UUID, habitId: UUID) async throws -> UUID {
+        try await remote.createHabit(from: draft, userId: userId, habitId: habitId)
+    }
+
+    func updateHabit(id: UUID, from draft: HabitDraft) async throws {
+        try await remote.updateHabit(id: id, from: draft)
+    }
+
     func updateHabits(userId: UUID, fromOldVisionId: UUID, toNewVisionId: UUID) async throws -> Int {
         try await remote.updateHabits(userId: userId, fromOldVisionId: fromOldVisionId, toNewVisionId: toNewVisionId)
     }
@@ -547,19 +555,9 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
         let startAt: Date
     }
 
-    // MARK: - Shared Methods (used by HabitMutationService)
-
-    func insertHabit(payload: [String: AnyCodable]) async throws -> UUID {
-        try await remote.insertHabit(payload: payload)
-    }
-
-    func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws {
-        try await remote.updateHabit(id: id, payload: payload)
-    }
-
     // MARK: - Leaderboard Query
 
-    func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitProgressRow] {
+    func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitWeeklyProgress] {
         try await remote.fetchWeeklyHabitProgress(userIds: userIds, startKey: startKey, endKey: endKey)
     }
 

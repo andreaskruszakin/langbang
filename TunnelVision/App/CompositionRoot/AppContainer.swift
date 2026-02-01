@@ -189,7 +189,10 @@ final class AppContainer {
     }()
     
     lazy var giftCardOfferManager: GiftCardOfferManager = {
-        GiftCardOfferManager(subscriptionStatusProvider: subscriptionStatusProvider)
+        GiftCardOfferManager(
+            subscriptionStatusProvider: subscriptionStatusProvider,
+            purchaseHistoryProvider: StoreKitPurchaseHistoryProvider()
+        )
     }()
     
     // MARK: - Vision & Dashboard
@@ -343,7 +346,7 @@ final class AppContainer {
     
     // MARK: - Blocking & System Services
 
-    lazy var blockConfigService: HabitBlockConfigService = {
+    lazy var blockConfigService: HabitBlockConfigServiceProtocol = {
         HabitBlockConfigService(
             habitRepository: repositoryRegistry.habitRepository
         )
@@ -353,7 +356,7 @@ final class AppContainer {
         DeepLinkManager()
     }()
 
-    lazy var focusOrchestrator: FocusOrchestrator = {
+    lazy var focusOrchestrator: FocusServiceProtocol = {
         FocusOrchestrator()
     }()
 
@@ -405,6 +408,16 @@ final class AppContainer {
     }()
 
     // MARK: - ViewModel Factories
+
+    func makeHabitsViewModel() -> HabitsViewModel {
+        HabitsViewModel(
+            habitFacade: habitFacade,
+            systemServices: systemServicesBundle,
+            giftCardManager: giftCardOfferManager,
+            subscriptionManager: subscriptionManager,
+            sessionProvider: authStore
+        )
+    }
 
     func makeHabitInspirationViewModel() -> HabitInspirationViewModel {
         HabitInspirationViewModel(

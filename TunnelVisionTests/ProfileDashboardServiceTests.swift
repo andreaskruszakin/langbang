@@ -217,7 +217,7 @@ private final class MockHabitRepository: HabitRepositoryProtocol {
     func insertHabit(payload: [String: AnyCodable]) async throws -> UUID { UUID() }
     func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws {}
 
-    func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitProgressRow] { [] }
+    func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitWeeklyProgress] { [] }
 }
 
 private final class MockVisionRepository: VisionRepositoryProtocol {

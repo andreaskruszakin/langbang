@@ -532,6 +532,63 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     // MARK: - Specialized Methods (Pillar Verbs Only)
 
+    public func createHabit(from draft: HabitDraft, userId: UUID, habitId: UUID) async throws -> UUID {
+        var payload = makePayload(from: draft, userId: userId, habitId: habitId)
+        payload["id"] = AnyCodable(habitId.uuidString)
+        do {
+            DBCallCounter.increment()
+            _ = try await client.from("habits").insert(payload).execute()
+            return habitId
+        } catch {
+            throw error.asCoreError
+        }
+    }
+
+    public func updateHabit(id: UUID, from draft: HabitDraft) async throws {
+        let payload = makeUpdatePayload(from: draft)
+        do {
+            DBCallCounter.increment()
+            _ = try await client.from("habits").update(payload).eq("id", value: id.uuidString.lowercased()).execute()
+        } catch {
+            throw error.asCoreError
+        }
+    }
+
+    private func makePayload(from draft: HabitDraft, userId: UUID, habitId: UUID) -> [String: AnyCodable] {
+        return [
+            "id": AnyCodable(habitId.uuidString),
+            "user_id": AnyCodable(userId.uuidString),
+            "title": AnyCodable(draft.name),
+            "emoji": AnyCodable(draft.emoji ?? HabitDraft.defaultEmoji),
+            "frequency_type": AnyCodable(frequencyType(from: draft.selectedDays)),
+            "habit_type": AnyCodable(draft.type.rawValue),
+            "timezone": AnyCodable(draft.timezone ?? TimeZone.current.identifier),
+            "vision_group_id": AnyCodable((draft.visionId?.uuidString) as Any)
+        ]
+    }
+
+    private func makeUpdatePayload(from draft: HabitDraft) -> [String: AnyCodable] {
+        return [
+            "title": AnyCodable(draft.name),
+            "emoji": AnyCodable(draft.emoji ?? HabitDraft.defaultEmoji),
+            "frequency_type": AnyCodable(frequencyType(from: draft.selectedDays)),
+            "timezone": AnyCodable(draft.timezone ?? TimeZone.current.identifier),
+            "vision_group_id": AnyCodable((draft.visionId?.uuidString) as Any),
+            "habit_type": AnyCodable(draft.type.rawValue)
+        ]
+    }
+
+    private func frequencyType(from days: Set<Int>) -> String {
+        if days.isEmpty { return "none" }
+        if days.count == 7 { return "daily" }
+        let weekdays: Set<Int> = [1, 2, 3, 4, 5]
+        let weekends: Set<Int> = [6, 7]
+        if days == weekdays { return "weekdays" }
+        if days == weekends { return "weekends" }
+        if days.count == 1 { return "weekly" }
+        return "custom"
+    }
+
     public func updateHabits(userId: UUID, fromOldVisionId: UUID, toNewVisionId: UUID) async throws -> Int {
         struct UpdateVision: Encodable { let vision_group_id: String }
         do {
@@ -673,40 +730,8 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         }
     }
     
-    // MARK: - Shared Methods (used by HabitMutationService)
-    
-    public func insertHabit(payload: [String: AnyCodable]) async throws -> UUID {
-        var payloadWithId = payload
-        let createdId = habitId(from: payloadWithId) ?? UUID()
-        payloadWithId["id"] = AnyCodable(createdId.uuidString)
-        do {
-            DBCallCounter.increment()
-            _ = try await client.from("habits").insert(payloadWithId).execute()
-            return createdId
-        } catch {
-            throw error.asCoreError
-        }
-    }
-    
-    public func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws {
-        do {
-            DBCallCounter.increment()
-            _ = try await client.from("habits").update(payload).eq("id", value: id).execute()
-        } catch {
-            throw error.asCoreError
-        }
-    }
-
-    private func habitId(from payload: [String: AnyCodable]) -> UUID? {
-        guard let rawValue = payload["id"]?.value else { return nil }
-        if let uuid = rawValue as? UUID { return uuid }
-        if let stringValue = rawValue as? String { return UUID(uuidString: stringValue) }
-        return nil
-    }
-
     // MARK: - Leaderboard Query
-    
-    public func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitProgressRow] {
+    public func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitWeeklyProgress] {
         guard !userIds.isEmpty else { return [] }
         
         let userIdStrings = userIds.map { $0.uuidString.lowercased() }
@@ -730,7 +755,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 .value
             
             return results.map { dto in
-                HabitProgressRow(user_id: dto.user_id, habit_id: dto.habit_id, day_key: dto.day_key)
+                HabitWeeklyProgress(userId: dto.user_id, habitId: dto.habit_id, dayKey: dto.day_key)
             }
         } catch {
             throw error.asCoreError

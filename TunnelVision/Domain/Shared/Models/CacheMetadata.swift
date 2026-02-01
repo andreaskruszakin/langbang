@@ -1,6 +1,6 @@
 import Foundation
 
-public struct CacheMetadata: Codable, Equatable, Sendable {
+public struct CacheMetadata: Equatable, Sendable, Codable {
     public let isFromCache: Bool
     public let isStale: Bool
 

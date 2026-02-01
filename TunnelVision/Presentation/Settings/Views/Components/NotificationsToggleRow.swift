@@ -1,5 +1,4 @@
 import SwiftUI
-import UserNotifications
 
 // MARK: - Notifications Toggle Row (in-app toggle with OS permission handling)
 struct NotificationsToggleRow: View {

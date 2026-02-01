@@ -132,40 +132,21 @@ final class HabitsViewModel {
 
     @MainActor
     init(
-        facade: HabitFacadeProtocol? = nil,
-        systemServices: SystemServicesBundle? = nil,
-        dependencies: AppContainer? = nil,
-        giftCardManager: GiftCardOfferManaging? = nil,
-        subscriptionManager: SubscriptionManager? = nil,
+        habitFacade: HabitFacadeProtocol,
+        systemServices: SystemServicesBundle,
+        giftCardManager: GiftCardOfferManaging,
+        subscriptionManager: SubscriptionManager,
+        sessionProvider: AuthSessionProviding,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
         reminderScheduler: ReminderScheduler = LocalReminderScheduler()
     ) {
-        if let dependencies {
-            self.habitFacade = dependencies.habitFacade
-            self.systemServices = dependencies.systemServicesBundle
-            self.giftCardManager = dependencies.giftCardOfferManager
-            self.subscriptionManager = dependencies.subscriptionManager
-            self.sessionProvider = dependencies.authStore
-        } else {
-            guard let facade, let systemServices else {
-                preconditionFailure("HabitsViewModel requires dependencies or both facade and systemServices.")
-            }
-            self.habitFacade = facade
-            self.systemServices = systemServices
-            
-            guard let resolvedGiftCardManager = giftCardManager else {
-                preconditionFailure("HabitsViewModel requires a giftCardManager.")
-            }
-            guard let resolvedSubscriptionManager = subscriptionManager else {
-                preconditionFailure("HabitsViewModel requires a subscriptionManager.")
-            }
-            
-            self.giftCardManager = resolvedGiftCardManager
-            self.subscriptionManager = resolvedSubscriptionManager
-            self.sessionProvider = facade.authStore
-        }
+        self.habitFacade = habitFacade
+        self.systemServices = systemServices
+        self.giftCardManager = giftCardManager
+        self.subscriptionManager = subscriptionManager
+        self.sessionProvider = sessionProvider
 
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider

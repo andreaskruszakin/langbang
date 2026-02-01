@@ -59,7 +59,7 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
         // 4) Count habits done per user
         var habitsDoneByUser: [UUID: Int] = [:]
         for row in habitRows {
-            habitsDoneByUser[row.user_id, default: 0] += 1
+            habitsDoneByUser[row.userId, default: 0] += 1
         }
 
         var userIdToProfile: [UUID: AppUser] = [:]

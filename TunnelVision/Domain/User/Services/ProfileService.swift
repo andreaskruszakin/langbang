@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 
 final class ProfileService {
     private let profileRepository: ProfileRepositoryProtocol
@@ -106,7 +105,7 @@ final class ProfileService {
 
     func uploadAvatar(_ imageData: Data, filePath: String) async throws -> URL {
         // Compute short content hash to version the filename (immutable-by-path)
-        let hash = Insecure.SHA1.hash(data: imageData).prefix(5).map { String(format: "%02x", $0) }.joined()
+        let hash = String(CryptoUtils.sha1(imageData).prefix(5))
         // Prefer JPEG for compatibility; WebP is handled by render at read time
         let versionedPath: String
         

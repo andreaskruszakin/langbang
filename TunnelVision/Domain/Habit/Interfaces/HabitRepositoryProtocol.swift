@@ -77,6 +77,8 @@ public protocol HabitRepositoryProtocol: Sendable {
     func fetchHabitCount(userId: UUID, visionGroupId: UUID) async throws -> Int
     
     // MARK: - Specialized Methods (Pillar Verbs Only)
+    func createHabit(from draft: HabitDraft, userId: UUID, habitId: UUID) async throws -> UUID
+    func updateHabit(id: UUID, from draft: HabitDraft) async throws
     func updateHabits(userId: UUID, fromOldVisionId: UUID, toNewVisionId: UUID) async throws -> Int
     func updateHabitProgress(habitId: UUID, dayKey: String, value: Double, unit: String, completed: Bool) async throws
     func createHabitProgress(occurrenceId: UUID, value: Double, unit: String, completed: Bool, completedAt: String?) async throws -> HabitOccurrence.ProgressData
@@ -96,18 +98,6 @@ public protocol HabitRepositoryProtocol: Sendable {
     /// - Returns: Number of occurrences created
     func ensureOccurrences(startDate: Date, endDate: Date) async throws -> Int
     
-    // MARK: - Shared Methods (used by HabitMutationService)
-    func insertHabit(payload: [String: AnyCodable]) async throws -> UUID
-    func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws
-    
     // MARK: - Leaderboard Query
-    func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitProgressRow]
-}
-
-// MARK: - Leaderboard Support Types
-
-public struct HabitProgressRow: Decodable {
-    public let user_id: UUID
-    public let habit_id: UUID
-    public let day_key: String
+    func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitWeeklyProgress]
 }

@@ -183,5 +183,3 @@ public extension Habit {
         return copy
     }
 }
-
-// Note: HabitType is defined in Core/Models/HabitModels.swift

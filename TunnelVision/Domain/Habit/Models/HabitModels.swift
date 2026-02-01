@@ -2,14 +2,14 @@ import Foundation
 
 // MARK: - Habit core types used by HabitCreation
 
-public enum HabitType: String, Codable, CaseIterable, Identifiable, Sendable {
+public enum HabitType: String, CaseIterable, Identifiable, Sendable, Codable {
     case schedule
     case track
     case timer
     public var id: String { rawValue }
 }
 
-public enum HabitUnit: String, CaseIterable, Identifiable, Codable, Sendable {
+public enum HabitUnit: String, CaseIterable, Identifiable, Sendable {
     // Put "times" at the top of the menu
     case times
     case cups
@@ -18,31 +18,10 @@ public enum HabitUnit: String, CaseIterable, Identifiable, Codable, Sendable {
     case reps
 
     public var id: String { rawValue }
-
-    // Backward-compatible decoding: accept old "ml" and map to "litres"
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        let value = try container.decode(String.self)
-        if value == "ml" {
-            self = .litres
-            return
-        }
-        if let unit = HabitUnit(rawValue: value) {
-            self = unit
-            return
-        }
-        // Fallback: default to .times if unknown
-        self = .times
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.singleValueContainer()
-        try container.encode(self.rawValue)
-    }
 }
 
 /// Transient draft used by the ViewModel and encoded by the service
-public struct HabitDraft: Encodable, Identifiable, Sendable {
+public struct HabitDraft: Identifiable, Sendable {
     /// Unique ID for sheet presentation (not persisted)
     public let id: UUID = UUID()
     
@@ -131,13 +110,6 @@ public struct HabitDraft: Encodable, Identifiable, Sendable {
         self.goalUnit = goalUnit
         self.durationSeconds = durationSeconds
         self.blockedApps = blockedApps
-    }
-    
-    // Exclude `id` from encoding (it's only for SwiftUI sheet presentation)
-    private enum CodingKeys: String, CodingKey {
-        case existingHabitId, name, emoji, type, selectedDays, reminderOn, reminderAt
-        case timezone, visionId, visionTag, visionEmoji, blockedApps
-        case fromTime, toTime, goalEnabled, goalValue, goalUnit, durationSeconds
     }
 }
 

@@ -1,5 +1,4 @@
 import Foundation
-import StoreKit
 import Observation
 
 enum GiftCardOfferType {
@@ -39,6 +38,7 @@ protocol GiftCardOfferManaging: AnyObject {
 final class GiftCardOfferManager: GiftCardOfferManaging {
     private let defaults: UserDefaults
     private let subscriptionStatusProvider: SubscriptionStatusProviding
+    private let purchaseHistoryProvider: PurchaseHistoryProviding
     
     // UserDefaults keys
     private enum Keys {
@@ -53,10 +53,12 @@ final class GiftCardOfferManager: GiftCardOfferManaging {
     
     init(
         defaults: UserDefaults = .standard,
-        subscriptionStatusProvider: SubscriptionStatusProviding
+        subscriptionStatusProvider: SubscriptionStatusProviding,
+        purchaseHistoryProvider: PurchaseHistoryProviding
     ) {
         self.defaults = defaults
         self.subscriptionStatusProvider = subscriptionStatusProvider
+        self.purchaseHistoryProvider = purchaseHistoryProvider
     }
     
     // MARK: - Early Member Offer (First Habit Completed)
@@ -90,28 +92,12 @@ final class GiftCardOfferManager: GiftCardOfferManaging {
     
     /// Call on app launch to track trial status
     func trackTrialStatus() async {
-        // Check current subscription status
-        for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result {
-                if transaction.productID == PaywallProductIds.yearly ||
-                   transaction.productID == PaywallProductIds.monthly ||
-                   transaction.productID == PaywallProductIds.yearlyIntro {
-                    // User has active subscription - mark as was in trial if in trial period
-                    if let expirationDate = transaction.expirationDate,
-                       expirationDate > Date() {
-                        // Check if this is a trial (introductory offer)
-                        // Use offer.type for iOS 17.2+ compatibility
-                        if let offer = transaction.offer, offer.type == .introductory {
-                            defaults.set(true, forKey: Keys.wasInTrial)
-                        }
-                    }
-                    return
-                }
-            }
+        if await purchaseHistoryProvider.wasInTrial() {
+            defaults.set(true, forKey: Keys.wasInTrial)
         }
         
         // No active entitlement - check if user was previously in trial
-        if defaults.bool(forKey: Keys.wasInTrial) {
+        if !subscriptionStatusProvider.isActive && defaults.bool(forKey: Keys.wasInTrial) {
             // User was in trial but no longer has subscription = cancelled
             checkLimitedOffer()
         }

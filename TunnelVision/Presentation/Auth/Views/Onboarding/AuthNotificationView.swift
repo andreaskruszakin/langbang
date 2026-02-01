@@ -1,5 +1,4 @@
 import SwiftUI
-import UserNotifications
 
 /// Final onboarding step: Request notification permission.
 struct AuthNotificationView: View {

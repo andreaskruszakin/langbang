@@ -19,7 +19,8 @@ enum UserMapper {
         let createdAt = dto.createdat.iso8601ToDateOrNow()
 
         // Decode stats if present (AnyJSON can be encoded/decoded)
-        let userStats: UserStats = dto.stats.flatMap(AnyJSONMapper.map) ?? UserStats()
+        let statsDTO: UserStatsDTO? = dto.stats.flatMap(AnyJSONMapper.map)
+        let userStats = statsDTO?.toDomain() ?? UserStats()
 
         return AppUser(
             id: dto.id,
@@ -37,6 +38,7 @@ enum UserMapper {
     }
 
     static func mapStats(_ stats: UserStats) -> AnyJSON? {
-        try? AnyJSON(stats)
+        let dto = UserStatsDTO(from: stats)
+        return try? AnyJSON(dto)
     }
 }

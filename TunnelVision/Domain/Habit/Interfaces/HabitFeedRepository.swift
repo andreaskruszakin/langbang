@@ -43,7 +43,4 @@ public extension HabitFeedRepository {
     }
 }
 
-// Lightweight completion record for local/mock use
-public struct HabitCompletionRecord: Codable, Sendable { public let id: UUID; public let habitId: UUID; public let dateKey: String; public let completedAt: Date }
-
 
