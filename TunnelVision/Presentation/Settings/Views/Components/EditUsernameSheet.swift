@@ -6,11 +6,11 @@ struct EditUsernameSheet: View {
     let onSave: (String) -> Void
     let onCancel: () -> Void
 
-    let dependencies: AppDependencies
+    let dependencies: AppContainer
 
     init(
         username: Binding<String>,
-        dependencies: AppDependencies,
+        dependencies: AppContainer,
         onSave: @escaping (String) -> Void,
         onCancel: @escaping () -> Void
     ) {
@@ -181,7 +181,7 @@ struct EditUsernameSheet: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     EditUsernameSheet(
         username: .constant("pukhadavid"),
         dependencies: deps,

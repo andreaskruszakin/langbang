@@ -26,7 +26,7 @@ final class ProfileViewModel {
     private let dashboardService: ProfileDashboardService
     private let loginStreakService: AuthLoginStreakService
     init(
-        dependencies: AppDependencies,
+        dependencies: AppContainer,
         dashboardService: ProfileDashboardService? = nil
     ) {
         let deps = dependencies

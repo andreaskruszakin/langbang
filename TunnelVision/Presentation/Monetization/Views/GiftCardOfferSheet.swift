@@ -360,13 +360,13 @@ final class GiftCardOfferViewModel {
 // MARK: - Preview
 
 #Preview("Early Member") {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     return GiftCardOfferSheet(offerType: .earlyMember, subscriptionManager: deps.subscriptionManager)
-        .withAppDependencies(deps)
+        .withAppContainer(deps)
 }
 
 #Preview("Limited Offer") {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     return GiftCardOfferSheet(offerType: .limitedOffer, subscriptionManager: deps.subscriptionManager)
-        .withAppDependencies(deps)
+        .withAppContainer(deps)
 }

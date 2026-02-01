@@ -7,7 +7,7 @@ struct AuthPaywallView: View {
     @State private var viewModel: PaywallViewModel
     
     @MainActor
-    init(dependencies: AppDependencies) {
+    init(dependencies: AppContainer) {
         _viewModel = State(initialValue: PaywallViewModel(
                 subscriptionManager: dependencies.subscriptionManager,
                 subscriptionStatusProvider: dependencies.subscriptionStatusProvider
@@ -87,7 +87,7 @@ struct AuthPaywallView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     AuthPaywallView(dependencies: deps)
-        .withAppDependencies(deps)
+        .withAppContainer(deps)
 }

@@ -27,7 +27,7 @@ final class SettingsViewModel {
     var isPhotosPickerPresented: Bool = false
     var errorMessage: String?
 
-    init(dependencies: AppDependencies) {
+    init(dependencies: AppContainer) {
         self.authStore = dependencies.authStore
         self.profileManager = dependencies.profileManager
         self.authSignOutProvider = dependencies.authManager

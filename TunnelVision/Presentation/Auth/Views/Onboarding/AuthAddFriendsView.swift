@@ -4,9 +4,9 @@ import Observation
 struct AuthAddFriendsView: View {
     @Environment(AuthFlowManager.self) private var authManager
     @State private var vm: AuthAddFriendsViewModel
-    private let dependencies: AppDependencies
+    private let dependencies: AppContainer
     
-    init(dependencies: AppDependencies, contactsService: ContactsServiceProtocol? = nil, mockContacts: [ContactItem] = []) {
+    init(dependencies: AppContainer, contactsService: ContactsServiceProtocol? = nil, mockContacts: [ContactItem] = []) {
         self.dependencies = dependencies
         let service = contactsService ?? dependencies.contactsService
         let viewModel = AuthAddFriendsViewModel(contactsService: service)
@@ -127,11 +127,11 @@ struct AuthAddFriendsView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     AuthAddFriendsView(dependencies: deps, mockContacts: [
         ContactItem(id: "1", name: "Jack Doe", initials: "JD"),
         ContactItem(id: "2", name: "Jane Smith", initials: "JS"),
         ContactItem(id: "3", name: "Jessica Rabbit", initials: "JR")
     ])
-    .withAppDependencies(deps)
+    .withAppContainer(deps)
 }

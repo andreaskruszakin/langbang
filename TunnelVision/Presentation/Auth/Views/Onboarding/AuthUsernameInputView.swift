@@ -74,8 +74,8 @@ struct AuthUsernameInputView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     let viewModel = AuthViewModel(dependencies: deps)
     AuthUsernameInputView(viewModel: viewModel)
-        .withAppDependencies(deps)
+        .withAppContainer(deps)
 }

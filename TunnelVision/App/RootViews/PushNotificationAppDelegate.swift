@@ -6,7 +6,7 @@ import UIKit
 /// Bridges SwiftUI `App` lifecycle with UIKit push notification APIs.
 final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     @MainActor
-    weak var dependencies: AppDependencies?
+    weak var dependencies: AppContainer?
 
     func application(
         _ application: UIApplication,

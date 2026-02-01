@@ -75,8 +75,8 @@ struct AuthForgotPasswordView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     let viewModel = AuthViewModel(dependencies: deps)
     AuthForgotPasswordView(viewModel: viewModel)
-        .withAppDependencies(deps)
+        .withAppContainer(deps)
 }

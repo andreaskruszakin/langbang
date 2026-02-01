@@ -25,7 +25,7 @@ struct TunnelVisionApp: App {
     @Environment(\.scenePhase) private var scenePhase
     
     // MARK: - Core Dependencies (Composition Root)
-    @State private var appDependencies: AppDependencies
+    @State private var appDependencies: AppContainer
     @State private var authManager: AuthFlowManager
     @State private var subscriptionManager: SubscriptionManager
     
@@ -61,8 +61,8 @@ struct TunnelVisionApp: App {
     
     @MainActor
     init() {
-        let deps = AppDependencies()
-        AppDependenciesRegistry.shared = deps
+        let deps = AppContainer()
+        AppContainerRegistry.shared = deps
         _appDependencies = State(initialValue: deps)
         _authManager = State(initialValue: deps.authFlowManager)
         _subscriptionManager = State(initialValue: deps.subscriptionManager)
@@ -115,7 +115,7 @@ struct TunnelVisionApp: App {
             .environment(appDependencies.giftCardOfferManager)
             .environment(appDependencies.deepLinkManager)
             .onAppear {
-                AppDependenciesRegistry.markEnvironmentReady()
+                AppContainerRegistry.markEnvironmentReady()
                 startMinSplashTimer()
                 updateAppAuthState(forceInitialized: authStore.isInitialized)
                 if authStore.isAuthenticated && authStore.isInitialized {

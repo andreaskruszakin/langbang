@@ -193,7 +193,7 @@ private struct StreakGroup {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     ZStack {
         AppBackground()
         StreakCalendarView(

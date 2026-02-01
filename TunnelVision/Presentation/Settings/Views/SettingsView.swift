@@ -5,7 +5,7 @@ import Observation
 
 // MARK: - Settings Container View
 struct SettingsView: View {
-    private let dependencies: AppDependencies
+    private let dependencies: AppContainer
     @State private var vm: SettingsViewModel
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showSignOutAlert = false
@@ -19,7 +19,7 @@ struct SettingsView: View {
         return "v\(version) (\(build))"
     }
 
-    init(dependencies: AppDependencies) {
+    init(dependencies: AppContainer) {
         self.dependencies = dependencies
         _vm = State(initialValue: SettingsViewModel(dependencies: dependencies))
     }
@@ -154,8 +154,8 @@ struct SettingsView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     return SettingsView(dependencies: deps)
         .preferredColorScheme(.dark)
-        .withAppDependencies(deps)
+        .withAppContainer(deps)
 }

@@ -5,7 +5,7 @@ struct PublicProfileView: View {
     let userId: UUID
     @State private var vm: PublicProfileViewModel
     @Environment(\.dismiss) private var dismiss
-    private let dependencies: AppDependencies
+    private let dependencies: AppContainer
     
     /// Route for presenting habit creation sheet when copying a habit
     @State private var copyHabitRoute: HabitCopyRoute?
@@ -18,7 +18,7 @@ struct PublicProfileView: View {
     @State private var showReportSheet = false
     @State private var isPerformingAction = false
 
-    init(userId: UUID, prefill: PublicProfilePrefill? = nil, dependencies: AppDependencies) {
+    init(userId: UUID, prefill: PublicProfilePrefill? = nil, dependencies: AppContainer) {
         self.userId = userId
         self.dependencies = dependencies
         _vm = State(initialValue: PublicProfileViewModel(
@@ -402,8 +402,8 @@ struct HabitCopyRoute: Identifiable {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     return ZStack { AppBackground(); PublicProfileView(userId: UUID(), dependencies: deps) }
         .preferredColorScheme(.dark)
-        .withAppDependencies(deps)
+        .withAppContainer(deps)
 }

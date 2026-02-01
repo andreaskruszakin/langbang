@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LeaderboardView: View {
-    private let dependencies: AppDependencies
+    private let dependencies: AppContainer
     @State private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
     @Environment(ProfileRoutingManager.self) private var profileRouter
@@ -9,14 +9,14 @@ struct LeaderboardView: View {
 
     // Default initializer uses Supabase-backed service
     @MainActor
-    init(dependencies: AppDependencies) {
+    init(dependencies: AppContainer) {
         self.dependencies = dependencies
         _vm = State(initialValue: LeaderboardViewModel(service: dependencies.leaderboardService))
     }
 
     // Testability/DI initializer for previews and unit tests
     @MainActor
-    init(service: LeaderboardServiceProtocol, dependencies: AppDependencies) {
+    init(service: LeaderboardServiceProtocol, dependencies: AppContainer) {
         self.dependencies = dependencies
         _vm = State(initialValue: LeaderboardViewModel(service: service))
     }
@@ -218,8 +218,8 @@ struct LeaderboardView: View {
 }
 
 @MainActor
-private func makeLeaderboardPreviewDependencies() -> AppDependencies {
-    AppDependencies()
+private func makeLeaderboardPreviewDependencies() -> AppContainer {
+    AppContainer()
 }
 
 #Preview {
@@ -227,5 +227,5 @@ private func makeLeaderboardPreviewDependencies() -> AppDependencies {
     return LeaderboardView(dependencies: deps)
         .environment(ProfileRoutingManager())
         .preferredColorScheme(.dark)
-        .withAppDependencies(deps)
+        .withAppContainer(deps)
 }

@@ -9,7 +9,7 @@ struct EditHabitSheet: View {
     let title: String
     let emoji: String
     let recurrenceDays: Set<Int>
-    private let dependencies: AppDependencies
+    private let dependencies: AppContainer
     @Binding var showDeleteConfirm: Bool
     @Binding var deleteError: String?
     var onDeleted: () -> Void
@@ -25,7 +25,7 @@ struct EditHabitSheet: View {
         title: String,
         emoji: String,
         recurrenceDays: Set<Int>,
-        dependencies: AppDependencies,
+        dependencies: AppContainer,
         showDeleteConfirm: Binding<Bool>,
         deleteError: Binding<String?>,
         onDeleted: @escaping () -> Void,
@@ -186,7 +186,7 @@ struct EditHabitSheet: View {
         title: "Test Habit",
         emoji: "🔥",
         recurrenceDays: [1, 2, 3, 4, 5],
-        dependencies: AppDependencies(),
+        dependencies: AppContainer(),
         showDeleteConfirm: .constant(false),
         deleteError: .constant(nil),
         onDeleted: {},

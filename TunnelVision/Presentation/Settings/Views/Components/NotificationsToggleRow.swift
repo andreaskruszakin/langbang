@@ -65,11 +65,11 @@ struct NotificationsToggleRow: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     ZStack { AppBackground()
         NotificationsToggleRow(isOn: .constant(false), onOpenSettings: {})
             .padding()
     }
     .preferredColorScheme(.dark)
-    .withAppDependencies(deps)
+    .withAppContainer(deps)
 }

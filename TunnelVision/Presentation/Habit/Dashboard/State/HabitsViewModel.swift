@@ -134,7 +134,7 @@ final class HabitsViewModel {
     init(
         facade: HabitFacadeProtocol? = nil,
         systemServices: SystemServicesBundle? = nil,
-        dependencies: AppDependencies? = nil,
+        dependencies: AppContainer? = nil,
         giftCardManager: GiftCardOfferManaging? = nil,
         subscriptionManager: SubscriptionManager? = nil,
         eventsBus: HabitEventsBusType = HabitEventsBus(),

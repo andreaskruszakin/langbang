@@ -102,8 +102,8 @@ struct AuthLoginView: View {
 // MARK: - Preview
 
 #Preview {
-   let deps = AppDependencies()
+   let deps = AppContainer()
    let viewModel = AuthViewModel(dependencies: deps)
    return AuthLoginView(viewModel: viewModel)
-       .withAppDependencies(deps)
+       .withAppContainer(deps)
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AddByVisionnameView: View {
-    let dependencies: AppDependencies
+    let dependencies: AppContainer
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthStore.self) private var authStore
 
@@ -146,8 +146,8 @@ struct AddByVisionnameView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     return NavigationStack { AddByVisionnameView(dependencies: deps) }
         .preferredColorScheme(.dark)
-        .withAppDependencies(deps)
+        .withAppContainer(deps)
 }

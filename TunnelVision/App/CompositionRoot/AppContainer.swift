@@ -3,8 +3,8 @@ import Supabase
 import SwiftUI
 
 @MainActor
-enum AppDependenciesRegistry {
-    static var shared: AppDependencies?
+enum AppContainerRegistry {
+    static var shared: AppContainer?
     static var missingEnvCount: Int = 0
     static var isEnvironmentReady: Bool = false
     static var hasInjectedEnvironment: Bool = false
@@ -17,9 +17,9 @@ enum AppDependenciesRegistry {
         #if DEBUG
         missingEnvCount += 1
         guard missingEnvCount <= 3 else { return }
-        print("⚠️ AppDependencies missing from environment; falling back to registry instance. count=\(missingEnvCount)")
+        print("⚠️ AppContainer missing from environment; falling back to registry instance. count=\(missingEnvCount)")
         let stack = Thread.callStackSymbols.prefix(12).joined(separator: "\n")
-        print("⚠️ AppDependencies missing stack:\n\(stack)")
+        print("⚠️ AppContainer missing stack:\n\(stack)")
         #endif
     }
 }
@@ -36,14 +36,14 @@ enum AppDependenciesRegistry {
 ///
 /// ## Architecture
 /// ```
-/// AppDependencies (composition root)
+/// AppContainer (composition root)
 /// ├── SupabaseClientProvider (client + realtime)
 /// ├── AuthStore (auth state)
 /// ├── RepositoryRegistry (data access)
 /// └── Feature Services (business logic)
 /// ```
 @MainActor
-final class AppDependencies {
+final class AppContainer {
     
     // MARK: - Core Infrastructure
     
@@ -463,28 +463,28 @@ final class AppDependencies {
 
 // MARK: - Environment Key
 
-private struct AppDependenciesKey: EnvironmentKey {
-    static let defaultValue: AppDependencies? = nil
+private struct AppContainerKey: EnvironmentKey {
+    static let defaultValue: AppContainer? = nil
 }
 
 extension EnvironmentValues {
     @MainActor
-    var appDependencies: AppDependencies {
+    var appDependencies: AppContainer {
         get {
-            if let deps = self[AppDependenciesKey.self] {
+            if let deps = self[AppContainerKey.self] {
                 return deps
             }
-            if let shared = AppDependenciesRegistry.shared {
-                if AppDependenciesRegistry.isEnvironmentReady && AppDependenciesRegistry.hasInjectedEnvironment {
-                    AppDependenciesRegistry.logMissingEnvironment()
+            if let shared = AppContainerRegistry.shared {
+                if AppContainerRegistry.isEnvironmentReady && AppContainerRegistry.hasInjectedEnvironment {
+                    AppContainerRegistry.logMissingEnvironment()
                 }
                 return shared
             }
-            fatalError("AppDependencies must be injected via .withAppDependencies(_:).")
+            fatalError("AppContainer must be injected via .withAppContainer(_:).")
         }
         set {
-            AppDependenciesRegistry.hasInjectedEnvironment = true
-            self[AppDependenciesKey.self] = newValue
+            AppContainerRegistry.hasInjectedEnvironment = true
+            self[AppContainerKey.self] = newValue
         }
     }
 }
@@ -494,7 +494,7 @@ extension EnvironmentValues {
 extension View {
     /// Injects app dependencies into the environment.
     @MainActor
-    func withAppDependencies(_ dependencies: AppDependencies) -> some View {
+    func withAppContainer(_ dependencies: AppContainer) -> some View {
         self.environment(\.appDependencies, dependencies)
             .environment(dependencies.authStore)
             .environment(dependencies.authFlowManager)

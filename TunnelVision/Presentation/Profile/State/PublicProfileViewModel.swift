@@ -36,7 +36,7 @@ final class PublicProfileViewModel {
 
     init(
         userId: UUID,
-        dependencies: AppDependencies,
+        dependencies: AppContainer,
         analytics: AnalyticsServiceProtocol? = nil,
         dashboardService: ProfileDashboardService? = nil,
         avatarStore: AvatarStore,
@@ -56,7 +56,7 @@ final class PublicProfileViewModel {
 
     convenience init(
         userId: UUID,
-        dependencies: AppDependencies,
+        dependencies: AppContainer,
         analytics: AnalyticsServiceProtocol? = nil,
         dashboardService: ProfileDashboardService? = nil,
         prefill: PublicProfilePrefill? = nil

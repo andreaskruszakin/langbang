@@ -12,7 +12,7 @@ struct VisionFallback {
 /// Note: App blocking is now configured per-habit, not per-vision.
 struct VisionPickerSheet: View {
     @State private var viewModel: VisionPickerViewModel
-    private let dependencies: AppDependencies
+    private let dependencies: AppContainer
     private let onSave: (UUID, String, String) -> Void
     private let onDelete: ((VisionFallback?) -> Void)?
     private let currentHabitName: String?
@@ -37,7 +37,7 @@ struct VisionPickerSheet: View {
         initialName: String,
         initialEmoji: String,
         userId: UUID?,
-        dependencies: AppDependencies,
+        dependencies: AppContainer,
         service: VisionManaging,
         fallbackVisionService: VisionService? = nil,
         currentHabitName: String? = nil,
@@ -344,7 +344,7 @@ struct VisionPickerSheet: View {
 // MARK: - Preview
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     VisionPickerSheet(
         mode: .create,
         initialName: "",
@@ -355,7 +355,7 @@ struct VisionPickerSheet: View {
         fallbackVisionService: nil,
         onSave: { _, _, _ in }
     )
-    .withAppDependencies(deps)
+    .withAppContainer(deps)
 }
 
 /// Noop service for previews

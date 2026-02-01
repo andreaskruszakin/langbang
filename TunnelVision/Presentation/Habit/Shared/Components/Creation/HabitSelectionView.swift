@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct HabitSelectionView: View {
-    let dependencies: AppDependencies
+    let dependencies: AppContainer
     var onSelect: ((HabitType) -> Void)?
     /// Called when user taps "Browse Suggestions" - parent should dismiss this sheet and show SuggestionsView
     var onOpenSuggestions: (() -> Void)?
@@ -153,7 +153,7 @@ struct HabitSelectionView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     HabitSelectionView(dependencies: deps) { _ in }
         .preferredColorScheme(.dark)
 }

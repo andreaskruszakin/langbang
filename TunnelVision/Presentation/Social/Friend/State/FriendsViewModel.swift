@@ -24,7 +24,7 @@ final class FriendsViewModel {
     // Navigation intents
     var selectedProfileId: UUID? = nil
 
-    init(dependencies: AppDependencies, contactsService: ContactsServiceProtocol? = nil) {
+    init(dependencies: AppContainer, contactsService: ContactsServiceProtocol? = nil) {
         self.friendsService = dependencies.friendsService
         self.avatarStore = dependencies.avatarStore
         self.contactsService = contactsService ?? dependencies.contactsService

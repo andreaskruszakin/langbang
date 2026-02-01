@@ -6,14 +6,14 @@ Ownership and boundaries for TunnelVision's Supabase integration.
 - `SupabaseConfig.swift`: URL/key resolution (Info.plist/env).
 - `SupabaseClientProvider.swift`: owns `SupabaseClient`.
 - `RepositoryRegistry.swift`: wires repository implementations.
-- `AppDependencies.swift`: composition root for app‑wide access.
+- `AppContainer.swift`: composition root for app‑wide access.
 
 ## Usage
 
-Inject repositories and services via `AppDependencies`:
+Inject repositories and services via `AppContainer`:
 
 ```swift
-let deps = AppDependencies()
+let deps = AppContainer()
 let habits = try await deps.repositoryRegistry.habitRepository.fetchHabits(for: userId)
 ```
 

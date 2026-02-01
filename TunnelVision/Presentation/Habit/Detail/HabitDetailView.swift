@@ -10,7 +10,7 @@ private let habitDetailBackground = Color(red: 0.10588, green: 0.10588, blue: 0.
 struct HabitDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State var vm: HabitDetailViewModel
-    private let dependencies: AppDependencies
+    private let dependencies: AppContainer
     @State private var isEditing: Bool = false
     @State private var showDeleteConfirm: Bool = false
     @State private var showUndoConfirm: Bool = false
@@ -28,7 +28,7 @@ struct HabitDetailView: View {
         habitId: UUID,
         kind: HabitDetailViewModel.HabitKind,
         date: Date = Date(),
-        dependencies: AppDependencies
+        dependencies: AppContainer
     ) {
         self.dependencies = dependencies
         _vm = State(initialValue: HabitDetailViewModel(
@@ -43,7 +43,7 @@ struct HabitDetailView: View {
     
     /// Initialize with cached HabitInstance for instant loading
     @MainActor
-    init(item: HabitInstance, date: Date = Date(), dependencies: AppDependencies) {
+    init(item: HabitInstance, date: Date = Date(), dependencies: AppContainer) {
         self.dependencies = dependencies
         let kind: HabitDetailViewModel.HabitKind = {
             switch item.type {
@@ -349,5 +349,5 @@ struct HabitDetailView: View {
 // MARK: - Preview
 
 #Preview {
-    HabitDetailView(habitId: UUID(), kind: HabitDetailViewModel.HabitKind.schedule, dependencies: AppDependencies())
+    HabitDetailView(habitId: UUID(), kind: HabitDetailViewModel.HabitKind.schedule, dependencies: AppContainer())
 }

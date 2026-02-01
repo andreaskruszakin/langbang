@@ -160,7 +160,7 @@ struct AuthNotificationView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let deps = AppContainer()
     AuthNotificationView()
-        .withAppDependencies(deps)
+        .withAppContainer(deps)
 }

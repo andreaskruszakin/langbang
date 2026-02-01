@@ -50,7 +50,7 @@ struct PaywallView: View {
     @MainActor
     init(
         context: PaywallContext = .generic,
-        dependencies: AppDependencies,
+        dependencies: AppContainer,
         subscriptionManager: SubscriptionManager? = nil
     ) {
         self.context = context
@@ -132,7 +132,7 @@ struct PaywallView: View {
 
 struct PaywallView_Previews: PreviewProvider {
     static var previews: some View {
-        let deps = AppDependencies()
+        let deps = AppContainer()
         Group {
             PaywallView(context: .habitLimit, dependencies: deps)
                 .previewDisplayName("Habit Limit")

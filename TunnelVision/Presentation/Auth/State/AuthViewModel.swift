@@ -32,7 +32,7 @@ final class AuthViewModel {
     // MARK: - Init
 
     init(
-        dependencies: AppDependencies,
+        dependencies: AppContainer,
         authFlowManager: AuthFlowManager? = nil,
         keyboardDismisser: KeyboardDismissing? = nil
     ) {

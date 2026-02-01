@@ -3,11 +3,11 @@ import SwiftUI
 /// Root container that switches between auth flow screens based on state.
 struct AuthFlowContainerView: View {
    @Environment(AuthFlowManager.self) private var authManager
-   private let dependencies: AppDependencies
+   private let dependencies: AppContainer
    
    @State private var authViewModel: AuthViewModel
 
-   init(dependencies: AppDependencies, viewModel: AuthViewModel? = nil) {
+   init(dependencies: AppContainer, viewModel: AuthViewModel? = nil) {
        self.dependencies = dependencies
        let vm = viewModel ?? AuthViewModel(dependencies: dependencies)
        _authViewModel = State(initialValue: vm)
@@ -79,7 +79,7 @@ struct AuthFlowContainerView: View {
 }
 
 #Preview {
-   let deps = AppDependencies()
+   let deps = AppContainer()
    return AuthFlowContainerView(dependencies: deps)
-       .withAppDependencies(deps)
+       .withAppContainer(deps)
 }
