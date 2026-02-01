@@ -80,9 +80,9 @@ public final class VisionService: DefaultVisionProviding {
         return try await listMine()
     }
     
-    func listVisionGroupMetas(userId: UUID) async throws -> [VisionGroupMetaRow] {
+    func listVisionGroupMetas(userId: UUID) async throws -> [VisionGroupMeta] {
         let groups = try await visionRepository.fetchVisionGroups(userId: userId)
-        return groups.map { VisionGroupMetaRow(id: $0.id, name: $0.name, emoji: $0.emoji) }
+        return groups.map { VisionGroupMeta(id: $0.id, name: $0.name, emoji: $0.emoji) }
     }
 
     func countHabits(in visionId: UUID) async throws -> Int {
@@ -243,14 +243,4 @@ extension VisionService: VisionManaging {
 }
 
 
-public struct VisionGroupMetaRow: Codable {
-    public let id: UUID
-    public let name: String?
-    public let emoji: String?
-    
-    public init(id: UUID, name: String?, emoji: String?) {
-        self.id = id
-        self.name = name
-        self.emoji = emoji
-    }
-}
+
