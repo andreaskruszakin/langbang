@@ -38,7 +38,7 @@ async function getApnsConfig() {
     throw new Error("get_secrets returned empty or invalid response");
   }
 
-  const bundleId = secrets["APNS_WIDGET_BUNDLE_ID"] || secrets["APNS_BUNDLE_ID"];
+  const bundleId = secrets["APNS_BUNDLE_ID"] || secrets["APNS_WIDGET_BUNDLE_ID"];
   const teamId = secrets["APNS_TEAM_ID"];
   const keyId = secrets["APNS_KEY_ID"];
   const privateKey = secrets["APNS_PRIVATE_KEY"];
@@ -52,7 +52,14 @@ async function getApnsConfig() {
     ? APNS_HOST_PRODUCTION
     : APNS_HOST_SANDBOX;
 
-  return { bundleId, teamId, keyId, privateKey, apnsHost };
+  let topic = bundleId;
+  if (topic.endsWith(".push-type.widget")) {
+    topic = topic.replace(".push-type.widget", ".push-type.widgets");
+  } else if (!topic.includes(".push-type.")) {
+    topic = `${topic}.push-type.widgets`;
+  }
+
+  return { bundleId: topic, teamId, keyId, privateKey, apnsHost };
 }
 
 async function createApnsToken(teamId: string, keyId: string, privateKey: string): Promise<string> {
@@ -66,7 +73,8 @@ async function createApnsToken(teamId: string, keyId: string, privateKey: string
 
 async function sendWidgetPush(
   deviceToken: string,
-  apnsConfig: { bundleId: string; teamId: string; keyId: string; privateKey: string; apnsHost: string }
+  apnsConfig: { bundleId: string; teamId: string; keyId: string; privateKey: string; apnsHost: string },
+  pushType: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const jwt = await createApnsToken(apnsConfig.teamId, apnsConfig.keyId, apnsConfig.privateKey);
@@ -81,7 +89,7 @@ async function sendWidgetPush(
       headers: {
         "authorization": `bearer ${jwt}`,
         "apns-topic": apnsConfig.bundleId,
-        "apns-push-type": "widget",
+        "apns-push-type": pushType,
         "apns-priority": "5",
         "content-type": "application/json"
       },
@@ -107,6 +115,7 @@ Deno.serve(async (req) => {
     const userId = (body.user_id as string | undefined) || url.searchParams.get("user_id");
     const explicitTokens = body.tokens as string[] | undefined;
     const sendAll = body.all === true || url.searchParams.get("all") === "true";
+    const pushType = (body.push_type as string | undefined) || url.searchParams.get("push_type") || "widgets";
 
     let tokens: string[] = [];
 
@@ -139,11 +148,12 @@ Deno.serve(async (req) => {
     }
 
     const apnsConfig = await getApnsConfig();
-    const results = await Promise.all(tokens.map((token) => sendWidgetPush(token, apnsConfig)));
+    const results = await Promise.all(tokens.map((token) => sendWidgetPush(token, apnsConfig, pushType)));
     const sent = results.filter((r) => r.success).length;
     const failed = results.length - sent;
+    const errors = results.filter((r) => !r.success).map((r) => r.error);
 
-    return new Response(JSON.stringify({ ok: true, sent, failed }), {
+    return new Response(JSON.stringify({ ok: true, sent, failed, errors, apns_host: apnsConfig.apnsHost, apns_topic: apnsConfig.bundleId, push_type: pushType }), {
       headers: { "Content-Type": "application/json" }
     });
   } catch (error) {

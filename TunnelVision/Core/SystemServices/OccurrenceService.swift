@@ -107,21 +107,15 @@ public final class OccurrenceService: OccurrenceServiceType {
         guard sessionProvider.getCurrentSession()?.userId != nil else {
             throw CoreError.notAuthenticated
         }
-        
+
         let dayKey = date.toDayKey()
-        let now = Date()
-        let existing = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
-        
-        let progressData = HabitOccurrence.ProgressData(
-            id: UUID(),
+        // Upsert progress by habit/day to avoid unique constraint violations on occurrence_id.
+        try await habitRepository.updateHabitProgress(
+            habitId: habitId,
+            dayKey: dayKey,
             value: ratio,
-            unit: .percent,
-            completed: ratio >= 1.0,
-            completedAt: ratio >= 1.0 ? now : nil,
-            isSkipped: false,
-            updatedAt: now
+            unit: ProgressUnit.percent.rawValue,
+            completed: ratio >= 1.0
         )
-        _ = try await habitRepository.createHabitProgress(progressData, occurrenceId: existing.id)
     }
 }
-

@@ -87,7 +87,6 @@ final class HabitWidgetSnapshotWriter {
         }
 
         let nowIds = Set(nowFiltered.map(\.id))
-        let upcomingIds = Set(upcomingFiltered.map(\.id))
         let completedIds = Set(completedFiltered.map(\.id))
         let skippedIds = Set(skippedFiltered.map(\.id))
 

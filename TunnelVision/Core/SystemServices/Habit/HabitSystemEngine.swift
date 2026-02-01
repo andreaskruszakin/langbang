@@ -73,7 +73,7 @@ public final class HabitSystemEngine: Sendable {
         }
         
         // Retro-complete
-        if now >= windowEnd, let startAt = occurrence?.startAt, occurrence?.endAt == nil {
+        if now >= windowEnd, occurrence?.startAt != nil, occurrence?.endAt == nil {
             try await completeHabit(habitId: habit.id, date: now)
         }
     }

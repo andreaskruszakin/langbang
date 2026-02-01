@@ -399,6 +399,23 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
 
     func updateHabitProgress(habitId: UUID, dayKey: String, value: Double, unit: String, completed: Bool) async throws {
         try await remote.updateHabitProgress(habitId: habitId, dayKey: dayKey, value: value, unit: unit, completed: completed)
+
+        // Keep local cache in sync to avoid UI snapping back on reload.
+        if let occurrenceId = await local.fetchHabitOccurrenceId(habitId: habitId, dayKey: dayKey) {
+            let existing = await local.fetchHabitProgress(occurrenceId: occurrenceId).first
+            let now = Date()
+            let progressUnit = ProgressUnit(rawValue: unit) ?? .reps
+            let progress = HabitOccurrence.ProgressData(
+                id: existing?.id ?? UUID(),
+                value: value,
+                unit: progressUnit,
+                completed: completed,
+                completedAt: completed ? now : nil,
+                isSkipped: false,
+                updatedAt: now
+            )
+            await local.upsertProgress(progress, occurrenceId: occurrenceId)
+        }
     }
 
     func createHabitProgress(occurrenceId: UUID, value: Double, unit: String, completed: Bool, completedAt: String?) async throws -> HabitOccurrence.ProgressData {

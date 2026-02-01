@@ -96,10 +96,6 @@ final class HabitCreationViewModel {
         do {
             let payloads = try await blockConfigService.fetchBlocks(for: habitId)
             
-            // Use unified utility for decoding
-            let apps = FamilyActivityUtils.decodeAppTokens(from: FamilyActivityUtils.decodeAppTokens(from: payloads).map { try! JSONEncoder().encode($0) })
-            // Wait, I can simplify this in the view model since I have base64 strings in identifiers
-            
             appSelection.applicationTokens = FamilyActivityUtils.decodeAppTokens(from: payloads.filter { $0.itemType == .app }.flatMap { $0.identifiers })
             appSelection.categoryTokens = FamilyActivityUtils.decodeCategoryTokens(from: payloads.filter { $0.itemType == .category }.flatMap { $0.identifiers })
             

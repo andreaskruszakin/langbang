@@ -17,7 +17,7 @@ public final class PushNotificationService {
         
         Task {
             do {
-                struct TokenPayload: Encodable {
+                struct DeviceTokenPayload: Encodable {
                     let user_id: String
                     let token: String
                     let platform: String
@@ -25,14 +25,14 @@ public final class PushNotificationService {
                 }
 
                 let now = Date().toISO8601()
-                let payload = TokenPayload(
+                let payload = DeviceTokenPayload(
                     user_id: userId.uuidString,
                     token: token,
                     platform: "ios",
                     updated_at: now
                 )
 
-                _ = try await client.from("widget_push_tokens")
+                _ = try await client.from("device_tokens")
                     .upsert(payload, onConflict: "user_id,token")
                     .execute()
 
@@ -55,22 +55,20 @@ public final class PushNotificationService {
 
         Task {
             do {
-                struct TokenPayload: Encodable {
+                struct WidgetTokenPayload: Encodable {
                     let user_id: String
                     let token: String
-                    let platform: String
                     let updated_at: String
                 }
 
                 let now = Date().toISO8601()
-                let payload = TokenPayload(
+                let payload = WidgetTokenPayload(
                     user_id: userId.uuidString,
                     token: token,
-                    platform: "ios_widget",
                     updated_at: now
                 )
 
-                _ = try await client.from("device_tokens")
+                _ = try await client.from("widget_push_tokens")
                     .upsert(payload, onConflict: "user_id,token")
                     .execute()
 
