@@ -134,27 +134,3 @@ public struct HabitDayBundle: Codable {
         self.windowStats = windowStats
     }
 }
-
-// MARK: - Helpers
-
-extension Date {
-    public static let tv_calendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = Locale(identifier: "en_US_POSIX")
-        calendar.timeZone = .autoupdatingCurrent
-        return calendar
-    }()
-
-    public func tv_dayKey(timeZone: TimeZone? = nil) -> String {
-        if let tz = timeZone {
-            return self.toDayKey(timeZone: tz)
-        }
-        return self.toDayKey()
-    }
-
-    public func tv_midnightUTC() -> Date {
-        let calendar = Date.tv_calendar
-        let components = calendar.dateComponents([.year, .month, .day], from: self)
-        return calendar.date(from: components) ?? self
-    }
-}
