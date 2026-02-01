@@ -20,7 +20,7 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
     private let habitRepository: HabitRepositoryProtocol
     private let authStore: AuthStore
     private let notificationCenter: UNUserNotificationCenter
-    private let shieldRepository: ShieldRepository
+    private let shieldRepository: ShieldRepositoryProtocol
     private let focusOrchestrator: FocusOrchestrator
     
     public init(
@@ -29,7 +29,7 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
         notificationCenter: UNUserNotificationCenter = .current(),
         habitRepository: HabitRepositoryProtocol,
         authStore: AuthStore,
-        shieldRepository: ShieldRepository,
+        shieldRepository: ShieldRepositoryProtocol,
         focusOrchestrator: FocusOrchestrator
     ) {
         self.center = center

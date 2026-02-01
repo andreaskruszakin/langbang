@@ -21,7 +21,7 @@ public protocol BlockingCoordinator: AnyObject, Sendable {
 @MainActor
 public final class BlockingCoordinatorImpl: BlockingCoordinator {
     private let habitRepository: HabitRepositoryProtocol
-    private let shieldRepository: ShieldRepository
+    private let shieldRepository: ShieldRepositoryProtocol
     private let persistedTimerRepository: PersistedTimerRepository
     private let blockConfigService: HabitBlockConfigService
     private let focusOrchestrator: FocusOrchestrator
@@ -31,7 +31,7 @@ public final class BlockingCoordinatorImpl: BlockingCoordinator {
     
     public init(
         habitRepository: HabitRepositoryProtocol,
-        shieldRepository: ShieldRepository,
+        shieldRepository: ShieldRepositoryProtocol,
         persistedTimerRepository: PersistedTimerRepository,
         blockConfigService: HabitBlockConfigService,
         focusOrchestrator: FocusOrchestrator

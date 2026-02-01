@@ -101,7 +101,7 @@ public final class AuthFlowManager {
         // Avoid re-triggering check if we are already in the flow or complete
         guard currentState == .login else { return }
         
-        if let profile = authStore.userProfile, isProfileComplete(profile) {
+        if let profile = authStore.userProfile, profile.isProfileComplete {
             currentState = .complete
             return
         }
@@ -115,20 +115,9 @@ public final class AuthFlowManager {
         guard currentState == .login || currentState == .checkingProfile else { return }
         guard let profile else { return }
 
-        if isProfileComplete(profile) {
+        if profile.isProfileComplete {
             currentState = .complete
         }
-    }
-
-    private func isProfileComplete(_ profile: AppUser) -> Bool {
-        let username = profile.username.trimmed
-        let displayName = profile.displayName.trimmed
-        let isDefaultUsername = username.lowercased().hasPrefix("user_")
-        let isDefaultDisplay: Bool = {
-            let lowered = displayName.lowercased()
-            return lowered.isEmpty || lowered == "new user"
-        }()
-        return (!username.isEmpty) && (!displayName.isEmpty) && !isDefaultUsername && !isDefaultDisplay
     }
 
     private func checkUserProfileStatus() {

@@ -123,8 +123,8 @@ final class AppContainer {
         ContactsService()
     }()
     
-    lazy var analyticsService: AnalyticsServiceProtocol = {
-        AnalyticsService(habitRepository: repositoryRegistry.habitRepository)
+    lazy var habitStatsService: HabitStatsServiceProtocol = {
+        HabitStatsService(habitRepository: repositoryRegistry.habitRepository)
     }()
 
     lazy var hapticService: HapticServiceProtocol = {
@@ -214,9 +214,7 @@ final class AppContainer {
         let remote = LeaderboardService(
             friendRepository: repositoryRegistry.friendRepository,
             profileRepository: repositoryRegistry.profileRepository,
-            habitRepository: repositoryRegistry.habitRepository,
-            sessionProvider: authStore,
-            avatarStore: avatarStore
+            habitRepository: repositoryRegistry.habitRepository
         )
         return SyncingLeaderboardRepository(remote: remote)
     }()
@@ -359,7 +357,7 @@ final class AppContainer {
         FocusOrchestrator()
     }()
 
-    lazy var shieldRepository: ShieldRepository = {
+    lazy var shieldRepository: ShieldRepositoryProtocol = {
         ShieldRepositoryImpl()
     }()
 

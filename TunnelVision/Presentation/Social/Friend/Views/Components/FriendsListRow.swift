@@ -10,7 +10,7 @@ struct FriendsListRow: View {
                 userId: friend.id,
                 displayName: friend.displayName,
                 username: friend.username,
-                avatarURL: friend.profile_image_url,
+                avatarURL: friend.profileImageUrl,
                 isPremium: friend.isPremium,
                 accessory: AnyView(
                     Image(systemName: "chevron.right", variableValue: 1.0)
@@ -30,7 +30,7 @@ struct FriendsListRow: View {
 #Preview {
     ZStack { AppBackground()
         FriendsListRow(
-            friend: .init(id: UUID().uuidString, username: "adam", displayName: "Adam", profile_image_url: nil, isPremium: false),
+            friend: .init(id: UUID().uuidString, username: "adam", displayName: "Adam", profileImageUrl: nil, isPremium: false),
             onTap: {}
         )
             .padding()

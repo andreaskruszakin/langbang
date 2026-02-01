@@ -5,10 +5,10 @@ import Observation
 @MainActor
 @Observable
 final class DeepLinkManager {
-    private var shieldRepository: ShieldRepository?
+    private var shieldRepository: ShieldRepositoryProtocol?
     
     /// Configures the manager with required dependencies
-    func configure(shieldRepository: ShieldRepository) {
+    func configure(shieldRepository: ShieldRepositoryProtocol) {
         self.shieldRepository = shieldRepository
     }
     
@@ -31,7 +31,7 @@ final class DeepLinkManager {
     /// Handles a deep link URL. Returns true if the URL was handled.
     /// Supported formats:
     /// - tunnelvision://habit/{habitId}
-    /// - tunnelvision://habit (uses active habit from ShieldRepository)
+    /// - tunnelvision://habit (uses active habit from ShieldRepositoryProtocol)
     @discardableResult
     func handleURL(_ url: URL) -> Bool {
         guard url.scheme == "tunnelvision" else { return false }

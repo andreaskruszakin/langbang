@@ -30,14 +30,14 @@ final class PublicProfileViewModel {
     private let authStore: AuthStore
     private let profileService: ProfileService
     private let friendsService: FriendsService
-    private let analytics: AnalyticsServiceProtocol
+    private let habitStats: HabitStatsServiceProtocol
     private let avatarStore: AvatarStore
     private let dashboardService: ProfileDashboardService
 
     init(
         userId: UUID,
         dependencies: AppContainer,
-        analytics: AnalyticsServiceProtocol? = nil,
+        habitStats: HabitStatsServiceProtocol? = nil,
         dashboardService: ProfileDashboardService? = nil,
         avatarStore: AvatarStore,
         prefill: PublicProfilePrefill? = nil
@@ -47,7 +47,7 @@ final class PublicProfileViewModel {
         self.authStore = deps.authStore
         self.profileService = deps.profileService
         self.friendsService = deps.friendsService
-        self.analytics = analytics ?? deps.analyticsService
+        self.habitStats = habitStats ?? deps.habitStatsService
         self.avatarStore = avatarStore
         self.dashboardService = dashboardService ?? deps.profileDashboardService
         applyPrefill(prefill)
@@ -57,14 +57,14 @@ final class PublicProfileViewModel {
     convenience init(
         userId: UUID,
         dependencies: AppContainer,
-        analytics: AnalyticsServiceProtocol? = nil,
+        habitStats: HabitStatsServiceProtocol? = nil,
         dashboardService: ProfileDashboardService? = nil,
         prefill: PublicProfilePrefill? = nil
     ) {
         self.init(
             userId: userId,
             dependencies: dependencies,
-            analytics: analytics,
+            habitStats: habitStats,
             dashboardService: dashboardService,
             avatarStore: dependencies.avatarStore,
             prefill: prefill

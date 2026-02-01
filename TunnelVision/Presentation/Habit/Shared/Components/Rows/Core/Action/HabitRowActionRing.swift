@@ -1,11 +1,5 @@
 import SwiftUI
 
-enum HabitRowActionRingBaseStyle {
-    case dashed
-    case solid
-    case hidden
-}
-
 struct HabitRowActionRing<Content: View>: View {
 
     let size: CGFloat

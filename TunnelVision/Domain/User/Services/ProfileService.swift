@@ -1,0 +1,164 @@
+import Foundation
+import CryptoKit
+
+final class ProfileService {
+    private let profileRepository: ProfileRepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
+    private let sessionProvider: AuthSessionProviding
+
+    init(
+        profileRepository: ProfileRepositoryProtocol,
+        habitRepository: HabitRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
+    ) {
+        self.profileRepository = profileRepository
+        self.habitRepository = habitRepository
+        self.sessionProvider = sessionProvider
+    }
+
+    func fetchProfile(id: UUID) async throws -> AppUser? {
+        return try await self.profileRepository.fetchProfile(id: id)
+    }
+
+    func fetchProfiles(ids: [UUID]) async throws -> [AppUser] {
+        return try await self.profileRepository.fetchProfiles(ids: ids)
+    }
+
+    func updateDisplayName(_ newDisplayName: String) async throws {
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        _ = try await self.profileRepository.updateProfileFields(
+            id: id,
+            username: nil,
+            displayName: newDisplayName,
+            profileImageUrl: nil,
+            showHabitsOnPublicProfile: nil
+        )
+    }
+
+    func updateUsername(_ newUsername: String) async throws {
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        _ = try await self.profileRepository.updateProfileFields(
+            id: id,
+            username: newUsername,
+            displayName: nil,
+            profileImageUrl: nil,
+            showHabitsOnPublicProfile: nil
+        )
+    }
+
+    func updateProfile(username: String, displayName: String) async throws {
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        _ = try await self.profileRepository.updateProfileFields(
+            id: id,
+            username: username,
+            displayName: displayName,
+            profileImageUrl: nil,
+            showHabitsOnPublicProfile: nil
+        )
+    }
+    
+    func updateShowHabitsOnPublicProfile(_ show: Bool) async throws {
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        _ = try await self.profileRepository.updateProfileFields(
+            id: id,
+            username: nil,
+            displayName: nil,
+            profileImageUrl: nil,
+            showHabitsOnPublicProfile: show
+        )
+    }
+
+    func upsertProfile(username: String, displayName: String) async throws -> AppUser {
+        guard let uid = sessionProvider.getCurrentSession()?.userId else {
+            throw CoreError.notAuthenticated
+        }
+
+        let user: AppUser
+        do {
+            _ = try await self.profileRepository.fetchProfile(id: uid)
+            user = try await self.profileRepository.updateProfileFields(
+                id: uid,
+                username: username,
+                displayName: displayName,
+                profileImageUrl: nil,
+                showHabitsOnPublicProfile: nil
+            )
+        } catch {
+            let email = sessionProvider.getCurrentSession()?.email ?? ""
+            let newUser = AppUser(
+                id: uid,
+                username: username,
+                displayName: displayName,
+                email: email,
+                phoneNumber: nil,
+                profileImageUrl: nil,
+                createdAt: Date(),
+                updatedAt: Date(),
+                isPremium: false,
+                showHabitsOnPublicProfile: true,
+                stats: UserStats()
+            )
+            user = try await self.profileRepository.createProfile(newUser)
+        }
+
+        return user
+    }
+
+    func uploadAvatar(_ imageData: Data, filePath: String) async throws -> URL {
+        // Compute short content hash to version the filename (immutable-by-path)
+        let hash = Insecure.SHA1.hash(data: imageData).prefix(5).map { String(format: "%02x", $0) }.joined()
+        // Prefer JPEG for compatibility; WebP is handled by render at read time
+        let versionedPath: String
+        
+        if let uid = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
+            versionedPath = "\(uid)/avatars/avatar_\(hash).jpg"
+        } else {
+            versionedPath = filePath
+        }
+        let cacheControl = "public, max-age=31536000, s-maxage=31536000, immutable"
+        try await self.profileRepository.createProfileImage(
+            path: versionedPath,
+            data: imageData,
+            contentType: "image/jpeg",
+            cacheControl: cacheControl
+        )
+        return try await self.profileRepository.fetchProfileImageURL(path: versionedPath)
+    }
+
+    func updateProfileImageURL(_ url: String) async throws {
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        _ = try await self.profileRepository.updateProfileFields(
+            id: id,
+            username: nil,
+            displayName: nil,
+            profileImageUrl: url,
+            showHabitsOnPublicProfile: nil
+        )
+    }
+
+    // MARK: Username availability
+    func isUsernameAvailable(_ username: String) async throws -> Bool {
+        try await self.profileRepository.fetchUsernameAvailability(username: username)
+    }
+
+    // MARK: - Metrics
+    func fetchHabitCompletionCount(userId: UUID) async throws -> Int {
+        let keys = try await self.habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: nil).map(\.dayKey)
+        return keys.count
+    }
+    
+    // MARK: Profile status
+
+    func profileStatus(for id: UUID) async throws -> ProfileStatus {
+        let users = try await self.profileRepository.fetchProfiles(ids: [id])
+        guard let user = users.first else {
+            return .needsInfo
+        }
+        
+        return user.isProfileComplete ? .complete : .needsInfo
+    }
+
+    // MARK: - Private Helpers
+}
+
+extension ProfileService: ProfileStatusProviding {}

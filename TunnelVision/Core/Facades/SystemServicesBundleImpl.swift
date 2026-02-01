@@ -4,14 +4,14 @@ final class SystemServicesBundleImpl: SystemServicesBundle {
     let blockingCoordinator: BlockingCoordinator
     let scheduleBlockingService: ScheduleBlockingService
     let timerRecoveryCoordinator: RecoverableTimerCoordinator
-    let shieldRepository: ShieldRepository
+    let shieldRepository: ShieldRepositoryProtocol
     let persistedTimerRepository: PersistedTimerRepository
     
     init(
         blockingCoordinator: BlockingCoordinator,
         scheduleBlockingService: ScheduleBlockingService,
         timerRecoveryCoordinator: RecoverableTimerCoordinator,
-        shieldRepository: ShieldRepository,
+        shieldRepository: ShieldRepositoryProtocol,
         persistedTimerRepository: PersistedTimerRepository
     ) {
         self.blockingCoordinator = blockingCoordinator

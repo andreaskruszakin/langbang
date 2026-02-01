@@ -17,7 +17,11 @@ final class StreakDetailViewModel {
     }
     
     var calendarRows: [[CalendarDay]] {
-        generateCalendarRows()
+        CalendarLogic.generateCalendarRows(
+            currentMonth: currentMonth,
+            activityDays: activityDays,
+            currentStreakDays: currentStreakDays
+        )
     }
     
     /// Set of date keys (yyyy-MM-dd) representing ALL days with activity (habit completions)
@@ -44,7 +48,7 @@ final class StreakDetailViewModel {
         self.currentMonth = Date()
         self.queryService = queryService
         self.loginStreakService = loginStreakService
-        calculateCurrentStreakDays()
+        self.currentStreakDays = CalendarLogic.calculateCurrentStreakDays(streakCount: streakCount)
         loadActivityDays()
         recalculateStreakIfNeeded()
     }
@@ -60,7 +64,7 @@ final class StreakDetailViewModel {
                         print("🔄 [StreakDetailVM] Streak corrected: \(self.streakCount) → \(correctedStreak)")
                         #endif
                         self.streakCount = correctedStreak
-                        self.calculateCurrentStreakDays()
+                        self.currentStreakDays = CalendarLogic.calculateCurrentStreakDays(streakCount: correctedStreak)
                     }
                 }
             } catch {
@@ -97,21 +101,6 @@ final class StreakDetailViewModel {
     }
     
     // MARK: - Private Methods
-    
-    /// Calculate current streak days (for current consecutive streak only)
-    private func calculateCurrentStreakDays() {
-        var days = Set<String>()
-        let calendar = Calendar.current
-        let today = Date()
-        
-        for i in 0..<streakCount {
-            if let date = calendar.date(byAdding: .day, value: -i, to: today) {
-                days.insert(date.toDayKey())
-            }
-        }
-        
-        currentStreakDays = days
-    }
     
     /// Load all activity days (days with completed habits) from the database
     private func loadActivityDays() {
@@ -160,95 +149,4 @@ final class StreakDetailViewModel {
 
         return activityDays
     }
-    
-    /// Generate calendar days organized into rows (weeks)
-    private func generateCalendarRows() -> [[CalendarDay]] {
-        let calendar = Calendar.current
-        
-        // Get first day of month
-        let components = calendar.dateComponents([.year, .month], from: currentMonth)
-        guard let firstOfMonth = calendar.date(from: components) else { return [] }
-        
-        // Get number of days in month
-        guard let range = calendar.range(of: .day, in: .month, for: firstOfMonth) else { return [] }
-        
-        // Get weekday of first day (1 = Sunday, 2 = Monday, etc.)
-        // We want Monday = 1, so adjust
-        let firstWeekday = calendar.component(.weekday, from: firstOfMonth)
-        let mondayBasedWeekday = firstWeekday == 1 ? 7 : firstWeekday - 1
-        
-        var allDays: [CalendarDay] = []
-        let today = Date()
-        let todayKey = today.toDayKey()
-        
-        // Add empty days for padding (before first day of month)
-        for _ in 1..<mondayBasedWeekday {
-            allDays.append(CalendarDay(
-                dayNumber: nil,
-                isActivityDay: false,
-                isCurrentStreak: false,
-                isToday: false,
-                isFuture: false
-            ))
-        }
-        
-        // Add actual days
-        for day in range {
-            guard let date = calendar.date(byAdding: .day, value: day - 1, to: firstOfMonth) else { continue }
-            let dayKey = date.toDayKey()
-            let isActivityDay = activityDays.contains(dayKey)
-            let isCurrentStreak = currentStreakDays.contains(dayKey)
-            let isToday = dayKey == todayKey
-            let isFuture = date > today
-            
-            allDays.append(CalendarDay(
-                dayNumber: day,
-                isActivityDay: isActivityDay,
-                isCurrentStreak: isCurrentStreak,
-                isToday: isToday,
-                isFuture: isFuture
-            ))
-        }
-        
-        // Split into rows of 7 days each
-        var rows: [[CalendarDay]] = []
-        var currentRow: [CalendarDay] = []
-        
-        for day in allDays {
-            currentRow.append(day)
-            if currentRow.count == 7 {
-                rows.append(currentRow)
-                currentRow = []
-            }
-        }
-        
-        // Add remaining days (last partial row)
-        if !currentRow.isEmpty {
-            while currentRow.count < 7 {
-                currentRow.append(CalendarDay(
-                    dayNumber: nil,
-                    isActivityDay: false,
-                    isCurrentStreak: false,
-                    isToday: false,
-                    isFuture: false
-                ))
-            }
-            rows.append(currentRow)
-        }
-        
-        return rows
-    }
-}
-
-// MARK: - Calendar Day Model
-
-struct CalendarDay: Identifiable {
-    let id = UUID()
-    let dayNumber: Int?
-    /// True if user completed a habit on this day (any time in history)
-    let isActivityDay: Bool
-    /// True if this day is part of the current consecutive streak
-    let isCurrentStreak: Bool
-    let isToday: Bool
-    let isFuture: Bool
 }

@@ -75,7 +75,7 @@ extension HabitRowNowView {
     func remainingTimePill(remaining: TimeInterval) -> some View {
         HabitRowSubtitle(parts: [
             .muted("Remaining "),
-            .emphasized(TimeFormatters.remaining(remaining))
+            .emphasized(HabitTimeFormatter.remaining(remaining))
         ])
         .contentTransition(.numericText())
     }

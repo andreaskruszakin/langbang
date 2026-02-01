@@ -11,7 +11,7 @@ final class FriendsViewModel {
     private let contactsService: ContactsServiceProtocol
 
     // Data
-    var pendingRequests: [(FriendRequest, UserSearchResult)] = []
+    var pendingRequests: [(Friend, UserSearchResult)] = []
     var friends: [UserSearchResult] = []
     var contacts: [ContactItem] = []
 
@@ -42,8 +42,8 @@ final class FriendsViewModel {
         loadFriends()
     }
 
-    func accept(request: FriendRequest) {
-        guard let id = request.id else { return }
+    func accept(request: Friend) {
+        let id = request.id
         Task {
             do {
                 try await friendsService.accept(requestId: id)
@@ -55,8 +55,8 @@ final class FriendsViewModel {
         }
     }
 
-    func decline(request: FriendRequest) {
-        guard let id = request.id else { return }
+    func decline(request: Friend) {
+        let id = request.id
         Task {
             do {
                 try await friendsService.decline(requestId: id)
@@ -85,7 +85,7 @@ final class FriendsViewModel {
                 pairs.forEach { _, user in
                     avatarStore.upsert(
                         userId: user.id,
-                        url: user.profile_image_url,
+                        url: user.profileImageUrl,
                         username: user.username,
                         displayName: user.displayName
                     )
@@ -111,7 +111,7 @@ final class FriendsViewModel {
                 list.forEach { friend in
                     avatarStore.upsert(
                         userId: friend.id,
-                        url: friend.profile_image_url,
+                        url: friend.profileImageUrl,
                         username: friend.username,
                         displayName: friend.displayName
                     )

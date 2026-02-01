@@ -1,11 +1,11 @@
 import Foundation
 
 /// Logic for reading and interpreting habit break (pause) state.
-/// Moved to Core/Utils and refactored to use ShieldRepository.
+/// Moved to Core/Utils and refactored to use ShieldRepositoryProtocol.
 public struct HabitBreakStateReader {
-    private let shieldRepository: ShieldRepository
+    private let shieldRepository: ShieldRepositoryProtocol
     
-    public init(shieldRepository: ShieldRepository) {
+    public init(shieldRepository: ShieldRepositoryProtocol) {
         self.shieldRepository = shieldRepository
     }
     
@@ -86,6 +86,6 @@ public struct HabitBreakStateReader {
     
     /// Format break duration as MM:SS or HH:MM:SS
     public static func formatBreakDuration(_ duration: TimeInterval) -> String {
-        TimeFormatters.remaining(duration)
+        HabitTimeFormatter.remaining(duration)
     }
 }

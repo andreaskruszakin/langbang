@@ -5,7 +5,7 @@ import Foundation
 @MainActor
 public final class HabitSystemEngine: Sendable {
     private let habitRepository: HabitRepositoryProtocol
-    private let shieldRepository: ShieldRepository
+    private let shieldRepository: ShieldRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let persistedTimerRepository: PersistedTimerRepository
     
@@ -14,7 +14,7 @@ public final class HabitSystemEngine: Sendable {
 
     public init(
         habitRepository: HabitRepositoryProtocol,
-        shieldRepository: ShieldRepository,
+        shieldRepository: ShieldRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
         persistedTimerRepository: PersistedTimerRepository
     ) {

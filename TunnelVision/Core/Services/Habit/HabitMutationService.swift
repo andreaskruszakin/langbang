@@ -7,14 +7,14 @@ public final class HabitMutationService: Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let defaultVisionProvider: DefaultVisionProviding
-    private let shieldRepository: ShieldRepository
+    private let shieldRepository: ShieldRepositoryProtocol
     private let calendar = Date.tv_calendar
 
     public init(
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
         defaultVisionProvider: DefaultVisionProviding,
-        shieldRepository: ShieldRepository
+        shieldRepository: ShieldRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider

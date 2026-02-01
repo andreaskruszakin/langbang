@@ -107,7 +107,7 @@ struct FriendsView: View {
                             prefill: PublicProfilePrefill(
                                 username: pair.1.username,
                                 displayName: pair.1.displayName,
-                                avatarURL: pair.1.profile_image_url
+                                avatarURL: pair.1.profileImageUrl
                             )
                         )
                     }
@@ -141,7 +141,7 @@ struct FriendsView: View {
                         prefill: PublicProfilePrefill(
                             username: f.username,
                             displayName: f.displayName,
-                            avatarURL: f.profile_image_url
+                            avatarURL: f.profileImageUrl
                         )
                     )
                 }

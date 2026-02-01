@@ -1,0 +1,152 @@
+import Foundation
+
+final class FriendsService {
+    private let friendRepository: FriendRepositoryProtocol
+    private let profileRepository: ProfileRepositoryProtocol
+    private let sessionProvider: AuthSessionProviding
+
+    init(
+        friendRepository: FriendRepositoryProtocol,
+        profileRepository: ProfileRepositoryProtocol,
+        sessionProvider: AuthSessionProviding
+    ) {
+        self.friendRepository = friendRepository
+        self.profileRepository = profileRepository
+        self.sessionProvider = sessionProvider
+    }
+
+    func searchUsers(query: String) async throws -> [UserSearchResult] {
+        let users = try await self.profileRepository.fetchProfiles(query: query, limit: 20)
+        var results = users.map { $0.asUserSearchResult }
+        if let currentId = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
+            results = results.filter { $0.id.lowercased() != currentId }
+        }
+        return results
+    }
+
+    func sendFriendRequest(to addresseeId: UUID) async throws {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        
+        // If a friendship already exists (pending, accepted, or blocked), we don't send a new request
+        // The repository sendFriendRequest will handle the insert
+        
+        _ = try await self.friendRepository.sendFriendRequest(
+            from: currentUserId,
+            to: addresseeId
+        )
+    }
+
+    func accept(requestId: UUID) async throws {
+        _ = try await self.friendRepository.acceptFriendRequest(friendId: requestId)
+    }
+
+    func decline(requestId: UUID) async throws {
+        try await self.friendRepository.declineFriendRequest(friendId: requestId)
+    }
+
+    func remove(friendUserId: UUID) async throws {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        if let existing = try await self.friendRepository.fetchFriendship(userId: currentUserId, otherUserId: friendUserId) {
+            try await self.friendRepository.removeFriend(friendId: existing.id)
+        }
+    }
+    
+    // MARK: - Block User
+    
+    /// Blocks a user. This updates any existing friendship to "blocked" status
+    /// or creates a new blocked relationship.
+    func blockUser(_ blockedUserId: UUID) async throws {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        
+        if let existing = try await self.friendRepository.fetchFriendship(userId: currentUserId, otherUserId: blockedUserId) {
+            // Update existing relationship to blocked
+            try await self.friendRepository.blockUser(friendId: existing.id)
+        } else {
+            // Create new blocked relationship
+            // For now, using sendFriendRequest and then updating to blocked if no direct createBlocked exists
+            // Actually, let's see if we should add createFriendship with status
+            let friend = try await self.friendRepository.sendFriendRequest(from: currentUserId, to: blockedUserId)
+            try await self.friendRepository.blockUser(friendId: friend.id)
+        }
+    }
+    
+    // MARK: - Report User
+    
+    /// Reports a user for abusive behavior
+    func reportUser(_ reportedUserId: UUID, reason: String, details: String? = nil) async throws {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        let report = UserReport(
+            reporterId: currentUserId,
+            reportedUserId: reportedUserId,
+            reason: reason,
+            details: details
+        )
+        _ = try await self.profileRepository.createUserReport(report)
+    }
+    
+    // MARK: - Check Friendship Status
+    
+    /// Returns the friendship status with a user (nil if no relationship)
+    func getFriendshipStatus(with userId: UUID) async throws -> String? {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        let friendship = try await self.friendRepository.fetchFriendship(userId: currentUserId, otherUserId: userId)
+        return friendship?.status.rawValue
+    }
+
+    func fetchFriends() async throws -> [UserSearchResult] {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        let list = try await self.friendRepository.fetchFriends(userId: currentUserId)
+        
+        #if DEBUG
+        print("👥 [FriendsService] fetchFriends: got \(list.count) friendship rows, currentUserId=\(currentUserId)")
+        #endif
+        
+        let friendIds: [UUID] = list.compactMap { fr in
+            if fr.requesterId == currentUserId { return fr.addresseeId }
+            if fr.addresseeId == currentUserId { return fr.requesterId }
+            return nil
+        }
+        
+        #if DEBUG
+        print("👥 [FriendsService] Extracted \(friendIds.count) friend IDs: \(friendIds.map { $0.uuidString })")
+        #endif
+        
+        if friendIds.isEmpty { return [] }
+        let users = try await self.profileRepository.fetchProfiles(ids: friendIds)
+        var results = users.map { $0.asUserSearchResult }
+        for i in 0..<results.count { results[i].friendRequestStatus = .accepted }
+        return results
+    }
+
+    func fetchPendingRequestsWithDetails() async throws -> [(Friend, UserSearchResult)] {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        let requests = try await self.friendRepository.fetchPendingRequests(userId: currentUserId)
+        if requests.isEmpty { return [] }
+        
+        let requesterIds = requests.map { $0.requesterId }
+        let users = try await self.profileRepository.fetchProfiles(ids: requesterIds)
+        let results = users.map { $0.asUserSearchResult }
+        
+        var finalResult: [(Friend, UserSearchResult)] = []
+        for request in requests {
+            if let user = results.first(where: { $0.id.lowercased() == request.requesterId.uuidString.lowercased() }) {
+                finalResult.append((request, user))
+            }
+        }
+        return finalResult
+    }
+}
+
+private extension AppUser {
+    var asUserSearchResult: UserSearchResult {
+        UserSearchResult(
+            id: id.uuidString.lowercased(),
+            username: username,
+            displayName: displayName,
+            profileImageUrl: profileImageUrl,
+            isPremium: isPremium
+        )
+    }
+}
+
+// Removed redundant Friend -> FriendRequest mapping extension

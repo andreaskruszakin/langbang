@@ -225,7 +225,7 @@ struct AuthStreakStartView: View {
     // MARK: - Week Days Data
     
     private var weekDays: [AuthOnboardingWeekDay] {
-        AuthStreakCalculator.generateOnboardingWeek()
+        AuthOnboardingHelper.generateOnboardingWeek()
     }
 }
 

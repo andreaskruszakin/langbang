@@ -7,18 +7,25 @@ struct LeaderboardView: View {
     @Environment(ProfileRoutingManager.self) private var profileRouter
     @Environment(AuthStore.self) private var authStore
 
-    // Default initializer uses Supabase-backed service
     @MainActor
     init(dependencies: AppContainer) {
         self.dependencies = dependencies
-        _vm = State(initialValue: LeaderboardViewModel(service: dependencies.leaderboardService))
+        _vm = State(initialValue: LeaderboardViewModel(
+            service: dependencies.leaderboardService,
+            authStore: dependencies.authStore,
+            avatarStore: dependencies.avatarStore
+        ))
     }
 
     // Testability/DI initializer for previews and unit tests
     @MainActor
     init(service: LeaderboardServiceProtocol, dependencies: AppContainer) {
         self.dependencies = dependencies
-        _vm = State(initialValue: LeaderboardViewModel(service: service))
+        _vm = State(initialValue: LeaderboardViewModel(
+            service: service,
+            authStore: dependencies.authStore,
+            avatarStore: dependencies.avatarStore
+        ))
     }
 
     /// Current user's avatar for the center of the orbit

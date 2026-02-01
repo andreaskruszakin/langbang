@@ -14,13 +14,13 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
     private let sessionProvider: AuthSessionProviding
     private let calendar = Date.tv_calendar
     private let mapper: HabitFeedMapper
-    private let shieldRepository: ShieldRepository
+    private let shieldRepository: ShieldRepositoryProtocol
 
     public init(
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
         mapper: HabitFeedMapper,
-        shieldRepository: ShieldRepository
+        shieldRepository: ShieldRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider

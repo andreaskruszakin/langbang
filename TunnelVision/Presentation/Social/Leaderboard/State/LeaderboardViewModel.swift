@@ -12,21 +12,45 @@ final class LeaderboardViewModel {
     var isStale: Bool = false
 
     private let service: LeaderboardServiceProtocol
+    private let authStore: AuthStore
+    private let avatarStore: AvatarStore
 
-    init(service: LeaderboardServiceProtocol? = nil) {
-        self.service = service ?? MockLeaderboardService()
+    init(
+        service: LeaderboardServiceProtocol,
+        authStore: AuthStore,
+        avatarStore: AvatarStore
+    ) {
+        self.service = service
+        self.authStore = authStore
+        self.avatarStore = avatarStore
     }
 
     @MainActor
     func load() async {
+        guard let userId = authStore.session?.userId else {
+            errorMessage = "Not authenticated"
+            return
+        }
+        
         isLoading = entries.isEmpty
         errorMessage = nil
         
         do {
-            let result = try await service.fetchLeaderboard(metric: metric)
+            let result = try await service.fetchLeaderboard(for: userId, metric: metric)
             #if DEBUG
             print("🏆 [LeaderboardVM] Received \(result.count) entries")
             #endif
+            
+            // Side effect: update avatar store
+            result.forEach { entry in
+                avatarStore.upsert(
+                    userId: entry.id.uuidString,
+                    url: entry.avatarURL?.absoluteString,
+                    username: entry.username,
+                    displayName: entry.username
+                )
+            }
+            
             entries = result
             isStale = false
             isLoading = false

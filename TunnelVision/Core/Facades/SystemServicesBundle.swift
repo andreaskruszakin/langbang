@@ -4,6 +4,6 @@ public protocol SystemServicesBundle: AnyObject {
     var blockingCoordinator: BlockingCoordinator { get }
     var scheduleBlockingService: ScheduleBlockingService { get }
     var timerRecoveryCoordinator: RecoverableTimerCoordinator { get }
-    var shieldRepository: ShieldRepository { get }
+    var shieldRepository: ShieldRepositoryProtocol { get }
     var persistedTimerRepository: PersistedTimerRepository { get }
 }

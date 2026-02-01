@@ -11,7 +11,7 @@ public final class RecoverableTimerCoordinatorImpl: RecoverableTimerCoordinator 
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let persistedTimerRepository: PersistedTimerRepository
-    private let shieldRepository: ShieldRepository
+    private let shieldRepository: ShieldRepositoryProtocol
     
     /// The coordinator used to re-apply blocking sessions.
     /// We use a weak reference or a late-bound property if needed to avoid circularity,
@@ -26,7 +26,7 @@ public final class RecoverableTimerCoordinatorImpl: RecoverableTimerCoordinator 
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
         persistedTimerRepository: PersistedTimerRepository,
-        shieldRepository: ShieldRepository
+        shieldRepository: ShieldRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider

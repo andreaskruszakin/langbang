@@ -15,7 +15,7 @@ public protocol HabitFeedMappingServiceType {
         habits: [Habit],
         selectedDate: Date,
         allowedDays: [UUID: Set<Int16>],
-        shieldRepository: ShieldRepository,
+        shieldRepository: ShieldRepositoryProtocol,
         autoStartHandler: @escaping ([ScheduleAutoStartRequest]) async -> Void
     ) async -> [HabitInstance]
 }
@@ -31,7 +31,7 @@ public struct HabitFeedMapper: Sendable {
         habits: [Habit],
         selectedDate: Date,
         allowedDays: [UUID: Set<Int16>],
-        shieldRepository: ShieldRepository,
+        shieldRepository: ShieldRepositoryProtocol,
         autoStartHandler: @escaping ([ScheduleAutoStartRequest]) async -> Void
     ) async -> [HabitInstance] {
         guard !rows.isEmpty else { return [] }

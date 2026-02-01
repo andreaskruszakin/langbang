@@ -59,7 +59,7 @@ final class HabitDetailViewModel {
     var queryService: HabitQueryServiceType { habitFacade.data.query }
     var habitDraftService: HabitDraftService { habitFacade.account.draft }
     var blockingCoordinator: BlockingCoordinator { habitFacade.actions.blocking }
-    var shieldRepository: ShieldRepository { systemServices.shieldRepository }
+    var shieldRepository: ShieldRepositoryProtocol { systemServices.shieldRepository }
     var persistedTimerRepository: PersistedTimerRepository { systemServices.persistedTimerRepository }
     
     let giftCardManager: GiftCardOfferManaging

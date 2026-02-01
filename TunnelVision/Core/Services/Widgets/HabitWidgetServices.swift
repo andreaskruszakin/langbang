@@ -7,7 +7,7 @@ final class HabitWidgetSnapshotWriter {
     private let sessionProvider: AuthSessionProviding
     private let momentumService: HabitMomentumService
     private let habitOrderStore: HabitOrderStoring
-    private let shieldRepository: ShieldRepository
+    private let shieldRepository: ShieldRepositoryProtocol
     private let subscriptionManager: SubscriptionManager
 
     init(
@@ -15,7 +15,7 @@ final class HabitWidgetSnapshotWriter {
         sessionProvider: AuthSessionProviding,
         habitRepository: HabitRepositoryProtocol,
         habitOrderStore: HabitOrderStoring,
-        shieldRepository: ShieldRepository,
+        shieldRepository: ShieldRepositoryProtocol,
         subscriptionManager: SubscriptionManager
     ) {
         self.queryService = queryService
@@ -70,14 +70,14 @@ final class HabitWidgetSnapshotWriter {
             completed: [],
             dayKey: dayKey,
             now: nowDate,
-            shieldRepository: shieldRepository
+            shieldRepository: self.shieldRepository
         )
         let rowMap = Dictionary(activeRows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
-        let focusCompletableId = mainActive.first { item in
+        let focusCompletableId = mainActive.first(where: { item in
             guard let row = rowMap[item.id] else { return false }
             return row.actionStyle.symbolName == "checkmark"
-        }?.id
+        })?.id
 
         let focusMomentum: Int
         if let focusCompletableId {
@@ -256,7 +256,7 @@ final class HabitWidgetSnapshotWriter {
         return makeSubtitleText(from: parts)
     }
 
-    private func makeSubtitleText(from parts: [HabitRowSubtitle.Part]) -> String? {
+    private func makeSubtitleText(from parts: [HabitRowSubtitlePart]) -> String? {
         let text = parts.map { $0.text }.joined()
         return text.isEmpty ? nil : text
     }

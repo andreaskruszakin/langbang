@@ -11,7 +11,7 @@ struct RequestCell: View {
             userId: user.id,
             displayName: user.displayName,
             username: user.username,
-            avatarURL: user.profile_image_url,
+            avatarURL: user.profileImageUrl,
             isPremium: user.isPremium,
             accessory: AnyView(actionButtons)
         )
@@ -48,7 +48,7 @@ struct RequestCell: View {
 #Preview {
     ZStack { AppBackground()
         RequestCell(
-            user: .init(id: UUID().uuidString, username: "lisa", displayName: "Lisa Simpson", profile_image_url: nil, isPremium: false),
+            user: .init(id: UUID().uuidString, username: "lisa", displayName: "Lisa Simpson", profileImageUrl: nil, isPremium: false),
             onAccept: {},
             onDecline: {},
             onProfileTap: {}
