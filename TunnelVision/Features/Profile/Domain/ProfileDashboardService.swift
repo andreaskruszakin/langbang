@@ -64,8 +64,10 @@ final class ProfileDashboardService {
 
         let groupsById = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
         var groupedItems: [UUID: [ProfileSetupItem]] = [:]
+        var seenHabitIds = Set<UUID>()
 
         for habit in habits {
+            guard seenHabitIds.insert(habit.id).inserted else { continue }
             let subtitle = makeSubtitleProfile(habit: habit)
             let item = ProfileSetupItem(
                 id: habit.id,
@@ -103,8 +105,10 @@ final class ProfileDashboardService {
         let groupsById = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
         var groupedItems: [UUID: [ProfileSetupItem]] = [:]
         var ungrouped: [ProfileSetupItem] = []
+        var seenHabitIds = Set<UUID>()
 
         for habit in visibleHabits {
+            guard seenHabitIds.insert(habit.id).inserted else { continue }
             let subtitle = makeSubtitlePublic(habit: habit)
             let item = ProfileSetupItem(
                 id: habit.id,

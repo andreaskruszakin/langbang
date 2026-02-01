@@ -114,7 +114,15 @@ public struct HabitProgressEvaluator: Sendable {
         switch input.type {
         case .track:
             let total = goal?.value ?? 1
-            let done = Int((input.value ?? 0).rounded())
+            let rawValue = input.value ?? 0
+            let done: Int
+            if input.unit == ProgressUnit.percent.rawValue {
+                // Value may be a 0...1 ratio or 0...100 percent.
+                let fraction = rawValue > 1.0 ? (rawValue / 100.0) : rawValue
+                done = Int((fraction * Double(total)).rounded())
+            } else {
+                done = Int(rawValue.rounded())
+            }
             progress = .reps(done: max(0, min(total, done)), total: total)
             
         case .timer:

@@ -10,7 +10,7 @@ import SwiftUI
 import WidgetKit
 
 struct TunnelVisionWidgetsControl: ControlWidget {
-    static let kind: String = "com.yourcompany.TunnelVisionWidgets"
+    static let kind: String = "com.davidpukha.TunnelVision.TunnelVisionWidgets"
 
     var body: some ControlWidgetConfiguration {
         AppIntentControlConfiguration(
