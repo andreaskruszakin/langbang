@@ -99,8 +99,8 @@ struct AuthSignupOptionsView: View {
 }
 
 #Preview {
-   let deps = AppContainer()
-   let viewModel = AuthViewModel(dependencies: deps)
+   let factory = AppContainer()
+   let viewModel = factory.makeAuthViewModel()
    AuthSignupOptionsView(viewModel: viewModel)
-       .withAppContainer(deps)
+       .withAppContainer(factory)
 }

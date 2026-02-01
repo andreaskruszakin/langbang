@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MainTabScaffold<ProfileIcon: View>: View {
-    let dependencies: AppContainer
+    let factory: AppContainer
     @Binding var selectedTab: Int
     let profileIcon: () -> ProfileIcon
 
@@ -20,15 +20,15 @@ struct MainTabScaffold<ProfileIcon: View>: View {
 
     private func tabView(crewLabel: String) -> some View {
         TabView(selection: $selectedTab) {
-            NavigationStack { HabitsMainScreen(dependencies: dependencies) }
+            NavigationStack { HabitsMainScreen(factory: factory) }
                 .tabItem { Label("Habits", systemImage: "rectangle.stack.fill") }
                 .tag(MainTab.habits.rawValue)
 
-            NavigationStack { LeaderboardView(dependencies: dependencies) }
+            NavigationStack { LeaderboardView(factory: factory) }
                 .tabItem { Label(crewLabel, systemImage: "trophy.fill") }
                 .tag(MainTab.leaderboard.rawValue)
 
-            NavigationStack { ProfileView(dependencies: dependencies) }
+            NavigationStack { ProfileView(factory: factory) }
                 .tabItem {
                     Label {
                         Text("Profile")

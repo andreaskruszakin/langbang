@@ -114,8 +114,8 @@ struct AuthSignInView: View {
 }
 
 #Preview {
-    let deps = AppContainer()
-    let viewModel = AuthViewModel(dependencies: deps)
+    let factory = AppContainer()
+    let viewModel = factory.makeAuthViewModel()
     AuthSignInView(viewModel: viewModel)
-        .withAppContainer(deps)
+        .withAppContainer(factory)
 }

@@ -6,16 +6,16 @@ struct EditUsernameSheet: View {
     let onSave: (String) -> Void
     let onCancel: () -> Void
 
-    let dependencies: AppContainer
+    let factory: AppContainer
 
     init(
         username: Binding<String>,
-        dependencies: AppContainer,
+        factory: AppContainer,
         onSave: @escaping (String) -> Void,
         onCancel: @escaping () -> Void
     ) {
         self._username = username
-        self.dependencies = dependencies
+        self.factory = factory
         self.onSave = onSave
         self.onCancel = onCancel
     }
@@ -158,7 +158,7 @@ struct EditUsernameSheet: View {
         Task {
             do {
                 // Check availability first
-                let isAvailable = try await dependencies.profileManager.checkUsernameAvailability(trimmed)
+                let isAvailable = try await factory.profileManager.checkUsernameAvailability(trimmed)
                 
                 if !isAvailable {
                     self.errorMessage = "Username already taken"
@@ -167,7 +167,7 @@ struct EditUsernameSheet: View {
                 }
                 
                 // Update profile
-                try await dependencies.profileManager.updateProfile(username: trimmed, displayName: trimmed)
+                try await factory.profileManager.updateProfile(username: trimmed, displayName: trimmed)
                 
                 self.username = trimmed
                 self.isLoading = false
@@ -181,10 +181,10 @@ struct EditUsernameSheet: View {
 }
 
 #Preview {
-    let deps = AppContainer()
-    EditUsernameSheet(
+    let factory = AppContainer()
+    return EditUsernameSheet(
         username: .constant("pukhadavid"),
-        dependencies: deps,
+        factory: factory,
         onSave: { _ in },
         onCancel: {}
     )

@@ -9,13 +9,13 @@ struct EditHabitSheet: View {
     let title: String
     let emoji: String
     let recurrenceDays: Set<Int>
-    private let dependencies: AppContainer
+    private let factory: AppContainer
     @Binding var showDeleteConfirm: Bool
     @Binding var deleteError: String?
     var onDeleted: () -> Void
     var onSaved: () -> Void
 
-    @State private var vmEdit: HabitCreationViewModel?
+    @State private var draft: HabitDraft?
     @State private var isLoading = true
     @State private var isDeleting = false
     @Environment(\.dismiss) private var dismiss
@@ -25,7 +25,7 @@ struct EditHabitSheet: View {
         title: String,
         emoji: String,
         recurrenceDays: Set<Int>,
-        dependencies: AppContainer,
+        factory: AppContainer,
         showDeleteConfirm: Binding<Bool>,
         deleteError: Binding<String?>,
         onDeleted: @escaping () -> Void,
@@ -36,7 +36,7 @@ struct EditHabitSheet: View {
         self.title = title
         self.emoji = emoji
         self.recurrenceDays = recurrenceDays
-        self.dependencies = dependencies
+        self.factory = factory
         self._showDeleteConfirm = showDeleteConfirm
         self._deleteError = deleteError
         self.onDeleted = onDeleted
@@ -51,8 +51,8 @@ struct EditHabitSheet: View {
             Group {
                 if isLoading {
                     loadingView
-                } else if let vm = vmEdit {
-                    editView(vm: vm)
+                } else if let draft = draft {
+                    editView(draft: draft)
                 } else {
                     errorView
                 }
@@ -82,10 +82,10 @@ struct EditHabitSheet: View {
             .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
     }
     
-    private func editView(vm: HabitCreationViewModel) -> some View {
+    private func editView(draft: HabitDraft) -> some View {
         HabitCreationView(
-            viewModel: vm,
-            dependencies: dependencies,
+            factory: factory,
+            draft: draft,
             onDeleteRequest: { showDeleteConfirm = true }
         )
         .onReceive(NotificationCenter.default.publisher(for: .habitUpdated)) { _ in
@@ -114,12 +114,9 @@ struct EditHabitSheet: View {
     
     private func loadHabitData() async {
         do {
-            let draft = try await dependencies.habitFacade.habitDraftService.loadHabitForEdit(id: habitId)
+            let habitDraft = try await factory.habitFacade.habitDraftService.loadHabitForEdit(id: habitId)
             await MainActor.run {
-                vmEdit = HabitCreationViewModel(
-                    habitFacade: dependencies.habitFacade,
-                    initial: draft
-                )
+                self.draft = habitDraft
                 isLoading = false
             }
         } catch {
@@ -138,7 +135,7 @@ struct EditHabitSheet: View {
             case .track: return .track
             }
         }()
-        let draft = HabitDraft(
+        let fallbackDraft = HabitDraft(
             existingHabitId: habitId,
             name: title,
             emoji: emoji,
@@ -147,10 +144,7 @@ struct EditHabitSheet: View {
             reminderOn: false
         )
         await MainActor.run {
-            vmEdit = HabitCreationViewModel(
-                habitFacade: dependencies.habitFacade,
-                initial: draft
-            )
+            self.draft = fallbackDraft
             isLoading = false
         }
     }
@@ -161,7 +155,7 @@ struct EditHabitSheet: View {
         isDeleting = true
         Task {
             do {
-                try await dependencies.habitMutationService.deleteHabit(id: habitId)
+                try await factory.habitMutationService.deleteHabit(id: habitId)
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: habitId)
                     NotificationsManager.cancelForHabit(identifier: habitId.uuidString)
@@ -180,13 +174,14 @@ struct EditHabitSheet: View {
 // MARK: - Preview
 
 #Preview {
-    EditHabitSheet(
+    let factory = AppContainer()
+    return EditHabitSheet(
         habitId: UUID(),
         kind: .schedule,
         title: "Test Habit",
         emoji: "🔥",
         recurrenceDays: [1, 2, 3, 4, 5],
-        dependencies: AppContainer(),
+        factory: factory,
         showDeleteConfirm: .constant(false),
         deleteError: .constant(nil),
         onDeleted: {},

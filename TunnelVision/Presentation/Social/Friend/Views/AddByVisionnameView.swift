@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AddByVisionnameView: View {
-    let dependencies: AppContainer
+    let factory: AppContainer
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthStore.self) private var authStore
 
@@ -9,6 +9,10 @@ struct AddByVisionnameView: View {
     @State private var isSubmitting: Bool = false
     @State private var message: String? = nil
     @State private var showNoUserOverlay: Bool = false
+
+    init(factory: AppContainer) {
+        self.factory = factory
+    }
 
     var body: some View {
         ZStack {
@@ -86,7 +90,7 @@ struct AddByVisionnameView: View {
         if let uid = UUID(uuidString: query) {
             Task {
                 do {
-                    try await dependencies.friendsService.sendFriendRequest(to: uid)
+                    try await factory.friendsService.sendFriendRequest(to: uid)
                     isSubmitting = false
                     message = "Request sent"
                     input = ""
@@ -101,14 +105,14 @@ struct AddByVisionnameView: View {
         // 2) Username lookup
         Task {
             do {
-                let users = try await dependencies.friendsService.searchUsers(query: query)
+                let users = try await factory.friendsService.searchUsers(query: query)
                 if let exact = users.first(where: { $0.username.lowercased() == query.lowercased() }) ?? users.first, !users.isEmpty {
                     guard let userId = UUID(uuidString: exact.id) else {
                         isSubmitting = false
                         message = "Invalid user id"
                         return
                     }
-                    try await dependencies.friendsService.sendFriendRequest(to: userId)
+                    try await factory.friendsService.sendFriendRequest(to: userId)
                     isSubmitting = false
                     message = "Request sent to @\(exact.username)"
                     input = ""
@@ -146,8 +150,8 @@ struct AddByVisionnameView: View {
 }
 
 #Preview {
-    let deps = AppContainer()
-    return NavigationStack { AddByVisionnameView(dependencies: deps) }
+    let factory = AppContainer()
+    return NavigationStack { AddByVisionnameView(factory: factory) }
         .preferredColorScheme(.dark)
-        .withAppContainer(deps)
+        .withAppContainer(factory)
 }

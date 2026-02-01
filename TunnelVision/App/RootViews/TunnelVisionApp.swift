@@ -227,7 +227,7 @@ struct TunnelVisionApp: App {
         case .authenticated:
             // ✅ Show MainTabView ONLY if profile is confirmed complete
             if authManager.currentState == .complete {
-                MainTabView(dependencies: appDependencies)
+                MainTabView(factory: appDependencies)
                     .onAppear {
                         #if DEBUG
                         print("🚀 Showing MainTabView (authenticated)")
@@ -235,7 +235,7 @@ struct TunnelVisionApp: App {
                     }
             } else if authManager.currentState.isProfileCreation {
                 // Show profile flow if explicitly in profile creation state
-                AuthFlowContainerView(dependencies: appDependencies)
+                AuthFlowContainerView(factory: appDependencies)
                     .onAppear {
                         #if DEBUG
                         print("🧩 Showing AuthFlowContainerView (profile setup)")
@@ -261,7 +261,7 @@ struct TunnelVisionApp: App {
             }
             
         case .unauthenticated:
-            AuthFlowContainerView(dependencies: appDependencies)
+            AuthFlowContainerView(factory: appDependencies)
                 .onAppear {
                     #if DEBUG
                     print("🔐 Showing AuthFlowContainerView (login)")
@@ -269,7 +269,7 @@ struct TunnelVisionApp: App {
                 }
             
         case .needsOnboarding:
-            OnboardingView(dependencies: appDependencies, onboardingCompleted: {
+            OnboardingView(factory: appDependencies, onboardingCompleted: {
                 hasCompletedOnboarding = true
                 updateAppAuthState()
                 #if DEBUG

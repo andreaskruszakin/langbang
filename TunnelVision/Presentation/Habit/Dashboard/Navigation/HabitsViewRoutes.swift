@@ -17,5 +17,5 @@ struct HabitDetailRoute: Identifiable {
 /// Route for editing a habit draft.
 struct HabitEditRoute: Identifiable {
     let id: UUID
-    let viewModel: HabitCreationViewModel
+    let draft: HabitDraft
 }

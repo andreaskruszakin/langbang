@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct HabitSelectionView: View {
-    let dependencies: AppContainer
+    let factory: AppContainer
     var onSelect: ((HabitType) -> Void)?
     /// Called when user taps "Browse Suggestions" - parent should dismiss this sheet and show SuggestionsView
     var onOpenSuggestions: (() -> Void)?
@@ -48,7 +48,7 @@ struct HabitSelectionView: View {
             }
         }
         .task {
-            aiAvailability = dependencies.habitInspirationAvailabilityProvider.currentAvailability()
+            aiAvailability = factory.habitInspirationAvailabilityProvider.currentAvailability()
         }
     }
 
@@ -142,18 +142,18 @@ struct HabitSelectionView: View {
 
     @ViewBuilder
     private func creationDestination(for type: HabitType) -> some View {
-        let viewModel = HabitCreationViewModel(
-            habitFacade: dependencies.habitFacade,
-            initial: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type)
-        )
         NavigationStack {
-            HabitCreationView(viewModel: viewModel, dependencies: dependencies, autoFocusName: true)
+            HabitCreationView(
+                factory: factory,
+                draft: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type),
+                autoFocusName: true
+            )
         }
     }
 }
 
 #Preview {
-    let deps = AppContainer()
-    HabitSelectionView(dependencies: deps) { _ in }
+    let factory = AppContainer()
+    return HabitSelectionView(factory: factory) { _ in }
         .preferredColorScheme(.dark)
 }

@@ -12,13 +12,13 @@ final class LeaderboardViewModel {
     var isStale: Bool = false
 
     private let service: LeaderboardServiceProtocol
-    private let authStore: AuthStore
-    private let avatarStore: AvatarStore
+    private let authStore: AuthStoreProtocol
+    private let avatarStore: AvatarStoreProtocol
 
     init(
         service: LeaderboardServiceProtocol,
-        authStore: AuthStore,
-        avatarStore: AvatarStore
+        authStore: AuthStoreProtocol,
+        avatarStore: AvatarStoreProtocol
     ) {
         self.service = service
         self.authStore = authStore

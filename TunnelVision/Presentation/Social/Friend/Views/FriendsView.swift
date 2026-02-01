@@ -5,14 +5,14 @@ private enum FriendsRoute: Hashable {
 }
 
 struct FriendsView: View {
-    private let dependencies: AppContainer
+    private let factory: AppContainer
     @State private var vm: FriendsViewModel
     @State private var navPath = NavigationPath()
     @Environment(ProfileRoutingManager.self) private var profileRouter
 
-    init(dependencies: AppContainer) {
-        self.dependencies = dependencies
-        _vm = State(initialValue: FriendsViewModel(dependencies: dependencies))
+    init(factory: AppContainer) {
+        self.factory = factory
+        _vm = State(initialValue: factory.makeFriendsViewModel())
     }
 
     var body: some View {
@@ -41,7 +41,7 @@ struct FriendsView: View {
             .navigationDestination(for: FriendsRoute.self) { route in
                 switch route {
                 case .addBy:
-                    AddByVisionnameView(dependencies: dependencies)
+                    AddByVisionnameView(factory: factory)
                 }
             }
             .navigationTitle("Your Friends")
@@ -168,9 +168,9 @@ struct FriendsView: View {
 private struct AlertItem: Identifiable { let id = UUID(); let message: String }
 
 #Preview {
-    let deps = AppContainer()
-    return FriendsView(dependencies: deps)
+    let factory = AppContainer()
+    return FriendsView(factory: factory)
         .environment(ProfileRoutingManager())
         .preferredColorScheme(.dark)
-        .withAppContainer(deps)
+        .withAppContainer(factory)
 }

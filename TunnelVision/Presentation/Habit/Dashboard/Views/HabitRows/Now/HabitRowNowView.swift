@@ -17,8 +17,12 @@ struct HabitRowNowView: View {
     /// Whether viewing a past day - affects completion behavior
     var isPastDay: Bool = false
 
-    @Environment(\.appDependencies) var deps
+    let shieldRepository: ShieldRepositoryProtocol
     @State private var breakStartTime: Date? = nil
+
+    private var breakStateReader: HabitBreakStateReader {
+        HabitBreakStateReader(shieldRepository: shieldRepository)
+    }
 
     var body: some View {
         ZStack {
@@ -149,9 +153,7 @@ struct HabitRowNowView: View {
     }
 
     private func updateBreakState(now: Date) {
-        let shieldRepository = deps.shieldRepository
-        let reader = HabitBreakStateReader(shieldRepository: shieldRepository)
-        breakStartTime = reader.breakStartTime(habitId: item.id, for: now)
+        breakStartTime = breakStateReader.breakStartTime(habitId: item.id, for: now)
     }
 
     private func handleActionTap() {
@@ -175,13 +177,15 @@ struct HabitRowNowView: View {
     }
 }
 #Preview {
+    let factory = AppContainer()
     // Give the preview a dark backdrop so the glass reads correctly
     VStack(spacing: 20) {
         ZStack {
             AppBackground()
             HabitRowNowView(
                 item: .init(id: UUID(), visionGroupId: nil, name: "Drink Water", emoji: "💧", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 3, total: 8), completed: false, friends: []),
-                now: Date()
+                now: Date(),
+                shieldRepository: factory.shieldRepository
             )
             .preferredColorScheme(.dark)
             .padding()
@@ -191,7 +195,8 @@ struct HabitRowNowView: View {
             AppBackground()
             HabitRowNowView(
                 item: .init(id: UUID(), visionGroupId: nil, name: "Stretch", emoji: "🧘", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 1), completed: false, friends: []),
-                now: Date()
+                now: Date(),
+                shieldRepository: factory.shieldRepository
             )
             .preferredColorScheme(.dark)
             .padding()
@@ -201,7 +206,8 @@ struct HabitRowNowView: View {
             AppBackground()
             HabitRowNowView(
                 item: .init(id: UUID(), visionGroupId: nil, name: "Work Time", emoji: "💻", type: .timer, startAt: Date(), endAt: Date().addingTimeInterval(3600), progress: .time(total: 3600, remaining: 1800), completed: false, friends: []),
-                now: Date()
+                now: Date(),
+                shieldRepository: factory.shieldRepository
             )
             .preferredColorScheme(.dark)
             .padding()

@@ -1,6 +1,6 @@
 import Foundation
 
-final class FriendsService {
+final class FriendsService: FriendsServiceProtocol {
     private let friendRepository: FriendRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
     private let sessionProvider: AuthSessionProviding

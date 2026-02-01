@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import Auth
 
 /// A thread-safe, immutable representation of the current user's identity.
 public struct UserSession: Sendable, Equatable {
@@ -18,12 +19,13 @@ public protocol AuthSessionProviding: Sendable {
 }
 
 /// Read-only interface for authentication state.
-@MainActor
-public protocol AuthStoreProtocol {
-    var isAuthenticated: Bool { get }
-    var userProfile: AppUser? { get }
-    var isLoading: Bool { get }
-    var error: String? { get }
-    var lastCoreError: CoreError? { get }
-    var isInitialized: Bool { get }
+public protocol AuthStoreProtocol: AuthSessionProviding, Sendable {
+    @MainActor var isAuthenticated: Bool { get }
+    @MainActor var userProfile: AppUser? { get }
+    @MainActor var currentUser: User? { get }
+    @MainActor var session: UserSession? { get }
+    @MainActor var isLoading: Bool { get }
+    @MainActor var error: String? { get }
+    @MainActor var lastCoreError: CoreError? { get }
+    @MainActor var isInitialized: Bool { get }
 }

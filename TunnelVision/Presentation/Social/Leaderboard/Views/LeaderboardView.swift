@@ -1,30 +1,26 @@
 import SwiftUI
 
 struct LeaderboardView: View {
-    private let dependencies: AppContainer
+    private let factory: AppContainer
     @State private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
     @Environment(ProfileRoutingManager.self) private var profileRouter
     @Environment(AuthStore.self) private var authStore
 
     @MainActor
-    init(dependencies: AppContainer) {
-        self.dependencies = dependencies
-        _vm = State(initialValue: LeaderboardViewModel(
-            service: dependencies.leaderboardService,
-            authStore: dependencies.authStore,
-            avatarStore: dependencies.avatarStore
-        ))
+    init(factory: AppContainer) {
+        self.factory = factory
+        _vm = State(initialValue: factory.makeLeaderboardViewModel())
     }
 
     // Testability/DI initializer for previews and unit tests
     @MainActor
-    init(service: LeaderboardServiceProtocol, dependencies: AppContainer) {
-        self.dependencies = dependencies
+    init(service: LeaderboardServiceProtocol, factory: AppContainer) {
+        self.factory = factory
         _vm = State(initialValue: LeaderboardViewModel(
             service: service,
-            authStore: dependencies.authStore,
-            avatarStore: dependencies.avatarStore
+            authStore: factory.authStore,
+            avatarStore: factory.avatarStore
         ))
     }
 
@@ -197,7 +193,7 @@ struct LeaderboardView: View {
             }
         }
         .sheet(isPresented: $showFriends) {
-            FriendsView(dependencies: dependencies)
+            FriendsView(factory: factory)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -231,7 +227,7 @@ private func makeLeaderboardPreviewDependencies() -> AppContainer {
 
 #Preview {
     let deps = makeLeaderboardPreviewDependencies()
-    return LeaderboardView(dependencies: deps)
+    return LeaderboardView(factory: deps)
         .environment(ProfileRoutingManager())
         .preferredColorScheme(.dark)
         .withAppContainer(deps)

@@ -4,15 +4,15 @@ import SwiftUI
 /// Used for deep linking from shield "Leave the flow" action.
 struct HabitDetailViewFromDeepLink: View {
     let habitId: UUID
-    private let dependencies: AppContainer
+    private let factory: AppContainer
     
     @State private var habitKind: HabitDetailViewModel.HabitKind?
     @State private var isLoading = true
     @State private var error: String?
 
-    init(habitId: UUID, dependencies: AppContainer) {
+    init(habitId: UUID, factory: AppContainer) {
         self.habitId = habitId
-        self.dependencies = dependencies
+        self.factory = factory
     }
     
     var body: some View {
@@ -20,7 +20,7 @@ struct HabitDetailViewFromDeepLink: View {
             if isLoading {
                 loadingView
             } else if let habitKind {
-                HabitDetailView(habitId: habitId, kind: habitKind, date: Date(), dependencies: dependencies)
+                HabitDetailView(factory: factory, habitId: habitId, kind: habitKind, date: Date())
             } else if let error {
                 errorView(error)
             } else {
@@ -52,7 +52,7 @@ struct HabitDetailViewFromDeepLink: View {
         
         do {
             // Load the full habit to get its type
-            let habit = try await dependencies.habitFacade.habitRepository.fetchHabit(id: habitId)
+            let habit = try await factory.habitFacade.habitRepository.fetchHabit(id: habitId)
             
             // Map to HabitKind
             switch habit.habitType {
@@ -74,6 +74,6 @@ struct HabitDetailViewFromDeepLink: View {
 }
 
 #Preview {
-    let deps = AppContainer()
-    HabitDetailViewFromDeepLink(habitId: UUID(), dependencies: deps)
+    let factory = AppContainer()
+    return HabitDetailViewFromDeepLink(habitId: UUID(), factory: factory)
 }

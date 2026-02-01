@@ -1,12 +1,6 @@
 import SwiftUI
 import Observation
 
-/// Abstraction for persistence & deletion that `VisionPickerViewModel` coordinates with.
-protocol VisionManaging {
-    func deleteVision(id: UUID) async throws
-    func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String) async throws -> UUID
-}
-
 /// Sheet view model responsible for creating or editing a vision.
 @MainActor
 @Observable
@@ -38,7 +32,7 @@ final class VisionPickerViewModel {
     private(set) var mode: Mode
     let userId: UUID?
 
-    private let service: VisionManaging
+    private let service: any VisionServiceProtocol
     private let defaultEmoji: String
     private let originalName: String
     private let originalEmoji: String
@@ -62,7 +56,7 @@ final class VisionPickerViewModel {
         initialName: String,
         initialEmoji: String,
         userId: UUID?,
-        service: VisionManaging
+        service: any VisionServiceProtocol
     ) {
         self.mode = mode
         self.name = initialName

@@ -24,22 +24,23 @@ final class AuthViewModel {
     
     // MARK: - Dependencies
     
-    private let authManager: any AuthManagerProtocol
-    private let authFlowManager: AuthFlowManager
-    private let profileManager: any ProfileManagerProtocol
+    private let authManager: AuthManagerProtocol
+    private let authFlowManager: AuthFlowManagerProtocol
+    private let profileManager: ProfileManagerProtocol
     private let keyboardDismisser: KeyboardDismissing
 
     // MARK: - Init
 
     init(
-        dependencies: AppContainer,
-        authFlowManager: AuthFlowManager? = nil,
-        keyboardDismisser: KeyboardDismissing? = nil
+        authManager: AuthManagerProtocol,
+        authFlowManager: AuthFlowManagerProtocol,
+        profileManager: ProfileManagerProtocol,
+        keyboardDismisser: KeyboardDismissing
     ) {
-        self.authManager = dependencies.authManager
-        self.authFlowManager = authFlowManager ?? dependencies.authFlowManager
-        self.profileManager = dependencies.profileManager
-        self.keyboardDismisser = keyboardDismisser ?? dependencies.keyboardDismisser
+        self.authManager = authManager
+        self.authFlowManager = authFlowManager
+        self.profileManager = profileManager
+        self.keyboardDismisser = keyboardDismisser
     }
     
     // MARK: - Validation Delegates

@@ -6,8 +6,8 @@ import Observation
 @Observable
 final class FriendsViewModel {
     // Dependencies
-    private let friendsService: FriendsService
-    private let avatarStore: AvatarStore
+    private let friendsService: FriendsServiceProtocol
+    private let avatarStore: AvatarStoreProtocol
     private let contactsService: ContactsServiceProtocol
 
     // Data
@@ -24,10 +24,14 @@ final class FriendsViewModel {
     // Navigation intents
     var selectedProfileId: UUID? = nil
 
-    init(dependencies: AppContainer, contactsService: ContactsServiceProtocol? = nil) {
-        self.friendsService = dependencies.friendsService
-        self.avatarStore = dependencies.avatarStore
-        self.contactsService = contactsService ?? dependencies.contactsService
+    init(
+        friendsService: FriendsServiceProtocol,
+        avatarStore: AvatarStoreProtocol,
+        contactsService: ContactsServiceProtocol
+    ) {
+        self.friendsService = friendsService
+        self.avatarStore = avatarStore
+        self.contactsService = contactsService
     }
 
     // MARK: - Public API

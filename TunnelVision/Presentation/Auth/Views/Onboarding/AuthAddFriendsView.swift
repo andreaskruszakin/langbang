@@ -4,12 +4,11 @@ import Observation
 struct AuthAddFriendsView: View {
     @Environment(AuthFlowManager.self) private var authManager
     @State private var vm: AuthAddFriendsViewModel
-    private let dependencies: AppContainer
+    private let factory: AppContainer
     
-    init(dependencies: AppContainer, contactsService: ContactsServiceProtocol? = nil, mockContacts: [ContactItem] = []) {
-        self.dependencies = dependencies
-        let service = contactsService ?? dependencies.contactsService
-        let viewModel = AuthAddFriendsViewModel(contactsService: service)
+    init(factory: AppContainer, mockContacts: [ContactItem] = []) {
+        self.factory = factory
+        let viewModel = factory.makeOnboardingAddFriendsViewModel()
         if !mockContacts.isEmpty {
             viewModel.contacts = mockContacts
         }
@@ -65,7 +64,7 @@ struct AuthAddFriendsView: View {
                         
                         Button("Open Settings") {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
-                                dependencies.urlOpener.open(url)
+                                factory.urlOpener.open(url)
                             }
                         }
                     }
@@ -127,11 +126,11 @@ struct AuthAddFriendsView: View {
 }
 
 #Preview {
-    let deps = AppContainer()
-    AuthAddFriendsView(dependencies: deps, mockContacts: [
+    let factory = AppContainer()
+    return AuthAddFriendsView(factory: factory, mockContacts: [
         ContactItem(id: "1", name: "Jack Doe", initials: "JD"),
         ContactItem(id: "2", name: "Jane Smith", initials: "JS"),
         ContactItem(id: "3", name: "Jessica Rabbit", initials: "JR")
     ])
-    .withAppContainer(deps)
+    .withAppContainer(factory)
 }

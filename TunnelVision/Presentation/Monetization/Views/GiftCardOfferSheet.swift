@@ -7,7 +7,7 @@ import Observation
 
 struct GiftCardOfferSheet: View {
     @Environment(GiftCardOfferManager.self) private var giftCardManager
-    private let subscriptionManager: SubscriptionManager
+    private let subscriptionManager: SubscriptionManagerProtocol
     let offerType: GiftCardOfferType
     var onDismiss: () -> Void = {}
     
@@ -18,7 +18,7 @@ struct GiftCardOfferSheet: View {
     
     init(
         offerType: GiftCardOfferType = .earlyMember,
-        subscriptionManager: SubscriptionManager,
+        subscriptionManager: SubscriptionManagerProtocol,
         onDismiss: @escaping () -> Void = {}
     ) {
         self.offerType = offerType
@@ -251,7 +251,7 @@ struct GiftCardOfferSheet: View {
 @MainActor
 @Observable
 final class GiftCardOfferViewModel {
-    private let subscriptionManager: SubscriptionManager
+    private let subscriptionManager: SubscriptionManagerProtocol
     var isLoading = false
     var isPurchasing = false
     var errorMessage: String?
@@ -272,7 +272,7 @@ final class GiftCardOfferViewModel {
         product?.displayPrice
     }
     
-    init(subscriptionManager: SubscriptionManager) {
+    init(subscriptionManager: SubscriptionManagerProtocol) {
         self.subscriptionManager = subscriptionManager
     }
 
@@ -360,13 +360,13 @@ final class GiftCardOfferViewModel {
 // MARK: - Preview
 
 #Preview("Early Member") {
-    let deps = AppContainer()
-    return GiftCardOfferSheet(offerType: .earlyMember, subscriptionManager: deps.subscriptionManager)
-        .withAppContainer(deps)
+    let factory = AppContainer()
+    return GiftCardOfferSheet(offerType: .earlyMember, subscriptionManager: factory.subscriptionManager)
+        .withAppContainer(factory)
 }
 
 #Preview("Limited Offer") {
-    let deps = AppContainer()
-    return GiftCardOfferSheet(offerType: .limitedOffer, subscriptionManager: deps.subscriptionManager)
-        .withAppContainer(deps)
+    let factory = AppContainer()
+    return GiftCardOfferSheet(offerType: .limitedOffer, subscriptionManager: factory.subscriptionManager)
+        .withAppContainer(factory)
 }

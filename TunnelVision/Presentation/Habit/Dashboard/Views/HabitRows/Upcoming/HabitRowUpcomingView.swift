@@ -11,7 +11,7 @@ struct HabitRowUpcomingView: View {
     var isPastDay: Bool = false
     var isFutureDay: Bool = false  // Hide play button for future days
     
-    @Environment(\.appDependencies) private var deps
+    let shieldRepository: ShieldRepositoryProtocol
     
     /// Whether to show the trailing play/start button
     private var showPlayButton: Bool {
@@ -79,7 +79,7 @@ extension HabitRowUpcomingView {
             } else {
                 // Details text (e.g., "Daily, 9:00 - 17:00" or "Daily, 4h")
                 let dayKey = now.tv_dayKey()
-                let wasReset = deps.shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
+                let wasReset = shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
                 HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
                     item: item,
                     showRecurrenceLabel: showRecurrenceLabel,
@@ -102,6 +102,7 @@ extension HabitRowUpcomingView {
 }
 
 #Preview("Upcoming Variants") {
+    let factory = AppContainer()
     let friends5: [HabitFriend] = [
         .init(id: UUID(), name: "Ava", avatarURL: URL(string: "https://picsum.photos/seed/ava/64")),
         .init(id: UUID(), name: "Ben", avatarURL: URL(string: "https://picsum.photos/seed/ben/64")),
@@ -110,21 +111,21 @@ extension HabitRowUpcomingView {
         .init(id: UUID(), name: "Eli", avatarURL: URL(string: "https://picsum.photos/seed/eli/64"))
     ]
     let now = Date()
-    let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditation", emoji: "??", type: .schedule, startAt: now.addingTimeInterval(60*60*2), endAt: now.addingTimeInterval(60*60*3), progress: .reps(done: 0, total: 1), completed: false, friends: friends5)
-    let track = HabitInstance(id: UUID(), visionGroupId: nil, name: "Reading Pages", emoji: "??", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 30), completed: false, friends: friends5)
-    let timer = HabitInstance(id: UUID(), visionGroupId: nil, name: "Work Focus", emoji: "??", type: .timer, startAt: now.addingTimeInterval(60*30), endAt: nil, progress: .time(total: 5400, remaining: 5400), completed: false, friends: Array(friends5.prefix(2)))
-    let noFriends = HabitInstance(id: UUID(), visionGroupId: nil, name: "Sleep", emoji: "??", type: .schedule, startAt: now.addingTimeInterval(60*60*8), endAt: nil, progress: .reps(done: 0, total: 1), completed: false, friends: [])
+    let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditation", emoji: "🧘", type: .schedule, startAt: now.addingTimeInterval(60*60*2), endAt: now.addingTimeInterval(60*60*3), progress: .reps(done: 0, total: 1), completed: false, friends: friends5)
+    let track = HabitInstance(id: UUID(), visionGroupId: nil, name: "Reading Pages", emoji: "📚", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 30), completed: false, friends: friends5)
+    let timer = HabitInstance(id: UUID(), visionGroupId: nil, name: "Work Focus", emoji: "💻", type: .timer, startAt: now.addingTimeInterval(60*30), endAt: nil, progress: .time(total: 5400, remaining: 5400), completed: false, friends: Array(friends5.prefix(2)))
+    let noFriends = HabitInstance(id: UUID(), visionGroupId: nil, name: "Sleep", emoji: "🛌", type: .schedule, startAt: now.addingTimeInterval(60*60*8), endAt: nil, progress: .reps(done: 0, total: 1), completed: false, friends: [])
 
-    return ZStack {
+    ZStack {
         AppBackground()
         VStack(spacing: 16) {
-            HabitRowUpcomingView(item: sched, now: now)
+            HabitRowUpcomingView(item: sched, now: now, shieldRepository: factory.shieldRepository)
                 .padding(.horizontal, 16)
-            HabitRowUpcomingView(item: track, now: now)
+            HabitRowUpcomingView(item: track, now: now, shieldRepository: factory.shieldRepository)
                 .padding(.horizontal, 16)
-            HabitRowUpcomingView(item: timer, now: now)
+            HabitRowUpcomingView(item: timer, now: now, shieldRepository: factory.shieldRepository)
                 .padding(.horizontal, 16)
-            HabitRowUpcomingView(item: noFriends, now: now)
+            HabitRowUpcomingView(item: noFriends, now: now, shieldRepository: factory.shieldRepository)
                 .padding(.horizontal, 16)
         }
         .padding(.vertical, 16)

@@ -16,9 +16,9 @@ public protocol HabitActionFacade: Sendable {
 }
 
 public protocol HabitAccountFacade: Sendable {
-    var loginStreak: AuthLoginStreakService { get }
+    var loginStreak: AuthLoginStreakServiceProtocol { get }
     var draft: HabitDraftServiceType { get }
-    var auth: AuthStore { get }
+    var auth: AuthStoreProtocol { get }
 }
 
 // MARK: - Main Facade
@@ -35,13 +35,13 @@ public protocol HabitFacadeProtocol: AnyObject {
     var occurrenceService: OccurrenceServiceType { get }
     var mutationService: HabitMutationServiceType { get }
     var blockingCoordinator: BlockingCoordinator { get }
-    var loginStreakService: AuthLoginStreakService { get }
+    var loginStreakService: AuthLoginStreakServiceProtocol { get }
     var habitOrderStore: HabitOrderStoring { get }
     var habitDraftService: HabitDraftServiceType { get }
     var detailProgressService: HabitDetailProgressServiceType { get }
-    var authStore: AuthStore { get }
+    var authStore: AuthStoreProtocol { get }
     
     // Added services
-    var visionService: VisionService { get }
+    var visionService: VisionServiceProtocol { get }
     var blockConfigService: HabitBlockConfigServiceProtocol { get }
 }

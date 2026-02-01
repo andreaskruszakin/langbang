@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Primary onboarding hero screen inspired by the latest figma reference.
 struct OnboardingView: View {
-    private let dependencies: AppContainer
+    private let factory: AppContainer
     @Environment(\.dismiss) private var dismiss
     var onboardingCompleted: () -> Void
     
@@ -17,10 +17,10 @@ struct OnboardingView: View {
     
     private let headingGray = Color.gray
 
-    init(dependencies: AppContainer, onboardingCompleted: @escaping () -> Void) {
-        self.dependencies = dependencies
+    init(factory: AppContainer, onboardingCompleted: @escaping () -> Void) {
+        self.factory = factory
         self.onboardingCompleted = onboardingCompleted
-        _authViewModel = State(initialValue: AuthViewModel(dependencies: dependencies))
+        _authViewModel = State(initialValue: factory.makeAuthViewModel())
     }
     
     var body: some View {
@@ -93,7 +93,7 @@ struct OnboardingView: View {
                         .transition(.opacity)
                     case .loginOptions:
                         AuthSignupOptionsView(viewModel: authViewModel)
-                            .environment(dependencies.authFlowManager)
+                            .environment(factory.authFlowManager)
                             .transition(.opacity)
                     }
                 }
@@ -106,7 +106,7 @@ struct OnboardingView: View {
                     onboardingModalPage = .loginOptions
                 }
             })
-            .environment(dependencies.authFlowManager)
+            .environment(factory.authFlowManager)
             .presentationDetents([.medium])
         }
     }
@@ -182,7 +182,7 @@ struct OnboardingView: View {
 }
 
 #Preview {
-    let deps = AppContainer()
-    OnboardingView(dependencies: deps, onboardingCompleted: {})
-        .withAppContainer(deps)
+    let factory = AppContainer()
+    return OnboardingView(factory: factory, onboardingCompleted: {})
+        .withAppContainer(factory)
 }

@@ -21,19 +21,20 @@ final class ProfileViewModel {
     /// User's account creation date (for "member since" display)
     var memberSinceDate: Date = Date()
 
-    private let authStore: AuthStore
-    private let profileService: ProfileService
-    private let dashboardService: ProfileDashboardService
-    private let loginStreakService: AuthLoginStreakService
+    private let authStore: AuthStoreProtocol
+    private let profileService: ProfileServiceProtocol
+    private let dashboardService: ProfileDashboardServiceProtocol
+    private let loginStreakService: AuthLoginStreakServiceProtocol
     init(
-        dependencies: AppContainer,
-        dashboardService: ProfileDashboardService? = nil
+        authStore: AuthStoreProtocol,
+        profileService: ProfileServiceProtocol,
+        dashboardService: ProfileDashboardServiceProtocol,
+        loginStreakService: AuthLoginStreakServiceProtocol
     ) {
-        let deps = dependencies
-        self.authStore = deps.authStore
-        self.profileService = deps.profileService
-        self.dashboardService = dashboardService ?? deps.profileDashboardService
-        self.loginStreakService = deps.loginStreakService
+        self.authStore = authStore
+        self.profileService = profileService
+        self.dashboardService = dashboardService
+        self.loginStreakService = loginStreakService
         bindProfileUpdates()
     }
 

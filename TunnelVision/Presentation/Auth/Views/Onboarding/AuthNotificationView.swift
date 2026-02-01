@@ -3,8 +3,12 @@ import SwiftUI
 /// Final onboarding step: Request notification permission.
 struct AuthNotificationView: View {
     @Environment(AuthFlowManager.self) private var authManager
-    @Environment(\.appDependencies) private var dependencies
+    private let factory: AppContainer
     @State private var animateNotification: Bool = false
+    
+    init(factory: AppContainer) {
+        self.factory = factory
+    }
     
     var body: some View {
         ZStack {
@@ -149,9 +153,9 @@ struct AuthNotificationView: View {
 
     private func requestNotificationPermission() {
         Task { @MainActor in
-            let granted = await dependencies.notificationAuthorizationService.requestAuthorization(options: [.alert, .sound, .badge])
+            let granted = await factory.notificationAuthorizationService.requestAuthorization(options: [.alert, .sound, .badge])
             if granted {
-                dependencies.remoteNotificationRegistrar.registerForRemoteNotifications()
+                factory.remoteNotificationRegistrar.registerForRemoteNotifications()
             }
             authManager.proceed(to: .profileFriends)
         }
@@ -159,7 +163,7 @@ struct AuthNotificationView: View {
 }
 
 #Preview {
-    let deps = AppContainer()
-    AuthNotificationView()
-        .withAppContainer(deps)
+    let factory = AppContainer()
+    return AuthNotificationView(factory: factory)
+        .withAppContainer(factory)
 }

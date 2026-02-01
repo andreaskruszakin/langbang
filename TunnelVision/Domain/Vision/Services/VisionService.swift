@@ -35,7 +35,7 @@ public protocol DefaultVisionProviding: Sendable {
 /// Unified service for vision group operations.
 /// Merged from VisionService + VisionGroupsService.
 @MainActor
-public final class VisionService: DefaultVisionProviding {
+public final class VisionService: VisionServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
@@ -70,27 +70,27 @@ public final class VisionService: DefaultVisionProviding {
     
     // MARK: - CRUD Operations
     
-    func listMine() async throws -> [VisionGroup] {
+    public func listMine() async throws -> [VisionGroup] {
         guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         return try await visionRepository.fetchVisionGroups(userId: uid)
     }
     
-    func listMine(limit: Int) async throws -> [VisionGroup] {
+    public func listMine(limit: Int) async throws -> [VisionGroup] {
         // Ignoring limit - dataset is small
         return try await listMine()
     }
     
-    func listVisionGroupMetas(userId: UUID) async throws -> [VisionGroupMeta] {
+    public func listVisionGroupMetas(userId: UUID) async throws -> [VisionGroupMeta] {
         let groups = try await visionRepository.fetchVisionGroups(userId: userId)
         return groups.map { VisionGroupMeta(id: $0.id, name: $0.name, emoji: $0.emoji) }
     }
 
-    func countHabits(in visionId: UUID) async throws -> Int {
+    public func countHabits(in visionId: UUID) async throws -> Int {
         guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         return try await habitRepository.fetchHabitCount(userId: uid, visionGroupId: visionId)
     }
     
-    func create(name: String, emoji: String?) async throws -> VisionGroup {
+    public func create(name: String, emoji: String?) async throws -> VisionGroup {
         guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         
         let newGroup = VisionGroup(
@@ -104,7 +104,7 @@ public final class VisionService: DefaultVisionProviding {
         return try await visionRepository.createVisionGroup(newGroup)
     }
     
-    func rename(id: UUID, name: String, emoji: String?) async throws -> VisionGroup {
+    public func rename(id: UUID, name: String, emoji: String?) async throws -> VisionGroup {
         let current = try await visionRepository.fetchVisionGroup(id: id)
         
         let updated = VisionGroup(
@@ -121,7 +121,7 @@ public final class VisionService: DefaultVisionProviding {
     // MARK: - Cache Management
     
     /// Clears the default vision group cache (call after user logout)
-    func clearCache() async {
+    public func clearCache() async {
         await cache.clear()
     }
     
@@ -143,7 +143,7 @@ public final class VisionService: DefaultVisionProviding {
     }
     
     /// Fetches the most recently created vision group for the user.
-    func fetchLastUsedVision() async throws -> VisionGroup {
+    public func fetchLastUsedVision() async throws -> VisionGroup {
         guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         
         let groups = try await visionRepository.fetchVisionGroups(userId: uid)
@@ -157,7 +157,7 @@ public final class VisionService: DefaultVisionProviding {
     }
     
     /// Fetches the most recently created vision group, excluding a specific one.
-    func fetchMostRecentVision(excluding excludingId: UUID) async throws -> VisionGroup {
+    public func fetchMostRecentVision(excluding excludingId: UUID) async throws -> VisionGroup {
         guard let uid = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
         
         let groups = try await visionRepository.fetchVisionGroups(userId: uid)
@@ -200,7 +200,7 @@ public final class VisionService: DefaultVisionProviding {
     // MARK: - Legacy Support
     
     @available(*, deprecated, renamed: "ensureDefaultVisionGroup")
-    func ensureFoundationGroup() async throws -> VisionGroup {
+    public func ensureFoundationGroup() async throws -> VisionGroup {
         try await ensureDefaultVisionGroup()
     }
 }
@@ -210,7 +210,7 @@ extension VisionService: OnboardingVisionProviding {}
 // MARK: - VisionManaging Protocol Conformance
 
 extension VisionService: VisionManaging {
-    func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String) async throws -> UUID {
+    public func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String) async throws -> UUID {
         if let id = visionId {
             _ = try await rename(id: id, name: name, emoji: emoji)
             return id
@@ -220,7 +220,7 @@ extension VisionService: VisionManaging {
         }
     }
 
-    func deleteVision(id: UUID) async throws {
+    public func deleteVision(id: UUID) async throws {
         // First, migrate all habits from the deleted vision to the default vision
         let fallbackVision = try await ensureDefaultVisionGroup()
         if fallbackVision.id != id {

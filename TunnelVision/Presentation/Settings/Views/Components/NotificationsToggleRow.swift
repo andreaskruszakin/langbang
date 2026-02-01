@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Notifications Toggle Row (in-app toggle with OS permission handling)
 struct NotificationsToggleRow: View {
-    @Environment(\.appDependencies) private var dependencies
+    let notificationAuthorizationService: NotificationAuthorizationProviding
     @Binding var isOn: Bool
     let onOpenSettings: () -> Void
 
@@ -43,10 +43,10 @@ struct NotificationsToggleRow: View {
 
     private func requestNotificationPermission() {
         Task { @MainActor in
-            let status = await dependencies.notificationAuthorizationService.authorizationStatus()
+            let status = await notificationAuthorizationService.authorizationStatus()
             switch status {
             case .notDetermined:
-                let granted = await dependencies.notificationAuthorizationService.requestAuthorization(options: [.alert, .badge, .sound])
+                let granted = await notificationAuthorizationService.requestAuthorization(options: [.alert, .badge, .sound])
                 isOn = granted
                 if !granted {
                     showDeniedAlert = true
@@ -64,11 +64,15 @@ struct NotificationsToggleRow: View {
 }
 
 #Preview {
-    let deps = AppContainer()
-    ZStack { AppBackground()
-        NotificationsToggleRow(isOn: .constant(false), onOpenSettings: {})
+    let factory = AppContainer()
+    return ZStack { AppBackground()
+        NotificationsToggleRow(
+            notificationAuthorizationService: factory.notificationAuthorizationService,
+            isOn: .constant(false),
+            onOpenSettings: {}
+        )
             .padding()
     }
     .preferredColorScheme(.dark)
-    .withAppContainer(deps)
+    .withAppContainer(factory)
 }

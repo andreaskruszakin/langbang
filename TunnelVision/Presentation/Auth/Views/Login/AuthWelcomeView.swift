@@ -121,8 +121,8 @@ struct AuthWelcomeView: View {
 // MARK: - Preview
 
 #Preview {
-    let deps = AppContainer()
-    let viewModel = AuthViewModel(dependencies: deps)
-    return AuthWelcomeView(viewModel: viewModel)
-        .withAppContainer(deps)
+    let factory = AppContainer()
+    let viewModel = factory.makeAuthViewModel()
+    AuthWelcomeView(viewModel: viewModel)
+        .withAppContainer(factory)
 }

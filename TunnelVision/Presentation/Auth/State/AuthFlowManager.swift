@@ -20,7 +20,7 @@ public protocol OnboardingVisionProviding {
 /// Manages authentication flow state and coordinates with auth/profile services.
 @MainActor
 @Observable
-public final class AuthFlowManager {
+public final class AuthFlowManager: AuthFlowManagerProtocol {
     private enum Keys {
         static let isProfileComplete = "AuthFlowManager.isProfileComplete"
     }

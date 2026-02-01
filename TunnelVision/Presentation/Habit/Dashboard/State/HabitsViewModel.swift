@@ -102,13 +102,13 @@ final class HabitsViewModel {
     let habitFacade: HabitFacadeProtocol
     let systemServices: SystemServicesBundle
     let giftCardManager: GiftCardOfferManaging
-    let subscriptionManager: SubscriptionManager
+    let subscriptionManager: SubscriptionManagerProtocol
     let eventsBus: HabitEventsBusType
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
     let reminderScheduler: ReminderScheduler
     let progressStore = DayProgressStore()
-    internal let sessionProvider: AuthSessionProviding
+    internal let sessionProvider: any AuthSessionProviding
     
     // MARK: - Private State
     
@@ -135,8 +135,8 @@ final class HabitsViewModel {
         habitFacade: HabitFacadeProtocol,
         systemServices: SystemServicesBundle,
         giftCardManager: GiftCardOfferManaging,
-        subscriptionManager: SubscriptionManager,
-        sessionProvider: AuthSessionProviding,
+        subscriptionManager: SubscriptionManagerProtocol,
+        sessionProvider: any AuthSessionProviding,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
@@ -248,7 +248,7 @@ final class HabitsViewModel {
 
     func onAppear() async {
         // 1) Show cached streak immediately (sync, non-blocking)
-        if let cachedStreak = (sessionProvider as? AuthStore)?.userProfile?.stats.loginStreak {
+        if let cachedStreak = (sessionProvider as? any AuthStoreProtocol)?.userProfile?.stats.loginStreak {
             loginStreak = cachedStreak
         }
 

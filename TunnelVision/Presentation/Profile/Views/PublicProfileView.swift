@@ -5,7 +5,7 @@ struct PublicProfileView: View {
     let userId: UUID
     @State private var vm: PublicProfileViewModel
     @Environment(\.dismiss) private var dismiss
-    private let dependencies: AppContainer
+    private let factory: AppContainer
     
     /// Route for presenting habit creation sheet when copying a habit
     @State private var copyHabitRoute: HabitCopyRoute?
@@ -18,14 +18,10 @@ struct PublicProfileView: View {
     @State private var showReportSheet = false
     @State private var isPerformingAction = false
 
-    init(userId: UUID, prefill: PublicProfilePrefill? = nil, dependencies: AppContainer) {
+    init(userId: UUID, prefill: PublicProfilePrefill? = nil, factory: AppContainer) {
         self.userId = userId
-        self.dependencies = dependencies
-        _vm = State(initialValue: PublicProfileViewModel(
-            userId: userId,
-            dependencies: dependencies,
-            prefill: prefill
-        ))
+        self.factory = factory
+        _vm = State(initialValue: factory.makePublicProfileViewModel(userId: userId, prefill: prefill))
     }
 
     var body: some View {
@@ -43,7 +39,7 @@ struct PublicProfileView: View {
                             isPremium: vm.isPremium
                         )
 
-                        ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone, dependencies: dependencies)
+                        ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone, factory: factory)
 
                         // Show setup content or placeholder based on privacy setting
                         if vm.showHabitsOnPublicProfile {
@@ -89,13 +85,13 @@ struct PublicProfileView: View {
             }
             .sheet(item: $copyHabitRoute) { route in
                 NavigationStack {
-                    HabitCreationView(viewModel: route.viewModel, dependencies: dependencies, autoFocusName: false)
+                    HabitCreationView(factory: factory, draft: route.draft, autoFocusName: false)
                 }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             }
             .fullScreenCover(isPresented: $showPaywall) {
-                PaywallView(context: .habitLimit, dependencies: dependencies)
+                PaywallView(context: .habitLimit, factory: factory)
             }
             // MARK: - Confirmation Dialogs
             .confirmationDialog("Remove Friend", isPresented: $showRemoveFriendConfirm, titleVisibility: .visible) {
@@ -194,9 +190,9 @@ struct PublicProfileView: View {
         
         Task {
             // Check habit limit before allowing copy
-            let habitCount = await dependencies.subscriptionManager.fetchHabitCount()
+            let habitCount = await factory.subscriptionManager.fetchHabitCount()
             
-            guard dependencies.subscriptionManager.canCreateHabit(currentCount: habitCount) else {
+            guard factory.subscriptionManager.canCreateHabit(currentCount: habitCount) else {
                 await MainActor.run {
                     isLoadingCopy = false
                     showPaywall = true
@@ -206,9 +202,8 @@ struct PublicProfileView: View {
             
             do {
                 let draft = try await vm.loadHabitForCopy(habitId: item.id)
-                let viewModel = HabitCreationViewModel(habitFacade: dependencies.habitFacade, initial: draft)
                 await MainActor.run {
-                copyHabitRoute = HabitCopyRoute(viewModel: viewModel)
+                    copyHabitRoute = HabitCopyRoute(id: item.id, draft: draft)
                 }
             } catch {
                 #if DEBUG
@@ -397,13 +392,13 @@ struct ReportUserSheet: View {
 
 /// Route for presenting habit creation when copying from another user
 struct HabitCopyRoute: Identifiable {
-    let id = UUID()
-    let viewModel: HabitCreationViewModel
+    let id: UUID
+    let draft: HabitDraft
 }
 
 #Preview {
-    let deps = AppContainer()
-    return ZStack { AppBackground(); PublicProfileView(userId: UUID(), dependencies: deps) }
+    let factory = AppContainer()
+    return ZStack { AppBackground(); PublicProfileView(userId: UUID(), factory: factory) }
         .preferredColorScheme(.dark)
-        .withAppContainer(deps)
+        .withAppContainer(factory)
 }

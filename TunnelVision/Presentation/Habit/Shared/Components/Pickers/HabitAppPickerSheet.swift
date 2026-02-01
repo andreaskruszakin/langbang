@@ -7,6 +7,7 @@ struct HabitAppPickerSheet: View {
     @Binding var selection: FamilyActivitySelection
     let habitName: String
     let habitId: UUID?
+    let factory: AppContainer
     let onSave: () -> Void
     
     @Environment(\.dismiss) private var dismiss
@@ -32,11 +33,13 @@ struct HabitAppPickerSheet: View {
     init(
         selection: Binding<FamilyActivitySelection>,
         habitName: String,
+        factory: AppContainer,
         habitId: UUID? = nil,
         onSave: @escaping () -> Void
     ) {
         self._selection = selection
         self.habitName = habitName
+        self.factory = factory
         self.habitId = habitId
         self.onSave = onSave
     }
@@ -65,7 +68,7 @@ struct HabitAppPickerSheet: View {
             LoadingView(message: "Requesting permission...")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let error = authError {
-            ScreenTimeAuthDeniedView(errorMessage: error)
+            ScreenTimeAuthDeniedView(urlOpener: factory.urlOpener, errorMessage: error)
         } else if isAuthorized {
             authorizedContent
         } else {
@@ -189,9 +192,11 @@ struct HabitAppPickerSheet: View {
 // MARK: - Previews
 
 #Preview("Default") {
-    HabitAppPickerSheet(
+    let factory = AppContainer()
+    return HabitAppPickerSheet(
         selection: .constant(FamilyActivitySelection()),
         habitName: "Morning Run",
+        factory: factory,
         habitId: UUID(),
         onSave: {}
     )

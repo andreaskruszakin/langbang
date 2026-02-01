@@ -17,9 +17,9 @@ public final class HabitFacade: HabitFacadeProtocol {
     }
     
     private struct AccountFacade: HabitAccountFacade {
-        let loginStreak: AuthLoginStreakService
+        let loginStreak: AuthLoginStreakServiceProtocol
         let draft: HabitDraftServiceType
-        let auth: AuthStore
+        let auth: AuthStoreProtocol
     }
     
     public let data: HabitDataFacade
@@ -34,12 +34,12 @@ public final class HabitFacade: HabitFacadeProtocol {
     public let occurrenceService: OccurrenceServiceType
     public let mutationService: HabitMutationServiceType
     public let blockingCoordinator: BlockingCoordinator
-    public let loginStreakService: AuthLoginStreakService
+    public let loginStreakService: AuthLoginStreakServiceProtocol
     public let habitOrderStore: HabitOrderStoring
     public let habitDraftService: HabitDraftServiceType
     public let detailProgressService: HabitDetailProgressServiceType
-    public let authStore: AuthStore
-    public let visionService: VisionService
+    public let authStore: AuthStoreProtocol
+    public let visionService: VisionServiceProtocol
     public let blockConfigService: HabitBlockConfigServiceProtocol
     
     public init(
@@ -49,12 +49,12 @@ public final class HabitFacade: HabitFacadeProtocol {
         occurrenceService: OccurrenceServiceType,
         mutationService: HabitMutationServiceType,
         blockingCoordinator: BlockingCoordinator,
-        loginStreakService: AuthLoginStreakService,
+        loginStreakService: AuthLoginStreakServiceProtocol,
         habitOrderStore: HabitOrderStoring,
         habitDraftService: HabitDraftServiceType,
         detailProgressService: HabitDetailProgressServiceType,
-        authStore: AuthStore,
-        visionService: VisionService,
+        authStore: AuthStoreProtocol,
+        visionService: VisionServiceProtocol,
         blockConfigService: HabitBlockConfigServiceProtocol
     ) {
         self.habitRepository = habitRepository

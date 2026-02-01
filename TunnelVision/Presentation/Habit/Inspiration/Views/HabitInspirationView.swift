@@ -19,10 +19,10 @@ struct HabitInspirationView: View {
     // MARK: - Init
 
     init(
-        viewModel: HabitInspirationViewModel,
+        factory: AppContainer,
         onSelectHabit: ((HabitDraft) -> Void)? = nil
     ) {
-        _viewModel = State(initialValue: viewModel)
+        _viewModel = State(initialValue: factory.makeHabitInspirationViewModel())
         self.onSelectHabit = onSelectHabit
     }
 
@@ -348,9 +348,11 @@ private extension View {
 
 @MainActor
 private struct HabitInspirationPreview: View {
+    let factory = AppContainer()
     var body: some View {
-        HabitInspirationView(viewModel: HabitInspirationViewModel(), onSelectHabit: { _ in })
+        HabitInspirationView(factory: factory, onSelectHabit: { _ in })
             .preferredColorScheme(.dark)
+            .withAppContainer(factory)
     }
 }
 

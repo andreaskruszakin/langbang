@@ -5,7 +5,7 @@ import SwiftUI
 struct HabitRowCompletedView: View {
     let item: HabitInstance
     var showRecurrenceLabel: Bool = true
-    @Environment(\.appDependencies) private var deps
+    let shieldRepository: ShieldRepositoryProtocol
     private let style: HabitRowStyle = .completed
 
     var body: some View {
@@ -28,7 +28,7 @@ struct HabitRowCompletedView: View {
     // MARK: - Header
     private var headerLine: some View {
         let dayKey = Date().tv_dayKey()
-        let wasReset = deps.shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
+        let wasReset = shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
         return HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
             item: item,
             showRecurrenceLabel: showRecurrenceLabel,
@@ -41,6 +41,7 @@ struct HabitRowCompletedView: View {
 
 // MARK: - Preview
 #Preview("Completed Variants") {
+    let factory = AppContainer()
     let friends5: [HabitFriend] = [
         .init(id: UUID(), name: "Ava", avatarURL: URL(string: "https://picsum.photos/seed/ava/64")),
         .init(id: UUID(), name: "Ben", avatarURL: URL(string: "https://picsum.photos/seed/ben/64")),
@@ -53,13 +54,13 @@ struct HabitRowCompletedView: View {
     let timer = HabitInstance(id: UUID(), visionGroupId: nil, name: "Work", emoji: "💻", type: .timer, startAt: nil, endAt: nil, progress: .time(total: 5400, remaining: 0), completed: true, friends: Array(friends5.prefix(2)))
     let noFriends = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditate", emoji: "🧘", type: .timer, startAt: nil, endAt: nil, progress: .time(total: 1800, remaining: 0), completed: true, friends: [])
 
-    return ZStack {
+    ZStack {
         AppBackground()
         VStack(spacing: 16) {
-            HabitRowCompletedView(item: sched).padding(.horizontal, 16)
-            HabitRowCompletedView(item: track).padding(.horizontal, 16)
-            HabitRowCompletedView(item: timer).padding(.horizontal, 16)
-            HabitRowCompletedView(item: noFriends).padding(.horizontal, 16)
+            HabitRowCompletedView(item: sched, shieldRepository: factory.shieldRepository).padding(.horizontal, 16)
+            HabitRowCompletedView(item: track, shieldRepository: factory.shieldRepository).padding(.horizontal, 16)
+            HabitRowCompletedView(item: timer, shieldRepository: factory.shieldRepository).padding(.horizontal, 16)
+            HabitRowCompletedView(item: noFriends, shieldRepository: factory.shieldRepository).padding(.horizontal, 16)
         }
         .padding(.vertical, 16)
     }

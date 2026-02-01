@@ -7,7 +7,7 @@ import SwiftUI
 struct HabitsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var vm: HabitsViewModel
-    let dependencies: AppContainer
+    let factory: AppContainer
     
     // MARK: - Sheet States
     @State var showHabitSelection: Bool = false
@@ -29,15 +29,9 @@ struct HabitsView: View {
     // MARK: - Body
 
     @MainActor
-    init(dependencies: AppContainer) {
-        _vm = State(initialValue: HabitsViewModel(
-            habitFacade: dependencies.habitFacade,
-            systemServices: dependencies.systemServicesBundle,
-            giftCardManager: dependencies.giftCardOfferManager,
-            subscriptionManager: dependencies.subscriptionManager,
-            sessionProvider: dependencies.authStore
-        ))
-        self.dependencies = dependencies
+    init(factory: AppContainer) {
+        self.factory = factory
+        _vm = State(initialValue: factory.makeHabitsViewModel())
     }
 
     var body: some View {

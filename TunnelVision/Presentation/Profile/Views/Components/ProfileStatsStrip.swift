@@ -4,7 +4,7 @@ import RiveRuntime
 struct ProfileStatsStrip: View {
     let streakDays: Int
     let habitsDone: Int
-    let dependencies: AppContainer
+    let factory: AppContainer
     @State private var animate = false
     @State private var showStreakDetail = false
 
@@ -22,7 +22,7 @@ struct ProfileStatsStrip: View {
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.2)))
         .sheet(isPresented: $showStreakDetail) {
-            StreakDetailSheet(streakCount: streakDays, dependencies: dependencies)
+            StreakDetailSheet(streakCount: streakDays, factory: factory)
         }
     }
 
@@ -76,8 +76,9 @@ struct ProfileStatsStrip: View {
 }
 
 #Preview {
-    ZStack { AppBackground()
-        ProfileStatsStrip(streakDays: 7, habitsDone: 50, dependencies: AppContainer())
+    let factory = AppContainer()
+    return ZStack { AppBackground()
+        ProfileStatsStrip(streakDays: 7, habitsDone: 50, factory: factory)
             .padding()
     }.preferredColorScheme(.dark)
 }

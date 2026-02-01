@@ -5,7 +5,7 @@ import Observation
 /// Uses custom PaywallView for paywall presentation instead of Superwall placements.
 @MainActor
 @Observable
-final class SubscriptionManager {
+final class SubscriptionManager: SubscriptionManagerProtocol {
     /// Free tier limits
     static let freeHabitLimit = 3
     static let freeVisionLimit = 1

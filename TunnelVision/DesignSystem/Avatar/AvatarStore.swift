@@ -35,7 +35,7 @@ public struct AvatarRecord: Equatable {
 /// Central cache for avatar metadata resolved from Supabase.
 @MainActor
 @Observable
-public final class AvatarStore {
+public final class AvatarStore: AvatarStoreProtocol {
     public static let shared = AvatarStore()
 
     public private(set) var records: [String: AvatarRecord] = [:]

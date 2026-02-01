@@ -2,7 +2,7 @@ import SwiftUI
 import SuperwallKit
 
 struct ProfileView: View {
-    private let dependencies: AppContainer
+    private let factory: AppContainer
     @State private var vm: ProfileViewModel
     @State private var showFriends = false
     @State private var showSettings = false
@@ -15,9 +15,9 @@ struct ProfileView: View {
     @State private var showFreePlanSheet = false
     @State private var showPaywall = false
     
-    init(dependencies: AppContainer) {
-        self.dependencies = dependencies
-        _vm = State(initialValue: ProfileViewModel(dependencies: dependencies))
+    init(factory: AppContainer) {
+        self.factory = factory
+        _vm = State(initialValue: factory.makeProfileViewModel())
     }
 
     var body: some View {
@@ -37,7 +37,7 @@ struct ProfileView: View {
                         .accessibilityLabel("Friends")
                     }
                     // Only show premium badge if user is not already premium
-                    if !dependencies.subscriptionManager.isPremium {
+                    if !factory.subscriptionManager.isPremium {
                         if #available(iOS 26.0, *) {
                             ToolbarItem(placement: .topBarTrailing) {
                                 Button {
@@ -71,12 +71,12 @@ struct ProfileView: View {
                 }
         }
         .sheet(isPresented: $showFriends) {
-            FriendsView(dependencies: dependencies)
+            FriendsView(factory: factory)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView(dependencies: dependencies)
+            SettingsView(factory: factory)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -97,7 +97,7 @@ struct ProfileView: View {
             .presentationBackground(.clear)
         }
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .generic, dependencies: dependencies)
+            PaywallView(context: .generic, factory: factory)
         }
         .onAppear { vm.onAppear() }
         .preferredColorScheme(.dark)
@@ -111,8 +111,8 @@ struct ProfileView: View {
         .sheet(item: $editRoute) { route in
             NavigationStack {
                 HabitCreationView(
-                    viewModel: route.viewModel,
-                    dependencies: dependencies,
+                    factory: factory,
+                    draft: route.draft,
                     onDeleteRequest: {
                         showEditDeleteConfirm = true
                     }
@@ -166,12 +166,12 @@ struct ProfileView: View {
                         avatarURL: vm.avatarURL,
                         isNameLoaded: vm.isNameLoaded,
                         percentileRank: vm.percentileRank,
-                        isPremium: dependencies.subscriptionManager.isPremium
+                        isPremium: factory.subscriptionManager.isPremium
                     )
 
                     GlassButton(title: "Share Profile", systemImage: "square.and.arrow.up.fill", action: shareProfile)
 
-                    ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone, dependencies: dependencies)
+                    ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone, factory: factory)
 
                     // Setup Groups (Habit Stacks)
                     if !vm.setupGroups.isEmpty {
@@ -243,16 +243,12 @@ struct ProfileView: View {
     private func openEdit(for item: ProfileSetupItem) {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
-            let habitDraftService = dependencies.habitDraftService
+            let habitDraftService = factory.habitDraftService
             
             do {
                 // Use the comprehensive loadHabitForEdit that fetches everything
                 let draft = try await habitDraftService.loadHabitForEdit(id: item.id)
-                let viewModel = HabitCreationViewModel(
-                    habitFacade: dependencies.habitFacade,
-                    initial: draft
-                )
-                editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
+                editRoute = HabitEditRoute(id: item.id, draft: draft)
             } catch {
                 #if DEBUG
                 print("❌ [ProfileView] Failed to load habit for edit: \(error.localizedDescription)")
@@ -267,11 +263,7 @@ struct ProfileView: View {
                     selectedDays: Set(1...7),
                     reminderOn: false
                 )
-                let viewModel = HabitCreationViewModel(
-                    habitFacade: dependencies.habitFacade,
-                    initial: draft
-                )
-                editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
+                editRoute = HabitEditRoute(id: item.id, draft: draft)
             }
         }
     }
@@ -283,7 +275,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                try await dependencies.habitMutationService.deleteHabit(id: item.id)
+                try await factory.habitMutationService.deleteHabit(id: item.id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: item.id)
@@ -306,7 +298,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                try await dependencies.habitMutationService.deleteHabit(id: id)
+                try await factory.habitMutationService.deleteHabit(id: id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: id)
@@ -329,8 +321,8 @@ struct ProfileView: View {
 
 
 #Preview {
-    let deps = AppContainer()
-    return ZStack { AppBackground(); ProfileView(dependencies: deps) }
+    let factory = AppContainer()
+    return ZStack { AppBackground(); ProfileView(factory: factory) }
         .preferredColorScheme(.dark)
-        .withAppContainer(deps)
+        .withAppContainer(factory)
 }

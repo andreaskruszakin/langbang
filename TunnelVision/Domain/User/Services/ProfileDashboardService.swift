@@ -1,6 +1,6 @@
 import Foundation
 
-final class ProfileDashboardService {
+final class ProfileDashboardService: ProfileDashboardServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     private let edgeRepository: EdgeRepositoryProtocol

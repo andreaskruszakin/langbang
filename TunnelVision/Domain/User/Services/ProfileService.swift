@@ -1,6 +1,6 @@
 import Foundation
 
-final class ProfileService {
+final class ProfileService: ProfileServiceProtocol {
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding

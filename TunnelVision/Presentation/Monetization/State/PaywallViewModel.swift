@@ -42,7 +42,7 @@ final class PaywallViewModel {
     private(set) var yearlyProduct: SKProduct?
     private(set) var monthlyProduct: SKProduct?
     
-    private let subscriptionManager: SubscriptionManager
+    private let subscriptionManager: SubscriptionManagerProtocol
     private let subscriptionStatusProvider: SubscriptionStatusProviding
     
     // MARK: - Computed Properties
@@ -60,7 +60,7 @@ final class PaywallViewModel {
     // MARK: - Init
     
     init(
-        subscriptionManager: SubscriptionManager,
+        subscriptionManager: SubscriptionManagerProtocol,
         subscriptionStatusProvider: SubscriptionStatusProviding
     ) {
         self.subscriptionManager = subscriptionManager

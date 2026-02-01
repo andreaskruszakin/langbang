@@ -28,6 +28,20 @@ enum AppContainerRegistry {
 /// 
 /// This class owns all core dependencies and wires them together at app launch.
 /// It replaces scattered singleton usages with explicit dependency injection.
+///
+/// ## Usage
+/// - Created once in TunnelVisionApp
+/// - Injected via SwiftUI Environment
+/// - ViewModels receive dependencies via init parameters or Environment
+///
+/// ## Architecture
+/// ```
+/// AppContainer (composition root)
+/// ├── SupabaseClientProvider (client + realtime)
+/// ├── AuthStore (auth state)
+/// ├── RepositoryRegistry (data access)
+/// └── Feature Services (business logic)
+/// ```
 @MainActor
 final class AppContainer {
     
@@ -40,7 +54,7 @@ final class AppContainer {
     let authStore: AuthStore
     
     /// Auth session manager
-    lazy var authManager: AuthManagerProtocol = {
+    lazy var authManager: AuthSessionManager = {
         AuthSessionManager(
             client: clientProvider.client,
             store: authStore,
@@ -127,7 +141,7 @@ final class AppContainer {
         )
     }()
     
-    lazy var profileManager: ProfileManagerProtocol = {
+    lazy var profileManager: ProfileManager = {
         ProfileManager(
             store: authStore,
             service: profileService
@@ -412,10 +426,143 @@ final class AppContainer {
             staticGenerator: habitInspirationStaticService
         )
     }
+
+    func makeSettingsViewModel() -> SettingsViewModel {
+        SettingsViewModel(
+            authStore: authStore,
+            profileManager: profileManager,
+            authSignOutProvider: authManager,
+            notificationAuthorizationService: notificationAuthorizationService,
+            urlOpener: urlOpener,
+            imageCache: imageCache
+        )
+    }
+
+    func makeHabitDetailViewModel(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date = Date()) -> HabitDetailViewModel {
+        HabitDetailViewModel(
+            habitId: habitId,
+            kind: kind,
+            date: date,
+            habitFacade: habitFacade,
+            systemServices: systemServicesBundle,
+            giftCardManager: giftCardOfferManager
+        )
+    }
+
+    func makeHabitDetailViewModel(item: HabitInstance, date: Date = Date()) -> HabitDetailViewModel {
+        let kind: HabitDetailViewModel.HabitKind = {
+            switch item.type {
+            case .schedule: return .schedule
+            case .timer: return .timer
+            case .track: return .track
+            }
+        }()
+        let initialData = HabitDetailViewModel.InitialData(from: item)
+        return HabitDetailViewModel(
+            habitId: item.id,
+            kind: kind,
+            date: date,
+            initialData: initialData,
+            habitFacade: habitFacade,
+            systemServices: systemServicesBundle,
+            giftCardManager: giftCardOfferManager
+        )
+    }
+
+    func makeHabitCreationViewModel(initial: HabitDraft? = nil) -> HabitCreationViewModel {
+        HabitCreationViewModel(
+            habitFacade: habitFacade,
+            initial: initial ?? HabitDraft()
+        )
+    }
+
+    func makeAuthViewModel() -> AuthViewModel {
+        AuthViewModel(
+            authManager: authManager,
+            authFlowManager: authFlowManager,
+            profileManager: profileManager,
+            keyboardDismisser: keyboardDismisser
+        )
+    }
+
+    func makeOnboardingAddFriendsViewModel() -> AuthAddFriendsViewModel {
+        AuthAddFriendsViewModel(
+            contactsService: contactsService
+        )
+    }
+
+    func makePaywallViewModel() -> PaywallViewModel {
+        PaywallViewModel(
+            subscriptionManager: subscriptionManager,
+            subscriptionStatusProvider: subscriptionStatusProvider
+        )
+    }
+
+    func makeVisionPickerViewModel(
+        mode: VisionPickerViewModel.Mode,
+        initialName: String,
+        initialEmoji: String,
+        userId: UUID?
+    ) -> VisionPickerViewModel {
+        VisionPickerViewModel(
+            mode: mode,
+            initialName: initialName,
+            initialEmoji: initialEmoji,
+            userId: userId,
+            service: visionService
+        )
+    }
+
+
+    func makeProfileViewModel() -> ProfileViewModel {
+        ProfileViewModel(
+            authStore: authStore,
+            profileService: profileService,
+            dashboardService: profileDashboardService,
+            loginStreakService: loginStreakService
+        )
+    }
+
+    func makeFriendsViewModel() -> FriendsViewModel {
+        FriendsViewModel(
+            friendsService: friendsService,
+            avatarStore: avatarStore,
+            contactsService: contactsService
+        )
+    }
+
+    func makeLeaderboardViewModel() -> LeaderboardViewModel {
+        LeaderboardViewModel(
+            service: leaderboardService,
+            authStore: authStore,
+            avatarStore: avatarStore
+        )
+    }
+
+    func makePublicProfileViewModel(userId: UUID, prefill: PublicProfilePrefill? = nil) -> PublicProfileViewModel {
+        PublicProfileViewModel(
+            userId: userId,
+            authStore: authStore,
+            profileService: profileService,
+            friendsService: friendsService,
+            habitStats: habitStatsService,
+            avatarStore: avatarStore,
+            dashboardService: profileDashboardService,
+            prefill: prefill
+        )
+    }
+
+    func makeStreakDetailViewModel(streakCount: Int) -> StreakDetailViewModel {
+        StreakDetailViewModel(
+            streakCount: streakCount,
+            queryService: habitQueryService,
+            loginStreakService: loginStreakService
+        )
+    }
     
     // MARK: - Init
     
-    /// Creates the composition root with all dependencies. 
+    /// Creates the composition root with all dependencies.
     /// 
     /// - Parameters:
     ///   - clientProvider: Custom client provider (for testing)

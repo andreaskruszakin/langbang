@@ -5,7 +5,7 @@ import Observation
 
 // MARK: - Settings Container View
 struct SettingsView: View {
-    private let dependencies: AppContainer
+    private let factory: AppContainer
     @State private var vm: SettingsViewModel
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showSignOutAlert = false
@@ -19,9 +19,9 @@ struct SettingsView: View {
         return "v\(version) (\(build))"
     }
 
-    init(dependencies: AppContainer) {
-        self.dependencies = dependencies
-        _vm = State(initialValue: SettingsViewModel(dependencies: dependencies))
+    init(factory: AppContainer) {
+        self.factory = factory
+        _vm = State(initialValue: factory.makeSettingsViewModel())
     }
 
     var body: some View {
@@ -32,7 +32,7 @@ struct SettingsView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
                         // Premium Status or Upgrade Banner
-                        if dependencies.subscriptionManager.isPremium {
+                        if factory.subscriptionManager.isPremium {
                             SettingsPremiumStatusCard()
                                 .padding(.top, 16)
                         } else {
@@ -56,6 +56,7 @@ struct SettingsView: View {
                         .padding(.top, 24)
 
                         NotificationsToggleRow(
+                            notificationAuthorizationService: factory.notificationAuthorizationService,
                             isOn: $vm.notificationsEnabled,
                             onOpenSettings: { vm.openSystemSettings() }
                         )
@@ -77,7 +78,7 @@ struct SettingsView: View {
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "star", title: "Rate TUNNELVISION") {
                                     if let url = URL(string: AppShareHelper.appStoreURL) {
-                                        dependencies.urlOpener.open(url)
+                                        factory.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
@@ -91,25 +92,25 @@ struct SettingsView: View {
                             VStack(spacing: 1) {
                                 ListRow(icon: "lightbulb", title: "Suggest Improvements") {
                                     if let url = URL(string: "https://tunnelvision.userjot.com") {
-                                        dependencies.urlOpener.open(url)
+                                        factory.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "envelope", title: "Contact Us") {
                                     if let url = URL(string: "mailto:wwwwedddd@icloud.com") {
-                                        dependencies.urlOpener.open(url)
+                                        factory.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "doc.text", title: "Terms of Service") {
                                     if let url = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
-                                        dependencies.urlOpener.open(url)
+                                        factory.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "hand.raised", title: "Privacy Policy") {
                                     if let url = URL(string: "https://tunnelvision-one.notion.site/privacy") {
-                                        dependencies.urlOpener.open(url)
+                                        factory.urlOpener.open(url)
                                     }
                                 }
                             }
@@ -134,7 +135,7 @@ struct SettingsView: View {
         .sheet(isPresented: $showUsernameSheet) {
             EditUsernameSheet(
                 username: $vm.username,
-                dependencies: dependencies,
+                factory: factory,
                 onSave: { _ in showUsernameSheet = false },
                 onCancel: { showUsernameSheet = false }
             )
@@ -148,14 +149,14 @@ struct SettingsView: View {
         .onAppear { vm.onAppear() }
         .navigationBarHidden(true)
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .generic, dependencies: dependencies)
+            PaywallView(context: .generic, factory: factory)
         }
     }
 }
 
 #Preview {
-    let deps = AppContainer()
-    return SettingsView(dependencies: deps)
+    let factory = AppContainer()
+    return SettingsView(factory: factory)
         .preferredColorScheme(.dark)
-        .withAppContainer(deps)
+        .withAppContainer(factory)
 }

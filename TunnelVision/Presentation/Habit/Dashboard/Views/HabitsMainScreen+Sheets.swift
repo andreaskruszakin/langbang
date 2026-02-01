@@ -19,16 +19,16 @@ extension View {
                 habitDetailSheet(view: view, route: route)
             }
             .fullScreenCover(isPresented: view.$showPaywall) {
-                PaywallView(context: .habitLimit, dependencies: view.dependencies)
+                PaywallView(context: .habitLimit, factory: view.factory)
             }
             .sheet(isPresented: view.$showStreakDetail) {
-                StreakDetailSheet(streakCount: view.streakCountForSheet, dependencies: view.dependencies)
+                StreakDetailSheet(streakCount: view.streakCountForSheet, factory: view.factory)
             }
     }
 
     private func habitSelectionSheet(view: HabitsMainScreen) -> some View {
         HabitSelectionView(
-            dependencies: view.dependencies,
+            factory: view.factory,
             onOpenSuggestions: {
                 view.showHabitSelection = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -67,11 +67,8 @@ extension View {
     private func habitCreationSheet(view: HabitsMainScreen, draft: HabitDraft) -> some View {
         NavigationStack {
             HabitCreationView(
-                viewModel: HabitCreationViewModel(
-                    habitFacade: view.dependencies.habitFacade,
-                    initial: draft
-                ),
-                dependencies: view.dependencies,
+                factory: view.factory,
+                draft: draft,
                 autoFocusName: true
             )
         }
@@ -81,7 +78,7 @@ extension View {
 
     private func inspirationSheet(view: HabitsMainScreen) -> some View {
         HabitInspirationView(
-            viewModel: view.dependencies.makeHabitInspirationViewModel(),
+            factory: view.factory,
             onSelectHabit: { draft in
                 view.showInspiration = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -94,7 +91,7 @@ extension View {
     }
 
     private func habitDetailSheet(view: HabitsMainScreen, route: HabitDetailRoute) -> some View {
-        HabitDetailView(item: route.item, date: route.date, dependencies: view.dependencies)
+        HabitDetailView(factory: view.factory, item: route.item, date: route.date)
             .id(route.id)
             .presentationDetents([.fraction(0.75), .large])
             .presentationDragIndicator(.visible)

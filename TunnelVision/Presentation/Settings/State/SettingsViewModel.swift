@@ -8,7 +8,7 @@ import Observation
 @Observable
 final class SettingsViewModel {
     // Inputs
-    private let authStore: AuthStore
+    private let authStore: any AuthStoreProtocol
     private let profileManager: any ProfileManagerProtocol
     private let authSignOutProvider: any AuthManagerProtocol
     private let notificationAuthorizationService: NotificationAuthorizationProviding
@@ -26,13 +26,20 @@ final class SettingsViewModel {
     var isPhotosPickerPresented: Bool = false
     var errorMessage: String?
 
-    init(dependencies: AppContainer) {
-        self.authStore = dependencies.authStore
-        self.profileManager = dependencies.profileManager
-        self.authSignOutProvider = dependencies.authManager
-        self.notificationAuthorizationService = dependencies.notificationAuthorizationService
-        self.urlOpener = dependencies.urlOpener
-        self.imageCache = dependencies.imageCache
+    init(
+        authStore: any AuthStoreProtocol,
+        profileManager: any ProfileManagerProtocol,
+        authSignOutProvider: any AuthManagerProtocol,
+        notificationAuthorizationService: NotificationAuthorizationProviding,
+        urlOpener: URLOpening,
+        imageCache: ImageCaching
+    ) {
+        self.authStore = authStore
+        self.profileManager = profileManager
+        self.authSignOutProvider = authSignOutProvider
+        self.notificationAuthorizationService = notificationAuthorizationService
+        self.urlOpener = urlOpener
+        self.imageCache = imageCache
         bindProfile()
     }
 

@@ -66,8 +66,8 @@ struct AuthResetPasswordView: View {
 }
 
 #Preview {
-    let deps = AppContainer()
-    let viewModel = AuthViewModel(dependencies: deps)
+    let factory = AppContainer()
+    let viewModel = factory.makeAuthViewModel()
     AuthResetPasswordView(viewModel: viewModel)
-        .withAppContainer(deps)
+        .withAppContainer(factory)
 }
