@@ -50,7 +50,7 @@ struct PaywallView: View {
     @MainActor
     init(
         context: PaywallContext = .generic,
-        factory: AppContainer
+        factory: AppContainerProtocol
     ) {
         self.context = context
         _viewModel = State(initialValue: factory.makePaywallViewModel())
@@ -126,7 +126,7 @@ struct PaywallView: View {
 
 struct PaywallView_Previews: PreviewProvider {
     static var previews: some View {
-        let factory = AppContainer()
+        let factory = MockAppContainer()
         Group {
             PaywallView(context: .habitLimit, factory: factory)
                 .previewDisplayName("Habit Limit")

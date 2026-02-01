@@ -9,6 +9,7 @@ final class AuthSessionManager: AuthManagerProtocol {
     private let store: AuthStore
     private let profileService: ProfileService
     private let appleSignInService: AppleSignInProviding
+    private let config: AppConfigProtocol
 
     private var isListening = false
     private var bootstrapContinuation: CheckedContinuation<Void, Never>?
@@ -42,12 +43,14 @@ final class AuthSessionManager: AuthManagerProtocol {
         client: SupabaseClient,
         store: AuthStore,
         profileService: ProfileService,
-        appleSignInService: AppleSignInProviding
+        appleSignInService: AppleSignInProviding,
+        config: AppConfigProtocol
     ) {
         self.client = client
         self.store = store
         self.profileService = profileService
         self.appleSignInService = appleSignInService
+        self.config = config
     }
 
     /// Triggers the session restoration process and waits for the initial state.
@@ -124,7 +127,7 @@ final class AuthSessionManager: AuthManagerProtocol {
 
     func sendPasswordReset(email: String) async throws {
         do {
-            try await client.auth.resetPasswordForEmail(email, redirectTo: SupabaseConfig.resetPasswordRedirectURL)
+            try await client.auth.resetPasswordForEmail(email, redirectTo: config.resetPasswordRedirectURL)
         } catch {
             throw handleCoreError(error)
         }

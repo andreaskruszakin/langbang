@@ -102,7 +102,7 @@ extension HabitRowUpcomingView {
 }
 
 #Preview("Upcoming Variants") {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     let friends5: [HabitFriend] = [
         .init(id: UUID(), name: "Ava", avatarURL: URL(string: "https://picsum.photos/seed/ava/64")),
         .init(id: UUID(), name: "Ben", avatarURL: URL(string: "https://picsum.photos/seed/ben/64")),

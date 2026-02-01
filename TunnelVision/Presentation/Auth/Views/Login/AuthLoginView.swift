@@ -102,7 +102,7 @@ struct AuthLoginView: View {
 // MARK: - Preview
 
 #Preview {
-   let factory = AppContainer()
+   let factory = MockAppContainer()
    let viewModel = factory.makeAuthViewModel()
    AuthLoginView(viewModel: viewModel)
        .withAppContainer(factory)

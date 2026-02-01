@@ -6,11 +6,11 @@ struct EditUsernameSheet: View {
     let onSave: (String) -> Void
     let onCancel: () -> Void
 
-    let factory: AppContainer
+    let factory: AppContainerProtocol
 
     init(
         username: Binding<String>,
-        factory: AppContainer,
+        factory: AppContainerProtocol,
         onSave: @escaping (String) -> Void,
         onCancel: @escaping () -> Void
     ) {
@@ -181,7 +181,7 @@ struct EditUsernameSheet: View {
 }
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     return EditUsernameSheet(
         username: .constant("pukhadavid"),
         factory: factory,

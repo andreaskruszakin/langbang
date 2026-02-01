@@ -1,21 +1,21 @@
 import SwiftUI
 
 struct LeaderboardView: View {
-    private let factory: AppContainer
+    private let factory: AppContainerProtocol
     @State private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
     @Environment(ProfileRoutingManager.self) private var profileRouter
     @Environment(AuthStore.self) private var authStore
 
     @MainActor
-    init(factory: AppContainer) {
+    init(factory: AppContainerProtocol) {
         self.factory = factory
         _vm = State(initialValue: factory.makeLeaderboardViewModel())
     }
 
     // Testability/DI initializer for previews and unit tests
     @MainActor
-    init(service: LeaderboardServiceProtocol, factory: AppContainer) {
+    init(service: LeaderboardServiceProtocol, factory: AppContainerProtocol) {
         self.factory = factory
         _vm = State(initialValue: LeaderboardViewModel(
             service: service,
@@ -221,8 +221,8 @@ struct LeaderboardView: View {
 }
 
 @MainActor
-private func makeLeaderboardPreviewDependencies() -> AppContainer {
-    AppContainer()
+private func makeLeaderboardPreviewDependencies() -> AppContainerProtocol {
+    MockAppContainer()
 }
 
 #Preview {

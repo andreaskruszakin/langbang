@@ -5,7 +5,7 @@ import Observation
 
 // MARK: - Settings Container View
 struct SettingsView: View {
-    private let factory: AppContainer
+    private let factory: AppContainerProtocol
     @State private var vm: SettingsViewModel
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showSignOutAlert = false
@@ -19,7 +19,7 @@ struct SettingsView: View {
         return "v\(version) (\(build))"
     }
 
-    init(factory: AppContainer) {
+    init(factory: AppContainerProtocol) {
         self.factory = factory
         _vm = State(initialValue: factory.makeSettingsViewModel())
     }
@@ -155,7 +155,7 @@ struct SettingsView: View {
 }
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     return SettingsView(factory: factory)
         .preferredColorScheme(.dark)
         .withAppContainer(factory)

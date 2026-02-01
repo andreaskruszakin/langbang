@@ -230,7 +230,7 @@ struct AuthStreakStartView: View {
 }
 
 #Preview {
-    let deps = AppContainer()
+    let deps = MockAppContainer()
     AuthStreakStartView()
         .withAppContainer(deps)
 }

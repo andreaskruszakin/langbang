@@ -177,7 +177,7 @@ struct HabitRowNowView: View {
     }
 }
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     // Give the preview a dark backdrop so the glass reads correctly
     VStack(spacing: 20) {
         ZStack {

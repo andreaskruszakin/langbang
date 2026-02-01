@@ -114,7 +114,7 @@ struct AuthSignInView: View {
 }
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     let viewModel = factory.makeAuthViewModel()
     AuthSignInView(viewModel: viewModel)
         .withAppContainer(factory)

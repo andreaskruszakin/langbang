@@ -2,7 +2,7 @@ import SwiftUI
 import SuperwallKit
 
 struct ProfileView: View {
-    private let factory: AppContainer
+    private let factory: AppContainerProtocol
     @State private var vm: ProfileViewModel
     @State private var showFriends = false
     @State private var showSettings = false
@@ -15,7 +15,7 @@ struct ProfileView: View {
     @State private var showFreePlanSheet = false
     @State private var showPaywall = false
     
-    init(factory: AppContainer) {
+    init(factory: AppContainerProtocol) {
         self.factory = factory
         _vm = State(initialValue: factory.makeProfileViewModel())
     }
@@ -321,7 +321,7 @@ struct ProfileView: View {
 
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     return ZStack { AppBackground(); ProfileView(factory: factory) }
         .preferredColorScheme(.dark)
         .withAppContainer(factory)

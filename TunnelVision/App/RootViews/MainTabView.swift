@@ -3,7 +3,7 @@ import Observation
 
 struct MainTabView: View {
     // Note: We don't persist tab selection - always start on Habits tab
-    private let factory: AppContainer
+    private let factory: AppContainerProtocol
     @Environment(AuthStore.self) private var authStore
     @Environment(DeepLinkManager.self) private var deepLinkManager
     @Environment(GiftCardOfferManager.self) private var giftCardManager
@@ -12,7 +12,7 @@ struct MainTabView: View {
     @State private var profileRouter = ProfileRoutingManager()
     @State private var showGiftCardOffer: GiftCardOfferType?
 
-    init(factory: AppContainer) {
+    init(factory: AppContainerProtocol) {
         self.factory = factory
         // Always start on Habits tab on cold launch
         _viewModel = State(initialValue: MainTabViewModel(selectedTab: MainTab.habits.rawValue))
@@ -96,7 +96,7 @@ struct MainTabView: View {
 }
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     return MainTabView(factory: factory)
         .withAppContainer(factory)
 }

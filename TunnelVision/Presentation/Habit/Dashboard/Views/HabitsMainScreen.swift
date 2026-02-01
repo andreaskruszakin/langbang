@@ -3,7 +3,7 @@ import SwiftUI
 /// Primary Habits entry screen that connects HabitsMainView to live data/services.
 struct HabitsMainScreen: View {
     @State private var vm: HabitsViewModel
-    let factory: AppContainer
+    let factory: AppContainerProtocol
 
     @State private var showListView = false
     @State var showHabitSelection: Bool = false
@@ -15,7 +15,7 @@ struct HabitsMainScreen: View {
     @State var showStreakDetail: Bool = false
 
     @MainActor
-    init(factory: AppContainer) {
+    init(factory: AppContainerProtocol) {
         _vm = State(initialValue: factory.makeHabitsViewModel())
         self.factory = factory
     }

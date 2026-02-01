@@ -19,7 +19,7 @@ struct HabitInspirationView: View {
     // MARK: - Init
 
     init(
-        factory: AppContainer,
+        factory: AppContainerProtocol,
         onSelectHabit: ((HabitDraft) -> Void)? = nil
     ) {
         _viewModel = State(initialValue: factory.makeHabitInspirationViewModel())
@@ -348,7 +348,7 @@ private extension View {
 
 @MainActor
 private struct HabitInspirationPreview: View {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     var body: some View {
         HabitInspirationView(factory: factory, onSelectHabit: { _ in })
             .preferredColorScheme(.dark)

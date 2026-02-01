@@ -193,7 +193,7 @@ private struct StreakGroup {
 }
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     return ZStack {
         AppBackground()
         StreakCalendarView(

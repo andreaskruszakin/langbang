@@ -7,7 +7,7 @@ struct AuthPaywallView: View {
     @State private var viewModel: PaywallViewModel
     
     @MainActor
-    init(factory: AppContainer) {
+    init(factory: AppContainerProtocol) {
         _viewModel = State(initialValue: factory.makePaywallViewModel())
     }
     
@@ -83,7 +83,7 @@ struct AuthPaywallView: View {
 }
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     AuthPaywallView(factory: factory)
         .withAppContainer(factory)
 }

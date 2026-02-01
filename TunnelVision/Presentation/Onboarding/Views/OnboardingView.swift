@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Primary onboarding hero screen inspired by the latest figma reference.
 struct OnboardingView: View {
-    private let factory: AppContainer
+    private let factory: AppContainerProtocol
     @Environment(\.dismiss) private var dismiss
     var onboardingCompleted: () -> Void
     
@@ -17,7 +17,7 @@ struct OnboardingView: View {
     
     private let headingGray = Color.gray
 
-    init(factory: AppContainer, onboardingCompleted: @escaping () -> Void) {
+    init(factory: AppContainerProtocol, onboardingCompleted: @escaping () -> Void) {
         self.factory = factory
         self.onboardingCompleted = onboardingCompleted
         _authViewModel = State(initialValue: factory.makeAuthViewModel())
@@ -182,7 +182,7 @@ struct OnboardingView: View {
 }
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     return OnboardingView(factory: factory, onboardingCompleted: {})
         .withAppContainer(factory)
 }

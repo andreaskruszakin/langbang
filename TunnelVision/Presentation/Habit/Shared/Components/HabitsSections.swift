@@ -251,7 +251,7 @@ struct HabitsSkippedSection: View {
 }
 
 #Preview("Sections") {
-    let shieldRepo = AppContainer().shieldRepository
+    let shieldRepo = MockAppContainer().shieldRepository
     let now = HabitInstance(
         id: UUID(),
         visionGroupId: nil,

@@ -5,7 +5,7 @@ import Observation
 /// Container for creating a habit with segmented editors (Schedule/Track/Timer).
 struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
-    private let factory: AppContainer
+    private let factory: AppContainerProtocol
     let subscriptionManager: SubscriptionManagerProtocol
     @Bindable private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
@@ -19,7 +19,7 @@ struct HabitCreationView: View {
     /// Optional delete action - when provided, shows a "Delete Habit" button at the bottom (for edit mode)
     var onDeleteRequest: (() -> Void)?
 
-    init(factory: AppContainer, draft: HabitDraft? = nil, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
+    init(factory: AppContainerProtocol, draft: HabitDraft? = nil, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
         self.factory = factory
         self.subscriptionManager = factory.subscriptionManager
         self.viewModel = factory.makeHabitCreationViewModel(initial: draft)
@@ -287,7 +287,7 @@ struct HabitCreationView: View {
 }
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     NavigationStack { HabitCreationView(factory: factory, draft: HabitDraft(name: "Drink water", emoji: "💧", type: .track)) }
         .preferredColorScheme(.dark)
         .withAppContainer(factory)

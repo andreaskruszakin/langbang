@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AddByVisionnameView: View {
-    let factory: AppContainer
+    let factory: AppContainerProtocol
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthStore.self) private var authStore
 
@@ -10,7 +10,7 @@ struct AddByVisionnameView: View {
     @State private var message: String? = nil
     @State private var showNoUserOverlay: Bool = false
 
-    init(factory: AppContainer) {
+    init(factory: AppContainerProtocol) {
         self.factory = factory
     }
 
@@ -150,7 +150,7 @@ struct AddByVisionnameView: View {
 }
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     return NavigationStack { AddByVisionnameView(factory: factory) }
         .preferredColorScheme(.dark)
         .withAppContainer(factory)

@@ -2,50 +2,16 @@ import Foundation
 import Supabase
 import SwiftUI
 
-@MainActor
-enum AppContainerRegistry {
-    static var shared: AppContainer?
-    static var missingEnvCount: Int = 0
-    static var isEnvironmentReady: Bool = false
-    static var hasInjectedEnvironment: Bool = false
-
-    static func markEnvironmentReady() {
-        isEnvironmentReady = true
-    }
-
-    static func logMissingEnvironment() {
-        #if DEBUG
-        missingEnvCount += 1
-        guard missingEnvCount <= 3 else { return }
-        print("⚠️ AppContainer missing from environment; falling back to registry instance. count=\(missingEnvCount)")
-        let stack = Thread.callStackSymbols.prefix(12).joined(separator: "\n")
-        print("⚠️ AppContainer missing stack:\n\(stack)")
-        #endif
-    }
-}
-
 /// Central composition root for the application.
 /// 
 /// This class owns all core dependencies and wires them together at app launch.
-/// It replaces scattered singleton usages with explicit dependency injection.
-///
-/// ## Usage
-/// - Created once in TunnelVisionApp
-/// - Injected via SwiftUI Environment
-/// - ViewModels receive dependencies via init parameters or Environment
-///
-/// ## Architecture
-/// ```
-/// AppContainer (composition root)
-/// ├── SupabaseClientProvider (client + realtime)
-/// ├── AuthStore (auth state)
-/// ├── RepositoryRegistry (data access)
-/// └── Feature Services (business logic)
-/// ```
+/// It acts purely as a factory for services and view models.
 @MainActor
-final class AppContainer {
+final class AppContainer: AppContainerProtocol {
     
     // MARK: - Core Infrastructure
+    
+    let config: AppConfigProtocol
     
     /// Supabase client and realtime hub
     let clientProvider: SupabaseClientProvider
@@ -53,22 +19,38 @@ final class AppContainer {
     /// Auth state management
     let authStore: AuthStore
     
-    /// Auth session manager
+    // MARK: - Init
+    
+    /// Creates the composition root with all dependencies.
+    init(
+        config: AppConfigProtocol,
+        clientProvider: SupabaseClientProvider? = nil,
+        authStore: AuthStore? = nil
+    ) {
+        self.config = config
+        self.clientProvider = clientProvider ?? SupabaseClientProvider(
+            supabaseURL: config.supabaseURL,
+            supabaseKey: config.supabaseAnonKey
+        )
+        self.authStore = authStore ?? AuthStore()
+    }
+
+    // MARK: - Auth Services
+
     lazy var authManager: AuthSessionManager = {
         AuthSessionManager(
             client: clientProvider.client,
             store: authStore,
             profileService: profileService,
-            appleSignInService: AppleSignInService()
+            appleSignInService: AppleSignInService(),
+            config: config
         )
     }()
 
-    /// Service for handling push device tokens
     lazy var pushNotificationService: PushNotificationService = {
         PushNotificationService(client: clientProvider.client)
     }()
     
-    /// Auth coordinator (handles auth flow state)
     lazy var authCoordinator: AuthCoordinator = {
         AuthCoordinator(
             authStore: authStore,
@@ -109,7 +91,6 @@ final class AppContainer {
     
     // MARK: - Repositories
     
-    /// Repository registry for data access
     lazy var repositoryRegistry: RepositoryRegistry = {
         RepositoryRegistry(client: clientProvider.client)
     }()
@@ -117,6 +98,7 @@ final class AppContainer {
     // MARK: - Convenience Accessors
     
     var client: SupabaseClient { clientProvider.client }
+
     // MARK: - Feature Services
     
     lazy var contactsService: ContactsServiceProtocol = {
@@ -276,8 +258,6 @@ final class AppContainer {
             blockConfigService: blockConfigService
         )
     }()
-
-    // MARK: - Habit Core Services (Refactored to Core/Services/Habit)
 
     lazy var habitDraftService: HabitDraftService = {
         HabitDraftService(
@@ -559,68 +539,17 @@ final class AppContainer {
             loginStreakService: loginStreakService
         )
     }
-    
-    // MARK: - Init
-    
-    /// Creates the composition root with all dependencies.
-    /// 
-    /// - Parameters:
-    ///   - clientProvider: Custom client provider (for testing)
-    ///   - authStore: Custom auth store (for testing)
-    init(
-        clientProvider: SupabaseClientProvider? = nil,
-        authStore: AuthStore? = nil
-    ) {
-        self.clientProvider = clientProvider ?? SupabaseClientProvider(
-            supabaseURL: SupabaseConfig.url,
-            supabaseKey: SupabaseConfig.anonKey
-        )
-        self.authStore = authStore ?? AuthStore()
-        
-        // Configure URLCache on background thread
-        DispatchQueue.global(qos: .utility).async {
-            let memoryCapacity = 100 * 1024 * 1024 // 100 MB
-            let diskCapacity = 500 * 1024 * 1024   // 500 MB
-            let cache = URLCache(
-                memoryCapacity: memoryCapacity,
-                diskCapacity: diskCapacity,
-                diskPath: "tunnelvision_urlcache"
-            )
-            DispatchQueue.main.async {
-                URLCache.shared = cache
-            }
-        }
-        
-        // Trigger lazy init of auth coordinator to start observation
-        _ = authCoordinator
-        // Ensure profile manager is initialized to observe session events
-        _ = profileManager
-        
-        // Configure singletons with dependencies
-        deepLinkManager.configure(shieldRepository: shieldRepository)
-        
-        if let recoveryImpl = timerRecoveryCoordinator as? RecoverableTimerCoordinatorImpl {
-            recoveryImpl.configure(blockingCoordinator: blockingCoordinator)
-        }
-        
-        // Bootstrap auth
-        Task { [weak self] in
-            guard let self else { return }
-            self.authManager.bootstrapSession()
-        }
-
-    }
 }
 
 // MARK: - Environment Key
 
 private struct AppContainerKey: EnvironmentKey {
-    static let defaultValue: AppContainer? = nil
+    static let defaultValue: AppContainerProtocol? = nil
 }
 
 extension EnvironmentValues {
     @MainActor
-    var appDependencies: AppContainer {
+    var appDependencies: AppContainerProtocol {
         get {
             if let deps = self[AppContainerKey.self] {
                 return deps
@@ -645,7 +574,7 @@ extension EnvironmentValues {
 extension View {
     /// Injects app dependencies into the environment.
     @MainActor
-    func withAppContainer(_ dependencies: AppContainer) -> some View {
+    func withAppContainer(_ dependencies: AppContainerProtocol) -> some View {
         self.environment(\.appDependencies, dependencies)
             .environment(dependencies.authStore)
             .environment(dependencies.authFlowManager)

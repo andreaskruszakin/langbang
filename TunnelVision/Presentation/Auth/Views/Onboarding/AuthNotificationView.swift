@@ -3,10 +3,10 @@ import SwiftUI
 /// Final onboarding step: Request notification permission.
 struct AuthNotificationView: View {
     @Environment(AuthFlowManager.self) private var authManager
-    private let factory: AppContainer
+    private let factory: AppContainerProtocol
     @State private var animateNotification: Bool = false
     
-    init(factory: AppContainer) {
+    init(factory: AppContainerProtocol) {
         self.factory = factory
     }
     
@@ -163,7 +163,7 @@ struct AuthNotificationView: View {
 }
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     return AuthNotificationView(factory: factory)
         .withAppContainer(factory)
 }

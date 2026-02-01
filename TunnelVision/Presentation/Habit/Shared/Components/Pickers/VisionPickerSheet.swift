@@ -12,7 +12,7 @@ struct VisionFallback {
 /// Note: App blocking is now configured per-habit, not per-vision.
 struct VisionPickerSheet: View {
     @State private var viewModel: VisionPickerViewModel
-    private let factory: AppContainer
+    private let factory: AppContainerProtocol
     private let onSave: @MainActor (UUID, String, String) -> Void
     private let onDelete: (@MainActor (VisionFallback?) -> Void)?
     private let currentHabitName: String?
@@ -37,7 +37,7 @@ struct VisionPickerSheet: View {
         initialName: String,
         initialEmoji: String,
         userId: UUID?,
-        factory: AppContainer,
+        factory: AppContainerProtocol,
         currentHabitName: String? = nil,
         onSave: @escaping @MainActor (UUID, String, String) -> Void,
         onDelete: (@MainActor (VisionFallback?) -> Void)? = nil
@@ -341,7 +341,7 @@ struct VisionPickerSheet: View {
 // MARK: - Preview
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     return VisionPickerSheet(
         mode: .create,
         initialName: "",

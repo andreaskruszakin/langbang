@@ -25,7 +25,7 @@ struct TunnelVisionApp: App {
     @Environment(\.scenePhase) private var scenePhase
     
     // MARK: - Core Dependencies (Composition Root)
-    @State private var appDependencies: AppContainer
+    @State private var appDependencies: AppContainerProtocol
     @State private var authManager: AuthFlowManager
     @State private var subscriptionManager: SubscriptionManager
     
@@ -61,27 +61,24 @@ struct TunnelVisionApp: App {
     
     @MainActor
     init() {
-        let deps = AppContainer()
+        let config = LiveConfig()
+        let deps = AppContainer(config: config)
         AppContainerRegistry.shared = deps
+        
         _appDependencies = State(initialValue: deps)
         _authManager = State(initialValue: deps.authFlowManager)
         _subscriptionManager = State(initialValue: deps.subscriptionManager)
-#if canImport(UIKit)
+        
+        #if canImport(UIKit)
         pushDelegate.dependencies = deps
-#endif
+        #endif
+        
         // Initialize focus coordinator
         deps.focusOrchestrator.send(.rehydrate(.idle))
         
-        // ✅ Configure Superwall SDK
-        // Note: Superwall checks StoreKit on configure, which may show Apple ID sign-in on real devices
-        // For testing without prompts: Use a StoreKit Configuration File or sign in with Sandbox Account
-        #if DEBUG
-        if Self.enableSuperwallInDebug {
-            Superwall.configure(apiKey: "pk_ITn6UUmTbvzasIXi71hzx")
-        }
-        #else
-        Superwall.configure(apiKey: "pk_ITn6UUmTbvzasIXi71hzx")
-        #endif
+        // ✅ Run app setup
+        let setup = AppSetup(container: deps, config: config)
+        setup.bootstrap()
     }
 
     var body: some Scene {

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Rounded menu for selecting an existing vision or starting a new one.
 struct VisionPickerMenu: View {
-    let factory: AppContainer
+    let factory: AppContainerProtocol
     @Binding var selectedVision: VisionGroup?
     var placeholderText: String = "Switch"
     var onSelectVision: ((VisionGroup) -> Void)?
@@ -144,7 +144,7 @@ private extension VisionPickerMenu {
 // MARK: - Preview
 private struct VisionPickerMenuPreview: View {
     @State private var selected: VisionGroup?
-    private let factory = AppContainer()
+    private let factory = MockAppContainer()
 
     var body: some View {
         VisionPickerMenu(

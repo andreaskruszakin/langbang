@@ -74,7 +74,7 @@ struct AuthUsernameInputView: View {
 }
 
 #Preview {
-    let factory = AppContainer()
+    let factory = MockAppContainer()
     let viewModel = factory.makeAuthViewModel()
     AuthUsernameInputView(viewModel: viewModel)
         .withAppContainer(factory)

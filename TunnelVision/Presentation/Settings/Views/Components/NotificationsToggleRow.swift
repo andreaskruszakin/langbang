@@ -64,8 +64,9 @@ struct NotificationsToggleRow: View {
 }
 
 #Preview {
-    let factory = AppContainer()
-    return ZStack { AppBackground()
+    let factory = MockAppContainer()
+    ZStack { 
+        AppBackground()
         NotificationsToggleRow(
             notificationAuthorizationService: factory.notificationAuthorizationService,
             isOn: .constant(false),

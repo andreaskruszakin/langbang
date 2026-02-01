@@ -128,7 +128,7 @@ struct AuthFriendInviteView: View {
 }
 
 #Preview {
-    let deps = AppContainer()
+    let deps = MockAppContainer()
     AuthFriendInviteView()
         .withAppContainer(deps)
 }

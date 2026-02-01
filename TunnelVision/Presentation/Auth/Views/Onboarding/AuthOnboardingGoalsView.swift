@@ -92,7 +92,7 @@ struct AuthOnboardingGoalsView: View {
 }
 
 #Preview {
-    let deps = AppContainer()
+    let deps = MockAppContainer()
     AuthOnboardingGoalsView()
         .withAppContainer(deps)
 }
