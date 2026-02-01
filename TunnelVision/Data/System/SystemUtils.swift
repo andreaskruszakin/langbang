@@ -1,191 +1,10 @@
 import Foundation
 import UIKit
-import CryptoKit
-
-// MARK: - CryptoUtils
-
-/// Cryptographic utilities for authentication flows.
-enum CryptoUtils {
-    /// Generates a cryptographically secure random nonce string.
-    static func randomNonceString(length: Int = 32) -> String {
-        precondition(length > 0)
-        let charset: [Character] = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._")
-        var result = ""
-        var remainingLength = length
-        
-        while remainingLength > 0 {
-            var randoms = [UInt8](repeating: 0, count: 16)
-            let errorCode = SecRandomCopyBytes(kSecRandomDefault, randoms.count, &randoms)
-            if errorCode != errSecSuccess {
-                fatalError("Unable to generate nonce. SecRandomCopyBytes failed with OSStatus \(errorCode)")
-            }
-            randoms.forEach { random in
-                if remainingLength == 0 { return }
-                if random < charset.count {
-                    result.append(charset[Int(random)])
-                    remainingLength -= 1
-                }
-            }
-        }
-        return result
-    }
-    
-    /// Computes SHA256 hash of the input string.
-    static func sha256(_ input: String) -> String {
-        let data = Data(input.utf8)
-        let hashed = SHA256.hash(data: data)
-        return hashed.compactMap { String(format: "%02x", $0) }.joined()
-    }
-    
-    /// Computes SHA1 hash of the input data.
-    static func sha1(_ data: Data) -> String {
-        let hashed = Insecure.SHA1.hash(data: data)
-        return hashed.compactMap { String(format: "%02x", $0) }.joined()
-    }
-}
-
-// MARK: - DBCallCounter
-
-/// Debug-only counter for repository query execution per operation.
-enum DBCallCounter {
-#if DEBUG
-    final class Counter {
-        var count: Int = 0
-    }
-
-    @TaskLocal private static var current: Counter?
-
-    static func withCount<T>(label: String, operation: () async throws -> T) async rethrows -> (T, Int) {
-        let counter = Counter()
-        return try await $current.withValue(counter) {
-            let result = try await operation()
-            return (result, counter.count)
-        }
-    }
-
-    static func increment() {
-        current?.count += 1
-    }
-#else
-    static func withCount<T>(label: String, operation: () async throws -> T) async rethrows -> (T, Int) {
-        (try await operation(), 0)
-    }
-
-    static func increment() {}
-#endif
-}
-
-// MARK: - AnyCodable
-
-/// A type-safe wrapper for Any values that can be encoded and decoded.
-public struct AnyCodable: Codable, Equatable {
-    public let value: Any
-    
-    public init(_ value: Any) {
-        self.value = value
-    }
-    
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        if let obj = try? container.decode([String: AnyCodable].self) {
-            self.value = obj.mapValues { $0.value }
-            return
-        }
-        if let arr = try? container.decode([AnyCodable].self) {
-            self.value = arr.map { $0.value }
-            return
-        }
-        if let s = try? container.decode(String.self) {
-            self.value = s
-            return
-        }
-        if let i = try? container.decode(Int.self) {
-            self.value = i
-            return
-        }
-        if let d = try? container.decode(Double.self) {
-            self.value = d
-            return
-        }
-        if let b = try? container.decode(Bool.self) {
-            self.value = b
-            return
-        }
-        self.value = NSNull()
-    }
-    
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.singleValueContainer()
-        switch value {
-        case let v as [String: Any]:
-            try container.encode(v.mapValues { AnyCodable($0) })
-        case let v as [Any]:
-            try container.encode(v.map { AnyCodable($0) })
-        case let v as String:
-            try container.encode(v)
-        case let v as Int:
-            try container.encode(v)
-        case let v as Double:
-            try container.encode(v)
-        case let v as Bool:
-            try container.encode(v)
-        default:
-            try container.encodeNil()
-        }
-    }
-
-    public static func == (lhs: AnyCodable, rhs: AnyCodable) -> Bool {
-        switch (lhs.value, rhs.value) {
-        case let (l as String, r as String): return l == r
-        case let (l as Int, r as Int): return l == r
-        case let (l as Double, r as Double): return l == r
-        case let (l as Bool, r as Bool): return l == r
-        case (is NSNull, is NSNull): return true
-        case let (l as [String: Any], r as [String: Any]):
-            return NSDictionary(dictionary: l).isEqual(to: r)
-        case let (l as [Any], r as [Any]):
-            return NSArray(array: l).isEqual(to: r)
-        default: return false
-        }
-    }
-}
-
-// MARK: - SyncTracker
-
-/// Thread-safe coordinator that prevents redundant network syncs.
-public final actor SyncTracker {
-    public static let shared = SyncTracker()
-    
-    private var inFlightRequests: Set<String> = []
-    private var lastSyncTimes: [String: Date] = [:]
-    private let defaultTTL: TimeInterval = 60
-    
-    private init() {}
-    
-    public func startSync(key: String, force: Bool = false) -> Bool {
-        if inFlightRequests.contains(key) { return false }
-        if !force, let lastSync = lastSyncTimes[key], Date().timeIntervalSince(lastSync) < defaultTTL {
-            return false
-        }
-        inFlightRequests.insert(key)
-        return true
-    }
-    
-    public func endSync(key: String, success: Bool = true) {
-        inFlightRequests.remove(key)
-        if success { lastSyncTimes[key] = Date() }
-    }
-    
-    public func reset() {
-        inFlightRequests.removeAll()
-        lastSyncTimes.removeAll()
-    }
-}
 
 // MARK: - AppShareHelper
 
 /// Helper for sharing TunnelVision app with friends
-enum AppShareHelper {
+public enum AppShareHelper {
     
     // MARK: - App Store / TestFlight URLs
     
@@ -225,7 +44,7 @@ enum AppShareHelper {
     
     /// Share the app with the default message
     @MainActor
-    static func shareApp(from viewController: UIViewController? = nil) {
+    public static func shareApp(from viewController: UIViewController? = nil) {
         // Combine message and URL into single string so all apps receive both
         let shareText = """
         \(defaultShareMessage)
@@ -238,7 +57,7 @@ enum AppShareHelper {
     
     /// Share the app with profile username included
     @MainActor
-    static func shareProfile(username: String, from viewController: UIViewController? = nil) {
+    public static func shareProfile(username: String, from viewController: UIViewController? = nil) {
         // Combine message and URL into single string so all apps receive both
         let shareText = """
         \(shareMessageWithProfile(username: username))
