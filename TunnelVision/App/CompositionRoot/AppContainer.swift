@@ -123,8 +123,12 @@ final class AppContainer {
         ContactsService()
     }()
     
-    lazy var analyticsService: AnalyticsService = {
+    lazy var analyticsService: AnalyticsServiceProtocol = {
         AnalyticsService(habitRepository: repositoryRegistry.habitRepository)
+    }()
+
+    lazy var hapticService: HapticServiceProtocol = {
+        HapticService()
     }()
     
     // MARK: - User & Profile Services
@@ -423,7 +427,10 @@ final class AppContainer {
         clientProvider: SupabaseClientProvider? = nil,
         authStore: AuthStore? = nil
     ) {
-        self.clientProvider = clientProvider ?? SupabaseClientProvider.shared
+        self.clientProvider = clientProvider ?? SupabaseClientProvider(
+            supabaseURL: SupabaseConfig.url,
+            supabaseKey: SupabaseConfig.anonKey
+        )
         self.authStore = authStore ?? AuthStore()
         
         // Configure URLCache on background thread

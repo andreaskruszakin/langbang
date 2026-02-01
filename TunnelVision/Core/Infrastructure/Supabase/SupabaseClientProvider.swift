@@ -1,32 +1,28 @@
 import Foundation
 import Supabase
 
-/// Owns the SupabaseClient and RealtimeHub instances.
+/// Owns the SupabaseClient instance.
 /// This is a simple container that can be shared across the app.
-/// Created once at app launch and injected where needed.
+/// Created once at app launch (via AppContainer) and injected where needed.
 @MainActor
-final class SupabaseClientProvider {
+public final class SupabaseClientProvider {
 
-    static let shared = SupabaseClientProvider()
-    
     // MARK: - Public Properties
     
-    let client: SupabaseClient
+    public let client: SupabaseClient
 
     // MARK: - Init
     
-    init(
-        supabaseURL: URL? = nil,
-        supabaseKey: String? = nil
+    public init(
+        supabaseURL: URL,
+        supabaseKey: String
     ) {
-        let url = supabaseURL ?? SupabaseConfig.url
-        let key = supabaseKey ?? SupabaseConfig.anonKey
         let options = SupabaseClientOptions(
             auth: .init(emitLocalSessionAsInitialSession: true)
         )
         self.client = SupabaseClient(
-            supabaseURL: url,
-            supabaseKey: key,
+            supabaseURL: supabaseURL,
+            supabaseKey: supabaseKey,
             options: options
         )
     }

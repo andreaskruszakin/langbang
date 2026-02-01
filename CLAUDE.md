@@ -47,7 +47,7 @@ init(habitRepository: HabitRepositoryProtocol, sessionProvider: AuthSessionProvi
 ```
 
 Key dependencies:
-- `SupabaseClientProvider.shared` → Supabase client + realtime
+- `AppContainer.shared.clientProvider` → Supabase client
 - `RepositoryRegistry` → all data repositories
 - `AuthStore` → auth state (`@Observable`)
 
@@ -140,7 +140,7 @@ let decoder = JSONDecoder.tv()
 ```
 
 - All repositories accessed via `RepositoryRegistry`
-- Realtime via `SupabaseClientProvider.shared.realtimeRegistry`
+- Realtime via `AppContainer.shared.clientProvider.client.realtime`
 - Decoding: Always use `JSONDecoder.tv()` for date handling
 
 ## Code Health Signals

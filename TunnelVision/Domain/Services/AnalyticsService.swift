@@ -1,13 +1,13 @@
 import Foundation
 
-final class AnalyticsService: AnalyticsServiceProtocol {
+public final class AnalyticsService: AnalyticsServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
 
-    init(habitRepository: HabitRepositoryProtocol) {
+    public init(habitRepository: HabitRepositoryProtocol) {
         self.habitRepository = habitRepository
     }
 
-    func dayStreak(for userId: UUID, asOf: Date) async throws -> Int {
+    public func dayStreak(for userId: UUID, asOf: Date) async throws -> Int {
         let dayKey = asOf.tv_dayKey()
         let completedDaysList = try await self.habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: dayKey).map(\.dayKey)
         let completedDays = Set(completedDaysList)
@@ -29,7 +29,7 @@ final class AnalyticsService: AnalyticsServiceProtocol {
         return streak
     }
 
-    func habitsDoneToday(for userId: UUID) async throws -> Int {
+    public func habitsDoneToday(for userId: UUID) async throws -> Int {
         return try await self.habitRepository.fetchHabitStats(userId: userId).habitsDoneToday
     }
 }

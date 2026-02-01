@@ -220,6 +220,4 @@ enum RecurrenceLabelFormatter {
 
 
 
-public extension Date.FormatStyle {
-    
-}
+
