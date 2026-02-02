@@ -2,7 +2,6 @@ import Foundation
 
 /// Persists user-defined habit display order using UserDefaults.
 public final class HabitOrderStore: HabitOrderStoring {
-    public static let shared = HabitOrderStore()
     
     private let key = "habitDisplayOrder"
     private nonisolated(unsafe) let defaults: UserDefaults

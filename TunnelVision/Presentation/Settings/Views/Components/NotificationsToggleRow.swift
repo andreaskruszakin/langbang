@@ -68,7 +68,7 @@ struct NotificationsToggleRow: View {
     ZStack { 
         AppBackground()
         NotificationsToggleRow(
-            notificationAuthorizationService: factory.notificationAuthorizationService,
+            notificationAuthorizationService: factory.system.notificationAuthorizationService,
             isOn: .constant(false),
             onOpenSettings: {}
         )

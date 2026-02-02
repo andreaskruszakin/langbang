@@ -68,7 +68,7 @@ struct HabitAppPickerSheet: View {
             LoadingView(message: "Requesting permission...")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let error = authError {
-            ScreenTimeAuthDeniedView(urlOpener: factory.urlOpener, errorMessage: error)
+            ScreenTimeAuthDeniedView(urlOpener: factory.system.urlOpener, errorMessage: error)
         } else if isAuthorized {
             authorizedContent
         } else {

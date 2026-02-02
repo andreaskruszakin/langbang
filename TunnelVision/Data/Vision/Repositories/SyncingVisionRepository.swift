@@ -3,10 +3,12 @@ import Foundation
 final class SyncingVisionRepository: VisionRepositoryProtocol {
     private let local: LocalVisionRepository
     private let remote: VisionRepositoryProtocol
+    private let syncTracker: SyncTracker
 
-    init(local: LocalVisionRepository = LocalVisionRepository(), remote: VisionRepositoryProtocol) {
+    init(local: LocalVisionRepository, remote: VisionRepositoryProtocol, syncTracker: SyncTracker) {
         self.local = local
         self.remote = remote
+        self.syncTracker = syncTracker
     }
 
     func fetchVisionGroup(id: UUID) async throws -> VisionGroup {
@@ -23,14 +25,14 @@ final class SyncingVisionRepository: VisionRepositoryProtocol {
         let syncKey = "visions_list_\(userId.uuidString.lowercased())"
         
         if !cached.isEmpty {
-            if await SyncTracker.shared.startSync(key: syncKey) {
+            if await syncTracker.startSync(key: syncKey) {
                 Task {
                     do {
                         let fresh = try await remote.fetchVisionGroups(userId: userId)
                         await local.upsertVisionGroups(fresh)
-                        await SyncTracker.shared.endSync(key: syncKey, success: true)
+                        await syncTracker.endSync(key: syncKey, success: true)
                     } catch {
-                        await SyncTracker.shared.endSync(key: syncKey, success: false)
+                        await syncTracker.endSync(key: syncKey, success: false)
                     }
                 }
             }
@@ -39,7 +41,7 @@ final class SyncingVisionRepository: VisionRepositoryProtocol {
         
         let groups = try await remote.fetchVisionGroups(userId: userId)
         await local.upsertVisionGroups(groups)
-        await SyncTracker.shared.endSync(key: syncKey, success: true)
+        await syncTracker.endSync(key: syncKey, success: true)
         return groups
     }
 

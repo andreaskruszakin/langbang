@@ -441,7 +441,7 @@ extension HabitsViewModel {
             }
         }
 #if DEBUG
-        progressStore.logDebugSnapshot(prefix: "apply")
+        _progressStore.logDebugSnapshot(prefix: "apply")
         print("[HabitsViewModel] apply now=\(nowItems.count) upcoming=\(upcomingItems.count) completed=\(completedItems.count) skipped=\(skippedItems.count)")
 #endif
         isStale = false

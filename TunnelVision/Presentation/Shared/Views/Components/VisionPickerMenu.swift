@@ -73,7 +73,7 @@ private extension VisionPickerMenu {
     /// Handles "New Vision" tap with paywall gating.
     func handleNewVisionTap() {
         let currentCount = visions.count
-        if factory.subscriptionManager.canCreateVision(currentCount: currentCount) {
+        if factory.system.subscriptionManager.canCreateVision(currentCount: currentCount) {
             onCreateNewVision()
         } else {
             onShowPaywall?()
@@ -114,8 +114,8 @@ private extension VisionPickerMenu {
         do {
             // Ensure the per-user default "Better Me" group exists so it
             // always appears as an option in the picker.
-            _ = try await factory.visionService.ensureDefaultVisionGroup()
-            let groups = try await factory.visionService.listMine()
+            _ = try await factory.visions.visionService.ensureDefaultVisionGroup()
+            let groups = try await factory.visions.visionService.listMine()
             let trimmed = groups
             await MainActor.run {
                 visions = trimmed

@@ -7,10 +7,11 @@ import WidgetKit
 /// e.g. Clearing global caches or handling session-level side effects.
 @MainActor
 @Observable
-final class AuthCoordinator {
+final class AuthCoordinator: AuthCoordinating {
     private let authStore: AuthStore
     private let avatarStore: AvatarStore
     private let pushService: PushNotificationService
+    private let syncTracker: SyncTracker
     private var cancellables = Set<AnyCancellable>()
     private var didRequestWidgetReload = false
     
@@ -21,11 +22,13 @@ final class AuthCoordinator {
     init(
         authStore: AuthStore,
         avatarStore: AvatarStore,
-        pushService: PushNotificationService
+        pushService: PushNotificationService,
+        syncTracker: SyncTracker
     ) {
         self.authStore = authStore
         self.avatarStore = avatarStore
         self.pushService = pushService
+        self.syncTracker = syncTracker
         setupObservations()
     }
 
@@ -111,7 +114,7 @@ final class AuthCoordinator {
     
     private func handleUnauthenticated() {
         avatarStore.reset()
-        Task { await SyncTracker.shared.reset() }
+        Task { await syncTracker.reset() }
     }
 
     private func handleGlobalDomainError(_ error: DomainError) {

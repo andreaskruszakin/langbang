@@ -2,7 +2,7 @@ import Foundation
 import Supabase
 
 /// Handles registration of device tokens for push notifications.
-public final class PushNotificationService {
+public final class PushNotificationService: PushNotificationServiceProtocol {
     private let client: SupabaseClient
     
     public init(client: SupabaseClient) {

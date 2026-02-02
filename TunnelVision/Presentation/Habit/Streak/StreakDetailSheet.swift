@@ -26,7 +26,7 @@ struct StreakDetailSheet: View {
     private let flameAnimation = RiveViewModel(fileName: "flame_animationff")
     
     init(streakCount: Int, factory: PresentationDependencyFactory) {
-        _viewModel = State(initialValue: factory.makeStreakDetailViewModel(streakCount: streakCount))
+        _viewModel = State(initialValue: factory.profile.makeStreakDetailViewModel(streakCount: streakCount))
     }
     
     var body: some View {

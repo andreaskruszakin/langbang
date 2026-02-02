@@ -22,7 +22,7 @@ struct HabitInspirationView: View {
         factory: PresentationDependencyFactory,
         onSelectHabit: ((HabitDraft) -> Void)? = nil
     ) {
-        _viewModel = State(initialValue: factory.makeHabitInspirationViewModel())
+        _viewModel = State(initialValue: factory.habits.makeHabitInspirationViewModel())
         self.onSelectHabit = onSelectHabit
     }
 

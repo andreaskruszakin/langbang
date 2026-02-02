@@ -3,23 +3,25 @@ import Foundation
 final class SyncingProfileRepository: ProfileRepositoryProtocol {
     private let local: LocalProfileRepository
     private let remote: ProfileRepositoryProtocol
+    private let syncTracker: SyncTracker
 
-    init(local: LocalProfileRepository = LocalProfileRepository(), remote: ProfileRepositoryProtocol) {
+    init(local: LocalProfileRepository, remote: ProfileRepositoryProtocol, syncTracker: SyncTracker) {
         self.local = local
         self.remote = remote
+        self.syncTracker = syncTracker
     }
 
     func fetchProfile(id: UUID) async throws -> AppUser {
         if let cached = await local.fetchProfile(id: id) {
             let syncKey = "profile_\(id.uuidString.lowercased())"
-            if await SyncTracker.shared.startSync(key: syncKey) {
+            if await syncTracker.startSync(key: syncKey) {
                 Task {
                     do {
                         let fresh = try await remote.fetchProfile(id: id)
                         await local.upsertProfile(fresh)
-                        await SyncTracker.shared.endSync(key: syncKey, success: true)
+                        await syncTracker.endSync(key: syncKey, success: true)
                     } catch {
-                        await SyncTracker.shared.endSync(key: syncKey, success: false)
+                        await syncTracker.endSync(key: syncKey, success: false)
                     }
                 }
             }

@@ -17,7 +17,7 @@ struct ProfileView: View {
     
     init(factory: PresentationDependencyFactory) {
         self.factory = factory
-        _vm = State(initialValue: factory.makeProfileViewModel())
+        _vm = State(initialValue: factory.profile.makeProfileViewModel())
     }
 
     var body: some View {
@@ -37,7 +37,7 @@ struct ProfileView: View {
                         .accessibilityLabel("Friends")
                     }
                     // Only show premium badge if user is not already premium
-                    if !factory.subscriptionManager.isPremium {
+                    if !factory.system.subscriptionManager.isPremium {
                         if #available(iOS 26.0, *) {
                             ToolbarItem(placement: .topBarTrailing) {
                                 Button {
@@ -166,7 +166,7 @@ struct ProfileView: View {
                         avatarURL: vm.avatarURL,
                         isNameLoaded: vm.isNameLoaded,
                         percentileRank: vm.percentileRank,
-                        isPremium: factory.subscriptionManager.isPremium
+                        isPremium: factory.system.subscriptionManager.isPremium
                     )
 
                     GlassButton(title: "Share Profile", systemImage: "square.and.arrow.up.fill", action: shareProfile)
@@ -243,11 +243,9 @@ struct ProfileView: View {
     private func openEdit(for item: ProfileSetupItem) {
         // Load all habit data before opening the edit sheet
         Task { @MainActor in
-            let habitDraftService = factory.habitDraftService
-            
             do {
-                // Use the comprehensive loadHabitForEdit that fetches everything
-                let draft = try await habitDraftService.loadHabitForEdit(id: item.id)
+                // Use the comprehensive loadHabitDraft that fetches everything
+                let draft = try await factory.habits.loadHabitDraft(id: item.id)
                 editRoute = HabitEditRoute(id: item.id, draft: draft)
             } catch {
                 #if DEBUG
@@ -275,7 +273,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                try await factory.habitMutationService.deleteHabit(id: item.id)
+                try await factory.habits.deleteHabit(id: item.id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: item.id)
@@ -298,7 +296,7 @@ struct ProfileView: View {
         isDeleting = true
         Task {
             do {
-                try await factory.habitMutationService.deleteHabit(id: id)
+                try await factory.habits.deleteHabit(id: id)
                 
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: id)

@@ -141,6 +141,7 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     let offlineFallback: Bool
 
     @State private var uiImage: UIImage?
+    @Environment(ImageCache.self) private var imageCache
 
     init(
         url: String,
@@ -154,10 +155,7 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
         self.offlineFallback = offlineFallback
         self.content = content
         self.placeholder = placeholder
-        let effectiveURL = transform.map {
-            SupabaseImageURL.transformed(url, width: $0.width, quality: $0.quality, resize: $0.resize, format: $0.format, dpr: $0.dpr)
-        } ?? url
-        self._uiImage = State(initialValue: ImageCache.shared.getImage(for: effectiveURL))
+        self._uiImage = State(initialValue: nil)
     }
 
     var body: some View {
@@ -169,18 +167,26 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
                     .task { await load() }
             }
         }
+        .onAppear {
+            if uiImage == nil {
+                let effectiveURL = transform.map {
+                    SupabaseImageURL.transformed(url, width: $0.width, quality: $0.quality, resize: $0.resize, format: $0.format, dpr: $0.dpr)
+                } ?? url
+                uiImage = imageCache.getImage(for: effectiveURL)
+            }
+        }
     }
 
     @MainActor
     private func load() async {
         var effectiveURL = url
         if let t = transform { effectiveURL = SupabaseImageURL.transformed(url, width: t.width, quality: t.quality, resize: t.resize, format: t.format, dpr: t.dpr) }
-        if let cached = ImageCache.shared.getImage(for: effectiveURL) {
+        if let cached = imageCache.getImage(for: effectiveURL) {
             self.uiImage = cached
             return
         }
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
-            ImageCache.shared.downloadAndCache(url: effectiveURL, offlineFallback: offlineFallback) { img in
+            imageCache.downloadAndCache(url: effectiveURL, offlineFallback: offlineFallback) { img in
                 self.uiImage = img
                 cont.resume()
             }

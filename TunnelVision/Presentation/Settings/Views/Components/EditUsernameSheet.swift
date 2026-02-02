@@ -158,7 +158,7 @@ struct EditUsernameSheet: View {
         Task {
             do {
                 // Check availability first
-                let isAvailable = try await factory.profileManager.checkUsernameAvailability(trimmed)
+                let isAvailable = try await factory.profile.profileManagerService.checkUsernameAvailability(trimmed)
                 
                 if !isAvailable {
                     self.errorMessage = "Username already taken"
@@ -167,7 +167,7 @@ struct EditUsernameSheet: View {
                 }
                 
                 // Update profile
-                try await factory.profileManager.updateProfile(username: trimmed, displayName: trimmed)
+                try await factory.profile.profileManagerService.updateProfile(username: trimmed, displayName: trimmed)
                 
                 self.username = trimmed
                 self.isLoading = false

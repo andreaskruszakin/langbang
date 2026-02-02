@@ -27,20 +27,7 @@ public final class HabitFacade: HabitFacadeProtocol {
     public let actions: HabitActionFacade
     public let account: HabitAccountFacade
 
-    // MARK: - Legacy
-    
-    public let habitRepository: HabitRepositoryProtocol
-    public let feedRepository: HabitFeedRepository
-    public let queryService: HabitQueryServiceType
-    public let occurrenceService: OccurrenceServiceType
-    public let mutationService: HabitMutationServiceType
-    public let blockingCoordinator: BlockingCoordinator
-    public let loginStreakService: AuthLoginStreakServiceProtocol
-    public let habitOrderStore: HabitOrderStoring
-    public let habitDraftService: HabitDraftServiceType
     public let detailProgressService: HabitDetailProgressServiceType
-    public let disableState: HabitDisableStateProtocol
-    public let authStore: AuthStoreProtocol
     public let visionService: VisionServiceProtocol
     public let blockConfigService: HabitBlockConfigServiceProtocol
     
@@ -60,18 +47,7 @@ public final class HabitFacade: HabitFacadeProtocol {
         visionService: VisionServiceProtocol,
         blockConfigService: HabitBlockConfigServiceProtocol
     ) {
-        self.habitRepository = habitRepository
-        self.feedRepository = feedRepository
-        self.queryService = queryService
-        self.occurrenceService = occurrenceService
-        self.mutationService = mutationService
-        self.blockingCoordinator = blockingCoordinator
-        self.loginStreakService = loginStreakService
-        self.habitOrderStore = habitOrderStore
-        self.habitDraftService = habitDraftService
         self.detailProgressService = detailProgressService
-        self.disableState = disableState
-        self.authStore = authStore
         self.visionService = visionService
         self.blockConfigService = blockConfigService
     

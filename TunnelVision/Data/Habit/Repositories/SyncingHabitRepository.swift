@@ -6,15 +6,18 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
     private let local: LocalHabitRepository
     private let remote: HabitRepositoryProtocol
     private let outbox: OfflineMutationManager
+    private let syncTracker: SyncTracker
 
     init(
-        local: LocalHabitRepository = LocalHabitRepository(),
+        local: LocalHabitRepository,
         remote: HabitRepositoryProtocol,
-        outbox: OfflineMutationManager = .shared
+        outbox: OfflineMutationManager,
+        syncTracker: SyncTracker
     ) {
         self.local = local
         self.remote = remote
         self.outbox = outbox
+        self.syncTracker = syncTracker
     }
 
     // MARK: - Standard Habit CRUD
@@ -22,14 +25,14 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
     func fetchHabit(id: UUID) async throws -> Habit {
         if let cached = await local.fetchHabit(id: id) {
             let syncKey = "habit_\(id.uuidString.lowercased())"
-            if await SyncTracker.shared.startSync(key: syncKey) {
+            if await syncTracker.startSync(key: syncKey) {
                 Task {
                     do {
                         let fresh = try await remote.fetchHabit(id: id)
                         await local.upsertHabit(fresh)
-                        await SyncTracker.shared.endSync(key: syncKey, success: true)
+                        await syncTracker.endSync(key: syncKey, success: true)
                     } catch {
-                        await SyncTracker.shared.endSync(key: syncKey, success: false)
+                        await syncTracker.endSync(key: syncKey, success: false)
                     }
                 }
             }
@@ -54,14 +57,14 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
         let cached = await local.fetchHabits(ids: ids)
         if !cached.isEmpty {
             let syncKey = "habits_batch_\(ids.count)" 
-            if await SyncTracker.shared.startSync(key: syncKey) {
+            if await syncTracker.startSync(key: syncKey) {
                 Task {
                     do {
                         let fresh = try await remote.fetchHabits(ids: ids)
                         await local.upsertHabits(fresh)
-                        await SyncTracker.shared.endSync(key: syncKey, success: true)
+                        await syncTracker.endSync(key: syncKey, success: true)
                     } catch {
-                        await SyncTracker.shared.endSync(key: syncKey, success: false)
+                        await syncTracker.endSync(key: syncKey, success: false)
                     }
                 }
             }
@@ -78,14 +81,14 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
         let syncKey = "habits_list_\(userId.uuidString.lowercased())"
         
         if !cached.isEmpty {
-            if await SyncTracker.shared.startSync(key: syncKey) {
+            if await syncTracker.startSync(key: syncKey) {
                 Task {
                     do {
                         let fresh = try await remote.fetchHabits(userId: userId)
                         await local.upsertHabits(fresh)
-                        await SyncTracker.shared.endSync(key: syncKey, success: true)
+                        await syncTracker.endSync(key: syncKey, success: true)
                     } catch {
-                        await SyncTracker.shared.endSync(key: syncKey, success: false)
+                        await syncTracker.endSync(key: syncKey, success: false)
                     }
                 }
             }
@@ -94,7 +97,7 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
         
         let habits = try await remote.fetchHabits(userId: userId)
         await local.upsertHabits(habits)
-        await SyncTracker.shared.endSync(key: syncKey, success: true)
+        await syncTracker.endSync(key: syncKey, success: true)
         return habits
     }
 
@@ -437,7 +440,7 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
             return try await remote.fetchHabitOccurrenceId(habitId: habitId, dayKey: dayKey)
         } catch {
             let cached = await local.fetchHabitOccurrenceId(habitId: habitId, dayKey: dayKey)
-            guard cached != nil else { throw error }
+            guard cached != nil else { throw error.asDomainError }
             return cached
         }
     }

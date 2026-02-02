@@ -4,7 +4,6 @@ import Observation
 struct MainTabView: View {
     // Note: We don't persist tab selection - always start on Habits tab
     private let factory: PresentationDependencyFactory
-    @Environment(AuthStore.self) private var authStore
     @Environment(DeepLinkManager.self) private var deepLinkManager
     @Environment(GiftCardOfferManager.self) private var giftCardManager
 
@@ -15,7 +14,10 @@ struct MainTabView: View {
     init(factory: PresentationDependencyFactory) {
         self.factory = factory
         // Always start on Habits tab on cold launch
-        _viewModel = State(initialValue: MainTabViewModel(selectedTab: MainTab.habits.rawValue))
+        _viewModel = State(initialValue: MainTabViewModel(
+            selectedTab: MainTab.habits.rawValue,
+            authStore: factory.system.authStore
+        ))
     }
 
     var body: some View {
@@ -26,8 +28,8 @@ struct MainTabView: View {
             selectedTab: selectedTabBinding,
             profileIcon: {
                 ProfileTabIcon(
-                    userId: authStore.userProfile?.id.uuidString,
-                    fallbackURL: authStore.userProfile?.profileImageUrl,
+                    userId: viewModel.currentUserAvatarInfo?.id,
+                    fallbackURL: viewModel.currentUserAvatarInfo?.url,
                     size: .xs
                 )
             }
@@ -69,7 +71,7 @@ struct MainTabView: View {
             if let offerType = showGiftCardOffer {
                 GiftCardOfferSheet(
                     offerType: offerType,
-                    subscriptionManager: factory.subscriptionManager,
+                    subscriptionManager: factory.system.subscriptionManager,
                     onDismiss: {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                             showGiftCardOffer = nil

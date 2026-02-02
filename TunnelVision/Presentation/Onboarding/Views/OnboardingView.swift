@@ -20,7 +20,7 @@ struct OnboardingView: View {
     init(factory: PresentationDependencyFactory, onboardingCompleted: @escaping () -> Void) {
         self.factory = factory
         self.onboardingCompleted = onboardingCompleted
-        _authViewModel = State(initialValue: factory.makeAuthViewModel())
+        _authViewModel = State(initialValue: factory.auth.makeAuthViewModel())
     }
     
     var body: some View {
@@ -93,7 +93,7 @@ struct OnboardingView: View {
                         .transition(.opacity)
                     case .loginOptions:
                         AuthSignupOptionsView(viewModel: authViewModel)
-                            .environment(factory.authFlowManager)
+                            .environment(factory.system.authFlowManager as! AuthFlowManager)
                             .transition(.opacity)
                     }
                 }
@@ -106,7 +106,7 @@ struct OnboardingView: View {
                     onboardingModalPage = .loginOptions
                 }
             })
-            .environment(factory.authFlowManager)
+            .environment(factory.system.authFlowManager as! AuthFlowManager)
             .presentationDetents([.medium])
         }
     }

@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Repository Protocol
 
 @MainActor
-public protocol HabitFeedRepository: Sendable {
+public protocol HabitFeedRepositoryProtocol: Sendable {
     func loadDay(date: Date) async throws -> HabitDayBundle
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
@@ -14,7 +14,7 @@ public protocol HabitFeedRepository: Sendable {
     func clearCaches() async
 }
 
-public extension HabitFeedRepository {
+public extension HabitFeedRepositoryProtocol {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         let bundle = try await loadDay(date: date)
         return (bundle, [])
@@ -43,4 +43,7 @@ public extension HabitFeedRepository {
     }
 }
 
+// MARK: - Typealias
+
+public typealias HabitFeedRepository = HabitFeedRepositoryProtocol
 

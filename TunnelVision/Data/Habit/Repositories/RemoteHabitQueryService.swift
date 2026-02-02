@@ -57,14 +57,7 @@ public final class RemoteHabitQueryService: HabitQueryServiceType {
         let completions = (try? await habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: date.tv_dayKey())) ?? []
         let dayKeys = Set(completions.map { $0.dayKey })
         
-        var streak = 0
-        var current = date.tv_dayKey()
-        while dayKeys.contains(current) {
-            streak += 1
-            guard let prev = current.previousDayKey else { break }
-            current = prev
-        }
-        return streak
+        return StreakCalculator.calculateStreak(from: dayKeys, asOf: date)
     }
     
     public func totalCompletedDays() async -> Int {

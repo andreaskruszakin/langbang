@@ -37,11 +37,11 @@ SwiftUI iOS 18.4+ habit tracking app using Clean Architecture with strict Layere
 // ✅ GOOD: Explicit Factory pattern in Views
 struct FeatureView: View {
     @State private var vm: FeatureViewModel
-    private let factory: AppContainer
+    private let factory: PresentationDependencyFactory
 
-    init(factory: AppContainer) {
+    init(factory: PresentationDependencyFactory) {
         self.factory = factory
-        _vm = State(initialValue: factory.makeFeatureViewModel())
+        _vm = State(initialValue: factory.feature.makeFeatureViewModel())
     }
 }
 
@@ -149,4 +149,4 @@ Mirror the source structure in the Test Target.
 3. Implement in `Data/[Feature]/Repositories/`
 4. Create ViewModel in `Presentation/[Feature]/State/`
 5. Build views in `Presentation/[Feature]/Views/`
-6. Add factory method to `AppContainer`
+6. Add factory method to appropriate sub-factory (e.g. `HabitFactory.swift`) and its protocol.

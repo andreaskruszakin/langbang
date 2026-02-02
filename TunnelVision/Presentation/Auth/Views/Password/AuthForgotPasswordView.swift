@@ -76,7 +76,7 @@ struct AuthForgotPasswordView: View {
 
 #Preview {
     let factory = MockAppContainer()
-    let viewModel = factory.makeAuthViewModel()
+    let viewModel = factory.auth.makeAuthViewModel()
     AuthForgotPasswordView(viewModel: viewModel)
         .withAppContainer(factory)
 }

@@ -8,7 +8,7 @@ final class LocalHabitRepository: @unchecked Sendable {
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
 
-    init(store: OfflineStore = .shared) {
+    init(store: OfflineStore) {
         self.store = store
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601

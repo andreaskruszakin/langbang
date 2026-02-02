@@ -30,7 +30,7 @@ struct TunnelVisionApp: App {
     @State private var subscriptionManager: SubscriptionManager
     
     /// Convenience accessor for authStore
-    private var authStore: AuthStore { appDependencies.authStore }
+    private var authStore: AuthStore { appDependencies.concreteAuthStore }
     
     // MARK: - App State
     @State private var appAuthState: AppAuthState = .loading
@@ -66,8 +66,8 @@ struct TunnelVisionApp: App {
         AppContainerRegistry.shared = deps
         
         _appDependencies = State(initialValue: deps)
-        _authManager = State(initialValue: deps.authFlowManager)
-        _subscriptionManager = State(initialValue: deps.subscriptionManager)
+        _authManager = State(initialValue: deps.concreteAuthFlowManager)
+        _subscriptionManager = State(initialValue: deps.concreteSubscriptionManager)
         
         #if canImport(UIKit)
         pushDelegate.dependencies = deps
@@ -106,11 +106,13 @@ struct TunnelVisionApp: App {
             }
             .appSpinnerStyle()
             .environment(\.appDependencies, appDependencies)
-            .environment(appDependencies.authStore)
+            .environment(appDependencies.concreteAuthStore)
+            .environment(appDependencies.avatarStore)
+            .environment(appDependencies.imageCache as? ImageCache ?? ImageCache())
             .environment(authManager)
             .environment(subscriptionManager)
-            .environment(appDependencies.giftCardOfferManager)
-            .environment(appDependencies.deepLinkManager)
+            .environment(appDependencies.concreteGiftCardOfferManager)
+            .environment(appDependencies.concreteDeepLinkManager)
             .onAppear {
                 AppContainerRegistry.markEnvironmentReady()
                 startMinSplashTimer()
@@ -324,7 +326,7 @@ struct TunnelVisionApp: App {
         // ⛔ Prevent duplicate calls
         guard !hasReconciledTimerBlocks else { return }
         guard authStore.isAuthenticated else { return }
-        let userId = authStore.session?.userId ?? appDependencies.client.auth.currentUser?.id
+        let userId = authStore.session?.userId
         if userId == nil {
             #if DEBUG
             print("⚠️ [Habits] No user id yet; running local timer recovery only")

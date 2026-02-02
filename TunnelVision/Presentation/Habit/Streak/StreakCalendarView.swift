@@ -197,7 +197,8 @@ private struct StreakGroup {
     ZStack {
         AppBackground()
         StreakCalendarView(
-            viewModel: factory.makeStreakDetailViewModel(streakCount: 18)
+                                viewModel: factory.profile.makeStreakDetailViewModel(streakCount: 18)
+            
         )
     }
 }

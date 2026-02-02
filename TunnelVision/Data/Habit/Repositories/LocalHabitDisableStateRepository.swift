@@ -1,5 +1,4 @@
 import Foundation
- // Assuming it's needed if in a different module, but here it's likely just available.
 
 /// Implementation of HabitDisableStateProtocol using UserDefaults.
 public final class LocalHabitDisableStateRepository: HabitDisableStateProtocol, @unchecked Sendable {
@@ -7,7 +6,7 @@ public final class LocalHabitDisableStateRepository: HabitDisableStateProtocol, 
     private let keyPrefix = "habitDisableUntil_"
     private let indefiniteDayKey = "9999-12-31"
     
-    public init(userDefaults: UserDefaults = .standard) {
+    public init(userDefaults: UserDefaults) {
         self.userDefaults = userDefaults
     }
     

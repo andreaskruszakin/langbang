@@ -46,8 +46,8 @@ struct HabitRowSkippedView: View {
     ZStack {
         AppBackground()
         VStack(spacing: 16) {
-            HabitRowSkippedView(item: sched, shieldRepository: factory.shieldRepository).padding(.horizontal, 16)
-            HabitRowSkippedView(item: track, shieldRepository: factory.shieldRepository).padding(.horizontal, 16)
+            HabitRowSkippedView(item: sched, shieldRepository: factory.system.shieldRepository).padding(.horizontal, 16)
+            HabitRowSkippedView(item: track, shieldRepository: factory.system.shieldRepository).padding(.horizontal, 16)
         }
         .padding(.vertical, 16)
     }

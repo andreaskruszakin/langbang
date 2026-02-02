@@ -119,13 +119,13 @@ extension HabitRowUpcomingView {
     ZStack {
         AppBackground()
         VStack(spacing: 16) {
-            HabitRowUpcomingView(item: sched, now: now, shieldRepository: factory.shieldRepository)
+            HabitRowUpcomingView(item: sched, now: now, shieldRepository: factory.system.shieldRepository)
                 .padding(.horizontal, 16)
-            HabitRowUpcomingView(item: track, now: now, shieldRepository: factory.shieldRepository)
+            HabitRowUpcomingView(item: track, now: now, shieldRepository: factory.system.shieldRepository)
                 .padding(.horizontal, 16)
-            HabitRowUpcomingView(item: timer, now: now, shieldRepository: factory.shieldRepository)
+            HabitRowUpcomingView(item: timer, now: now, shieldRepository: factory.system.shieldRepository)
                 .padding(.horizontal, 16)
-            HabitRowUpcomingView(item: noFriends, now: now, shieldRepository: factory.shieldRepository)
+            HabitRowUpcomingView(item: noFriends, now: now, shieldRepository: factory.system.shieldRepository)
                 .padding(.horizontal, 16)
         }
         .padding(.vertical, 16)

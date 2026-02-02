@@ -16,7 +16,7 @@ struct HabitsMainScreen: View {
 
     @MainActor
     init(factory: PresentationDependencyFactory) {
-        _vm = State(initialValue: factory.makeHabitsViewModel())
+        _vm = State(initialValue: factory.habits.makeHabitsViewModel())
         self.factory = factory
     }
 

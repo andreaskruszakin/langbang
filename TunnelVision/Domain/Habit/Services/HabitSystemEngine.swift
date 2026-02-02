@@ -3,7 +3,7 @@ import Foundation
 /// Unified engine for background habit lifecycle management.
 /// Handles auto-starting scheduled habits and retroactive completion of missed sessions.
 @MainActor
-public final class HabitSystemEngine: Sendable {
+public final class HabitSystemEngine: HabitSystemEngineProtocol, Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let shieldRepository: ShieldRepositoryProtocol
     private let sessionProvider: AuthSessionProviding

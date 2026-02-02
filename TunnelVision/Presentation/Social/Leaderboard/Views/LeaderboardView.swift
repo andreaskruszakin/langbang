@@ -5,60 +5,30 @@ struct LeaderboardView: View {
     @State private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
     @Environment(ProfileRoutingManager.self) private var profileRouter
-    @Environment(AuthStore.self) private var authStore
 
     @MainActor
     init(factory: PresentationDependencyFactory) {
         self.factory = factory
-        _vm = State(initialValue: factory.makeLeaderboardViewModel())
-    }
-
-    // Testability/DI initializer for previews and unit tests
-    @MainActor
-    init(service: LeaderboardServiceProtocol, factory: PresentationDependencyFactory) {
-        self.factory = factory
-        _vm = State(initialValue: LeaderboardViewModel(
-            service: service,
-            authStore: factory.authStore,
-            avatarStore: factory.avatarStore
-        ))
+        _vm = State(initialValue: factory.profile.makeLeaderboardViewModel())
     }
 
     /// Current user's avatar for the center of the orbit
     private var currentUserAvatar: OrbitHeaderView.OrbitAvatar? {
-        guard let currentUserId = authStore.session?.userId else { return nil }
-        
-        // Try to find current user in entries
-        if let entry = vm.entries.first(where: { $0.id == currentUserId }) {
-            return OrbitHeaderView.OrbitAvatar(
-                userId: entry.id.uuidString,
-                fallbackURL: entry.avatarURL?.absoluteString
-            )
-        }
-        
-        // Fallback to profile data if not in entries
-        if let profile = authStore.userProfile {
-            return OrbitHeaderView.OrbitAvatar(
-                userId: currentUserId.uuidString,
-                fallbackURL: profile.profileImageUrl
-            )
-        }
-        
-        return nil
+        guard let info = vm.currentUserAvatar else { return nil }
+        return OrbitHeaderView.OrbitAvatar(
+            userId: info.id,
+            fallbackURL: info.url
+        )
     }
     
     /// Friends (excluding current user) for orbiting avatars
     private var orbitingAvatars: [OrbitHeaderView.OrbitAvatar] {
-        let currentUserId = authStore.session?.userId
-        return vm.entries
-            .filter { $0.id != currentUserId }
-            .prefix(5)
-            .map { entry in
-                OrbitHeaderView.OrbitAvatar(
-                    userId: entry.id.uuidString,
-                    fallbackURL: entry.avatarURL?.absoluteString
-                )
-            }
+        vm.orbitingAvatars.map { info in
+            OrbitHeaderView.OrbitAvatar(
+                userId: info.id,
+                fallbackURL: info.url
+            )
+        }
     }
     
     /// Dynamic subtitle based on selected metric
@@ -213,15 +183,12 @@ struct LeaderboardView: View {
 
     // MARK: - Helpers
     private func isCurrentUser(_ entry: LeaderboardEntry) -> Bool {
-        if let me = authStore.userProfile?.username {
-            return entry.username.lowercased() == me.lowercased()
-        }
-        return false
+        vm.isCurrentUser(entry)
     }
 }
 
 @MainActor
-private func makeLeaderboardPreviewDependencies() -> PresentationDependencyFactory {
+private func makeLeaderboardPreviewDependencies() -> AppContainerProtocol {
     MockAppContainer()
 }
 

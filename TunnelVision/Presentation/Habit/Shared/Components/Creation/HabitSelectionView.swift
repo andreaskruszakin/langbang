@@ -8,8 +8,21 @@ struct HabitSelectionView: View {
     /// Called when user taps "Get inspired" - parent should dismiss this sheet and show HabitInspirationView
     var onOpenInspiration: (() -> Void)?
 
+    @State private var vm: HabitSelectionViewModel
     @State private var presentedType: HabitType?
-    @State private var aiAvailability: AIModelAvailability = .notSupported
+
+    init(
+        factory: PresentationDependencyFactory,
+        onSelect: ((HabitType) -> Void)? = nil,
+        onOpenSuggestions: (() -> Void)? = nil,
+        onOpenInspiration: (() -> Void)? = nil
+    ) {
+        self.factory = factory
+        self.onSelect = onSelect
+        self.onOpenSuggestions = onOpenSuggestions
+        self.onOpenInspiration = onOpenInspiration
+        _vm = State(initialValue: factory.habits.makeHabitSelectionViewModel())
+    }
 
     private enum InspirationRowState {
         case hidden
@@ -18,7 +31,7 @@ struct HabitSelectionView: View {
     }
 
     private var inspirationRowState: InspirationRowState {
-        switch aiAvailability {
+        switch vm.aiAvailability {
         case .available:
             return .enabled
         case .notEnabled:
@@ -48,7 +61,7 @@ struct HabitSelectionView: View {
             }
         }
         .task {
-            aiAvailability = factory.habitInspirationAvailabilityProvider.currentAvailability()
+            vm.updateAvailability()
         }
     }
 

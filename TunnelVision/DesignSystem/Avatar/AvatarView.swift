@@ -24,7 +24,10 @@ struct AvatarView: View {
     @State private var isLoaded: Bool = false
     @State private var renderedImage: UIImage?
     @State private var loadToken = UUID()
-    @State private var observerBridge: AvatarObserverBridge
+    @State private var observerBridge: AvatarObserverBridge?
+    
+    @Environment(AvatarStore.self) private var avatarStore
+    @Environment(ImageCache.self) private var imageCache
 
     init(
         url: String?,
@@ -82,7 +85,7 @@ struct AvatarView: View {
         self.useCachedLoader = useCachedLoader
         self.dprAware = dprAware
         self._isLoaded = State(initialValue: false)
-        self._observerBridge = State(initialValue: AvatarObserverBridge(userId: userId, fallbackURL: initialURL))
+        self._observerBridge = State(initialValue: nil)
     }
 
     var body: some View {
@@ -100,6 +103,11 @@ struct AvatarView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel ?? "Avatar")
         .animation(.easeOut(duration: 0.2), value: isLoaded)
+        .onAppear {
+            if observerBridge == nil {
+                observerBridge = AvatarObserverBridge(userId: userId, fallbackURL: initialURL, store: avatarStore)
+            }
+        }
         .task(id: effectiveURL ?? "__nil__") {
             await loadAvatar(force: true)
         }
@@ -153,7 +161,8 @@ struct AvatarView: View {
         #if DEBUG
         print("[AvatarView] source=\(label) size=\(size) loading transformed=\(transformed) fallback=\(resolved) force=\(force)")
         #endif
-        let image = await AvatarImageLoader.shared.loadImage(transformedURL: transformed, originalURL: resolved, forceRefresh: force)
+        let loader = AvatarImageLoader()
+        let image = await loader.loadImage(transformedURL: transformed, originalURL: resolved, cache: imageCache, forceRefresh: force)
         guard loadToken == token else { return }
         #if DEBUG
         let status = image == nil ? "nil" : "success"
@@ -164,7 +173,7 @@ struct AvatarView: View {
     }
 
     private var effectiveURL: String? {
-        observerBridge.url ?? initialURL
+        observerBridge?.url ?? initialURL
     }
 }
 
@@ -177,6 +186,7 @@ struct AvatarView: View {
     .padding()
     .background(Color.black)
     .preferredColorScheme(.dark)
+    .environment(AvatarStore())
 }
 
 @MainActor
@@ -187,10 +197,10 @@ private final class AvatarObserverBridge {
     private var observer: AvatarObserver?
     private var fallbackURL: String?
 
-    init(userId: String?, fallbackURL: String?) {
+    init(userId: String?, fallbackURL: String?, store: AvatarStore) {
         self.fallbackURL = fallbackURL
         if let userId {
-            let observer = AvatarObserver(userId: userId, fallbackURL: fallbackURL)
+            let observer = AvatarObserver(userId: userId, fallbackURL: fallbackURL, store: store)
             self.observer = observer
             url = observer.url
             observeObserver()

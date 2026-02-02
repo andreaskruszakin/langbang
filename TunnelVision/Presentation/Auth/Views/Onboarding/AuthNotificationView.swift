@@ -153,9 +153,9 @@ struct AuthNotificationView: View {
 
     private func requestNotificationPermission() {
         Task { @MainActor in
-            let granted = await factory.notificationAuthorizationService.requestAuthorization(options: [.alert, .sound, .badge])
+            let granted = await factory.system.notificationAuthorizationService.requestAuthorization(options: [.alert, .sound, .badge])
             if granted {
-                factory.remoteNotificationRegistrar.registerForRemoteNotifications()
+                factory.system.remoteNotificationRegistrar.registerForRemoteNotifications()
             }
             authManager.proceed(to: .profileFriends)
         }

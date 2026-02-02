@@ -43,7 +43,7 @@ struct VisionPickerSheet: View {
         onDelete: (@MainActor (VisionFallback?) -> Void)? = nil
     ) {
         self.factory = factory
-        _viewModel = State(initialValue: factory.makeVisionPickerViewModel(
+        _viewModel = State(initialValue: factory.visions.makeVisionPickerViewModel(
                 mode: mode,
                 initialName: initialName,
                 initialEmoji: initialEmoji,
@@ -53,7 +53,7 @@ struct VisionPickerSheet: View {
         self.currentHabitName = currentHabitName
         self.onSave = onSave
         self.onDelete = onDelete
-        self.fallbackVisionService = factory.visionService
+        self.fallbackVisionService = factory.visions.visionService
     }
 
     var body: some View {
@@ -301,7 +301,7 @@ struct VisionPickerSheet: View {
     }
     
     private func dismissKeyboard() {
-        factory.keyboardDismisser.dismissKeyboard()
+        factory.system.keyboardDismisser.dismissKeyboard()
     }
     
     private func loadFallbackVision() async {

@@ -4,7 +4,7 @@ import Foundation
 enum ProfileMocks {
     static func viewModel() -> ProfileViewModel {
         let factory = MockAppContainer()
-        let vm = factory.makeProfileViewModel()
+        let vm = factory.profile.makeProfileViewModel()
         vm.setPreviewData()
         return vm
     }

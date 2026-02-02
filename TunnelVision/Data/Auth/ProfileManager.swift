@@ -5,14 +5,17 @@ import Foundation
 final class ProfileManager: ProfileManagerProtocol {
     private let store: AuthStore
     private let service: ProfileService
+    private let imageCache: ImageCaching
     private static let profileImageCacheKey = "ProfileManager.profileImageURL"
 
     init(
         store: AuthStore,
-        service: ProfileService
+        service: ProfileService,
+        imageCache: ImageCaching
     ) {
         self.store = store
         self.service = service
+        self.imageCache = imageCache
     }
 
     // MARK: - Public API (Async)
@@ -115,7 +118,7 @@ final class ProfileManager: ProfileManagerProtocol {
             try await service.updateProfileImageURL(absolute)
             
             applyProfileImage(url: absolute, fallbackUserId: uid.uuidString)
-            ImageCache.shared.removeImage(for: "avatar_v2::" + absolute)
+            imageCache.removeImage(for: "avatar_v2::" + absolute)
             return absolute
         }
     }

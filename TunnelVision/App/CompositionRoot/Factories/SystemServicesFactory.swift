@@ -9,11 +9,11 @@ protocol SystemServicesFactory {
     var imageCache: ImageCaching { get }
     
     // Some domain services are used widely in UI for simple checks
-    var subscriptionManager: SubscriptionManager { get }
-    var authStore: AuthStore { get }
-    var authFlowManager: AuthFlowManager { get }
+    var subscriptionManager: SubscriptionManagerProtocol { get }
+    var authStore: AuthStoreProtocol { get }
+    var authFlowManager: AuthFlowManagerProtocol { get }
     var habitFacade: HabitFacadeProtocol { get }
-    var giftCardOfferManager: GiftCardOfferManager { get }
-    var deepLinkManager: DeepLinkManager { get }
+    var giftCardOfferManager: GiftCardOfferManaging { get }
+    var deepLinkManager: DeepLinkManaging { get }
     var shieldRepository: ShieldRepositoryProtocol { get }
 }

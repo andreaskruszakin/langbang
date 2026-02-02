@@ -9,7 +9,8 @@ struct AuthFlowContainerView: View {
 
    init(factory: PresentationDependencyFactory, viewModel: AuthViewModel? = nil) {
        self.factory = factory
-       let vm = viewModel ?? factory.makeAuthViewModel()
+               let vm = viewModel ?? factory.auth.makeAuthViewModel()
+       
        _authViewModel = State(initialValue: vm)
    }
 
@@ -60,7 +61,7 @@ struct AuthFlowContainerView: View {
             AuthStreakStartView()
         case .complete:
             Color.clear.onAppear {
-                if !factory.authStore.isAuthenticated {
+                if !factory.system.authStore.isAuthenticated {
                     authManager.reset()
                 }
             }

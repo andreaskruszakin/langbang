@@ -21,7 +21,7 @@ struct PublicProfileView: View {
     init(userId: UUID, prefill: PublicProfilePrefill? = nil, factory: PresentationDependencyFactory) {
         self.userId = userId
         self.factory = factory
-        _vm = State(initialValue: factory.makePublicProfileViewModel(userId: userId, prefill: prefill))
+        _vm = State(initialValue: factory.profile.makePublicProfileViewModel(userId: userId, prefill: prefill))
     }
 
     var body: some View {
@@ -190,9 +190,9 @@ struct PublicProfileView: View {
         
         Task {
             // Check habit limit before allowing copy
-            let habitCount = await factory.subscriptionManager.fetchHabitCount()
+            let habitCount = await factory.system.subscriptionManager.fetchHabitCount()
             
-            guard factory.subscriptionManager.canCreateHabit(currentCount: habitCount) else {
+            guard factory.system.subscriptionManager.canCreateHabit(currentCount: habitCount) else {
                 await MainActor.run {
                     isLoadingCopy = false
                     showPaywall = true

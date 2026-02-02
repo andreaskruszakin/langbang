@@ -2,17 +2,17 @@ import Foundation
 
 @MainActor
 final class SettingsFactory: SettingsViewModelFactory {
-    private let authStore: AuthStore
-    private let profileManager: ProfileManager
-    private let authManager: AuthSessionManager
+    private let authStore: AuthStoreProtocol
+    private let profileManager: ProfileManagerProtocol
+    private let authManager: AuthManagerProtocol
     private let notificationAuthorizationService: NotificationAuthorizationProviding
     private let urlOpener: URLOpening
     private let imageCache: ImageCaching
     
     init(
-        authStore: AuthStore,
-        profileManager: ProfileManager,
-        authManager: AuthSessionManager,
+        authStore: AuthStoreProtocol,
+        profileManager: ProfileManagerProtocol,
+        authManager: AuthManagerProtocol,
         notificationAuthorizationService: NotificationAuthorizationProviding,
         urlOpener: URLOpening,
         imageCache: ImageCaching

@@ -9,13 +9,16 @@ struct ProfileTabIcon: View {
 
     @State private var image: UIImage?
     @State private var iconToken = UUID()
-    @State private var observer: ProfileTabAvatarObserver
+    @State private var observer: ProfileTabAvatarObserver?
+    
+    @Environment(AvatarStore.self) private var avatarStore
+    @Environment(ImageCache.self) private var imageCache
 
     init(userId: String?, fallbackURL: String?, size: AvatarSize) {
         self.userId = userId
         self.fallbackURL = fallbackURL
         self.size = size
-        _observer = State(initialValue: ProfileTabAvatarObserver(userId: userId, fallbackURL: fallbackURL))
+        _observer = State(initialValue: nil)
     }
 
     var body: some View {
@@ -24,14 +27,19 @@ struct ProfileTabIcon: View {
             .renderingMode(.original)
             .frame(width: CGFloat(size.rawValue), height: CGFloat(size.rawValue))
             .id(iconToken)
-            .task(id: observer.url ?? fallbackURL ?? "__nil__") {
+            .onAppear {
+                if observer == nil {
+                    observer = ProfileTabAvatarObserver(userId: userId, fallbackURL: fallbackURL, store: avatarStore)
+                }
+            }
+            .task(id: observer?.url ?? fallbackURL ?? "__nil__") {
                 await loadImage()
             }
             .onChange(of: userId) { _, newValue in
-                observer.update(userId: newValue, fallbackURL: fallbackURL)
+                observer?.update(userId: newValue, fallbackURL: fallbackURL, store: avatarStore)
             }
             .onChange(of: fallbackURL) { _, newValue in
-                observer.update(userId: userId, fallbackURL: newValue)
+                observer?.update(userId: userId, fallbackURL: newValue, store: avatarStore)
             }
     }
 
@@ -46,7 +54,7 @@ struct ProfileTabIcon: View {
 
     @MainActor
     private func loadImage() async {
-        guard let rawURL = observer.url ?? fallbackURL, !rawURL.isEmpty else {
+        guard let rawURL = observer?.url ?? fallbackURL, !rawURL.isEmpty else {
 #if DEBUG
             print("[ProfileTabIcon] url=nil using placeholder")
 #endif
@@ -58,7 +66,8 @@ struct ProfileTabIcon: View {
 #if DEBUG
         print("[ProfileTabIcon] raw=\(rawURL) transformed=\(transformed) fallback=\(resolved ?? "nil")")
 #endif
-        let loaded = await AvatarImageLoader.shared.loadImage(transformedURL: transformed, originalURL: resolved)
+        let loader = AvatarImageLoader()
+        let loaded = await loader.loadImage(transformedURL: transformed, originalURL: resolved, cache: imageCache)
 #if DEBUG
         print("[ProfileTabIcon] load result=\(loaded == nil ? "nil" : "success")")
 #endif
@@ -86,15 +95,15 @@ private final class ProfileTabAvatarObserver {
     private var observer: AvatarObserver?
     private var fallbackURL: String?
 
-    init(userId: String?, fallbackURL: String?) {
-        update(userId: userId, fallbackURL: fallbackURL)
+    init(userId: String?, fallbackURL: String?, store: AvatarStore) {
+        update(userId: userId, fallbackURL: fallbackURL, store: store)
     }
     
-    func update(userId: String?, fallbackURL: String?) {
+    func update(userId: String?, fallbackURL: String?, store: AvatarStore) {
         observer = nil
         self.fallbackURL = fallbackURL
         if let userId {
-            let observer = AvatarObserver(userId: userId, fallbackURL: fallbackURL)
+            let observer = AvatarObserver(userId: userId, fallbackURL: fallbackURL, store: store)
             self.observer = observer
             self.url = observer.url ?? fallbackURL
             observeObserver()

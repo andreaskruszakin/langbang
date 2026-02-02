@@ -2,54 +2,46 @@ import Foundation
 
 @MainActor
 final class ProfileFactory: ProfileViewModelFactory {
-    var profileManager: ProfileManager {
-        _profileManager
-    }
+    let authStore: AuthStoreProtocol
+    let profileService: ProfileServiceProtocol
+    let dashboardService: ProfileDashboardServiceProtocol
+    let loginStreakService: AuthLoginStreakServiceProtocol
+    let friendsService: FriendsServiceProtocol
+    let avatarStore: AvatarStoreProtocol
+    let contactsService: ContactsServiceProtocol
+    let leaderboardService: LeaderboardServiceProtocol
+    let habitStatsService: HabitStatsServiceProtocol
+    let habitQueryService: HabitQueryServiceType
+    let profileManager: ProfileManagerProtocol
     
-    var friendsService: FriendsService {
-        _friendsService
-    }
-    
-    var avatarStore: AvatarStore {
-        _avatarStore
-    }
-    
-    private let _profileManager: ProfileManager
-    private let _friendsService: FriendsService
-    private let _avatarStore: AvatarStore
-    private let authStore: AuthStore
-    private let profileService: ProfileService
-    private let dashboardService: ProfileDashboardService
-    private let loginStreakService: AuthLoginStreakService
-    private let contactsService: ContactsServiceProtocol
-    private let leaderboardService: LeaderboardServiceProtocol
-    private let habitStatsService: HabitStatsServiceProtocol
-    private let habitQueryService: HabitQueryServiceType
+    var profileManagerService: ProfileManagerProtocol { profileManager }
+    var friendsServiceProtocol: FriendsServiceProtocol { friendsService }
+    var avatarStoreProtocol: AvatarStoreProtocol { avatarStore }
     
     init(
-        authStore: AuthStore,
-        profileService: ProfileService,
-        dashboardService: ProfileDashboardService,
-        loginStreakService: AuthLoginStreakService,
-        friendsService: FriendsService,
-        avatarStore: AvatarStore,
+        authStore: AuthStoreProtocol,
+        profileService: ProfileServiceProtocol,
+        dashboardService: ProfileDashboardServiceProtocol,
+        loginStreakService: AuthLoginStreakServiceProtocol,
+        friendsService: FriendsServiceProtocol,
+        avatarStore: AvatarStoreProtocol,
         contactsService: ContactsServiceProtocol,
         leaderboardService: LeaderboardServiceProtocol,
         habitStatsService: HabitStatsServiceProtocol,
         habitQueryService: HabitQueryServiceType,
-        profileManager: ProfileManager
+        profileManager: ProfileManagerProtocol
     ) {
         self.authStore = authStore
         self.profileService = profileService
         self.dashboardService = dashboardService
         self.loginStreakService = loginStreakService
-        self._friendsService = friendsService
-        self._avatarStore = avatarStore
+        self.friendsService = friendsService
+        self.avatarStore = avatarStore
         self.contactsService = contactsService
         self.leaderboardService = leaderboardService
         self.habitStatsService = habitStatsService
         self.habitQueryService = habitQueryService
-        self._profileManager = profileManager
+        self.profileManager = profileManager
     }
     
     func makeProfileViewModel() -> ProfileViewModel {
@@ -65,7 +57,8 @@ final class ProfileFactory: ProfileViewModelFactory {
         FriendsViewModel(
             friendsService: friendsService,
             avatarStore: avatarStore,
-            contactsService: contactsService
+            contactsService: contactsService,
+            authStore: authStore
         )
     }
     

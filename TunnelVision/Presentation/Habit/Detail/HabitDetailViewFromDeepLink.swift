@@ -51,19 +51,7 @@ struct HabitDetailViewFromDeepLink: View {
         defer { isLoading = false }
         
         do {
-            // Load the full habit to get its type
-            let habit = try await factory.habitFacade.habitRepository.fetchHabit(id: habitId)
-            
-            // Map to HabitKind
-            switch habit.habitType {
-            case .timer:
-                habitKind = .timer
-            case .schedule:
-                habitKind = .schedule
-            case .track:
-                habitKind = .track
-            }
-            
+            self.habitKind = try await factory.habits.fetchHabitKind(id: habitId)
         } catch {
             #if DEBUG
             print("❌ [HabitDetailViewFromDeepLink] Failed to load habit: \(error)")

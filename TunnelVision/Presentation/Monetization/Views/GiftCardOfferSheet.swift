@@ -361,12 +361,12 @@ final class GiftCardOfferViewModel {
 
 #Preview("Early Member") {
     let factory = MockAppContainer()
-    return GiftCardOfferSheet(offerType: .earlyMember, subscriptionManager: factory.subscriptionManager)
+    return GiftCardOfferSheet(offerType: .earlyMember, subscriptionManager: factory.system.subscriptionManager)
         .withAppContainer(factory)
 }
 
 #Preview("Limited Offer") {
     let factory = MockAppContainer()
-    return GiftCardOfferSheet(offerType: .limitedOffer, subscriptionManager: factory.subscriptionManager)
+    return GiftCardOfferSheet(offerType: .limitedOffer, subscriptionManager: factory.system.subscriptionManager)
         .withAppContainer(factory)
 }

@@ -57,10 +57,10 @@ struct HabitRowCompletedView: View {
     ZStack {
         AppBackground()
         VStack(spacing: 16) {
-            HabitRowCompletedView(item: sched, shieldRepository: factory.shieldRepository).padding(.horizontal, 16)
-            HabitRowCompletedView(item: track, shieldRepository: factory.shieldRepository).padding(.horizontal, 16)
-            HabitRowCompletedView(item: timer, shieldRepository: factory.shieldRepository).padding(.horizontal, 16)
-            HabitRowCompletedView(item: noFriends, shieldRepository: factory.shieldRepository).padding(.horizontal, 16)
+            HabitRowCompletedView(item: sched, shieldRepository: factory.system.shieldRepository).padding(.horizontal, 16)
+            HabitRowCompletedView(item: track, shieldRepository: factory.system.shieldRepository).padding(.horizontal, 16)
+            HabitRowCompletedView(item: timer, shieldRepository: factory.system.shieldRepository).padding(.horizontal, 16)
+            HabitRowCompletedView(item: noFriends, shieldRepository: factory.system.shieldRepository).padding(.horizontal, 16)
         }
         .padding(.vertical, 16)
     }

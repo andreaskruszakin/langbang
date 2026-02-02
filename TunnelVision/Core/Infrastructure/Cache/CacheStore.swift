@@ -53,12 +53,12 @@ final actor CacheStore<Value: Codable & Sendable>: CacheIdentifying, CacheCleara
     /// and only read through actor-isolated methods after that.
     private nonisolated(unsafe) var initializationTask: Task<Void, Never>?
 
-    init(namespace: String) {
+    init(namespace: String, registry: CacheRegistry) {
         self.namespace = namespace
         encoder.dateEncodingStrategy = .iso8601
         decoder.dateDecodingStrategy = .iso8601
         
-        CacheRegistry.shared.register(self)
+        registry.register(self)
         
         // Initialize task to load disk cache in background
         // This pattern is safe because:

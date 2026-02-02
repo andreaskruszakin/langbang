@@ -2,7 +2,6 @@ import Foundation
 import CoreData
 
 public final class OfflineStore {
-    public static let shared = OfflineStore()
 
     let container: NSPersistentContainer
 

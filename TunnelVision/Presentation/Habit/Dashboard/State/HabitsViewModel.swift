@@ -107,7 +107,11 @@ final class HabitsViewModel {
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
     let reminderScheduler: ReminderScheduler
-    let progressStore = DayProgressStore()
+    
+    // Store concrete type for @Bindable usage in SwiftUI
+    internal let _progressStore: DayProgressStore
+    var progressStore: any DayProgressStoreProtocol { _progressStore }
+    
     internal let sessionProvider: any AuthSessionProviding
     
     // MARK: - Private State
@@ -137,6 +141,7 @@ final class HabitsViewModel {
         giftCardManager: GiftCardOfferManaging,
         subscriptionManager: SubscriptionManagerProtocol,
         sessionProvider: any AuthSessionProviding,
+        progressStore: (any DayProgressStoreProtocol)? = nil,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
@@ -147,6 +152,7 @@ final class HabitsViewModel {
         self.giftCardManager = giftCardManager
         self.subscriptionManager = subscriptionManager
         self.sessionProvider = sessionProvider
+        self._progressStore = (progressStore as? DayProgressStore) ?? DayProgressStore()
 
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider

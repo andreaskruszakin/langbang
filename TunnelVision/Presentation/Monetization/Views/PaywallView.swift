@@ -53,7 +53,7 @@ struct PaywallView: View {
         factory: PresentationDependencyFactory
     ) {
         self.context = context
-        _viewModel = State(initialValue: factory.makePaywallViewModel())
+        _viewModel = State(initialValue: factory.paywall.makePaywallViewModel())
     }
     
     // MARK: - Body

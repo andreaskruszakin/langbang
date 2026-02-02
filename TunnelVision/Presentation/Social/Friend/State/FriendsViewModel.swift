@@ -9,6 +9,7 @@ final class FriendsViewModel {
     private let friendsService: FriendsServiceProtocol
     private let avatarStore: AvatarStoreProtocol
     private let contactsService: ContactsServiceProtocol
+    private let authStore: AuthStoreProtocol
 
     // Data
     var pendingRequests: [(Friend, UserSearchResult)] = []
@@ -23,15 +24,21 @@ final class FriendsViewModel {
 
     // Navigation intents
     var selectedProfileId: UUID? = nil
+    
+    var currentUsername: String? {
+        authStore.userProfile?.username
+    }
 
     init(
         friendsService: FriendsServiceProtocol,
         avatarStore: AvatarStoreProtocol,
-        contactsService: ContactsServiceProtocol
+        contactsService: ContactsServiceProtocol,
+        authStore: AuthStoreProtocol
     ) {
         self.friendsService = friendsService
         self.avatarStore = avatarStore
         self.contactsService = contactsService
+        self.authStore = authStore
     }
 
     // MARK: - Public API
@@ -77,6 +84,14 @@ final class FriendsViewModel {
 
     func invite(contact: ContactItem) {
         // No-op: the view triggers ShareLink; keep for symmetry/testing hooks
+    }
+
+    func sendFriendRequest(to userId: UUID) async throws {
+        try await friendsService.sendFriendRequest(to: userId)
+    }
+
+    func searchUsers(query: String) async throws -> [UserSearchResult] {
+        try await friendsService.searchUsers(query: query)
     }
 
     // MARK: - Loads

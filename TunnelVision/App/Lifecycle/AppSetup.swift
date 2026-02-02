@@ -46,7 +46,9 @@ final class AppSetup {
     }
 
     private func configureDeepLinkManager() {
-        container.deepLinkManager.configure(shieldRepository: container.shieldRepository)
+        if let deepLinkMgr = container.deepLinkManager as? DeepLinkManager {
+            deepLinkMgr.configure(shieldRepository: container.shieldRepository)
+        }
     }
 
     private func configureTimerRecovery() {

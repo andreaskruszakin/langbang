@@ -2,6 +2,7 @@ import Foundation
 
 @MainActor
 public protocol AvatarStoreProtocol: AnyObject {
+    static var shared: AvatarStoreProtocol { get }
     func record(for userId: String) -> AvatarRecord?
     func url(for userId: String) -> String?
     func upsert(_ record: AvatarRecord)

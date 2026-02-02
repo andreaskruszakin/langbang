@@ -122,7 +122,7 @@ struct AuthWelcomeView: View {
 
 #Preview {
     let factory = MockAppContainer()
-    let viewModel = factory.makeAuthViewModel()
+    let viewModel = factory.auth.makeAuthViewModel()
     AuthWelcomeView(viewModel: viewModel)
         .withAppContainer(factory)
 }

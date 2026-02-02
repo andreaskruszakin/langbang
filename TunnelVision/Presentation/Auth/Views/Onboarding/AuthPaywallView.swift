@@ -8,7 +8,7 @@ struct AuthPaywallView: View {
     
     @MainActor
     init(factory: PresentationDependencyFactory) {
-        _viewModel = State(initialValue: factory.makePaywallViewModel())
+        _viewModel = State(initialValue: factory.paywall.makePaywallViewModel())
     }
     
     var body: some View {

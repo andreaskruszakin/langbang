@@ -31,7 +31,7 @@ struct HabitsView: View {
     @MainActor
     init(factory: PresentationDependencyFactory) {
         self.factory = factory
-        _vm = State(initialValue: factory.makeHabitsViewModel())
+        _vm = State(initialValue: factory.habits.makeHabitsViewModel())
     }
 
     var body: some View {
@@ -83,7 +83,7 @@ struct HabitsView: View {
                             get: { vm.selectedDate },
                 set: { handleDateSelection($0) }
                         ),
-                        progressStore: vm.progressStore
+                        progressStore: vm._progressStore
                     )
     }
 

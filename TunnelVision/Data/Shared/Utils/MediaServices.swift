@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import CryptoKit
+import Observation
 
 // MARK: - Protocols
 
@@ -11,8 +12,8 @@ protocol ImageCaching: AnyObject {
 // MARK: - ImageCache
 
 /// High-performance image cache manager to reduce bandwidth usage by avoiding re-downloads
+@Observable
 final class ImageCache: ImageCaching {
-    static let shared = ImageCache()
     
     private let memoryCache = NSCache<NSString, UIImage>()
     private let diskCacheDirectory: URL
@@ -23,7 +24,7 @@ final class ImageCache: ImageCaching {
     
     private let session: URLSession
     
-    private init() {
+    public init() {
         memoryCache.totalCostLimit = maxMemoryCacheSize
         memoryCache.countLimit = 100
 
@@ -187,25 +188,24 @@ final class ImageCache: ImageCaching {
 // MARK: - AvatarImageLoader
 
 final class AvatarImageLoader {
-    static let shared = AvatarImageLoader()
-    private init() {}
+    public init() {}
 
-    func loadImage(transformedURL: String, originalURL: String?, forceRefresh: Bool = false) async -> UIImage? {
+    func loadImage(transformedURL: String, originalURL: String?, cache: ImageCache, forceRefresh: Bool = false) async -> UIImage? {
         if forceRefresh {
-            ImageCache.shared.removeImage(for: transformedURL)
-            if let originalURL { ImageCache.shared.removeImage(for: originalURL) }
+            cache.removeImage(for: transformedURL)
+            if let originalURL { cache.removeImage(for: originalURL) }
         }
 
-        if let cached = ImageCache.shared.getImage(for: transformedURL) {
+        if let cached = cache.getImage(for: transformedURL) {
             return cached
         }
 
         return await withCheckedContinuation { continuation in
-            ImageCache.shared.downloadAndCache(url: transformedURL) { image in
+            cache.downloadAndCache(url: transformedURL) { image in
                 if let image {
                     continuation.resume(returning: image)
                 } else if let originalURL {
-                    ImageCache.shared.downloadAndCache(url: originalURL) { fallbackImage in
+                    cache.downloadAndCache(url: originalURL) { fallbackImage in
                         continuation.resume(returning: fallbackImage)
                     }
                 } else {
@@ -317,10 +317,4 @@ extension UIImage {
     func compressedForUpload() -> Data? { ImageCompression.compressForUpload(image: self) }
     func compressedForThumbnail() -> Data? { ImageCompression.compressForUpload(image: self, targetSize: .thumbnail, quality: .low) }
     func compressedForProfile() -> Data? { ImageCompression.compressForUpload(image: self, targetSize: .large, quality: .high) }
-}
-
-extension URLSession {
-    func cachedImage(from url: String, completion: @escaping (UIImage?) -> Void) {
-        ImageCache.shared.downloadAndCache(url: url, completion: completion)
-    }
 }

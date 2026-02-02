@@ -21,15 +21,11 @@ public protocol OnboardingVisionProviding {
 @MainActor
 @Observable
 public final class AuthFlowManager: AuthFlowManagerProtocol {
-    private enum Keys {
-        static let isProfileComplete = "AuthFlowManager.isProfileComplete"
-    }
-
     public var currentState: AuthState = .login {
         didSet {
             // Persist completed state for cold launch
             if currentState == .complete, let userId = authStore.session?.userId ?? lastUserId {
-                UserDefaults.standard.set(true, forKey: profileCompletionKey(for: userId))
+                persistence.setProfileComplete(true, userId: userId)
             }
         }
     }
@@ -41,21 +37,24 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
     }
 
     private let authStore: AuthStore
+    private let persistence: AuthPersistenceProtocol
     private let profileStatusProvider: ProfileStatusProviding
     private let visionProvider: OnboardingVisionProviding
     private var lastUserId: UUID?
     
     private var wasProfileComplete: Bool {
         guard let userId = authStore.session?.userId ?? lastUserId else { return false }
-        return UserDefaults.standard.bool(forKey: profileCompletionKey(for: userId))
+        return persistence.isProfileComplete(userId: userId)
     }
 
     init(
         authStore: AuthStore,
+        persistence: AuthPersistenceProtocol,
         profileStatusProvider: ProfileStatusProviding,
         visionProvider: OnboardingVisionProviding
     ) {
         self.authStore = authStore
+        self.persistence = persistence
         self.profileStatusProvider = profileStatusProvider
         self.visionProvider = visionProvider
         self.lastUserId = AuthSessionManager.lastAuthenticatedUserId()
@@ -64,7 +63,7 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
         
         // Restore known state synchronously
         if let userId = lastUserId,
-           UserDefaults.standard.bool(forKey: profileCompletionKey(for: userId)) {
+           persistence.isProfileComplete(userId: userId) {
             self.currentState = .complete
         }
         
@@ -183,19 +182,14 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
     public func reset() {
         currentState = .login
         sessionData = OnboardingSessionData()
-        UserDefaults.standard.removeObject(forKey: Keys.isProfileComplete)
         lastUserId = nil
     }
 
-    private func profileCompletionKey(for userId: UUID) -> String {
-        "\(Keys.isProfileComplete).\(userId.uuidString)"
-    }
-    
     private func migrateLegacyProfileFlag() {
-        guard UserDefaults.standard.bool(forKey: Keys.isProfileComplete) else { return }
+        guard persistence.wasLegacyProfileComplete() else { return }
         if let userId = lastUserId {
-            UserDefaults.standard.set(true, forKey: profileCompletionKey(for: userId))
+            persistence.setProfileComplete(true, userId: userId)
         }
-        UserDefaults.standard.removeObject(forKey: Keys.isProfileComplete)
+        persistence.clearLegacyProfileComplete()
     }
 }

@@ -3,10 +3,12 @@ import Foundation
 final class SyncingFriendRepository: FriendRepositoryProtocol {
     private let local: LocalFriendRepository
     private let remote: FriendRepositoryProtocol
+    private let syncTracker: SyncTracker
 
-    init(local: LocalFriendRepository = LocalFriendRepository(), remote: FriendRepositoryProtocol) {
+    init(local: LocalFriendRepository, remote: FriendRepositoryProtocol, syncTracker: SyncTracker) {
         self.local = local
         self.remote = remote
+        self.syncTracker = syncTracker
     }
 
     func fetchFriends(userId: UUID) async throws -> [Friend] {
@@ -14,14 +16,14 @@ final class SyncingFriendRepository: FriendRepositoryProtocol {
         let syncKey = "friends_list_\(userId.uuidString.lowercased())"
         
         if !cached.isEmpty {
-            if await SyncTracker.shared.startSync(key: syncKey) {
+            if await syncTracker.startSync(key: syncKey) {
                 Task {
                     do {
                         let fresh = try await remote.fetchFriends(userId: userId)
                         await local.upsertFriends(fresh, ownerId: userId)
-                        await SyncTracker.shared.endSync(key: syncKey, success: true)
+                        await syncTracker.endSync(key: syncKey, success: true)
                     } catch {
-                        await SyncTracker.shared.endSync(key: syncKey, success: false)
+                        await syncTracker.endSync(key: syncKey, success: false)
                     }
                 }
             }
@@ -30,7 +32,7 @@ final class SyncingFriendRepository: FriendRepositoryProtocol {
         
         let friends = try await remote.fetchFriends(userId: userId)
         await local.upsertFriends(friends, ownerId: userId)
-        await SyncTracker.shared.endSync(key: syncKey, success: true)
+        await syncTracker.endSync(key: syncKey, success: true)
         return friends
     }
 

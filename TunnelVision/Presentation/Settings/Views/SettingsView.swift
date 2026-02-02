@@ -21,7 +21,7 @@ struct SettingsView: View {
 
     init(factory: PresentationDependencyFactory) {
         self.factory = factory
-        _vm = State(initialValue: factory.makeSettingsViewModel())
+        _vm = State(initialValue: factory.settings.makeSettingsViewModel())
     }
 
     var body: some View {
@@ -32,7 +32,7 @@ struct SettingsView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
                         // Premium Status or Upgrade Banner
-                        if factory.subscriptionManager.isPremium {
+                        if factory.system.subscriptionManager.isPremium {
                             SettingsPremiumStatusCard()
                                 .padding(.top, 16)
                         } else {
@@ -56,7 +56,7 @@ struct SettingsView: View {
                         .padding(.top, 24)
 
                         NotificationsToggleRow(
-                            notificationAuthorizationService: factory.notificationAuthorizationService,
+                            notificationAuthorizationService: factory.system.notificationAuthorizationService,
                             isOn: $vm.notificationsEnabled,
                             onOpenSettings: { vm.openSystemSettings() }
                         )
@@ -78,7 +78,7 @@ struct SettingsView: View {
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "star", title: "Rate TUNNELVISION") {
                                     if let url = URL(string: AppShareHelper.appStoreURL) {
-                                        factory.urlOpener.open(url)
+                                        factory.system.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
@@ -92,25 +92,25 @@ struct SettingsView: View {
                             VStack(spacing: 1) {
                                 ListRow(icon: "lightbulb", title: "Suggest Improvements") {
                                     if let url = URL(string: "https://tunnelvision.userjot.com") {
-                                        factory.urlOpener.open(url)
+                                        factory.system.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "envelope", title: "Contact Us") {
                                     if let url = URL(string: "mailto:wwwwedddd@icloud.com") {
-                                        factory.urlOpener.open(url)
+                                        factory.system.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "doc.text", title: "Terms of Service") {
                                     if let url = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
-                                        factory.urlOpener.open(url)
+                                        factory.system.urlOpener.open(url)
                                     }
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "hand.raised", title: "Privacy Policy") {
                                     if let url = URL(string: "https://tunnelvision-one.notion.site/privacy") {
-                                        factory.urlOpener.open(url)
+                                        factory.system.urlOpener.open(url)
                                     }
                                 }
                             }

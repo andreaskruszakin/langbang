@@ -12,10 +12,8 @@ extension HabitsView {
     /// Opens the edit sheet for a habit, loading full data first.
     func openEdit(for item: HabitInstance) {
         Task { @MainActor in
-            let habitDraftService = factory.habitFacade.habitDraftService
-            
             do {
-                let draft = try await habitDraftService.loadHabitForEdit(id: item.id)
+                let draft = try await factory.habits.loadHabitDraft(id: item.id)
                 editRoute = HabitEditRoute(id: item.id, draft: draft)
             } catch {
                 #if DEBUG

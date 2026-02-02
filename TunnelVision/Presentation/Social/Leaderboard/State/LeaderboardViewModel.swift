@@ -24,6 +24,55 @@ final class LeaderboardViewModel {
         self.authStore = authStore
         self.avatarStore = avatarStore
     }
+    
+    struct AvatarInfo: Identifiable, Equatable {
+        let id: String
+        let url: String?
+        
+        var userId: String { id }
+    }
+    
+    var currentUserAvatar: AvatarInfo? {
+        guard let currentUserId = authStore.session?.userId else { return nil }
+        
+        // Try to find current user in entries
+        if let entry = entries.first(where: { $0.id == currentUserId }) {
+            return AvatarInfo(
+                id: entry.id.uuidString,
+                url: entry.avatarURL?.absoluteString
+            )
+        }
+        
+        // Fallback to profile data if not in entries
+        if let profile = authStore.userProfile {
+            return AvatarInfo(
+                id: currentUserId.uuidString,
+                url: profile.profileImageUrl
+            )
+        }
+        
+        return nil
+    }
+    
+    func isCurrentUser(_ entry: LeaderboardEntry) -> Bool {
+        if let me = authStore.userProfile?.username {
+            return entry.username.lowercased() == me.lowercased()
+        }
+        return false
+    }
+    
+    var orbitingAvatars: [AvatarInfo] {
+        let currentUserId = authStore.session?.userId
+        return entries
+            .filter { $0.id != currentUserId }
+            .prefix(5)
+            .map { entry in
+                AvatarInfo(
+                    id: entry.id.uuidString,
+                    url: entry.avatarURL?.absoluteString
+                )
+            }
+    }
 
     @MainActor
     func load() async {

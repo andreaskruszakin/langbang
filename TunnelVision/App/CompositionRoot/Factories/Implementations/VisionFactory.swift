@@ -2,13 +2,13 @@ import Foundation
 
 @MainActor
 final class VisionFactory: VisionViewModelFactory {
-    var visionService: VisionService {
+    var visionService: VisionServiceProtocol {
         _visionService
     }
     
-    private let _visionService: VisionService
+    private let _visionService: VisionServiceProtocol
     
-    init(visionService: VisionService) {
+    init(visionService: VisionServiceProtocol) {
         self._visionService = visionService
     }
     

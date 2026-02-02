@@ -4,7 +4,7 @@ import Observation
 /// Manages deep link routing for the app, including habit detail navigation from shield actions.
 @MainActor
 @Observable
-final class DeepLinkManager {
+final class DeepLinkManager: DeepLinkManaging {
     private var shieldRepository: ShieldRepositoryProtocol?
     
     /// Configures the manager with required dependencies

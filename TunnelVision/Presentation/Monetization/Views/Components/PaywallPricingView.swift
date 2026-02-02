@@ -255,7 +255,7 @@ private struct PricingOptionRow: View {
     ZStack {
         Color.black.edgesIgnoringSafeArea(.all)
         PaywallPricingView(
-            viewModel: factory.makePaywallViewModel(),
+            viewModel: factory.paywall.makePaywallViewModel(),
             selectedPlan: .constant(.yearly),
             onContinue: {}
         )

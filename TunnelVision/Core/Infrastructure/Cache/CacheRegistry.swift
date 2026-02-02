@@ -8,13 +8,12 @@ protocol CacheClearable: AnyObject, Sendable {
     func clearAllCache()
 }
 
-final class CacheRegistry {
-    static let shared = CacheRegistry()
-
+final class CacheRegistry: @unchecked Sendable {
+    
     private let caches = NSHashTable<AnyObject>.weakObjects()
     private let lock = NSLock()
 
-    private init() {}
+    public init() {}
 
     func register(_ cache: CacheIdentifying & CacheClearable) {
         lock.lock()

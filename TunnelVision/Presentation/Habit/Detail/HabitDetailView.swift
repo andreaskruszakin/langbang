@@ -31,14 +31,14 @@ struct HabitDetailView: View {
         date: Date = Date()
     ) {
         self.factory = factory
-        _vm = State(initialValue: factory.makeHabitDetailViewModel(habitId: habitId, kind: kind, date: date))
+        _vm = State(initialValue: factory.habits.makeHabitDetailViewModel(habitId: habitId, kind: kind, date: date))
     }
     
     /// Initialize with cached HabitInstance for instant loading
     @MainActor
     init(factory: PresentationDependencyFactory, item: HabitInstance, date: Date = Date()) {
         self.factory = factory
-        _vm = State(initialValue: factory.makeHabitDetailViewModel(item: item, date: date))
+        _vm = State(initialValue: factory.habits.makeHabitDetailViewModel(item: item, date: date))
     }
 
     // MARK: - Body

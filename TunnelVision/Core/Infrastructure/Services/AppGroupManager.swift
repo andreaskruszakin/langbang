@@ -3,13 +3,14 @@ import Foundation
 /// Central manager for App Group shared storage (UserDefaults).
 /// Facilitates cross-process communication between the main app and extensions.
 public final class AppGroupManager {
-    public static let shared = AppGroupManager()
     
-    public static let appGroupId = "group.com.davidpukha.TunnelVision"
+    public static let appGroupId = "group.com.tunnelvision.app"
+    
+    private let groupIdentifier = "group.com.tunnelvision.app"
     
     private let defaults: UserDefaults?
     
-    private init() {
+    public init() {
         defaults = UserDefaults(suiteName: Self.appGroupId)
         #if DEBUG
         if defaults == nil {

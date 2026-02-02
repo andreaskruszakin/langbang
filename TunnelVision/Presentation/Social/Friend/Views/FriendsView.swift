@@ -12,7 +12,7 @@ struct FriendsView: View {
 
     init(factory: PresentationDependencyFactory) {
         self.factory = factory
-        _vm = State(initialValue: factory.makeFriendsViewModel())
+        _vm = State(initialValue: factory.profile.makeFriendsViewModel())
     }
 
     var body: some View {

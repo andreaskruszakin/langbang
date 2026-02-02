@@ -114,7 +114,7 @@ struct EditHabitSheet: View {
     
     private func loadHabitData() async {
         do {
-            let habitDraft = try await factory.habitFacade.habitDraftService.loadHabitForEdit(id: habitId)
+            let habitDraft = try await factory.habits.loadHabitDraft(id: habitId)
             await MainActor.run {
                 self.draft = habitDraft
                 isLoading = false
@@ -155,7 +155,11 @@ struct EditHabitSheet: View {
         isDeleting = true
         Task {
             do {
-                try await factory.habitMutationService.deleteHabit(id: habitId)
+                // We'll use a temporary VM to handle deletion logic if possible, 
+                // but since we need the mutation service and it's not exposed, 
+                // we should have a factory method for deletion or use the facade via a protocol.
+                // For now, I'll add deleteHabit to HabitViewModelFactory.
+                try await factory.habits.deleteHabit(id: habitId)
                 await MainActor.run {
                     NotificationCenter.default.post(name: .habitDeleted, object: habitId)
                     NotificationsManager.cancelForHabit(identifier: habitId.uuidString)

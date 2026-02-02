@@ -2,13 +2,13 @@ import Foundation
 import WidgetKit
 
 @MainActor
-final class HabitWidgetSnapshotWriter {
+final class HabitWidgetSnapshotWriter: HabitWidgetSnapshotWriting {
     private let queryService: HabitQueryServiceType
     private let sessionProvider: AuthSessionProviding
     private let momentumService: HabitMomentumService
     private let habitOrderStore: HabitOrderStoring
     private let shieldRepository: ShieldRepositoryProtocol
-    private let subscriptionManager: SubscriptionManager
+    private let subscriptionManager: SubscriptionManagerProtocol
     private let disableState: HabitDisableStateProtocol
 
     init(
@@ -17,7 +17,7 @@ final class HabitWidgetSnapshotWriter {
         habitRepository: HabitRepositoryProtocol,
         habitOrderStore: HabitOrderStoring,
         shieldRepository: ShieldRepositoryProtocol,
-        subscriptionManager: SubscriptionManager,
+        subscriptionManager: SubscriptionManagerProtocol,
         disableState: HabitDisableStateProtocol
     ) {
         self.queryService = queryService
@@ -266,7 +266,7 @@ final class HabitWidgetSnapshotWriter {
 }
 
 @MainActor
-final class HabitWidgetActionProcessor {
+final class HabitWidgetActionProcessor: HabitWidgetActionProcessing {
     private let occurrenceService: OccurrenceServiceType
     private let sessionProvider: AuthSessionProviding
     private let snapshotWriter: HabitWidgetSnapshotWriter

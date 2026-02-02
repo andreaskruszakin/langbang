@@ -29,20 +29,8 @@ public protocol HabitFacadeProtocol: AnyObject {
     var actions: HabitActionFacade { get }
     var account: HabitAccountFacade { get }
     
-    // Legacy support (to be removed gradually)
-    var habitRepository: HabitRepositoryProtocol { get }
-    var feedRepository: HabitFeedRepository { get }
-    var queryService: HabitQueryServiceType { get }
-    var occurrenceService: OccurrenceServiceType { get }
-    var mutationService: HabitMutationServiceType { get }
-    var blockingCoordinator: BlockingCoordinator { get }
-    var loginStreakService: AuthLoginStreakServiceProtocol { get }
-    var habitOrderStore: HabitOrderStoring { get }
-    var habitDraftService: HabitDraftServiceType { get }
+    // Core services that aren't grouped yet
     var detailProgressService: HabitDetailProgressServiceType { get }
-    var authStore: AuthStoreProtocol { get }
-    
-    // Added services
     var visionService: VisionServiceProtocol { get }
     var blockConfigService: HabitBlockConfigServiceProtocol { get }
 }

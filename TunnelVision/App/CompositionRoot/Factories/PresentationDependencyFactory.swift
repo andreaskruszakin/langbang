@@ -1,12 +1,12 @@
 import Foundation
 
 @MainActor
-protocol PresentationDependencyFactory: 
-    AnyObject,
-    HabitViewModelFactory, 
-    AuthViewModelFactory, 
-    ProfileViewModelFactory, 
-    SettingsViewModelFactory, 
-    PaywallViewModelFactory, 
-    VisionViewModelFactory,
-    SystemServicesFactory {}
+protocol PresentationDependencyFactory: AnyObject {
+    var habits: HabitViewModelFactory { get }
+    var auth: AuthViewModelFactory { get }
+    var profile: ProfileViewModelFactory { get }
+    var settings: SettingsViewModelFactory { get }
+    var paywall: PaywallViewModelFactory { get }
+    var visions: VisionViewModelFactory { get }
+    var system: SystemServicesFactory { get }
+}

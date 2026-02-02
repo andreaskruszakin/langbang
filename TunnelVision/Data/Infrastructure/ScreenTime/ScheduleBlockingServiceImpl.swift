@@ -18,7 +18,7 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
     
     public init(
         center: DeviceActivityCenter = DeviceActivityCenter(),
-        store: ScheduleBlockingStore = .shared,
+        store: ScheduleBlockingStore,
         notificationCenter: UNUserNotificationCenter = .current(),
         habitRepository: HabitRepositoryProtocol,
         authStore: AuthStore,

@@ -2,16 +2,16 @@ import Foundation
 
 @MainActor
 final class AuthFactory: AuthViewModelFactory {
-    private let authManager: AuthSessionManager
-    private let authFlowManager: AuthFlowManager
-    private let profileManager: ProfileManager
+    private let authManager: AuthManagerProtocol
+    private let authFlowManager: AuthFlowManagerProtocol
+    private let profileManager: ProfileManagerProtocol
     private let keyboardDismisser: KeyboardDismissing
     private let contactsService: ContactsServiceProtocol
     
     init(
-        authManager: AuthSessionManager,
-        authFlowManager: AuthFlowManager,
-        profileManager: ProfileManager,
+        authManager: AuthManagerProtocol,
+        authFlowManager: AuthFlowManagerProtocol,
+        profileManager: ProfileManagerProtocol,
         keyboardDismisser: KeyboardDismissing,
         contactsService: ContactsServiceProtocol
     ) {

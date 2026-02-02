@@ -3,8 +3,12 @@ import Foundation
 /// Internal Local Data Source for Leaderboard.
 /// Uses the encapsulated CacheStore (JSON) for ephemeral social data.
 final class LocalLeaderboardRepository {
-    private let store = CacheStore<[LeaderboardEntry]>(namespace: "leaderboard-cache")
+    private let store: CacheStore<[LeaderboardEntry]>
     private let policy = CachePolicy(ttl: 60 * 5, staleWhileRevalidate: 60 * 60 * 12)
+    
+    init(registry: CacheRegistry) {
+        self.store = CacheStore<[LeaderboardEntry]>(namespace: "leaderboard-cache", registry: registry)
+    }
     
     func fetchCached(metric: LeaderboardMetric) async -> CacheResult<[LeaderboardEntry]> {
         let key = cacheKey(for: metric)
@@ -27,10 +31,11 @@ final class LocalLeaderboardRepository {
 /// The 'Brain' that coordinates Remote and Local Leaderboard data.
 final class SyncingLeaderboardRepository: LeaderboardServiceProtocol {
     private let remote: LeaderboardServiceProtocol
-    private let local = LocalLeaderboardRepository()
+    private let local: LocalLeaderboardRepository
     
-    init(remote: LeaderboardServiceProtocol) {
+    init(remote: LeaderboardServiceProtocol, cacheRegistry: CacheRegistry) {
         self.remote = remote
+        self.local = LocalLeaderboardRepository(registry: cacheRegistry)
     }
     
     func fetchLeaderboard(for userId: UUID, metric: LeaderboardMetric) async throws -> [LeaderboardEntry] {

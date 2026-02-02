@@ -4,7 +4,7 @@ import CoreData
 final class LocalFriendRepository: @unchecked Sendable {
     private let store: OfflineStore
 
-    init(store: OfflineStore = .shared) {
+    init(store: OfflineStore) {
         self.store = store
     }
 

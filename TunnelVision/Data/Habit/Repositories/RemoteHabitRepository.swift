@@ -107,17 +107,21 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     // MARK: - Specialized Blocking Query
 
     public func fetchHabitsWithBlocks(userId: UUID) async throws -> [(habit: Habit, blocks: [HabitBlock])] {
-        DBCallCounter.increment()
-        let rows: [HabitFullWithBlocksRow] = try await client
-            .from("v_habits_full_with_blocks")
-            .select()
-            .eq("user_id", value: userId.uuidString.lowercased())
-            .execute()
-            .value
-        return rows.map { row in
-            let habit = HabitMapper.toDomain(row)
-            let habitBlocks = row.blocks.map { HabitBlockMapper.toDomain($0) }
-            return (habit: habit, blocks: habitBlocks)
+        do {
+            DBCallCounter.increment()
+            let rows: [HabitFullWithBlocksRow] = try await client
+                .from("v_habits_full_with_blocks")
+                .select()
+                .eq("user_id", value: userId.uuidString.lowercased())
+                .execute()
+                .value
+            return rows.map { row in
+                let habit = HabitMapper.toDomain(row)
+                let habitBlocks = row.blocks.map { HabitBlockMapper.toDomain($0) }
+                return (habit: habit, blocks: habitBlocks)
+            }
+        } catch {
+            throw error.asDomainError
         }
     }
 
@@ -319,78 +323,126 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     // MARK: - Standard Habit Block CRUD
 
     public func fetchHabitBlocks(habitId: UUID) async throws -> [HabitBlock] {
-        let dtos: [PublicSchema.HabitBlocksSelect] = try await client.from("habit_blocks").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
-        return dtos.map { HabitBlockMapper.toDomain($0) }
+        do {
+            let dtos: [PublicSchema.HabitBlocksSelect] = try await client.from("habit_blocks").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
+            return dtos.map { HabitBlockMapper.toDomain($0) }
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func createHabitBlock(_ item: HabitBlock) async throws -> HabitBlock {
-        let insert = PublicSchema.HabitBlocksInsert(active: item.active, createdAt: nil, habitId: item.habitId, id: item.id, identifiers: try AnyJSON(item.identifiers), itemType: item.itemType, updatedAt: nil)
-        let dto: PublicSchema.HabitBlocksSelect = try await client.from("habit_blocks").insert(insert).select().single().execute().value
-        return HabitBlockMapper.toDomain(dto)
+        do {
+            let insert = PublicSchema.HabitBlocksInsert(active: item.active, createdAt: nil, habitId: item.habitId, id: item.id, identifiers: try AnyJSON(item.identifiers), itemType: item.itemType, updatedAt: nil)
+            let dto: PublicSchema.HabitBlocksSelect = try await client.from("habit_blocks").insert(insert).select().single().execute().value
+            return HabitBlockMapper.toDomain(dto)
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func updateHabitBlock(_ item: HabitBlock) async throws -> HabitBlock {
-        let update = PublicSchema.HabitBlocksUpdate(active: item.active, createdAt: nil, habitId: nil, id: nil, identifiers: try AnyJSON(item.identifiers), itemType: nil, updatedAt: nil)
-        let dto: PublicSchema.HabitBlocksSelect = try await client.from("habit_blocks").update(update).eq("id", value: item.id.uuidString.lowercased()).select().single().execute().value
-        return HabitBlockMapper.toDomain(dto)
+        do {
+            let update = PublicSchema.HabitBlocksUpdate(active: item.active, createdAt: nil, habitId: nil, id: nil, identifiers: try AnyJSON(item.identifiers), itemType: nil, updatedAt: nil)
+            let dto: PublicSchema.HabitBlocksSelect = try await client.from("habit_blocks").update(update).eq("id", value: item.id.uuidString.lowercased()).select().single().execute().value
+            return HabitBlockMapper.toDomain(dto)
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func deleteHabitBlock(habitId: UUID, itemType: String?) async throws {
-        var query = client.from("habit_blocks").delete().eq("habit_id", value: habitId.uuidString.lowercased())
-        if let itemType = itemType { query = query.eq("item_type", value: itemType) }
-        _ = try await query.execute()
+        do {
+            var query = client.from("habit_blocks").delete().eq("habit_id", value: habitId.uuidString.lowercased())
+            if let itemType = itemType { query = query.eq("item_type", value: itemType) }
+            _ = try await query.execute()
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     // MARK: - Standard Habit Component CRUD
 
     public func fetchHabitTrackGoal(habitId: UUID) async throws -> Habit.TrackGoalData? {
-        DBCallCounter.increment()
-        let dtos: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
-        return dtos.first.map { HabitMapper.toDomain($0) }
+        do {
+            DBCallCounter.increment()
+            let dtos: [PublicSchema.HabitTrackGoalSelect] = try await client.from("habit_track_goal").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
+            return dtos.first.map { HabitMapper.toDomain($0) }
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func createHabitTrackGoal(_ item: Habit.TrackGoalData, habitId: UUID) async throws -> Habit.TrackGoalData {
-        let insert = PublicSchema.HabitTrackGoalInsert(goalUnit: item.goalUnit, goalValue: Int32(item.goalValue), habitId: habitId)
-        DBCallCounter.increment()
-        let dto: PublicSchema.HabitTrackGoalSelect = try await client.from("habit_track_goal").insert(insert).select().single().execute().value
-        return HabitMapper.toDomain(dto)
+        do {
+            let insert = PublicSchema.HabitTrackGoalInsert(goalUnit: item.goalUnit, goalValue: Int32(item.goalValue), habitId: habitId)
+            DBCallCounter.increment()
+            let dto: PublicSchema.HabitTrackGoalSelect = try await client.from("habit_track_goal").insert(insert).select().single().execute().value
+            return HabitMapper.toDomain(dto)
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func updateHabitTrackGoal(_ item: Habit.TrackGoalData, habitId: UUID) async throws -> Habit.TrackGoalData {
-        let update = PublicSchema.HabitTrackGoalUpdate(goalUnit: item.goalUnit, goalValue: Int32(item.goalValue), habitId: nil)
-        DBCallCounter.increment()
-        let dto: PublicSchema.HabitTrackGoalSelect = try await client.from("habit_track_goal").update(update).eq("habit_id", value: habitId.uuidString.lowercased()).select().single().execute().value
-        return HabitMapper.toDomain(dto)
+        do {
+            let update = PublicSchema.HabitTrackGoalUpdate(goalUnit: item.goalUnit, goalValue: Int32(item.goalValue), habitId: nil)
+            DBCallCounter.increment()
+            let dto: PublicSchema.HabitTrackGoalSelect = try await client.from("habit_track_goal").update(update).eq("habit_id", value: habitId.uuidString.lowercased()).select().single().execute().value
+            return HabitMapper.toDomain(dto)
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func deleteHabitTrackGoal(habitId: UUID) async throws {
-        DBCallCounter.increment()
-        _ = try await client.from("habit_track_goal").delete().eq("habit_id", value: habitId.uuidString.lowercased()).execute()
+        do {
+            DBCallCounter.increment()
+            _ = try await client.from("habit_track_goal").delete().eq("habit_id", value: habitId.uuidString.lowercased()).execute()
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func fetchHabitSchedule(habitId: UUID) async throws -> Habit.ScheduleData? {
-        DBCallCounter.increment()
-        let dtos: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
-        return dtos.first.flatMap { HabitMapper.toDomain($0) }
+        do {
+            DBCallCounter.increment()
+            let dtos: [PublicSchema.HabitScheduleSelect] = try await client.from("habit_schedule").select().eq("habit_id", value: habitId.uuidString.lowercased()).execute().value
+            return dtos.first.flatMap { HabitMapper.toDomain($0) }
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func createHabitSchedule(_ item: Habit.ScheduleData, habitId: UUID) async throws -> Habit.ScheduleData {
-        let insert = PublicSchema.HabitScheduleInsert(fromTime: item.fromTime.asString, habitId: habitId, toTime: item.toTime.asString)
-        DBCallCounter.increment()
-        let dto: PublicSchema.HabitScheduleSelect = try await client.from("habit_schedule").insert(insert).select().single().execute().value
-        return HabitMapper.toDomain(dto) ?? item
+        do {
+            let insert = PublicSchema.HabitScheduleInsert(fromTime: item.fromTime.asString, habitId: habitId, toTime: item.toTime.asString)
+            DBCallCounter.increment()
+            let dto: PublicSchema.HabitScheduleSelect = try await client.from("habit_schedule").insert(insert).select().single().execute().value
+            return HabitMapper.toDomain(dto) ?? item
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func updateHabitSchedule(_ item: Habit.ScheduleData, habitId: UUID) async throws -> Habit.ScheduleData {
-        let update = PublicSchema.HabitScheduleUpdate(fromTime: item.fromTime.asString, habitId: nil, toTime: item.toTime.asString)
-        DBCallCounter.increment()
-        let dto: PublicSchema.HabitScheduleSelect = try await client.from("habit_schedule").update(update).eq("habit_id", value: habitId.uuidString.lowercased()).select().single().execute().value
-        return HabitMapper.toDomain(dto) ?? item
+        do {
+            let update = PublicSchema.HabitScheduleUpdate(fromTime: item.fromTime.asString, habitId: nil, toTime: item.toTime.asString)
+            DBCallCounter.increment()
+            let dto: PublicSchema.HabitScheduleSelect = try await client.from("habit_schedule").update(update).eq("habit_id", value: habitId.uuidString.lowercased()).select().single().execute().value
+            return HabitMapper.toDomain(dto) ?? item
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func deleteHabitSchedule(habitId: UUID) async throws {
-        DBCallCounter.increment()
-        _ = try await client.from("habit_schedule").delete().eq("habit_id", value: habitId.uuidString.lowercased()).execute()
+        do {
+            DBCallCounter.increment()
+            _ = try await client.from("habit_schedule").delete().eq("habit_id", value: habitId.uuidString.lowercased()).execute()
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func fetchHabitTimer(habitId: UUID) async throws -> Habit.TimerData? {

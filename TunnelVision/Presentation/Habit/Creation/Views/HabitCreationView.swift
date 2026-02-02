@@ -21,8 +21,8 @@ struct HabitCreationView: View {
 
     init(factory: PresentationDependencyFactory, draft: HabitDraft? = nil, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
         self.factory = factory
-        self.subscriptionManager = factory.subscriptionManager
-        self.viewModel = factory.makeHabitCreationViewModel(initial: draft)
+        self.subscriptionManager = factory.system.subscriptionManager
+        self.viewModel = factory.habits.makeHabitCreationViewModel(initial: draft)
         self.autoFocusName = autoFocusName
         self.onDeleteRequest = onDeleteRequest
     }
@@ -229,7 +229,7 @@ struct HabitCreationView: View {
     private var editorSection: some View {
         switch viewModel.draft.type {
         case .schedule: ScheduleEditorView(draft: $viewModel.draft)
-        case .track:    TrackEditorView(keyboardDismisser: factory.keyboardDismisser, draft: $viewModel.draft)
+        case .track:    TrackEditorView(keyboardDismisser: factory.system.keyboardDismisser, draft: $viewModel.draft)
         case .timer:    TimerEditorView(draft: $viewModel.draft)
         }
     }
@@ -281,7 +281,7 @@ struct HabitCreationView: View {
     }
 
     private func dismissKeyboard() {
-        factory.keyboardDismisser.dismissKeyboard()
+        factory.system.keyboardDismisser.dismissKeyboard()
     }
 
 }

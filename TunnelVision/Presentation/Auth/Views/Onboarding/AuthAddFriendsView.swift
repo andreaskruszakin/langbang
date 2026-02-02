@@ -8,7 +8,7 @@ struct AuthAddFriendsView: View {
     
     init(factory: PresentationDependencyFactory, mockContacts: [ContactItem] = []) {
         self.factory = factory
-        let viewModel = factory.makeOnboardingAddFriendsViewModel()
+        let viewModel = factory.auth.makeOnboardingAddFriendsViewModel()
         if !mockContacts.isEmpty {
             viewModel.contacts = mockContacts
         }
@@ -64,7 +64,7 @@ struct AuthAddFriendsView: View {
                         
                         Button("Open Settings") {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
-                                factory.urlOpener.open(url)
+                                factory.system.urlOpener.open(url)
                             }
                         }
                     }

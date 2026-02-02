@@ -7,7 +7,7 @@ import SwiftUI
 /// This class owns all core dependencies and wires them together at app launch.
 /// It acts purely as a factory for services and view models.
 @MainActor
-final class AppContainer: AppContainerProtocol {
+final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     
     // MARK: - Core Infrastructure
     
@@ -16,8 +16,11 @@ final class AppContainer: AppContainerProtocol {
     /// Supabase client and realtime hub
     let clientProvider: SupabaseClientProvider
     
-    /// Auth state management
-    let authStore: AuthStore
+    /// Auth state management (stored as concrete type for internal use)
+    private let _authStore: AuthStore
+    
+    /// Public protocol-conforming accessor
+    var authStore: AuthStoreProtocol { _authStore }
     
     // MARK: - Init
     
@@ -32,30 +35,31 @@ final class AppContainer: AppContainerProtocol {
             supabaseURL: config.supabaseURL,
             supabaseKey: config.supabaseAnonKey
         )
-        self.authStore = authStore ?? AuthStore()
+        self._authStore = authStore ?? AuthStore()
     }
 
     // MARK: - Auth Services
 
-    lazy var authManager: AuthSessionManager = {
+    lazy var authManager: AuthManagerProtocol = {
         AuthSessionManager(
             client: clientProvider.client,
-            store: authStore,
+            store: _authStore,
             profileService: profileService,
             appleSignInService: AppleSignInService(),
             config: config
         )
     }()
 
-    lazy var pushNotificationService: PushNotificationService = {
+    lazy var pushNotificationService: PushNotificationServiceProtocol = {
         PushNotificationService(client: clientProvider.client)
     }()
     
-    lazy var authCoordinator: AuthCoordinator = {
+    lazy var authCoordinator: AuthCoordinating = {
         AuthCoordinator(
-            authStore: authStore,
+            authStore: _authStore,
             avatarStore: avatarStore,
-            pushService: pushNotificationService
+            pushService: pushNotificationService as! PushNotificationService,
+            syncTracker: syncTracker
         )
     }()
 
@@ -78,11 +82,39 @@ final class AppContainer: AppContainerProtocol {
     }()
 
     lazy var imageCache: ImageCaching = {
-        ImageCache.shared
+        ImageCache()
+    }()
+
+    lazy var offlineStore: OfflineStore = {
+        OfflineStore()
+    }()
+
+    lazy var offlineMutationManager: OfflineMutationManager = {
+        OfflineMutationManager(store: offlineStore)
+    }()
+
+    lazy var syncTracker: SyncTracker = {
+        SyncTracker()
+    }()
+
+    lazy var cacheRegistry: CacheRegistry = {
+        CacheRegistry()
+    }()
+
+    lazy var appGroupManager: AppGroupManager = {
+        AppGroupManager()
+    }()
+
+    lazy var scheduleBlockingStore: ScheduleBlockingStore = {
+        ScheduleBlockingStore(appGroup: appGroupManager)
     }()
 
     lazy var habitOrderStore: HabitOrderStoring = {
         HabitOrderStore()
+    }()
+
+    lazy var progressStore: any DayProgressStoreProtocol = {
+        DayProgressStore()
     }()
 
     lazy var subscriptionStatusProvider: SubscriptionStatusProviding = {
@@ -92,13 +124,14 @@ final class AppContainer: AppContainerProtocol {
     // MARK: - Repositories
     
     lazy var repositoryRegistry: RepositoryRegistry = {
-        RepositoryRegistry(client: clientProvider.client)
+        RepositoryRegistry(
+            client: clientProvider.client,
+            offlineStore: offlineStore,
+            syncTracker: syncTracker,
+            offlineMutationManager: offlineMutationManager
+        )
     }()
     
-    // MARK: - Convenience Accessors
-    
-    var client: SupabaseClient { clientProvider.client }
-
     // MARK: - Feature Services
     
     lazy var contactsService: ContactsServiceProtocol = {
@@ -125,8 +158,9 @@ final class AppContainer: AppContainerProtocol {
     
     lazy var profileManager: ProfileManager = {
         ProfileManager(
-            store: authStore,
-            service: profileService
+            store: _authStore,
+            service: profileService,
+            imageCache: imageCache
         )
     }()
 
@@ -139,20 +173,21 @@ final class AppContainer: AppContainerProtocol {
     }()
     
     lazy var avatarStore: AvatarStore = {
-        AvatarStore.shared
+        AvatarStore()
     }()
 
     // MARK: - Auth & Subscription
     
-    lazy var authFlowManager: AuthFlowManager = {
+    lazy var authFlowManager: AuthFlowManagerProtocol = {
         AuthFlowManager(
-            authStore: authStore,
+            authStore: _authStore,
+            persistence: UserDefaultsAuthPersistence(),
             profileStatusProvider: profileService,
             visionProvider: visionService
         )
     }()
     
-    lazy var loginStreakService: AuthLoginStreakService = {
+    lazy var loginStreakService: AuthLoginStreakServiceProtocol = {
         AuthLoginStreakService(
             habitRepository: repositoryRegistry.habitRepository,
             profileRepository: repositoryRegistry.profileRepository,
@@ -160,18 +195,19 @@ final class AppContainer: AppContainerProtocol {
         )
     }()
     
-    lazy var subscriptionManager: SubscriptionManager = {
+    lazy var subscriptionManager: SubscriptionManagerProtocol = {
         SubscriptionManager(
             visionRepository: repositoryRegistry.visionRepository,
             profileRepository: repositoryRegistry.profileRepository,
             habitRepository: repositoryRegistry.habitRepository,
-            authStore: authStore,
+            authStore: _authStore,
             subscriptionStatusProvider: subscriptionStatusProvider
         )
     }()
     
-    lazy var giftCardOfferManager: GiftCardOfferManager = {
+    lazy var giftCardOfferManager: GiftCardOfferManaging = {
         GiftCardOfferManager(
+            persistence: UserDefaultsGiftCardOfferPersistence(),
             subscriptionStatusProvider: subscriptionStatusProvider,
             purchaseHistoryProvider: StoreKitPurchaseHistoryProvider()
         )
@@ -201,7 +237,7 @@ final class AppContainer: AppContainerProtocol {
             profileRepository: repositoryRegistry.profileRepository,
             habitRepository: repositoryRegistry.habitRepository
         )
-        return SyncingLeaderboardRepository(remote: remote)
+        return SyncingLeaderboardRepository(remote: remote, cacheRegistry: cacheRegistry)
     }()
 
     // MARK: - Habit Core Services
@@ -254,7 +290,7 @@ final class AppContainer: AppContainerProtocol {
             habitDraftService: habitDraftService,
             detailProgressService: RemoteHabitDetailProgressService(feed: feedRepository),
             disableState: repositoryRegistry.habitDisableStateRepository,
-            authStore: authStore,
+            authStore: _authStore,
             visionService: visionService,
             blockConfigService: blockConfigService
         )
@@ -276,7 +312,7 @@ final class AppContainer: AppContainerProtocol {
         )
     }()
 
-    lazy var habitSystemEngine: HabitSystemEngine = {
+    lazy var habitSystemEngine: HabitSystemEngineProtocol = {
         HabitSystemEngine(
             habitRepository: repositoryRegistry.habitRepository,
             shieldRepository: shieldRepository,
@@ -306,23 +342,23 @@ final class AppContainer: AppContainerProtocol {
     
     // MARK: - Widgets
 
-    lazy var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriter = {
+    lazy var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriting = {
         HabitWidgetSnapshotWriter(
             queryService: habitQueryService,
             sessionProvider: authStore,
             habitRepository: repositoryRegistry.habitRepository,
             habitOrderStore: habitOrderStore,
             shieldRepository: shieldRepository,
-            subscriptionManager: subscriptionManager,
+            subscriptionManager: subscriptionManager as! SubscriptionManager,
             disableState: repositoryRegistry.habitDisableStateRepository
         )
     }()
 
-    lazy var habitWidgetActionProcessor: HabitWidgetActionProcessor = {
+    lazy var habitWidgetActionProcessor: HabitWidgetActionProcessing = {
         HabitWidgetActionProcessor(
             occurrenceService: occurrenceService,
             sessionProvider: authStore,
-            snapshotWriter: habitWidgetSnapshotWriter
+            snapshotWriter: habitWidgetSnapshotWriter as! HabitWidgetSnapshotWriter
         )
     }()
     
@@ -334,7 +370,7 @@ final class AppContainer: AppContainerProtocol {
         )
     }()
     
-    lazy var deepLinkManager: DeepLinkManager = {
+    lazy var deepLinkManager: DeepLinkManaging = {
         DeepLinkManager()
     }()
 
@@ -362,8 +398,9 @@ final class AppContainer: AppContainerProtocol {
 
     lazy var scheduleBlockingService: ScheduleBlockingService = {
         ScheduleBlockingServiceImpl(
+            store: scheduleBlockingStore,
             habitRepository: repositoryRegistry.habitRepository,
-            authStore: authStore,
+            authStore: _authStore,
             shieldRepository: shieldRepository,
             focusOrchestrator: focusOrchestrator
         )
@@ -391,22 +428,21 @@ final class AppContainer: AppContainerProtocol {
 
     // MARK: - ViewModel Factories
 
-    private(set) lazy var habitFactory: HabitViewModelFactory = {
+    lazy var habits: HabitViewModelFactory = {
         HabitFactory(
             habitFacade: habitFacade,
-            habitMutationService: habitMutationService,
-            habitDraftService: habitDraftService,
             systemServices: systemServicesBundle,
             giftCardOfferManager: giftCardOfferManager,
             subscriptionManager: subscriptionManager,
             authStore: authStore,
+            progressStore: progressStore,
             inspirationAvailabilityProvider: habitInspirationAvailabilityProvider,
             inspirationAIService: habitInspirationAIService,
             inspirationStaticService: habitInspirationStaticService
         )
     }()
 
-    private(set) lazy var authFactory: AuthViewModelFactory = {
+    lazy var auth: AuthViewModelFactory = {
         AuthFactory(
             authManager: authManager,
             authFlowManager: authFlowManager,
@@ -416,7 +452,7 @@ final class AppContainer: AppContainerProtocol {
         )
     }()
 
-    private(set) lazy var profileFactory: ProfileViewModelFactory = {
+    lazy var profile: ProfileViewModelFactory = {
         ProfileFactory(
             authStore: authStore,
             profileService: profileService,
@@ -432,7 +468,7 @@ final class AppContainer: AppContainerProtocol {
         )
     }()
 
-    private(set) lazy var settingsFactory: SettingsViewModelFactory = {
+    lazy var settings: SettingsViewModelFactory = {
         SettingsFactory(
             authStore: authStore,
             profileManager: profileManager,
@@ -443,97 +479,17 @@ final class AppContainer: AppContainerProtocol {
         )
     }()
 
-    private(set) lazy var paywallFactory: PaywallViewModelFactory = {
+    lazy var paywall: PaywallViewModelFactory = {
         PaywallFactory(
-            subscriptionManager: subscriptionManager,
+            subscriptionManager: subscriptionManager as! SubscriptionManager,
             subscriptionStatusProvider: subscriptionStatusProvider
         )
     }()
 
-    private(set) lazy var visionFactory: VisionViewModelFactory = {
+    lazy var visions: VisionViewModelFactory = {
         VisionFactory(visionService: visionService)
     }()
 
-    // MARK: - HabitViewModelFactory Delegation
-
-    func makeHabitsViewModel() -> HabitsViewModel {
-        habitFactory.makeHabitsViewModel()
-    }
-
-    func makeHabitInspirationViewModel() -> HabitInspirationViewModel {
-        habitFactory.makeHabitInspirationViewModel()
-    }
-
-    func makeHabitDetailViewModel(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date = Date()) -> HabitDetailViewModel {
-        habitFactory.makeHabitDetailViewModel(habitId: habitId, kind: kind, date: date)
-    }
-
-    func makeHabitDetailViewModel(item: HabitInstance, date: Date = Date()) -> HabitDetailViewModel {
-        habitFactory.makeHabitDetailViewModel(item: item, date: date)
-    }
-
-    func makeHabitCreationViewModel(initial: HabitDraft? = nil) -> HabitCreationViewModel {
-        habitFactory.makeHabitCreationViewModel(initial: initial)
-    }
-
-    // MARK: - AuthViewModelFactory Delegation
-
-    func makeAuthViewModel() -> AuthViewModel {
-        authFactory.makeAuthViewModel()
-    }
-
-    func makeOnboardingAddFriendsViewModel() -> AuthAddFriendsViewModel {
-        authFactory.makeOnboardingAddFriendsViewModel()
-    }
-
-    // MARK: - ProfileViewModelFactory Delegation
-
-    func makeProfileViewModel() -> ProfileViewModel {
-        profileFactory.makeProfileViewModel()
-    }
-
-    func makeFriendsViewModel() -> FriendsViewModel {
-        profileFactory.makeFriendsViewModel()
-    }
-
-    func makeLeaderboardViewModel() -> LeaderboardViewModel {
-        profileFactory.makeLeaderboardViewModel()
-    }
-
-    func makePublicProfileViewModel(userId: UUID, prefill: PublicProfilePrefill? = nil) -> PublicProfileViewModel {
-        profileFactory.makePublicProfileViewModel(userId: userId, prefill: prefill)
-    }
-
-    func makeStreakDetailViewModel(streakCount: Int) -> StreakDetailViewModel {
-        profileFactory.makeStreakDetailViewModel(streakCount: streakCount)
-    }
-
-    // MARK: - SettingsViewModelFactory Delegation
-
-    func makeSettingsViewModel() -> SettingsViewModel {
-        settingsFactory.makeSettingsViewModel()
-    }
-
-    // MARK: - PaywallViewModelFactory Delegation
-
-    func makePaywallViewModel() -> PaywallViewModel {
-        paywallFactory.makePaywallViewModel()
-    }
-
-    // MARK: - VisionViewModelFactory Delegation
-
-    func makeVisionPickerViewModel(
-        mode: VisionPickerViewModel.Mode,
-        initialName: String,
-        initialEmoji: String,
-        userId: UUID?
-    ) -> VisionPickerViewModel {
-        visionFactory.makeVisionPickerViewModel(
-            mode: mode,
-            initialName: initialName,
-            initialEmoji: initialEmoji,
-            userId: userId
-                )
-            }
-        }
+    var system: SystemServicesFactory { self }
+}
         

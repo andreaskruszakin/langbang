@@ -14,9 +14,9 @@ public extension Notification.Name {
 /// Single source of truth for authentication state.
 @MainActor
 @Observable
-public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
+public final class AuthStore: AuthStoreProtocol {
     
-    public struct State: Equatable {
+    public struct AuthState: Equatable {
         public var isAuthenticated = false
         public var currentUser: User?
         public var userProfile: AppUser?
@@ -25,7 +25,7 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
         public var lastDomainError: DomainError?
         public var isInitialized = false
 
-        public static func == (lhs: State, rhs: State) -> Bool {
+        public static func == (lhs: AuthState, rhs: AuthState) -> Bool {
             lhs.isAuthenticated == rhs.isAuthenticated &&
             lhs.currentUser?.id == rhs.currentUser?.id &&
             lhs.userProfile == rhs.userProfile &&
@@ -36,13 +36,9 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
         }
     }
     
-    // MARK: - Singleton
-    
-    public static let shared = AuthStore()
-    
-    // MARK: - State
+    // MARK: - Properties
 
-    public private(set) var state = State()
+    public private(set) var state = AuthState()
     
     // MARK: - AuthStoreProtocol Accessors
     
@@ -150,7 +146,7 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
     
     func signOut() {
         sessionLock.withLock { _currentSession = nil }
-        var newState = State()
+        var newState = AuthState()
         newState.isLoading = false
         newState.isInitialized = true
         state = newState

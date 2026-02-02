@@ -3,44 +3,65 @@ import Supabase
 import SwiftUI
 
 @MainActor
-protocol AppContainerProtocol: PresentationDependencyFactory {
+protocol AppInfrastructureContainer {
     var config: AppConfigProtocol { get }
-    var authManager: AuthSessionManager { get }
-    var subscriptionManager: SubscriptionManager { get }
-    var giftCardOfferManager: GiftCardOfferManager { get }
-    var deepLinkManager: DeepLinkManager { get }
+    var authManager: AuthManagerProtocol { get }
+    var subscriptionManager: SubscriptionManagerProtocol { get }
+    var giftCardOfferManager: GiftCardOfferManaging { get }
+    var deepLinkManager: DeepLinkManaging { get }
+    var subscriptionStatusProvider: SubscriptionStatusProviding { get }
     
     // Infrastructure & Services
-    var client: SupabaseClient { get }
-    var authCoordinator: AuthCoordinator { get }
+    var authCoordinator: AuthCoordinating { get }
     var focusOrchestrator: FocusServiceProtocol { get }
-    var habitWidgetActionProcessor: HabitWidgetActionProcessor { get }
-    var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriter { get }
+    var habitWidgetActionProcessor: HabitWidgetActionProcessing { get }
+    var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriting { get }
     var scheduleBlockingService: ScheduleBlockingService { get }
     var timerRecoveryCoordinator: RecoverableTimerCoordinator { get }
-    var habitSystemEngine: HabitSystemEngine { get }
-    var loginStreakService: AuthLoginStreakService { get }
+    var habitSystemEngine: HabitSystemEngineProtocol { get }
+    var loginStreakService: AuthLoginStreakServiceProtocol { get }
     var shieldRepository: ShieldRepositoryProtocol { get }
     var blockingCoordinator: BlockingCoordinator { get }
-    var habitMutationService: HabitMutationService { get }
-    var habitDraftService: HabitDraftService { get }
-    var pushNotificationService: PushNotificationService { get }
+    var pushNotificationService: PushNotificationServiceProtocol { get }
     var systemServicesBundle: SystemServicesBundle { get }
-    
-    // Feature Services
-    var contactsService: ContactsServiceProtocol { get }
-    var habitStatsService: HabitStatsServiceProtocol { get }
-    var hapticService: HapticServiceProtocol { get }
-    var visionService: VisionService { get }
-    var friendsService: FriendsService { get }
-    var leaderboardService: LeaderboardServiceProtocol { get }
-    var habitFacade: HabitFacadeProtocol { get }
-    var profileDashboardService: ProfileDashboardService { get }
-    
-    // User & Profile
-    var profileService: ProfileService { get }
-    var profileManager: ProfileManager { get }
+    var progressStore: any DayProgressStoreProtocol { get }
+}
+
+@MainActor
+protocol AppContainerProtocol: PresentationDependencyFactory, AppInfrastructureContainer {
+    var authStore: AuthStoreProtocol { get }
     var avatarStore: AvatarStore { get }
+    var imageCache: ImageCaching { get }
+    var authFlowManager: AuthFlowManagerProtocol { get }
+}
+
+// MARK: - Concrete Type Accessors for SwiftUI Environment
+
+extension AppContainerProtocol {
+    /// Returns authStore as concrete AuthStore for @Observable environment injection
+    var concreteAuthStore: AuthStore {
+        authStore as! AuthStore
+    }
+    
+    /// Returns authFlowManager as concrete AuthFlowManager for @Observable environment injection
+    var concreteAuthFlowManager: AuthFlowManager {
+        authFlowManager as! AuthFlowManager
+    }
+    
+    /// Returns subscriptionManager as concrete SubscriptionManager for @Observable environment injection
+    var concreteSubscriptionManager: SubscriptionManager {
+        subscriptionManager as! SubscriptionManager
+    }
+    
+    /// Returns giftCardOfferManager as concrete GiftCardOfferManager for @Observable environment injection
+    var concreteGiftCardOfferManager: GiftCardOfferManager {
+        giftCardOfferManager as! GiftCardOfferManager
+    }
+    
+    /// Returns deepLinkManager as concrete DeepLinkManager for @Observable environment injection
+    var concreteDeepLinkManager: DeepLinkManager {
+        deepLinkManager as! DeepLinkManager
+    }
 }
 
 // MARK: - Environment Key
@@ -76,12 +97,14 @@ extension EnvironmentValues {
 extension View {
     /// Injects app dependencies into the environment.
     @MainActor
-    func withAppContainer(_ dependencies: PresentationDependencyFactory) -> some View {
-        self.environment(\.appDependencies, dependencies)
-            .environment(dependencies.authStore)
-            .environment(dependencies.authFlowManager)
-            .environment(dependencies.subscriptionManager)
-            .environment(dependencies.giftCardOfferManager)
-            .environment(dependencies.deepLinkManager)
+    func withAppContainer(_ dependencies: AppContainerProtocol) -> some View {
+        let view = self.environment(\.appDependencies, dependencies as PresentationDependencyFactory)
+            .environment(dependencies.concreteAuthStore)
+            .environment(dependencies.concreteAuthFlowManager)
+            
+        return view
+            .environment(dependencies.concreteSubscriptionManager)
+            .environment(dependencies.concreteGiftCardOfferManager)
+            .environment(dependencies.concreteDeepLinkManager)
     }
 }

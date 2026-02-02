@@ -5,14 +5,13 @@ import Network
 /// Central manager for queuing and retrying failed mutations (Outbox pattern).
 /// Uses Core Data 'OutboxMutation' for persistence.
 public final class OfflineMutationManager: @unchecked Sendable {
-    public static let shared = OfflineMutationManager()
     
     private let store: OfflineStore
     private let monitor: NWPathMonitor
     private let monitorQueue = DispatchQueue(label: "com.tunnelvision.offline.monitor")
     private var isOnline: Bool = true
     
-    public init(store: OfflineStore = .shared) {
+    public init(store: OfflineStore) {
         self.store = store
         self.monitor = NWPathMonitor()
         setupMonitor()

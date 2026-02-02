@@ -2,11 +2,11 @@ import Foundation
 
 @MainActor
 final class PaywallFactory: PaywallViewModelFactory {
-    private let subscriptionManager: SubscriptionManager
+    private let subscriptionManager: SubscriptionManagerProtocol
     private let subscriptionStatusProvider: SubscriptionStatusProviding
     
     init(
-        subscriptionManager: SubscriptionManager,
+        subscriptionManager: SubscriptionManagerProtocol,
         subscriptionStatusProvider: SubscriptionStatusProviding
     ) {
         self.subscriptionManager = subscriptionManager

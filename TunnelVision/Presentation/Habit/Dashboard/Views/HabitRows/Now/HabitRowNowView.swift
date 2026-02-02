@@ -185,7 +185,7 @@ struct HabitRowNowView: View {
             HabitRowNowView(
                 item: .init(id: UUID(), visionGroupId: nil, name: "Drink Water", emoji: "💧", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 3, total: 8), completed: false, friends: []),
                 now: Date(),
-                shieldRepository: factory.shieldRepository
+                shieldRepository: factory.system.shieldRepository
             )
             .preferredColorScheme(.dark)
             .padding()
@@ -196,7 +196,7 @@ struct HabitRowNowView: View {
             HabitRowNowView(
                 item: .init(id: UUID(), visionGroupId: nil, name: "Stretch", emoji: "🧘", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 1), completed: false, friends: []),
                 now: Date(),
-                shieldRepository: factory.shieldRepository
+                shieldRepository: factory.system.shieldRepository
             )
             .preferredColorScheme(.dark)
             .padding()
@@ -207,7 +207,7 @@ struct HabitRowNowView: View {
             HabitRowNowView(
                 item: .init(id: UUID(), visionGroupId: nil, name: "Work Time", emoji: "💻", type: .timer, startAt: Date(), endAt: Date().addingTimeInterval(3600), progress: .time(total: 3600, remaining: 1800), completed: false, friends: []),
                 now: Date(),
-                shieldRepository: factory.shieldRepository
+                shieldRepository: factory.system.shieldRepository
             )
             .preferredColorScheme(.dark)
             .padding()

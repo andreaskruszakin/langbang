@@ -225,6 +225,10 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
     }
 
     public func fetchProfileImageURL(path: String) async throws -> URL {
-        try client.storage.from("profiles").getPublicURL(path: path)
+        do {
+            return try client.storage.from("profiles").getPublicURL(path: path)
+        } catch {
+            throw error.asDomainError
+        }
     }
 }

@@ -2,52 +2,33 @@ import Foundation
 
 @MainActor
 final class HabitFactory: HabitViewModelFactory {
-    var habitInspirationAvailabilityProvider: AIModelAvailabilityProviding {
-        inspirationAvailabilityProvider
-    }
-    
-    var habitMutationService: HabitMutationService {
-        _habitMutationService
-    }
-    
-    var habitDraftService: HabitDraftService {
-        _habitDraftService
-    }
-    
-    var habitFacade: HabitFacadeProtocol {
-        _habitFacade
-    }
-    
-    private let _habitFacade: HabitFacadeProtocol
-    private let _habitMutationService: HabitMutationService
-    private let _habitDraftService: HabitDraftService
+    private let habitFacade: HabitFacadeProtocol
     private let systemServices: SystemServicesBundle
-    private let giftCardOfferManager: GiftCardOfferManager
-    private let subscriptionManager: SubscriptionManager
-    private let authStore: AuthStore
+    private let giftCardOfferManager: GiftCardOfferManaging
+    private let subscriptionManager: SubscriptionManagerProtocol
+    private let authStore: AuthStoreProtocol
+    private let progressStore: any DayProgressStoreProtocol
     private let inspirationAvailabilityProvider: AIModelAvailabilityProviding
     private let inspirationAIService: HabitInspirationGenerating
     private let inspirationStaticService: HabitInspirationGenerating
     
     init(
         habitFacade: HabitFacadeProtocol,
-        habitMutationService: HabitMutationService,
-        habitDraftService: HabitDraftService,
         systemServices: SystemServicesBundle,
-        giftCardOfferManager: GiftCardOfferManager,
-        subscriptionManager: SubscriptionManager,
-        authStore: AuthStore,
+        giftCardOfferManager: GiftCardOfferManaging,
+        subscriptionManager: SubscriptionManagerProtocol,
+        authStore: AuthStoreProtocol,
+        progressStore: any DayProgressStoreProtocol,
         inspirationAvailabilityProvider: AIModelAvailabilityProviding,
         inspirationAIService: HabitInspirationGenerating,
         inspirationStaticService: HabitInspirationGenerating
     ) {
-        self._habitFacade = habitFacade
-        self._habitMutationService = habitMutationService
-        self._habitDraftService = habitDraftService
+        self.habitFacade = habitFacade
         self.systemServices = systemServices
         self.giftCardOfferManager = giftCardOfferManager
         self.subscriptionManager = subscriptionManager
         self.authStore = authStore
+        self.progressStore = progressStore
         self.inspirationAvailabilityProvider = inspirationAvailabilityProvider
         self.inspirationAIService = inspirationAIService
         self.inspirationStaticService = inspirationStaticService
@@ -59,7 +40,8 @@ final class HabitFactory: HabitViewModelFactory {
             systemServices: systemServices,
             giftCardManager: giftCardOfferManager,
             subscriptionManager: subscriptionManager,
-            sessionProvider: authStore
+            sessionProvider: authStore,
+            progressStore: progressStore
         )
     }
     
@@ -107,5 +89,31 @@ final class HabitFactory: HabitViewModelFactory {
             habitFacade: habitFacade,
             initial: initial ?? HabitDraft()
         )
+    }
+
+    func makeHabitCreationViewModel(habitId: UUID) async throws -> HabitCreationViewModel {
+        let draft = try await habitFacade.account.draft.loadHabitForEdit(id: habitId)
+        return makeHabitCreationViewModel(initial: draft)
+    }
+
+    func deleteHabit(id: UUID) async throws {
+        try await habitFacade.actions.mutation.deleteHabit(id: id)
+    }
+
+    func fetchHabitKind(id: UUID) async throws -> HabitDetailViewModel.HabitKind {
+        let habit = try await habitFacade.data.repository.fetchHabit(id: id)
+        switch habit.habitType {
+        case .timer: return .timer
+        case .schedule: return .schedule
+        case .track: return .track
+        }
+    }
+
+    func loadHabitDraft(id: UUID) async throws -> HabitDraft {
+        try await habitFacade.account.draft.loadHabitForEdit(id: id)
+    }
+
+    func makeHabitSelectionViewModel() -> HabitSelectionViewModel {
+        HabitSelectionViewModel(availabilityProvider: inspirationAvailabilityProvider)
     }
 }
