@@ -125,7 +125,7 @@ private final class StubHabitRepository: HabitRepositoryProtocol {
     func updateHabitOccurrence(id: UUID, startAt: Date?, endAt: Date?) async throws -> HabitOccurrence { unimplemented() }
     func insertHabit(payload: [String: AnyCodable]) async throws -> UUID { unimplemented() }
     func updateHabit(id: UUID, payload: [String: AnyCodable]) async throws { unimplemented() }
-    func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitProgressRow] { unimplemented() }
+    func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitWeeklyProgress] { unimplemented() }
 
     private func unimplemented() -> Never {
         fatalError("Not implemented")

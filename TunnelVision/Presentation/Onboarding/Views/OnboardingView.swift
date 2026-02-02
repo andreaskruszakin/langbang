@@ -1,0 +1,189 @@
+import SwiftUI
+
+/// Primary onboarding hero screen inspired by the latest figma reference.
+struct OnboardingView: View {
+    private let factory: PresentationDependencyFactory
+    @Environment(\.dismiss) private var dismiss
+    var onboardingCompleted: () -> Void
+    
+    enum OnboardingModalPage {
+        case questions
+        case loginOptions
+    }
+    
+    @State private var onboardingModalPage: OnboardingModalPage?
+    @State private var showLoginSheet = false
+    @State private var authViewModel: AuthViewModel
+    
+    private let headingGray = Color.gray
+    private var authFlowManager: AuthFlowManager { factory.system.authFlowManager as! AuthFlowManager }
+
+    init(factory: PresentationDependencyFactory, onboardingCompleted: @escaping () -> Void) {
+        self.factory = factory
+        self.onboardingCompleted = onboardingCompleted
+        _authViewModel = State(initialValue: factory.auth.makeAuthViewModel())
+    }
+    
+    var body: some View {
+        ZStack {
+            AppBackground()
+            
+            VStack(spacing: 0) {
+                // Scrolling habit pills visual
+                ScrollingHabitPillsView()
+                    .containerRelativeFrame(.vertical) { length, _ in
+                        length * 0.45
+                    }
+                
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Where flow meets focus")
+                        .font(.title.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.leading)
+                    
+                    Text("Build habits, compete with friends, and block distractions. All in one place.")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(headingGray)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 16)
+            }
+            
+            // Title overlay that does NOT affect layout
+            VStack {
+                Text("TUNNELVISION")
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.top, 8)
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 10) {
+                primaryCTA
+                secondaryCTA
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
+            .background(BackgroundTokens.touchTarget)
+        }
+        .fullScreenCover(isPresented: Binding(
+            get: { onboardingModalPage != nil },
+            set: { if !$0 { onboardingModalPage = nil } }
+        )) {
+            ZStack {
+                AppBackground()
+                
+                if let page = onboardingModalPage {
+                    switch page {
+                    case .questions:
+                        OnboardingFlowView(
+                            onComplete: {
+                                withAnimation {
+                                    onboardingModalPage = .loginOptions
+                                }
+                            },
+                            onClose: {
+                                onboardingModalPage = nil
+                            }
+                        )
+                        .transition(.opacity)
+                    case .loginOptions:
+                        AuthSignupOptionsView(viewModel: authViewModel)
+                            .environment(authFlowManager)
+                            .transition(.opacity)
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showLoginSheet) {
+            AuthLoginView(viewModel: authViewModel, onSwitchToSignUp: {
+                showLoginSheet = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    onboardingModalPage = .loginOptions
+                }
+            })
+            .environment(authFlowManager)
+            .presentationDetents([.medium])
+        }
+    }
+    
+    struct OnboardingModalPageWrapper: Identifiable {
+        let page: OnboardingModalPage
+        var id: Int { page.hashValue }
+    }
+    
+    // MARK: - Private Views
+    
+    private var primaryCTA: some View {
+        let label = Text("Get Started")
+            .font(.headline.weight(.semibold))
+            .foregroundStyle(.black)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .multilineTextAlignment(.center)
+        
+        return Group {
+            if #available(iOS 26.0, *) {
+                Button(action: openQuestionFlow) {
+                    label
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.white)
+            } else {
+                Button(action: openQuestionFlow) {
+                    label
+                        .background(
+                            RoundedRectangle(cornerRadius: 1000, style: .continuous)
+                                .fill(Color.white)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .accessibilityLabel("Get started with Tunnelvision")
+    }
+    
+    private var secondaryCTA: some View {
+        Button(action: openLoginSheet) {
+            Text("Already have an account?")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Sign in with an existing account")
+    }
+    
+    // MARK: - Actions
+    
+    private func openLoginOptions() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
+        onboardingModalPage = .loginOptions
+    }
+    
+    private func openLoginSheet() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
+        showLoginSheet = true
+    }
+    
+    private func openQuestionFlow() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
+        onboardingModalPage = .questions
+    }
+}
+
+#Preview {
+    let factory = MockAppContainer()
+    OnboardingView(factory: factory, onboardingCompleted: {})
+        .withAppContainer(factory)
+}

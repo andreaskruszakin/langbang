@@ -1,0 +1,15 @@
+import Foundation
+
+@MainActor
+protocol HabitViewModelFactory {
+    func makeHabitsViewModel() -> HabitsViewModel
+    func makeHabitInspirationViewModel() -> HabitInspirationViewModel
+    func makeHabitDetailViewModel(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date) -> HabitDetailViewModel
+    func makeHabitDetailViewModel(item: HabitInstance, date: Date) -> HabitDetailViewModel
+    func makeHabitCreationViewModel(initial: HabitDraft?) -> HabitCreationViewModel
+    func makeHabitCreationViewModel(habitId: UUID) async throws -> HabitCreationViewModel
+    func deleteHabit(id: UUID) async throws
+    func fetchHabitKind(id: UUID) async throws -> HabitDetailViewModel.HabitKind
+    func loadHabitDraft(id: UUID) async throws -> HabitDraft
+    func makeHabitSelectionViewModel() -> HabitSelectionViewModel
+}

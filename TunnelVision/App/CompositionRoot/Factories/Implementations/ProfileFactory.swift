@@ -1,0 +1,73 @@
+import Foundation
+
+@MainActor
+final class ProfileFactory: ProfileViewModelFactory {
+    private let userFacade: UserFacadeProtocol
+    private let habitQueryService: HabitQueryServiceProtocol
+    private let contactsService: ContactsServiceProtocol
+    private let authStore: AuthStoreProtocol
+    
+    // ProfileViewModelFactory required properties
+    var profileManagerService: ProfileManagerProtocol { userFacade.profile.manager }
+    var friendsServiceProtocol: FriendsServiceProtocol { userFacade.social.friends }
+    var avatarStoreProtocol: AvatarStoreProtocol { userFacade.social.avatarStore }
+    
+    init(
+        userFacade: UserFacadeProtocol,
+        habitQueryService: HabitQueryServiceProtocol,
+        contactsService: ContactsServiceProtocol,
+        authStore: AuthStoreProtocol
+    ) {
+        self.userFacade = userFacade
+        self.habitQueryService = habitQueryService
+        self.contactsService = contactsService
+        self.authStore = authStore
+    }
+    
+    func makeProfileViewModel() -> ProfileViewModel {
+        ProfileViewModel(
+            authStore: authStore,
+            profileService: userFacade.profile.service,
+            dashboardService: userFacade.profile.dashboardService,
+            loginStreakService: userFacade.loginStreak
+        )
+    }
+    
+    func makeFriendsViewModel() -> FriendsViewModel {
+        FriendsViewModel(
+            friendsService: userFacade.social.friends,
+            avatarStore: userFacade.social.avatarStore,
+            contactsService: contactsService,
+            authStore: authStore
+        )
+    }
+    
+    func makeLeaderboardViewModel() -> LeaderboardViewModel {
+        LeaderboardViewModel(
+            service: userFacade.social.leaderboard,
+            authStore: authStore,
+            avatarStore: userFacade.social.avatarStore
+        )
+    }
+    
+    func makePublicProfileViewModel(userId: UUID, prefill: PublicProfilePrefill?) -> PublicProfileViewModel {
+        PublicProfileViewModel(
+            userId: userId,
+            authStore: authStore,
+            profileService: userFacade.profile.service,
+            friendsService: userFacade.social.friends,
+            habitStats: userFacade.habitStats,
+            avatarStore: userFacade.social.avatarStore,
+            dashboardService: userFacade.profile.dashboardService,
+            prefill: prefill
+        )
+    }
+    
+    func makeStreakDetailViewModel(streakCount: Int) -> StreakDetailViewModel {
+        StreakDetailViewModel(
+            streakCount: streakCount,
+            queryService: habitQueryService,
+            loginStreakService: userFacade.loginStreak
+        )
+    }
+}

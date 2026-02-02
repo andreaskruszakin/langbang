@@ -1,0 +1,162 @@
+import SwiftUI
+import PhotosUI
+import SuperwallKit
+import Observation
+
+// MARK: - Settings Container View
+struct SettingsView: View {
+    private let factory: PresentationDependencyFactory
+    @State private var vm: SettingsViewModel
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showSignOutAlert = false
+    @State private var showUsernameSheet = false
+    @State private var showPaywall = false
+    
+    /// App version string from bundle info
+    private var appVersion: String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        return "v\(version) (\(build))"
+    }
+
+    init(factory: PresentationDependencyFactory) {
+        self.factory = factory
+        _vm = State(initialValue: factory.settings.makeSettingsViewModel())
+    }
+
+    var body: some View {
+        @Bindable var vm = vm
+        ZStack {
+            DSColors.surfaceSecondary.ignoresSafeArea()
+            VStack(spacing: 0) {
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        // Premium Status or Upgrade Banner
+                        if factory.system.subscriptionManager.isPremium {
+                            SettingsPremiumStatusCard()
+                                .padding(.top, 16)
+                        } else {
+                            SettingsUpgradeBanner(
+                                priceText: "€0.00",
+                                onUpgrade: {
+                                    showPaywall = true
+                                }
+                            )
+                            .padding(.top, 16)
+                        }
+                        
+                        ProfileHeaderCard(
+                            userId: vm.userId,
+                            username: vm.username,
+                            email: vm.email,
+                            avatarURL: vm.profileImageURL,
+                            onPickPhoto: { vm.isPhotosPickerPresented = true },
+                            onEditUsername: { showUsernameSheet = true }
+                        )
+                        .padding(.top, 24)
+
+                        NotificationsToggleRow(
+                            notificationAuthorizationService: factory.system.notificationAuthorizationService,
+                            isOn: $vm.notificationsEnabled,
+                            onOpenSettings: { vm.openSystemSettings() }
+                        )
+                        .padding(.top, 16)
+
+                        HabitPrivacyToggleRow(
+                            isOn: $vm.showHabitsOnPublicProfile,
+                            onToggle: { vm.updateShowHabitsOnPublicProfile($0) }
+                        )
+                        .padding(.top, 16)
+
+
+                        // ABOUT
+                        SettingsSection(title: "ABOUT") {
+                            VStack(spacing: 1) {
+                                ListRow(icon: "square.and.arrow.up", title: "Share TUNNELVISION") {
+                                    AppShareHelper.shareApp()
+                                }
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "star", title: "Rate TUNNELVISION") {
+                                    if let url = URL(string: AppShareHelper.appStoreURL) {
+                                        factory.system.urlOpener.open(url)
+                                    }
+                                }
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "info.circle", title: "About", value: appVersion) {}
+                            }
+                        }
+                        .padding(.top, 24)
+                        
+                        // SUPPORT
+                        SettingsSection(title: "SUPPORT") {
+                            VStack(spacing: 1) {
+                                ListRow(icon: "lightbulb", title: "Suggest Improvements") {
+                                    if let url = URL(string: "https://tunnelvision.userjot.com") {
+                                        factory.system.urlOpener.open(url)
+                                    }
+                                }
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "envelope", title: "Contact Us") {
+                                    if let url = URL(string: "mailto:wwwwedddd@icloud.com") {
+                                        factory.system.urlOpener.open(url)
+                                    }
+                                }
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "doc.text", title: "Terms of Service") {
+                                    if let url = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
+                                        factory.system.urlOpener.open(url)
+                                    }
+                                }
+                                StyledDivider(.subtle, padding: 20)
+                                ListRow(icon: "hand.raised", title: "Privacy Policy") {
+                                    if let url = URL(string: "https://tunnelvision-one.notion.site/privacy") {
+                                        factory.system.urlOpener.open(url)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.top, 24)
+
+                        ActionButton(
+                            title: "Log Out",
+                            style: .destructive
+                        ) {
+                            showSignOutAlert = true
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 40)
+
+                        Spacer(minLength: 60)
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+        .sheet(isPresented: $showUsernameSheet) {
+            EditUsernameSheet(
+                username: $vm.username,
+                factory: factory,
+                onSave: { _ in showUsernameSheet = false },
+                onCancel: { showUsernameSheet = false }
+            )
+        }
+        .photosPicker(isPresented: $vm.isPhotosPickerPresented, selection: $selectedPhotoItem, matching: .images)
+        .onChange(of: selectedPhotoItem) { _, newItem in vm.handlePhotoPicked(newItem) }
+        .alert("Log Out", isPresented: $showSignOutAlert) {
+            Button("Cancel", role: .cancel) {}
+            Button("Log Out", role: .destructive) { vm.signOut {} }
+        } message: { Text("Are you sure you want to log out?") }
+        .onAppear { vm.onAppear() }
+        .navigationBarHidden(true)
+        .fullScreenCover(isPresented: $showPaywall) {
+            PaywallView(context: .generic, factory: factory)
+        }
+    }
+}
+
+#Preview {
+    let factory = MockAppContainer()
+    SettingsView(factory: factory)
+        .preferredColorScheme(.dark)
+        .withAppContainer(factory)
+}

@@ -1,0 +1,67 @@
+import SwiftUI
+
+/// Wrapper view that loads a habit by ID and presents HabitDetailView.
+/// Used for deep linking from shield "Leave the flow" action.
+struct HabitDetailViewFromDeepLink: View {
+    let habitId: UUID
+    private let factory: PresentationDependencyFactory
+    
+    @State private var habitKind: HabitDetailViewModel.HabitKind?
+    @State private var isLoading = true
+    @State private var error: String?
+
+    init(habitId: UUID, factory: PresentationDependencyFactory) {
+        self.habitId = habitId
+        self.factory = factory
+    }
+    
+    var body: some View {
+        Group {
+            if isLoading {
+                loadingView
+            } else if let habitKind {
+                HabitDetailView(factory: factory, habitId: habitId, kind: habitKind, date: Date())
+            } else if let error {
+                errorView(error)
+            } else {
+                errorView("Habit not found")
+            }
+        }
+        .task {
+            await loadHabitKind()
+        }
+    }
+    
+    // MARK: - Subviews
+    
+    private var loadingView: some View {
+        LoadingView(size: .large, message: "Loading habit...")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    
+    private func errorView(_ message: String) -> some View {
+        ErrorView(message: message)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    
+    // MARK: - Data Loading
+    
+    @MainActor
+    private func loadHabitKind() async {
+        defer { isLoading = false }
+        
+        do {
+            self.habitKind = try await factory.habits.fetchHabitKind(id: habitId)
+        } catch {
+            #if DEBUG
+            print("❌ [HabitDetailViewFromDeepLink] Failed to load habit: \(error)")
+            #endif
+            self.error = error.localizedDescription
+        }
+    }
+}
+
+#Preview {
+    let factory = MockAppContainer()
+    HabitDetailViewFromDeepLink(habitId: UUID(), factory: factory)
+}

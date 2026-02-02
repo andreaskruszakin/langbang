@@ -22,7 +22,7 @@
 - **Schedule**: time window; progress based on window timing.
 
 ## Data + Services
-- Querying: `HabitQueryServiceType` (Supabase-backed, cache‑aware).
+- Querying: `HabitQueryServiceProtocol` (Supabase-backed, cache‑aware).
 - Mutations: `HabitOccurrenceMutationService`, `HabitMutationService`.
 - Offline: `OfflineMutationQueue` (disk‑persisted, auto‑flush).
 - CAS RPCs: `EdgeRepository` provides atomic start/progress/uncomplete; legacy fallback on failure.

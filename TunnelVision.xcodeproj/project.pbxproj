@@ -163,9 +163,9 @@
 			path = TunnelVision/DesignSystem;
 			sourceTree = "<group>";
 		};
-		2F76328D2DC63C42006A5124 /* TunnelVision/Features */ = {
+		2F76328D2DC63C42006A5124 /* TunnelVision/Presentation */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = TunnelVision/Features;
+			path = TunnelVision/Presentation;
 			sourceTree = "<group>";
 		};
 		2F76328E2DC63C42006A5124 /* TunnelVision/Resources */ = {
@@ -184,6 +184,16 @@
 		2F76329C2DC63C43006A5124 /* TunnelVisionUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = TunnelVisionUITests;
+			sourceTree = "<group>";
+		};
+		2FAAAAAA2DC63C42006A5124 /* TunnelVision/Domain */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TunnelVision/Domain;
+			sourceTree = "<group>";
+		};
+		2FBBBBBB2DC63C42006A5124 /* TunnelVision/Data */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TunnelVision/Data;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -250,8 +260,10 @@
 				2FD6DC892F28C70B008AD605 /* TunnelVisionWidgetsExtension.entitlements */,
 				2F76328A2DC63C42006A5124 /* TunnelVision/App */,
 				2F76328B2DC63C42006A5124 /* TunnelVision/Core */,
+				2FAAAAAA2DC63C42006A5124 /* TunnelVision/Domain */,
+				2FBBBBBB2DC63C42006A5124 /* TunnelVision/Data */,
 				2F76328C2DC63C42006A5124 /* TunnelVision/DesignSystem */,
-				2F76328D2DC63C42006A5124 /* TunnelVision/Features */,
+				2F76328D2DC63C42006A5124 /* TunnelVision/Presentation */,
 				2F76328E2DC63C42006A5124 /* TunnelVision/Resources */,
 				2F7632922DC63C43006A5124 /* TunnelVisionTests */,
 				2F76329C2DC63C43006A5124 /* TunnelVisionUITests */,
@@ -370,8 +382,10 @@
 				2F76328A2DC63C42006A5124 /* TunnelVision/App */,
 				2F76328B2DC63C42006A5124 /* TunnelVision/Core */,
 				2F76328C2DC63C42006A5124 /* TunnelVision/DesignSystem */,
-				2F76328D2DC63C42006A5124 /* TunnelVision/Features */,
+				2F76328D2DC63C42006A5124 /* TunnelVision/Presentation */,
 				2F76328E2DC63C42006A5124 /* TunnelVision/Resources */,
+				2FAAAAAA2DC63C42006A5124 /* TunnelVision/Domain */,
+				2FBBBBBB2DC63C42006A5124 /* TunnelVision/Data */,
 			);
 			name = TunnelVision;
 			packageProductDependencies = (

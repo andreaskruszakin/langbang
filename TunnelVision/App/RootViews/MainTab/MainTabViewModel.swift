@@ -15,9 +15,22 @@ final class MainTabViewModel {
     var isCameraOpen: Bool = false
     var dragOffset: CGFloat = 0
     var isCapturingSwipe: Bool = false
+    
+    private let authStore: AuthStoreProtocol?
+    
+    struct AvatarInfo: Identifiable {
+        let id: String
+        let url: String?
+    }
+    
+    var currentUserAvatarInfo: AvatarInfo? {
+        guard let profile = authStore?.userProfile else { return nil }
+        return AvatarInfo(id: profile.id.uuidString, url: profile.profileImageUrl)
+    }
 
-    init(selectedTab: Int = MainTab.home.rawValue) {
+    init(selectedTab: Int = MainTab.home.rawValue, authStore: AuthStoreProtocol? = nil) {
         self.selectedTab = selectedTab
+        self.authStore = authStore
     }
 
     // MARK: - Tab Handling

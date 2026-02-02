@@ -51,12 +51,12 @@ final class HabitDetailViewModel {
     let systemServices: SystemServicesBundle
     
     // Convenience accessors using refactored facade
-    var feedService: HabitFeedRepository { habitFacade.data.feed }
+    var feedService: HabitFeedRepositoryProtocol { habitFacade.data.feed }
     var dataService: HabitDetailDataServiceType { 
         RemoteHabitDetailDataService(habitRepository: habitFacade.data.repository)
     }
     var progressService: HabitDetailProgressServiceType { habitFacade.detailProgressService }
-    var queryService: HabitQueryServiceType { habitFacade.data.query }
+    var queryService: HabitQueryServiceProtocol { habitFacade.data.query }
     var habitDraftService: HabitDraftService { habitFacade.account.draft }
     var blockingCoordinator: BlockingCoordinator { habitFacade.actions.blocking }
     var shieldRepository: ShieldRepository { systemServices.shieldRepository }

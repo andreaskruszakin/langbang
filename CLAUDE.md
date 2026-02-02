@@ -14,72 +14,70 @@ xcodebuild build -scheme TunnelVision -configuration Release  # Release
 
 ## Architecture
 
-SwiftUI iOS 18.4+ habit tracking app using **Feature-Sliced Design** with clean MVVM architecture.
+SwiftUI iOS 18.4+ habit tracking app using Clean Architecture with strict Layered Boundaries.
 
-### Project Structure
+### Layer Overview & Dependency Flow
 
-```
-TunnelVision/
-├── App/                    # Root app, navigation, documentation
-├── Core/                   # Shared infrastructure
-│   ├── Auth/              # AuthStore, session management
-│   ├── Cache/             # CacheStore, CacheRegistry
-│   ├── Data/              # DTOs, Mappers, Repositories
-│   ├── Domain/            # Interfaces (protocols), shared models
-│   ├── Managers/          # App blocking, notifications
-│   ├── Services/          # DeepLink, Storage
-│   ├── Supabase/          # Client provider, realtime, services
-│   └── Utils/             # Formatters, extensions, helpers
-├── Features/              # Feature modules (see below)
-└── DesignSystem/          # Tokens + atomic components
-```
+`App` (Root) → `Presentation` (UI) → `Domain` (Logic) ← `Data` (Impl)
 
-### Dependency Injection
+1.  **App** imports `Presentation`, `Domain`, `Data`, `Core`. (The Assembler)
+2.  **Presentation** imports `Domain`, `DesignSystem`. (The Consumer)
+3.  **Data** imports `Domain`, `Core`. (The Provider)
+4.  **Domain** imports **NOTHING**. (The Truth)
+5.  **Core** imports **NOTHING**. (The Infra)
 
-`AppDependencies` is the composition root (non-observable, lazy services), created once and injected via SwiftUI Environment:
+### Dependency Injection (Factory Pattern)
+
+`AppContainer` is the central composition root (non-observable, lazy services), created once in `TunnelVisionApp`.
 
 ```swift
-// Access in views
+// ❌ BAD: Hidden dependency via Environment
 @Environment(\.appDependencies) private var deps
 
-// ViewModels receive dependencies via init
-init(habitRepository: HabitRepositoryProtocol, sessionProvider: AuthSessionProviding)
+// ✅ GOOD: Explicit Factory pattern in Views
+struct FeatureView: View {
+    @State private var vm: FeatureViewModel
+    private let factory: PresentationDependencyFactory
+
+    init(factory: PresentationDependencyFactory) {
+        self.factory = factory
+        _vm = State(initialValue: factory.feature.makeFeatureViewModel())
+    }
+}
+
+// ✅ GOOD: Protocol-based injection in ViewModels
+init(repository: HabitRepositoryProtocol, authStore: AuthStoreProtocol)
 ```
 
 Key dependencies:
-- `SupabaseClientProvider.shared` → Supabase client + realtime
-- `RepositoryRegistry` → all data repositories
-- `AuthStore` → auth state (`@Observable`)
+- `AppContainer` → The main factory
+- `HabitFacadeProtocol` → Orchestrates habit-related logic
+- `AuthStoreProtocol` → Read-only auth state (`@Observable`)
 
-### Feature Structure
+### Directory Structure
 
-Each feature in `Features/` follows a 3-layer pattern:
-
-| Layer | Purpose | Contains |
-|-------|---------|----------|
-| **Views/** | Pure SwiftUI, no business logic | Views, Components, Sheets |
-| **State/** | UI state management | `@MainActor` ViewModels with `@Published` |
-| **Domain/** | Business logic | Shadow Entities, Services, Models |
-
-**Dependency flow:** Views → State (ViewModels) → Domain (Services) → Core/Data
-
-**Complex features** (like Habit) may have additional folders:
-- `Application/` — orchestration services (blocking, mutation, retroactive)
-- `Creation/` — creation flow views + viewmodel
-- `Dashboard/` — main list views
-- `Detail/` — detail views + services
-- `Data/` — query services
+```
+TunnelVision/
+├── App/                    # Composition Root, Navigation, Lifecycle, Config
+├── Domain/                 # INTERFACES & MODELS (Pure Swift, No Imports)
+│   ├── Habit/
+│   ├── User/
+│   └── Shared/
+├── Data/                   # IMPLEMENTATIONS (Repositories, DTOs, Mappers)
+├── Presentation/           # FEATURES (Views, ViewModels)
+├── Core/                   # INFRASTRUCTURE (Network, Utils, Logger)
+└── DesignSystem/           # Visual Language (Atomic components)
+```
 
 ### Key Patterns
 
 | Pattern | Description |
 |---------|-------------|
-| **Shadow Entities** | Pure Swift structs for UI (e.g., `Habit`, `HabitOccurrence`). Never use DB types in Views. |
-| **Mappers** | Convert DB responses → Domain models in `Core/Data/Mappers/` |
-| **Repository Protocols** | Defined in `Core/Domain/Interfaces/`, implemented in `Core/Data/Repositories/` |
-| **Cache-first** | `CachedHabitRepository` provides instant load with eventual consistency |
-| **Optimistic UI** | Mutations update UI immediately, rollback on error |
-| **Offline Queue** | `OfflineMutationQueue` — actor-backed, disk-persisted, auto-retry |
+| **Domain Models** | Pure Swift structs (`Sendable`). Never use DB entities or DTOs in UI. |
+| **Mappers** | Convert low-level data (DTO/Entity) → Domain models. Lives in **Data Layer**. |
+| **Interfaces** | Protocols defined in `Domain`, implemented in `Data`. |
+| **Hybrid Model** | Use SwiftData Entities for Reading (View), Domain Models for Writing (Logic). |
+| **Optimistic UI** | ViewModels update state immediately, calling Domain in background. |
 
 ### ViewModel Pattern
 
@@ -87,102 +85,40 @@ Each feature in `Features/` follows a 3-layer pattern:
 @MainActor
 @Observable
 final class FeatureViewModel {
-    private(set) var items: [Item] = []
-    private(set) var isLoading = false
-    var error: Error?
+    // UI-relevant properties
+    var items: [Item] = []
+    var isLoading = false
     
+    // Protocol-based dependencies
     private let repository: ItemRepositoryProtocol
     
     init(repository: ItemRepositoryProtocol) {
         self.repository = repository
     }
-    
-    func load() async { ... }
 }
 ```
 
-### Habit System
-
-Three habit types:
-- **Track** — count-based (reps). Progress = done/total
-- **Timer** — duration-based. Progress = elapsed/total seconds
-- **Schedule** — time window (8-9 AM). Progress = window remaining
-
-**DayKey:** Always uses habit's timezone (`yyyy-MM-dd`), not device timezone.
-
-**App Blocking:** Schedule/timer habits can block apps via Screen Time API. Components: `HabitBlockingService`, `AppBlockingManager`, `ScheduleBlockingManager`, `TunnelVisionMonitor` extension.
-
-### DesignSystem
-
-Token-based design system in `DesignSystem/`:
-
-```
-DesignSystem/
-├── Tokens/         # Colors, Spacing, Typography, Dimensions
-├── Buttons/        # PrimaryButton, SecondaryButton, GlassButton
-├── Cards/          # GlassCardModifier, CardTokens
-├── Inputs/         # StyledTextField, SearchField
-├── Feedback/       # LoadingView, ErrorView, EmptyStateView
-├── Rows/           # ListRow, ToggleRow, PickerRow
-└── Sheets/         # SheetContainer, SheetHeader
-```
-
-Use design system components. Don't create custom buttons/cards/inputs unless necessary.
-
-### Supabase Integration
-
-```swift
-// ✅ Correct: Use repository via AppDependencies
-let habits = try await deps.repositoryRegistry.habitRepository.fetchHabits(for: userId)
-
-// ✅ Correct: Decode with proper date handling
-let decoder = JSONDecoder.tv()
-```
-
-- All repositories accessed via `RepositoryRegistry`
-- Realtime via `SupabaseClientProvider.shared.realtimeRegistry`
-- Decoding: Always use `JSONDecoder.tv()` for date handling
-
-## Code Health Signals
+### Code Health Signals
 
 | Signal | Action |
 |--------|--------|
 | Method too long (> ~40 LOC) | Extract helper functions |
 | File hard to navigate | Split via extensions (`ViewModel+Section.swift`) |
-| Too many init parameters | Use config struct or builder |
-| Deeply nested logic | Early returns, guard statements |
-| Repeated code | Extract to shared service or extension |
-| Adding new files or large extensions | Add `// MARK: -` sections for navigation |
-
-Use protocol-based DI for testability.
+| Concrete class in init | Change to Protocol |
+| `import SwiftUI` in Domain | ❌ REJECT. Remove UI dependencies from Logic. |
+| Hidden dependencies | Pass via init, avoid global Singletons in features. |
 
 ## View Logic Rules
 
 **Views must be "dumb"** — render-only with no business logic. All logic belongs in ViewModels.
 
-### Apple SwiftUI Best Practices
+### SwiftUI Best Practices
 
-- Use `@State` for view-owned models.
+- Use `@State` for view-owned objects.
 - Use `@Bindable` only when a view needs bindings to an observable model.
-- Use `@Environment(Type.self)` to read injected observable models.
+- Use `@Environment(Type.self)` to read shared state (e.g., `AuthStore`).
 - Avoid work in `View.init`; prefer `task`, `onAppear`, or ViewModel init for side effects.
-- Keep observable state limited to UI-relevant fields to reduce re-render churn.
-- Use `Binding` only for state owned by the parent (avoid back-door mutations).
 - If a view’s identity should reset when inputs change, use `.id(...)` explicitly.
-
-### Platform Requirement
-
-- This project targets **iOS 18.4+** and uses the Observation model throughout.
-
-### What Belongs in Views
-
-| ✅ Allowed | Example |
-|-----------|---------|
-| Layout & styling | `VStack`, `padding`, `font` |
-| Local UI state | `@State var isExpanded` |
-| Animations | `withAnimation { }` |
-| View composition | Breaking into smaller views |
-| Simple conditional rendering | `if vm.isLoading { LoadingView() }` |
 
 ### What Must Move to ViewModel
 
@@ -192,35 +128,7 @@ Use protocol-based DI for testability.
 | Business rule checks | ViewModel computed properties |
 | Progress/state determination | ViewModel |
 | Data filtering/sorting | ViewModel |
-| Time parsing/formatting with logic | ViewModel |
 | Anything that could be unit tested | ViewModel |
-
-### Pattern: Thin View Extensions
-
-When Views need computed properties, create thin delegation layers:
-
-```swift
-// ❌ Bad: Logic in View
-extension HabitDetailView {
-    var isScheduleActive: Bool {
-        guard vm.kind == .schedule else { return false }
-        return vm.currentInstance?.hasBeenStarted == true  // Logic!
-    }
-}
-
-// ✅ Good: View delegates to ViewModel
-extension HabitDetailView {
-    var isScheduleActive: Bool { vm.isScheduleActive }  // Delegation only
-}
-
-// ✅ Good: Logic lives in ViewModel
-extension HabitDetailViewModel {
-    var isScheduleActive: Bool {
-        guard kind == .schedule else { return false }
-        return currentInstance?.hasBeenStarted == true
-    }
-}
-```
 
 ### Benefits
 
@@ -231,31 +139,14 @@ extension HabitDetailViewModel {
 
 ## Testing
 
-```swift
-@testable import TunnelVision
-
-@MainActor
-final class FeatureViewModelTests: XCTestCase {
-    func testLoad() async {
-        let mockRepo = MockItemRepository()
-        let vm = FeatureViewModel(repository: mockRepo)
-        await vm.load()
-        XCTAssertEqual(vm.items.count, 2)
-    }
-}
-```
-
 Test files in `TunnelVisionTests/`. Mock services injected into ViewModels.
+Mirror the source structure in the Test Target.
 
 ## Adding a New Feature
 
-1. Create `Features/FeatureName/` with `Views/`, `State/`, `Domain/`
-2. Define Shadow Entity in `Domain/FeatureModels.swift`
-3. Create ViewModel in `State/FeatureViewModel.swift`
-4. Build views in `Views/FeatureView.swift`
-5. If needed, add repository protocol to `Core/Domain/Interfaces/`
-6. Add to Xcode project target
-
-## Documentation
-
-Feature specs in `TunnelVision/App/Documentation/features/`.
+1. Define Domain Model in `Domain/[Feature]/Models/`
+2. Define Interface in `Domain/[Feature]/Interfaces/`
+3. Implement in `Data/[Feature]/Repositories/`
+4. Create ViewModel in `Presentation/[Feature]/State/`
+5. Build views in `Presentation/[Feature]/Views/`
+6. Add factory method to appropriate sub-factory (e.g. `HabitFactory.swift`) and its protocol.

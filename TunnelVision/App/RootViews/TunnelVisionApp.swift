@@ -25,12 +25,12 @@ struct TunnelVisionApp: App {
     @Environment(\.scenePhase) private var scenePhase
     
     // MARK: - Core Dependencies (Composition Root)
-    @State private var appDependencies: AppDependencies
+    @State private var appDependencies: AppContainerProtocol
     @State private var authManager: AuthFlowManager
     @State private var subscriptionManager: SubscriptionManager
     
     /// Convenience accessor for authStore
-    private var authStore: AuthStore { appDependencies.authStore }
+    private var authStore: AuthStore { appDependencies.concreteAuthStore }
     
     // MARK: - App State
     @State private var appAuthState: AppAuthState = .loading
@@ -61,27 +61,24 @@ struct TunnelVisionApp: App {
     
     @MainActor
     init() {
-        let deps = AppDependencies()
-        AppDependenciesRegistry.shared = deps
+        let config = LiveConfig()
+        let deps = AppContainer(config: config)
+        AppContainerRegistry.shared = deps
+        
         _appDependencies = State(initialValue: deps)
-        _authManager = State(initialValue: deps.authFlowManager)
-        _subscriptionManager = State(initialValue: deps.subscriptionManager)
-#if canImport(UIKit)
+        _authManager = State(initialValue: deps.concreteAuthFlowManager)
+        _subscriptionManager = State(initialValue: deps.concreteSubscriptionManager)
+        
+        #if canImport(UIKit)
         pushDelegate.dependencies = deps
-#endif
+        #endif
+        
         // Initialize focus coordinator
         deps.focusOrchestrator.send(.rehydrate(.idle))
         
-        // ✅ Configure Superwall SDK
-        // Note: Superwall checks StoreKit on configure, which may show Apple ID sign-in on real devices
-        // For testing without prompts: Use a StoreKit Configuration File or sign in with Sandbox Account
-        #if DEBUG
-        if Self.enableSuperwallInDebug {
-            Superwall.configure(apiKey: "pk_ITn6UUmTbvzasIXi71hzx")
-        }
-        #else
-        Superwall.configure(apiKey: "pk_ITn6UUmTbvzasIXi71hzx")
-        #endif
+        // ✅ Run app setup
+        let setup = AppSetup(container: deps, config: config)
+        setup.bootstrap()
     }
 
     var body: some Scene {
@@ -109,13 +106,15 @@ struct TunnelVisionApp: App {
             }
             .appSpinnerStyle()
             .environment(\.appDependencies, appDependencies)
-            .environment(appDependencies.authStore)
+            .environment(appDependencies.concreteAuthStore)
+            .environment(appDependencies.avatarStore)
+            .environment(appDependencies.imageCache as? ImageCache ?? ImageCache())
             .environment(authManager)
             .environment(subscriptionManager)
-            .environment(appDependencies.giftCardOfferManager)
-            .environment(appDependencies.deepLinkManager)
+            .environment(appDependencies.concreteGiftCardOfferManager)
+            .environment(appDependencies.concreteDeepLinkManager)
             .onAppear {
-                AppDependenciesRegistry.markEnvironmentReady()
+                AppContainerRegistry.markEnvironmentReady()
                 startMinSplashTimer()
                 updateAppAuthState(forceInitialized: authStore.isInitialized)
                 if authStore.isAuthenticated && authStore.isInitialized {
@@ -227,7 +226,7 @@ struct TunnelVisionApp: App {
         case .authenticated:
             // ✅ Show MainTabView ONLY if profile is confirmed complete
             if authManager.currentState == .complete {
-                MainTabView(dependencies: appDependencies)
+                MainTabView(factory: appDependencies)
                     .onAppear {
                         #if DEBUG
                         print("🚀 Showing MainTabView (authenticated)")
@@ -235,7 +234,7 @@ struct TunnelVisionApp: App {
                     }
             } else if authManager.currentState.isProfileCreation {
                 // Show profile flow if explicitly in profile creation state
-                AuthFlowContainerView(dependencies: appDependencies)
+                AuthFlowContainerView(factory: appDependencies)
                     .onAppear {
                         #if DEBUG
                         print("🧩 Showing AuthFlowContainerView (profile setup)")
@@ -261,7 +260,7 @@ struct TunnelVisionApp: App {
             }
             
         case .unauthenticated:
-            AuthFlowContainerView(dependencies: appDependencies)
+            AuthFlowContainerView(factory: appDependencies)
                 .onAppear {
                     #if DEBUG
                     print("🔐 Showing AuthFlowContainerView (login)")
@@ -269,7 +268,7 @@ struct TunnelVisionApp: App {
                 }
             
         case .needsOnboarding:
-            OnboardingView(dependencies: appDependencies, onboardingCompleted: {
+            OnboardingView(factory: appDependencies, onboardingCompleted: {
                 hasCompletedOnboarding = true
                 updateAppAuthState()
                 #if DEBUG
@@ -327,7 +326,7 @@ struct TunnelVisionApp: App {
         // ⛔ Prevent duplicate calls
         guard !hasReconciledTimerBlocks else { return }
         guard authStore.isAuthenticated else { return }
-        let userId = authStore.currentUser?.id ?? appDependencies.client.auth.currentUser?.id
+        let userId = authStore.session?.userId
         if userId == nil {
             #if DEBUG
             print("⚠️ [Habits] No user id yet; running local timer recovery only")

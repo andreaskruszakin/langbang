@@ -511,7 +511,7 @@ final class CachePurgeTests: XCTestCase {
 
 // MARK: - Test Helpers
 
-private final class CountingOccurrenceService: OccurrenceServiceType {
+private final class CountingOccurrenceService: OccurrenceServiceProtocol {
     var startCallCount = 0
     var completeCallCount = 0
     var uncompleteCallCount = 0
@@ -539,7 +539,7 @@ private final class CountingOccurrenceService: OccurrenceServiceType {
     }
 }
 
-private final class FailingOccurrenceService: OccurrenceServiceType {
+private final class FailingOccurrenceService: OccurrenceServiceProtocol {
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
         throw URLError(.notConnectedToInternet)
     }
@@ -555,7 +555,7 @@ private final class FailingOccurrenceService: OccurrenceServiceType {
     }
 }
 
-private final class MockHabitQueryService2: HabitQueryServiceType {
+private final class MockHabitQueryService2: HabitQueryServiceProtocol {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         let bundle = HabitDayBundle(dateKey: date.tv_dayKey(), now: [], upcoming: [], completed: [], windowStats: [:])
         return (bundle, [])

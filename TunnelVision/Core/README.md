@@ -9,7 +9,7 @@ Core/
 ├── Auth/           # Auth store + session coordination
 ├── Cache/          # CacheStore + CacheRegistry
 ├── Data/           # DTOs, Mappers, Repositories
-├── Dependencies/   # AppDependencies (composition root)
+├── Dependencies/   # AppContainer (composition root)
 ├── Domain/         # Domain models + repository protocols
 ├── Managers/       # Notifications, blocking helpers
 ├── Persistence/    # Local persistence (shield repo, timers)

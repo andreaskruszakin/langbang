@@ -117,12 +117,6 @@ final class HabitsViewModel {
     internal var mainRowSectionsDayKey: String?
     private var hasLoadedOnce = false
     private var currentlyLoadingKey: String?
-    private var snapshotCache: [String: DaySnapshot] = [:]
-
-    private static let snapshotKeyPrefix = "habits.daySnapshot."
-    private static let snapshotUserIdKey = "habits.daySnapshot.lastUserId"
-    private let snapshotDefaults = UserDefaults.standard
-    private let snapshotMaxAge: TimeInterval = 60 * 60 * 48
 
     // Convenience accessors mapping to the new facade structure
     internal var data: HabitDataFacade { habitFacade.data }
@@ -130,7 +124,7 @@ final class HabitsViewModel {
     internal var account: HabitAccountFacade { habitFacade.account }
     
     // Typed query service accessor
-    internal var queryService: HabitQueryServiceType { 
+    internal var queryService: HabitQueryServiceProtocol { 
         data.query
     }
 
@@ -277,8 +271,6 @@ final class HabitsViewModel {
             loginStreak = cachedStreak
         }
 
-        _ = applyCachedSnapshotIfAvailable(for: selectedDate, allowOverride: false)
-
         if hasLoadedOnce {
             async let silentRefreshTask: Void = silentRefresh()
             async let flushTask: Void = flushPendingIfNeeded()
@@ -336,7 +328,6 @@ final class HabitsViewModel {
                     print("✓ [HabitsVM] silentRefresh: No changes, keeping current display")
                     #endif
                 }
-                saveSnapshot(bundle: bundle, progress: progress, dayKey: key)
                 let totalHabits = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
                 hasNoHabits = totalHabits == 0
             }
@@ -361,17 +352,14 @@ final class HabitsViewModel {
         }
 
         Task {
-            let didApplyCache = applyCachedSnapshotIfAvailable(for: day, allowOverride: true)
-            if !didApplyCache {
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
-                    nowItems = []
-                    upcomingItems = []
-                    completedItems = []
-                    skippedItems = []
-                }
-                rebuildOrderedCaches()
-                isLoading = true
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+                nowItems = []
+                upcomingItems = []
+                completedItems = []
+                skippedItems = []
             }
+            rebuildOrderedCaches()
+            isLoading = true
 
             await load(force: true)
             await refreshDayStreak(asOf: day)
@@ -580,7 +568,6 @@ final class HabitsViewModel {
                 return
             }
             apply(bundle: bundle, dayProgress: progress)
-            saveSnapshot(bundle: bundle, progress: progress, dayKey: key)
             isStale = false
             isLoading = false
             hasLoadedOnce = true
@@ -614,108 +601,6 @@ final class HabitsViewModel {
         progressStore.fraction(for: dayKey)
     }
 
-}
-
-// MARK: - Day Snapshot Cache
-
-private extension HabitsViewModel {
-    struct DaySnapshot: Codable {
-        let bundle: HabitDayBundle
-        let progress: [DayProgress]
-        let savedAt: Date
-    }
-
-    func applyCachedSnapshotIfAvailable(for day: Date, allowOverride: Bool) -> Bool {
-        if !allowOverride {
-            let hasData = !(nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty)
-            if hasData { return false }
-        }
-        let dayKey = dayKeyProvider.dayKey(for: day, timeZone: nil)
-        guard let snapshot = loadSnapshot(for: dayKey) else { return false }
-        apply(bundle: snapshot.bundle, dayProgress: snapshot.progress)
-        isStale = true
-        isLoading = false
-        error = nil
-        hasLoadedOnce = true
-        let totalHabits = snapshot.bundle.now.count + snapshot.bundle.upcoming.count + snapshot.bundle.completed.count + snapshot.bundle.skipped.count
-        hasNoHabits = totalHabits == 0
-        return true
-    }
-
-    func snapshotUserKey() -> String {
-        if let userKey = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() {
-            snapshotDefaults.set(userKey, forKey: Self.snapshotUserIdKey)
-            return userKey
-        }
-        if let lastUserKey = snapshotDefaults.string(forKey: Self.snapshotUserIdKey), !lastUserKey.isEmpty {
-            return lastUserKey
-        }
-        return "anon"
-    }
-
-    func snapshotKey(for dayKey: String) -> String {
-        let userKey = snapshotUserKey()
-        return "\(Self.snapshotKeyPrefix)\(userKey).\(dayKey)"
-    }
-
-    func snapshotCandidateKeys(for dayKey: String) -> [String] {
-        var keys: [String] = []
-        let currentUserKey = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased()
-        if let currentUserKey, !currentUserKey.isEmpty {
-            keys.append("\(Self.snapshotKeyPrefix)\(currentUserKey).\(dayKey)")
-        }
-        if let lastUserKey = snapshotDefaults.string(forKey: Self.snapshotUserIdKey),
-           !lastUserKey.isEmpty,
-           lastUserKey != currentUserKey {
-            keys.append("\(Self.snapshotKeyPrefix)\(lastUserKey).\(dayKey)")
-        }
-        let anonKey = "\(Self.snapshotKeyPrefix)anon.\(dayKey)"
-        if !keys.contains(anonKey) {
-            keys.append(anonKey)
-        }
-        return keys
-    }
-
-    func loadSnapshot(for dayKey: String) -> DaySnapshot? {
-        let primaryKey = snapshotKey(for: dayKey)
-        for key in snapshotCandidateKeys(for: dayKey) {
-            if let cached = snapshotCache[key] {
-                if Date().timeIntervalSince(cached.savedAt) <= snapshotMaxAge {
-                    if key != primaryKey {
-                        snapshotCache[primaryKey] = cached
-                    }
-                    return cached
-                }
-                snapshotCache.removeValue(forKey: key)
-            }
-            guard let data = snapshotDefaults.data(forKey: key),
-                  let snapshot = try? JSONDecoder().decode(DaySnapshot.self, from: data) else {
-                continue
-            }
-            if Date().timeIntervalSince(snapshot.savedAt) > snapshotMaxAge {
-                snapshotDefaults.removeObject(forKey: key)
-                continue
-            }
-            snapshotCache[key] = snapshot
-            if key != primaryKey {
-                snapshotCache[primaryKey] = snapshot
-                if let migrated = try? JSONEncoder().encode(snapshot) {
-                    snapshotDefaults.set(migrated, forKey: primaryKey)
-                }
-            }
-            return snapshot
-        }
-        return nil
-    }
-
-    func saveSnapshot(bundle: HabitDayBundle, progress: [DayProgress], dayKey: String) {
-        let key = snapshotKey(for: dayKey)
-        let snapshot = DaySnapshot(bundle: bundle, progress: progress, savedAt: Date())
-        snapshotCache[key] = snapshot
-        if let data = try? JSONEncoder().encode(snapshot) {
-            snapshotDefaults.set(data, forKey: key)
-        }
-    }
 }
 
 extension Notification.Name {
