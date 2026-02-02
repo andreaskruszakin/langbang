@@ -1,6 +1,6 @@
 import Foundation
 
-public final class PersistedTimerRepositoryImpl: PersistedTimerRepository {
+public final class PersistedTimerRepository: PersistedTimerRepositoryProtocol {
     private static let appGroupId = "group.com.davidpukha.TunnelVision"
     private static let activeTimersKey = "activeTimers"
     

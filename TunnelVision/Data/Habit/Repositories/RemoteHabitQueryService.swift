@@ -1,15 +1,15 @@
 import Foundation
 
-/// Implementation of `HabitQueryServiceType` that coordinates between
+/// Implementation of `HabitQueryServiceProtocol` that coordinates between
 /// the feed repository and the main habit repository.
 @MainActor
-public final class RemoteHabitQueryService: HabitQueryServiceType {
-    private let feed: HabitFeedRepository
+public final class RemoteHabitQueryService: HabitQueryServiceProtocol {
+    private let feed: HabitFeedRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     
     public init(
-        feed: HabitFeedRepository,
+        feed: HabitFeedRepositoryProtocol,
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding
     ) {
@@ -18,7 +18,7 @@ public final class RemoteHabitQueryService: HabitQueryServiceType {
         self.sessionProvider = sessionProvider
     }
     
-    // MARK: - HabitQueryServiceType
+    // MARK: - HabitQueryServiceProtocol
     
     public func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         return try await feed.loadDayWithProgress(date: date)

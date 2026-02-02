@@ -3,7 +3,7 @@ import Foundation
 @MainActor
 final class HabitFactory: HabitViewModelFactory {
     private let habitFacade: HabitFacadeProtocol
-    private let systemServices: SystemServicesBundle
+    private let systemServices: SystemServicesBundleProtocol
     private let giftCardOfferManager: GiftCardOfferManaging
     private let subscriptionManager: SubscriptionManagerProtocol
     private let authStore: AuthStoreProtocol
@@ -14,7 +14,7 @@ final class HabitFactory: HabitViewModelFactory {
     
     init(
         habitFacade: HabitFacadeProtocol,
-        systemServices: SystemServicesBundle,
+        systemServices: SystemServicesBundleProtocol,
         giftCardOfferManager: GiftCardOfferManaging,
         subscriptionManager: SubscriptionManagerProtocol,
         authStore: AuthStoreProtocol,

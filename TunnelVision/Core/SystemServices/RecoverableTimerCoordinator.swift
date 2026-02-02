@@ -1,12 +1,13 @@
 import Foundation
 
+
 /// Standalone service in Core responsible for recovering active timer blocking
 /// sessions after an app kill or restart (cold launch).
 @MainActor
-public final class RecoverableTimerCoordinatorImpl: RecoverableTimerCoordinator {
+public final class RecoverableTimerCoordinator: RecoverableTimerCoordinatorProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
-    private let persistedTimerRepository: PersistedTimerRepository
+    private let persistedTimerRepository: PersistedTimerRepositoryProtocol
     private let shieldRepository: ShieldRepositoryProtocol
     
     /// The coordinator used to re-apply blocking sessions.

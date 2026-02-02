@@ -1,7 +1,7 @@
 import Foundation
 
 @MainActor
-public protocol ProfileManagerProtocol: AnyObject {
+public protocol ProfileManagerProtocol: AnyObject, Sendable {
     func fetchUserProfile()
     func updateProfile(username: String, displayName: String) async throws
     func createUserProfile(username: String, displayName: String) async throws -> AppUser?

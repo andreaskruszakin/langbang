@@ -1,7 +1,7 @@
 import UIKit
 
 @MainActor
-struct SystemKeyboardDismisser: KeyboardDismissing {
+struct SystemKeyboardDismisser: KeyboardDismissingProtocol {
     func dismissKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }

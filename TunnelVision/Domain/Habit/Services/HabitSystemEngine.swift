@@ -7,7 +7,7 @@ public final class HabitSystemEngine: HabitSystemEngineProtocol, Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let shieldRepository: ShieldRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
-    private let persistedTimerRepository: PersistedTimerRepository
+    private let persistedTimerRepository: PersistedTimerRepositoryProtocol
     
     private var isRunning = false
     private let calendar = Date.tv_calendar
@@ -16,7 +16,7 @@ public final class HabitSystemEngine: HabitSystemEngineProtocol, Sendable {
         habitRepository: HabitRepositoryProtocol,
         shieldRepository: ShieldRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
-        persistedTimerRepository: PersistedTimerRepository
+        persistedTimerRepository: PersistedTimerRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
         self.shieldRepository = shieldRepository

@@ -9,4 +9,7 @@ protocol PresentationDependencyFactory: AnyObject {
     var paywall: PaywallViewModelFactory { get }
     var visions: VisionViewModelFactory { get }
     var system: SystemServicesFactory { get }
+    
+    var userFacade: UserFacadeProtocol { get }
+    var visionFacade: VisionFacadeProtocol { get }
 }

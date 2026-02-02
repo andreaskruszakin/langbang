@@ -1,6 +1,6 @@
 import Foundation
 
-protocol ProfileServiceProtocol: ProfileStatusProviding {
+public protocol ProfileServiceProtocol: ProfileStatusProviding, Sendable {
     func fetchProfile(id: UUID) async throws -> AppUser?
     func fetchProfiles(ids: [UUID]) async throws -> [AppUser]
     func updateDisplayName(_ newDisplayName: String) async throws

@@ -7,7 +7,7 @@ final class TimerStateResolverTests: XCTestCase {
     
     private let testHabitId = UUID()
     private let testDayKey = "2026-01-21"
-    private let shieldRepository = ShieldRepositoryImpl()
+    private let shieldRepository = ShieldRepository()
     private lazy var resolver = TimerStateResolver(shieldRepository: shieldRepository)
     
     override func setUp() {

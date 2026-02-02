@@ -2,11 +2,12 @@ import Foundation
 
 @MainActor
 protocol SystemServicesFactory {
-    var urlOpener: URLOpening { get }
-    var keyboardDismisser: KeyboardDismissing { get }
+    var urlOpener: URLOpeningProtocol { get }
+    var keyboardDismisser: KeyboardDismissingProtocol { get }
     var notificationAuthorizationService: NotificationAuthorizationProviding { get }
-    var remoteNotificationRegistrar: RemoteNotificationRegistering { get }
+    var remoteNotificationRegistrar: RemoteNotificationRegisteringProtocol { get }
     var imageCache: ImageCaching { get }
+    var screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol { get }
     
     // Some domain services are used widely in UI for simple checks
     var subscriptionManager: SubscriptionManagerProtocol { get }

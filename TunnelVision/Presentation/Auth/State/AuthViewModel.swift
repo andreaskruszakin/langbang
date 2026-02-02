@@ -27,7 +27,7 @@ final class AuthViewModel {
     private let authManager: AuthManagerProtocol
     private let authFlowManager: AuthFlowManagerProtocol
     private let profileManager: ProfileManagerProtocol
-    private let keyboardDismisser: KeyboardDismissing
+    private let keyboardDismisser: KeyboardDismissingProtocol
 
     // MARK: - Init
 
@@ -35,7 +35,7 @@ final class AuthViewModel {
         authManager: AuthManagerProtocol,
         authFlowManager: AuthFlowManagerProtocol,
         profileManager: ProfileManagerProtocol,
-        keyboardDismisser: KeyboardDismissing
+        keyboardDismisser: KeyboardDismissingProtocol
     ) {
         self.authManager = authManager
         self.authFlowManager = authFlowManager

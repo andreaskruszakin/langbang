@@ -5,21 +5,21 @@ public final class HabitFacade: HabitFacadeProtocol {
     
     private struct DataFacade: HabitDataFacade {
         let repository: HabitRepositoryProtocol
-        let feed: HabitFeedRepository
-        let query: HabitQueryServiceType
-        let orderStore: HabitOrderStoring
+        let feed: HabitFeedRepositoryProtocol
+        let query: HabitQueryServiceProtocol
+        let orderStore: HabitOrderStoringProtocol
         let disableState: HabitDisableStateProtocol
     }
     
     private struct ActionFacade: HabitActionFacade {
-        let occurrence: OccurrenceServiceType
-        let mutation: HabitMutationServiceType
-        let blocking: BlockingCoordinator
+        let occurrence: OccurrenceServiceProtocol
+        let mutation: HabitMutationServiceProtocol
+        let blocking: BlockingCoordinatorProtocol
     }
     
     private struct AccountFacade: HabitAccountFacade {
         let loginStreak: AuthLoginStreakServiceProtocol
-        let draft: HabitDraftServiceType
+        let draft: HabitDraftServiceProtocol
         let auth: AuthStoreProtocol
     }
     
@@ -27,21 +27,21 @@ public final class HabitFacade: HabitFacadeProtocol {
     public let actions: HabitActionFacade
     public let account: HabitAccountFacade
 
-    public let detailProgressService: HabitDetailProgressServiceType
+    public let detailProgressService: HabitDetailProgressServiceProtocol
     public let visionService: VisionServiceProtocol
     public let blockConfigService: HabitBlockConfigServiceProtocol
     
     public init(
         habitRepository: HabitRepositoryProtocol,
-        feedRepository: HabitFeedRepository,
-        queryService: HabitQueryServiceType,
-        occurrenceService: OccurrenceServiceType,
-        mutationService: HabitMutationServiceType,
-        blockingCoordinator: BlockingCoordinator,
+        feedRepository: HabitFeedRepositoryProtocol,
+        queryService: HabitQueryServiceProtocol,
+        occurrenceService: OccurrenceServiceProtocol,
+        mutationService: HabitMutationServiceProtocol,
+        blockingCoordinator: BlockingCoordinatorProtocol,
         loginStreakService: AuthLoginStreakServiceProtocol,
-        habitOrderStore: HabitOrderStoring,
-        habitDraftService: HabitDraftServiceType,
-        detailProgressService: HabitDetailProgressServiceType,
+        habitOrderStore: HabitOrderStoringProtocol,
+        habitDraftService: HabitDraftServiceProtocol,
+        detailProgressService: HabitDetailProgressServiceProtocol,
         disableState: HabitDisableStateProtocol,
         authStore: AuthStoreProtocol,
         visionService: VisionServiceProtocol,

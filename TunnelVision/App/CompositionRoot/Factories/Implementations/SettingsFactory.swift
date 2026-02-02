@@ -6,7 +6,7 @@ final class SettingsFactory: SettingsViewModelFactory {
     private let profileManager: ProfileManagerProtocol
     private let authManager: AuthManagerProtocol
     private let notificationAuthorizationService: NotificationAuthorizationProviding
-    private let urlOpener: URLOpening
+    private let urlOpener: URLOpeningProtocol
     private let imageCache: ImageCaching
     
     init(
@@ -14,7 +14,7 @@ final class SettingsFactory: SettingsViewModelFactory {
         profileManager: ProfileManagerProtocol,
         authManager: AuthManagerProtocol,
         notificationAuthorizationService: NotificationAuthorizationProviding,
-        urlOpener: URLOpening,
+        urlOpener: URLOpeningProtocol,
         imageCache: ImageCaching
     ) {
         self.authStore = authStore

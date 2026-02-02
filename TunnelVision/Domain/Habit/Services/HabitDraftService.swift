@@ -2,7 +2,7 @@ import Foundation
 
 /// Service for managing habit drafts during creation/edit flows.
 /// Bridges between the UI's draft representation and the Domain Model.
-public final class HabitDraftService: HabitDraftServiceType {
+public final class HabitDraftService: HabitDraftServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
     

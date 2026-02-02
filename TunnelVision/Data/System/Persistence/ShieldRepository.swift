@@ -1,6 +1,6 @@
 import Foundation
 
-public final class ShieldRepositoryImpl: ShieldRepositoryProtocol {
+public final class ShieldRepository: ShieldRepositoryProtocol {
     private static let appGroupId = "group.com.davidpukha.TunnelVision"
     private static let activeHabitIdKey = "activeHabitId"
     private static let activeHabitNameKey = "activeHabitName"

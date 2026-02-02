@@ -3,19 +3,19 @@ import WidgetKit
 
 @MainActor
 final class HabitWidgetSnapshotWriter: HabitWidgetSnapshotWriting {
-    private let queryService: HabitQueryServiceType
+    private let queryService: HabitQueryServiceProtocol
     private let sessionProvider: AuthSessionProviding
     private let momentumService: HabitMomentumService
-    private let habitOrderStore: HabitOrderStoring
+    private let habitOrderStore: HabitOrderStoringProtocol
     private let shieldRepository: ShieldRepositoryProtocol
     private let subscriptionManager: SubscriptionManagerProtocol
     private let disableState: HabitDisableStateProtocol
 
     init(
-        queryService: HabitQueryServiceType,
+        queryService: HabitQueryServiceProtocol,
         sessionProvider: AuthSessionProviding,
         habitRepository: HabitRepositoryProtocol,
-        habitOrderStore: HabitOrderStoring,
+        habitOrderStore: HabitOrderStoringProtocol,
         shieldRepository: ShieldRepositoryProtocol,
         subscriptionManager: SubscriptionManagerProtocol,
         disableState: HabitDisableStateProtocol
@@ -267,12 +267,12 @@ final class HabitWidgetSnapshotWriter: HabitWidgetSnapshotWriting {
 
 @MainActor
 final class HabitWidgetActionProcessor: HabitWidgetActionProcessing {
-    private let occurrenceService: OccurrenceServiceType
+    private let occurrenceService: OccurrenceServiceProtocol
     private let sessionProvider: AuthSessionProviding
     private let snapshotWriter: HabitWidgetSnapshotWriter
 
     init(
-        occurrenceService: OccurrenceServiceType,
+        occurrenceService: OccurrenceServiceProtocol,
         sessionProvider: AuthSessionProviding,
         snapshotWriter: HabitWidgetSnapshotWriter
     ) {

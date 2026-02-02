@@ -12,7 +12,7 @@ final class SettingsViewModel {
     private let profileManager: any ProfileManagerProtocol
     private let authSignOutProvider: any AuthManagerProtocol
     private let notificationAuthorizationService: NotificationAuthorizationProviding
-    private let urlOpener: URLOpening
+    private let urlOpener: URLOpeningProtocol
     private let imageCache: ImageCaching
 
     // Published UI state
@@ -31,7 +31,7 @@ final class SettingsViewModel {
         profileManager: any ProfileManagerProtocol,
         authSignOutProvider: any AuthManagerProtocol,
         notificationAuthorizationService: NotificationAuthorizationProviding,
-        urlOpener: URLOpening,
+        urlOpener: URLOpeningProtocol,
         imageCache: ImageCaching
     ) {
         self.authStore = authStore

@@ -29,7 +29,7 @@ public struct PersistedTimer: Codable {
     }
 }
 
-public protocol PersistedTimerRepository: AnyObject {
+public protocol PersistedTimerRepositoryProtocol: AnyObject {
     func save(_ timer: PersistedTimer)
     func remove(habitId: UUID)
     func getActiveTimers() -> [PersistedTimer]

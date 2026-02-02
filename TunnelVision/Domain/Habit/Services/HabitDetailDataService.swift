@@ -23,7 +23,7 @@ public struct HabitTrackGoal: Sendable {
 // MARK: - Protocols
 
 /// Protocol for loading habit detail data
-public protocol HabitDetailDataServiceType: Sendable {
+public protocol HabitDetailDataServiceProtocol: Sendable {
     func loadHabitType(habitId: UUID) async throws -> HabitType
     func loadMeta(habitId: UUID) async throws -> HabitDetailMeta
     func loadSchedule(habitId: UUID) async throws -> HabitScheduleWindow?
@@ -34,7 +34,7 @@ public protocol HabitDetailDataServiceType: Sendable {
 }
 
 /// Protocol for loading progress snapshots
-public protocol HabitDetailProgressServiceType: Sendable {
+public protocol HabitDetailProgressServiceProtocol: Sendable {
     func loadProgressSnapshot(habitId: UUID, date: Date) async throws -> HabitInstance?
 }
 
@@ -42,7 +42,7 @@ public protocol HabitDetailProgressServiceType: Sendable {
 
 /// Remote implementation of habit detail data service.
 /// Coordinates between data access and the business requirements.
-public final class RemoteHabitDetailDataService: HabitDetailDataServiceType {
+public final class RemoteHabitDetailDataService: HabitDetailDataServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let momentumService: HabitMomentumService
     
@@ -141,10 +141,10 @@ public final class RemoteHabitDetailDataService: HabitDetailDataServiceType {
 // MARK: - RemoteHabitDetailProgressService
 
 /// Remote implementation of progress snapshot service
-public final class RemoteHabitDetailProgressService: HabitDetailProgressServiceType {
-    private let feed: HabitFeedRepository
+public final class RemoteHabitDetailProgressService: HabitDetailProgressServiceProtocol {
+    private let feed: HabitFeedRepositoryProtocol
     
-    public init(feed: HabitFeedRepository) {
+    public init(feed: HabitFeedRepositoryProtocol) {
         self.feed = feed
     }
     

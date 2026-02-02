@@ -65,11 +65,11 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
 
     // MARK: - System Services
 
-    lazy var urlOpener: URLOpening = {
+    lazy var urlOpener: URLOpeningProtocol = {
         SystemURLOpener()
     }()
 
-    lazy var keyboardDismisser: KeyboardDismissing = {
+    lazy var keyboardDismisser: KeyboardDismissingProtocol = {
         SystemKeyboardDismisser()
     }()
 
@@ -77,12 +77,16 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         SystemNotificationAuthorizationService()
     }()
 
-    lazy var remoteNotificationRegistrar: RemoteNotificationRegistering = {
+    lazy var remoteNotificationRegistrar: RemoteNotificationRegisteringProtocol = {
         SystemRemoteNotificationRegistrar()
     }()
 
     lazy var imageCache: ImageCaching = {
         ImageCache()
+    }()
+    
+    lazy var avatarStore: AvatarStore = {
+        AvatarStore()
     }()
 
     lazy var offlineStore: OfflineStore = {
@@ -109,7 +113,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         ScheduleBlockingStore(appGroup: appGroupManager)
     }()
 
-    lazy var habitOrderStore: HabitOrderStoring = {
+    lazy var habitOrderStore: HabitOrderStoringProtocol = {
         HabitOrderStore()
     }()
 
@@ -172,8 +176,26 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         )
     }()
     
-    lazy var avatarStore: AvatarStore = {
-        AvatarStore()
+    lazy var userFacade: UserFacadeProtocol = {
+        UserFacade(
+            profileRepository: repositoryRegistry.profileRepository,
+            profileService: profileService,
+            profileManager: profileManager,
+            profileDashboardService: profileDashboardService,
+            friendsService: friendsService,
+            leaderboardService: leaderboardService,
+            avatarStore: avatarStore,
+            loginStreakService: loginStreakService,
+            habitStatsService: habitStatsService
+        )
+    }()
+
+    lazy var visionFacade: VisionFacadeProtocol = {
+        VisionFacade(
+            repository: repositoryRegistry.visionRepository,
+            service: visionService,
+            manager: visionService
+        )
     }()
 
     // MARK: - Auth & Subscription
@@ -242,7 +264,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
 
     // MARK: - Habit Core Services
 
-    lazy var habitQueryService: HabitQueryServiceType = {
+    lazy var habitQueryService: HabitQueryServiceProtocol = {
         RemoteHabitQueryService(
             feed: feedRepository,
             habitRepository: repositoryRegistry.habitRepository,
@@ -254,7 +276,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         HabitFeedMapper()
     }()
 
-    lazy var habitFeedQueryService: HabitFeedQueryServiceType = {
+    lazy var habitFeedQueryService: HabitFeedQueryServiceProtocol = {
         HabitFeedQueryService(
             habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore,
@@ -263,20 +285,20 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         )
     }()
 
-    lazy var occurrenceService: OccurrenceServiceType = {
+    lazy var occurrenceService: OccurrenceServiceProtocol = {
         OccurrenceService(
             habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore
         )
     }()
 
-    lazy var feedRepository: HabitFeedRepository = {
-        HabitFeedRepositoryImpl(
+    lazy var feedRepository: HabitFeedRepositoryProtocol = {
+        HabitFeedRepository(
             queryService: habitFeedQueryService,
             occurrenceService: occurrenceService
         )
     }()
-    
+
     lazy var habitFacade: HabitFacadeProtocol = {
         HabitFacade(
             habitRepository: repositoryRegistry.habitRepository,
@@ -379,15 +401,15 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     }()
 
     lazy var shieldRepository: ShieldRepositoryProtocol = {
-        ShieldRepositoryImpl()
+        ShieldRepository()
     }()
 
-    lazy var persistedTimerRepository: PersistedTimerRepository = {
-        PersistedTimerRepositoryImpl()
+    lazy var persistedTimerRepository: PersistedTimerRepositoryProtocol = {
+        PersistedTimerRepository()
     }()
 
-    lazy var blockingCoordinator: BlockingCoordinator = {
-        BlockingCoordinatorImpl(
+    lazy var blockingCoordinator: BlockingCoordinatorProtocol = {
+        BlockingCoordinator(
             habitRepository: repositoryRegistry.habitRepository,
             shieldRepository: shieldRepository,
             persistedTimerRepository: persistedTimerRepository,
@@ -396,8 +418,8 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         )
     }()
 
-    lazy var scheduleBlockingService: ScheduleBlockingService = {
-        ScheduleBlockingServiceImpl(
+    lazy var scheduleBlockingService: ScheduleBlockingServiceProtocol = {
+        ScheduleBlockingService(
             store: scheduleBlockingStore,
             habitRepository: repositoryRegistry.habitRepository,
             authStore: _authStore,
@@ -406,23 +428,27 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         )
     }()
 
-    lazy var timerRecoveryCoordinator: RecoverableTimerCoordinator = {
-        let impl = RecoverableTimerCoordinatorImpl(
+    lazy var timerRecoveryCoordinator: RecoverableTimerCoordinatorProtocol = {
+        RecoverableTimerCoordinator(
             habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore,
-            persistedTimerRepository: persistedTimerRepository,
+            persistedTimerRepository: persistedTimerRepository as! PersistedTimerRepository,
             shieldRepository: shieldRepository
         )
-        return impl
+    }()
+
+    lazy var screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol = {
+        SystemScreenTimeAuthorizationService()
     }()
     
-    lazy var systemServicesBundle: SystemServicesBundle = {
-        SystemServicesBundleImpl(
+    lazy var systemServicesBundle: SystemServicesBundleProtocol = {
+        SystemServicesBundle(
             blockingCoordinator: blockingCoordinator,
             scheduleBlockingService: scheduleBlockingService,
             timerRecoveryCoordinator: timerRecoveryCoordinator,
             shieldRepository: shieldRepository,
-            persistedTimerRepository: persistedTimerRepository
+            persistedTimerRepository: persistedTimerRepository,
+            screenTimeAuthorizationService: screenTimeAuthorizationService
         )
     }()
 
@@ -454,17 +480,10 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
 
     lazy var profile: ProfileViewModelFactory = {
         ProfileFactory(
-            authStore: authStore,
-            profileService: profileService,
-            dashboardService: profileDashboardService,
-            loginStreakService: loginStreakService,
-            friendsService: friendsService,
-            avatarStore: avatarStore,
-            contactsService: contactsService,
-            leaderboardService: leaderboardService,
-            habitStatsService: habitStatsService,
+            userFacade: userFacade,
             habitQueryService: habitQueryService,
-            profileManager: profileManager
+            contactsService: contactsService,
+            authStore: authStore
         )
     }()
 
@@ -487,7 +506,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     }()
 
     lazy var visions: VisionViewModelFactory = {
-        VisionFactory(visionService: visionService)
+        VisionFactory(visionFacade: visionFacade)
     }()
 
     var system: SystemServicesFactory { self }

@@ -4,10 +4,10 @@ import FamilyControls
 import ManagedSettings
 import UserNotifications
 
-/// Core implementation of the ScheduleBlockingService protocol.
+/// Core implementation of the ScheduleBlockingServiceProtocol protocol.
 /// Manages system-driven schedule blocking via DeviceActivityCenter.
 @MainActor
-public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
+public final class ScheduleBlockingService: ScheduleBlockingServiceProtocol {
     private let center: DeviceActivityCenter
     private let store: ScheduleBlockingStore
     private let habitRepository: HabitRepositoryProtocol
@@ -37,7 +37,7 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
         store.isEnabled = true
     }
     
-    // MARK: - ScheduleBlockingService
+    // MARK: - ScheduleBlockingServiceProtocol
     
     /// Syncs all scheduled habits to DeviceActivityCenter and notifies Orchestrator.
     public func refreshSchedules() async {

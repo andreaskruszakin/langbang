@@ -1,6 +1,6 @@
 import Foundation
 
 @MainActor
-public protocol RemoteNotificationRegistering {
+public protocol RemoteNotificationRegisteringProtocol {
     func registerForRemoteNotifications()
 }

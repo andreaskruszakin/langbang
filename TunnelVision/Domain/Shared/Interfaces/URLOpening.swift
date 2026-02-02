@@ -1,6 +1,6 @@
 import Foundation
 
 @MainActor
-public protocol URLOpening {
+public protocol URLOpeningProtocol {
     func open(_ url: URL)
 }

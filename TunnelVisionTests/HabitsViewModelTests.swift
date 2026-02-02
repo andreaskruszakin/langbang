@@ -52,7 +52,7 @@ final class HabitsViewModelTests: XCTestCase {
     }
 
 // Mock query service for testing
-private final class MockHabitQueryService: HabitQueryServiceType {
+private final class MockHabitQueryService: HabitQueryServiceProtocol {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         let key = date.tv_dayKey()
         let bundle = HabitDayBundle(dateKey: key, now: [], upcoming: [], completed: [], windowStats: [:])

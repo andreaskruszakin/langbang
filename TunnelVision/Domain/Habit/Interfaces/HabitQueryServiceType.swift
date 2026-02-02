@@ -1,6 +1,6 @@
 import Foundation
 
-public protocol HabitQueryServiceType: HabitQueryService {
+public protocol HabitQueryServiceProtocol: HabitQueryService {
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
     func loadDayWithProgress(date: Date, forceRefresh: Bool) async throws -> (HabitDayBundle, [DayProgress])
     func loadActivityDays(from: Date, to: Date) async throws -> Set<String>
@@ -16,7 +16,7 @@ public protocol HabitQueryService: AnyObject, Sendable {
     func fetchHabits() async throws -> [Habit]
 }
 
-public protocol OccurrenceServiceType: Sendable {
+public protocol OccurrenceServiceProtocol: Sendable {
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
     @discardableResult
     func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion
@@ -25,7 +25,7 @@ public protocol OccurrenceServiceType: Sendable {
     func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws
 }
 
-public extension OccurrenceServiceType {
+public extension OccurrenceServiceProtocol {
     func start(habitId: UUID, date: Date) async throws {
         try await start(habitId: habitId, date: date, ifUnchangedSince: nil)
     }

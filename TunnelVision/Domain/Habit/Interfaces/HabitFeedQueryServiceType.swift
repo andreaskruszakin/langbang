@@ -1,8 +1,8 @@
 import Foundation
 
-/// Internal service used by `HabitFeedRepositoryImpl` to perform specialized feed queries.
+/// Internal service used by `HabitFeedRepository` to perform specialized feed queries.
 @MainActor
-public protocol HabitFeedQueryServiceType: Sendable {
+public protocol HabitFeedQueryServiceProtocol: Sendable {
     /// Loads the habit feed bundle for a specific date, including progress data.
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])
     

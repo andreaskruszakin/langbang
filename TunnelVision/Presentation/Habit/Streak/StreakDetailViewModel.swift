@@ -32,7 +32,7 @@ final class StreakDetailViewModel {
     
     // MARK: - Private Properties
     
-    private let queryService: HabitQueryServiceType
+    private let queryService: HabitQueryServiceProtocol
     private let loginStreakService: AuthLoginStreakServiceProtocol
     
     // Uses centralized AppFormatters.dayKey instead of local formatter
@@ -41,7 +41,7 @@ final class StreakDetailViewModel {
     
     init(
         streakCount: Int,
-        queryService: HabitQueryServiceType,
+        queryService: HabitQueryServiceProtocol,
         loginStreakService: AuthLoginStreakServiceProtocol
     ) {
         self.streakCount = streakCount

@@ -1,6 +1,6 @@
 import Foundation
 
-public protocol HabitOccurrenceMutationServiceType: Sendable {
+public protocol HabitOccurrenceMutationServiceProtocol: Sendable {
     func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws
     func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion
     func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws

@@ -2,14 +2,14 @@ import Foundation
 
 @MainActor
 final class VisionFactory: VisionViewModelFactory {
+    private let visionFacade: VisionFacadeProtocol
+    
     var visionService: VisionServiceProtocol {
-        _visionService
+        visionFacade.service
     }
     
-    private let _visionService: VisionServiceProtocol
-    
-    init(visionService: VisionServiceProtocol) {
-        self._visionService = visionService
+    init(visionFacade: VisionFacadeProtocol) {
+        self.visionFacade = visionFacade
     }
     
     func makeVisionPickerViewModel(
@@ -23,7 +23,7 @@ final class VisionFactory: VisionViewModelFactory {
             initialName: initialName,
             initialEmoji: initialEmoji,
             userId: userId,
-            service: visionService
+            service: visionFacade.service
         )
     }
 }

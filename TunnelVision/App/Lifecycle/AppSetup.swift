@@ -52,8 +52,8 @@ final class AppSetup {
     }
 
     private func configureTimerRecovery() {
-        if let recoveryImpl = container.timerRecoveryCoordinator as? RecoverableTimerCoordinatorImpl {
-            recoveryImpl.configure(blockingCoordinator: container.blockingCoordinator)
+        if let recoveryImpl = container.timerRecoveryCoordinator as? RecoverableTimerCoordinator {
+            recoveryImpl.configure(blockingCoordinator: container.blockingCoordinator as! BlockingCoordinator)
         }
     }
 }

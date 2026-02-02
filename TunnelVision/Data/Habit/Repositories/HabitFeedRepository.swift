@@ -2,17 +2,17 @@ import Foundation
 
 // MARK: - Thin Façade
 
-/// Unified entry point that conforms to `HabitFeedRepository`.
+/// Unified entry point that conforms to `HabitFeedRepositoryProtocol`.
 /// Delegates to focused services: query, mutation, recurrence, auto-start, etag.
 @MainActor
-public final class HabitFeedRepositoryImpl: HabitFeedRepository {
+public final class HabitFeedRepository: HabitFeedRepositoryProtocol {
 
-    private let queryService: HabitFeedQueryServiceType
-    private let occurrenceService: OccurrenceServiceType
+    private let queryService: HabitFeedQueryServiceProtocol
+    private let occurrenceService: OccurrenceServiceProtocol
 
     public init(
-        queryService: HabitFeedQueryServiceType,
-        occurrenceService: OccurrenceServiceType
+        queryService: HabitFeedQueryServiceProtocol,
+        occurrenceService: OccurrenceServiceProtocol
     ) {
         self.queryService = queryService
         self.occurrenceService = occurrenceService

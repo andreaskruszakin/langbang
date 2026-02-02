@@ -167,7 +167,7 @@ struct HabitAppPickerSheet: View {
     // MARK: - Authorization
     
     private func checkAuthorization() async {
-        let status = AuthorizationCenter.shared.authorizationStatus
+        let status = factory.system.screenTimeAuthorizationService.authorizationStatus
         isAuthorized = status == .approved
     }
     
@@ -176,8 +176,9 @@ struct HabitAppPickerSheet: View {
         authError = nil
         
         do {
-            try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
-            isAuthorized = AuthorizationCenter.shared.authorizationStatus == .approved
+            try await factory.system.screenTimeAuthorizationService.requestAuthorization()
+            let status = factory.system.screenTimeAuthorizationService.authorizationStatus
+            isAuthorized = status == .approved
             if !isAuthorized {
                 authError = "Screen Time access was denied. Please enable it in Settings > Screen Time."
             }

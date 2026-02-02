@@ -49,7 +49,7 @@ extension HabitDetailViewModel {
         isMutating = true
         Task {
             do {
-                try await feedService.setTrackProgress(habitId: habitId, date: date, ratio: ratio)
+                try await feedService.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: nil)
                 
                 // Small delay for backend propagation
                 try? await Task.sleep(nanoseconds: 200_000_000)

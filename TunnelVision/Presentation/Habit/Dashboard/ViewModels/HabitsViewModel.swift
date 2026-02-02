@@ -100,7 +100,7 @@ final class HabitsViewModel {
     // MARK: - Services
 
     let habitFacade: HabitFacadeProtocol
-    let systemServices: SystemServicesBundle
+    let systemServices: SystemServicesBundleProtocol
     let giftCardManager: GiftCardOfferManaging
     let subscriptionManager: SubscriptionManagerProtocol
     let eventsBus: HabitEventsBusType
@@ -128,7 +128,7 @@ final class HabitsViewModel {
     internal var account: HabitAccountFacade { habitFacade.account }
     
     // Typed query service accessor
-    internal var queryService: HabitQueryServiceType { 
+    internal var queryService: HabitQueryServiceProtocol { 
         data.query
     }
 
@@ -137,7 +137,7 @@ final class HabitsViewModel {
     @MainActor
     init(
         habitFacade: HabitFacadeProtocol,
-        systemServices: SystemServicesBundle,
+        systemServices: SystemServicesBundleProtocol,
         giftCardManager: GiftCardOfferManaging,
         subscriptionManager: SubscriptionManagerProtocol,
         sessionProvider: any AuthSessionProviding,

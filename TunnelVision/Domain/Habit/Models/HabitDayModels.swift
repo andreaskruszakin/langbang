@@ -50,7 +50,7 @@ public struct HabitInstance: Identifiable, Codable, Equatable, Sendable {
     /// For schedule/timer habits: true = show Pause/Reset, false = show Start/Skip.
     public var hasBeenStarted: Bool = false
     /// Recurrence days (1=Mon … 7=Sun) used for frequency labels in list rows.
-    /// Defaults to empty and is populated by `HabitFeedRepositoryImpl`.
+    /// Defaults to empty and is populated by `HabitFeedRepository`.
     public var recurrenceDays: Set<Int> = []
     /// Track goal unit for list rows (e.g., "times", "reps"); populated by feed mapping.
     public var trackGoalUnit: String? = nil

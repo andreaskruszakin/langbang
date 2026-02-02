@@ -1,8 +1,8 @@
 import Foundation
 
-/// Default implementation of OccurrenceServiceType for habit occurrence mutations.
+/// Default implementation of OccurrenceServiceProtocol for habit occurrence mutations.
 /// Creates and updates HabitOccurrence records through the repository.
-public final class OccurrenceService: OccurrenceServiceType {
+public final class OccurrenceService: OccurrenceServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     

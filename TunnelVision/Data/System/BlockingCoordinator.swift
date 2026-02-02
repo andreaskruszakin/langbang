@@ -1,12 +1,12 @@
 import Foundation
 
-/// Core implementation of the BlockingCoordinator protocol.
+/// Core implementation of the BlockingCoordinatorProtocol protocol.
 /// Now a thin bridge to the FocusOrchestrator.
 @MainActor
-public final class BlockingCoordinatorImpl: BlockingCoordinator {
+public final class BlockingCoordinator: BlockingCoordinatorProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let shieldRepository: ShieldRepositoryProtocol
-    private let persistedTimerRepository: PersistedTimerRepository
+    private let persistedTimerRepository: PersistedTimerRepositoryProtocol
     private let blockConfigService: HabitBlockConfigServiceProtocol
     private let focusOrchestrator: FocusServiceProtocol
     
@@ -16,7 +16,7 @@ public final class BlockingCoordinatorImpl: BlockingCoordinator {
     public init(
         habitRepository: HabitRepositoryProtocol,
         shieldRepository: ShieldRepositoryProtocol,
-        persistedTimerRepository: PersistedTimerRepository,
+        persistedTimerRepository: PersistedTimerRepositoryProtocol,
         blockConfigService: HabitBlockConfigServiceProtocol,
         focusOrchestrator: FocusServiceProtocol
     ) {
@@ -27,7 +27,7 @@ public final class BlockingCoordinatorImpl: BlockingCoordinator {
         self.focusOrchestrator = focusOrchestrator
     }
     
-    // MARK: - BlockingCoordinator
+    // MARK: - BlockingCoordinatorProtocol
     
     public func startBlocking(
         habitId: UUID,

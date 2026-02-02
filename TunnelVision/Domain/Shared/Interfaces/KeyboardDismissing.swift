@@ -1,7 +1,7 @@
 import Foundation
 
 @MainActor
-public protocol KeyboardDismissing {
+public protocol KeyboardDismissingProtocol {
     func dismissKeyboard()
     func selectAll()
 }

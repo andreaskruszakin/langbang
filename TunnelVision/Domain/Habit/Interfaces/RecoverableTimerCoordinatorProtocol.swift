@@ -1,5 +1,5 @@
 import Foundation
 
-public protocol RecoverableTimerCoordinator: AnyObject {
+public protocol RecoverableTimerCoordinatorProtocol: AnyObject {
     func reconcileActiveTimerBlocks() async
 }

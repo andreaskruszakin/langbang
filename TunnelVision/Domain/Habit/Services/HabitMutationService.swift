@@ -3,7 +3,7 @@ import Foundation
 /// Coordinator for habit mutations.
 /// Handles high-level business rules (e.g. vision resolution) and delegates 
 /// technical persistence and offline queuing to the Repository.
-public final class HabitMutationService: HabitMutationServiceType {
+public final class HabitMutationService: HabitMutationServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let defaultVisionProvider: DefaultVisionProviding

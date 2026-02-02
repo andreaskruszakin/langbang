@@ -7,7 +7,7 @@ public enum AppBlockingAuthorizationStatus: Sendable {
 }
 
 @MainActor
-public protocol BlockingCoordinator: AnyObject, Sendable {
+public protocol BlockingCoordinatorProtocol: AnyObject, Sendable {
     func startBlocking(habitId: UUID, payloads: [HabitBlockPayload], duration: TimeInterval?) async -> Bool
     func startBlocking(instance: HabitInstance) async -> Bool
     func stopBlocking(habitId: UUID)

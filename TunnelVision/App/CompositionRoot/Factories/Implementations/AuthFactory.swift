@@ -5,14 +5,14 @@ final class AuthFactory: AuthViewModelFactory {
     private let authManager: AuthManagerProtocol
     private let authFlowManager: AuthFlowManagerProtocol
     private let profileManager: ProfileManagerProtocol
-    private let keyboardDismisser: KeyboardDismissing
+    private let keyboardDismisser: KeyboardDismissingProtocol
     private let contactsService: ContactsServiceProtocol
     
     init(
         authManager: AuthManagerProtocol,
         authFlowManager: AuthFlowManagerProtocol,
         profileManager: ProfileManagerProtocol,
-        keyboardDismisser: KeyboardDismissing,
+        keyboardDismisser: KeyboardDismissingProtocol,
         contactsService: ContactsServiceProtocol
     ) {
         self.authManager = authManager

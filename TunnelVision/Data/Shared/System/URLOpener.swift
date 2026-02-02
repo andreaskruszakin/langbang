@@ -2,7 +2,7 @@ import Foundation
 import UIKit
 
 @MainActor
-struct SystemURLOpener: URLOpening {
+struct SystemURLOpener: URLOpeningProtocol {
     func open(_ url: URL) {
         UIApplication.shared.open(url)
     }

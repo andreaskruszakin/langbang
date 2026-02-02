@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Protocol
 
-public protocol HabitFeedMappingServiceType {
+public protocol HabitFeedMappingProtocol {
     /// Maps raw feed rows to HabitInstance models.
     /// - Parameters:
     ///   - rows: Raw feed rows from the query service

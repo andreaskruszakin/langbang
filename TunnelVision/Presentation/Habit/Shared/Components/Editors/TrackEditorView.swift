@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct TrackEditorView: View {
-    let keyboardDismisser: KeyboardDismissing
+    let keyboardDismisser: KeyboardDismissingProtocol
     @Binding var draft: HabitDraft
     @State private var showUnitMenu: Bool = false
     @State private var useCustomUnit: Bool = false

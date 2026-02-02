@@ -212,7 +212,7 @@ struct ScreenTimeAuthRequiredView: View {
 
 /// View shown when Screen Time authorization was denied.
 struct ScreenTimeAuthDeniedView: View {
-    let urlOpener: URLOpening
+    let urlOpener: URLOpeningProtocol
     let errorMessage: String
     
     var body: some View {

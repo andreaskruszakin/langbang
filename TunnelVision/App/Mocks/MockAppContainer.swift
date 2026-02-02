@@ -20,16 +20,19 @@ final class MockAppContainer: AppContainerProtocol,
     
     // MARK: - PresentationDependencyFactory
     lazy var pushNotificationService: PushNotificationServiceProtocol = { fatalError() }()
-    lazy var systemServicesBundle: SystemServicesBundle = { fatalError() }()
+    lazy var systemServicesBundle: SystemServicesBundleProtocol = { fatalError() }()
     var progressStore: any DayProgressStoreProtocol = DayProgressStore()
+    
+    var userFacade: UserFacadeProtocol { fatalError() }
+    var visionFacade: VisionFacadeProtocol { fatalError() }
 
     // System Services
-    var urlOpener: URLOpening { fatalError() }
+    var urlOpener: URLOpeningProtocol { fatalError() }
     var imageCache: ImageCaching { fatalError() }
     var notificationAuthorizationService: NotificationAuthorizationProviding { SystemNotificationAuthorizationService() }
-    var keyboardDismisser: KeyboardDismissing { fatalError() }
+    var keyboardDismisser: KeyboardDismissingProtocol { fatalError() }
     var subscriptionStatusProvider: SubscriptionStatusProviding { fatalError() }
-    var remoteNotificationRegistrar: RemoteNotificationRegistering { fatalError() }
+    var remoteNotificationRegistrar: RemoteNotificationRegisteringProtocol { fatalError() }
     
     // Feature Services (via PresentationDependencyFactory)
     var contactsService: ContactsServiceProtocol { fatalError() }
@@ -44,8 +47,8 @@ final class MockAppContainer: AppContainerProtocol,
     var avatarStore: AvatarStore = AvatarStore()
     
     // ProfileViewModelFactory requirements
-    var profileManagerService: ProfileManagerProtocol { profileManager }
-    var friendsServiceProtocol: FriendsServiceProtocol { friendsService }
+    var profileManagerService: ProfileManagerProtocol { fatalError() }
+    var friendsServiceProtocol: FriendsServiceProtocol { fatalError() }
     var avatarStoreProtocol: AvatarStoreProtocol { avatarStore }
     
     // VisionViewModelFactory requirements
@@ -60,12 +63,13 @@ final class MockAppContainer: AppContainerProtocol,
     var focusOrchestrator: FocusServiceProtocol { fatalError() }
     var habitWidgetActionProcessor: HabitWidgetActionProcessing { fatalError() }
     var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriting { fatalError() }
-    var scheduleBlockingService: ScheduleBlockingService { fatalError() }
-    var timerRecoveryCoordinator: RecoverableTimerCoordinator { fatalError() }
+    var scheduleBlockingService: ScheduleBlockingServiceProtocol { fatalError() }
+    var timerRecoveryCoordinator: RecoverableTimerCoordinatorProtocol { fatalError() }
     var habitSystemEngine: HabitSystemEngineProtocol { fatalError() }
     var loginStreakService: AuthLoginStreakServiceProtocol { fatalError() }
     var shieldRepository: ShieldRepositoryProtocol { fatalError() }
-    var blockingCoordinator: BlockingCoordinator { fatalError() }
+    var blockingCoordinator: BlockingCoordinatorProtocol { fatalError() }
+    var screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol { fatalError() }
     
     // MARK: - Factory Properties
     var auth: AuthViewModelFactory { self }
@@ -109,23 +113,4 @@ final class MockAppContainer: AppContainerProtocol,
     func makeLeaderboardViewModel() -> LeaderboardViewModel { fatalError() }
     func makePublicProfileViewModel(userId: UUID, prefill: PublicProfilePrefill?) -> PublicProfileViewModel { fatalError() }
     func makeStreakDetailViewModel(streakCount: Int) -> StreakDetailViewModel { fatalError() }
-}
-
-private struct MockConfig: AppConfigProtocol {
-    var supabaseURL: URL = URL(string: "https://mock.supabase.co")!
-    var supabaseAnonKey: String = "mock-key"
-    var superwallAPIKey: String = "mock-superwall"
-    var urlCacheMemoryCapacity: Int = 0
-    var urlCacheDiskCapacity: Int = 0
-    var enableSuperwallInDebug: Bool = false
-    var resetPasswordRedirectURL: URL? = nil
-}
-
-private struct MockProfileStatusProvider: ProfileStatusProviding {
-    func profileStatus(for id: UUID) async throws -> ProfileStatus { .complete }
-}
-
-@MainActor
-private struct MockVisionProvider: OnboardingVisionProviding {
-    func setOnboardingVision(name: String?, emoji: String?) { }
 }

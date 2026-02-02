@@ -16,14 +16,14 @@ protocol AppInfrastructureContainer {
     var focusOrchestrator: FocusServiceProtocol { get }
     var habitWidgetActionProcessor: HabitWidgetActionProcessing { get }
     var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriting { get }
-    var scheduleBlockingService: ScheduleBlockingService { get }
-    var timerRecoveryCoordinator: RecoverableTimerCoordinator { get }
+    var scheduleBlockingService: ScheduleBlockingServiceProtocol { get }
+    var timerRecoveryCoordinator: RecoverableTimerCoordinatorProtocol { get }
     var habitSystemEngine: HabitSystemEngineProtocol { get }
     var loginStreakService: AuthLoginStreakServiceProtocol { get }
     var shieldRepository: ShieldRepositoryProtocol { get }
-    var blockingCoordinator: BlockingCoordinator { get }
+    var blockingCoordinator: BlockingCoordinatorProtocol { get }
     var pushNotificationService: PushNotificationServiceProtocol { get }
-    var systemServicesBundle: SystemServicesBundle { get }
+    var systemServicesBundle: SystemServicesBundleProtocol { get }
     var progressStore: any DayProgressStoreProtocol { get }
 }
 

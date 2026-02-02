@@ -1,7 +1,7 @@
 import Foundation
 
 @MainActor
-public protocol AvatarStoreProtocol: AnyObject {
+public protocol AvatarStoreProtocol: AnyObject, Sendable {
     static var shared: AvatarStoreProtocol { get }
     func record(for userId: String) -> AvatarRecord?
     func url(for userId: String) -> String?

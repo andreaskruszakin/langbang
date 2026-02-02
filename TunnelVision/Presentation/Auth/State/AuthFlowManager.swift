@@ -8,7 +8,7 @@ public enum ProfileStatus {
     case needsInfo
 }
 
-protocol ProfileStatusProviding {
+public protocol ProfileStatusProviding {
     func profileStatus(for id: UUID) async throws -> ProfileStatus
 }
 

@@ -1,9 +1,9 @@
 import Foundation
 
-/// Implementation of `HabitFeedQueryServiceType` that performs network queries
+/// Implementation of `HabitFeedQueryServiceProtocol` that performs network queries
 /// and uses `HabitFeedMapper` to transform raw data into domain models.
 @MainActor
-public final class HabitFeedQueryService: HabitFeedQueryServiceType {
+public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
     private let mapper: HabitFeedMapper

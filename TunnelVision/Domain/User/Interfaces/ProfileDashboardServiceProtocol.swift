@@ -1,6 +1,6 @@
 import Foundation
 
-protocol ProfileDashboardServiceProtocol {
+public protocol ProfileDashboardServiceProtocol: Sendable {
     func fetchVisionSummaries(userId: UUID, dayKey: String) async throws -> [VisionSummary]
     func fetchSetupGroups(userId: UUID) async throws -> [ProfileSetupGroup]
     func fetchPublicSetupGroups(userId: UUID, viewerId: UUID?) async throws -> [ProfileSetupGroup]

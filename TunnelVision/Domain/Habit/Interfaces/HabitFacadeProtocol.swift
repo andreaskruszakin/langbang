@@ -5,20 +5,20 @@ import Foundation
 public protocol HabitDataFacade: Sendable {
     var repository: HabitRepositoryProtocol { get }
     var feed: HabitFeedRepositoryProtocol { get }
-    var query: HabitQueryServiceType { get }
-    var orderStore: HabitOrderStoring { get }
+    var query: HabitQueryServiceProtocol { get }
+    var orderStore: HabitOrderStoringProtocol { get }
     var disableState: HabitDisableStateProtocol { get }
 }
 
 public protocol HabitActionFacade: Sendable {
-    var occurrence: OccurrenceServiceType { get }
-    var mutation: HabitMutationServiceType { get }
-    var blocking: BlockingCoordinator { get }
+    var occurrence: OccurrenceServiceProtocol { get }
+    var mutation: HabitMutationServiceProtocol { get }
+    var blocking: BlockingCoordinatorProtocol { get }
 }
 
 public protocol HabitAccountFacade: Sendable {
     var loginStreak: AuthLoginStreakServiceProtocol { get }
-    var draft: HabitDraftServiceType { get }
+    var draft: HabitDraftServiceProtocol { get }
     var auth: AuthStoreProtocol { get }
 }
 
@@ -30,7 +30,7 @@ public protocol HabitFacadeProtocol: AnyObject {
     var account: HabitAccountFacade { get }
     
     // Core services that aren't grouped yet
-    var detailProgressService: HabitDetailProgressServiceType { get }
+    var detailProgressService: HabitDetailProgressServiceProtocol { get }
     var visionService: VisionServiceProtocol { get }
     var blockConfigService: HabitBlockConfigServiceProtocol { get }
 }
