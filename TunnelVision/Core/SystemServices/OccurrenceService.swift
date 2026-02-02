@@ -5,13 +5,16 @@ import Foundation
 public final class OccurrenceService: OccurrenceServiceType {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
+    private let shieldRepository: ShieldRepository
     
     public init(
         habitRepository: HabitRepositoryProtocol,
-        sessionProvider: AuthSessionProviding
+        sessionProvider: AuthSessionProviding,
+        shieldRepository: ShieldRepository
     ) {
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
+        self.shieldRepository = shieldRepository
     }
     
     public func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
@@ -34,6 +37,9 @@ public final class OccurrenceService: OccurrenceServiceType {
             )
             _ = try await habitRepository.updateHabitOccurrence(updated)
         }
+        
+        // Clear any local reset flag once a start succeeds.
+        shieldRepository.clearReset(habitId: habitId, dayKey: dayKey)
     }
     
     @discardableResult
