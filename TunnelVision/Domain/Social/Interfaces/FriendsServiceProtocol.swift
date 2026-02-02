@@ -1,6 +1,6 @@
 import Foundation
 
-public protocol FriendsServiceProtocol {
+public protocol FriendsServiceProtocol: Sendable {
     func searchUsers(query: String) async throws -> [UserSearchResult]
     func sendFriendRequest(to addresseeId: UUID) async throws
     func accept(requestId: UUID) async throws

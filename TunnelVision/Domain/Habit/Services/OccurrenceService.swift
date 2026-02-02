@@ -5,12 +5,12 @@ import Foundation
 public final class OccurrenceService: OccurrenceServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
-    private let shieldRepository: ShieldRepository
+    private let shieldRepository: ShieldRepositoryProtocol
     
     public init(
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
-        shieldRepository: ShieldRepository
+        shieldRepository: ShieldRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
