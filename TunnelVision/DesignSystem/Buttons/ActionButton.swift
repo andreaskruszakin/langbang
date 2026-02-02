@@ -52,6 +52,9 @@ public struct ActionButton: View {
     public var isDisabled: Bool = false
     public var tintColor: Color? = nil
     public var foregroundColor: Color? = nil
+    public var isFullWidth: Bool = true
+    public var horizontalPadding: CGFloat = 16
+    public var verticalPadding: CGFloat? = nil
     public let action: () -> Void
     
     public init(
@@ -62,6 +65,9 @@ public struct ActionButton: View {
         isDisabled: Bool = false,
         tintColor: Color? = nil,
         foregroundColor: Color? = nil,
+        isFullWidth: Bool = true,
+        horizontalPadding: CGFloat = 16,
+        verticalPadding: CGFloat? = nil,
         action: @escaping () -> Void
     ) {
         self.title = title
@@ -71,6 +77,9 @@ public struct ActionButton: View {
         self.isDisabled = isDisabled
         self.tintColor = tintColor
         self.foregroundColor = foregroundColor
+        self.isFullWidth = isFullWidth
+        self.horizontalPadding = horizontalPadding
+        self.verticalPadding = verticalPadding
         self.action = action
     }
     
@@ -116,8 +125,9 @@ public struct ActionButton: View {
     private var glassButton: some View {
         Button(action: action) {
             buttonContent
-                .frame(maxWidth: .infinity)
-                .frame(height: ButtonTokens.glassHeight)
+                .padding(.vertical, verticalPadding ?? ButtonTokens.glassVerticalPadding)
+                .frame(maxWidth: isFullWidth ? .infinity : nil)
+                .padding(.horizontal, isFullWidth ? 0 : horizontalPadding)
         }
         .buttonStyle(.glassProminent)
         .tint(effectiveTint)
@@ -130,8 +140,9 @@ public struct ActionButton: View {
     private var fallbackButton: some View {
         Button(action: action) {
             buttonContent
-                .padding(.vertical, ButtonTokens.verticalPadding)
-                .frame(maxWidth: .infinity)
+                .padding(.vertical, verticalPadding ?? ButtonTokens.verticalPadding)
+                .frame(maxWidth: isFullWidth ? .infinity : nil)
+                .padding(.horizontal, isFullWidth ? 0 : horizontalPadding)
         }
         .disabled(isLoading || isDisabled)
         .background(effectiveFallbackTint)
@@ -150,21 +161,21 @@ public struct ActionButton: View {
                         .tint(effectiveForeground)
                 } else if let iconName = effectiveIcon {
                     Image(systemName: iconName)
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.system(size: 16, weight: .regular))
                 }
                 
                 Text(title)
                     .font(ButtonTokens.font)
             }
-            .frame(maxWidth: .infinity, alignment: .center)
+            .frame(maxWidth: isFullWidth ? .infinity : nil, alignment: .center)
             .foregroundStyle(effectiveForeground) // Explicitly set foreground for icon and text
 
             // Hidden mirrors to ensure text remains perfectly centered regardless of icon presence
             // This ensures "optical centering" consistent with AuthActionButton
-            if let iconName = effectiveIcon {
+            if isFullWidth, let iconName = effectiveIcon {
                 HStack {
                     Image(systemName: iconName)
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.system(size: 16, weight: .regular))
                         .opacity(0)
                     Spacer()
                 }
@@ -173,7 +184,7 @@ public struct ActionButton: View {
                 HStack {
                     Spacer()
                     Image(systemName: iconName)
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.system(size: 16, weight: .regular))
                         .opacity(0)
                 }
                 .padding(.horizontal, 16)

@@ -125,15 +125,18 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabitOccurrence(id: UUID) async throws -> HabitOccurrence {
         do {
-            let row: HabitOccurrenceRow = try await client
-                .from("v_habit_occurrences_progress")
+            let dto: PublicSchema.HabitOccurrencesSelect = try await client
+                .from("habit_occurrences")
                 .select()
                 .eq("id", value: id.uuidString.lowercased())
                 .single()
                 .execute()
                 .value
-            return HabitOccurrenceMapper.toDomain(row)
+            return HabitOccurrenceMapper.toDomain(dto)
         } catch {
+            #if DEBUG
+            print("❌ [RemoteHabitRepository] fetchHabitOccurrence error: \(error)")
+            #endif
             throw error.asCoreError
         }
     }

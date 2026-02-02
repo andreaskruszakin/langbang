@@ -168,9 +168,14 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
             return cached
         }
         
-        let occurrences = try await remote.fetchHabitOccurrences(habitId: habitId, fromDayKey: fromDayKey, toDayKey: toDayKey)
-        await local.upsertOccurrences(occurrences)
-        return occurrences
+        do {
+            let occurrences = try await remote.fetchHabitOccurrences(habitId: habitId, fromDayKey: fromDayKey, toDayKey: toDayKey)
+            await local.upsertOccurrences(occurrences)
+            return occurrences
+        } catch {
+            if !cached.isEmpty { return cached }
+            throw error
+        }
     }
 
     func fetchHabitOccurrences(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
@@ -184,9 +189,14 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
             return cached
         }
         
-        let occurrences = try await remote.fetchHabitOccurrences(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
-        await local.upsertOccurrences(occurrences)
-        return occurrences
+        do {
+            let occurrences = try await remote.fetchHabitOccurrences(userId: userId, fromDayKey: fromDayKey, toDayKey: toDayKey)
+            await local.upsertOccurrences(occurrences)
+            return occurrences
+        } catch {
+            if !cached.isEmpty { return cached }
+            throw error
+        }
     }
 
     func createHabitOccurrence(_ item: HabitOccurrence) async throws -> HabitOccurrence {
@@ -436,12 +446,16 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
 
     func getOrCreateOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence {
         if let cached = await local.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey).first {
-            Task {
-                if let fresh = try? await remote.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey) {
-                    await local.upsertOccurrences([fresh])
+            do {
+                let fresh = try await remote.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
+                await local.upsertOccurrences([fresh])
+                return fresh
+            } catch {
+                if isNetworkError(error) {
+                    return cached
                 }
+                throw error
             }
-            return cached
         }
         let created = try await remote.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
         await local.upsertOccurrences([created])

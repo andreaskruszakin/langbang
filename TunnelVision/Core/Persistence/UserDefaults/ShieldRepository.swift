@@ -89,16 +89,16 @@ public final class ShieldRepositoryImpl: ShieldRepository {
     private func minutesKey(_ id: UUID) -> String { "habitBreakMinutes_\(id.uuidString)" }
 
     public func setBreakState(habitId: UUID, startTime: Date?, endTime: Date?, durationMinutes: Int) {
-        let defaults = UserDefaults.standard
-        let appGroup = UserDefaults(suiteName: "ShieldContextStore.appGroupId")
+        let stores = breakStores()
         
         let sKey = startKey(habitId)
         let eKey = endKey(habitId)
         let mKey = minutesKey(habitId)
         
         func set(_ value: Any?, forKey key: String) {
-            defaults.set(value, forKey: key)
-            appGroup?.set(value, forKey: key)
+            for store in stores {
+                store.set(value, forKey: key)
+            }
         }
         
         set(startTime?.timeIntervalSince1970, forKey: sKey)
@@ -107,27 +107,47 @@ public final class ShieldRepositoryImpl: ShieldRepository {
     }
     
     public func removeBreakState(habitId: UUID) {
-        let defaults = UserDefaults.standard
-        let appGroup = UserDefaults(suiteName: "ShieldContextStore.appGroupId")
+        let stores = breakStores()
         
         let sKey = startKey(habitId)
         let eKey = endKey(habitId)
         let mKey = minutesKey(habitId)
         
-        defaults.removeObject(forKey: sKey)
-        defaults.removeObject(forKey: eKey)
-        defaults.removeObject(forKey: mKey)
-        
-        appGroup?.removeObject(forKey: sKey)
-        appGroup?.removeObject(forKey: eKey)
-        appGroup?.removeObject(forKey: mKey)
+        for store in stores {
+            store.removeObject(forKey: sKey)
+            store.removeObject(forKey: eKey)
+            store.removeObject(forKey: mKey)
+        }
     }
     
     public func getBreakState(habitId: UUID) -> (startTime: Date?, endTime: Date?, durationMinutes: Int)? {
-        let defaults = UserDefaults.standard
+        for store in breakStores(preferAppGroup: true) {
+            if let state = readBreakState(habitId: habitId, from: store) {
+                return state
+            }
+        }
+        return nil
+    }
+
+    private func breakStores(preferAppGroup: Bool = false) -> [UserDefaults] {
+        var stores: [UserDefaults] = []
+        let appGroup = UserDefaults(suiteName: Self.appGroupId)
+        if preferAppGroup {
+            if let appGroup { stores.append(appGroup) }
+            stores.append(.standard)
+        } else {
+            stores.append(.standard)
+            if let appGroup { stores.append(appGroup) }
+        }
+        return stores
+    }
+
+    private func readBreakState(
+        habitId: UUID,
+        from store: UserDefaults
+    ) -> (startTime: Date?, endTime: Date?, durationMinutes: Int)? {
         let sKey = startKey(habitId)
-        
-        guard let timestamp = defaults.object(forKey: sKey) as? TimeInterval else {
+        guard let timestamp = store.object(forKey: sKey) as? TimeInterval else {
             return nil
         }
         
@@ -136,13 +156,13 @@ public final class ShieldRepositoryImpl: ShieldRepository {
         let mKey = minutesKey(habitId)
         
         let endTime: Date? = {
-            if let endTimestamp = defaults.object(forKey: eKey) as? TimeInterval {
+            if let endTimestamp = store.object(forKey: eKey) as? TimeInterval {
                 return Date(timeIntervalSince1970: endTimestamp)
             }
             return nil
         }()
         
-        let durationMinutes = defaults.integer(forKey: mKey)
+        let durationMinutes = store.integer(forKey: mKey)
         
         return (startTime, endTime, durationMinutes)
     }

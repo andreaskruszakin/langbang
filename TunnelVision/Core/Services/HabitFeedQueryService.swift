@@ -59,6 +59,12 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
 
         let recurrenceData = buildRecurrenceData(from: habits)
         rows = filterRowsByRecurrence(rows, recurrenceData: recurrenceData)
+        rows = ensureSelectedDayRows(
+            rows: rows,
+            habits: habits,
+            selectedDate: date,
+            recurrenceData: recurrenceData
+        )
 
         let dayProgress = mapDayProgress(rows: rows, dayKeys: weekWindow.dayKeys)
         var window: [String: Double] = [:]
@@ -269,6 +275,59 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
             guard let allowed = recurrenceData.allowedDays[row.habitId], !allowed.isEmpty else { return true }
             return allowed.contains(isoWeekday)
         }
+    }
+
+    /// Ensures the selected day has a row for each habit that should appear, even if the occurrence was deleted.
+    private func ensureSelectedDayRows(
+        rows: [HabitOccurrenceRow],
+        habits: [Habit],
+        selectedDate: Date,
+        recurrenceData: RecurrenceData
+    ) -> [HabitOccurrenceRow] {
+        guard !habits.isEmpty else { return rows }
+        let selectedKey = DayKeyUtils.dayKey(selectedDate)
+        let existingHabitIds = Set(rows.filter { $0.dayKey == selectedKey }.map(\.habitId))
+        var updated = rows
+
+        let weekday = calendar.component(.weekday, from: selectedDate)
+        let isoWeekday = (weekday == 1) ? 7 : Int16(weekday - 1)
+        let metaByHabit = Dictionary(recurrenceData.metas.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+        for habit in habits {
+            guard !existingHabitIds.contains(habit.id) else { continue }
+            if let meta = metaByHabit[habit.id],
+               let minKey = meta.firstDayKey,
+               selectedKey < minKey {
+                continue
+            }
+            if let allowed = recurrenceData.allowedDays[habit.id], !allowed.isEmpty {
+                guard allowed.contains(isoWeekday) else { continue }
+            }
+
+            updated.append(
+                HabitOccurrenceRow(
+                    habitId: habit.id,
+                    userId: habit.userId,
+                    title: habit.title,
+                    emoji: habit.emoji,
+                    habitType: habit.habitType.rawValue,
+                    timezone: habit.timezone,
+                    dayKey: selectedKey,
+                    occurrenceId: nil,
+                    startAt: nil,
+                    endAt: nil,
+                    updatedAt: nil,
+                    progressId: nil,
+                    value: nil,
+                    unit: nil,
+                    completed: false,
+                    isSkipped: false,
+                    completedAt: nil,
+                    progressUpdatedAt: nil
+                )
+            )
+        }
+        return updated
     }
 
     private func buildRecurrenceData(from habits: [Habit]) -> RecurrenceData {

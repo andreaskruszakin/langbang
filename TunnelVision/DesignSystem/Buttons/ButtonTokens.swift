@@ -7,8 +7,8 @@ public enum ButtonTokens {
     /// Standard button corner radius (pill shape)
     public static let cornerRadius: CGFloat = 64
     
-    /// Standard button height for glass style
-    public static let glassHeight: CGFloat = 52
+    /// Standard vertical padding for glass style
+    public static let glassVerticalPadding: CGFloat = 8
     
     /// Standard vertical padding for fallback style
     public static let verticalPadding: CGFloat = 16

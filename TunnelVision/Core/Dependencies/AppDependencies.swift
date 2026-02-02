@@ -243,7 +243,8 @@ final class AppDependencies {
     lazy var occurrenceService: OccurrenceServiceType = {
         OccurrenceService(
             habitRepository: repositoryRegistry.habitRepository,
-            sessionProvider: authStore
+            sessionProvider: authStore,
+            shieldRepository: shieldRepository
         )
     }()
 

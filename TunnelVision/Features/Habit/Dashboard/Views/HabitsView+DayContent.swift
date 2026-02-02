@@ -32,9 +32,7 @@ extension HabitsView {
         } else if viewModel.hasNoHabits {
             HabitsEmptyView { handleAddHabitTap() }
         } else {
-            staleBadge
             habitListSection
-            staleRefreshHint
         }
     }
     
@@ -74,37 +72,8 @@ extension HabitsView {
         }
     }
 
-    @ViewBuilder
-    private var staleBadge: some View {
-        if (viewModel.isStale || isOffline) && !viewModel.isLoading {
-            HStack(spacing: 6) {
-                Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 12, weight: .semibold))
-                Text("Stale data")
-                    .font(.caption.weight(.semibold))
-            }
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .overlay(
-                Capsule()
-                    .stroke(Color.white.opacity(0.2), lineWidth: 1)
-            )
-            .padding(.horizontal, 16)
-            .padding(.bottom, 4)
-        }
-    }
-    
-    @ViewBuilder
-    private var staleRefreshHint: some View {
-        if viewModel.isStale && !viewModel.isLoading {
-            HStack(spacing: 6) {
-                Text("Not updating?").foregroundStyle(.gray)
-                Button("Refresh habits") { viewModel.refresh() }
-            }
-            .padding(.horizontal, 16)
-        }
-    }
+    // Intentionally hiding stale UI indicators to avoid flashing "Stale data"
+    // while cached habits are being displayed.
     
     // MARK: - Context Menu
     

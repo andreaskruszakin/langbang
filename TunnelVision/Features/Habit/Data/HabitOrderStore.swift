@@ -32,20 +32,20 @@ public final class HabitOrderStore {
     
     /// Saves a new habit order.
     public func saveOrder(_ ids: [UUID]) {
-        let strings = ids.map { $0.uuidString }
+        let uniqueIds = dedupe(ids)
+        let strings = uniqueIds.map { $0.uuidString }
         defaults.set(strings, forKey: key)
         #if DEBUG
-        print("💾 [HabitOrderStore] Saved order for \(ids.count) habits")
+        print("💾 [HabitOrderStore] Saved order for \(uniqueIds.count) habits")
         #endif
     }
     
     /// Sorts habits according to saved order.
     /// Habits not in the saved order appear at the end in their original order.
     public func sortedByOrder<T>(_ items: [T], idKeyPath: KeyPath<T, UUID>) -> [T] {
-        let order = savedOrder
+        let order = dedupe(savedOrder)
         guard !order.isEmpty else { return items }
-        
-        let orderMap = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        let orderMap = buildOrderMap(order)
         
         return items.enumerated().sorted { lhs, rhs in
             let lhsIndex = orderMap[lhs.element[keyPath: idKeyPath]] ?? Int.max
@@ -59,6 +59,27 @@ public final class HabitOrderStore {
     /// Clears the saved order.
     public func clearOrder() {
         defaults.removeObject(forKey: key)
+    }
+
+    private func dedupe(_ ids: [UUID]) -> [UUID] {
+        var seen = Set<UUID>()
+        var unique: [UUID] = []
+        unique.reserveCapacity(ids.count)
+        for id in ids where seen.insert(id).inserted {
+            unique.append(id)
+        }
+        return unique
+    }
+
+    private func buildOrderMap(_ ids: [UUID]) -> [UUID: Int] {
+        var map: [UUID: Int] = [:]
+        map.reserveCapacity(ids.count)
+        for (index, id) in ids.enumerated() {
+            if map[id] == nil {
+                map[id] = index
+            }
+        }
+        return map
     }
 }
 

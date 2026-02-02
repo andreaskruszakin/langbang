@@ -503,7 +503,12 @@ extension HabitsViewModel {
         // Only process schedule habits that are not completed.
         // Note: Don't filter by visionGroupId here — the blocking service has fallback
         // logic to fetch visionGroupId from DB if it's nil in memory.
-        let scheduleHabits = nowHabits.filter { $0.type == .schedule && !$0.completed }
+        let breakReader = HabitBreakStateReader(shieldRepository: systemServices.shieldRepository)
+        let scheduleHabits = nowHabits.filter {
+            $0.type == .schedule &&
+            !$0.completed &&
+            breakReader.breakStartTime(habitId: $0.id) == nil
+        }
         guard !scheduleHabits.isEmpty else { return }
         
         #if DEBUG
