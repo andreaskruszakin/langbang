@@ -16,6 +16,7 @@ struct OnboardingView: View {
     @State private var authViewModel: AuthViewModel
     
     private let headingGray = Color.gray
+    private var authFlowManager: AuthFlowManager { factory.system.authFlowManager as! AuthFlowManager }
 
     init(factory: PresentationDependencyFactory, onboardingCompleted: @escaping () -> Void) {
         self.factory = factory
@@ -93,7 +94,7 @@ struct OnboardingView: View {
                         .transition(.opacity)
                     case .loginOptions:
                         AuthSignupOptionsView(viewModel: authViewModel)
-                            .environment(factory.system.authFlowManager as! AuthFlowManager)
+                            .environment(authFlowManager)
                             .transition(.opacity)
                     }
                 }
@@ -106,7 +107,7 @@ struct OnboardingView: View {
                     onboardingModalPage = .loginOptions
                 }
             })
-            .environment(factory.system.authFlowManager as! AuthFlowManager)
+            .environment(authFlowManager)
             .presentationDetents([.medium])
         }
     }

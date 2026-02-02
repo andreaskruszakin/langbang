@@ -4,7 +4,7 @@ import Foundation
 
 public protocol HabitDataFacade: Sendable {
     var repository: HabitRepositoryProtocol { get }
-    var feed: HabitFeedRepository { get }
+    var feed: HabitFeedRepositoryProtocol { get }
     var query: HabitQueryServiceType { get }
     var orderStore: HabitOrderStoring { get }
     var disableState: HabitDisableStateProtocol { get }
