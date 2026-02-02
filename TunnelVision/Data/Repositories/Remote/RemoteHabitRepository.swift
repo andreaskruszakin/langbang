@@ -125,15 +125,18 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabitOccurrence(id: UUID) async throws -> HabitOccurrence {
         do {
-            let row: HabitOccurrenceRow = try await client
-                .from("v_habit_occurrences_progress")
+            let dto: PublicSchema.HabitOccurrencesSelect = try await client
+                .from("habit_occurrences")
                 .select()
                 .eq("id", value: id.uuidString.lowercased())
                 .single()
                 .execute()
                 .value
-            return HabitOccurrenceMapper.toDomain(row)
+            return HabitOccurrenceMapper.toDomain(dto)
         } catch {
+            #if DEBUG
+            print("❌ [RemoteHabitRepository] fetchHabitOccurrence error: \(error)")
+            #endif
             throw error.asCoreError
         }
     }
@@ -212,9 +215,10 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             updatedAt: nil
         )
         do {
-            let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: item.id.uuidString.lowercased()).select().single().execute().value
-            return HabitOccurrenceMapper.toDomain(dto)
+            _ = try await client.from("habit_occurrences").update(update).eq("id", value: item.id.uuidString.lowercased()).execute()
+            return try await fetchHabitOccurrence(id: item.id)
         } catch {
+            logSupabaseError(error, context: "updateHabitOccurrence(item)")
             throw error.asCoreError
         }
     }
@@ -634,9 +638,12 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         struct InsertOcc: Encodable { let habit_id: String; let day_key: String; let start_at: String? }
         let payload = InsertOcc(habit_id: habitId.uuidString.lowercased(), day_key: normalizedKey, start_at: startAt.map { AppFormatters.iso8601.string(from: $0) })
         do {
-            let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").upsert(payload, onConflict: "habit_id,day_key").select().single().execute().value
-            return HabitOccurrenceMapper.toDomain(dto)
+            let res = try await client.from("habit_occurrences").upsert(payload, onConflict: "habit_id,day_key").select("id").single().execute()
+            struct Row: Decodable { let id: UUID }
+            let id = try JSONDecoder.tv().decode(Row.self, from: res.data).id
+            return try await fetchHabitOccurrence(id: id)
         } catch {
+            logSupabaseError(error, context: "createHabitOccurrence(startAt)")
             throw error.asCoreError
         }
     }
@@ -651,11 +658,19 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             updatedAt: nil
         )
         do {
-            let dto: PublicSchema.HabitOccurrencesSelect = try await client.from("habit_occurrences").update(update).eq("id", value: id.uuidString.lowercased()).select().single().execute().value
-            return HabitOccurrenceMapper.toDomain(dto)
+            _ = try await client.from("habit_occurrences").update(update).eq("id", value: id.uuidString.lowercased()).execute()
+            return try await fetchHabitOccurrence(id: id)
         } catch {
+            logSupabaseError(error, context: "updateHabitOccurrence(id)")
             throw error.asCoreError
         }
+    }
+
+    @inline(__always)
+    private func logSupabaseError(_ error: Error, context: String) {
+        #if DEBUG
+        print("❌ [RemoteHabitRepository] \(context) error: \(error)")
+        #endif
     }
 
     private func replaceHabitRecurrenceDays(habitId: UUID, dows: [Int16]) async throws {

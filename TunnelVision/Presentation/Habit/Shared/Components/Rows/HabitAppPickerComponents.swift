@@ -52,7 +52,10 @@ struct BlockedAppsSectionHeader: View {
             
             ActionButton(
                 title: "ADD / REMOVE",
-                style: .blue
+                style: .blue,
+                isFullWidth: false,
+                horizontalPadding: 8,
+                verticalPadding: 4
             ) {
                 onAddRemove()
             }

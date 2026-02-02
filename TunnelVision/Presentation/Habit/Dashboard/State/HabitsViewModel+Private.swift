@@ -163,7 +163,7 @@ extension HabitsViewModel {
 
     func rebuildOrderedCaches() {
         let allItems = nowItems + upcomingItems + completedItems + skippedItems
-        let orderedAll = data.orderStore.sortedByOrder(allItems, idKeyPath: \HabitInstance.id)
+        let orderedAll = orderedBySavedOrExisting(allItems)
         let activeIds = Set(nowItems.map(\.id) + upcomingItems.map(\.id))
         setOrderedCaches(
             listItems: orderedAll,
@@ -414,7 +414,7 @@ extension HabitsViewModel {
         let upcomingIds = Set(filteredUpcoming.map { $0.id })
         let completedIds = Set(bundle.completed.map { $0.id })
         let skippedIds = Set(mergedSkipped.map { $0.id })
-        let orderedAll = data.orderStore.sortedByOrder(
+        let orderedAll = orderedBySavedOrExisting(
             filteredNow + filteredUpcoming + bundle.completed + mergedSkipped,
             idKeyPath: \HabitInstance.id
         )
@@ -450,6 +450,29 @@ extension HabitsViewModel {
         autoStartBlockingForActiveSchedules(bundle.now)
         refreshMainRowSections(now: Date(), force: true)
     }
+
+    /// Orders items using the saved habit order when available.
+    /// If no saved order exists, preserves the current on-screen order to avoid jumps.
+    private func orderedBySavedOrExisting(_ items: [HabitInstance], idKeyPath: KeyPath<HabitInstance, UUID> = \.id) -> [HabitInstance] {
+        let saved = data.orderStore.savedOrder
+        if !saved.isEmpty {
+            return data.orderStore.sortedByOrder(items, idKeyPath: idKeyPath)
+        }
+        // Preserve existing on-screen order if we have one.
+        guard !orderedListItems.isEmpty else { return items }
+        let itemMap = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { current, _ in current })
+        var seen = Set<UUID>()
+        var ordered: [HabitInstance] = []
+        for item in orderedListItems {
+            if let resolved = itemMap[item.id], seen.insert(item.id).inserted {
+                ordered.append(resolved)
+            }
+        }
+        for item in items where seen.insert(item.id).inserted {
+            ordered.append(item)
+        }
+        return ordered
+    }
     
     // MARK: - Load Apply
 
@@ -480,7 +503,12 @@ extension HabitsViewModel {
         // Only process schedule habits that are not completed.
         // Note: Don't filter by visionGroupId here — the blocking service has fallback
         // logic to fetch visionGroupId from DB if it's nil in memory.
-        let scheduleHabits = nowHabits.filter { $0.type == .schedule && !$0.completed }
+        let breakReader = HabitBreakStateReader(shieldRepository: systemServices.shieldRepository)
+        let scheduleHabits = nowHabits.filter {
+            $0.type == .schedule &&
+            !$0.completed &&
+            breakReader.breakStartTime(habitId: $0.id) == nil
+        }
         guard !scheduleHabits.isEmpty else { return }
         
         #if DEBUG

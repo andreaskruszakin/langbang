@@ -29,10 +29,14 @@ struct HabitsView: View {
     // MARK: - Body
 
     @MainActor
-    init(dependencies: AppDependencies) {
-        _vm = State(initialValue: HabitsViewModel(
-            dependencies: dependencies
-        ))
+    init(dependencies: AppDependencies, viewModel: HabitsViewModel? = nil) {
+        if let viewModel {
+            _vm = State(initialValue: viewModel)
+        } else {
+            _vm = State(initialValue: HabitsViewModel(
+                dependencies: dependencies
+            ))
+        }
         self.dependencies = dependencies
     }
 
@@ -238,6 +242,13 @@ struct HabitsView: View {
     // MARK: - Event Handlers
     
     private func handleDateSelection(_ newDate: Date) {
+        if Date.tv_calendar.isDate(newDate, inSameDayAs: vm.selectedDate) {
+            let normalized = newDate.tv_midnightUTC()
+            if currentPageDate != normalized {
+                currentPageDate = normalized
+            }
+            return
+        }
         isScrollingProgrammatically = true
         withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
             currentPageDate = newDate.tv_midnightUTC()

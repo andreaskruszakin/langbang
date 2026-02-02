@@ -26,15 +26,22 @@ final class ReorderHabitsViewModel {
     }
 
     func onAppear() {
-        orderedHabits = initialHabits
-        guard loadHabits != nil else { return }
-        Task { await refreshHabits() }
+        guard let loadHabits else {
+            orderedHabits = initialHabits
+            return
+        }
+        isLoading = true
+        Task {
+            let loaded = await loadHabits()
+            orderedHabits = loaded.isEmpty ? initialHabits : loaded
+            isLoading = false
+        }
     }
 
     func refreshHabits() async {
         guard let loadHabits else { return }
         isLoading = true
-        orderedHabits = await loadHabits()
+        orderedHabits = dedupe(await loadHabits())
         isLoading = false
     }
 
@@ -151,5 +158,15 @@ final class ReorderHabitsViewModel {
             dragStartMidY = 0
             currentDragMidY = 0
         }
+    }
+
+    private func dedupe(_ items: [HabitOrderItem]) -> [HabitOrderItem] {
+        var seen = Set<UUID>()
+        var result: [HabitOrderItem] = []
+        result.reserveCapacity(items.count)
+        for item in items where seen.insert(item.id).inserted {
+            result.append(item)
+        }
+        return result
     }
 }

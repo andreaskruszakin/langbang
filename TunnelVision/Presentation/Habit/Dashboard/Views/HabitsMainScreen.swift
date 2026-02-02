@@ -15,8 +15,8 @@ struct HabitsMainScreen: View {
     @State var showStreakDetail: Bool = false
 
     @MainActor
-    init(dependencies: AppDependencies) {
-        _vm = State(initialValue: HabitsViewModel(
+    init(dependencies: AppDependencies, viewModel: HabitsViewModel? = nil) {
+        _vm = State(initialValue: viewModel ?? HabitsViewModel(
             dependencies: dependencies
         ))
         self.dependencies = dependencies
@@ -33,7 +33,7 @@ struct HabitsMainScreen: View {
             }
         }
         .navigationDestination(isPresented: $showListView) {
-            HabitsView(dependencies: dependencies)
+            HabitsView(dependencies: dependencies, viewModel: vm)
         }
         .habitsMainSheets(view: self)
         .task { await vm.onAppear() }
