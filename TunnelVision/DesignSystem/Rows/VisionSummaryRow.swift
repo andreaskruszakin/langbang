@@ -78,7 +78,7 @@ public struct VisionSummaryRow: View {
 #Preview {
     let a = VisionSummary(id: UUID(), title: "Founder mode", emoji: "👨🏼‍🚀", completed: 4, total: 5)
     let b = VisionSummary(id: UUID(), title: "Peak physique", emoji: "🥷🏻", completed: 5, total: 5)
-    return ZStack { AppBackground();
+    ZStack { AppBackground();
         VisionSummaryRow(left: a, right: b).padding()
     }.preferredColorScheme(.dark)
 }

@@ -24,7 +24,7 @@ final class ProfileService: ProfileServiceProtocol {
     }
 
     func updateDisplayName(_ newDisplayName: String) async throws {
-        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
         _ = try await self.profileRepository.updateProfileFields(
             id: id,
             username: nil,
@@ -35,7 +35,7 @@ final class ProfileService: ProfileServiceProtocol {
     }
 
     func updateUsername(_ newUsername: String) async throws {
-        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
         _ = try await self.profileRepository.updateProfileFields(
             id: id,
             username: newUsername,
@@ -46,7 +46,7 @@ final class ProfileService: ProfileServiceProtocol {
     }
 
     func updateProfile(username: String, displayName: String) async throws {
-        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
         _ = try await self.profileRepository.updateProfileFields(
             id: id,
             username: username,
@@ -57,7 +57,7 @@ final class ProfileService: ProfileServiceProtocol {
     }
     
     func updateShowHabitsOnPublicProfile(_ show: Bool) async throws {
-        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
         _ = try await self.profileRepository.updateProfileFields(
             id: id,
             username: nil,
@@ -69,7 +69,7 @@ final class ProfileService: ProfileServiceProtocol {
 
     func upsertProfile(username: String, displayName: String) async throws -> AppUser {
         guard let uid = sessionProvider.getCurrentSession()?.userId else {
-            throw CoreError.notAuthenticated
+            throw DomainError.notAuthenticated
         }
 
         let user: AppUser
@@ -125,7 +125,7 @@ final class ProfileService: ProfileServiceProtocol {
     }
 
     func updateProfileImageURL(_ url: String) async throws {
-        guard let id = sessionProvider.getCurrentSession()?.userId else { throw CoreError.notAuthenticated }
+        guard let id = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
         _ = try await self.profileRepository.updateProfileFields(
             id: id,
             username: nil,

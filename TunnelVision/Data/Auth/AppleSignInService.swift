@@ -49,7 +49,7 @@ extension AppleSignInService: ASAuthorizationControllerDelegate {
               let appleIDToken = appleIDCredential.identityToken,
               let idTokenString = String(data: appleIDToken, encoding: .utf8),
               let nonce = currentNonce else {
-            continuation?.resume(throwing: CoreError.invalidPayload)
+            continuation?.resume(throwing: DomainError.invalidPayload)
             continuation = nil
             return
         }
@@ -61,7 +61,7 @@ extension AppleSignInService: ASAuthorizationControllerDelegate {
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         let mappedError: Error
         if let authError = error as? ASAuthorizationError, authError.code == .canceled {
-            mappedError = CoreError.canceled
+            mappedError = DomainError.canceled
         } else {
             mappedError = error
         }

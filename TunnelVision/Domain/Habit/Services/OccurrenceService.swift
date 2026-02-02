@@ -16,7 +16,7 @@ public final class OccurrenceService: OccurrenceServiceType {
     
     public func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
         guard sessionProvider.getCurrentSession()?.userId != nil else {
-            throw CoreError.notAuthenticated
+            throw DomainError.notAuthenticated
         }
         
         let dayKey = date.toDayKey()
@@ -39,7 +39,7 @@ public final class OccurrenceService: OccurrenceServiceType {
     @discardableResult
     public func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion {
         guard sessionProvider.getCurrentSession()?.userId != nil else {
-            throw CoreError.notAuthenticated
+            throw DomainError.notAuthenticated
         }
         
         let dayKey = date.toDayKey()
@@ -73,7 +73,7 @@ public final class OccurrenceService: OccurrenceServiceType {
     
     public func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
         guard sessionProvider.getCurrentSession()?.userId != nil else {
-            throw CoreError.notAuthenticated
+            throw DomainError.notAuthenticated
         }
         
         let dayKey = date.toDayKey()
@@ -85,7 +85,7 @@ public final class OccurrenceService: OccurrenceServiceType {
     
     public func skip(habitId: UUID, date: Date) async throws {
         guard sessionProvider.getCurrentSession()?.userId != nil else {
-            throw CoreError.notAuthenticated
+            throw DomainError.notAuthenticated
         }
         
         let dayKey = date.toDayKey()
@@ -105,7 +105,7 @@ public final class OccurrenceService: OccurrenceServiceType {
     
     public func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws {
         guard sessionProvider.getCurrentSession()?.userId != nil else {
-            throw CoreError.notAuthenticated
+            throw DomainError.notAuthenticated
         }
 
         let dayKey = date.toDayKey()

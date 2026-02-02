@@ -9,6 +9,7 @@ final class HabitWidgetSnapshotWriter {
     private let habitOrderStore: HabitOrderStoring
     private let shieldRepository: ShieldRepositoryProtocol
     private let subscriptionManager: SubscriptionManager
+    private let disableState: HabitDisableStateProtocol
 
     init(
         queryService: HabitQueryServiceType,
@@ -16,7 +17,8 @@ final class HabitWidgetSnapshotWriter {
         habitRepository: HabitRepositoryProtocol,
         habitOrderStore: HabitOrderStoring,
         shieldRepository: ShieldRepositoryProtocol,
-        subscriptionManager: SubscriptionManager
+        subscriptionManager: SubscriptionManager,
+        disableState: HabitDisableStateProtocol
     ) {
         self.queryService = queryService
         self.sessionProvider = sessionProvider
@@ -24,6 +26,7 @@ final class HabitWidgetSnapshotWriter {
         self.habitOrderStore = habitOrderStore
         self.shieldRepository = shieldRepository
         self.subscriptionManager = subscriptionManager
+        self.disableState = disableState
     }
 
     func refreshToday() async {
@@ -53,7 +56,7 @@ final class HabitWidgetSnapshotWriter {
         let nowDate = Date()
         let dayKey = bundle.dateKey
         let isDisabled: (HabitInstance) -> Bool = { habit in
-            HabitDisableStateStore.isDisabled(habitId: habit.id, dayKey: dayKey)
+            self.disableState.isDisabled(habitId: habit.id, dayKey: dayKey)
         }
         let nowFiltered = bundle.now.filter { !isDisabled($0) }
         let upcomingFiltered = bundle.upcoming.filter { !isDisabled($0) }

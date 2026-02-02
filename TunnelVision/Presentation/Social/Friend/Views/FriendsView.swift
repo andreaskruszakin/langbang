@@ -5,12 +5,12 @@ private enum FriendsRoute: Hashable {
 }
 
 struct FriendsView: View {
-    private let factory: AppContainerProtocol
+    private let factory: PresentationDependencyFactory
     @State private var vm: FriendsViewModel
     @State private var navPath = NavigationPath()
     @Environment(ProfileRoutingManager.self) private var profileRouter
 
-    init(factory: AppContainerProtocol) {
+    init(factory: PresentationDependencyFactory) {
         self.factory = factory
         _vm = State(initialValue: factory.makeFriendsViewModel())
     }
@@ -169,7 +169,7 @@ private struct AlertItem: Identifiable { let id = UUID(); let message: String }
 
 #Preview {
     let factory = MockAppContainer()
-    return FriendsView(factory: factory)
+    FriendsView(factory: factory)
         .environment(ProfileRoutingManager())
         .preferredColorScheme(.dark)
         .withAppContainer(factory)

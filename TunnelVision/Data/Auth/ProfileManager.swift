@@ -18,7 +18,7 @@ final class ProfileManager: ProfileManagerProtocol {
     // MARK: - Public API (Async)
 
     func fetchUserProfile() {
-        guard let uid = store.currentUser?.id else { return }
+        guard let uid = store.session?.userId else { return }
         
         Task {
             await performWithLoading {
@@ -35,14 +35,14 @@ final class ProfileManager: ProfileManagerProtocol {
 
     func updateProfile(username: String, displayName: String) async throws {
         guard !username.trimmed.isEmpty, !displayName.trimmed.isEmpty else {
-            throw CoreError.unknown("Username and display name cannot be empty")
+            throw DomainError.unknown("Username and display name cannot be empty")
         }
 
         let needsUsernameCheck = store.userProfile?.username != username
         if needsUsernameCheck {
             let isAvailable = try await service.isUsernameAvailable(username)
             guard isAvailable else {
-                throw CoreError.unknown("Username already taken")
+                throw DomainError.unknown("Username already taken")
             }
         }
 
@@ -59,7 +59,7 @@ final class ProfileManager: ProfileManagerProtocol {
     func createUserProfile(username: String, displayName: String) async throws -> AppUser? {
         let isAvailable = try await service.isUsernameAvailable(username)
         guard isAvailable else {
-            throw CoreError.unknown("Username already taken")
+            throw DomainError.unknown("Username already taken")
         }
 
         return try await performWithLoading {
@@ -105,8 +105,8 @@ final class ProfileManager: ProfileManagerProtocol {
     /// Uploads profile image data and updates the user profile.
     @discardableResult
     func uploadProfileImage(data: Data) async throws -> String {
-        guard let uid = store.currentUser?.id else {
-            throw CoreError.unknown("User not authenticated")
+        guard let uid = store.session?.userId else {
+            throw DomainError.unknown("User not authenticated")
         }
         
         return try await performWithLoading {

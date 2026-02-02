@@ -117,7 +117,7 @@ final class AuthSessionManager: AuthManagerProtocol {
             let profile = try? await profileService.fetchProfile(id: session.user.id)
             applyProfile(profile)
         } catch {
-            let mapped = handleCoreError(error)
+            let mapped = handleDomainError(error)
             if mapped != .networkError {
                 clearSession()
                 throw mapped
@@ -129,7 +129,7 @@ final class AuthSessionManager: AuthManagerProtocol {
         do {
             try await client.auth.resetPasswordForEmail(email, redirectTo: config.resetPasswordRedirectURL)
         } catch {
-            throw handleCoreError(error)
+            throw handleDomainError(error)
         }
     }
 
@@ -147,7 +147,7 @@ final class AuthSessionManager: AuthManagerProtocol {
             let profile = try? await profileService.fetchProfile(id: session.user.id)
             applyProfile(profile)
         } catch {
-            throw handleCoreError(error)
+            throw handleDomainError(error)
         }
     }
 
@@ -167,7 +167,7 @@ final class AuthSessionManager: AuthManagerProtocol {
             let profile = try? await profileService.fetchProfile(id: result.user.id)
             applyProfile(profile)
         } catch {
-            throw handleCoreError(error)
+            throw handleDomainError(error)
         }
     }
 
@@ -178,7 +178,7 @@ final class AuthSessionManager: AuthManagerProtocol {
             let profile = try? await profileService.fetchProfile(id: result.user.id)
             applyProfile(profile)
         } catch {
-            throw handleCoreError(error)
+            throw handleDomainError(error)
         }
     }
 
@@ -187,7 +187,7 @@ final class AuthSessionManager: AuthManagerProtocol {
             try await client.auth.signOut()
             clearSession()
         } catch {
-            throw handleCoreError(error)
+            throw handleDomainError(error)
         }
     }
     
@@ -208,14 +208,14 @@ final class AuthSessionManager: AuthManagerProtocol {
         do {
             try await client.auth.update(user: UserAttributes(password: newPassword))
         } catch {
-            throw handleCoreError(error)
+            throw handleDomainError(error)
         }
     }
 
-    private func handleCoreError(_ error: Error) -> CoreError {
-        let mapped = error.asCoreError
+    private func handleDomainError(_ error: Error) -> DomainError {
+        let mapped = error.asDomainError
         if mapped == .sessionExpired {
-            store.setCoreError(mapped)
+            store.setDomainError(mapped)
         }
         return mapped
     }

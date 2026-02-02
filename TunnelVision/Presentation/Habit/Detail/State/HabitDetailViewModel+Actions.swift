@@ -193,7 +193,7 @@ extension HabitDetailViewModel {
                 // Don't reload progress after start - optimistic state is authoritative
                 // Reloading would fetch stale server data and reset our fresh start state
                 await refreshStreakCount()
-            } catch CoreError.conflict {
+            } catch DomainError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
                 restore(snapshot)
@@ -225,7 +225,7 @@ extension HabitDetailViewModel {
                 
                 // Trigger Early Member offer check on first habit completion
                 giftCardManager.onFirstHabitCompleted()
-            } catch CoreError.conflict {
+            } catch DomainError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
                 restore(snapshot)
@@ -278,7 +278,7 @@ extension HabitDetailViewModel {
                 }
                 await refreshStreakCount()
                 await refreshHabitStats()
-            } catch CoreError.conflict {
+            } catch DomainError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
                 restore(snapshot)
@@ -329,7 +329,7 @@ extension HabitDetailViewModel {
         let calendar = Date.tv_calendar
         let endDate = calendar.date(byAdding: .day, value: clampedDays - 1, to: date) ?? date
         let untilDayKey = dayKeyProvider.dayKey(for: endDate, timeZone: nil)
-        HabitDisableStateStore.disable(habitId: habitId, untilDayKey: untilDayKey)
+        habitFacade.data.disableState.disable(habitId: habitId, untilDayKey: untilDayKey)
 
         if isSkipped {
             NotificationCenter.default.post(name: .habitUpdated, object: habitId)
@@ -341,7 +341,7 @@ extension HabitDetailViewModel {
     /// Disable the habit indefinitely until manually re-enabled.
     /// Persists a local disable marker and skips today to keep momentum neutral.
     func disableIndefinitely() {
-        HabitDisableStateStore.disableIndefinitely(habitId: habitId)
+        habitFacade.data.disableState.disableIndefinitely(habitId: habitId)
 
         if isSkipped {
             NotificationCenter.default.post(name: .habitUpdated, object: habitId)

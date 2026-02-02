@@ -168,7 +168,7 @@ final class PublicProfileViewModel {
         do {
             self.setupGroups = try await dashboardService.fetchPublicSetupGroups(
                 userId: userId,
-                viewerId: authStore.currentUser?.id
+                viewerId: authStore.session?.userId
             )
         } catch {
             guard !isBenignCancellation(error) else { return }

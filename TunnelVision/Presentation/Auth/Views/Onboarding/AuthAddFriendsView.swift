@@ -4,9 +4,9 @@ import Observation
 struct AuthAddFriendsView: View {
     @Environment(AuthFlowManager.self) private var authManager
     @State private var vm: AuthAddFriendsViewModel
-    private let factory: AppContainerProtocol
+    private let factory: PresentationDependencyFactory
     
-    init(factory: AppContainerProtocol, mockContacts: [ContactItem] = []) {
+    init(factory: PresentationDependencyFactory, mockContacts: [ContactItem] = []) {
         self.factory = factory
         let viewModel = factory.makeOnboardingAddFriendsViewModel()
         if !mockContacts.isEmpty {
@@ -127,7 +127,7 @@ struct AuthAddFriendsView: View {
 
 #Preview {
     let factory = MockAppContainer()
-    return AuthAddFriendsView(factory: factory, mockContacts: [
+    AuthAddFriendsView(factory: factory, mockContacts: [
         ContactItem(id: "1", name: "Jack Doe", initials: "JD"),
         ContactItem(id: "2", name: "Jane Smith", initials: "JS"),
         ContactItem(id: "3", name: "Jessica Rabbit", initials: "JR")

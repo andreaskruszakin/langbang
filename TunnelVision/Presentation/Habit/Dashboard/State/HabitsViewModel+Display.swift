@@ -163,7 +163,7 @@ extension HabitsViewModel {
 
     func listRowDisplay(for item: HabitInstance, showRecurrenceLabel: Bool) -> HabitListRowDisplay {
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
-        let disabledUntilKey = HabitDisableStateStore.disabledUntilDayKey(habitId: item.id, dayKey: dayKey)
+        let disabledUntilKey = data.disableState.disabledUntilDayKey(habitId: item.id, dayKey: dayKey)
         let isDisabled = disabledUntilKey != nil
 
         let subtitleText: String = {
@@ -176,7 +176,7 @@ extension HabitsViewModel {
                     wasResetToday: wasReset
                 )
             }
-            if HabitDisableStateStore.isIndefiniteDayKey(disabledUntilKey) {
+            if data.disableState.isIndefiniteDayKey(disabledUntilKey) {
                 return "Disabled"
             }
             if let date = disabledUntilKey.dayKeyToDate() {
@@ -205,17 +205,17 @@ extension HabitsViewModel {
     }
 
     func enableDisabledHabit(habitId: UUID) {
-        HabitDisableStateStore.clear(habitId: habitId)
+        data.disableState.clear(habitId: habitId)
         Task { await load(force: true) }
     }
 
     private func disabledAlertInfo(for item: HabitInstance) -> DisabledHabitInfo? {
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
-        guard let disabledUntilKey = HabitDisableStateStore.disabledUntilDayKey(habitId: item.id, dayKey: dayKey) else {
+        guard let disabledUntilKey = data.disableState.disabledUntilDayKey(habitId: item.id, dayKey: dayKey) else {
             return nil
         }
 
-        if HabitDisableStateStore.isIndefiniteDayKey(disabledUntilKey) {
+        if data.disableState.isIndefiniteDayKey(disabledUntilKey) {
             return DisabledHabitInfo(
                 id: item.id,
                 title: "Disabled",

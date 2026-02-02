@@ -19,7 +19,7 @@ struct HabitInspirationView: View {
     // MARK: - Init
 
     init(
-        factory: AppContainerProtocol,
+        factory: PresentationDependencyFactory,
         onSelectHabit: ((HabitDraft) -> Void)? = nil
     ) {
         _viewModel = State(initialValue: factory.makeHabitInspirationViewModel())

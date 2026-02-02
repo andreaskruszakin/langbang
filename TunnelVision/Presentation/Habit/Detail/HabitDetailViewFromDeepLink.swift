@@ -4,13 +4,13 @@ import SwiftUI
 /// Used for deep linking from shield "Leave the flow" action.
 struct HabitDetailViewFromDeepLink: View {
     let habitId: UUID
-    private let factory: AppContainerProtocol
+    private let factory: PresentationDependencyFactory
     
     @State private var habitKind: HabitDetailViewModel.HabitKind?
     @State private var isLoading = true
     @State private var error: String?
 
-    init(habitId: UUID, factory: AppContainerProtocol) {
+    init(habitId: UUID, factory: PresentationDependencyFactory) {
         self.habitId = habitId
         self.factory = factory
     }
@@ -75,5 +75,5 @@ struct HabitDetailViewFromDeepLink: View {
 
 #Preview {
     let factory = MockAppContainer()
-    return HabitDetailViewFromDeepLink(habitId: UUID(), factory: factory)
+    HabitDetailViewFromDeepLink(habitId: UUID(), factory: factory)
 }

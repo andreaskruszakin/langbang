@@ -59,7 +59,6 @@ final class SettingsViewModel {
         withObservationTracking { [weak self] in
             guard let self else { return }
             _ = authStore.userProfile
-            _ = authStore.currentUser
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
@@ -71,11 +70,11 @@ final class SettingsViewModel {
 
     private func applyAuthStoreSnapshot() {
         updateFromProfile(authStore.userProfile)
-        email = authStore.currentUser?.email ?? ""
+        email = authStore.session?.email ?? ""
     }
 
     private func updateFromProfile(_ profile: AppUser?) {
-        userId = profile?.id.uuidString ?? (authStore.currentUser?.id.uuidString ?? "")
+        userId = profile?.id.uuidString ?? (authStore.session?.userId.uuidString ?? "")
         username = profile?.username ?? ""
         profileImageURL = profile?.profileImageUrl
         showHabitsOnPublicProfile = profile?.showHabitsOnPublicProfile ?? true

@@ -22,7 +22,7 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
         public var userProfile: AppUser?
         public var isLoading = true
         public var error: String?
-        public var lastCoreError: CoreError?
+        public var lastDomainError: DomainError?
         public var isInitialized = false
 
         public static func == (lhs: State, rhs: State) -> Bool {
@@ -31,7 +31,7 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
             lhs.userProfile == rhs.userProfile &&
             lhs.isLoading == rhs.isLoading &&
             lhs.error == rhs.error &&
-            lhs.lastCoreError == rhs.lastCoreError &&
+            lhs.lastDomainError == rhs.lastDomainError &&
             lhs.isInitialized == rhs.isInitialized
         }
     }
@@ -47,12 +47,14 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
     // MARK: - AuthStoreProtocol Accessors
     
     public var isAuthenticated: Bool { state.isAuthenticated }
-    public var currentUser: User? { state.currentUser }
     public var userProfile: AppUser? { state.userProfile }
     public var isLoading: Bool { state.isLoading }
     public var error: String? { state.error }
-    public var lastCoreError: CoreError? { state.lastCoreError }
+    public var lastDomainError: DomainError? { state.lastDomainError }
     public var isInitialized: Bool { state.isInitialized }
+    
+    // Internal access to concrete User if needed in Data layer
+    var currentUser: User? { state.currentUser }
     
     // MARK: - Events
     
@@ -109,8 +111,8 @@ public final class AuthStore: AuthStoreProtocol, AuthSessionProviding {
         state.isLoading = false
     }
     
-    func setCoreError(_ error: CoreError) {
-        state.lastCoreError = error
+    func setDomainError(_ error: DomainError) {
+        state.lastDomainError = error
         state.error = error.localizedDescription
         state.isLoading = false
     }

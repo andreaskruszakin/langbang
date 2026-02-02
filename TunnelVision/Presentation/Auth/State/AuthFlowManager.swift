@@ -28,7 +28,7 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
     public var currentState: AuthState = .login {
         didSet {
             // Persist completed state for cold launch
-            if currentState == .complete, let userId = authStore.currentUser?.id ?? lastUserId {
+            if currentState == .complete, let userId = authStore.session?.userId ?? lastUserId {
                 UserDefaults.standard.set(true, forKey: profileCompletionKey(for: userId))
             }
         }
@@ -46,7 +46,7 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
     private var lastUserId: UUID?
     
     private var wasProfileComplete: Bool {
-        guard let userId = authStore.currentUser?.id ?? lastUserId else { return false }
+        guard let userId = authStore.session?.userId ?? lastUserId else { return false }
         return UserDefaults.standard.bool(forKey: profileCompletionKey(for: userId))
     }
 
@@ -94,7 +94,7 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
             return
         }
         
-        if let userId = authStore.currentUser?.id {
+        if let userId = authStore.session?.userId {
             lastUserId = userId
         }
 
@@ -121,7 +121,7 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
     }
 
     private func checkUserProfileStatus() {
-        guard let userId = authStore.currentUser?.id else {
+        guard let userId = authStore.session?.userId else {
             currentState = .login
             return
         }

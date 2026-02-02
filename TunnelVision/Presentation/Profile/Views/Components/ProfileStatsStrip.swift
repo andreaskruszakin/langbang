@@ -4,7 +4,7 @@ import RiveRuntime
 struct ProfileStatsStrip: View {
     let streakDays: Int
     let habitsDone: Int
-    let factory: AppContainerProtocol
+    let factory: PresentationDependencyFactory
     @State private var animate = false
     @State private var showStreakDetail = false
 
@@ -77,7 +77,7 @@ struct ProfileStatsStrip: View {
 
 #Preview {
     let factory = MockAppContainer()
-    return ZStack { AppBackground()
+    ZStack { AppBackground()
         ProfileStatsStrip(streakDays: 7, habitsDone: 50, factory: factory)
             .padding()
     }.preferredColorScheme(.dark)

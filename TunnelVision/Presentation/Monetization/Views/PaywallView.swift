@@ -50,7 +50,7 @@ struct PaywallView: View {
     @MainActor
     init(
         context: PaywallContext = .generic,
-        factory: AppContainerProtocol
+        factory: PresentationDependencyFactory
     ) {
         self.context = context
         _viewModel = State(initialValue: factory.makePaywallViewModel())

@@ -1,0 +1,38 @@
+import Foundation
+
+@MainActor
+final class SettingsFactory: SettingsViewModelFactory {
+    private let authStore: AuthStore
+    private let profileManager: ProfileManager
+    private let authManager: AuthSessionManager
+    private let notificationAuthorizationService: NotificationAuthorizationProviding
+    private let urlOpener: URLOpening
+    private let imageCache: ImageCaching
+    
+    init(
+        authStore: AuthStore,
+        profileManager: ProfileManager,
+        authManager: AuthSessionManager,
+        notificationAuthorizationService: NotificationAuthorizationProviding,
+        urlOpener: URLOpening,
+        imageCache: ImageCaching
+    ) {
+        self.authStore = authStore
+        self.profileManager = profileManager
+        self.authManager = authManager
+        self.notificationAuthorizationService = notificationAuthorizationService
+        self.urlOpener = urlOpener
+        self.imageCache = imageCache
+    }
+    
+    func makeSettingsViewModel() -> SettingsViewModel {
+        SettingsViewModel(
+            authStore: authStore,
+            profileManager: profileManager,
+            authSignOutProvider: authManager,
+            notificationAuthorizationService: notificationAuthorizationService,
+            urlOpener: urlOpener,
+            imageCache: imageCache
+        )
+    }
+}

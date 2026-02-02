@@ -8,6 +8,7 @@ public final class HabitFacade: HabitFacadeProtocol {
         let feed: HabitFeedRepository
         let query: HabitQueryServiceType
         let orderStore: HabitOrderStoring
+        let disableState: HabitDisableStateProtocol
     }
     
     private struct ActionFacade: HabitActionFacade {
@@ -38,6 +39,7 @@ public final class HabitFacade: HabitFacadeProtocol {
     public let habitOrderStore: HabitOrderStoring
     public let habitDraftService: HabitDraftServiceType
     public let detailProgressService: HabitDetailProgressServiceType
+    public let disableState: HabitDisableStateProtocol
     public let authStore: AuthStoreProtocol
     public let visionService: VisionServiceProtocol
     public let blockConfigService: HabitBlockConfigServiceProtocol
@@ -53,6 +55,7 @@ public final class HabitFacade: HabitFacadeProtocol {
         habitOrderStore: HabitOrderStoring,
         habitDraftService: HabitDraftServiceType,
         detailProgressService: HabitDetailProgressServiceType,
+        disableState: HabitDisableStateProtocol,
         authStore: AuthStoreProtocol,
         visionService: VisionServiceProtocol,
         blockConfigService: HabitBlockConfigServiceProtocol
@@ -67,12 +70,13 @@ public final class HabitFacade: HabitFacadeProtocol {
         self.habitOrderStore = habitOrderStore
         self.habitDraftService = habitDraftService
         self.detailProgressService = detailProgressService
+        self.disableState = disableState
         self.authStore = authStore
         self.visionService = visionService
         self.blockConfigService = blockConfigService
     
         // Initialize sub-facades
-        self.data = DataFacade(repository: habitRepository, feed: feedRepository, query: queryService, orderStore: habitOrderStore)
+        self.data = DataFacade(repository: habitRepository, feed: feedRepository, query: queryService, orderStore: habitOrderStore, disableState: disableState)
         self.actions = ActionFacade(occurrence: occurrenceService, mutation: mutationService, blocking: blockingCoordinator)
         self.account = AccountFacade(loginStreak: loginStreakService, draft: habitDraftService, auth: authStore)
     }   

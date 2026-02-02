@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct HabitSelectionView: View {
-    let factory: AppContainerProtocol
+    let factory: PresentationDependencyFactory
     var onSelect: ((HabitType) -> Void)?
     /// Called when user taps "Browse Suggestions" - parent should dismiss this sheet and show SuggestionsView
     var onOpenSuggestions: (() -> Void)?
@@ -154,6 +154,6 @@ struct HabitSelectionView: View {
 
 #Preview {
     let factory = MockAppContainer()
-    return HabitSelectionView(factory: factory) { _ in }
+    HabitSelectionView(factory: factory) { _ in }
         .preferredColorScheme(.dark)
 }

@@ -7,6 +7,7 @@ public protocol HabitDataFacade: Sendable {
     var feed: HabitFeedRepository { get }
     var query: HabitQueryServiceType { get }
     var orderStore: HabitOrderStoring { get }
+    var disableState: HabitDisableStateProtocol { get }
 }
 
 public protocol HabitActionFacade: Sendable {

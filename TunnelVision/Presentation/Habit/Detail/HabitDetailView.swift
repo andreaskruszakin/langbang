@@ -10,7 +10,7 @@ private let habitDetailBackground = Color(red: 0.10588, green: 0.10588, blue: 0.
 struct HabitDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State var vm: HabitDetailViewModel
-    private let factory: AppContainerProtocol
+    private let factory: PresentationDependencyFactory
     @State private var isEditing: Bool = false
     @State private var showDeleteConfirm: Bool = false
     @State private var showUndoConfirm: Bool = false
@@ -25,7 +25,7 @@ struct HabitDetailView: View {
     /// Initialize with just IDs (will fetch data)
     @MainActor
     init(
-        factory: AppContainerProtocol,
+        factory: PresentationDependencyFactory,
         habitId: UUID,
         kind: HabitDetailViewModel.HabitKind,
         date: Date = Date()
@@ -36,7 +36,7 @@ struct HabitDetailView: View {
     
     /// Initialize with cached HabitInstance for instant loading
     @MainActor
-    init(factory: AppContainerProtocol, item: HabitInstance, date: Date = Date()) {
+    init(factory: PresentationDependencyFactory, item: HabitInstance, date: Date = Date()) {
         self.factory = factory
         _vm = State(initialValue: factory.makeHabitDetailViewModel(item: item, date: date))
     }
@@ -327,5 +327,5 @@ struct HabitDetailView: View {
 
 #Preview {
     let factory = MockAppContainer()
-    return HabitDetailView(factory: factory, habitId: UUID(), kind: HabitDetailViewModel.HabitKind.schedule)
+    HabitDetailView(factory: factory, habitId: UUID(), kind: HabitDetailViewModel.HabitKind.schedule)
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Unified error type for Core services and repositories.
-public enum CoreError: LocalizedError, Equatable {
+public enum DomainError: LocalizedError, Equatable {
     case notAuthenticated
     case invalidPayload
     case notFound
@@ -49,10 +49,10 @@ public enum CoreError: LocalizedError, Equatable {
 // MARK: - Error Mapping
 
 public extension Error {
-    /// Maps any Error to a domain-specific CoreError
-    var asCoreError: CoreError {
-        if let coreError = self as? CoreError {
-            return coreError
+    /// Maps any Error to a domain-specific DomainError
+    var asDomainError: DomainError {
+        if let domainError = self as? DomainError {
+            return domainError
         }
         
         let errorString = "\(self)"

@@ -386,7 +386,7 @@ extension HabitsViewModel {
         let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
         let isDisabled: (HabitInstance) -> Bool = { habit in
             guard !habit.completed, !habit.skipped else { return false }
-            return HabitDisableStateStore.isDisabled(habitId: habit.id, dayKey: dayKey)
+            return self.data.disableState.isDisabled(habitId: habit.id, dayKey: dayKey)
         }
         
         // Use centralized TimerStateResolver to reconcile server data with local reset state

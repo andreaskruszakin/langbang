@@ -23,7 +23,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceType {
     
     public func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress]) {
         guard let userId = sessionProvider.getCurrentSession()?.userId else {
-            throw CoreError.notAuthenticated
+            throw DomainError.notAuthenticated
         }
         
         let dayKey = date.tv_dayKey()

@@ -103,7 +103,7 @@ public final class ScheduleBlockingServiceImpl: ScheduleBlockingService {
     }
 
     private func buildSchedulesFromHabits() async throws -> [ScheduleBlockingStore.ScheduledBlock] {
-        guard let userId = authStore.currentUser?.id else { return [] }
+        guard let userId = authStore.session?.userId else { return [] }
         let habitsWithBlocks = try await habitRepository.fetchHabitsWithBlocks(userId: userId)
         
         return habitsWithBlocks.compactMap { (habit: Habit, blocks: [HabitBlock]) -> ScheduleBlockingStore.ScheduledBlock? in

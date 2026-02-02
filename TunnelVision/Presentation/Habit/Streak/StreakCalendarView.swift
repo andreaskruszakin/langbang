@@ -194,7 +194,7 @@ private struct StreakGroup {
 
 #Preview {
     let factory = MockAppContainer()
-    return ZStack {
+    ZStack {
         AppBackground()
         StreakCalendarView(
             viewModel: factory.makeStreakDetailViewModel(streakCount: 18)

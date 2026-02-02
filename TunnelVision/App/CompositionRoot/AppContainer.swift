@@ -253,6 +253,7 @@ final class AppContainer: AppContainerProtocol {
             habitOrderStore: habitOrderStore,
             habitDraftService: habitDraftService,
             detailProgressService: RemoteHabitDetailProgressService(feed: feedRepository),
+            disableState: repositoryRegistry.habitDisableStateRepository,
             authStore: authStore,
             visionService: visionService,
             blockConfigService: blockConfigService
@@ -312,7 +313,8 @@ final class AppContainer: AppContainerProtocol {
             habitRepository: repositoryRegistry.habitRepository,
             habitOrderStore: habitOrderStore,
             shieldRepository: shieldRepository,
-            subscriptionManager: subscriptionManager
+            subscriptionManager: subscriptionManager,
+            disableState: repositoryRegistry.habitDisableStateRepository
         )
     }()
 
@@ -389,94 +391,136 @@ final class AppContainer: AppContainerProtocol {
 
     // MARK: - ViewModel Factories
 
-    func makeHabitsViewModel() -> HabitsViewModel {
-        HabitsViewModel(
+    private(set) lazy var habitFactory: HabitViewModelFactory = {
+        HabitFactory(
             habitFacade: habitFacade,
+            habitMutationService: habitMutationService,
+            habitDraftService: habitDraftService,
             systemServices: systemServicesBundle,
-            giftCardManager: giftCardOfferManager,
+            giftCardOfferManager: giftCardOfferManager,
             subscriptionManager: subscriptionManager,
-            sessionProvider: authStore
+            authStore: authStore,
+            inspirationAvailabilityProvider: habitInspirationAvailabilityProvider,
+            inspirationAIService: habitInspirationAIService,
+            inspirationStaticService: habitInspirationStaticService
         )
-    }
+    }()
 
-    func makeHabitInspirationViewModel() -> HabitInspirationViewModel {
-        HabitInspirationViewModel(
-            availabilityProvider: habitInspirationAvailabilityProvider,
-            aiGenerator: habitInspirationAIService,
-            staticGenerator: habitInspirationStaticService
+    private(set) lazy var authFactory: AuthViewModelFactory = {
+        AuthFactory(
+            authManager: authManager,
+            authFlowManager: authFlowManager,
+            profileManager: profileManager,
+            keyboardDismisser: keyboardDismisser,
+            contactsService: contactsService
         )
-    }
+    }()
 
-    func makeSettingsViewModel() -> SettingsViewModel {
-        SettingsViewModel(
+    private(set) lazy var profileFactory: ProfileViewModelFactory = {
+        ProfileFactory(
+            authStore: authStore,
+            profileService: profileService,
+            dashboardService: profileDashboardService,
+            loginStreakService: loginStreakService,
+            friendsService: friendsService,
+            avatarStore: avatarStore,
+            contactsService: contactsService,
+            leaderboardService: leaderboardService,
+            habitStatsService: habitStatsService,
+            habitQueryService: habitQueryService,
+            profileManager: profileManager
+        )
+    }()
+
+    private(set) lazy var settingsFactory: SettingsViewModelFactory = {
+        SettingsFactory(
             authStore: authStore,
             profileManager: profileManager,
-            authSignOutProvider: authManager,
+            authManager: authManager,
             notificationAuthorizationService: notificationAuthorizationService,
             urlOpener: urlOpener,
             imageCache: imageCache
         )
-    }
+    }()
 
-    func makeHabitDetailViewModel(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date = Date()) -> HabitDetailViewModel {
-        HabitDetailViewModel(
-            habitId: habitId,
-            kind: kind,
-            date: date,
-            habitFacade: habitFacade,
-            systemServices: systemServicesBundle,
-            giftCardManager: giftCardOfferManager
-        )
-    }
-
-    func makeHabitDetailViewModel(item: HabitInstance, date: Date = Date()) -> HabitDetailViewModel {
-        let kind: HabitDetailViewModel.HabitKind = {
-            switch item.type {
-            case .schedule: return .schedule
-            case .timer: return .timer
-            case .track: return .track
-            }
-        }()
-        let initialData = HabitDetailViewModel.InitialData(from: item)
-        return HabitDetailViewModel(
-            habitId: item.id,
-            kind: kind,
-            date: date,
-            initialData: initialData,
-            habitFacade: habitFacade,
-            systemServices: systemServicesBundle,
-            giftCardManager: giftCardOfferManager
-        )
-    }
-
-    func makeHabitCreationViewModel(initial: HabitDraft? = nil) -> HabitCreationViewModel {
-        HabitCreationViewModel(
-            habitFacade: habitFacade,
-            initial: initial ?? HabitDraft()
-        )
-    }
-
-    func makeAuthViewModel() -> AuthViewModel {
-        AuthViewModel(
-            authManager: authManager,
-            authFlowManager: authFlowManager,
-            profileManager: profileManager,
-            keyboardDismisser: keyboardDismisser
-        )
-    }
-
-    func makeOnboardingAddFriendsViewModel() -> AuthAddFriendsViewModel {
-        AuthAddFriendsViewModel(
-            contactsService: contactsService
-        )
-    }
-
-    func makePaywallViewModel() -> PaywallViewModel {
-        PaywallViewModel(
+    private(set) lazy var paywallFactory: PaywallViewModelFactory = {
+        PaywallFactory(
             subscriptionManager: subscriptionManager,
             subscriptionStatusProvider: subscriptionStatusProvider
         )
+    }()
+
+    private(set) lazy var visionFactory: VisionViewModelFactory = {
+        VisionFactory(visionService: visionService)
+    }()
+
+    // MARK: - HabitViewModelFactory Delegation
+
+    func makeHabitsViewModel() -> HabitsViewModel {
+        habitFactory.makeHabitsViewModel()
     }
+
+    func makeHabitInspirationViewModel() -> HabitInspirationViewModel {
+        habitFactory.makeHabitInspirationViewModel()
+    }
+
+    func makeHabitDetailViewModel(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date = Date()) -> HabitDetailViewModel {
+        habitFactory.makeHabitDetailViewModel(habitId: habitId, kind: kind, date: date)
+    }
+
+    func makeHabitDetailViewModel(item: HabitInstance, date: Date = Date()) -> HabitDetailViewModel {
+        habitFactory.makeHabitDetailViewModel(item: item, date: date)
+    }
+
+    func makeHabitCreationViewModel(initial: HabitDraft? = nil) -> HabitCreationViewModel {
+        habitFactory.makeHabitCreationViewModel(initial: initial)
+    }
+
+    // MARK: - AuthViewModelFactory Delegation
+
+    func makeAuthViewModel() -> AuthViewModel {
+        authFactory.makeAuthViewModel()
+    }
+
+    func makeOnboardingAddFriendsViewModel() -> AuthAddFriendsViewModel {
+        authFactory.makeOnboardingAddFriendsViewModel()
+    }
+
+    // MARK: - ProfileViewModelFactory Delegation
+
+    func makeProfileViewModel() -> ProfileViewModel {
+        profileFactory.makeProfileViewModel()
+    }
+
+    func makeFriendsViewModel() -> FriendsViewModel {
+        profileFactory.makeFriendsViewModel()
+    }
+
+    func makeLeaderboardViewModel() -> LeaderboardViewModel {
+        profileFactory.makeLeaderboardViewModel()
+    }
+
+    func makePublicProfileViewModel(userId: UUID, prefill: PublicProfilePrefill? = nil) -> PublicProfileViewModel {
+        profileFactory.makePublicProfileViewModel(userId: userId, prefill: prefill)
+    }
+
+    func makeStreakDetailViewModel(streakCount: Int) -> StreakDetailViewModel {
+        profileFactory.makeStreakDetailViewModel(streakCount: streakCount)
+    }
+
+    // MARK: - SettingsViewModelFactory Delegation
+
+    func makeSettingsViewModel() -> SettingsViewModel {
+        settingsFactory.makeSettingsViewModel()
+    }
+
+    // MARK: - PaywallViewModelFactory Delegation
+
+    func makePaywallViewModel() -> PaywallViewModel {
+        paywallFactory.makePaywallViewModel()
+    }
+
+    // MARK: - VisionViewModelFactory Delegation
 
     func makeVisionPickerViewModel(
         mode: VisionPickerViewModel.Mode,
@@ -484,102 +528,12 @@ final class AppContainer: AppContainerProtocol {
         initialEmoji: String,
         userId: UUID?
     ) -> VisionPickerViewModel {
-        VisionPickerViewModel(
+        visionFactory.makeVisionPickerViewModel(
             mode: mode,
             initialName: initialName,
             initialEmoji: initialEmoji,
-            userId: userId,
-            service: visionService
-        )
-    }
-
-
-    func makeProfileViewModel() -> ProfileViewModel {
-        ProfileViewModel(
-            authStore: authStore,
-            profileService: profileService,
-            dashboardService: profileDashboardService,
-            loginStreakService: loginStreakService
-        )
-    }
-
-    func makeFriendsViewModel() -> FriendsViewModel {
-        FriendsViewModel(
-            friendsService: friendsService,
-            avatarStore: avatarStore,
-            contactsService: contactsService
-        )
-    }
-
-    func makeLeaderboardViewModel() -> LeaderboardViewModel {
-        LeaderboardViewModel(
-            service: leaderboardService,
-            authStore: authStore,
-            avatarStore: avatarStore
-        )
-    }
-
-    func makePublicProfileViewModel(userId: UUID, prefill: PublicProfilePrefill? = nil) -> PublicProfileViewModel {
-        PublicProfileViewModel(
-            userId: userId,
-            authStore: authStore,
-            profileService: profileService,
-            friendsService: friendsService,
-            habitStats: habitStatsService,
-            avatarStore: avatarStore,
-            dashboardService: profileDashboardService,
-            prefill: prefill
-        )
-    }
-
-    func makeStreakDetailViewModel(streakCount: Int) -> StreakDetailViewModel {
-        StreakDetailViewModel(
-            streakCount: streakCount,
-            queryService: habitQueryService,
-            loginStreakService: loginStreakService
-        )
-    }
-}
-
-// MARK: - Environment Key
-
-private struct AppContainerKey: EnvironmentKey {
-    static let defaultValue: AppContainerProtocol? = nil
-}
-
-extension EnvironmentValues {
-    @MainActor
-    var appDependencies: AppContainerProtocol {
-        get {
-            if let deps = self[AppContainerKey.self] {
-                return deps
+            userId: userId
+                )
             }
-            if let shared = AppContainerRegistry.shared {
-                if AppContainerRegistry.isEnvironmentReady && AppContainerRegistry.hasInjectedEnvironment {
-                    AppContainerRegistry.logMissingEnvironment()
-                }
-                return shared
-            }
-            fatalError("AppContainer must be injected via .withAppContainer(_:).")
         }
-        set {
-            AppContainerRegistry.hasInjectedEnvironment = true
-            self[AppContainerKey.self] = newValue
-        }
-    }
-}
-
-// MARK: - Convenience Extensions for Views
-
-extension View {
-    /// Injects app dependencies into the environment.
-    @MainActor
-    func withAppContainer(_ dependencies: AppContainerProtocol) -> some View {
-        self.environment(\.appDependencies, dependencies)
-            .environment(dependencies.authStore)
-            .environment(dependencies.authFlowManager)
-            .environment(dependencies.subscriptionManager)
-            .environment(dependencies.giftCardOfferManager)
-            .environment(dependencies.deepLinkManager)
-    }
-}
+        

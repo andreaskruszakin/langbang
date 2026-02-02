@@ -5,7 +5,7 @@ struct PublicProfileView: View {
     let userId: UUID
     @State private var vm: PublicProfileViewModel
     @Environment(\.dismiss) private var dismiss
-    private let factory: AppContainerProtocol
+    private let factory: PresentationDependencyFactory
     
     /// Route for presenting habit creation sheet when copying a habit
     @State private var copyHabitRoute: HabitCopyRoute?
@@ -18,7 +18,7 @@ struct PublicProfileView: View {
     @State private var showReportSheet = false
     @State private var isPerformingAction = false
 
-    init(userId: UUID, prefill: PublicProfilePrefill? = nil, factory: AppContainerProtocol) {
+    init(userId: UUID, prefill: PublicProfilePrefill? = nil, factory: PresentationDependencyFactory) {
         self.userId = userId
         self.factory = factory
         _vm = State(initialValue: factory.makePublicProfileViewModel(userId: userId, prefill: prefill))
@@ -398,7 +398,7 @@ struct HabitCopyRoute: Identifiable {
 
 #Preview {
     let factory = MockAppContainer()
-    return ZStack { AppBackground(); PublicProfileView(userId: UUID(), factory: factory) }
+    ZStack { AppBackground(); PublicProfileView(userId: UUID(), factory: factory) }
         .preferredColorScheme(.dark)
         .withAppContainer(factory)
 }

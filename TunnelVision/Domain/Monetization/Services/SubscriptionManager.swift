@@ -57,7 +57,7 @@ final class SubscriptionManager: SubscriptionManagerProtocol {
     
     /// Fetch total habit count for the current user.
     func fetchHabitCount() async -> Int {
-        guard let userId = authStore.currentUser?.id else { return 0 }
+        guard let userId = authStore.session?.userId else { return 0 }
         do {
             let habits = try await habitRepository.fetchHabits(userId: userId)
             return habits.count
@@ -68,7 +68,7 @@ final class SubscriptionManager: SubscriptionManagerProtocol {
     
     /// Fetch total vision count for the current user.
     func fetchVisionCount() async -> Int {
-        guard let userId = authStore.currentUser?.id else { return 0 }
+        guard let userId = authStore.session?.userId else { return 0 }
         do {
             let groups = try await visionRepository.fetchVisionGroups(userId: userId)
             return groups.count
@@ -82,7 +82,7 @@ final class SubscriptionManager: SubscriptionManagerProtocol {
     /// Sync premium status to the database so other users can see the PRO badge.
     /// Call this after purchase success or on app launch when subscription is active.
     func syncPremiumStatusToDatabase() async {
-        guard let userId = authStore.currentUser?.id else { return }
+        guard let userId = authStore.session?.userId else { return }
         
         do {
             var profile = try await profileRepository.fetchProfile(id: userId)

@@ -31,7 +31,7 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
 
             return dtos.map(FriendMapper.toDomain)
         } catch {
-            throw error.asCoreError
+            throw error.asDomainError
         }
     }
 
@@ -47,7 +47,7 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
 
             return dtos.map(FriendMapper.toDomain)
         } catch {
-            throw error.asCoreError
+            throw error.asDomainError
         }
     }
 
@@ -63,7 +63,7 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
 
             return dtos.first.map(FriendMapper.toDomain)
         } catch {
-            throw error.asCoreError
+            throw error.asDomainError
         }
     }
 
@@ -87,7 +87,7 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
 
             return FriendMapper.toDomain(dto)
         } catch {
-            throw error.asCoreError
+            throw error.asDomainError
         }
     }
 
@@ -112,7 +112,7 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
 
             return FriendMapper.toDomain(dto)
         } catch {
-            throw error.asCoreError
+            throw error.asDomainError
         }
     }
 
@@ -124,7 +124,7 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
                 .eq("id", value: friendId)
                 .execute()
         } catch {
-            throw error.asCoreError
+            throw error.asDomainError
         }
     }
 
@@ -136,7 +136,7 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
                 .eq("id", value: friendId)
                 .execute()
         } catch {
-            throw error.asCoreError
+            throw error.asDomainError
         }
     }
 
@@ -156,7 +156,7 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
                 .eq("id", value: friendId)
                 .execute()
         } catch {
-            throw error.asCoreError
+            throw error.asDomainError
         }
     }
 }

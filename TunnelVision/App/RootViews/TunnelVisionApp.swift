@@ -324,7 +324,7 @@ struct TunnelVisionApp: App {
         // ⛔ Prevent duplicate calls
         guard !hasReconciledTimerBlocks else { return }
         guard authStore.isAuthenticated else { return }
-        let userId = authStore.currentUser?.id ?? appDependencies.client.auth.currentUser?.id
+        let userId = authStore.session?.userId ?? appDependencies.client.auth.currentUser?.id
         if userId == nil {
             #if DEBUG
             print("⚠️ [Habits] No user id yet; running local timer recovery only")

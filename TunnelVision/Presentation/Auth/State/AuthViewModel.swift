@@ -161,7 +161,7 @@ final class AuthViewModel {
                 authFlowManager.sessionData.username = trimmedUsername
                 authFlowManager.proceed(to: .profileNotifications)
             } catch {
-                self.errorMessage = error.asCoreError.localizedDescription
+                self.errorMessage = error.asDomainError.localizedDescription
             }
             self.isLoading = false
         }
@@ -189,7 +189,7 @@ final class AuthViewModel {
             do {
                 try await action()
             } catch {
-                let mapped = error.asCoreError
+                let mapped = error.asDomainError
                 if mapped != .canceled {
                     self.errorMessage = mapped.errorDescription ?? mapped.localizedDescription
                 }

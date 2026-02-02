@@ -69,7 +69,7 @@ final class HabitsViewModel {
     }
 
     private func isDisabled(_ item: HabitInstance, dayKey: String) -> Bool {
-        HabitDisableStateStore.isDisabled(habitId: item.id, dayKey: dayKey)
+        data.disableState.isDisabled(habitId: item.id, dayKey: dayKey)
     }
     
     // MARK: - Ordering

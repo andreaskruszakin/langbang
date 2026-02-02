@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MainTabScaffold<ProfileIcon: View>: View {
-    let factory: AppContainerProtocol
+    let factory: PresentationDependencyFactory
     @Binding var selectedTab: Int
     let profileIcon: () -> ProfileIcon
 

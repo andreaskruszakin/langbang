@@ -7,7 +7,7 @@ struct HabitAppPickerSheet: View {
     @Binding var selection: FamilyActivitySelection
     let habitName: String
     let habitId: UUID?
-    let factory: AppContainerProtocol
+    let factory: PresentationDependencyFactory
     let onSave: () -> Void
     
     @Environment(\.dismiss) private var dismiss
@@ -33,7 +33,7 @@ struct HabitAppPickerSheet: View {
     init(
         selection: Binding<FamilyActivitySelection>,
         habitName: String,
-        factory: AppContainerProtocol,
+        factory: PresentationDependencyFactory,
         habitId: UUID? = nil,
         onSave: @escaping () -> Void
     ) {

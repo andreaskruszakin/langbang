@@ -31,6 +31,8 @@ public final class RepositoryRegistry {
         return SyncingFriendRepository(local: local, remote: remote)
     }()
     
+    public lazy var habitDisableStateRepository: HabitDisableStateProtocol = LocalHabitDisableStateRepository()
+    
 
     // MARK: - Init
     

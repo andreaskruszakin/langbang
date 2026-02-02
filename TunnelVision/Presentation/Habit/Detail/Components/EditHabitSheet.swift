@@ -9,7 +9,7 @@ struct EditHabitSheet: View {
     let title: String
     let emoji: String
     let recurrenceDays: Set<Int>
-    private let factory: AppContainerProtocol
+    private let factory: PresentationDependencyFactory
     @Binding var showDeleteConfirm: Bool
     @Binding var deleteError: String?
     var onDeleted: () -> Void
@@ -25,7 +25,7 @@ struct EditHabitSheet: View {
         title: String,
         emoji: String,
         recurrenceDays: Set<Int>,
-        factory: AppContainerProtocol,
+        factory: PresentationDependencyFactory,
         showDeleteConfirm: Binding<Bool>,
         deleteError: Binding<String?>,
         onDeleted: @escaping () -> Void,
@@ -175,11 +175,11 @@ struct EditHabitSheet: View {
 
 #Preview {
     let factory = MockAppContainer()
-    return EditHabitSheet(
+    EditHabitSheet(
         habitId: UUID(),
-        kind: .schedule,
-        title: "Test Habit",
-        emoji: "🔥",
+        kind: .track,
+        title: "Exercise",
+        emoji: "🏃",
         recurrenceDays: [1, 2, 3, 4, 5],
         factory: factory,
         showDeleteConfirm: .constant(false),

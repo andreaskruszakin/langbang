@@ -15,7 +15,7 @@ final class AuthCoordinator {
     private var didRequestWidgetReload = false
     
     private var pendingPushToken: String?
-    private var lastCoreError: CoreError?
+    private var lastDomainError: DomainError?
     private var lastIsAuthenticated: Bool?
     
     init(
@@ -31,7 +31,7 @@ final class AuthCoordinator {
 
     /// Safe to call on app foreground to ensure widget push token is registered.
     public func syncWidgetTokenIfNeeded() {
-        guard let userId = authStore.currentUser?.id else { return }
+        guard let userId = authStore.session?.userId else { return }
         if HabitWidgetStorage.loadWidgetPushToken() == nil, !didRequestWidgetReload {
             WidgetCenter.shared.reloadTimelines(ofKind: HabitWidgetConstants.kind)
             didRequestWidgetReload = true
@@ -41,7 +41,7 @@ final class AuthCoordinator {
     
     /// Entry point for device tokens from AppDelegate.
     public func registerPushToken(_ token: String) {
-        if let userId = authStore.currentUser?.id {
+        if let userId = authStore.session?.userId {
             pushService.registerDeviceToken(token, for: userId)
             registerWidgetTokenIfNeeded(userId: userId)
         } else {
@@ -60,7 +60,7 @@ final class AuthCoordinator {
 
         observeAuthStore()
 
-        if let userId = authStore.currentUser?.id {
+        if let userId = authStore.session?.userId {
             registerWidgetTokenIfNeeded(userId: userId)
         }
     }
@@ -71,7 +71,7 @@ final class AuthCoordinator {
         }
         withObservationTracking { [weak self] in
             guard let self else { return }
-            _ = authStore.lastCoreError
+            _ = authStore.lastDomainError
             _ = authStore.isAuthenticated
         } onChange: { [weak self] in
             Task { @MainActor in
@@ -82,9 +82,9 @@ final class AuthCoordinator {
                 }
                 self.lastIsAuthenticated = isAuthenticated
 
-                if let error = self.authStore.lastCoreError, error != self.lastCoreError {
-                    self.lastCoreError = error
-                    self.handleGlobalCoreError(error)
+                if let error = self.authStore.lastDomainError, error != self.lastDomainError {
+                    self.lastDomainError = error
+                    self.handleGlobalDomainError(error)
                 }
 
                 self.observeAuthStore()
@@ -114,7 +114,7 @@ final class AuthCoordinator {
         Task { await SyncTracker.shared.reset() }
     }
 
-    private func handleGlobalCoreError(_ error: CoreError) {
+    private func handleGlobalDomainError(_ error: DomainError) {
         if case .sessionExpired = error {
             authStore.signOut()
         }

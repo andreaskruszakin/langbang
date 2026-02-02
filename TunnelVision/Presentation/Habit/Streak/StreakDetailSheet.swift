@@ -25,7 +25,7 @@ struct StreakDetailSheet: View {
     /// Rive flame animation
     private let flameAnimation = RiveViewModel(fileName: "flame_animationff")
     
-    init(streakCount: Int, factory: AppContainerProtocol) {
+    init(streakCount: Int, factory: PresentationDependencyFactory) {
         _viewModel = State(initialValue: factory.makeStreakDetailViewModel(streakCount: streakCount))
     }
     
@@ -138,6 +138,6 @@ struct ShareSheetView: UIViewControllerRepresentable {
 
 #Preview {
     let factory = MockAppContainer()
-    return StreakDetailSheet(streakCount: 96, factory: factory)
+    StreakDetailSheet(streakCount: 96, factory: factory)
         .preferredColorScheme(.dark)
 }

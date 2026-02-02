@@ -1,21 +1,21 @@
 import SwiftUI
 
 struct LeaderboardView: View {
-    private let factory: AppContainerProtocol
+    private let factory: PresentationDependencyFactory
     @State private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
     @Environment(ProfileRoutingManager.self) private var profileRouter
     @Environment(AuthStore.self) private var authStore
 
     @MainActor
-    init(factory: AppContainerProtocol) {
+    init(factory: PresentationDependencyFactory) {
         self.factory = factory
         _vm = State(initialValue: factory.makeLeaderboardViewModel())
     }
 
     // Testability/DI initializer for previews and unit tests
     @MainActor
-    init(service: LeaderboardServiceProtocol, factory: AppContainerProtocol) {
+    init(service: LeaderboardServiceProtocol, factory: PresentationDependencyFactory) {
         self.factory = factory
         _vm = State(initialValue: LeaderboardViewModel(
             service: service,
@@ -26,7 +26,7 @@ struct LeaderboardView: View {
 
     /// Current user's avatar for the center of the orbit
     private var currentUserAvatar: OrbitHeaderView.OrbitAvatar? {
-        guard let currentUserId = authStore.currentUser?.id else { return nil }
+        guard let currentUserId = authStore.session?.userId else { return nil }
         
         // Try to find current user in entries
         if let entry = vm.entries.first(where: { $0.id == currentUserId }) {
@@ -49,7 +49,7 @@ struct LeaderboardView: View {
     
     /// Friends (excluding current user) for orbiting avatars
     private var orbitingAvatars: [OrbitHeaderView.OrbitAvatar] {
-        let currentUserId = authStore.currentUser?.id
+        let currentUserId = authStore.session?.userId
         return vm.entries
             .filter { $0.id != currentUserId }
             .prefix(5)
@@ -221,13 +221,13 @@ struct LeaderboardView: View {
 }
 
 @MainActor
-private func makeLeaderboardPreviewDependencies() -> AppContainerProtocol {
+private func makeLeaderboardPreviewDependencies() -> PresentationDependencyFactory {
     MockAppContainer()
 }
 
 #Preview {
     let deps = makeLeaderboardPreviewDependencies()
-    return LeaderboardView(factory: deps)
+    LeaderboardView(factory: deps)
         .environment(ProfileRoutingManager())
         .preferredColorScheme(.dark)
         .withAppContainer(deps)

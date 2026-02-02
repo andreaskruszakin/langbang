@@ -252,7 +252,7 @@ private struct PricingOptionRow: View {
 
 #Preview {
     let factory = MockAppContainer()
-    return ZStack {
+    ZStack {
         Color.black.edgesIgnoringSafeArea(.all)
         PaywallPricingView(
             viewModel: factory.makePaywallViewModel(),
