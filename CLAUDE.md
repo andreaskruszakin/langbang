@@ -69,6 +69,11 @@ TunnelVision/
 └── DesignSystem/           # Visual Language (Atomic components)
 ```
 
+### Domain Utilities (No Core Imports)
+
+- Use `DomainDateUtils` / `DomainDayKeyUtils` in `TunnelVision/Domain/Shared/Logic` for day-key, date, ISO, and time-range helpers.
+- Do **not** use `AppFormatters`, `TimeFormatters`, or `Date`/`String` extensions from `Core` inside `Domain`.
+
 ### Key Patterns
 
 | Pattern | Description |
