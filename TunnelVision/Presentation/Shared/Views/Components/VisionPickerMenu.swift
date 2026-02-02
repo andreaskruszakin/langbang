@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Rounded menu for selecting an existing vision or starting a new one.
 struct VisionPickerMenu: View {
-    let dependencies: AppDependencies
+    let factory: PresentationDependencyFactory
     @Binding var selectedVision: VisionGroup?
     var placeholderText: String = "Switch"
     var onSelectVision: ((VisionGroup) -> Void)?
@@ -73,7 +73,7 @@ private extension VisionPickerMenu {
     /// Handles "New Vision" tap with paywall gating.
     func handleNewVisionTap() {
         let currentCount = visions.count
-        if dependencies.subscriptionManager.canCreateVision(currentCount: currentCount) {
+        if factory.system.subscriptionManager.canCreateVision(currentCount: currentCount) {
             onCreateNewVision()
         } else {
             onShowPaywall?()
@@ -114,8 +114,8 @@ private extension VisionPickerMenu {
         do {
             // Ensure the per-user default "Better Me" group exists so it
             // always appears as an option in the picker.
-            _ = try await dependencies.visionService.ensureDefaultVisionGroup()
-            let groups = try await dependencies.visionService.listMine()
+            _ = try await factory.visions.visionService.ensureDefaultVisionGroup()
+            let groups = try await factory.visions.visionService.listMine()
             let trimmed = groups
             await MainActor.run {
                 visions = trimmed
@@ -144,11 +144,11 @@ private extension VisionPickerMenu {
 // MARK: - Preview
 private struct VisionPickerMenuPreview: View {
     @State private var selected: VisionGroup?
-    private let deps = AppDependencies()
+    private let factory = MockAppContainer()
 
     var body: some View {
         VisionPickerMenu(
-            dependencies: deps,
+            factory: factory,
             selectedVision: $selected,
             placeholderText: "Switch",
             onSelectVision: { _ in },
@@ -157,7 +157,7 @@ private struct VisionPickerMenuPreview: View {
         .padding()
         .background(Color.black)
         .preferredColorScheme(.dark)
-        .withAppDependencies(deps)
+        .withAppContainer(factory)
     }
 }
 

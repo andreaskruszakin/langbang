@@ -4,15 +4,15 @@ import SwiftUI
 /// Used for deep linking from shield "Leave the flow" action.
 struct HabitDetailViewFromDeepLink: View {
     let habitId: UUID
-    private let dependencies: AppDependencies
+    private let factory: PresentationDependencyFactory
     
     @State private var habitKind: HabitDetailViewModel.HabitKind?
     @State private var isLoading = true
     @State private var error: String?
 
-    init(habitId: UUID, dependencies: AppDependencies) {
+    init(habitId: UUID, factory: PresentationDependencyFactory) {
         self.habitId = habitId
-        self.dependencies = dependencies
+        self.factory = factory
     }
     
     var body: some View {
@@ -20,7 +20,7 @@ struct HabitDetailViewFromDeepLink: View {
             if isLoading {
                 loadingView
             } else if let habitKind {
-                HabitDetailView(habitId: habitId, kind: habitKind, date: Date(), dependencies: dependencies)
+                HabitDetailView(factory: factory, habitId: habitId, kind: habitKind, date: Date())
             } else if let error {
                 errorView(error)
             } else {
@@ -51,19 +51,7 @@ struct HabitDetailViewFromDeepLink: View {
         defer { isLoading = false }
         
         do {
-            // Load the full habit to get its type
-            let habit = try await dependencies.habitFacade.habitRepository.fetchHabit(id: habitId)
-            
-            // Map to HabitKind
-            switch habit.habitType {
-            case .timer:
-                habitKind = .timer
-            case .schedule:
-                habitKind = .schedule
-            case .track:
-                habitKind = .track
-            }
-            
+            self.habitKind = try await factory.habits.fetchHabitKind(id: habitId)
         } catch {
             #if DEBUG
             print("❌ [HabitDetailViewFromDeepLink] Failed to load habit: \(error)")
@@ -74,6 +62,6 @@ struct HabitDetailViewFromDeepLink: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
-    HabitDetailViewFromDeepLink(habitId: UUID(), dependencies: deps)
+    let factory = MockAppContainer()
+    HabitDetailViewFromDeepLink(habitId: UUID(), factory: factory)
 }

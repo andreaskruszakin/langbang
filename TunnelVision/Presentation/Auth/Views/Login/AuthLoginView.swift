@@ -102,8 +102,9 @@ struct AuthLoginView: View {
 // MARK: - Preview
 
 #Preview {
-   let deps = AppDependencies()
-   let viewModel = AuthViewModel(dependencies: deps)
-   return AuthLoginView(viewModel: viewModel)
-       .withAppDependencies(deps)
+   let factory = MockAppContainer()
+       let viewModel = factory.auth.makeAuthViewModel()
+   
+   AuthLoginView(viewModel: viewModel)
+       .withAppContainer(factory)
 }

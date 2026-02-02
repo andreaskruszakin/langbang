@@ -1,0 +1,111 @@
+import Foundation
+
+/// Service for managing per-habit app blocking configuration.
+/// Handles CRUD operations on the `habit_blocks` table.
+@MainActor
+public final class HabitBlockConfigService: HabitBlockConfigServiceProtocol {
+    private let habitRepository: HabitRepositoryProtocol
+
+    public init(habitRepository: HabitRepositoryProtocol) {
+        self.habitRepository = habitRepository
+    }
+    
+    // MARK: - Public API
+    
+    /// Fetches all active blocks for a habit
+    /// - Parameter habitId: The habit's UUID
+    /// - Returns: Array of HabitBlockPayload for the habit
+    public func fetchBlocks(for habitId: UUID) async throws -> [HabitBlockPayload] {
+        let blocks = try await self.habitRepository.fetchHabitBlocks(habitId: habitId)
+        let activeBlocks = blocks.filter { $0.active }
+        
+        #if DEBUG
+        print("[HabitBlockConfigService] fetchBlocks habitId=\(habitId) rows=\(activeBlocks.count)")
+        #endif
+        
+        return activeBlocks.map { block in
+            HabitBlockPayload(
+                habitId: block.habitId,
+                itemType: BlockItemType(rawValue: block.itemType) ?? .app,
+                identifiers: block.identifiers
+            )
+        }
+    }
+    
+    /// Replaces all blocks for a habit with new payloads.
+    /// Deletes existing blocks and inserts new ones.
+    /// - Parameters:
+    ///   - habitId: The habit's UUID
+    ///   - payloads: New block payloads to insert
+    public func replaceBlocks(for habitId: UUID, payloads: [HabitBlockPayload]) async throws {
+        // Delete all existing blocks for this habit (any type)
+        try await self.habitRepository.deleteHabitBlock(habitId: habitId, itemType: nil)
+        
+        #if DEBUG
+        print("[HabitBlockConfigService] Deleted existing blocks for habit \(habitId)")
+        #endif
+        
+        // Insert new blocks if any
+        guard !payloads.isEmpty else {
+            #if DEBUG
+            print("[HabitBlockConfigService] No new blocks to insert for habit \(habitId)")
+            #endif
+            return
+        }
+        
+        for payload in payloads {
+            let block = HabitBlock(
+                id: UUID(),
+                habitId: habitId,
+                itemType: payload.itemType.rawValue,
+                identifiers: payload.identifiers,
+                active: true
+            )
+            _ = try await self.habitRepository.createHabitBlock(block)
+        }
+        
+        #if DEBUG
+        print("[HabitBlockConfigService] Inserted \(payloads.count) block(s) for habit \(habitId)")
+        #endif
+    }
+    
+    /// Deletes all blocks for a habit
+    /// - Parameter habitId: The habit's UUID
+    public func deleteBlocks(for habitId: UUID) async throws {
+        try await self.habitRepository.deleteHabitBlock(habitId: habitId, itemType: nil)
+        
+        #if DEBUG
+        print("[HabitBlockConfigService] Deleted all blocks for habit \(habitId)")
+        #endif
+    }
+    
+    /// Checks if a habit has any active blocks configured
+    /// - Parameter habitId: The habit's UUID
+    /// - Returns: True if the habit has at least one active block
+    public func hasBlocks(for habitId: UUID) async -> Bool {
+        do {
+            let blocks = try await fetchBlocks(for: habitId)
+            return !blocks.isEmpty
+        } catch {
+            #if DEBUG
+            print("[HabitBlockConfigService] Error checking blocks: \(error)")
+            #endif
+            return false
+        }
+    }
+    
+    /// Counts total blocked items (apps + categories) for a habit
+    /// - Parameter habitId: The habit's UUID
+    /// - Returns: Count of blocked items
+    public func countBlockedItems(for habitId: UUID) async -> Int {
+        do {
+            let blocks = try await fetchBlocks(for: habitId)
+            return blocks.reduce(0) { $0 + $1.identifiers.count }
+        } catch {
+            #if DEBUG
+            print("[HabitBlockConfigService] Error counting blocks: \(error)")
+            #endif
+            return 0
+        }
+    }
+}

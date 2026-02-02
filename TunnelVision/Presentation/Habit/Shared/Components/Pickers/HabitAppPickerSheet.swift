@@ -7,6 +7,7 @@ struct HabitAppPickerSheet: View {
     @Binding var selection: FamilyActivitySelection
     let habitName: String
     let habitId: UUID?
+    let factory: PresentationDependencyFactory
     let onSave: () -> Void
     
     @Environment(\.dismiss) private var dismiss
@@ -32,11 +33,13 @@ struct HabitAppPickerSheet: View {
     init(
         selection: Binding<FamilyActivitySelection>,
         habitName: String,
+        factory: PresentationDependencyFactory,
         habitId: UUID? = nil,
         onSave: @escaping () -> Void
     ) {
         self._selection = selection
         self.habitName = habitName
+        self.factory = factory
         self.habitId = habitId
         self.onSave = onSave
     }
@@ -65,7 +68,7 @@ struct HabitAppPickerSheet: View {
             LoadingView(message: "Requesting permission...")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let error = authError {
-            ScreenTimeAuthDeniedView(errorMessage: error)
+            ScreenTimeAuthDeniedView(urlOpener: factory.system.urlOpener, errorMessage: error)
         } else if isAuthorized {
             authorizedContent
         } else {
@@ -164,7 +167,7 @@ struct HabitAppPickerSheet: View {
     // MARK: - Authorization
     
     private func checkAuthorization() async {
-        let status = AuthorizationCenter.shared.authorizationStatus
+        let status = factory.system.screenTimeAuthorizationService.authorizationStatus
         isAuthorized = status == .approved
     }
     
@@ -173,8 +176,9 @@ struct HabitAppPickerSheet: View {
         authError = nil
         
         do {
-            try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
-            isAuthorized = AuthorizationCenter.shared.authorizationStatus == .approved
+            try await factory.system.screenTimeAuthorizationService.requestAuthorization()
+            let status = factory.system.screenTimeAuthorizationService.authorizationStatus
+            isAuthorized = status == .approved
             if !isAuthorized {
                 authError = "Screen Time access was denied. Please enable it in Settings > Screen Time."
             }
@@ -189,9 +193,11 @@ struct HabitAppPickerSheet: View {
 // MARK: - Previews
 
 #Preview("Default") {
-    HabitAppPickerSheet(
+    let factory = MockAppContainer()
+    return HabitAppPickerSheet(
         selection: .constant(FamilyActivitySelection()),
         habitName: "Morning Run",
+        factory: factory,
         habitId: UUID(),
         onSave: {}
     )

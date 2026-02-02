@@ -7,7 +7,7 @@ import SwiftUI
 struct HabitsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var vm: HabitsViewModel
-    let dependencies: AppDependencies
+    let factory: PresentationDependencyFactory
     
     // MARK: - Sheet States
     @State var showHabitSelection: Bool = false
@@ -29,15 +29,9 @@ struct HabitsView: View {
     // MARK: - Body
 
     @MainActor
-    init(dependencies: AppDependencies, viewModel: HabitsViewModel? = nil) {
-        if let viewModel {
-            _vm = State(initialValue: viewModel)
-        } else {
-            _vm = State(initialValue: HabitsViewModel(
-                dependencies: dependencies
-            ))
-        }
-        self.dependencies = dependencies
+    init(factory: PresentationDependencyFactory) {
+        self.factory = factory
+        _vm = State(initialValue: factory.habits.makeHabitsViewModel())
     }
 
     var body: some View {
@@ -89,7 +83,7 @@ struct HabitsView: View {
                             get: { vm.selectedDate },
                 set: { handleDateSelection($0) }
                         ),
-                        progressStore: vm.progressStore
+                        progressStore: vm._progressStore
                     )
     }
 

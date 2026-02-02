@@ -6,12 +6,13 @@ import Observation
 @Observable
 final class FriendsViewModel {
     // Dependencies
-    private let friendsService: FriendsService
-    private let avatarStore: AvatarStore
+    private let friendsService: FriendsServiceProtocol
+    private let avatarStore: AvatarStoreProtocol
     private let contactsService: ContactsServiceProtocol
+    private let authStore: AuthStoreProtocol
 
     // Data
-    var pendingRequests: [(FriendRequest, UserSearchResult)] = []
+    var pendingRequests: [(Friend, UserSearchResult)] = []
     var friends: [UserSearchResult] = []
     var contacts: [ContactItem] = []
 
@@ -23,11 +24,21 @@ final class FriendsViewModel {
 
     // Navigation intents
     var selectedProfileId: UUID? = nil
+    
+    var currentUsername: String? {
+        authStore.userProfile?.username
+    }
 
-    init(dependencies: AppDependencies, contactsService: ContactsServiceProtocol? = nil) {
-        self.friendsService = dependencies.friendsService
-        self.avatarStore = dependencies.avatarStore
-        self.contactsService = contactsService ?? dependencies.contactsService
+    init(
+        friendsService: FriendsServiceProtocol,
+        avatarStore: AvatarStoreProtocol,
+        contactsService: ContactsServiceProtocol,
+        authStore: AuthStoreProtocol
+    ) {
+        self.friendsService = friendsService
+        self.avatarStore = avatarStore
+        self.contactsService = contactsService
+        self.authStore = authStore
     }
 
     // MARK: - Public API
@@ -42,8 +53,8 @@ final class FriendsViewModel {
         loadFriends()
     }
 
-    func accept(request: FriendRequest) {
-        guard let id = request.id else { return }
+    func accept(request: Friend) {
+        let id = request.id
         Task {
             do {
                 try await friendsService.accept(requestId: id)
@@ -55,8 +66,8 @@ final class FriendsViewModel {
         }
     }
 
-    func decline(request: FriendRequest) {
-        guard let id = request.id else { return }
+    func decline(request: Friend) {
+        let id = request.id
         Task {
             do {
                 try await friendsService.decline(requestId: id)
@@ -75,6 +86,14 @@ final class FriendsViewModel {
         // No-op: the view triggers ShareLink; keep for symmetry/testing hooks
     }
 
+    func sendFriendRequest(to userId: UUID) async throws {
+        try await friendsService.sendFriendRequest(to: userId)
+    }
+
+    func searchUsers(query: String) async throws -> [UserSearchResult] {
+        try await friendsService.searchUsers(query: query)
+    }
+
     // MARK: - Loads
     private func loadRequests() {
         isLoadingRequests = true
@@ -85,7 +104,7 @@ final class FriendsViewModel {
                 pairs.forEach { _, user in
                     avatarStore.upsert(
                         userId: user.id,
-                        url: user.profile_image_url,
+                        url: user.profileImageUrl,
                         username: user.username,
                         displayName: user.displayName
                     )
@@ -111,7 +130,7 @@ final class FriendsViewModel {
                 list.forEach { friend in
                     avatarStore.upsert(
                         userId: friend.id,
-                        url: friend.profile_image_url,
+                        url: friend.profileImageUrl,
                         username: friend.username,
                         displayName: friend.displayName
                     )

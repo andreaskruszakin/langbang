@@ -24,7 +24,7 @@ extension HabitRowNowView {
                 remainingTimePill(remaining: remaining)
             } else {
                 let dayKey = nowTick.tv_dayKey()
-                let wasReset = deps.shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
+                let wasReset = shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
                 HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
                     item: item,
                     showRecurrenceLabel: showRecurrenceLabel,
@@ -75,7 +75,7 @@ extension HabitRowNowView {
     func remainingTimePill(remaining: TimeInterval) -> some View {
         HabitRowSubtitle(parts: [
             .muted("Remaining "),
-            .emphasized(TimeFormatters.remaining(remaining))
+            .emphasized(HabitTimeFormatter.remaining(remaining))
         ])
         .contentTransition(.numericText())
     }
@@ -86,7 +86,6 @@ extension HabitRowNowView {
     @ViewBuilder
     func onBreakPill(since breakStart: Date, nowTick: Date) -> some View {
         let text: String = {
-            let shieldRepository = deps.shieldRepository
             let reader = HabitBreakStateReader(shieldRepository: shieldRepository)
             
             // Try to get remaining time (if break has an end time)

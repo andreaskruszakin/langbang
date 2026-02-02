@@ -24,22 +24,23 @@ final class AuthViewModel {
     
     // MARK: - Dependencies
     
-    private let authManager: AuthSessionManager
-    private let authFlowManager: AuthFlowManager
-    private let profileManager: ProfileManager
-    private let keyboardDismisser: KeyboardDismissing
+    private let authManager: AuthManagerProtocol
+    private let authFlowManager: AuthFlowManagerProtocol
+    private let profileManager: ProfileManagerProtocol
+    private let keyboardDismisser: KeyboardDismissingProtocol
 
     // MARK: - Init
 
     init(
-        dependencies: AppDependencies,
-        authFlowManager: AuthFlowManager? = nil,
-        keyboardDismisser: KeyboardDismissing? = nil
+        authManager: AuthManagerProtocol,
+        authFlowManager: AuthFlowManagerProtocol,
+        profileManager: ProfileManagerProtocol,
+        keyboardDismisser: KeyboardDismissingProtocol
     ) {
-        self.authManager = dependencies.authManager
-        self.authFlowManager = authFlowManager ?? dependencies.authFlowManager
-        self.profileManager = dependencies.profileManager
-        self.keyboardDismisser = keyboardDismisser ?? dependencies.keyboardDismisser
+        self.authManager = authManager
+        self.authFlowManager = authFlowManager
+        self.profileManager = profileManager
+        self.keyboardDismisser = keyboardDismisser
     }
     
     // MARK: - Validation Delegates
@@ -160,7 +161,7 @@ final class AuthViewModel {
                 authFlowManager.sessionData.username = trimmedUsername
                 authFlowManager.proceed(to: .profileNotifications)
             } catch {
-                self.errorMessage = error.asCoreError.localizedDescription
+                self.errorMessage = error.asDomainError.localizedDescription
             }
             self.isLoading = false
         }
@@ -188,7 +189,7 @@ final class AuthViewModel {
             do {
                 try await action()
             } catch {
-                let mapped = error.asCoreError
+                let mapped = error.asDomainError
                 if mapped != .canceled {
                     self.errorMessage = mapped.errorDescription ?? mapped.localizedDescription
                 }

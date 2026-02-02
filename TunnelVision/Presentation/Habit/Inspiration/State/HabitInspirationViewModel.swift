@@ -40,9 +40,9 @@ final class HabitInspirationViewModel {
     // MARK: - Init
 
     init(
-        availabilityProvider: AIModelAvailabilityProviding = SystemAIModelAvailabilityProvider(),
-        aiGenerator: HabitInspirationGenerating = AppleIntelligenceHabitInspirationService(),
-        staticGenerator: HabitInspirationGenerating = StaticHabitInspirationService()
+        availabilityProvider: AIModelAvailabilityProviding,
+        aiGenerator: HabitInspirationGenerating,
+        staticGenerator: HabitInspirationGenerating
     ) {
         self.availabilityProvider = availabilityProvider
         self.aiGenerator = aiGenerator

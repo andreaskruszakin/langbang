@@ -16,7 +16,7 @@ The Habit feature is the largest domain and follows a layered structure with fea
 Views → State → Application/Domain → Core
 
 ## Key Facade
-- `HabitServices` (in `Application/Composition/`) groups habit‑related services from `AppDependencies`.
+- `HabitServices` (in `Application/Composition/`) groups habit‑related services from `AppContainer`.
 
 ## Rules
 - Views and view models do not call repositories directly.

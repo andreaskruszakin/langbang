@@ -193,15 +193,12 @@ private struct StreakGroup {
 }
 
 #Preview {
-    let deps = AppDependencies()
+    let factory = MockAppContainer()
     ZStack {
         AppBackground()
         StreakCalendarView(
-            viewModel: StreakDetailViewModel(
-                streakCount: 18,
-                queryService: deps.habitFacade.data.query,
-                loginStreakService: deps.habitFacade.account.loginStreak
-            )
+                                viewModel: factory.profile.makeStreakDetailViewModel(streakCount: 18)
+            
         )
     }
 }

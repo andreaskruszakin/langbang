@@ -12,11 +12,11 @@ struct VisionFallback {
 /// Note: App blocking is now configured per-habit, not per-vision.
 struct VisionPickerSheet: View {
     @State private var viewModel: VisionPickerViewModel
-    private let dependencies: AppDependencies
-    private let onSave: (UUID, String, String) -> Void
-    private let onDelete: ((VisionFallback?) -> Void)?
+    private let factory: PresentationDependencyFactory
+    private let onSave: @MainActor (UUID, String, String) -> Void
+    private let onDelete: (@MainActor (VisionFallback?) -> Void)?
     private let currentHabitName: String?
-    private let fallbackVisionService: VisionService?
+    private let fallbackVisionService: (any VisionServiceProtocol)?
     
     @Environment(\.dismiss) private var dismiss
     @State private var isEmojiFirstResponder = false
@@ -37,26 +37,23 @@ struct VisionPickerSheet: View {
         initialName: String,
         initialEmoji: String,
         userId: UUID?,
-        dependencies: AppDependencies,
-        service: VisionManaging,
-        fallbackVisionService: VisionService? = nil,
+        factory: PresentationDependencyFactory,
         currentHabitName: String? = nil,
-        onSave: @escaping (UUID, String, String) -> Void,
-        onDelete: ((VisionFallback?) -> Void)? = nil
+        onSave: @escaping @MainActor (UUID, String, String) -> Void,
+        onDelete: (@MainActor (VisionFallback?) -> Void)? = nil
     ) {
-        _viewModel = State(initialValue: VisionPickerViewModel(
+        self.factory = factory
+        _viewModel = State(initialValue: factory.visions.makeVisionPickerViewModel(
                 mode: mode,
                 initialName: initialName,
                 initialEmoji: initialEmoji,
-                userId: userId,
-                service: service
+                userId: userId
             )
         )
-        self.dependencies = dependencies
         self.currentHabitName = currentHabitName
         self.onSave = onSave
         self.onDelete = onDelete
-        self.fallbackVisionService = fallbackVisionService
+        self.fallbackVisionService = factory.visions.visionService
     }
 
     var body: some View {
@@ -156,7 +153,7 @@ struct VisionPickerSheet: View {
         // Block system swipe when dirty
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .visionLimit, dependencies: dependencies)
+            PaywallView(context: .visionLimit, factory: factory)
         }
         // Drag-to-dismiss interceptor (grabber area)
         .overlay(alignment: .top) {
@@ -201,7 +198,7 @@ struct VisionPickerSheet: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             VisionPickerMenu(
-                dependencies: dependencies,
+                factory: factory,
                 selectedVision: $viewModel.selectedVision,
                 placeholderText: "Switch",
                 onSelectVision: { _ in },
@@ -304,7 +301,7 @@ struct VisionPickerSheet: View {
     }
     
     private func dismissKeyboard() {
-        dependencies.keyboardDismisser.dismissKeyboard()
+        factory.system.keyboardDismisser.dismissKeyboard()
     }
     
     private func loadFallbackVision() async {
@@ -344,18 +341,16 @@ struct VisionPickerSheet: View {
 // MARK: - Preview
 
 #Preview {
-    let deps = AppDependencies()
+    let factory = MockAppContainer()
     VisionPickerSheet(
         mode: .create,
         initialName: "",
         initialEmoji: "⛰️",
         userId: UUID(),
-        dependencies: deps,
-        service: NoopVisionService(),
-        fallbackVisionService: nil,
+        factory: factory,
         onSave: { _, _, _ in }
     )
-    .withAppDependencies(deps)
+    .withAppContainer(factory)
 }
 
 /// Noop service for previews

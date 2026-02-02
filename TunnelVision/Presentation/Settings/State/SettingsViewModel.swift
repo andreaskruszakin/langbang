@@ -1,7 +1,6 @@
 import Foundation
 import SwiftUI
 import PhotosUI
-import UserNotifications
 import Observation
 
 // MARK: - ViewModel for SettingsView
@@ -9,11 +8,11 @@ import Observation
 @Observable
 final class SettingsViewModel {
     // Inputs
-    private let authStore: AuthStore
-    private let profileManager: ProfileManager
-    private let authSignOutProvider: AuthSessionManager
+    private let authStore: any AuthStoreProtocol
+    private let profileManager: any ProfileManagerProtocol
+    private let authSignOutProvider: any AuthManagerProtocol
     private let notificationAuthorizationService: NotificationAuthorizationProviding
-    private let urlOpener: URLOpening
+    private let urlOpener: URLOpeningProtocol
     private let imageCache: ImageCaching
 
     // Published UI state
@@ -27,13 +26,20 @@ final class SettingsViewModel {
     var isPhotosPickerPresented: Bool = false
     var errorMessage: String?
 
-    init(dependencies: AppDependencies) {
-        self.authStore = dependencies.authStore
-        self.profileManager = dependencies.profileManager
-        self.authSignOutProvider = dependencies.authManager
-        self.notificationAuthorizationService = dependencies.notificationAuthorizationService
-        self.urlOpener = dependencies.urlOpener
-        self.imageCache = dependencies.imageCache
+    init(
+        authStore: any AuthStoreProtocol,
+        profileManager: any ProfileManagerProtocol,
+        authSignOutProvider: any AuthManagerProtocol,
+        notificationAuthorizationService: NotificationAuthorizationProviding,
+        urlOpener: URLOpeningProtocol,
+        imageCache: ImageCaching
+    ) {
+        self.authStore = authStore
+        self.profileManager = profileManager
+        self.authSignOutProvider = authSignOutProvider
+        self.notificationAuthorizationService = notificationAuthorizationService
+        self.urlOpener = urlOpener
+        self.imageCache = imageCache
         bindProfile()
     }
 
@@ -53,7 +59,6 @@ final class SettingsViewModel {
         withObservationTracking { [weak self] in
             guard let self else { return }
             _ = authStore.userProfile
-            _ = authStore.currentUser
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
@@ -65,11 +70,11 @@ final class SettingsViewModel {
 
     private func applyAuthStoreSnapshot() {
         updateFromProfile(authStore.userProfile)
-        email = authStore.currentUser?.email ?? ""
+        email = authStore.session?.email ?? ""
     }
 
     private func updateFromProfile(_ profile: AppUser?) {
-        userId = profile?.id.uuidString ?? (authStore.currentUser?.id.uuidString ?? "")
+        userId = profile?.id.uuidString ?? (authStore.session?.userId.uuidString ?? "")
         username = profile?.username ?? ""
         profileImageURL = profile?.profileImageUrl
         showHabitsOnPublicProfile = profile?.showHabitsOnPublicProfile ?? true

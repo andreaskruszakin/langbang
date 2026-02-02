@@ -13,18 +13,15 @@ struct SuggestionsView: View {
     var onSelectHabit: ((HabitDraft) -> Void)?
     /// Called when back button is tapped - parent can reopen selection sheet
     var onBackToSelection: (() -> Void)?
-    private let suggestionsService: SuggestionsService
 
     private let chipBackground = Color(red: 0.14618, green: 0.14662, blue: 0.15795)
 
     init(
         onSelectHabit: ((HabitDraft) -> Void)? = nil,
-        onBackToSelection: (() -> Void)? = nil,
-        suggestionsService: SuggestionsService = SuggestionsService()
+        onBackToSelection: (() -> Void)? = nil
     ) {
         self.onSelectHabit = onSelectHabit
         self.onBackToSelection = onBackToSelection
-        self.suggestionsService = suggestionsService
     }
 
     var body: some View {
@@ -116,11 +113,11 @@ struct SuggestionsView: View {
 
         return Button(action: {
             selectedPreset = text
-            let draft = suggestionsService.makeDraft(for: text)
+            let draft = HabitSuggestionsLogic.makeDraft(for: text)
             onSelectHabit?(draft)
             dismiss()
         }) {
-            let (emoji, label) = splitEmojiAndText(from: text)
+            let (emoji, label) = HabitSuggestionsLogic.splitEmojiAndText(from: text)
             HStack(spacing: 6) {
                 if let emoji { Text(emoji) }
                 Text(label)
@@ -139,16 +136,6 @@ struct SuggestionsView: View {
             )
         }
         .buttonStyle(.plain)
-    }
-
-    private func splitEmojiAndText(from input: String) -> (emoji: String?, label: String) {
-        let parts = input.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: true)
-        guard let first = parts.first else { return (nil, input) }
-        if first.unicodeScalars.contains(where: { $0.properties.isEmoji || $0.properties.isEmojiPresentation }) {
-            let label = parts.count > 1 ? String(parts[1]) : ""
-            return (String(first), label)
-        }
-        return (nil, input)
     }
 }
 

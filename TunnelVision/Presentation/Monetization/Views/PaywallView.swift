@@ -50,16 +50,10 @@ struct PaywallView: View {
     @MainActor
     init(
         context: PaywallContext = .generic,
-        dependencies: AppDependencies,
-        subscriptionManager: SubscriptionManager? = nil
+        factory: PresentationDependencyFactory
     ) {
         self.context = context
-        let manager = subscriptionManager ?? dependencies.subscriptionManager
-        _viewModel = State(initialValue: PaywallViewModel(
-                subscriptionManager: manager,
-                subscriptionStatusProvider: dependencies.subscriptionStatusProvider
-            )
-        )
+        _viewModel = State(initialValue: factory.paywall.makePaywallViewModel())
     }
     
     // MARK: - Body
@@ -132,15 +126,15 @@ struct PaywallView: View {
 
 struct PaywallView_Previews: PreviewProvider {
     static var previews: some View {
-        let deps = AppDependencies()
+        let factory = MockAppContainer()
         Group {
-            PaywallView(context: .habitLimit, dependencies: deps)
+            PaywallView(context: .habitLimit, factory: factory)
                 .previewDisplayName("Habit Limit")
             
-            PaywallView(context: .scheduleAppBlocking, dependencies: deps)
+            PaywallView(context: .scheduleAppBlocking, factory: factory)
                 .previewDisplayName("Schedule App Blocking")
             
-            PaywallView(context: .generic, dependencies: deps)
+            PaywallView(context: .generic, factory: factory)
                 .previewDisplayName("Generic")
         }
     }

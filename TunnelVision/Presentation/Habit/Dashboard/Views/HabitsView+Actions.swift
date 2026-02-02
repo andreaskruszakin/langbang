@@ -12,12 +12,9 @@ extension HabitsView {
     /// Opens the edit sheet for a habit, loading full data first.
     func openEdit(for item: HabitInstance) {
         Task { @MainActor in
-            let habitDraftService = dependencies.habitFacade.habitDraftService
-            
             do {
-                let draft = try await habitDraftService.loadHabitForEdit(id: item.id)
-                let viewModel = HabitCreationViewModel(habitFacade: dependencies.habitFacade, initial: draft)
-                editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
+                let draft = try await factory.habits.loadHabitDraft(id: item.id)
+                editRoute = HabitEditRoute(id: item.id, draft: draft)
             } catch {
                 #if DEBUG
                 print("❌ [HabitsView] Failed to load habit for edit: \(error.localizedDescription)")
@@ -31,8 +28,7 @@ extension HabitsView {
                     selectedDays: Set(1...7),
                     reminderOn: false
                 )
-                let viewModel = HabitCreationViewModel(habitFacade: dependencies.habitFacade, initial: draft)
-                editRoute = HabitEditRoute(id: item.id, viewModel: viewModel)
+                editRoute = HabitEditRoute(id: item.id, draft: draft)
             }
         }
     }

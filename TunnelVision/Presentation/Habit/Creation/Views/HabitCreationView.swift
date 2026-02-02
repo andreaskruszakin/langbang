@@ -5,8 +5,8 @@ import Observation
 /// Container for creating a habit with segmented editors (Schedule/Track/Timer).
 struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
-    private let dependencies: AppDependencies
-    @Environment(SubscriptionManager.self) private var subscriptionManager
+    private let factory: PresentationDependencyFactory
+    let subscriptionManager: SubscriptionManagerProtocol
     @Bindable private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var showAppBlockingPicker: Bool = false
@@ -19,9 +19,10 @@ struct HabitCreationView: View {
     /// Optional delete action - when provided, shows a "Delete Habit" button at the bottom (for edit mode)
     var onDeleteRequest: (() -> Void)?
 
-    init(viewModel: HabitCreationViewModel, dependencies: AppDependencies, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
-        self.dependencies = dependencies
-        self.viewModel = viewModel
+    init(factory: PresentationDependencyFactory, draft: HabitDraft? = nil, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
+        self.factory = factory
+        self.subscriptionManager = factory.system.subscriptionManager
+        self.viewModel = factory.habits.makeHabitCreationViewModel(initial: draft)
         self.autoFocusName = autoFocusName
         self.onDeleteRequest = onDeleteRequest
     }
@@ -90,9 +91,7 @@ struct HabitCreationView: View {
                 initialName: viewModel.draft.visionTag ?? "",
                 initialEmoji: viewModel.visionEmoji ?? "⛰️",
                 userId: viewModel.currentUserId,
-                dependencies: dependencies,
-                service: viewModel.visionService,
-                fallbackVisionService: viewModel.visionService,
+                factory: factory,
                 currentHabitName: viewModel.draft.name.isEmpty ? nil : viewModel.draft.name,
                 onSave: { visionId, name, emoji in
                     viewModel.draft.visionTag = name.isEmpty ? nil : name
@@ -120,12 +119,13 @@ struct HabitCreationView: View {
             HabitAppPickerSheet(
                 selection: $viewModel.appSelection,
                 habitName: viewModel.draft.name.isEmpty ? "this habit" : viewModel.draft.name,
+                factory: factory,
                 habitId: viewModel.draft.existingHabitId,
                 onSave: { /* Selection is already bound */ }
             )
         }
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .scheduleAppBlocking, dependencies: dependencies)
+            PaywallView(context: .scheduleAppBlocking, factory: factory)
         }
         // Block system swipe when dirty; use our own drag interceptor instead
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
@@ -229,7 +229,7 @@ struct HabitCreationView: View {
     private var editorSection: some View {
         switch viewModel.draft.type {
         case .schedule: ScheduleEditorView(draft: $viewModel.draft)
-        case .track:    TrackEditorView(draft: $viewModel.draft)
+        case .track:    TrackEditorView(keyboardDismisser: factory.system.keyboardDismisser, draft: $viewModel.draft)
         case .timer:    TimerEditorView(draft: $viewModel.draft)
         }
     }
@@ -281,18 +281,14 @@ struct HabitCreationView: View {
     }
 
     private func dismissKeyboard() {
-        dependencies.keyboardDismisser.dismissKeyboard()
+        factory.system.keyboardDismisser.dismissKeyboard()
     }
 
 }
 
 #Preview {
-    let deps = AppDependencies()
-    let vm = HabitCreationViewModel(
-        habitFacade: deps.habitFacade,
-        initial: HabitDraft(name: "Drink water", emoji: "💧", type: .track)
-    )
-    NavigationStack { HabitCreationView(viewModel: vm, dependencies: deps) }
+    let factory = MockAppContainer()
+    NavigationStack { HabitCreationView(factory: factory, draft: HabitDraft(name: "Drink water", emoji: "💧", type: .track)) }
         .preferredColorScheme(.dark)
-        .withAppDependencies(deps)
+        .withAppContainer(factory)
 }

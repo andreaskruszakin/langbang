@@ -5,14 +5,14 @@ private enum FriendsRoute: Hashable {
 }
 
 struct FriendsView: View {
-    private let dependencies: AppDependencies
+    private let factory: PresentationDependencyFactory
     @State private var vm: FriendsViewModel
     @State private var navPath = NavigationPath()
     @Environment(ProfileRoutingManager.self) private var profileRouter
 
-    init(dependencies: AppDependencies) {
-        self.dependencies = dependencies
-        _vm = State(initialValue: FriendsViewModel(dependencies: dependencies))
+    init(factory: PresentationDependencyFactory) {
+        self.factory = factory
+        _vm = State(initialValue: factory.profile.makeFriendsViewModel())
     }
 
     var body: some View {
@@ -41,7 +41,7 @@ struct FriendsView: View {
             .navigationDestination(for: FriendsRoute.self) { route in
                 switch route {
                 case .addBy:
-                    AddByVisionnameView(dependencies: dependencies)
+                    AddByVisionnameView(factory: factory)
                 }
             }
             .navigationTitle("Your Friends")
@@ -107,7 +107,7 @@ struct FriendsView: View {
                             prefill: PublicProfilePrefill(
                                 username: pair.1.username,
                                 displayName: pair.1.displayName,
-                                avatarURL: pair.1.profile_image_url
+                                avatarURL: pair.1.profileImageUrl
                             )
                         )
                     }
@@ -141,7 +141,7 @@ struct FriendsView: View {
                         prefill: PublicProfilePrefill(
                             username: f.username,
                             displayName: f.displayName,
-                            avatarURL: f.profile_image_url
+                            avatarURL: f.profileImageUrl
                         )
                     )
                 }
@@ -168,9 +168,9 @@ struct FriendsView: View {
 private struct AlertItem: Identifiable { let id = UUID(); let message: String }
 
 #Preview {
-    let deps = AppDependencies()
-    return FriendsView(dependencies: deps)
+    let factory = MockAppContainer()
+    FriendsView(factory: factory)
         .environment(ProfileRoutingManager())
         .preferredColorScheme(.dark)
-        .withAppDependencies(deps)
+        .withAppContainer(factory)
 }

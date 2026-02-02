@@ -7,12 +7,8 @@ struct AuthPaywallView: View {
     @State private var viewModel: PaywallViewModel
     
     @MainActor
-    init(dependencies: AppDependencies) {
-        _viewModel = State(initialValue: PaywallViewModel(
-                subscriptionManager: dependencies.subscriptionManager,
-                subscriptionStatusProvider: dependencies.subscriptionStatusProvider
-            )
-        )
+    init(factory: PresentationDependencyFactory) {
+        _viewModel = State(initialValue: factory.paywall.makePaywallViewModel())
     }
     
     var body: some View {
@@ -87,7 +83,7 @@ struct AuthPaywallView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
-    AuthPaywallView(dependencies: deps)
-        .withAppDependencies(deps)
+    let factory = MockAppContainer()
+    AuthPaywallView(factory: factory)
+        .withAppContainer(factory)
 }

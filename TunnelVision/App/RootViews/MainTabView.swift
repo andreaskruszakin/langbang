@@ -3,8 +3,7 @@ import Observation
 
 struct MainTabView: View {
     // Note: We don't persist tab selection - always start on Habits tab
-    private let dependencies: AppDependencies
-    @Environment(AuthStore.self) private var authStore
+    private let factory: PresentationDependencyFactory
     @Environment(DeepLinkManager.self) private var deepLinkManager
     @Environment(GiftCardOfferManager.self) private var giftCardManager
 
@@ -12,22 +11,25 @@ struct MainTabView: View {
     @State private var profileRouter = ProfileRoutingManager()
     @State private var showGiftCardOffer: GiftCardOfferType?
 
-    init(dependencies: AppDependencies) {
-        self.dependencies = dependencies
+    init(factory: PresentationDependencyFactory) {
+        self.factory = factory
         // Always start on Habits tab on cold launch
-        _viewModel = State(initialValue: MainTabViewModel(selectedTab: MainTab.habits.rawValue))
+        _viewModel = State(initialValue: MainTabViewModel(
+            selectedTab: MainTab.habits.rawValue,
+            authStore: factory.system.authStore
+        ))
     }
 
     var body: some View {
         @Bindable var profileRouter = profileRouter
         @Bindable var deepLinkManager = deepLinkManager
         MainTabScaffold(
-            dependencies: dependencies,
+            factory: factory,
             selectedTab: selectedTabBinding,
             profileIcon: {
                 ProfileTabIcon(
-                    userId: authStore.userProfile?.id.uuidString,
-                    fallbackURL: authStore.userProfile?.profileImageUrl,
+                    userId: viewModel.currentUserAvatarInfo?.id,
+                    fallbackURL: viewModel.currentUserAvatarInfo?.url,
                     size: .xs
                 )
             }
@@ -38,14 +40,14 @@ struct MainTabView: View {
                 PublicProfileView(
                     userId: route.userId,
                     prefill: route.prefill,
-                    dependencies: dependencies
+                    factory: factory
                 )
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
         .sheet(item: $deepLinkManager.activeHabitRoute) { route in
-            HabitDetailViewFromDeepLink(habitId: route.habitId, dependencies: dependencies)
+            HabitDetailViewFromDeepLink(habitId: route.habitId, factory: factory)
                 .presentationDetents([.fraction(0.75), .large])
                 .presentationDragIndicator(.visible)
         }
@@ -69,7 +71,7 @@ struct MainTabView: View {
             if let offerType = showGiftCardOffer {
                 GiftCardOfferSheet(
                     offerType: offerType,
-                    subscriptionManager: dependencies.subscriptionManager,
+                    subscriptionManager: factory.system.subscriptionManager,
                     onDismiss: {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                             showGiftCardOffer = nil
@@ -96,7 +98,7 @@ struct MainTabView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
-    return MainTabView(dependencies: deps)
-        .withAppDependencies(deps)
+    let factory = MockAppContainer()
+    MainTabView(factory: factory)
+        .withAppContainer(factory)
 }

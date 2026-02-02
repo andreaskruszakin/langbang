@@ -7,6 +7,7 @@ struct HabitsNowSection: View {
     let isPastDay: Bool
     let streakCount: Int
     let showRecurrenceLabel: Bool
+    let shieldRepository: ShieldRepositoryProtocol
     let onTrackProgress: (UUID, Double) -> Void
     let onComplete: (UUID) -> Void
     let onOpenDetail: (HabitInstance) -> Void
@@ -28,7 +29,8 @@ struct HabitsNowSection: View {
                         onComplete(id)
                     },
                     onOpenDetail: { onOpenDetail(item) },
-                    isPastDay: isPastDay
+                    isPastDay: isPastDay,
+                    shieldRepository: shieldRepository
                 )
                 .padding(.horizontal, 16)
                 .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -46,6 +48,7 @@ struct HabitsUpcomingSection: View {
     let isPastDay: Bool
     let isFutureDay: Bool
     let showRecurrenceLabel: Bool
+    let shieldRepository: ShieldRepositoryProtocol
     let onStart: (UUID) -> Void
     let onComplete: (UUID) -> Void
     let onOpenDetail: (HabitInstance) -> Void
@@ -85,7 +88,8 @@ struct HabitsUpcomingSection: View {
                         },
                         onOpenDetail: { onOpenDetail(item) },
                         isPastDay: isPastDay,
-                        isFutureDay: isFutureDay
+                        isFutureDay: isFutureDay,
+                        shieldRepository: shieldRepository
                     )
                     .padding(.horizontal, 16)
                     .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -105,6 +109,7 @@ struct HabitsInProgressSection: View {
     let isFutureDay: Bool
     let streakCount: Int
     let showRecurrenceLabel: Bool
+    let shieldRepository: ShieldRepositoryProtocol
     let onTrackProgress: (UUID, Double) -> Void
     let onComplete: (UUID) -> Void
     let onStart: (UUID) -> Void
@@ -128,7 +133,8 @@ struct HabitsInProgressSection: View {
                             onComplete(id)
                         },
                         onOpenDetail: { onOpenDetail(item) },
-                        isPastDay: isPastDay
+                        isPastDay: isPastDay,
+                        shieldRepository: shieldRepository
                     )
                     .padding(.horizontal, 16)
                     .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -147,7 +153,8 @@ struct HabitsInProgressSection: View {
                         },
                         onOpenDetail: { onOpenDetail(item) },
                         isPastDay: isPastDay,
-                        isFutureDay: isFutureDay
+                        isFutureDay: isFutureDay,
+                        shieldRepository: shieldRepository
                     )
                     .padding(.horizontal, 16)
                     .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -164,6 +171,7 @@ struct HabitsCompletedSection: View {
     let items: [HabitInstance]
     @Binding var isExpanded: Bool
     let showRecurrenceLabel: Bool
+    let shieldRepository: ShieldRepositoryProtocol
     let onOpenDetail: (HabitInstance) -> Void
     let contextMenu: (HabitInstance) -> HabitContextMenu
 
@@ -188,7 +196,7 @@ struct HabitsCompletedSection: View {
 
             if isExpanded {
                 ForEach(items) { item in
-                    HabitRowCompletedView(item: item, showRecurrenceLabel: showRecurrenceLabel)
+                    HabitRowCompletedView(item: item, showRecurrenceLabel: showRecurrenceLabel, shieldRepository: shieldRepository)
                         .padding(.horizontal, 16)
                         .contentShape(Rectangle())
                         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -205,6 +213,7 @@ struct HabitsSkippedSection: View {
     let items: [HabitInstance]
     @Binding var isExpanded: Bool
     let showRecurrenceLabel: Bool
+    let shieldRepository: ShieldRepositoryProtocol
     let onOpenDetail: (HabitInstance) -> Void
     let contextMenu: (HabitInstance) -> HabitContextMenu
 
@@ -229,7 +238,7 @@ struct HabitsSkippedSection: View {
 
             if isExpanded {
                 ForEach(items) { item in
-                    HabitRowSkippedView(item: item, showRecurrenceLabel: showRecurrenceLabel)
+                    HabitRowSkippedView(item: item, showRecurrenceLabel: showRecurrenceLabel, shieldRepository: shieldRepository)
                         .padding(.horizontal, 16)
                         .contentShape(Rectangle())
                         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -242,6 +251,7 @@ struct HabitsSkippedSection: View {
 }
 
 #Preview("Sections") {
+    let shieldRepo = MockAppContainer().shieldRepository
     let now = HabitInstance(
         id: UUID(),
         visionGroupId: nil,
@@ -278,7 +288,7 @@ struct HabitsSkippedSection: View {
         completed: true,
         friends: []
     )
-    return ScrollView {
+    ScrollView {
         let nowTick = Date()
         HabitsInProgressSection(
             items: [now, upcoming],
@@ -288,6 +298,7 @@ struct HabitsSkippedSection: View {
             isFutureDay: false,
             streakCount: 5,
             showRecurrenceLabel: true,
+            shieldRepository: shieldRepo,
             onTrackProgress: { _, _ in },
             onComplete: { _ in },
             onStart: { _ in },
@@ -299,6 +310,7 @@ struct HabitsSkippedSection: View {
             items: [completed],
             isExpanded: .constant(true),
             showRecurrenceLabel: true,
+            shieldRepository: shieldRepo,
             onOpenDetail: { _ in },
             contextMenu: { _ in HabitContextMenu(onEdit: {}, onDelete: {}) }
         )

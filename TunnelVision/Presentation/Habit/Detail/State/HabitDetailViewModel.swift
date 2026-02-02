@@ -48,19 +48,19 @@ final class HabitDetailViewModel {
     // MARK: - Services
     
     let habitFacade: HabitFacadeProtocol
-    let systemServices: SystemServicesBundle
+    let systemServices: SystemServicesBundleProtocol
     
     // Convenience accessors using refactored facade
-    var feedService: HabitFeedRepository { habitFacade.data.feed }
-    var dataService: HabitDetailDataServiceType { 
+    var feedService: HabitFeedRepositoryProtocol { habitFacade.data.feed }
+    var dataService: HabitDetailDataServiceProtocol { 
         RemoteHabitDetailDataService(habitRepository: habitFacade.data.repository)
     }
-    var progressService: HabitDetailProgressServiceType { habitFacade.detailProgressService }
-    var queryService: HabitQueryServiceType { habitFacade.data.query }
-    var habitDraftService: HabitDraftService { habitFacade.account.draft }
-    var blockingCoordinator: BlockingCoordinator { habitFacade.actions.blocking }
-    var shieldRepository: ShieldRepository { systemServices.shieldRepository }
-    var persistedTimerRepository: PersistedTimerRepository { systemServices.persistedTimerRepository }
+    var progressService: HabitDetailProgressServiceProtocol { habitFacade.detailProgressService }
+    var queryService: HabitQueryServiceProtocol { habitFacade.data.query }
+    var habitDraftService: any HabitDraftServiceProtocol { habitFacade.account.draft }
+    var blockingCoordinator: BlockingCoordinatorProtocol { habitFacade.actions.blocking }
+    var shieldRepository: ShieldRepositoryProtocol { systemServices.shieldRepository }
+    var persistedTimerRepository: PersistedTimerRepositoryProtocol { systemServices.persistedTimerRepository }
     
     let giftCardManager: GiftCardOfferManaging
     let ticker: HabitTickerType
@@ -206,7 +206,7 @@ final class HabitDetailViewModel {
         date: Date,
         initialData: InitialData? = nil,
         habitFacade: HabitFacadeProtocol,
-        systemServices: SystemServicesBundle,
+        systemServices: SystemServicesBundleProtocol,
         giftCardManager: GiftCardOfferManaging,
         ticker: HabitTickerType = HabitTicker(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider()

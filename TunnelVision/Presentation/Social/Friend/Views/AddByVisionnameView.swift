@@ -1,14 +1,17 @@
 import SwiftUI
 
 struct AddByVisionnameView: View {
-    let dependencies: AppDependencies
+    @State private var vm: FriendsViewModel
     @Environment(\.dismiss) private var dismiss
-    @Environment(AuthStore.self) private var authStore
 
     @State private var input: String = ""
     @State private var isSubmitting: Bool = false
     @State private var message: String? = nil
     @State private var showNoUserOverlay: Bool = false
+
+    init(factory: PresentationDependencyFactory) {
+        _vm = State(initialValue: factory.profile.makeFriendsViewModel())
+    }
 
     var body: some View {
         ZStack {
@@ -27,7 +30,7 @@ struct AddByVisionnameView: View {
                     }
                 }
 
-                if let username = authStore.userProfile?.username, !username.isEmpty {
+                if let username = vm.currentUsername, !username.isEmpty {
                     (
                         Text("By the way, your Vision Name is ")
                             .foregroundStyle(.gray)
@@ -86,7 +89,7 @@ struct AddByVisionnameView: View {
         if let uid = UUID(uuidString: query) {
             Task {
                 do {
-                    try await dependencies.friendsService.sendFriendRequest(to: uid)
+                    try await vm.sendFriendRequest(to: uid)
                     isSubmitting = false
                     message = "Request sent"
                     input = ""
@@ -101,14 +104,14 @@ struct AddByVisionnameView: View {
         // 2) Username lookup
         Task {
             do {
-                let users = try await dependencies.friendsService.searchUsers(query: query)
+                let users = try await vm.searchUsers(query: query)
                 if let exact = users.first(where: { $0.username.lowercased() == query.lowercased() }) ?? users.first, !users.isEmpty {
                     guard let userId = UUID(uuidString: exact.id) else {
                         isSubmitting = false
                         message = "Invalid user id"
                         return
                     }
-                    try await dependencies.friendsService.sendFriendRequest(to: userId)
+                    try await vm.sendFriendRequest(to: userId)
                     isSubmitting = false
                     message = "Request sent to @\(exact.username)"
                     input = ""
@@ -146,8 +149,8 @@ struct AddByVisionnameView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
-    return NavigationStack { AddByVisionnameView(dependencies: deps) }
+    let factory = MockAppContainer()
+    NavigationStack { AddByVisionnameView(factory: factory) }
         .preferredColorScheme(.dark)
-        .withAppDependencies(deps)
+        .withAppContainer(factory)
 }

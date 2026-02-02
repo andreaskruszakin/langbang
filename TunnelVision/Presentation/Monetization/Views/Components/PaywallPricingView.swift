@@ -250,20 +250,15 @@ private struct PricingOptionRow: View {
 
 // MARK: - Preview
 
-struct PaywallPricingView_Previews: PreviewProvider {
-    static var previews: some View {
-        let deps = AppDependencies()
-        ZStack {
-            Color.black.edgesIgnoringSafeArea(.all)
-            PaywallPricingView(
-                viewModel: PaywallViewModel(
-                    subscriptionManager: deps.subscriptionManager,
-                    subscriptionStatusProvider: deps.subscriptionStatusProvider
-                ),
-                selectedPlan: .constant(.yearly),
-                onContinue: {}
-            )
-            .withAppDependencies(deps)
-        }
+#Preview {
+    let factory = MockAppContainer()
+    ZStack {
+        Color.black.edgesIgnoringSafeArea(.all)
+        PaywallPricingView(
+            viewModel: factory.paywall.makePaywallViewModel(),
+            selectedPlan: .constant(.yearly),
+            onContinue: {}
+        )
+        .withAppContainer(factory)
     }
 }

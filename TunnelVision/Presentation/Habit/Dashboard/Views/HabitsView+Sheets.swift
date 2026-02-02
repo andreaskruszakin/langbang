@@ -28,7 +28,7 @@ extension View {
                 reorderHabitsSheet(view: view)
             }
             .fullScreenCover(isPresented: view.$showPaywall) {
-                PaywallView(context: .habitLimit, dependencies: view.dependencies)
+                PaywallView(context: .habitLimit, factory: view.factory)
             }
     }
     
@@ -61,7 +61,7 @@ extension View {
     
     private func habitSelectionSheet(view: HabitsView) -> some View {
         HabitSelectionView(
-            dependencies: view.dependencies,
+            factory: view.factory,
             onOpenSuggestions: {
                 view.showHabitSelection = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -100,11 +100,8 @@ extension View {
     private func habitCreationSheet(view: HabitsView, draft: HabitDraft) -> some View {
         return NavigationStack {
             HabitCreationView(
-                viewModel: HabitCreationViewModel(
-                    habitFacade: view.dependencies.habitFacade,
-                    initial: draft
-                ),
-                dependencies: view.dependencies,
+                factory: view.factory,
+                draft: draft,
                 autoFocusName: true
             )
         }
@@ -114,7 +111,7 @@ extension View {
 
     private func inspirationSheet(view: HabitsView) -> some View {
         HabitInspirationView(
-            viewModel: view.dependencies.makeHabitInspirationViewModel(),
+            factory: view.factory,
             onSelectHabit: { draft in
                 view.showInspiration = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -127,7 +124,7 @@ extension View {
     }
     
     private func habitDetailSheet(view: HabitsView, route: HabitDetailRoute) -> some View {
-        HabitDetailView(item: route.item, date: route.date, dependencies: view.dependencies)
+        HabitDetailView(factory: view.factory, item: route.item, date: route.date)
             .id(route.id)
             .presentationDetents([.fraction(0.75), .large])
             .presentationDragIndicator(.visible)
@@ -135,7 +132,7 @@ extension View {
     
     private func habitEditSheet(view: HabitsView, route: HabitEditRoute) -> some View {
         NavigationStack {
-            HabitCreationView(viewModel: route.viewModel, dependencies: view.dependencies)
+            HabitCreationView(factory: view.factory, draft: route.draft)
         }
         .presentationDragIndicator(.visible)
     }

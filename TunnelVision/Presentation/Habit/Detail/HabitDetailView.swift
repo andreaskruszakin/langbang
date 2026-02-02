@@ -10,7 +10,7 @@ private let habitDetailBackground = Color(red: 0.10588, green: 0.10588, blue: 0.
 struct HabitDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State var vm: HabitDetailViewModel
-    private let dependencies: AppDependencies
+    private let factory: PresentationDependencyFactory
     @State private var isEditing: Bool = false
     @State private var showDeleteConfirm: Bool = false
     @State private var showUndoConfirm: Bool = false
@@ -25,43 +25,20 @@ struct HabitDetailView: View {
     /// Initialize with just IDs (will fetch data)
     @MainActor
     init(
+        factory: PresentationDependencyFactory,
         habitId: UUID,
         kind: HabitDetailViewModel.HabitKind,
-        date: Date = Date(),
-        dependencies: AppDependencies
+        date: Date = Date()
     ) {
-        self.dependencies = dependencies
-        _vm = State(initialValue: HabitDetailViewModel(
-            habitId: habitId,
-            kind: kind,
-            date: date,
-            habitFacade: dependencies.habitFacade,
-            systemServices: dependencies.systemServicesBundle,
-            giftCardManager: dependencies.giftCardOfferManager
-        ))
+        self.factory = factory
+        _vm = State(initialValue: factory.habits.makeHabitDetailViewModel(habitId: habitId, kind: kind, date: date))
     }
     
     /// Initialize with cached HabitInstance for instant loading
     @MainActor
-    init(item: HabitInstance, date: Date = Date(), dependencies: AppDependencies) {
-        self.dependencies = dependencies
-        let kind: HabitDetailViewModel.HabitKind = {
-            switch item.type {
-            case .schedule: return .schedule
-            case .timer: return .timer
-            case .track: return .track
-            }
-        }()
-        let initialData = HabitDetailViewModel.InitialData(from: item)
-        _vm = State(initialValue: HabitDetailViewModel(
-            habitId: item.id,
-            kind: kind,
-            date: date,
-            initialData: initialData,
-            habitFacade: dependencies.habitFacade,
-            systemServices: dependencies.systemServicesBundle,
-            giftCardManager: dependencies.giftCardOfferManager
-        ))
+    init(factory: PresentationDependencyFactory, item: HabitInstance, date: Date = Date()) {
+        self.factory = factory
+        _vm = State(initialValue: factory.habits.makeHabitDetailViewModel(item: item, date: date))
     }
 
     // MARK: - Body
@@ -132,7 +109,7 @@ struct HabitDetailView: View {
                 title: vm.title,
                 emoji: vm.emoji,
                 recurrenceDays: vm.recurrenceDays,
-                dependencies: dependencies,
+                factory: factory,
                 showDeleteConfirm: $showDeleteConfirm,
                 deleteError: $deleteError,
                 onDeleted: { isEditing = false; dismiss() },
@@ -349,5 +326,6 @@ struct HabitDetailView: View {
 // MARK: - Preview
 
 #Preview {
-    HabitDetailView(habitId: UUID(), kind: HabitDetailViewModel.HabitKind.schedule, dependencies: AppDependencies())
+    let factory = MockAppContainer()
+    HabitDetailView(factory: factory, habitId: UUID(), kind: HabitDetailViewModel.HabitKind.schedule)
 }

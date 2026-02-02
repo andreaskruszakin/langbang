@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Primary onboarding hero screen inspired by the latest figma reference.
 struct OnboardingView: View {
-    private let dependencies: AppDependencies
+    private let factory: PresentationDependencyFactory
     @Environment(\.dismiss) private var dismiss
     var onboardingCompleted: () -> Void
     
@@ -16,11 +16,12 @@ struct OnboardingView: View {
     @State private var authViewModel: AuthViewModel
     
     private let headingGray = Color.gray
+    private var authFlowManager: AuthFlowManager { factory.system.authFlowManager as! AuthFlowManager }
 
-    init(dependencies: AppDependencies, onboardingCompleted: @escaping () -> Void) {
-        self.dependencies = dependencies
+    init(factory: PresentationDependencyFactory, onboardingCompleted: @escaping () -> Void) {
+        self.factory = factory
         self.onboardingCompleted = onboardingCompleted
-        _authViewModel = State(initialValue: AuthViewModel(dependencies: dependencies))
+        _authViewModel = State(initialValue: factory.auth.makeAuthViewModel())
     }
     
     var body: some View {
@@ -93,7 +94,7 @@ struct OnboardingView: View {
                         .transition(.opacity)
                     case .loginOptions:
                         AuthSignupOptionsView(viewModel: authViewModel)
-                            .environment(dependencies.authFlowManager)
+                            .environment(authFlowManager)
                             .transition(.opacity)
                     }
                 }
@@ -106,7 +107,7 @@ struct OnboardingView: View {
                     onboardingModalPage = .loginOptions
                 }
             })
-            .environment(dependencies.authFlowManager)
+            .environment(authFlowManager)
             .presentationDetents([.medium])
         }
     }
@@ -182,7 +183,7 @@ struct OnboardingView: View {
 }
 
 #Preview {
-    let deps = AppDependencies()
-    OnboardingView(dependencies: deps, onboardingCompleted: {})
-        .withAppDependencies(deps)
+    let factory = MockAppContainer()
+    OnboardingView(factory: factory, onboardingCompleted: {})
+        .withAppContainer(factory)
 }

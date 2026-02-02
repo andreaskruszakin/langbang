@@ -21,19 +21,20 @@ final class ProfileViewModel {
     /// User's account creation date (for "member since" display)
     var memberSinceDate: Date = Date()
 
-    private let authStore: AuthStore
-    private let profileService: ProfileService
-    private let dashboardService: ProfileDashboardService
-    private let loginStreakService: AuthLoginStreakService
+    private let authStore: AuthStoreProtocol
+    private let profileService: ProfileServiceProtocol
+    private let dashboardService: ProfileDashboardServiceProtocol
+    private let loginStreakService: AuthLoginStreakServiceProtocol
     init(
-        dependencies: AppDependencies,
-        dashboardService: ProfileDashboardService? = nil
+        authStore: AuthStoreProtocol,
+        profileService: ProfileServiceProtocol,
+        dashboardService: ProfileDashboardServiceProtocol,
+        loginStreakService: AuthLoginStreakServiceProtocol
     ) {
-        let deps = dependencies
-        self.authStore = deps.authStore
-        self.profileService = deps.profileService
-        self.dashboardService = dashboardService ?? deps.profileDashboardService
-        self.loginStreakService = deps.loginStreakService
+        self.authStore = authStore
+        self.profileService = profileService
+        self.dashboardService = dashboardService
+        self.loginStreakService = loginStreakService
         bindProfileUpdates()
     }
 
@@ -59,7 +60,7 @@ final class ProfileViewModel {
         if let p = authStore.userProfile {
             await MainActor.run { apply(profile: p) }
         }
-        guard let uid = authStore.currentUser?.id else { return }
+        guard let uid = authStore.session?.userId else { return }
         do {
             let p = try await profileService.fetchProfile(id: uid)
             await MainActor.run {
@@ -71,7 +72,7 @@ final class ProfileViewModel {
     }
 
     private func loadVisionsProgress() async {
-        guard let uid = authStore.currentUser?.id else {
+        guard let uid = authStore.session?.userId else {
             self.visions = []
             return
         }
@@ -95,7 +96,7 @@ final class ProfileViewModel {
             self.streakDays = loginStreak
         }
         
-        guard let uid = authStore.currentUser?.id else {
+        guard let uid = authStore.session?.userId else {
             self.streakDays = 0
             self.habitsDone = 0
             return
@@ -124,9 +125,9 @@ final class ProfileViewModel {
                 }
             }
         } catch {
-            #if DEBUG
+#if DEBUG
             print("⚠️ [ProfileViewModel] loadMetrics failed: \(error.localizedDescription)")
-            #endif
+#endif
             if let cached = authStore.userProfile?.stats.habitsDone {
                 self.habitsDone = cached
             }
@@ -180,7 +181,7 @@ final class ProfileViewModel {
     // MARK: - Setup Groups
     
     private func loadSetupGroups() async {
-        guard let uid = authStore.currentUser?.id else {
+        guard let uid = authStore.session?.userId else {
             self.setupGroups = []
             return
         }
@@ -198,7 +199,7 @@ final class ProfileViewModel {
     // MARK: - Percentile Rank
     
     private func loadPercentileRank() async {
-        guard let uid = authStore.currentUser?.id else {
+        guard let uid = authStore.session?.userId else {
             self.percentileRank = nil
             return
         }
@@ -210,9 +211,9 @@ final class ProfileViewModel {
                 self.percentileRank = nil
             }
         } catch {
-            #if DEBUG
+#if DEBUG
             print("⚠️ [ProfileViewModel] loadPercentileRank failed: \(error.localizedDescription)")
-            #endif
+#endif
             // Fallback to cached value from profile stats if available
             if let rawRank = authStore.userProfile?.stats.percentileRank {
                 self.percentileRank = Self.bucketPercentile(rawRank)

@@ -56,7 +56,7 @@ extension HabitProgressCard {
     private var pastUncompletedContextLabel: String {
         switch kind {
         case .timer(_, let totalSeconds, _, _, _):
-            return TimeFormatters.hms(Int(totalSeconds))
+            return HabitTimeFormatter.hms(Int(totalSeconds))
         case .schedule(_, _, _, let startLabel, let endLabel):
             return "\(startLabel) – \(endLabel)"
         case .track(let maxValue):
@@ -115,7 +115,11 @@ extension HabitProgressCard {
     }
     
     private func scheduleHeader(isStarted: Bool, startTime: Date, endTime: Date) -> some View {
-        let (isInWindow, countdownSeconds) = scheduleState(start: startTime, end: endTime)
+        let (isInWindow, countdownSeconds) = HabitTimeLogic.scheduleState(
+            currentTime: currentTime,
+            start: startTime,
+            end: endTime
+        )
         let showRemaining = isStarted && isInWindow
         
         return HStack {
@@ -125,7 +129,7 @@ extension HabitProgressCard {
             
             Spacer()
             
-            Text(TimeFormatters.hms(countdownSeconds))
+            Text(HabitTimeFormatter.hms(countdownSeconds))
                 .font(.headline)
                 .foregroundStyle(.white)
                 .monospacedDigit()
@@ -142,7 +146,7 @@ extension HabitProgressCard {
             
             Spacer()
             
-            Text(TimeFormatters.hms(Int(isStarted ? timerCountdown : totalSeconds)))
+            Text(HabitTimeFormatter.hms(Int(isStarted ? timerCountdown : totalSeconds)))
                 .font(.headline)
                 .foregroundStyle(.white)
                 .monospacedDigit()
@@ -180,35 +184,5 @@ extension HabitProgressCard {
                 .foregroundStyle(.white)
         }
     }
-    
-    // MARK: - Schedule State Calculation
-    
-    /// Returns (isInWindow, countdownSeconds) based on current time
-    func scheduleState(start: Date, end: Date) -> (Bool, Int) {
-        if currentTime < start {
-            let diff = Int(start.timeIntervalSince(currentTime))
-            return (false, max(0, diff))
-        } else if currentTime <= end {
-            let diff = Int(end.timeIntervalSince(currentTime))
-            return (true, max(0, diff))
-        } else {
-            return (true, 0)
-        }
-    }
-    
-    /// Computed progress fraction for schedule based on current time
-    func scheduleProgressFraction(start: Date, end: Date) -> Double {
-        let total = end.timeIntervalSince(start)
-        guard total > 0 else { return 0 }
-        
-        if currentTime < start {
-            return 0
-        } else if currentTime <= end {
-            let elapsed = currentTime.timeIntervalSince(start)
-            return max(0, min(1, elapsed / total))
-        } else {
-            return 1
-        }
-    }
-    
 }
+

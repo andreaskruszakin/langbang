@@ -27,48 +27,32 @@ final class PublicProfileViewModel {
     var isFriend: Bool = false
     var isBlocked: Bool = false
 
-    private let authStore: AuthStore
-    private let profileService: ProfileService
-    private let friendsService: FriendsService
-    private let analytics: AnalyticsServiceProtocol
-    private let avatarStore: AvatarStore
-    private let dashboardService: ProfileDashboardService
+    private let authStore: AuthStoreProtocol
+    private let profileService: ProfileServiceProtocol
+    private let friendsService: FriendsServiceProtocol
+    private let habitStats: HabitStatsServiceProtocol
+    private let avatarStore: AvatarStoreProtocol
+    private let dashboardService: ProfileDashboardServiceProtocol
 
     init(
         userId: UUID,
-        dependencies: AppDependencies,
-        analytics: AnalyticsServiceProtocol? = nil,
-        dashboardService: ProfileDashboardService? = nil,
-        avatarStore: AvatarStore,
+        authStore: AuthStoreProtocol,
+        profileService: ProfileServiceProtocol,
+        friendsService: FriendsServiceProtocol,
+        habitStats: HabitStatsServiceProtocol,
+        avatarStore: AvatarStoreProtocol,
+        dashboardService: ProfileDashboardServiceProtocol,
         prefill: PublicProfilePrefill? = nil
     ) {
-        let deps = dependencies
         self.userId = userId
-        self.authStore = deps.authStore
-        self.profileService = deps.profileService
-        self.friendsService = deps.friendsService
-        self.analytics = analytics ?? deps.analyticsService
+        self.authStore = authStore
+        self.profileService = profileService
+        self.friendsService = friendsService
+        self.habitStats = habitStats
         self.avatarStore = avatarStore
-        self.dashboardService = dashboardService ?? deps.profileDashboardService
+        self.dashboardService = dashboardService
         applyPrefill(prefill)
         prefillFromAvatarCache()
-    }
-
-    convenience init(
-        userId: UUID,
-        dependencies: AppDependencies,
-        analytics: AnalyticsServiceProtocol? = nil,
-        dashboardService: ProfileDashboardService? = nil,
-        prefill: PublicProfilePrefill? = nil
-    ) {
-        self.init(
-            userId: userId,
-            dependencies: dependencies,
-            analytics: analytics,
-            dashboardService: dashboardService,
-            avatarStore: dependencies.avatarStore,
-            prefill: prefill
-        )
     }
 
     func load(userId: UUID? = nil, force: Bool = false) async {
@@ -184,7 +168,7 @@ final class PublicProfileViewModel {
         do {
             self.setupGroups = try await dashboardService.fetchPublicSetupGroups(
                 userId: userId,
-                viewerId: authStore.currentUser?.id
+                viewerId: authStore.session?.userId
             )
         } catch {
             guard !isBenignCancellation(error) else { return }

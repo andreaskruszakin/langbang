@@ -25,11 +25,11 @@ final class HabitCreationViewModel {
     private let originalVisionId: UUID?
     private var didLoadDefaultVision = false
 
-    private let habitMutationService: HabitMutationService
-    let visionService: VisionService
-    private let sessionProvider: AuthSessionProviding
+    private let habitMutationService: HabitMutationServiceProtocol
+    let visionService: any VisionServiceProtocol
+    private let sessionProvider: any AuthSessionProviding
     private let reminderScheduler: ReminderScheduler
-    private let blockConfigService: HabitBlockConfigService
+    private let blockConfigService: HabitBlockConfigServiceProtocol
 
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }
@@ -41,10 +41,10 @@ final class HabitCreationViewModel {
         initial: HabitDraft = HabitDraft()
     ) {
         self.habitMutationService = habitFacade.actions.mutation
-        self.visionService = habitFacade.visionService // HabitFacade should have visionService
+        self.visionService = habitFacade.visionService
         self.sessionProvider = habitFacade.account.auth
         self.reminderScheduler = reminderScheduler
-        self.blockConfigService = habitFacade.blockConfigService // HabitFacade should have this
+        self.blockConfigService = habitFacade.blockConfigService
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId

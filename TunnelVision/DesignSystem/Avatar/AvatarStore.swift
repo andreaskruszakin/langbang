@@ -35,12 +35,13 @@ public struct AvatarRecord: Equatable {
 /// Central cache for avatar metadata resolved from Supabase.
 @MainActor
 @Observable
-public final class AvatarStore {
-    public static let shared = AvatarStore()
+public final class AvatarStore: AvatarStoreProtocol {
+    
+    public static let shared: AvatarStoreProtocol = AvatarStore()
 
     public private(set) var records: [String: AvatarRecord] = [:]
 
-    private init() {}
+    public init() {}
 
     public func record(for userId: String) -> AvatarRecord? {
         records[userId.lowercased()]
@@ -117,10 +118,6 @@ final class AvatarObserver {
         self.store = store
         updateURL()
         observeStore()
-    }
-
-    convenience init(userId: String, fallbackURL: String? = nil) {
-        self.init(userId: userId, fallbackURL: fallbackURL, store: .shared)
     }
 
     private func updateURL() {

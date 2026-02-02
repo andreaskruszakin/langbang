@@ -1,0 +1,154 @@
+import Foundation
+import Combine
+import Auth
+import Observation
+
+// MARK: - Notifications
+
+public extension Notification.Name {
+    static let authProfileUpdated = Notification.Name("AuthProfileUpdated")
+}
+
+// MARK: - AuthStore
+
+/// Single source of truth for authentication state.
+@MainActor
+@Observable
+public final class AuthStore: AuthStoreProtocol {
+    
+    public struct AuthState: Equatable {
+        public var isAuthenticated = false
+        public var currentUser: User?
+        public var userProfile: AppUser?
+        public var isLoading = true
+        public var error: String?
+        public var lastDomainError: DomainError?
+        public var isInitialized = false
+
+        public static func == (lhs: AuthState, rhs: AuthState) -> Bool {
+            lhs.isAuthenticated == rhs.isAuthenticated &&
+            lhs.currentUser?.id == rhs.currentUser?.id &&
+            lhs.userProfile == rhs.userProfile &&
+            lhs.isLoading == rhs.isLoading &&
+            lhs.error == rhs.error &&
+            lhs.lastDomainError == rhs.lastDomainError &&
+            lhs.isInitialized == rhs.isInitialized
+        }
+    }
+    
+    // MARK: - Properties
+
+    public private(set) var state = AuthState()
+    
+    // MARK: - AuthStoreProtocol Accessors
+    
+    public var isAuthenticated: Bool { state.isAuthenticated }
+    public var userProfile: AppUser? { state.userProfile }
+    public var isLoading: Bool { state.isLoading }
+    public var error: String? { state.error }
+    public var lastDomainError: DomainError? { state.lastDomainError }
+    public var isInitialized: Bool { state.isInitialized }
+    
+    // Internal access to concrete User if needed in Data layer
+    var currentUser: User? { state.currentUser }
+    
+    // MARK: - Events
+    
+    /// Published when a new user session starts.
+    public let sessionStarted = PassthroughSubject<UUID, Never>()
+    
+    // MARK: - Init
+    
+    public init() {
+        setupObservers()
+    }
+    
+    private func setupObservers() {
+        NotificationCenter.default.addObserver(
+            forName: .authProfileUpdated,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            if let profile = notification.object as? AppUser {
+                Task { @MainActor in
+                    self?.setProfile(profile)
+                }
+            }
+        }
+    }
+    
+    // MARK: - Identity
+    
+    public var session: UserSession? {
+        guard let user = currentUser else { return nil }
+        return UserSession(userId: user.id, email: user.email)
+    }
+    
+    public nonisolated func getCurrentSession() -> UserSession? {
+        return sessionLock.withLock { _currentSession }
+    }
+
+    private let sessionLock = NSLock()
+    @ObservationIgnored private nonisolated(unsafe) var _currentSession: UserSession?
+    
+    // MARK: - Internal Update Methods
+    
+    func startLoading() {
+        state.isLoading = true
+        state.error = nil
+    }
+
+    func stopLoading() {
+        state.isLoading = false
+    }
+
+    func setError(_ message: String) {
+        state.error = message
+        state.isLoading = false
+    }
+    
+    func setDomainError(_ error: DomainError) {
+        state.lastDomainError = error
+        state.error = error.localizedDescription
+        state.isLoading = false
+    }
+
+    func setAuthenticated(user: User) {
+        let isNewUser = state.currentUser?.id != user.id
+        
+        if isNewUser {
+            state.userProfile = nil
+        }
+        
+        state.isAuthenticated = true
+        state.currentUser = user
+        state.error = nil
+        state.isLoading = false
+        state.isInitialized = true
+        
+        sessionLock.withLock {
+            self._currentSession = UserSession(userId: user.id, email: user.email)
+        }
+        
+        if isNewUser {
+            sessionStarted.send(user.id)
+        }
+    }
+    
+    func setProfile(_ profile: AppUser?) {
+        state.userProfile = profile
+    }
+    
+    func markInitialized() {
+        state.isInitialized = true
+        state.isLoading = false
+    }
+    
+    func signOut() {
+        sessionLock.withLock { _currentSession = nil }
+        var newState = AuthState()
+        newState.isLoading = false
+        newState.isInitialized = true
+        state = newState
+    }
+}

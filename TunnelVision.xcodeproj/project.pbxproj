@@ -381,11 +381,11 @@
 			fileSystemSynchronizedGroups = (
 				2F76328A2DC63C42006A5124 /* TunnelVision/App */,
 				2F76328B2DC63C42006A5124 /* TunnelVision/Core */,
-				2FAAAAAA2DC63C42006A5124 /* TunnelVision/Domain */,
-				2FBBBBBB2DC63C42006A5124 /* TunnelVision/Data */,
 				2F76328C2DC63C42006A5124 /* TunnelVision/DesignSystem */,
 				2F76328D2DC63C42006A5124 /* TunnelVision/Presentation */,
 				2F76328E2DC63C42006A5124 /* TunnelVision/Resources */,
+				2FAAAAAA2DC63C42006A5124 /* TunnelVision/Domain */,
+				2FBBBBBB2DC63C42006A5124 /* TunnelVision/Data */,
 			);
 			name = TunnelVision;
 			packageProductDependencies = (

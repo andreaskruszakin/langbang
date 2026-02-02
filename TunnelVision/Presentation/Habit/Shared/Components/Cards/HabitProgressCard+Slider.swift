@@ -133,7 +133,7 @@ extension HabitProgressCard {
         if isCompleted && (kind.isSchedule || kind.isTimer) { return 1.0 }
         
         if case .schedule(let isStarted, let start, let end, _, _) = kind {
-            return isStarted ? scheduleProgressFraction(start: start, end: end) : 0.0
+            return isStarted ? HabitTimeLogic.scheduleProgressFraction(currentTime: currentTime, start: start, end: end) : 0.0
         }
         
         if case .timer(let isStarted, let total, _, _, _) = kind {

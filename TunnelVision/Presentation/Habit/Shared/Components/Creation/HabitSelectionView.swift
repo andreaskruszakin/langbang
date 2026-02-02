@@ -1,15 +1,28 @@
 import SwiftUI
 
 struct HabitSelectionView: View {
-    let dependencies: AppDependencies
+    let factory: PresentationDependencyFactory
     var onSelect: ((HabitType) -> Void)?
     /// Called when user taps "Browse Suggestions" - parent should dismiss this sheet and show SuggestionsView
     var onOpenSuggestions: (() -> Void)?
     /// Called when user taps "Get inspired" - parent should dismiss this sheet and show HabitInspirationView
     var onOpenInspiration: (() -> Void)?
 
+    @State private var vm: HabitSelectionViewModel
     @State private var presentedType: HabitType?
-    @State private var aiAvailability: AIModelAvailability = .notSupported
+
+    init(
+        factory: PresentationDependencyFactory,
+        onSelect: ((HabitType) -> Void)? = nil,
+        onOpenSuggestions: (() -> Void)? = nil,
+        onOpenInspiration: (() -> Void)? = nil
+    ) {
+        self.factory = factory
+        self.onSelect = onSelect
+        self.onOpenSuggestions = onOpenSuggestions
+        self.onOpenInspiration = onOpenInspiration
+        _vm = State(initialValue: factory.habits.makeHabitSelectionViewModel())
+    }
 
     private enum InspirationRowState {
         case hidden
@@ -18,7 +31,7 @@ struct HabitSelectionView: View {
     }
 
     private var inspirationRowState: InspirationRowState {
-        switch aiAvailability {
+        switch vm.aiAvailability {
         case .available:
             return .enabled
         case .notEnabled:
@@ -48,7 +61,7 @@ struct HabitSelectionView: View {
             }
         }
         .task {
-            aiAvailability = dependencies.habitInspirationAvailabilityProvider.currentAvailability()
+            vm.updateAvailability()
         }
     }
 
@@ -142,18 +155,18 @@ struct HabitSelectionView: View {
 
     @ViewBuilder
     private func creationDestination(for type: HabitType) -> some View {
-        let viewModel = HabitCreationViewModel(
-            habitFacade: dependencies.habitFacade,
-            initial: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type)
-        )
         NavigationStack {
-            HabitCreationView(viewModel: viewModel, dependencies: dependencies, autoFocusName: true)
+            HabitCreationView(
+                factory: factory,
+                draft: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type),
+                autoFocusName: true
+            )
         }
     }
 }
 
 #Preview {
-    let deps = AppDependencies()
-    HabitSelectionView(dependencies: deps) { _ in }
+    let factory = MockAppContainer()
+    HabitSelectionView(factory: factory) { _ in }
         .preferredColorScheme(.dark)
 }
