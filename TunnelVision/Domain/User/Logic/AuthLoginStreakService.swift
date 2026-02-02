@@ -19,7 +19,7 @@ public final class AuthLoginStreakService: AuthLoginStreakServiceProtocol {
     @discardableResult
     public func recordAppOpen() async throws -> Int {
         guard let userId = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
-        let today = Date().toDayKey()
+        let today = DomainDateUtils.dayKey(for: Date())
         let profile = try await profileRepository.fetchProfile(id: userId)
         
         if profile.stats.lastLoginDate == today {
@@ -46,10 +46,14 @@ public final class AuthLoginStreakService: AuthLoginStreakServiceProtocol {
     @discardableResult
     public func recalculateStreak() async throws -> Int {
         guard let userId = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
-        let today = Date().toDayKey()
+        let today = DomainDateUtils.dayKey(for: Date())
         guard let sixMonthsAgo = Calendar.current.date(byAdding: .month, value: -6, to: Date()) else { return 1 }
         
-        let completedDates = await fetchCompletedHabitDates(userId: userId, fromDate: sixMonthsAgo.toDayKey(), toDate: today)
+        let completedDates = await fetchCompletedHabitDates(
+            userId: userId,
+            fromDate: DomainDateUtils.dayKey(for: sixMonthsAgo),
+            toDate: today
+        )
         var allActivityDates = completedDates
         allActivityDates.insert(today)
         
@@ -57,7 +61,7 @@ public final class AuthLoginStreakService: AuthLoginStreakServiceProtocol {
         var checkDate = today
         while allActivityDates.contains(checkDate) {
             streak += 1
-            guard let previousDate = checkDate.previousDayKey else { break }
+            guard let previousDate = DomainDayKeyUtils.previousDayKey(checkDate) else { break }
             checkDate = previousDate
         }
         

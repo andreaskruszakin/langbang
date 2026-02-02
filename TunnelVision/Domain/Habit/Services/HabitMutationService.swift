@@ -8,7 +8,7 @@ public final class HabitMutationService: HabitMutationServiceProtocol {
     private let sessionProvider: AuthSessionProviding
     private let defaultVisionProvider: DefaultVisionProviding
     private let shieldRepository: ShieldRepositoryProtocol
-    private let calendar = Date.tv_calendar
+    private let calendar = DomainDateUtils.calendar
 
     public init(
         habitRepository: HabitRepositoryProtocol,
@@ -131,7 +131,8 @@ public final class HabitMutationService: HabitMutationServiceProtocol {
     }
     
     private func ensureOccurrencesForCurrentWeek() async {
-        let start = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())) ?? Date().tv_midnightUTC()
+        let start = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date()))
+            ?? DomainDateUtils.midnightUTC(for: Date())
         let end = calendar.date(byAdding: .day, value: 6, to: start) ?? start
         _ = try? await habitRepository.ensureOccurrences(startDate: start, endDate: end)
     }

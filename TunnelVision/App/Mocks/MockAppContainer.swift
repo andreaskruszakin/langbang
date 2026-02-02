@@ -3,114 +3,73 @@ import SwiftUI
 import Supabase
 
 @MainActor
-final class MockAppContainer: AppContainerProtocol,
-    HabitViewModelFactory,
-    AuthViewModelFactory,
-    ProfileViewModelFactory,
-    SettingsViewModelFactory,
-    PaywallViewModelFactory,
-    VisionViewModelFactory,
-    SystemServicesFactory {
-    
+final class MockAppContainer: AppContainerProtocol, SystemServicesFactory {
+    private let live: AppContainer
     let config: AppConfigProtocol
-    var authStore: AuthStoreProtocol { _authStore }
-    private let _authStore: AuthStore
-    var authFlowManager: AuthFlowManagerProtocol { _authFlowManager }
-    private let _authFlowManager: AuthFlowManager
-    
-    // MARK: - PresentationDependencyFactory
-    lazy var pushNotificationService: PushNotificationServiceProtocol = { fatalError() }()
-    lazy var systemServicesBundle: SystemServicesBundleProtocol = { fatalError() }()
-    var progressStore: any DayProgressStoreProtocol = DayProgressStore()
-    
-    var userFacade: UserFacadeProtocol { fatalError() }
-    var visionFacade: VisionFacadeProtocol { fatalError() }
-
-    // System Services
-    var urlOpener: URLOpeningProtocol { fatalError() }
-    var imageCache: ImageCaching { fatalError() }
-    var notificationAuthorizationService: NotificationAuthorizationProviding { SystemNotificationAuthorizationService() }
-    var keyboardDismisser: KeyboardDismissingProtocol { fatalError() }
-    var subscriptionStatusProvider: SubscriptionStatusProviding { fatalError() }
-    var remoteNotificationRegistrar: RemoteNotificationRegisteringProtocol { fatalError() }
-    
-    // Feature Services (via PresentationDependencyFactory)
-    var contactsService: ContactsServiceProtocol { fatalError() }
-    var habitStatsService: HabitStatsServiceProtocol { fatalError() }
-    var hapticService: HapticServiceProtocol { fatalError() }
-    var leaderboardService: LeaderboardServiceProtocol { fatalError() }
-    lazy var habitFacade: HabitFacadeProtocol = { fatalError() }()
-    
-    // User & Profile
-    var profileManager: ProfileManagerProtocol { fatalError() }
-    var friendsService: FriendsServiceProtocol { fatalError() }
-    var avatarStore: AvatarStore = AvatarStore()
-    
-    // ProfileViewModelFactory requirements
-    var profileManagerService: ProfileManagerProtocol { fatalError() }
-    var friendsServiceProtocol: FriendsServiceProtocol { fatalError() }
-    var avatarStoreProtocol: AvatarStoreProtocol { avatarStore }
-    
-    // VisionViewModelFactory requirements
-    var visionService: VisionServiceProtocol { fatalError() }
-    
-    // System Services (Required for environment injection in withAppContainer)
-    var subscriptionManager: SubscriptionManagerProtocol { fatalError() }
-    var giftCardOfferManager: GiftCardOfferManaging { fatalError() }
-    var deepLinkManager: DeepLinkManaging { fatalError() }
-    var authManager: AuthManagerProtocol { fatalError() }
-    var authCoordinator: AuthCoordinating { fatalError() }
-    var focusOrchestrator: FocusServiceProtocol { fatalError() }
-    var habitWidgetActionProcessor: HabitWidgetActionProcessing { fatalError() }
-    var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriting { fatalError() }
-    var scheduleBlockingService: ScheduleBlockingServiceProtocol { fatalError() }
-    var timerRecoveryCoordinator: RecoverableTimerCoordinatorProtocol { fatalError() }
-    var habitSystemEngine: HabitSystemEngineProtocol { fatalError() }
-    var loginStreakService: AuthLoginStreakServiceProtocol { fatalError() }
-    var shieldRepository: ShieldRepositoryProtocol { fatalError() }
-    var blockingCoordinator: BlockingCoordinatorProtocol { fatalError() }
-    var screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol { fatalError() }
-    
-    // MARK: - Factory Properties
-    var auth: AuthViewModelFactory { self }
-    var habits: HabitViewModelFactory { self }
-    var profile: ProfileViewModelFactory { self }
-    var settings: SettingsViewModelFactory { self }
-    var paywall: PaywallViewModelFactory { self }
-    var visions: VisionViewModelFactory { self }
-    var system: SystemServicesFactory { self }
 
     init() {
-        self.config = MockConfig()
-        let store = AuthStore()
-        self._authStore = store
-        self._authFlowManager = AuthFlowManager(
-            authStore: store,
-            persistence: UserDefaultsAuthPersistence(),
-            profileStatusProvider: MockProfileStatusProvider(),
-            visionProvider: MockVisionProvider()
-        )
+        let config = MockConfig()
+        self.config = config
+        self.live = AppContainer(config: config)
     }
 
-    // Mock implementations of factories
-    func makeHabitsViewModel() -> HabitsViewModel { fatalError() }
-    func makeHabitInspirationViewModel() -> HabitInspirationViewModel { fatalError() }
-    func makeSettingsViewModel() -> SettingsViewModel { fatalError() }
-    func makeHabitDetailViewModel(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date) -> HabitDetailViewModel { fatalError() }
-    func makeHabitDetailViewModel(item: HabitInstance, date: Date) -> HabitDetailViewModel { fatalError() }
-    func makeHabitCreationViewModel(initial: HabitDraft?) -> HabitCreationViewModel { fatalError() }
-    func makeHabitCreationViewModel(habitId: UUID) async throws -> HabitCreationViewModel { fatalError() }
-    func deleteHabit(id: UUID) async throws { fatalError() }
-    func fetchHabitKind(id: UUID) async throws -> HabitDetailViewModel.HabitKind { fatalError() }
-    func loadHabitDraft(id: UUID) async throws -> HabitDraft { fatalError() }
-    func makeHabitSelectionViewModel() -> HabitSelectionViewModel { fatalError() }
-    func makeAuthViewModel() -> AuthViewModel { fatalError() }
-    func makeOnboardingAddFriendsViewModel() -> AuthAddFriendsViewModel { fatalError() }
-    func makePaywallViewModel() -> PaywallViewModel { fatalError() }
-    func makeVisionPickerViewModel(mode: VisionPickerViewModel.Mode, initialName: String, initialEmoji: String, userId: UUID?) -> VisionPickerViewModel { fatalError() }
-    func makeProfileViewModel() -> ProfileViewModel { fatalError() }
-    func makeFriendsViewModel() -> FriendsViewModel { fatalError() }
-    func makeLeaderboardViewModel() -> LeaderboardViewModel { fatalError() }
-    func makePublicProfileViewModel(userId: UUID, prefill: PublicProfilePrefill?) -> PublicProfileViewModel { fatalError() }
-    func makeStreakDetailViewModel(streakCount: Int) -> StreakDetailViewModel { fatalError() }
+    // MARK: - AppContainerProtocol
+
+    var authStore: AuthStoreProtocol { live.authStore }
+    var avatarStore: AvatarStore { live.avatarStore }
+    var imageCache: ImageCaching { live.imageCache }
+    var authFlowManager: AuthFlowManagerProtocol { live.authFlowManager }
+
+    // MARK: - PresentationDependencyFactory
+
+    var habits: HabitViewModelFactory { live.habits }
+    var auth: AuthViewModelFactory { live.auth }
+    var profile: ProfileViewModelFactory { live.profile }
+    var settings: SettingsViewModelFactory { live.settings }
+    var paywall: PaywallViewModelFactory { live.paywall }
+    var visions: VisionViewModelFactory { live.visions }
+    var system: SystemServicesFactory { self }
+
+    var userFacade: UserFacadeProtocol { live.userFacade }
+    var visionFacade: VisionFacadeProtocol { live.visionFacade }
+    var pushNotificationService: PushNotificationServiceProtocol { live.pushNotificationService }
+    var systemServicesBundle: SystemServicesBundleProtocol { live.systemServicesBundle }
+    var progressStore: any DayProgressStoreProtocol { live.progressStore }
+
+    // MARK: - SystemServicesFactory
+
+    var urlOpener: URLOpeningProtocol { live.urlOpener }
+    var keyboardDismisser: KeyboardDismissingProtocol { live.keyboardDismisser }
+    var notificationAuthorizationService: NotificationAuthorizationProviding { live.notificationAuthorizationService }
+    var remoteNotificationRegistrar: RemoteNotificationRegisteringProtocol { live.remoteNotificationRegistrar }
+    var screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol { live.screenTimeAuthorizationService }
+    var subscriptionManager: SubscriptionManagerProtocol { live.subscriptionManager }
+    var authManager: AuthManagerProtocol { live.authManager }
+    var authCoordinator: AuthCoordinating { live.authCoordinator }
+    var habitFacade: HabitFacadeProtocol { live.habitFacade }
+    var giftCardOfferManager: GiftCardOfferManaging { live.giftCardOfferManager }
+    var deepLinkManager: DeepLinkManaging { live.deepLinkManager }
+    var shieldRepository: ShieldRepositoryProtocol { live.shieldRepository }
+    var subscriptionStatusProvider: SubscriptionStatusProviding { live.subscriptionStatusProvider }
+
+    // MARK: - Additional dependencies used in UI
+
+    var contactsService: ContactsServiceProtocol { live.contactsService }
+    var habitStatsService: HabitStatsServiceProtocol { live.habitStatsService }
+    var hapticService: HapticServiceProtocol { live.hapticService }
+    var leaderboardService: LeaderboardServiceProtocol { live.leaderboardService }
+    var profileManager: ProfileManagerProtocol { live.profileManager }
+    var friendsService: FriendsServiceProtocol { live.friendsService }
+    var profileManagerService: ProfileManagerProtocol { live.profileManager }
+    var friendsServiceProtocol: FriendsServiceProtocol { live.friendsService }
+    var avatarStoreProtocol: AvatarStoreProtocol { live.avatarStore }
+    var visionService: VisionServiceProtocol { live.visionService }
+    var focusOrchestrator: FocusServiceProtocol { live.focusOrchestrator }
+    var habitWidgetActionProcessor: HabitWidgetActionProcessing { live.habitWidgetActionProcessor }
+    var habitWidgetSnapshotWriter: HabitWidgetSnapshotWriting { live.habitWidgetSnapshotWriter }
+    var scheduleBlockingService: ScheduleBlockingServiceProtocol { live.scheduleBlockingService }
+    var timerRecoveryCoordinator: RecoverableTimerCoordinatorProtocol { live.timerRecoveryCoordinator }
+    var habitSystemEngine: HabitSystemEngineProtocol { live.habitSystemEngine }
+    var loginStreakService: AuthLoginStreakServiceProtocol { live.loginStreakService }
+    var blockingCoordinator: BlockingCoordinatorProtocol { live.blockingCoordinator }
 }

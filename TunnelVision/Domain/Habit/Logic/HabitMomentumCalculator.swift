@@ -32,7 +32,7 @@ public enum HabitMomentumCalculator {
             let isoDow = swiftWeekdayToISO(swiftWeekday)
             
             if scheduledDays.contains(isoDow) {
-                let dayKey = cursor.toDayKey() // Using centralized extension
+                let dayKey = DomainDateUtils.dayKey(for: cursor)
                 if completedDays.contains(dayKey) {
                     momentum += 1
                 } else if skippedDays.contains(dayKey) {
@@ -51,7 +51,7 @@ public enum HabitMomentumCalculator {
         let todaySwiftWeekday = calendar.component(.weekday, from: todayStart)
         let todayIsoDow = swiftWeekdayToISO(todaySwiftWeekday)
         if scheduledDays.contains(todayIsoDow) {
-            let todayKey = todayStart.toDayKey()
+            let todayKey = DomainDateUtils.dayKey(for: todayStart)
             if completedDays.contains(todayKey) {
                 momentum += 1
             }

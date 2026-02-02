@@ -120,14 +120,17 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
         // Get Monday of current week
         guard let weekInterval = cal.dateInterval(of: .weekOfYear, for: today) else {
             // Fallback: return today's date for both
-            let todayStr = today.toDayKey()
+            let todayStr = DomainDateUtils.dayKey(for: today)
             return (todayStr, todayStr)
         }
         
         let monday = weekInterval.start
         let sunday = cal.date(byAdding: .day, value: 6, to: monday) ?? monday
         
-        // Use UTC day key (toDayKey handles UTC if timeZone is set correctly or using AppFormatters)
-        return (monday.toDayKey(timeZone: cal.timeZone), sunday.toDayKey(timeZone: cal.timeZone))
+        // Use UTC day key (timeZone set to UTC for consistent aggregation)
+        return (
+            DomainDateUtils.dayKey(for: monday, timeZone: cal.timeZone),
+            DomainDateUtils.dayKey(for: sunday, timeZone: cal.timeZone)
+        )
     }
 }

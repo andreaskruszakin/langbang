@@ -10,7 +10,6 @@ public final class HabitSystemEngine: HabitSystemEngineProtocol, Sendable {
     private let persistedTimerRepository: PersistedTimerRepositoryProtocol
     
     private var isRunning = false
-    private let calendar = Date.tv_calendar
 
     public init(
         habitRepository: HabitRepositoryProtocol,
@@ -42,7 +41,7 @@ public final class HabitSystemEngine: HabitSystemEngineProtocol, Sendable {
             
             for habit in allHabits where habit.habitType == .schedule {
                 let tz = TimeZone(identifier: habit.timezone) ?? .current
-                let dayKey = today.toDayKey(timeZone: tz)
+                let dayKey = DomainDateUtils.dayKey(for: today, timeZone: tz)
                 try await processScheduleHabit(habit, dayKey: dayKey, now: today, timezone: tz)
             }
         } catch {
@@ -61,9 +60,9 @@ public final class HabitSystemEngine: HabitSystemEngineProtocol, Sendable {
             return
         }
         
-        guard let dayStart = AppFormatters.localDayStart(for: now, timezone: timezone) else { return }
-        let windowStart = dayStart.addingTimeInterval(TimeInterval(AppFormatters.secondsSinceMidnight(schedule.fromTime.asString) ?? 0))
-        var windowEnd = dayStart.addingTimeInterval(TimeInterval(AppFormatters.secondsSinceMidnight(schedule.toTime.asString) ?? 0))
+        guard let dayStart = DomainDateUtils.startOfDay(for: now, timeZone: timezone) else { return }
+        let windowStart = dayStart.addingTimeInterval(TimeInterval(DomainDateUtils.secondsSinceMidnight(schedule.fromTime.asString) ?? 0))
+        var windowEnd = dayStart.addingTimeInterval(TimeInterval(DomainDateUtils.secondsSinceMidnight(schedule.toTime.asString) ?? 0))
         if windowEnd <= windowStart { windowEnd = windowEnd.addingTimeInterval(86400) }
         
         // Auto-start
@@ -84,7 +83,7 @@ public final class HabitSystemEngine: HabitSystemEngineProtocol, Sendable {
     }
     
     private func completeHabit(habitId: UUID, date: Date) async throws {
-        let dayKey = date.toDayKey()
+        let dayKey = DomainDateUtils.dayKey(for: date)
         let now = Date()
         
         let existingOccurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)

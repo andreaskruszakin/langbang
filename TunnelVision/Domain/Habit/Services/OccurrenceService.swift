@@ -22,7 +22,7 @@ public final class OccurrenceService: OccurrenceServiceProtocol {
             throw DomainError.notAuthenticated
         }
         
-        let dayKey = date.toDayKey()
+        let dayKey = DomainDateUtils.dayKey(for: date)
         let existing = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
         
         if existing.startAt == nil {
@@ -48,7 +48,7 @@ public final class OccurrenceService: OccurrenceServiceProtocol {
             throw DomainError.notAuthenticated
         }
         
-        let dayKey = date.toDayKey()
+        let dayKey = DomainDateUtils.dayKey(for: date)
         let now = Date()
         let existing = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
         
@@ -82,7 +82,7 @@ public final class OccurrenceService: OccurrenceServiceProtocol {
             throw DomainError.notAuthenticated
         }
         
-        let dayKey = date.toDayKey()
+        let dayKey = DomainDateUtils.dayKey(for: date)
         let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
         for occurrence in occurrences {
             try await habitRepository.deleteHabitOccurrence(id: occurrence.id)
@@ -94,7 +94,7 @@ public final class OccurrenceService: OccurrenceServiceProtocol {
             throw DomainError.notAuthenticated
         }
         
-        let dayKey = date.toDayKey()
+        let dayKey = DomainDateUtils.dayKey(for: date)
         let occurrence = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
         
         let progressData = HabitOccurrence.ProgressData(
@@ -114,7 +114,7 @@ public final class OccurrenceService: OccurrenceServiceProtocol {
             throw DomainError.notAuthenticated
         }
 
-        let dayKey = date.toDayKey()
+        let dayKey = DomainDateUtils.dayKey(for: date)
         // Upsert progress by habit/day to avoid unique constraint violations on occurrence_id.
         try await habitRepository.updateHabitProgress(
             habitId: habitId,

@@ -37,20 +37,22 @@ struct DisableHabitSheet: View {
                     .offset(x: 32)
             }
             
-            ActionButton(
-                title: primaryButtonTitle,
-                style: .primary
-            ) {
-                onDisableForDays(selectedDays)
-                dismiss()
-            }
-            
-            ActionButton(
-                title: "Disable indefinitely",
-                style: .secondary
-            ) {
-                onDisableIndefinitely()
-                dismiss()
+            VStack(spacing: 12) {
+                ActionButton(
+                    title: primaryButtonTitle,
+                    style: .primary
+                ) {
+                    onDisableForDays(selectedDays)
+                    dismiss()
+                }
+                
+                ActionButton(
+                    title: "Disable indefinitely",
+                    style: .secondary
+                ) {
+                    onDisableIndefinitely()
+                    dismiss()
+                }
             }
             
             Spacer(minLength: 0)

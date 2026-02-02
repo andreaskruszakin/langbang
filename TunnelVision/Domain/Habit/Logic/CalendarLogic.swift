@@ -22,7 +22,7 @@ public struct CalendarLogic {
         
         var allDays: [CalendarDay] = []
         let today = Date()
-        let todayKey = today.toDayKey()
+        let todayKey = DomainDateUtils.dayKey(for: today)
         
         // Add empty days for padding (before first day of month)
         for _ in 1..<mondayBasedWeekday {
@@ -38,7 +38,7 @@ public struct CalendarLogic {
         // Add actual days
         for day in range {
             guard let date = calendar.date(byAdding: .day, value: day - 1, to: firstOfMonth) else { continue }
-            let dayKey = date.toDayKey()
+            let dayKey = DomainDateUtils.dayKey(for: date)
             let isActivityDay = activityDays.contains(dayKey)
             let isCurrentStreak = currentStreakDays.contains(dayKey)
             let isToday = dayKey == todayKey
@@ -89,7 +89,7 @@ public struct CalendarLogic {
         
         for i in 0..<streakCount {
             if let date = calendar.date(byAdding: .day, value: -i, to: today) {
-                days.insert(date.toDayKey())
+                days.insert(DomainDateUtils.dayKey(for: date))
             }
         }
         

@@ -13,18 +13,18 @@ public enum HabitRowDetailsFormatter {
             guard let start = item.startAt, let end = item.endAt else { return prefix }
             if wasResetToday {
                 let duration = end.timeIntervalSince(start)
-                return prefix.appending(detail: TimeFormatters.prettyHM(duration))
+                return appendDetail(prefix, detail: HabitTimeFormatter.prettyHM(duration))
             }
-            return prefix.appending(detail: AppFormatters.formatTimeRange(from: start, to: end))
+            return appendDetail(prefix, detail: DomainDateUtils.formatTimeRange(from: start, to: end))
         case .track:
             if case .reps(let done, let total) = item.progress, total > 1 {
                 let clampedDone = max(0, min(total, done))
-                return prefix.appending(detail: "\(clampedDone)/\(total)")
+                return appendDetail(prefix, detail: "\(clampedDone)/\(total)")
             }
             return prefix
         case .timer:
             if case .time(let total, _) = item.progress {
-                return prefix.appending(detail: TimeFormatters.prettyHM(total))
+                return appendDetail(prefix, detail: HabitTimeFormatter.prettyHM(total))
             }
             return prefix
         }
@@ -110,5 +110,11 @@ public enum HabitRowDetailsFormatter {
         let token = "Every "
         guard text.hasPrefix(token) else { return text }
         return String(text.dropFirst(token.count))
+    }
+
+    private static func appendDetail(_ prefix: String, detail: String?, separator: String = ", ") -> String {
+        guard let detail, !detail.isEmpty else { return prefix }
+        if prefix.isEmpty { return detail }
+        return prefix + separator + detail
     }
 }

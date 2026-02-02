@@ -9,20 +9,20 @@ public enum AuthStreakCalculator {
         currentStreak: Int,
         gapActivityDates: Set<String>
     ) -> Int {
-        if let lastDate = lastActivityDate, lastDate.isYesterday(relativeTo: today) {
+        if let lastDate = lastActivityDate, DomainDayKeyUtils.isYesterday(lastDate, relativeTo: today) {
             return currentStreak + 1
         }
         
         guard let lastDate = lastActivityDate else { return 1 }
         
-        let daysBetween = lastDate.daysBetween(to: today)
+        let daysBetween = DomainDayKeyUtils.daysBetween(lastDate, today)
         if daysBetween > 30 { return 1 }
         
         var consecutiveDays = currentStreak
         var checkDate = lastDate
         
         while true {
-            guard let nextDate = checkDate.nextDayKey else { break }
+            guard let nextDate = DomainDayKeyUtils.nextDayKey(checkDate) else { break }
             if nextDate == today {
                 consecutiveDays += 1
                 break
@@ -43,7 +43,7 @@ public enum AuthStreakCalculator {
     public static func calculateStreakFromCompletions(completedDates: Set<String>, today: String) -> Int {
         var streak = 1
         var checkDate = today
-        while let previousDate = checkDate.previousDayKey {
+        while let previousDate = DomainDayKeyUtils.previousDayKey(checkDate) {
             if completedDates.contains(previousDate) {
                 streak += 1
                 checkDate = previousDate
