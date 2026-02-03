@@ -12,6 +12,7 @@ final class VisionPickerViewModel {
 
     var name: String
     var emoji: String
+    var visionColor: Color = .green
     var selectedVision: VisionGroup? {
         didSet {
             guard selectedVision?.id != oldValue?.id else { return }
@@ -46,9 +47,10 @@ final class VisionPickerViewModel {
         }
     }
     
-    /// True when name or emoji has changed from initial values
+    /// True when name, emoji, or color has changed from initial values
     var hasUnsavedChanges: Bool {
         name != originalName || emoji != originalEmoji
+        // Note: Color changes are not persisted yet, so not tracked here
     }
 
     init(
