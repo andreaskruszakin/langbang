@@ -221,6 +221,7 @@ extension HabitDetailViewModel {
                 await loadProgressSnapshot()
                 await refreshStreakCount()
                 await refreshHabitStats()
+                refreshInsightIfNeeded(reason: .completion)
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)
                 
                 // Trigger Early Member offer check on first habit completion

@@ -362,6 +362,10 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     lazy var habitInspirationStaticService: HabitInspirationGenerating = {
         StaticHabitInspirationService()
     }()
+
+    lazy var habitInsightService: HabitInsightGenerating = {
+        AppleIntelligenceHabitInsightService()
+    }()
     
     // MARK: - Widgets
 
@@ -465,7 +469,9 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             progressStore: progressStore,
             inspirationAvailabilityProvider: habitInspirationAvailabilityProvider,
             inspirationAIService: habitInspirationAIService,
-            inspirationStaticService: habitInspirationStaticService
+            inspirationStaticService: habitInspirationStaticService,
+            insightAvailabilityProvider: habitInspirationAvailabilityProvider,
+            insightService: habitInsightService
         )
     }()
 

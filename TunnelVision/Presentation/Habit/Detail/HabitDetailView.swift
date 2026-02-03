@@ -80,12 +80,18 @@ struct HabitDetailView: View {
                             description: "Completions show how many times you've done this habit in total. It's a simple count of every time you showed up."
                         )
                     )
+
+                    if let insightText = vm.insightText, vm.insightAvailability == .available {
+                        HabitInsightCard(text: insightText)
+                            .transition(.scale(scale: 0.92).combined(with: .opacity))
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
                 .padding(.bottom, 100) // Extra padding for bottom action buttons
                 .contentShape(Rectangle())
+                .animation(.easeOut(duration: 0.45), value: vm.insightText != nil && vm.insightAvailability == .available)
             }
             .background(habitDetailBackground.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
@@ -323,9 +329,140 @@ struct HabitDetailView: View {
     }
 }
 
+// MARK: - Insight Card
+
+private struct HabitInsightCard: View {
+    let text: AttributedString
+    @State private var isVisible: Bool = false
+    @State private var animateAurora: Bool = false
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [.cyan, .white, .blue],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .symbolEffect(.bounce.up, value: isVisible)
+                
+                Text("Insights")
+                    .font(.system(.footnote, weight: .semibold))
+            }
+            .foregroundStyle(.white.opacity(0.9))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(
+                Capsule()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.3), .white.opacity(0.1)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.5
+                    )
+            )
+            .opacity(isVisible ? 1 : 0)
+            .offset(y: isVisible ? 0 : 5)
+            .animation(.easeOut(duration: 0.4).delay(0.1), value: isVisible)
+
+            Text(text)
+                .font(.system(.callout, weight: .medium))
+                .foregroundStyle(.white.opacity(0.8))
+                .lineSpacing(4)
+                .blur(radius: isVisible ? 0 : 6)
+                .opacity(isVisible ? 1 : 0)
+                .offset(y: isVisible ? 0 : 4)
+                .animation(.easeOut(duration: 0.5).delay(0.2), value: isVisible)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                // Base Glass
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color(white: 0.15).opacity(0.4))
+                
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                
+                // Animated Aurora Blobs
+                GeometryReader { proxy in
+                    ZStack {
+                        // Top Left: Purple
+                        Circle()
+                            .fill(Color.purple.opacity(0.25))
+                            .frame(width: 180, height: 180)
+                            .blur(radius: 60)
+                            .offset(x: -40, y: -40)
+                            .offset(
+                                x: animateAurora ? 30 : -10,
+                                y: animateAurora ? 10 : -20
+                            )
+                        
+                        // Top Right: Blue
+                        Circle()
+                            .fill(Color.blue.opacity(0.25))
+                            .frame(width: 180, height: 180)
+                            .blur(radius: 60)
+                            .offset(x: proxy.size.width - 140, y: -40)
+                            .offset(
+                                x: animateAurora ? -20 : 20,
+                                y: animateAurora ? 20 : -10
+                            )
+                        
+                        // Bottom Center: Indigo/Pink mix
+                        Circle()
+                            .fill(Color.indigo.opacity(0.2))
+                            .frame(width: 200, height: 200)
+                            .blur(radius: 70)
+                            .offset(x: proxy.size.width/2 - 100, y: proxy.size.height - 120)
+                            .offset(y: animateAurora ? -30 : 20)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .mask(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(.white.opacity(0.08), lineWidth: 1)
+        }
+        // Container Entry
+        .scaleEffect(isVisible ? 1 : 0.96)
+        .opacity(isVisible ? 1 : 0)
+        .onAppear {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.8, blendDuration: 0)) {
+                isVisible = true
+            }
+            withAnimation(.easeInOut(duration: 5).repeatForever(autoreverses: true)) {
+                animateAurora = true
+            }
+        }
+    }
+}
+
 // MARK: - Preview
 
 #Preview {
     let factory = MockAppContainer()
     HabitDetailView(factory: factory, habitId: UUID(), kind: HabitDetailViewModel.HabitKind.schedule)
+}
+
+#Preview("Insight Card") {
+    ZStack {
+        habitDetailBackground.ignoresSafeArea()
+        HabitInsightCard(
+            text: (try? AttributedString(markdown: "You’ve hit your weekly target **21 times** with a **five‑week streak**, and you’re halfway to your annual goal. Keep the momentum going."))
+                ?? AttributedString("You’ve hit your weekly target 21 times with a five‑week streak, and you’re halfway to your annual goal.")
+        )
+        .padding(16)
+    }
+    .preferredColorScheme(.dark)
 }

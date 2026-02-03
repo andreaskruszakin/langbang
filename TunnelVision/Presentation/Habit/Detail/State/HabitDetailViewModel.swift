@@ -49,6 +49,8 @@ final class HabitDetailViewModel {
     
     let habitFacade: HabitFacadeProtocol
     let systemServices: SystemServicesBundleProtocol
+    let insightAvailabilityProvider: AIModelAvailabilityProviding
+    let insightGenerator: HabitInsightGenerating
     
     // Convenience accessors using refactored facade
     var feedService: HabitFeedRepositoryProtocol { habitFacade.data.feed }
@@ -86,6 +88,13 @@ final class HabitDetailViewModel {
     var completionsCount: Int = 0
     var habitDescription: String = ""
     var currentInstance: HabitInstance?
+
+    var insight: HabitInsight?
+    var insightText: AttributedString?
+    var insightAvailability: AIModelAvailability = .notSupported
+
+    var lastInsightCompletionCount: Int = 0
+    var insightTask: Task<Void, Never>?
     
     var recurrenceDays: Set<Int> = [] {
         didSet {
@@ -208,6 +217,8 @@ final class HabitDetailViewModel {
         habitFacade: HabitFacadeProtocol,
         systemServices: SystemServicesBundleProtocol,
         giftCardManager: GiftCardOfferManaging,
+        insightAvailabilityProvider: AIModelAvailabilityProviding,
+        insightGenerator: HabitInsightGenerating,
         ticker: HabitTickerType = HabitTicker(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider()
     ) {
@@ -218,6 +229,8 @@ final class HabitDetailViewModel {
         self.habitFacade = habitFacade
         self.systemServices = systemServices
         self.giftCardManager = giftCardManager
+        self.insightAvailabilityProvider = insightAvailabilityProvider
+        self.insightGenerator = insightGenerator
         self.ticker = ticker
         self.dayKeyProvider = dayKeyProvider
         self.shouldLoadMeta = initialData == nil
@@ -235,6 +248,7 @@ final class HabitDetailViewModel {
             guard let self else { return }
             ticker.stop()
             loadTask?.cancel()
+            insightTask?.cancel()
         }
     }
     

@@ -615,7 +615,6 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             "title": AnyCodable(draft.name),
             "emoji": AnyCodable(draft.emoji ?? HabitDraft.defaultEmoji),
             "frequency_type": AnyCodable(frequencyType(from: draft.selectedDays)),
-            "habit_type": AnyCodable(draft.type.rawValue),
             "timezone": AnyCodable(draft.timezone ?? TimeZone.current.identifier),
             "vision_group_id": AnyCodable((draft.visionId?.uuidString) as Any)
         ]
