@@ -84,6 +84,9 @@ struct VisionPickerSheet: View {
                         // Helper text
                         VisionHelperText()
                     }
+                    
+                    // Color selector
+                    ColorSelectorRow(selectedColor: $viewModel.visionColor)
 
                     informationText
                     actionButtons
@@ -251,7 +254,7 @@ struct VisionPickerSheet: View {
     }
 
     private var informationText: some View {
-        Text("Visions group related habits under a common goal. App blocking is now configured per-habit.")
+        Text("Visions group related habits under a common goal.")
             .font(.footnote)
             .foregroundStyle(.gray)
             .frame(maxWidth: .infinity, alignment: .leading)
