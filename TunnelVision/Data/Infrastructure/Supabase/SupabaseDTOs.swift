@@ -979,12 +979,14 @@ public enum PublicSchema {
   }
   internal struct VisionGroupsSelect: Codable, Hashable, Sendable {
     internal let createdAt: String
+    internal let colorHex: String?
     internal let emoji: String?
     internal let id: UUID
     internal let name: String
     internal let userId: UUID
     internal enum CodingKeys: String, CodingKey {
       case createdAt = "created_at"
+      case colorHex = "color_hex"
       case emoji = "emoji"
       case id = "id"
       case name = "name"
@@ -993,12 +995,14 @@ public enum PublicSchema {
   }
   internal struct VisionGroupsInsert: Codable, Hashable, Sendable {
     internal let createdAt: String?
+    internal let colorHex: String?
     internal let emoji: String?
     internal let id: UUID?
     internal let name: String
     internal let userId: UUID
     internal enum CodingKeys: String, CodingKey {
       case createdAt = "created_at"
+      case colorHex = "color_hex"
       case emoji = "emoji"
       case id = "id"
       case name = "name"
@@ -1007,12 +1011,14 @@ public enum PublicSchema {
   }
   internal struct VisionGroupsUpdate: Codable, Hashable, Sendable {
     internal let createdAt: String?
+    internal let colorHex: String?
     internal let emoji: String?
     internal let id: UUID?
     internal let name: String?
     internal let userId: UUID?
     internal enum CodingKeys: String, CodingKey {
       case createdAt = "created_at"
+      case colorHex = "color_hex"
       case emoji = "emoji"
       case id = "id"
       case name = "name"

@@ -20,7 +20,11 @@ extension HabitDetailViewModel {
         }
 
         let dayKey = dayKeyProvider.dayKey(for: Date(), timeZone: nil)
-        let forceRefresh = shouldForceInsightRefresh(for: reason)
+        var forceRefresh = shouldForceInsightRefresh(for: reason)
+
+        if let insight, insight.dayKey == dayKey, needsInsightCopyRefresh(insight) {
+            forceRefresh = true
+        }
 
         if !forceRefresh, let insight, insight.dayKey == dayKey {
             return
@@ -56,27 +60,56 @@ extension HabitDetailViewModel {
     private func makeInsightContext(dayKey: String) -> HabitInsightContext? {
         guard title.isEmpty == false else { return nil }
 
-        var facts: [String] = [
-            "Momentum: \(momentumCount)",
-            "Total completions: \(completionsCount)",
-            "Frequency: \(frequencyLabel)"
-        ]
+        var primaryFacts: [String] = []
+        var tertiaryFacts: [String] = []
 
         switch kind {
         case .track:
             if trackGoalValue > 1 {
-                facts.append("Goal: \(trackGoalValue) \(trackGoalUnitValue)")
+                tertiaryFacts.append("P3: Goal: \(trackGoalValue) \(trackGoalUnitValue)")
             }
             if let done = Int(windowStart), let total = Int(windowEnd), total > 1, done > 0 {
-                facts.append("Progress for this day: \(done) of \(total)")
+                tertiaryFacts.append("P3: Progress today: \(done) of \(total)")
             }
         case .timer:
             if let instance = currentInstance, case .time(let total, _) = instance.progress {
-                facts.append("Session length: \(TimeFormatters.prettyHM(total))")
+                tertiaryFacts.append("P3: Session length: \(TimeFormatters.prettyHM(total))")
             }
         case .schedule:
             break
         }
+
+        if !insightsDisplay.bestTimeWindow.isPlaceholder, let window = insightsDisplay.bestTimeWindow.windowText {
+            primaryFacts.append("P1: Best time window: \(window)")
+        }
+
+        if !insightsDisplay.bestDay.isPlaceholder, let day = insightsDisplay.bestDay.dayText {
+            primaryFacts.append("P1: Best day: \(day)")
+        }
+
+        if !insightsDisplay.fiveWeekCompletion.isPlaceholder,
+           let percentText = insightsDisplay.fiveWeekCompletion.percentText,
+           percentText != "0.0%" {
+            primaryFacts.append("P1: This week completion rate: \(percentText)")
+        }
+
+        if !insightsDisplay.fiveWeekCompletion.isPlaceholder, insightsDisplay.fiveWeekCompletion.values.count >= 2 {
+            let values = insightsDisplay.fiveWeekCompletion.values
+            let last = values[values.count - 1]
+            let prev = values[values.count - 2]
+            if last + 0.05 < prev {
+                primaryFacts.append("P1: Weekly trend: down")
+                primaryFacts.append("P1: Tone hint: challenge")
+            } else if last > prev + 0.05 {
+                primaryFacts.append("P1: Weekly trend: up")
+                primaryFacts.append("P1: Tone hint: support")
+            } else {
+                primaryFacts.append("P1: Weekly trend: steady")
+            }
+        }
+
+        let facts = primaryFacts + tertiaryFacts
+        guard facts.isEmpty == false else { return nil }
 
         return HabitInsightContext(
             habitId: habitId,
@@ -95,6 +128,14 @@ extension HabitDetailViewModel {
     private func clearInsight() {
         insight = nil
         insightText = nil
+    }
+
+    private func needsInsightCopyRefresh(_ insight: HabitInsight) -> Bool {
+        let text = insight.text.lowercased()
+        return text.contains("momentum")
+            || text.contains("completions")
+            || text.contains("sessions daily")
+            || text.contains("streak")
     }
 
     private static func formatInsightText(_ text: String) -> AttributedString {

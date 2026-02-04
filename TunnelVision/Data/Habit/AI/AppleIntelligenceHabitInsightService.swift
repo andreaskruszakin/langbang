@@ -7,15 +7,19 @@ final class AppleIntelligenceHabitInsightService: HabitInsightGenerating {
     private let sessionFactory: AISessionFactory
     private let instructions: String
     private let userDefaults: UserDefaults
-    private let cachePrefix = "habit_insight_cache_v1"
+    private let cachePrefix = "habit_insight_cache_v3"
 
     init(
         sessionFactory: AISessionFactory = SystemAISessionFactory(),
         instructions: String = """
-        You are a supportive habit coach. Write a short insight about the user's habit.
+        You are a supportive habit coach. Write ONE short insight that feels like feedback, not a summary.
         Use only the facts provided. Do not add numbers or claims beyond those facts.
-        Keep it to 1–2 sentences, under 45 words. No emojis. Avoid medical or diagnostic claims.
-        Be clear, concise, and conversational. Prefer "you" language.
+        1-2 sentences, under 45 words. No emojis. Avoid medical or diagnostic claims.
+        Prefer "you" language and active voice. Keep it clear and concise.
+        Facts are ordered by priority (P1 highest). Use P1 if present; otherwise use P2, then P3.
+        If a "Tone hint" fact is provided, follow it and do not repeat the hint explicitly.
+        If you use a best time/day fact, suggest scheduling around it.
+        If you use a trend/dip fact, offer a gentle, practical nudge. If strong, celebrate briefly.
         Highlight at most two key stats in **bold** (numbers or streaks).
         Avoid robotic phrasing like "has a momentum of" or "completions daily".
         Avoid repeating the habit name unless it improves clarity; prefer "this habit" or "your habit".

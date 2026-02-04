@@ -6,6 +6,8 @@ struct AddByVisionnameView: View {
 
     @State private var input: String = ""
     @State private var isSubmitting: Bool = false
+    @State private var isSearching: Bool = false
+    @State private var searchResults: [UserSearchResult] = []
     @State private var message: String? = nil
     @State private var showNoUserOverlay: Bool = false
 
@@ -28,6 +30,8 @@ struct AddByVisionnameView: View {
                     withAnimation(.easeOut(duration: 0.2)) {
                         showNoUserOverlay = false
                     }
+                    message = nil
+                    searchResults = []
                 }
 
                 if let username = vm.currentUsername, !username.isEmpty {
@@ -45,6 +49,44 @@ struct AddByVisionnameView: View {
                     Text(message)
                         .font(.footnote)
                         .foregroundStyle(.gray)
+                }
+
+                if isSearching {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Searching...")
+                            .font(.footnote)
+                            .foregroundStyle(.gray)
+                    }
+                }
+
+                if !searchResults.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Select a user")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.gray)
+
+                        ForEach(searchResults, id: \.id) { user in
+                            Button {
+                                sendRequest(to: user)
+                            } label: {
+                                UserRow(
+                                    userId: user.id,
+                                    displayName: user.displayName.isEmpty ? user.username : user.displayName,
+                                    username: user.username,
+                                    avatarURL: user.profileImageUrl,
+                                    isPremium: user.isPremium,
+                                    accessory: AnyView(
+                                        Image(systemName: "paperplane.fill")
+                                            .font(.system(size: 14, weight: .semibold))
+                                            .foregroundStyle(.white)
+                                    )
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(isSubmitting)
+                        }
+                    }
                 }
 
                 Spacer()
@@ -81,53 +123,80 @@ struct AddByVisionnameView: View {
         let query = input.trimmed
         guard !query.isEmpty, !isSubmitting else { return }
         isSubmitting = true
+        isSearching = false
         message = nil
+        searchResults = []
+        showNoUserOverlay = false
 
         // TODO: When referral codes are implemented, detect and resolve referral → user id
 
         // 1) Direct UUID path
         if let uid = UUID(uuidString: query) {
-            Task {
-                do {
-                    try await vm.sendFriendRequest(to: uid)
-                    isSubmitting = false
-                    message = "Request sent"
-                    input = ""
-                } catch {
-                    isSubmitting = false
-                    message = error.localizedDescription
-                }
-            }
+            sendRequest(to: uid, username: nil)
             return
         }
 
         // 2) Username lookup
+        isSearching = true
         Task {
             do {
                 let users = try await vm.searchUsers(query: query)
-                if let exact = users.first(where: { $0.username.lowercased() == query.lowercased() }) ?? users.first, !users.isEmpty {
-                    guard let userId = UUID(uuidString: exact.id) else {
-                        isSubmitting = false
-                        message = "Invalid user id"
-                        return
-                    }
-                    try await vm.sendFriendRequest(to: userId)
+                if let exact = users.first(where: { $0.username.lowercased() == query.lowercased() }) {
+                    isSearching = false
+                    sendRequest(to: exact)
+                } else if users.isEmpty {
                     isSubmitting = false
-                    message = "Request sent to @\(exact.username)"
-                    input = ""
-                } else {
-                    isSubmitting = false
+                    isSearching = false
                     message = "User not found"
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
                         showNoUserOverlay = true
                     }
+                } else {
+                    isSubmitting = false
+                    isSearching = false
+                    searchResults = users
+                    message = "Select a user to send a request."
                 }
             } catch {
                 isSubmitting = false
+                isSearching = false
                 message = error.localizedDescription
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
                     showNoUserOverlay = true
                 }
+            }
+        }
+    }
+
+    private func sendRequest(to user: UserSearchResult) {
+        guard let userId = UUID(uuidString: user.id) else {
+            isSubmitting = false
+            isSearching = false
+            message = "Invalid user id"
+            return
+        }
+        sendRequest(to: userId, username: user.username)
+    }
+
+    private func sendRequest(to userId: UUID, username: String?) {
+        isSubmitting = true
+        isSearching = false
+        message = nil
+
+        Task {
+            do {
+                try await vm.sendFriendRequest(to: userId)
+                isSubmitting = false
+                searchResults = []
+                if let username {
+                    message = "Request sent to @\(username)"
+                } else {
+                    message = "Request sent"
+                }
+                input = ""
+            } catch {
+                isSubmitting = false
+                message = error.localizedDescription
             }
         }
     }

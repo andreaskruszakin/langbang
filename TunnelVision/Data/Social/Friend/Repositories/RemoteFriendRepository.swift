@@ -68,12 +68,17 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
     }
 
     public func sendFriendRequest(from requesterId: UUID, to addresseeId: UUID) async throws -> Friend {
+        try await createFriendship(from: requesterId, to: addresseeId, status: .pending)
+    }
+
+    public func createFriendship(from requesterId: UUID, to addresseeId: UUID, status: FriendStatus) async throws -> Friend {
+        let dbStatus = PublicSchema.FriendStatus(rawValue: status.rawValue) ?? .pending
         let insert = PublicSchema.FriendsInsert(
             addresseeId: addresseeId,
             createdAt: nil,
             id: nil,
             requesterId: requesterId,
-            status: .pending
+            status: dbStatus
         )
 
         do {

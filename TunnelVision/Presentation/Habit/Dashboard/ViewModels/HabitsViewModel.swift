@@ -30,6 +30,7 @@ final class HabitsViewModel {
     private(set) var orderedListItems: [HabitInstance] = []
     private(set) var orderedActiveItemsCache: [HabitInstance] = []
     private(set) var mainRowSectionsCache = HabitsViewModel.HabitsMainRowSections(activeRows: [], completedRows: [])
+    private(set) var visionColorHexById: [UUID: String] = [:]
 
     // MARK: - Derived State
 
@@ -66,6 +67,12 @@ final class HabitsViewModel {
             guard item.hasBeenStarted else { return false }
             return item.type == .timer || item.type == .schedule
         }
+    }
+
+    /// Resolves the occurrence date for an item, falling back to the selected date.
+    func occurrenceDate(for item: HabitInstance) -> Date {
+        let fallbackKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        return item.occurrenceDate(fallbackDayKey: fallbackKey) ?? selectedDate
     }
 
     private func isDisabled(_ item: HabitInstance, dayKey: String) -> Bool {
@@ -238,6 +245,16 @@ final class HabitsViewModel {
                 }
             }
             .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: .visionUpdated)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                Task { @MainActor in
+                    await self.refreshVisionColors()
+                }
+            }
+            .store(in: &cancellables)
         
         #if DEBUG
         print("📦 [HabitsVM] init")
@@ -390,12 +407,15 @@ final class HabitsViewModel {
 
     // MARK: - Mutations
 
-    func start(habitId: UUID) {
+    func start(habitId: UUID, date: Date? = nil) {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
+
+        let targetDate = date ?? selectedDate
+        let shouldUpdateProgressStore = Calendar.current.isDate(targetDate, inSameDayAs: selectedDate)
         
         // Clear reset tracker when starting - ensures list won't reset habit back
-        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        let dayKey = dayKeyProvider.dayKey(for: targetDate, timeZone: nil)
         systemServices.shieldRepository.clearReset(habitId: habitId, dayKey: dayKey)
         
         // Find the habit instance for blocking
@@ -403,10 +423,13 @@ final class HabitsViewModel {
             ?? nowItems.first { $0.id == habitId }
         
         // Optimistic: move from upcoming to now immediately
-        applyOptimisticStart(habitId: habitId)
+        applyOptimisticStart(habitId: habitId, updateProgressStore: shouldUpdateProgressStore)
+        if let updated = nowItems.first(where: { $0.id == habitId }) {
+            Task { await systemServices.liveActivityService.startOrUpdate(for: updated) }
+        }
         Task {
             do {
-                try await actions.occurrence.start(habitId: habitId, date: selectedDate)
+                try await actions.occurrence.start(habitId: habitId, date: targetDate)
                 // Start app blocking for timer/schedule habits with vision apps
                 if let habit {
                     _ = await actions.blocking.startBlocking(instance: habit)
@@ -416,35 +439,40 @@ final class HabitsViewModel {
                 handleMutationError(error, context: "start")
                 // Rollback: reload from server on error
                 await load(force: true)
+                await systemServices.liveActivityService.end(habitId: habitId)
             }
             mutatingHabits.remove(habitId)
         }
     }
 
-    func complete(habitId: UUID) {
+    func complete(habitId: UUID, date: Date? = nil) {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
+
+        let targetDate = date ?? selectedDate
+        let shouldUpdateProgressStore = Calendar.current.isDate(targetDate, inSameDayAs: selectedDate)
         
         // Check if this is a past day - use direct complete (no intermediate "now" state)
-        let isPastDay = !Calendar.current.isDateInToday(selectedDate) &&
-                        selectedDate < Calendar.current.startOfDay(for: Date())
+        let isPastDay = !Calendar.current.isDateInToday(targetDate) &&
+                        targetDate < Calendar.current.startOfDay(for: Date())
         
         // Optimistic: move directly to completed
         // For past days, always use applyOptimisticComplete to avoid intermediate active state
         if isPastDay {
-            applyOptimisticComplete(habitId: habitId)
+            applyOptimisticComplete(habitId: habitId, updateProgressStore: shouldUpdateProgressStore)
         } else {
-            applyOptimisticToggle(habitId: habitId)
+            applyOptimisticToggle(habitId: habitId, updateProgressStore: shouldUpdateProgressStore)
         }
+        Task { await systemServices.liveActivityService.end(habitId: habitId) }
         
         Task {
             do {
-                try await actions.occurrence.complete(habitId: habitId, date: selectedDate)
+                try await actions.occurrence.complete(habitId: habitId, date: targetDate)
                 // Stop app blocking when habit completes
                 actions.blocking.stopBlocking(habitId: habitId)
                 // Skip enqueueMutationReload() - optimistic update is already applied
                 // This prevents flickering when server data has different ordering
-                await refreshDayStreak(asOf: selectedDate)
+                await refreshDayStreak(asOf: targetDate)
                 // Login streak is updated on app open, not habit completion
                 
                 // Trigger Early Member offer check on first habit completion
@@ -458,15 +486,19 @@ final class HabitsViewModel {
         }
     }
     
-    func skip(habitId: UUID) {
+    func skip(habitId: UUID, date: Date? = nil) {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
+        let targetDate = date ?? selectedDate
+        let shouldUpdateProgressStore = Calendar.current.isDate(targetDate, inSameDayAs: selectedDate)
         // Optimistic: move to skipped immediately
-        applyOptimisticSkip(habitId: habitId)
+        applyOptimisticSkip(habitId: habitId, updateProgressStore: shouldUpdateProgressStore)
         // Stop app blocking when habit is skipped
         actions.blocking.stopBlocking(habitId: habitId)
+        Task { await systemServices.liveActivityService.end(habitId: habitId) }
         // Note: Currently skipped habits are stored locally only (not synced to server)
         // The skip state will reset on reload. For persistence, a database column would be needed.
+        _ = targetDate // placeholder to keep symmetry if we later persist skip by date
         mutatingHabits.remove(habitId)
     }
     
@@ -501,12 +533,13 @@ final class HabitsViewModel {
         updateProgressStoreAfterOptimistic()
     }
 
-    func updateTrackProgress(habitId: UUID, ratio: Double) {
+    func updateTrackProgress(habitId: UUID, ratio: Double, date: Date? = nil) {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
+        let targetDate = date ?? selectedDate
         Task {
             do {
-                try await actions.occurrence.setTrackProgress(habitId: habitId, date: selectedDate, ratio: ratio)
+                try await actions.occurrence.setTrackProgress(habitId: habitId, date: targetDate, ratio: ratio)
                 // Skip full reload - progress is already updated optimistically via event bus
             } catch {
                 handleMutationError(error, context: "track_progress")
@@ -544,6 +577,10 @@ final class HabitsViewModel {
         
         // At this point, we need to fetch from network
         currentlyLoadingKey = key
+
+        async let visionGroupsTask: [VisionGroup]? = {
+            try? await habitFacade.visionService.listMine()
+        }()
         
         // Only show loading if we have no data to display
         let shouldShowLoading = nowItems.isEmpty && upcomingItems.isEmpty && completedItems.isEmpty && skippedItems.isEmpty
@@ -557,6 +594,9 @@ final class HabitsViewModel {
 
         do {
             let (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate)
+            if let visionGroups = await visionGroupsTask {
+                visionColorHexById = buildVisionColorHexMap(from: visionGroups)
+            }
             // Only apply if we're still on the same day (user might have switched)
             guard dayKeyProvider.dayKey(for: selectedDate, timeZone: nil) == key else {
                 #if DEBUG
@@ -594,6 +634,26 @@ final class HabitsViewModel {
         #endif
         if let message = HabitsErrorMessage.load(error) {
             self.error = message
+        }
+    }
+
+    private func buildVisionColorHexMap(from groups: [VisionGroup]) -> [UUID: String] {
+        var result: [UUID: String] = [:]
+        for group in groups {
+            guard let colorHex = group.colorHex, !colorHex.isEmpty else { continue }
+            result[group.id] = colorHex
+        }
+        return result
+    }
+
+    func refreshVisionColors() async {
+        do {
+            let groups = try await habitFacade.visionService.listMine()
+            visionColorHexById = buildVisionColorHexMap(from: groups)
+        } catch {
+            #if DEBUG
+            print("⚠️ [HabitsVM] Failed to refresh vision colors: \(error)")
+            #endif
         }
     }
 

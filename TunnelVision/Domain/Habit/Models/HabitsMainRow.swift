@@ -2,6 +2,7 @@ import Foundation
 
 public struct HabitsMainRow: Identifiable, Equatable, Sendable {
     public let id: UUID
+    public let visionGroupId: UUID?
     public let emoji: String
     public let title: String
     public let subtitleParts: [HabitRowSubtitlePart]
@@ -13,6 +14,7 @@ public struct HabitsMainRow: Identifiable, Equatable, Sendable {
 
     public init(
         id: UUID = UUID(),
+        visionGroupId: UUID? = nil,
         emoji: String,
         title: String,
         subtitleParts: [HabitRowSubtitlePart],
@@ -23,6 +25,7 @@ public struct HabitsMainRow: Identifiable, Equatable, Sendable {
         isCompleted: Bool = false
     ) {
         self.id = id
+        self.visionGroupId = visionGroupId
         self.emoji = emoji
         self.title = title
         self.subtitleParts = subtitleParts

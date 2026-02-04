@@ -178,6 +178,9 @@ extension HabitDetailViewModel {
         
         let snapshot = snapshotState()
         applyOptimisticStart()
+        if let instance = currentInstance {
+            Task { await systemServices.liveActivityService.startOrUpdate(for: instance) }
+        }
         
         Task {
             do {
@@ -200,6 +203,7 @@ extension HabitDetailViewModel {
             } catch {
                 restore(snapshot)
                 errorMessage = error.localizedDescription
+                await systemServices.liveActivityService.end(habitId: habitId)
             }
             isMutating = false
         }
@@ -214,6 +218,7 @@ extension HabitDetailViewModel {
         
         let snapshot = snapshotState()
         applyOptimisticComplete()
+        Task { await systemServices.liveActivityService.end(habitId: habitId) }
         Task {
             do {
                 _ = try await feedService.complete(habitId: habitId, date: date, ifUnchangedSince: nil as Date?)
@@ -221,6 +226,7 @@ extension HabitDetailViewModel {
                 await loadProgressSnapshot()
                 await refreshStreakCount()
                 await refreshHabitStats()
+                await refreshInsightCards()
                 refreshInsightIfNeeded(reason: .completion)
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)
                 
@@ -279,6 +285,7 @@ extension HabitDetailViewModel {
                 }
                 await refreshStreakCount()
                 await refreshHabitStats()
+                await refreshInsightCards()
             } catch DomainError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
@@ -304,6 +311,7 @@ extension HabitDetailViewModel {
         isMutating = true
 
         blockingCoordinator.stopBlocking(habitId: habitId)
+        Task { await systemServices.liveActivityService.end(habitId: habitId) }
 
         isSkipped = true
         isCompleted = false
@@ -313,6 +321,7 @@ extension HabitDetailViewModel {
             do {
                 try await feedService.skip(habitId: habitId, on: date)
                 await refreshHabitStats()
+                await refreshInsightCards()
             } catch {
                 isSkipped = false
                 errorMessage = error.localizedDescription

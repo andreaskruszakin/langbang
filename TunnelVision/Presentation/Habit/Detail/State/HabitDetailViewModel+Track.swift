@@ -57,6 +57,7 @@ extension HabitDetailViewModel {
                 await loadProgressSnapshot()
                 await refreshHabitStats()
                 if isComplete {
+                    await refreshInsightCards()
                     refreshInsightIfNeeded(reason: .completion)
                 }
                 

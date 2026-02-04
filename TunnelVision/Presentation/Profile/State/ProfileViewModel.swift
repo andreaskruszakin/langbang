@@ -13,9 +13,12 @@ final class ProfileViewModel {
     var habitsDone: Int = 0
     var visions: [VisionSummary] = []
     var setupGroups: [ProfileSetupGroup] = []
+    var overallInsightsDisplay: HabitInsightsDisplay = .placeholder
+    var insightsHeaderDisplay: ProfileInsightsHeaderDisplay = .placeholder
     var isLoading: Bool = false
     var errorMessage: String?
     var isNameLoaded: Bool = false
+    var pendingFriendRequestsCount: Int = 0
     /// Bucketed percentile rank (1, 5, 10, 25, 50) or nil if bottom 50%
     var percentileRank: Int?
     /// User's account creation date (for "member since" display)
@@ -25,16 +28,22 @@ final class ProfileViewModel {
     private let profileService: ProfileServiceProtocol
     private let dashboardService: ProfileDashboardServiceProtocol
     private let loginStreakService: AuthLoginStreakServiceProtocol
+    private let insightsService: HabitInsightsServiceProtocol
+    private let friendsService: FriendsServiceProtocol
     init(
         authStore: AuthStoreProtocol,
         profileService: ProfileServiceProtocol,
         dashboardService: ProfileDashboardServiceProtocol,
-        loginStreakService: AuthLoginStreakServiceProtocol
+        loginStreakService: AuthLoginStreakServiceProtocol,
+        insightsService: HabitInsightsServiceProtocol,
+        friendsService: FriendsServiceProtocol
     ) {
         self.authStore = authStore
         self.profileService = profileService
         self.dashboardService = dashboardService
         self.loginStreakService = loginStreakService
+        self.insightsService = insightsService
+        self.friendsService = friendsService
         bindProfileUpdates()
     }
 
@@ -53,6 +62,8 @@ final class ProfileViewModel {
             group.addTask { await self.loadMetrics() }
             group.addTask { await self.loadSetupGroups() }
             group.addTask { await self.loadPercentileRank() }
+            group.addTask { await self.loadOverallInsights() }
+            group.addTask { await self.loadPendingFriendRequestsCount() }
         }
     }
 
@@ -193,6 +204,48 @@ final class ProfileViewModel {
             print("⚠️ [ProfileViewModel] loadSetupGroups failed: \(error.localizedDescription)")
 #endif
             // Keep last known data when offline or on transient errors.
+        }
+    }
+
+    // MARK: - Overall Insights
+
+    private func loadOverallInsights() async {
+        guard let uid = authStore.session?.userId else {
+            self.overallInsightsDisplay = .placeholder
+            self.insightsHeaderDisplay = .placeholder
+            return
+        }
+
+        do {
+            async let summaryTask = insightsService.loadInsights(userId: uid, asOf: Date())
+            async let topHabitsTask = insightsService.loadTopHabits(userId: uid, asOf: Date(), limit: 3)
+
+            let (summary, topHabits) = try await (summaryTask, topHabitsTask)
+            let display = HabitInsightsDisplayBuilder.makeDisplay(summary: summary, scope: .overall)
+            self.overallInsightsDisplay = display
+            self.insightsHeaderDisplay = ProfileInsightsHeaderBuilder.makeDisplay(
+                insightsDisplay: display,
+                topHabits: topHabits
+            )
+        } catch {
+#if DEBUG
+            print("⚠️ [ProfileViewModel] loadOverallInsights failed: \(error.localizedDescription)")
+#endif
+            self.overallInsightsDisplay = .placeholder
+            self.insightsHeaderDisplay = .placeholder
+        }
+    }
+
+    private func loadPendingFriendRequestsCount() async {
+        guard authStore.session?.userId != nil else {
+            pendingFriendRequestsCount = 0
+            return
+        }
+        do {
+            let requests = try await friendsService.fetchPendingRequestsWithDetails()
+            pendingFriendRequestsCount = requests.count
+        } catch {
+            // Keep last known count on error
         }
     }
 

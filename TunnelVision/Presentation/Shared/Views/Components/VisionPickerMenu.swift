@@ -116,7 +116,7 @@ private extension VisionPickerMenu {
             // always appears as an option in the picker.
             _ = try await factory.visions.visionService.ensureDefaultVisionGroup()
             let groups = try await factory.visions.visionService.listMine()
-            let trimmed = groups
+            let trimmed = deduplicate(groups)
             await MainActor.run {
                 visions = trimmed
                 #if DEBUG
@@ -125,8 +125,12 @@ private extension VisionPickerMenu {
                     print("  • \(v.id) name='\(v.name)' emoji='\(v.emoji ?? "nil")'")
                 }
                 #endif
-                if let selectedVision, !trimmed.contains(selectedVision) {
-                    self.selectedVision = nil
+                if let selectedVision {
+                    if let match = trimmed.first(where: { $0.id == selectedVision.id }) {
+                        self.selectedVision = match
+                    } else {
+                        self.selectedVision = nil
+                    }
                 }
             }
         } catch {
@@ -138,6 +142,16 @@ private extension VisionPickerMenu {
         await MainActor.run {
             isLoading = false
         }
+    }
+
+    func deduplicate(_ groups: [VisionGroup]) -> [VisionGroup] {
+        var seen = Set<UUID>()
+        var unique: [VisionGroup] = []
+        unique.reserveCapacity(groups.count)
+        for group in groups where seen.insert(group.id).inserted {
+            unique.append(group)
+        }
+        return unique
     }
 }
 

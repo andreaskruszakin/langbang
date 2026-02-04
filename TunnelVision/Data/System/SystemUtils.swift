@@ -1,4 +1,5 @@
 import Foundation
+import StoreKit
 import UIKit
 
 // MARK: - AppShareHelper
@@ -8,8 +9,11 @@ public enum AppShareHelper {
     
     // MARK: - App Store / TestFlight URLs
     
-    /// App Store URL (use when app is live on App Store)
-    static let appStoreURL = "https://apps.apple.com/app/tunnelvision/id6504266638"
+    /// App Store URL for sharing (use when app is live on App Store)
+    static let appStoreURL = "https://apps.apple.com/app/tunnelvision-daily-routine/id6752546483"
+
+    /// App Store URL for opening the listing in the App Store app
+    static let appStoreOpenURL = "itms-apps://apps.apple.com/app/tunnelvision-daily-routine/id6752546483"
     
     /// TestFlight URL (use during beta testing)
     static let testFlightURL = "https://testflight.apple.com/join/KUgfJ753"
@@ -22,6 +26,21 @@ public enum AppShareHelper {
         #else
         return appStoreURL
         #endif
+    }
+
+    // MARK: - Ratings
+
+    /// Trigger in-app review flow without sending users to the App Store.
+    @MainActor
+    public static func rateApp() {
+        guard let scene = KeyWindowProvider.keyWindow()?.windowScene else {
+            return
+        }
+        if #available(iOS 18.0, *) {
+            AppStore.requestReview(in: scene)
+        } else {
+            SKStoreReviewController.requestReview(in: scene)
+        }
     }
     
     // MARK: - Share Messages

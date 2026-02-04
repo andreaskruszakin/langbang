@@ -13,6 +13,7 @@ extension HabitDetailViewModel {
         if let inst = data.instance {
             self.currentInstance = inst
             self.lastSeenEtag = inst.etag
+            refreshVisionColor(for: inst.visionGroupId)
         }
         self.title = data.title
         self.emoji = data.emoji

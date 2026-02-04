@@ -7,6 +7,7 @@ final class SystemServicesBundle: SystemServicesBundleProtocol {
     let shieldRepository: ShieldRepositoryProtocol
     let persistedTimerRepository: PersistedTimerRepositoryProtocol
     let screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol
+    let liveActivityService: HabitLiveActivityManaging
     
     init(
         blockingCoordinator: BlockingCoordinatorProtocol,
@@ -14,7 +15,8 @@ final class SystemServicesBundle: SystemServicesBundleProtocol {
         timerRecoveryCoordinator: RecoverableTimerCoordinatorProtocol,
         shieldRepository: ShieldRepositoryProtocol,
         persistedTimerRepository: PersistedTimerRepositoryProtocol,
-        screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol
+        screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol,
+        liveActivityService: HabitLiveActivityManaging
     ) {
         self.blockingCoordinator = blockingCoordinator
         self.scheduleBlockingService = scheduleBlockingService
@@ -22,5 +24,6 @@ final class SystemServicesBundle: SystemServicesBundleProtocol {
         self.shieldRepository = shieldRepository
         self.persistedTimerRepository = persistedTimerRepository
         self.screenTimeAuthorizationService = screenTimeAuthorizationService
+        self.liveActivityService = liveActivityService
     }
 }

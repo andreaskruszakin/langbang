@@ -5,12 +5,14 @@ import SwiftUI
 struct HabitRowSkippedView: View {
     let item: HabitInstance
     var showRecurrenceLabel: Bool = true
+    var visionGlowColor: Color? = nil
     let shieldRepository: ShieldRepositoryProtocol
     private let style: HabitRowStyle = .skipped
 
     var body: some View {
         HabitRowCard(
             emoji: item.emoji,
+            accentColor: visionGlowColor,
             title: {
                 HabitRowTitle(text: item.name, color: style.titleColor, isStrikethrough: style.isStrikethrough)
             },

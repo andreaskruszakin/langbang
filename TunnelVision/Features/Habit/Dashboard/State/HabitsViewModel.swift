@@ -68,6 +68,12 @@ final class HabitsViewModel {
         }
     }
 
+    /// Resolves the occurrence date for an item, falling back to the selected date.
+    func occurrenceDate(for item: HabitInstance) -> Date {
+        let fallbackKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        return item.occurrenceDate(fallbackDayKey: fallbackKey) ?? selectedDate
+    }
+
     private func isDisabled(_ item: HabitInstance, dayKey: String) -> Bool {
         HabitDisableStateStore.isDisabled(habitId: item.id, dayKey: dayKey)
     }
@@ -391,12 +397,15 @@ final class HabitsViewModel {
 
     // MARK: - Mutations
 
-    func start(habitId: UUID) {
+    func start(habitId: UUID, date: Date? = nil) {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
+
+        let targetDate = date ?? selectedDate
+        let shouldUpdateProgressStore = Calendar.current.isDate(targetDate, inSameDayAs: selectedDate)
         
         // Clear reset tracker when starting - ensures list won't reset habit back
-        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        let dayKey = dayKeyProvider.dayKey(for: targetDate, timeZone: nil)
         systemServices.shieldRepository.clearReset(habitId: habitId, dayKey: dayKey)
         
         // Find the habit instance for blocking
@@ -404,10 +413,10 @@ final class HabitsViewModel {
             ?? nowItems.first { $0.id == habitId }
         
         // Optimistic: move from upcoming to now immediately
-        applyOptimisticStart(habitId: habitId)
+        applyOptimisticStart(habitId: habitId, updateProgressStore: shouldUpdateProgressStore)
         Task {
             do {
-                try await actions.occurrence.start(habitId: habitId, date: selectedDate)
+                try await actions.occurrence.start(habitId: habitId, date: targetDate)
                 // Start app blocking for timer/schedule habits with vision apps
                 if let habit {
                     _ = await actions.blocking.startBlocking(instance: habit)
@@ -422,30 +431,33 @@ final class HabitsViewModel {
         }
     }
 
-    func complete(habitId: UUID) {
+    func complete(habitId: UUID, date: Date? = nil) {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
+
+        let targetDate = date ?? selectedDate
+        let shouldUpdateProgressStore = Calendar.current.isDate(targetDate, inSameDayAs: selectedDate)
         
         // Check if this is a past day - use direct complete (no intermediate "now" state)
-        let isPastDay = !Calendar.current.isDateInToday(selectedDate) &&
-                        selectedDate < Calendar.current.startOfDay(for: Date())
+        let isPastDay = !Calendar.current.isDateInToday(targetDate) &&
+                        targetDate < Calendar.current.startOfDay(for: Date())
         
         // Optimistic: move directly to completed
         // For past days, always use applyOptimisticComplete to avoid intermediate active state
         if isPastDay {
-            applyOptimisticComplete(habitId: habitId)
+            applyOptimisticComplete(habitId: habitId, updateProgressStore: shouldUpdateProgressStore)
         } else {
-            applyOptimisticToggle(habitId: habitId)
+            applyOptimisticToggle(habitId: habitId, updateProgressStore: shouldUpdateProgressStore)
         }
         
         Task {
             do {
-                try await actions.occurrence.complete(habitId: habitId, date: selectedDate)
+                try await actions.occurrence.complete(habitId: habitId, date: targetDate)
                 // Stop app blocking when habit completes
                 actions.blocking.stopBlocking(habitId: habitId)
                 // Skip enqueueMutationReload() - optimistic update is already applied
                 // This prevents flickering when server data has different ordering
-                await refreshDayStreak(asOf: selectedDate)
+                await refreshDayStreak(asOf: targetDate)
                 // Login streak is updated on app open, not habit completion
                 
                 // Trigger Early Member offer check on first habit completion
@@ -459,15 +471,18 @@ final class HabitsViewModel {
         }
     }
     
-    func skip(habitId: UUID) {
+    func skip(habitId: UUID, date: Date? = nil) {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
+        let targetDate = date ?? selectedDate
+        let shouldUpdateProgressStore = Calendar.current.isDate(targetDate, inSameDayAs: selectedDate)
         // Optimistic: move to skipped immediately
-        applyOptimisticSkip(habitId: habitId)
+        applyOptimisticSkip(habitId: habitId, updateProgressStore: shouldUpdateProgressStore)
         // Stop app blocking when habit is skipped
         actions.blocking.stopBlocking(habitId: habitId)
         // Note: Currently skipped habits are stored locally only (not synced to server)
         // The skip state will reset on reload. For persistence, a database column would be needed.
+        _ = targetDate // placeholder to keep symmetry if we later persist skip by date
         mutatingHabits.remove(habitId)
     }
     
@@ -502,12 +517,13 @@ final class HabitsViewModel {
         updateProgressStoreAfterOptimistic()
     }
 
-    func updateTrackProgress(habitId: UUID, ratio: Double) {
+    func updateTrackProgress(habitId: UUID, ratio: Double, date: Date? = nil) {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
+        let targetDate = date ?? selectedDate
         Task {
             do {
-                try await actions.occurrence.setTrackProgress(habitId: habitId, date: selectedDate, ratio: ratio)
+                try await actions.occurrence.setTrackProgress(habitId: habitId, date: targetDate, ratio: ratio)
                 // Skip full reload - progress is already updated optimistically via event bus
             } catch {
                 handleMutationError(error, context: "track_progress")

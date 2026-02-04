@@ -92,6 +92,7 @@ public struct HabitProgressEvaluator: Sendable {
         // Create a temporary instance for resolver
         let tempInstance = HabitInstance(
             id: input.habitId,
+            occurrenceDayKey: input.dayKey,
             visionGroupId: nil,
             name: "",
             emoji: "",

@@ -13,6 +13,7 @@ final class HabitCreationViewModel {
     var errorMessage: String? = nil
     private var visionEmojiLocal: String?
     private var visionIdLocal: UUID?
+    private var visionColorHexLocal: String?
     private(set) var isLoadingVision: Bool = false
     
     // MARK: - App Blocking
@@ -48,6 +49,7 @@ final class HabitCreationViewModel {
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
+        self.visionColorHexLocal = nil
         self.originalDraft = initial
         self.originalVisionEmoji = initial.visionEmoji
         self.originalVisionId = initial.visionId
@@ -73,6 +75,7 @@ final class HabitCreationViewModel {
             if visionIdLocal == nil {
                 visionIdLocal = vision.id
                 visionEmojiLocal = vision.emoji
+                visionColorHexLocal = vision.colorHex
                 draft.visionTag = vision.name
                 draft.visionId = vision.id
                 draft.visionEmoji = vision.emoji
@@ -95,11 +98,28 @@ final class HabitCreationViewModel {
         
         do {
             let payloads = try await blockConfigService.fetchBlocks(for: habitId)
-            
-            appSelection.applicationTokens = FamilyActivityUtils.decodeAppTokens(from: payloads.filter { $0.itemType == .app }.flatMap { $0.identifiers })
-            appSelection.categoryTokens = FamilyActivityUtils.decodeCategoryTokens(from: payloads.filter { $0.itemType == .category }.flatMap { $0.identifiers })
-            
-            initialAppSelection = appSelection
+
+            let appTokens = FamilyActivityUtils.decodeAppTokens(
+                from: payloads.filter { $0.itemType == .app }.flatMap { $0.identifiers }
+            )
+            let categoryTokens = FamilyActivityUtils.decodeCategoryTokens(
+                from: payloads.filter { $0.itemType == .category }.flatMap { $0.identifiers }
+            )
+
+            var selection = FamilyActivitySelection()
+            selection.applicationTokens = appTokens
+            selection.categoryTokens = categoryTokens
+
+            appSelection = selection
+            initialAppSelection = selection
+
+            #if DEBUG
+            if !payloads.isEmpty && appTokens.isEmpty && categoryTokens.isEmpty {
+                print("[HabitCreationVM] Loaded blocks but decoded 0 tokens (habitId=\(habitId))")
+            } else {
+                print("[HabitCreationVM] Loaded blocks: apps=\(appTokens.count), categories=\(categoryTokens.count)")
+            }
+            #endif
         } catch {
         }
     }
@@ -130,8 +150,26 @@ final class HabitCreationViewModel {
         set { visionIdLocal = newValue }
     }
 
+    var visionColorHex: String? {
+        get { visionColorHexLocal }
+        set { visionColorHexLocal = newValue }
+    }
+
     var currentUserId: UUID? {
         sessionProvider.getCurrentSession()?.userId
+    }
+
+    func refreshVisionColor() async {
+        guard let visionId = visionIdLocal else { return }
+        do {
+            let groups = try await visionService.listMine()
+            let match = groups.first(where: { $0.id == visionId })
+            visionColorHexLocal = match?.colorHex
+        } catch {
+            #if DEBUG
+            print("[HabitCreationVM] Failed to load vision color: \(error)")
+            #endif
+        }
     }
     
     /// True when current draft differs from the original snapshot (ignores transient id)
@@ -140,6 +178,14 @@ final class HabitCreationViewModel {
         visionEmojiLocal != originalVisionEmoji ||
         visionIdLocal != originalVisionId ||
         hasAppBlockingChanges
+    }
+    
+    /// True when only app blocking selection changed (no other draft or vision changes).
+    var hasOnlyAppBlockingChanges: Bool {
+        hasAppBlockingChanges &&
+        draft.isSemanticallyEqual(to: originalDraft) &&
+        visionEmojiLocal == originalVisionEmoji &&
+        visionIdLocal == originalVisionId
     }
 
     // MARK: Validation
@@ -158,9 +204,29 @@ final class HabitCreationViewModel {
             return (draft.durationSeconds ?? 0) > 0
         }
     }
+    
+    /// Allows saving app-block changes for existing habits even if other draft fields are temporarily invalid.
+    var isValidForSave: Bool {
+        isValid || (isEditing && hasOnlyAppBlockingChanges)
+    }
 
     // MARK: Actions
     func save() async -> Bool {
+        if isEditing && hasOnlyAppBlockingChanges {
+            guard let habitId = draft.existingHabitId else { return false }
+            do {
+                if hasSelectedApps || hasAppBlockingChanges {
+                    let payloads = FamilyActivityUtils.encodeSelection(appSelection, for: habitId)
+                    try await blockConfigService.replaceBlocks(for: habitId, payloads: payloads)
+                }
+                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+                return true
+            } catch {
+                self.errorMessage = error.localizedDescription
+                return false
+            }
+        }
+        
         guard isValid else {
             if draft.type == .schedule && !isScheduleRangeValid {
                 self.errorMessage = "Start and end times cannot be the same."

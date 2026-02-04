@@ -5,8 +5,8 @@ public protocol VisionServiceProtocol: DefaultVisionProviding, OnboardingVisionP
     func listMine(limit: Int) async throws -> [VisionGroup]
     func listVisionGroupMetas(userId: UUID) async throws -> [VisionGroupMeta]
     func countHabits(in visionId: UUID) async throws -> Int
-    func create(name: String, emoji: String?) async throws -> VisionGroup
-    func rename(id: UUID, name: String, emoji: String?) async throws -> VisionGroup
+    func create(name: String, emoji: String?, colorHex: String?) async throws -> VisionGroup
+    func rename(id: UUID, name: String, emoji: String?, colorHex: String?) async throws -> VisionGroup
     func clearCache() async
     func fetchLastUsedVision() async throws -> VisionGroup
     func fetchMostRecentVision(excluding excludingId: UUID) async throws -> VisionGroup

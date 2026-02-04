@@ -29,12 +29,19 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
             throw DomainError.notAuthenticated
         }
 
+        let selectedKey = DayKeyUtils.dayKey(date)
+        let isToday = Date.tv_calendar.isDateInToday(date)
         let weekWindow = computeWeekWindow(for: date)
+        let queryFromKey = extendedFromKeyIfNeeded(
+            weekWindow: weekWindow,
+            selectedKey: selectedKey,
+            isToday: isToday
+        )
 
         // Query existing data first, create missing occurrences in background
         let queryResult = try await queryInProgressRows(
             userId: userId,
-            fromDayKey: weekWindow.fromKey,
+            fromDayKey: queryFromKey,
             toDayKey: weekWindow.toKey
         )
         var rows = queryResult.rows
@@ -68,10 +75,9 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
             window[progress.dayKey] = progress.fraction
         }
 
-        let selectedKey = DayKeyUtils.dayKey(date)
         let dayRows = rows.filter { $0.dayKey == selectedKey }
 
-        let instances = await mapper.mapRowsToInstances(
+        var instances = await mapper.mapRowsToInstances(
             dayRows,
             habits: habits,
             selectedDate: date,
@@ -82,7 +88,17 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
             }
         )
 
-        let isToday = Date.tv_calendar.isDateInToday(date)
+        if isToday, let previousKey = selectedKey.previousDayKey {
+            instances = await mergeOvernightCarryover(
+                into: instances,
+                previousKey: previousKey,
+                rows: rows,
+                habits: habits,
+                recurrenceData: recurrenceData,
+                now: Date()
+            )
+        }
+
         let (now, upcoming, completed, skipped) = classifyInstances(instances, isToday: isToday)
 
         let bundle = HabitDayBundle(
@@ -122,6 +138,17 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
             toKey: DayKeyUtils.dayKey(end),
             dayKeys: dayKeys
         )
+    }
+
+    private func extendedFromKeyIfNeeded(
+        weekWindow: WeekWindow,
+        selectedKey: String,
+        isToday: Bool
+    ) -> String {
+        guard isToday, let previousKey = selectedKey.previousDayKey else {
+            return weekWindow.fromKey
+        }
+        return previousKey < weekWindow.fromKey ? previousKey : weekWindow.fromKey
     }
 
     // MARK: - Background Occurrence Creation (Non-Blocking)
@@ -396,6 +423,71 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
                 total: items.count,
                 completed: items.filter { $0.completed ?? false }.count
             )
+        }
+    }
+
+    // MARK: - Overnight Carryover
+
+    private func mergeOvernightCarryover(
+        into instances: [HabitInstance],
+        previousKey: String,
+        rows: [HabitOccurrenceRow],
+        habits: [Habit],
+        recurrenceData: RecurrenceData,
+        now: Date
+    ) async -> [HabitInstance] {
+        guard let previousDate = previousKey.dayKeyToDate() else { return instances }
+        var previousRows = rows.filter { $0.dayKey == previousKey }
+        if previousRows.isEmpty {
+            let fallbackRows = buildFallbackRows(habits: habits, selectedDate: previousDate)
+            previousRows = filterRowsByRecurrence(fallbackRows, recurrenceData: recurrenceData)
+        }
+        guard !previousRows.isEmpty else { return instances }
+
+        let previousInstances = await mapper.mapRowsToInstances(
+            previousRows,
+            habits: habits,
+            selectedDate: previousDate,
+            allowedDays: recurrenceData.allowedDays,
+            shieldRepository: shieldRepository,
+            autoStartHandler: { _ in
+                // Auto-start is handled by HabitSystemEngine during app maintenance.
+            }
+        )
+
+        let carryover = previousInstances.filter { isActiveOvernight($0, now: now) }
+        guard !carryover.isEmpty else { return instances }
+
+        var merged = instances
+        for item in carryover {
+            if let index = merged.firstIndex(where: { $0.id == item.id }) {
+                merged[index] = item
+            } else {
+                merged.append(item)
+            }
+        }
+        return sortInstances(merged)
+    }
+
+    private func isActiveOvernight(_ instance: HabitInstance, now: Date) -> Bool {
+        guard instance.type == .schedule else { return false }
+        guard let startAt = instance.startAt, let endAt = instance.endAt else { return false }
+        return now >= startAt && now < endAt
+    }
+
+    private func sortInstances(_ instances: [HabitInstance]) -> [HabitInstance] {
+        instances.sorted { (a, b) in
+            switch (a.startAt, b.startAt) {
+            case let (x?, y?):
+                if x != y { return x < y }
+                if a.name != b.name { return a.name < b.name }
+                return a.id.uuidString < b.id.uuidString
+            case (_?, nil): return true
+            case (nil, _?): return false
+            default:
+                if a.name != b.name { return a.name < b.name }
+                return a.id.uuidString < b.id.uuidString
+            }
         }
     }
 

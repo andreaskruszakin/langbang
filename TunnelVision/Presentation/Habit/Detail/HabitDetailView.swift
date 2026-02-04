@@ -21,6 +21,8 @@ struct HabitDetailView: View {
     @State private var hasAppearedOnce: Bool = false
     @State private var showBreakSheet: Bool = false
     @State private var showDisableSheet: Bool = false
+    @State private var showFreePlanSheet: Bool = false
+    @State private var showPaywall: Bool = false
 
     /// Initialize with just IDs (will fetch data)
     @MainActor
@@ -45,55 +47,66 @@ struct HabitDetailView: View {
     
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    heroSection
-                    
-                    if hasProgressToShow {
-                        HabitProgressCard(
-                            progress: vm.isCompleted ? 1.0 : vm.progressFraction,
-                            progressLabel: progressLabel,
-                            kind: progressCardKind,
-                            isCompleted: vm.isCompleted,
-                            isSkipped: vm.isSkipped,
-                            isPaused: vm.isPaused,
-                            isPastUncompleted: vm.isPastUncompleted,
-                            breakDurationText: vm.breakDurationText,
-                            isMutating: vm.isMutating,
-                            onValueChanged: vm.kind == .track ? { vm.updateTrackProgress(to: $0) } : nil
-                        )
-                    }
-                    
-                    StatsRow(
-                        leftValue: vm.momentumCount,
-                        leftLabel: "Momentum",
-                        leftIcon: "bolt.fill",
-                        leftTooltip: (
-                            title: "What is Momentum",
-                            description: "Momentum reflects how consistently you return to this habit. It rises when you practice and only decreases after a day of inactivity."
-                        ),
-                        rightValue: vm.completionsCount,
-                        rightLabel: "Completions",
-                        rightIcon: "sparkle",
-                        rightTooltip: (
-                            title: "What are Completions",
-                            description: "Completions show how many times you've done this habit in total. It's a simple count of every time you showed up."
-                        )
-                    )
-
-                    if let insightText = vm.insightText, vm.insightAvailability == .available {
-                        HabitInsightCard(text: insightText)
-                            .transition(.scale(scale: 0.92).combined(with: .opacity))
-                    }
+            ZStack(alignment: .top) {
+                habitDetailBackground.ignoresSafeArea()
+                if let accentColor = vm.visionColorHex.flatMap(ColorHex.fromHex) {
+                    TopAccentGlow(color: accentColor)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 100) // Extra padding for bottom action buttons
-                .contentShape(Rectangle())
-                .animation(.easeOut(duration: 0.45), value: vm.insightText != nil && vm.insightAvailability == .available)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        heroSection
+                        
+                        if hasProgressToShow {
+                            HabitProgressCard(
+                                progress: vm.isCompleted ? 1.0 : vm.progressFraction,
+                                progressLabel: progressLabel,
+                                kind: progressCardKind,
+                                isCompleted: vm.isCompleted,
+                                isSkipped: vm.isSkipped,
+                                isPaused: vm.isPaused,
+                                isPastUncompleted: vm.isPastUncompleted,
+                                breakDurationText: vm.breakDurationText,
+                                isMutating: vm.isMutating,
+                                onValueChanged: vm.kind == .track ? { vm.updateTrackProgress(to: $0) } : nil
+                            )
+                        }
+                        
+                        StatsRow(
+                            leftValue: vm.momentumCount,
+                            leftLabel: "Momentum",
+                            leftIcon: "bolt.fill",
+                            leftTooltip: (
+                                title: "What is Momentum",
+                                description: "Momentum reflects how consistently you return to this habit. It rises when you practice and only decreases after a day of inactivity."
+                            ),
+                            rightValue: vm.completionsCount,
+                            rightLabel: "Completions",
+                            rightIcon: "sparkle",
+                            rightTooltip: (
+                                title: "What are Completions",
+                                description: "Completions show how many times you've done this habit in total. It's a simple count of every time you showed up."
+                            )
+                        )
+
+                        if let insightText = vm.insightText, vm.insightAvailability == .available {
+                            HabitInsightCard(text: insightText)
+                                .transition(.scale(scale: 0.92).combined(with: .opacity))
+                        }
+
+                        HabitInsightsSection(
+                            display: vm.insightsDisplay,
+                            isPremium: factory.system.subscriptionManager.isPremium,
+                            onUpgradeTap: { showFreePlanSheet = true }
+                        )
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 100) // Extra padding for bottom action buttons
+                    .contentShape(Rectangle())
+                    .animation(.easeOut(duration: 0.45), value: vm.insightText != nil && vm.insightAvailability == .available)
+                }
             }
-            .background(habitDetailBackground.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .transaction { if !hasAppearedOnce { $0.animation = nil; $0.disablesAnimations = true } }
@@ -162,6 +175,23 @@ struct HabitDetailView: View {
                     vm.disableIndefinitely()
                 }
             )
+        }
+        .sheet(isPresented: $showFreePlanSheet) {
+            FreePlanSheetView(
+                memberSinceDate: factory.system.authStore.userProfile?.createdAt ?? Date(),
+                onTryForFree: {
+                    showFreePlanSheet = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        showPaywall = true
+                    }
+                }
+            )
+            .presentationDetents([.fraction(0.8)])
+            .presentationDragIndicator(.visible)
+            .presentationBackground(.clear)
+        }
+        .fullScreenCover(isPresented: $showPaywall) {
+            PaywallView(context: .generic, factory: factory)
         }
     }
 
@@ -334,7 +364,6 @@ struct HabitDetailView: View {
 private struct HabitInsightCard: View {
     let text: AttributedString
     @State private var isVisible: Bool = false
-    @State private var animateAurora: Bool = false
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -343,7 +372,7 @@ private struct HabitInsightCard: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(
                         LinearGradient(
-                            colors: [.cyan, .white, .blue],
+                            colors: [.white.opacity(0.9), .white.opacity(0.7)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -356,7 +385,7 @@ private struct HabitInsightCard: View {
             .foregroundStyle(.white.opacity(0.9))
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(.ultraThinMaterial, in: Capsule())
+            .background(Color(white: 0.2).opacity(0.4), in: Capsule())
             .overlay(
                 Capsule()
                     .strokeBorder(
@@ -385,49 +414,18 @@ private struct HabitInsightCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
-                // Base Glass
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(white: 0.15).opacity(0.4))
-                
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                
-                // Animated Aurora Blobs
-                GeometryReader { proxy in
-                    ZStack {
-                        // Top Left: Purple
-                        Circle()
-                            .fill(Color.purple.opacity(0.25))
-                            .frame(width: 180, height: 180)
-                            .blur(radius: 60)
-                            .offset(x: -40, y: -40)
-                            .offset(
-                                x: animateAurora ? 30 : -10,
-                                y: animateAurora ? 10 : -20
-                            )
-                        
-                        // Top Right: Blue
-                        Circle()
-                            .fill(Color.blue.opacity(0.25))
-                            .frame(width: 180, height: 180)
-                            .blur(radius: 60)
-                            .offset(x: proxy.size.width - 140, y: -40)
-                            .offset(
-                                x: animateAurora ? -20 : 20,
-                                y: animateAurora ? 20 : -10
-                            )
-                        
-                        // Bottom Center: Indigo/Pink mix
-                        Circle()
-                            .fill(Color.indigo.opacity(0.2))
-                            .frame(width: 200, height: 200)
-                            .blur(radius: 70)
-                            .offset(x: proxy.size.width/2 - 100, y: proxy.size.height - 120)
-                            .offset(y: animateAurora ? -30 : 20)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .mask(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(white: 0.12),
+                                Color(white: 0.09),
+                                Color(white: 0.07)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
             }
         }
         .overlay {
@@ -440,9 +438,6 @@ private struct HabitInsightCard: View {
         .onAppear {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.8, blendDuration: 0)) {
                 isVisible = true
-            }
-            withAnimation(.easeInOut(duration: 5).repeatForever(autoreverses: true)) {
-                animateAurora = true
             }
         }
     }

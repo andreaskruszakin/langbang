@@ -50,6 +50,12 @@ final class SyncingFriendRepository: FriendRepositoryProtocol {
         return friend
     }
 
+    func createFriendship(from requesterId: UUID, to addresseeId: UUID, status: FriendStatus) async throws -> Friend {
+        let friend = try await remote.createFriendship(from: requesterId, to: addresseeId, status: status)
+        await local.upsertFriends([friend], ownerId: requesterId)
+        return friend
+    }
+
     func acceptFriendRequest(friendId: UUID) async throws -> Friend {
         let friend = try await remote.acceptFriendRequest(friendId: friendId)
         // Note: ownerId resolution for updates is complex; usually we just sync full list later

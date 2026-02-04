@@ -82,7 +82,7 @@ public final class VisionService: VisionServiceProtocol {
     
     public func listVisionGroupMetas(userId: UUID) async throws -> [VisionGroupMeta] {
         let groups = try await visionRepository.fetchVisionGroups(userId: userId)
-        return groups.map { VisionGroupMeta(id: $0.id, name: $0.name, emoji: $0.emoji) }
+        return groups.map { VisionGroupMeta(id: $0.id, name: $0.name, emoji: $0.emoji, colorHex: $0.colorHex) }
     }
 
     public func countHabits(in visionId: UUID) async throws -> Int {
@@ -90,7 +90,7 @@ public final class VisionService: VisionServiceProtocol {
         return try await habitRepository.fetchHabitCount(userId: uid, visionGroupId: visionId)
     }
     
-    public func create(name: String, emoji: String?) async throws -> VisionGroup {
+    public func create(name: String, emoji: String?, colorHex: String?) async throws -> VisionGroup {
         guard let uid = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
         
         let newGroup = VisionGroup(
@@ -98,13 +98,14 @@ public final class VisionService: VisionServiceProtocol {
             userId: uid,
             name: name,
             emoji: emoji,
+            colorHex: colorHex,
             createdAt: Date()
         )
         
         return try await visionRepository.createVisionGroup(newGroup)
     }
     
-    public func rename(id: UUID, name: String, emoji: String?) async throws -> VisionGroup {
+    public func rename(id: UUID, name: String, emoji: String?, colorHex: String?) async throws -> VisionGroup {
         let current = try await visionRepository.fetchVisionGroup(id: id)
         
         let updated = VisionGroup(
@@ -112,6 +113,7 @@ public final class VisionService: VisionServiceProtocol {
             userId: current.userId,
             name: name,
             emoji: emoji,
+            colorHex: colorHex,
             createdAt: current.createdAt
         )
         
@@ -183,7 +185,7 @@ public final class VisionService: VisionServiceProtocol {
         // Check for legacy "Foundation" group and migrate
         let foundationGroups = groups.filter { $0.name.localizedCaseInsensitiveContains(Self.legacyVisionName) }
         if let legacyGroup = foundationGroups.first {
-            return try await rename(id: legacyGroup.id, name: VisionDefaults.name, emoji: VisionDefaults.emoji)
+            return try await rename(id: legacyGroup.id, name: VisionDefaults.name, emoji: VisionDefaults.emoji, colorHex: legacyGroup.colorHex)
         }
 
         // Create first vision based on onboarding selection or fallback
@@ -194,7 +196,7 @@ public final class VisionService: VisionServiceProtocol {
         onboardingVisionName = nil
         onboardingVisionEmoji = nil
         
-        return try await create(name: visionName, emoji: visionEmoji)
+        return try await create(name: visionName, emoji: visionEmoji, colorHex: nil)
     }
     
     // MARK: - Legacy Support
@@ -210,12 +212,12 @@ extension VisionService: OnboardingVisionProviding {}
 // MARK: - VisionManaging Protocol Conformance
 
 extension VisionService: VisionManaging {
-    public func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String) async throws -> UUID {
+    public func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String, colorHex: String?) async throws -> UUID {
         if let id = visionId {
-            _ = try await rename(id: id, name: name, emoji: emoji)
+            _ = try await rename(id: id, name: name, emoji: emoji, colorHex: colorHex)
             return id
         } else {
-            let newGroup = try await create(name: name, emoji: emoji)
+            let newGroup = try await create(name: name, emoji: emoji, colorHex: colorHex)
             return newGroup.id
         }
     }
@@ -241,6 +243,5 @@ extension VisionService: VisionManaging {
         try await visionRepository.deleteVisionGroup(id: id)
     }
 }
-
 
 

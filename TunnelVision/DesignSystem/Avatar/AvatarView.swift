@@ -187,6 +187,7 @@ struct AvatarView: View {
     .background(Color.black)
     .preferredColorScheme(.dark)
     .environment(AvatarStore())
+    .environment(ImageCache())
 }
 
 @MainActor

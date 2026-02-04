@@ -60,6 +60,7 @@ final class VisionLocal: NSManagedObject {
     @NSManaged var userId: UUID
     @NSManaged var name: String
     @NSManaged var emoji: String?
+    @NSManaged var colorHex: String?
     @NSManaged var createdAt: Date?
 }
 
@@ -206,6 +207,7 @@ enum OfflineModel {
             visionUserId,
             attribute("name", type: .stringAttributeType, optional: false),
             attribute("emoji", type: .stringAttributeType),
+            attribute("colorHex", type: .stringAttributeType),
             attribute("createdAt", type: .dateAttributeType)
         ]
         vision.indexes = [

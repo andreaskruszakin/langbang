@@ -6,7 +6,8 @@ extension HabitsView {
     
     /// Opens the detail sheet for a habit.
     func openDetail(for item: HabitInstance) {
-        detailRoute = HabitDetailRoute(item: item, date: viewModel.selectedDate)
+        let date = viewModel.occurrenceDate(for: item)
+        detailRoute = HabitDetailRoute(item: item, date: date)
     }
     
     /// Opens the edit sheet for a habit, loading full data first.

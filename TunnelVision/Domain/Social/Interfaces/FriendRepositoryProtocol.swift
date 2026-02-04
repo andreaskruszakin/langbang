@@ -15,6 +15,7 @@ public protocol FriendRepositoryProtocol: Sendable {
     func fetchFriendship(userId: UUID, otherUserId: UUID) async throws -> Friend?
 
     // MARK: - Mutate
+    func createFriendship(from requesterId: UUID, to addresseeId: UUID, status: FriendStatus) async throws -> Friend
     func sendFriendRequest(from requesterId: UUID, to addresseeId: UUID) async throws -> Friend
     func acceptFriendRequest(friendId: UUID) async throws -> Friend
     func declineFriendRequest(friendId: UUID) async throws

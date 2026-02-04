@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Preset colors for the color selector
 public enum ColorPreset: CaseIterable, Identifiable {
+    case noColor
     case green
     case white
     case purple
@@ -17,6 +18,7 @@ public enum ColorPreset: CaseIterable, Identifiable {
     
     public var color: Color {
         switch self {
+        case .noColor: return .clear
         case .green: return Color(hue: 0.38, saturation: 0.85, brightness: 0.85)
         case .white: return .white
         case .purple: return Color(hue: 0.72, saturation: 0.55, brightness: 0.75)
@@ -57,7 +59,7 @@ public struct ColorSelectorRow: View {
         VStack(spacing: 0) {
             // Color circles row with edge fade
             ZStack {
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     HStack(spacing: spacing) {
                         // Rainbow picker button
                         rainbowButton
@@ -76,6 +78,7 @@ public struct ColorSelectorRow: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 4) // Extra space for stroke
                 }
+                .scrollIndicators(.hidden)
                 .scrollClipDisabled()
                 .padding(.vertical, 12)
                 
@@ -222,7 +225,12 @@ public struct ColorSelectorRow: View {
     // MARK: - Preset Circle
     
     private func presetCircle(for preset: ColorPreset) -> some View {
-        let isSelected = !isCustomColor && colorsMatch(selectedColor, preset.color)
+        let isSelected: Bool
+        if preset == .noColor {
+            isSelected = !isCustomColor && isNoColorSelected(selectedColor)
+        } else {
+            isSelected = !isCustomColor && colorsMatch(selectedColor, preset.color)
+        }
         
         return Button {
             isCustomColor = false
@@ -231,13 +239,17 @@ public struct ColorSelectorRow: View {
             }
             selectedColor = preset.color
         } label: {
-            Circle()
-                .fill(preset.color)
-                .frame(width: circleSize, height: circleSize)
-                .overlay(
-                    Circle()
-                        .stroke(isSelected ? (preset == .white ? Color.black : Color.white) : Color.clear, lineWidth: 3)
-                )
+            if preset == .noColor {
+                noColorCircle(isSelected: isSelected)
+            } else {
+                Circle()
+                    .fill(preset.color)
+                    .frame(width: circleSize, height: circleSize)
+                    .overlay(
+                        Circle()
+                            .stroke(isSelected ? (preset == .white ? Color.black : Color.white) : Color.clear, lineWidth: 3)
+                    )
+            }
         }
         .buttonStyle(.plain)
     }
@@ -246,6 +258,32 @@ public struct ColorSelectorRow: View {
     
     private func updateColorFromSliders() {
         selectedColor = Color(hue: hue, saturation: saturation, brightness: 1.0)
+    }
+
+    private func noColorCircle(isSelected: Bool) -> some View {
+        ZStack {
+            Circle()
+                .fill(Color.clear)
+                .frame(width: circleSize, height: circleSize)
+                .overlay(
+                    Circle()
+                        .stroke(Color.white.opacity(0.6), lineWidth: 2)
+                )
+
+            Rectangle()
+                .fill(Color.white.opacity(0.8))
+                .frame(width: 2, height: circleSize * 0.75)
+                .rotationEffect(.degrees(45))
+        }
+        .overlay(
+            Circle()
+                .stroke(isSelected ? Color.white : Color.clear, lineWidth: 3)
+        )
+    }
+
+    private func isNoColorSelected(_ color: Color) -> Bool {
+        let uiColor = UIColor(color)
+        return uiColor.cgColor.alpha <= 0.01
     }
     
     private func colorsMatch(_ color1: Color, _ color2: Color) -> Bool {

@@ -123,6 +123,7 @@ extension HabitDetailViewModel {
                 self.isCompleted = instance.completed
                 self.isSkipped = instance.skipped
                 self.lastSeenEtag = instance.etag
+                self.refreshVisionColor(for: instance.visionGroupId)
                 
                 if instance.completed || instance.skipped {
                     self.progressFraction = 1.0

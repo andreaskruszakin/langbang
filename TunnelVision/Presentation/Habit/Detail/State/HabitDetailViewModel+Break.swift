@@ -102,6 +102,7 @@ extension HabitDetailViewModel {
         
         // Stop blocking
         blockingCoordinator.stopBlocking(habitId: habitId)
+        Task { await systemServices.liveActivityService.end(habitId: habitId) }
         
         // For scheduled and timer habits, mark as reset so stale server data is ignored
         if kind == .schedule || kind == .timer {

@@ -27,6 +27,7 @@ public enum HabitsMainRowMapper {
         let actionLabel = actionAccessibilityLabel(for: item, style: actionStyle)
         return HabitsMainRow(
             id: item.id,
+            visionGroupId: item.visionGroupId,
             emoji: item.emoji,
             title: item.name,
             subtitleParts: subtitle,
@@ -47,29 +48,41 @@ public enum HabitsMainRowMapper {
         now: Date,
         shieldRepository: ShieldRepositoryProtocol
     ) -> [HabitRowSubtitlePart] {
+        let isCarryover = item.isCarryover(relativeTo: dayKey)
         let breakReader = HabitBreakStateReader(shieldRepository: shieldRepository)
         if !isCompleted, let remaining = breakReader.breakRemainingSeconds(habitId: item.id, now: now) {
-            return [
-                .muted("On a break for "),
-                .emphasized(breakRemainingText(remaining))
-            ]
+            var parts: [HabitRowSubtitlePart] = []
+            if isCarryover {
+                parts.append(.muted("Overnight: "))
+            }
+            parts.append(.muted("On a break for "))
+            parts.append(.emphasized(breakRemainingText(remaining)))
+            return parts
         }
         if !isCompleted, let remaining = remainingTime(for: item, now: now), remaining > 0 {
-            return [
-                .muted("Remaining "),
-                .emphasized(HabitTimeFormatter.remaining(remaining))
-            ]
+            var parts: [HabitRowSubtitlePart] = []
+            if isCarryover {
+                parts.append(.muted("Overnight: "))
+            }
+            parts.append(.muted("Remaining "))
+            parts.append(.emphasized(HabitTimeFormatter.remaining(remaining)))
+            return parts
         }
         
         // Pass wasResetToday info to details formatter
         let wasReset = shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
         
-        return HabitRowDetailsFormatter.mainSubtitleParts(
+        let details = HabitRowDetailsFormatter.mainSubtitleParts(
             item: item,
             showRecurrenceLabel: false,
             dayKey: dayKey,
             wasResetToday: wasReset
         )
+        guard isCarryover else { return details }
+        if details.isEmpty {
+            return [.muted("Overnight")]
+        }
+        return [.muted("Overnight: ")] + details
     }
 
     // MARK: - Actions

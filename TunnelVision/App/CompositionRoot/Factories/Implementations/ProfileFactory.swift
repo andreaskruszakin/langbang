@@ -6,6 +6,7 @@ final class ProfileFactory: ProfileViewModelFactory {
     private let habitQueryService: HabitQueryServiceProtocol
     private let contactsService: ContactsServiceProtocol
     private let authStore: AuthStoreProtocol
+    private let insightsService: HabitInsightsServiceProtocol
     
     // ProfileViewModelFactory required properties
     var profileManagerService: ProfileManagerProtocol { userFacade.profile.manager }
@@ -16,12 +17,14 @@ final class ProfileFactory: ProfileViewModelFactory {
         userFacade: UserFacadeProtocol,
         habitQueryService: HabitQueryServiceProtocol,
         contactsService: ContactsServiceProtocol,
-        authStore: AuthStoreProtocol
+        authStore: AuthStoreProtocol,
+        insightsService: HabitInsightsServiceProtocol
     ) {
         self.userFacade = userFacade
         self.habitQueryService = habitQueryService
         self.contactsService = contactsService
         self.authStore = authStore
+        self.insightsService = insightsService
     }
     
     func makeProfileViewModel() -> ProfileViewModel {
@@ -29,7 +32,9 @@ final class ProfileFactory: ProfileViewModelFactory {
             authStore: authStore,
             profileService: userFacade.profile.service,
             dashboardService: userFacade.profile.dashboardService,
-            loginStreakService: userFacade.loginStreak
+            loginStreakService: userFacade.loginStreak,
+            insightsService: insightsService,
+            friendsService: userFacade.social.friends
         )
     }
     

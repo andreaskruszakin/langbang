@@ -3,6 +3,33 @@ import Foundation
 
 public final class RemoteVisionRepository: VisionRepositoryProtocol {
     private let client: SupabaseClient
+
+    private struct VisionGroupUpdatePayload: Encodable {
+        let name: String
+        let emoji: String?
+        let colorHex: String?
+
+        enum CodingKeys: String, CodingKey {
+            case name = "name"
+            case emoji = "emoji"
+            case colorHex = "color_hex"
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(name, forKey: .name)
+            if let emoji {
+                try container.encode(emoji, forKey: .emoji)
+            } else {
+                try container.encodeNil(forKey: .emoji)
+            }
+            if let colorHex {
+                try container.encode(colorHex, forKey: .colorHex)
+            } else {
+                try container.encodeNil(forKey: .colorHex)
+            }
+        }
+    }
     
     public init(client: SupabaseClient) {
         self.client = client
@@ -45,6 +72,7 @@ public final class RemoteVisionRepository: VisionRepositoryProtocol {
     public func createVisionGroup(_ group: VisionGroup) async throws -> VisionGroup {
         let insert = PublicSchema.VisionGroupsInsert(
             createdAt: nil,
+            colorHex: group.colorHex,
             emoji: group.emoji,
             id: group.id,
             name: group.name,
@@ -67,12 +95,10 @@ public final class RemoteVisionRepository: VisionRepositoryProtocol {
     }
 
     public func updateVisionGroup(_ group: VisionGroup) async throws -> VisionGroup {
-        let update = PublicSchema.VisionGroupsUpdate(
-            createdAt: nil,
-            emoji: group.emoji,
-            id: nil,
+        let update = VisionGroupUpdatePayload(
             name: group.name,
-            userId: nil
+            emoji: group.emoji,
+            colorHex: group.colorHex
         )
 
         do {

@@ -3,6 +3,7 @@ import SwiftUI
 /// Primary Habits entry screen that connects HabitsMainView to live data/services.
 struct HabitsMainScreen: View {
     @State private var vm: HabitsViewModel
+    @State private var bannerViewModel: StreakBannerViewModel
     let factory: PresentationDependencyFactory
 
     @State private var showListView = false
@@ -13,10 +14,17 @@ struct HabitsMainScreen: View {
     @State var detailRoute: HabitDetailRoute?
     @State var showPaywall: Bool = false
     @State var showStreakDetail: Bool = false
+    @State private var hasTriggeredBanner = false
 
     @MainActor
     init(factory: PresentationDependencyFactory) {
         _vm = State(initialValue: factory.habits.makeHabitsViewModel())
+        _bannerViewModel = State(
+            initialValue: StreakBannerViewModel(
+                loginStreakService: factory.userFacade.loginStreak,
+                authStore: factory.system.authStore
+            )
+        )
         self.factory = factory
     }
 
@@ -35,6 +43,11 @@ struct HabitsMainScreen: View {
         }
         .habitsMainSheets(view: self)
         .task { await vm.onAppear() }
+        .task {
+            guard !hasTriggeredBanner else { return }
+            hasTriggeredBanner = true
+            bannerViewModel.handleAppOpen()
+        }
     }
 
     private var needsTimerTick: Bool {
@@ -68,6 +81,7 @@ struct HabitsMainScreen: View {
             )
             .refreshable { vm.refresh() }
             stateOverlay()
+            StreakBannerView(viewModel: bannerViewModel)
         }
         .appBackground()
     }
@@ -87,7 +101,8 @@ struct HabitsMainScreen: View {
     }
 
     private func openDetail(for item: HabitInstance) {
-        detailRoute = HabitDetailRoute(item: item, date: vm.selectedDate)
+        let date = vm.occurrenceDate(for: item)
+        detailRoute = HabitDetailRoute(item: item, date: date)
     }
 
     private func handleAddHabitTap() {
