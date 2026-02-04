@@ -38,6 +38,9 @@ public final class HabitMutationService: HabitMutationServiceProtocol {
         
         // Handle auxiliary rows (schedule/timer/track)
         try await upsertAuxiliaryRows(for: habitId, with: sanitizedDraft)
+
+        // Now that the type-specific row exists, set habit_type on the habit row.
+        try await habitRepository.updateHabit(id: habitId, from: sanitizedDraft)
         
         // Ensure occurrences exist so the user sees the new habit immediately
         await ensureOccurrencesForCurrentWeek()

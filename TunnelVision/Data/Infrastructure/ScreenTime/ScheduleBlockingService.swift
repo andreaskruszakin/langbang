@@ -113,8 +113,11 @@ public final class ScheduleBlockingService: ScheduleBlockingServiceProtocol {
                 return nil
             }
             
-            let appTokens = blocks.filter { $0.itemType == "app" }.flatMap { $0.identifiers }
-            let categoryTokens = blocks.filter { $0.itemType == "category" }.flatMap { $0.identifiers }
+            let activeBlocks = blocks.filter { $0.active }
+            guard !activeBlocks.isEmpty else { return nil }
+            
+            let appTokens = activeBlocks.filter { $0.itemType == "app" }.flatMap { $0.identifiers }
+            let categoryTokens = activeBlocks.filter { $0.itemType == "category" }.flatMap { $0.identifiers }
             
             return ScheduleBlockingStore.ScheduledBlock(
                 id: habit.id,

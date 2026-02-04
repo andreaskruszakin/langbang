@@ -101,6 +101,8 @@ extension View {
         let view = self.environment(\.appDependencies, dependencies as PresentationDependencyFactory)
             .environment(dependencies.concreteAuthStore)
             .environment(dependencies.concreteAuthFlowManager)
+            .environment(dependencies.avatarStore)
+            .environment(dependencies.imageCache as? ImageCache ?? ImageCache())
             
         return view
             .environment(dependencies.concreteSubscriptionManager)

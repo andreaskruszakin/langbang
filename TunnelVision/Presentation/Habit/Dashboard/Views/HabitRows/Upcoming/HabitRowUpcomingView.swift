@@ -10,6 +10,7 @@ struct HabitRowUpcomingView: View {
     var onOpenDetail: (() -> Void)? = nil
     var isPastDay: Bool = false
     var isFutureDay: Bool = false  // Hide play button for future days
+    var visionGlowColor: Color? = nil
     
     let shieldRepository: ShieldRepositoryProtocol
     
@@ -24,6 +25,7 @@ struct HabitRowUpcomingView: View {
         HabitRowCard(
             emoji: item.emoji,
             showsTrailing: showPlayButton,
+            accentColor: visionGlowColor,
             title: {
                 HabitRowTitle(text: item.name, color: style.titleColor)
             },

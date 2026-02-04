@@ -103,7 +103,24 @@ struct HabitProgressCard: View {
             dragHint
         }
         .padding(16)
-        .background(Color.white.opacity(0.08))
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(white: 0.12),
+                            Color(white: 0.09),
+                            Color(white: 0.07)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.06), lineWidth: 1)
+        )
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .task {
             while !Task.isCancelled {

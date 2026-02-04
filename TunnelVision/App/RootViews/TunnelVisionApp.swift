@@ -90,7 +90,7 @@ struct TunnelVisionApp: App {
                     mainContent
                         .transition(.opacity)
                 }
-                
+
                 // ✅ Splash overlay - stays on top until ready
                 if shouldShowSplash {
                     WelcomeView(
@@ -346,14 +346,6 @@ struct TunnelVisionApp: App {
             
             await MainActor.run {
                 NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
-            }
-            
-            do {
-                try await appDependencies.loginStreakService.recordAppOpen()
-            } catch {
-                #if DEBUG
-                print("⚠️ [LoginStreak] Failed: \(error)")
-                #endif
             }
         }
     }

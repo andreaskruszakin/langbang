@@ -186,6 +186,11 @@
 			path = TunnelVisionUITests;
 			sourceTree = "<group>";
 		};
+		2F9A1B1C2F50000000A1B2C3 /* TunnelVision/Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TunnelVision/Shared;
+			sourceTree = "<group>";
+		};
 		2FAAAAAA2DC63C42006A5124 /* TunnelVision/Domain */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = TunnelVision/Domain;
@@ -262,6 +267,7 @@
 				2F76328B2DC63C42006A5124 /* TunnelVision/Core */,
 				2FAAAAAA2DC63C42006A5124 /* TunnelVision/Domain */,
 				2FBBBBBB2DC63C42006A5124 /* TunnelVision/Data */,
+				2F9A1B1C2F50000000A1B2C3 /* TunnelVision/Shared */,
 				2F76328C2DC63C42006A5124 /* TunnelVision/DesignSystem */,
 				2F76328D2DC63C42006A5124 /* TunnelVision/Presentation */,
 				2F76328E2DC63C42006A5124 /* TunnelVision/Resources */,
@@ -310,6 +316,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				2F21C7A12F2901D100A184A2 /* TunnelVisionWidgets */,
+				2F9A1B1C2F50000000A1B2C3 /* TunnelVision/Shared */,
 			);
 			name = TunnelVisionWidgetsExtension;
 			packageProductDependencies = (
@@ -384,6 +391,7 @@
 				2F76328C2DC63C42006A5124 /* TunnelVision/DesignSystem */,
 				2F76328D2DC63C42006A5124 /* TunnelVision/Presentation */,
 				2F76328E2DC63C42006A5124 /* TunnelVision/Resources */,
+				2F9A1B1C2F50000000A1B2C3 /* TunnelVision/Shared */,
 				2FAAAAAA2DC63C42006A5124 /* TunnelVision/Domain */,
 				2FBBBBBB2DC63C42006A5124 /* TunnelVision/Data */,
 			);

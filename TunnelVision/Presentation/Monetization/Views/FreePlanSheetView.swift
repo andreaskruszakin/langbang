@@ -62,8 +62,11 @@ struct FreePlanSheetView: View {
             FreePlanFeatureRow(title: "Premium Badge on Profile")
             
             FreePlanFeatureRow(
-                title: "Medium & Large Widgets",
-                description: "Bigger Home Screen widgets for quicker check-ins"
+                title: "Medium & Large Widgets"
+            )
+
+            FreePlanFeatureRow(
+                title: "Habit Analytics"
             )
         }
     }

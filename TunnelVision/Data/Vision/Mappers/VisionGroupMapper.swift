@@ -15,6 +15,7 @@ enum VisionGroupMapper {
             userId: dto.userId,
             name: dto.name,
             emoji: dto.emoji,
+            colorHex: dto.colorHex,
             createdAt: dto.createdAt.iso8601ToDateOrNow()
         )
     }

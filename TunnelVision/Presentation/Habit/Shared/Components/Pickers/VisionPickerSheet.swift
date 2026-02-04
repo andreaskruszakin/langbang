@@ -36,6 +36,7 @@ struct VisionPickerSheet: View {
         mode: VisionPickerViewModel.Mode,
         initialName: String,
         initialEmoji: String,
+        initialColorHex: String? = nil,
         userId: UUID?,
         factory: PresentationDependencyFactory,
         currentHabitName: String? = nil,
@@ -47,6 +48,7 @@ struct VisionPickerSheet: View {
                 mode: mode,
                 initialName: initialName,
                 initialEmoji: initialEmoji,
+                initialColorHex: initialColorHex,
                 userId: userId
             )
         )
@@ -59,44 +61,52 @@ struct VisionPickerSheet: View {
     var body: some View {
         @Bindable var viewModel = viewModel
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    // Name input + suggestions grouped with tighter spacing
-                    VStack(alignment: .leading, spacing: 8) {
-                        nameInputSection
-                        
-                        // Suggestions bar underneath name input when focused
-                        if nameFieldFocus {
-                            VisionSuggestionsBar(query: viewModel.name) { selected in
-                                viewModel.name = selected.name
-                                viewModel.emoji = selected.emoji
-                                nameFieldFocus = false
-                            }
-                            .padding(.horizontal, -16) // Extend to edges
-                            .transition(
-                                .asymmetric(
-                                    insertion: .move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.9)),
-                                    removal: .move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.95))
+            ZStack(alignment: .top) {
+                DSColors.surfaceElevated.ignoresSafeArea()
+                if let accentColor = topAccentColor {
+                    TopAccentGlow(color: accentColor)
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        // Name input + suggestions grouped with tighter spacing
+                        VStack(alignment: .leading, spacing: 8) {
+                            nameInputSection
+                            
+                            // Suggestions bar underneath name input when focused
+                            if nameFieldFocus {
+                                VisionSuggestionsBar(query: viewModel.name) { selected in
+                                    viewModel.name = selected.name
+                                    viewModel.emoji = selected.emoji
+                                    nameFieldFocus = false
+                                }
+                                .padding(.horizontal, -16) // Extend to edges
+                                .transition(
+                                    .asymmetric(
+                                        insertion: .move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.9)),
+                                        removal: .move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.95))
+                                    )
                                 )
-                            )
+                            }
+                            
+                            // Helper text
+                            VisionHelperText()
                         }
                         
-                        // Helper text
-                        VisionHelperText()
-                    }
+                        // Color selector
+                        ColorSelectorRow(selectedColor: $viewModel.visionColor)
 
-                    informationText
-                    actionButtons
-                    deleteButton
+                        informationText
+                        actionButtons
+                        deleteButton
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 40)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 40)
+                .scrollDismissesKeyboard(.immediately)
+                .onTapGesture { dismissKeyboard() }
+                .animation(.spring(response: 0.35, dampingFraction: 0.8), value: nameFieldFocus)
             }
-            .scrollDismissesKeyboard(.immediately)
-            .onTapGesture { dismissKeyboard() }
-            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: nameFieldFocus)
-            .background(DSColors.surfaceElevated.ignoresSafeArea())
             .navigationTitle("") // removed visible title
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
@@ -251,10 +261,14 @@ struct VisionPickerSheet: View {
     }
 
     private var informationText: some View {
-        Text("Visions group related habits under a common goal. App blocking is now configured per-habit.")
+        Text("Visions group related habits under a common goal.")
             .font(.footnote)
             .foregroundStyle(.gray)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var topAccentColor: Color? {
+        ColorHex.toHex(viewModel.visionColor) == nil ? nil : viewModel.visionColor
     }
     
     // MARK: - Actions
@@ -356,7 +370,7 @@ struct VisionPickerSheet: View {
 /// Noop service for previews
 struct NoopVisionService: VisionManaging {
     func deleteVision(id: UUID) async throws {}
-    func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String) async throws -> UUID {
+    func upsertVision(userId: UUID, visionId: UUID?, name: String, emoji: String, colorHex: String?) async throws -> UUID {
         visionId ?? UUID()
     }
 }

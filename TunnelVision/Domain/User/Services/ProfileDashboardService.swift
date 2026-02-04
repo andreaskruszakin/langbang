@@ -62,7 +62,9 @@ final class ProfileDashboardService: ProfileDashboardServiceProtocol {
 
         let (groups, habits) = try await (groupsTask, habitsTask)
 
-        let groupsById = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
+        var seenGroupIds = Set<UUID>()
+        let orderedGroups = groups.filter { seenGroupIds.insert($0.id).inserted }
+        let groupsById = Dictionary(orderedGroups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var groupedItems: [UUID: [ProfileSetupItem]] = [:]
         var seenHabitIds = Set<UUID>()
 
@@ -81,7 +83,7 @@ final class ProfileDashboardService: ProfileDashboardServiceProtocol {
             }
         }
 
-        return groups.map { group in
+        return orderedGroups.map { group in
             ProfileSetupGroup(
                 id: group.id,
                 title: group.name.orDefault("Vision"),
@@ -102,7 +104,9 @@ final class ProfileDashboardService: ProfileDashboardServiceProtocol {
             return h.visibility == .public
         }
 
-        let groupsById = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
+        var seenGroupIds = Set<UUID>()
+        let orderedGroups = groups.filter { seenGroupIds.insert($0.id).inserted }
+        let groupsById = Dictionary(orderedGroups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var groupedItems: [UUID: [ProfileSetupItem]] = [:]
         var ungrouped: [ProfileSetupItem] = []
         var seenHabitIds = Set<UUID>()
@@ -124,7 +128,7 @@ final class ProfileDashboardService: ProfileDashboardServiceProtocol {
             }
         }
 
-        var result: [ProfileSetupGroup] = groups.map { group in
+        var result: [ProfileSetupGroup] = orderedGroups.map { group in
             ProfileSetupGroup(
                 id: group.id,
                 title: group.name.orDefault("Vision"),

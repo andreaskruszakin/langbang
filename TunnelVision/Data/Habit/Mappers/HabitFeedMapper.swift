@@ -88,6 +88,7 @@ public struct HabitFeedMapper: Sendable {
             let recurrence = allowedDays[r.habitId].map { Set($0.map(Int.init)) } ?? []
             var instance = HabitInstance(
                 id: r.habitId,
+                occurrenceDayKey: r.dayKey,
                 visionGroupId: visionGroupId,
                 name: name,
                 emoji: emoji,

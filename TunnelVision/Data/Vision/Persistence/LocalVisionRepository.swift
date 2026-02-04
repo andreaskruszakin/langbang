@@ -43,6 +43,7 @@ final class LocalVisionRepository: @unchecked Sendable {
                 row.userId = group.userId
                 row.name = group.name
                 row.emoji = group.emoji
+                row.colorHex = group.colorHex
                 row.createdAt = group.createdAt
             }
             try? context.save()
@@ -68,6 +69,7 @@ final class LocalVisionRepository: @unchecked Sendable {
             userId: row.userId,
             name: row.name,
             emoji: row.emoji,
+            colorHex: row.colorHex,
             createdAt: row.createdAt ?? Date()
         )
     }

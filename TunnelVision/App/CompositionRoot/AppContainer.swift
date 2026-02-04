@@ -362,6 +362,14 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     lazy var habitInspirationStaticService: HabitInspirationGenerating = {
         StaticHabitInspirationService()
     }()
+
+    lazy var habitInsightService: HabitInsightGenerating = {
+        AppleIntelligenceHabitInsightService()
+    }()
+
+    lazy var habitInsightsService: HabitInsightsServiceProtocol = {
+        RemoteHabitInsightsService(habitRepository: repositoryRegistry.habitRepository)
+    }()
     
     // MARK: - Widgets
 
@@ -441,6 +449,10 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     lazy var screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol = {
         SystemScreenTimeAuthorizationService()
     }()
+
+    lazy var liveActivityService: HabitLiveActivityManaging = {
+        HabitLiveActivityService()
+    }()
     
     lazy var systemServicesBundle: SystemServicesBundleProtocol = {
         SystemServicesBundle(
@@ -449,7 +461,8 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             timerRecoveryCoordinator: timerRecoveryCoordinator,
             shieldRepository: shieldRepository,
             persistedTimerRepository: persistedTimerRepository,
-            screenTimeAuthorizationService: screenTimeAuthorizationService
+            screenTimeAuthorizationService: screenTimeAuthorizationService,
+            liveActivityService: liveActivityService
         )
     }()
 
@@ -465,7 +478,10 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             progressStore: progressStore,
             inspirationAvailabilityProvider: habitInspirationAvailabilityProvider,
             inspirationAIService: habitInspirationAIService,
-            inspirationStaticService: habitInspirationStaticService
+            inspirationStaticService: habitInspirationStaticService,
+            insightAvailabilityProvider: habitInspirationAvailabilityProvider,
+            insightService: habitInsightService,
+            insightsService: habitInsightsService
         )
     }()
 
@@ -484,7 +500,8 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             userFacade: userFacade,
             habitQueryService: habitQueryService,
             contactsService: contactsService,
-            authStore: authStore
+            authStore: authStore,
+            insightsService: habitInsightsService
         )
     }()
 

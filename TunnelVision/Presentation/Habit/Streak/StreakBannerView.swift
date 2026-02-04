@@ -1,0 +1,335 @@
+import SwiftUI
+import RiveRuntime
+
+/// Top-of-screen streak banner shown on first app open of the day.
+struct StreakBannerView: View {
+    // MARK: - State
+    @Bindable var viewModel: StreakBannerViewModel
+    
+    private let flameAnimation = RiveViewModel(fileName: "flame_animationff")
+    
+    @State private var animatedCount: Int = 0
+    @State private var showStamp = false
+    
+    // MARK: - Styling
+    private var streakGradient: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color(red: 1, green: 0.72, blue: 0.26),
+                Color(red: 1, green: 0.91, blue: 0.52)
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+    
+    private var bannerBackground: some View {
+        Color.black
+    }
+
+    private struct BannerMetrics {
+        let hStackSpacing: CGFloat
+        let leftColumnSpacing: CGFloat
+        let titleSize: CGFloat
+        let subtitleSize: CGFloat
+        let rowWidth: CGFloat
+        let rightColumnWidth: CGFloat
+        let flameSize: CGSize
+        let flameBackgroundScale: CGFloat
+        let numberSize: CGFloat
+        let numberOffsetY: CGFloat
+        let dayLabelSize: CGFloat
+        let rowItemSize: CGFloat
+        let rowSpacing: CGFloat
+        let rowPillInsetX: CGFloat
+        let rowPillInsetY: CGFloat
+    }
+
+    private func metrics(for width: CGFloat) -> BannerMetrics {
+        let baseWidth: CGFloat = 390
+        let scale = min(max(width / baseWidth, 0.86), 1.06)
+
+        return BannerMetrics(
+            hStackSpacing: 24 * scale,
+            leftColumnSpacing: 10 * scale,
+            titleSize: 22 * scale,
+            subtitleSize: 15 * scale,
+            rowWidth: 200 * scale,
+            rightColumnWidth: 88 * scale,
+            flameSize: CGSize(width: 64 * scale, height: 84 * scale),
+            flameBackgroundScale: 1.4 * scale,
+            numberSize: 40 * scale,
+            numberOffsetY: 18 * scale,
+            dayLabelSize: 13 * scale,
+            rowItemSize: 26 * scale,
+            rowSpacing: 10 * scale,
+            rowPillInsetX: 3 * scale,
+            rowPillInsetY: 0
+        )
+    }
+    
+    // MARK: - Body
+    var body: some View {
+        GeometryReader { proxy in
+            if viewModel.isPresented {
+                let sidePadding: CGFloat = 20
+                let contentWidth = max(proxy.size.width - (sidePadding * 2), 0)
+                let bannerMetrics = metrics(for: contentWidth)
+
+                ZStack(alignment: .top) {
+                    LinearGradient(
+                        colors: [
+                            Color.black.opacity(0.9),
+                            Color.black.opacity(0.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 110)
+                    .allowsHitTesting(false)
+
+                    bannerContent(metrics: bannerMetrics)
+                        .padding(.top, 0)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+                .padding(.horizontal, sidePadding)
+                .offset(y: -10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .zIndex(100)
+                .animation(.spring(response: 0.55, dampingFraction: 0.75), value: viewModel.isPresented)
+                .animation(.spring(response: 0.35, dampingFraction: 0.8), value: viewModel.presentationID)
+                .onAppear {
+                    startAnimation()
+                    viewModel.startAutoDismiss()
+                }
+                .onChange(of: viewModel.presentationID) { _, _ in
+                    startAnimation()
+                    viewModel.startAutoDismiss()
+                }
+                .onTapGesture {
+                    viewModel.dismiss()
+                }
+            }
+        }
+    }
+
+    // MARK: - Subviews
+    private func bannerContent(metrics: BannerMetrics) -> some View {
+        HStack(alignment: .top, spacing: 24) {
+            VStack(alignment: .leading, spacing: metrics.leftColumnSpacing) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(viewModel.title)
+                        .font(.system(size: metrics.titleSize, weight: .black))
+                        .foregroundStyle(streakGradient)
+                        .textCase(.uppercase)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .allowsTightening(true)
+                        .layoutPriority(2)
+                    
+                    Text(viewModel.subtitle)
+                        .font(.system(size: metrics.subtitleSize, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.65))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .allowsTightening(true)
+                }
+                
+                StreakBannerProgressRow(
+                    totalSlots: viewModel.progressSlots,
+                    pastCount: viewModel.progressPastCount,
+                    showStamp: showStamp,
+                    streakGradient: streakGradient,
+                    itemSize: metrics.rowItemSize,
+                    spacing: metrics.rowSpacing,
+                    pillInsetX: metrics.rowPillInsetX,
+                    pillInsetY: metrics.rowPillInsetY
+                )
+                .frame(width: metrics.rowWidth, alignment: .leading)
+            }
+            .frame(width: metrics.rowWidth, alignment: .leading)
+            
+            VStack(spacing: 2) {
+                ZStack {
+                    Image("flame_background")
+                        .resizable()
+                        .scaledToFit()
+                        .scaleEffect(metrics.flameBackgroundScale)
+                        .offset(y: -24 * (metrics.flameBackgroundScale / 1.4))
+                        .allowsHitTesting(false)
+                        .opacity(1)
+                    
+                    flameAnimation.view()
+                        .frame(width: metrics.flameSize.width, height: metrics.flameSize.height)
+                        .allowsHitTesting(false)
+                        .shadow(color: .black.opacity(0.7), radius: 12, x: 0, y: 8)
+                    
+                    Text("\(animatedCount)")
+                        .font(.system(size: metrics.numberSize, weight: .black))
+                        .foregroundStyle(streakGradient)
+                        .blendMode(.screen)
+                        .contentTransition(.numericText(countsDown: false))
+                        .offset(y: metrics.numberOffsetY)
+                }
+                
+                Text("DAY STREAK")
+                    .font(.system(size: metrics.dayLabelSize, weight: .bold))
+                    .foregroundStyle(streakGradient)
+            }
+            .frame(width: metrics.rightColumnWidth, alignment: .trailing)
+        }
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.vertical, 16)
+        .padding(.horizontal, 20)
+        .background(
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .fill(Color.black)
+                .overlay(bannerBackground)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 30, style: .continuous)
+                        .stroke(Color.white.opacity(0.4), lineWidth: 3)
+                )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .compositingGroup()
+    }
+    
+    // MARK: - Animation
+    private func startAnimation() {
+        animatedCount = max(viewModel.previousStreakCount, 0)
+        showStamp = false
+        
+        withAnimation(.spring(response: 0.6, dampingFraction: 0.75).delay(0.12)) {
+            animatedCount = viewModel.streakCount
+        }
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.24) {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
+                showStamp = true
+            }
+        }
+    }
+}
+
+// MARK: - Progress Row
+
+// MARK: - StreakBannerProgressRow
+private struct StreakBannerProgressRow: View {
+    let totalSlots: Int
+    let pastCount: Int
+    let showStamp: Bool
+    let streakGradient: LinearGradient
+    let itemSize: CGFloat
+    let spacing: CGFloat
+    let pillInsetX: CGFloat
+    let pillInsetY: CGFloat
+    
+    private var currentIndex: Int {
+        min(pastCount, max(totalSlots - 1, 0))
+    }
+    
+    private var highlightedCount: Int {
+        min(max(pastCount, 0) + 1, totalSlots)
+    }
+    
+    private var highlightedWidth: CGFloat {
+        guard highlightedCount > 0 else { return 0 }
+        let itemsWidth = CGFloat(highlightedCount) * itemSize
+        let spacingWidth = CGFloat(max(highlightedCount - 1, 0)) * spacing
+        return itemsWidth + spacingWidth + (pillInsetX * 2)
+    }
+    
+    var body: some View {
+        ZStack(alignment: .leading) {
+            if highlightedCount > 0 {
+                Capsule()
+                    .fill(Color(red: 0.1, green: 0.08, blue: 0.06).opacity(0.9))
+                    .frame(width: highlightedWidth, height: itemSize + (pillInsetY * 2))
+            }
+            
+            HStack(spacing: spacing) {
+                ForEach(0..<totalSlots, id: \.self) { index in
+                    if index < currentIndex {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: max(10, itemSize * 0.45), weight: .black))
+                            .foregroundStyle(Color(red: 0.76, green: 0.58, blue: 0.24))
+                            .frame(width: itemSize, height: itemSize)
+                    } else if index == currentIndex {
+                        ZStack {
+                            Circle()
+                                .fill(streakGradient)
+                            Image(systemName: "checkmark")
+                                .font(.system(size: max(10, itemSize * 0.45), weight: .black))
+                                .foregroundStyle(.black)
+                        }
+                        .frame(width: itemSize, height: itemSize)
+                        .scaleEffect(showStamp ? 1 : 0.8)
+                    } else {
+                        Circle()
+                            .stroke(
+                                Color.white.opacity(0.3),
+                                style: StrokeStyle(lineWidth: 1.2, dash: [4, 4])
+                            )
+                            .frame(width: max(18, itemSize * 0.9), height: max(18, itemSize * 0.9))
+                            .frame(width: itemSize, height: itemSize)
+                    }
+                }
+            }
+            
+            if highlightedCount > 0 {
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.black.opacity(1),
+                                Color.black.opacity(0.0),
+                                Color.black.opacity(0.0),
+                                Color.black.opacity(0.0)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: highlightedWidth, height: itemSize + (pillInsetY * 2))
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+#Preview {
+    let vm = StreakBannerViewModel(
+        loginStreakService: MockAuthLoginStreakService(),
+        authStore: MockAuthStore()
+    )
+    vm.isPresented = true
+    vm.previousStreakCount = 17
+    vm.streakCount = 18
+    vm.progressSlots = 5
+    vm.progressPastCount = 2
+    
+    return ZStack {
+        Color.black.ignoresSafeArea()
+        StreakBannerView(viewModel: vm)
+    }
+}
+
+// MARK: - Preview Mocks
+
+private final class MockAuthLoginStreakService: AuthLoginStreakServiceProtocol {
+    func recordAppOpen() async throws -> Int { 18 }
+    func recalculateStreak() async throws -> Int { 18 }
+}
+
+private final class MockAuthStore: AuthStoreProtocol {
+    @MainActor var isAuthenticated: Bool { true }
+    @MainActor var userProfile: AppUser? { nil }
+    @MainActor var session: UserSession? { nil }
+    @MainActor var isLoading: Bool { false }
+    @MainActor var error: String? { nil }
+    @MainActor var lastDomainError: DomainError? { nil }
+    @MainActor var isInitialized: Bool { true }
+    
+    func getCurrentSession() -> UserSession? { nil }
+}

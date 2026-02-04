@@ -7,7 +7,7 @@ struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
     private let factory: PresentationDependencyFactory
     let subscriptionManager: SubscriptionManagerProtocol
-    @Bindable private var viewModel: HabitCreationViewModel
+    @State private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var showAppBlockingPicker: Bool = false
     @State private var showPaywall: Bool = false
@@ -22,14 +22,15 @@ struct HabitCreationView: View {
     init(factory: PresentationDependencyFactory, draft: HabitDraft? = nil, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
         self.factory = factory
         self.subscriptionManager = factory.system.subscriptionManager
-        self.viewModel = factory.habits.makeHabitCreationViewModel(initial: draft)
+        _viewModel = State(initialValue: factory.habits.makeHabitCreationViewModel(initial: draft))
         self.autoFocusName = autoFocusName
         self.onDeleteRequest = onDeleteRequest
     }
 
     var body: some View {
+        @Bindable var viewModel = viewModel
         ScrollView {
-            bodyContent
+            bodyContent(viewModel: viewModel, draft: $viewModel.draft)
         }
         .scrollDismissesKeyboard(.immediately)
         .background(DSColors.surfaceElevated)
@@ -64,11 +65,11 @@ struct HabitCreationView: View {
                     title: viewModel.isSaving ? "Saving…" : "Save",
                     style: .blue,
                     isLoading: viewModel.isSaving,
-                    isDisabled: !viewModel.isValid
+                    isDisabled: !viewModel.isValidForSave
                 ) {
                     Task { if await viewModel.save() { dismiss() } }
                 }
-                .opacity(viewModel.isValid && !viewModel.isSaving ? 1.0 : 0.5)
+                .opacity(viewModel.isValidForSave && !viewModel.isSaving ? 1.0 : 0.5)
             }
         }
         .toolbarBackground(.visible, for: .navigationBar)
@@ -80,6 +81,10 @@ struct HabitCreationView: View {
                 await viewModel.loadExistingBlocks()
             }
         }
+        .task(id: showAppBlockingPicker) {
+            guard showAppBlockingPicker, viewModel.isEditing, !viewModel.hasAppBlockingChanges else { return }
+            await viewModel.loadExistingBlocks()
+        }
         .alert("Error", isPresented: .constant(viewModel.errorMessage != nil)) {
             Button("OK") { viewModel.errorMessage = nil }
         } message: {
@@ -90,6 +95,7 @@ struct HabitCreationView: View {
                 mode: viewModel.visionId.map { .edit(id: $0) } ?? .create,
                 initialName: viewModel.draft.visionTag ?? "",
                 initialEmoji: viewModel.visionEmoji ?? "⛰️",
+                initialColorHex: viewModel.visionColorHex,
                 userId: viewModel.currentUserId,
                 factory: factory,
                 currentHabitName: viewModel.draft.name.isEmpty ? nil : viewModel.draft.name,
@@ -149,31 +155,36 @@ struct HabitCreationView: View {
     }
 
     @ViewBuilder
-    private var bodyContent: some View {
+    private func bodyContent(viewModel: HabitCreationViewModel, draft: Binding<HabitDraft>) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             // Only show type picker when creating new habit (not when editing)
             if !viewModel.isEditing {
-                typePicker
+                typePicker(selection: draft.type)
                     .padding(.top, 32)
             }
 
-            nameRow
-            editorSection
+            nameRow(draft: draft)
+            editorSection(type: draft.wrappedValue.type, draft: draft)
 
             // Reminder section - only for Track and Timer habits
-            if viewModel.draft.type == .track || viewModel.draft.type == .timer {
+            if draft.wrappedValue.type == .track || draft.wrappedValue.type == .timer {
                 ReminderEditorView(
-                    reminderOn: $viewModel.draft.reminderOn,
-                    reminderAt: $viewModel.draft.reminderAt
+                    reminderOn: draft.reminderOn,
+                    reminderAt: draft.reminderAt
                 )
             }
 
-            DayPickerView(selectedDays: $viewModel.draft.selectedDays)
+            DayPickerView(selectedDays: draft.selectedDays)
             
             // Vision row
             VisionPickerRow(
-                onTap: { showVisionPicker = true },
-                value: $viewModel.draft.visionTag.wrappedValue,
+                onTap: {
+                    Task {
+                        await viewModel.refreshVisionColor()
+                        showVisionPicker = true
+                    }
+                },
+                value: draft.visionTag.wrappedValue,
                 emoji: viewModel.visionEmoji,
                 helperText: "Groups habits under a common goal",
                 showHelperIcon: false
@@ -181,10 +192,10 @@ struct HabitCreationView: View {
             
             // Block Apps row - only for Schedule and Timer habits (not Track)
             // Schedule habits require premium for app blocking; timer habits always have access
-            if viewModel.draft.type == .schedule || viewModel.draft.type == .timer {
-            BlockAppsPickerRow(
+            if draft.wrappedValue.type == .schedule || draft.wrappedValue.type == .timer {
+                BlockAppsPickerRow(
                     onTap: {
-                        if viewModel.draft.type == .schedule && !subscriptionManager.canUseScheduleAppBlocking {
+                        if draft.wrappedValue.type == .schedule && !subscriptionManager.canUseScheduleAppBlocking {
                             showPaywall = true
                         } else {
                             showAppBlockingPicker = true
@@ -212,10 +223,11 @@ struct HabitCreationView: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 24)
     }
+    
     @ViewBuilder
-    private var typePicker: some View {
+    private func typePicker(selection: Binding<HabitType>) -> some View {
         StyledSegmentedPicker(
-            selection: $viewModel.draft.type,
+            selection: selection,
             items: [HabitType.track, .timer, .schedule],
             titleMapper: { $0.rawValue.capitalized },
             height: 36,
@@ -226,37 +238,31 @@ struct HabitCreationView: View {
     }
 
     @ViewBuilder
-    private var editorSection: some View {
-        switch viewModel.draft.type {
-        case .schedule: ScheduleEditorView(draft: $viewModel.draft)
-        case .track:    TrackEditorView(keyboardDismisser: factory.system.keyboardDismisser, draft: $viewModel.draft)
-        case .timer:    TimerEditorView(draft: $viewModel.draft)
+    private func editorSection(type: HabitType, draft: Binding<HabitDraft>) -> some View {
+        switch type {
+        case .schedule: ScheduleEditorView(draft: draft)
+        case .track:    TrackEditorView(keyboardDismisser: factory.system.keyboardDismisser, draft: draft)
+        case .timer:    TimerEditorView(draft: draft)
         }
     }
 
-    private var nameRow: some View {
+    private func nameRow(draft: Binding<HabitDraft>) -> some View {
         HStack(spacing: 0) {
             Button { isEmojiFirstResponder = true } label: {
-                Text(viewModel.draft.emoji ?? "🔥")
+                Text(draft.emoji.wrappedValue ?? "🔥")
                     .font(.system(.title))
                     .foregroundStyle(.primary)
             }
             .buttonStyle(.plain)
             .background(
                 EmojiKeyboardTextField(
-                    capturedEmoji: Binding(
-                        get: { viewModel.draft.emoji },
-                        set: { viewModel.draft.emoji = $0 }
-                    ),
+                    capturedEmoji: draft.emoji,
                     isFirstResponder: $isEmojiFirstResponder
                 )
                 .frame(width: 0, height: 0)
                 .opacity(0.001)
             )
-            TextField("Habit name", text: Binding(
-                get: { viewModel.draft.name },
-                set: { viewModel.draft.name = $0 }
-            ))
+            TextField("Habit name", text: draft.name)
             .font(.system(size: 22, weight: .medium))
             .textInputAutocapitalization(.sentences)
             .foregroundStyle(.white)

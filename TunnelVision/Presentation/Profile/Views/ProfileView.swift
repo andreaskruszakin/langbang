@@ -1,6 +1,13 @@
 import SwiftUI
 import SuperwallKit
 
+private enum ProfileContentTab: String, CaseIterable, Identifiable {
+    case habits = "Habits"
+    case insights = "Insights"
+
+    var id: String { rawValue }
+}
+
 struct ProfileView: View {
     private let factory: PresentationDependencyFactory
     @State private var vm: ProfileViewModel
@@ -10,6 +17,7 @@ struct ProfileView: View {
     @State private var deleteConfirmItem: ProfileSetupItem?
     @State private var isDeleting = false
     @State private var showEditDeleteConfirm = false  // For delete from edit sheet
+    @State private var selectedTab: ProfileContentTab = .habits
     
     // MARK: - Paywall Navigation
     @State private var showFreePlanSheet = false
@@ -29,12 +37,25 @@ struct ProfileView: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button { showFriends = true } label: {
-                            Image(systemName: "person.2.fill")
-                                .symbolRenderingMode(.hierarchical)
-                                .imageScale(.large)
+                            ZStack(alignment: .topTrailing) {
+                                Image(systemName: "person.2.fill")
+                                    .symbolRenderingMode(.hierarchical)
+                                    .imageScale(.large)
+                                if vm.pendingFriendRequestsCount > 0 {
+                                    Circle()
+                                        .fill(Color.red)
+                                        .frame(width: 8, height: 8)
+                                        .offset(x: 6, y: -6)
+                                }
+                            }
                         }
                         .controlSize(.large)
                         .accessibilityLabel("Friends")
+                        .accessibilityValue(
+                            vm.pendingFriendRequestsCount > 0
+                                ? "\(vm.pendingFriendRequestsCount) pending request\(vm.pendingFriendRequestsCount == 1 ? "" : "s")"
+                                : "No pending requests"
+                        )
                     }
                     // Only show premium badge if user is not already premium
                     if !factory.system.subscriptionManager.isPremium {
@@ -173,40 +194,64 @@ struct ProfileView: View {
 
                     ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone, factory: factory)
 
-                    // Setup Groups (Habit Stacks)
-                    if !vm.setupGroups.isEmpty {
-                        VStack(alignment: .leading, spacing: 16) {
-                            ForEach(vm.setupGroups) { group in
-                                VStack(alignment: .leading, spacing: 12) {
-                                    HStack(spacing: 8) {
-                                        if let emoji = group.emoji, !emoji.isEmpty {
-                                            Text(emoji)
-                                        }
-                                        Text(group.title)
-                                            .font(.system(size: 18, weight: .semibold))
-                                            .foregroundStyle(.white)
-                                    }
+                    Picker("Content", selection: $selectedTab) {
+                        ForEach(ProfileContentTab.allCases) { tab in
+                            Text(tab.rawValue)
+                                .tag(tab)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
 
-                                    VStack(spacing: 12) {
-                                        ForEach(group.items) { item in
-                                            ActionCard(
-                                                emoji: item.emoji,
-                                                title: item.title,
-                                                subtitle: item.subtitle
-                                            )
-                                            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                            .onTapGesture {
-                                                openEdit(for: item)
+                    if selectedTab == .habits {
+                        // Setup Groups (Habit Stacks)
+                        if !vm.setupGroups.isEmpty {
+                            VStack(alignment: .leading, spacing: 16) {
+                                ForEach(vm.setupGroups) { group in
+                                    VStack(alignment: .leading, spacing: 12) {
+                                        HStack(spacing: 8) {
+                                            if let emoji = group.emoji, !emoji.isEmpty {
+                                                Text(emoji)
                                             }
-                                            .contextMenu {
-                                                habitContextMenu(for: item)
+                                            Text(group.title)
+                                                .font(.system(size: 18, weight: .semibold))
+                                                .foregroundStyle(.white)
+                                        }
+
+                                        VStack(spacing: 12) {
+                                            ForEach(group.items) { item in
+                                                ActionCard(
+                                                    emoji: item.emoji,
+                                                    title: item.title,
+                                                    subtitle: item.subtitle
+                                                )
+                                                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                                .onTapGesture {
+                                                    openEdit(for: item)
+                                                }
+                                                .contextMenu {
+                                                    habitContextMenu(for: item)
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
+                            .padding(.top, 4)
                         }
-                        .padding(.top, 4)
+                    } else {
+                        VStack(alignment: .leading, spacing: 16) {
+                            ProfileInsightsSummaryView(text: vm.insightsHeaderDisplay.summaryText)
+                            ProfileTopHabitsCard(
+                                items: vm.insightsHeaderDisplay.topHabits,
+                                footerText: vm.insightsHeaderDisplay.footerText
+                            )
+                            HabitInsightsSection(
+                                display: vm.overallInsightsDisplay,
+                                isPremium: factory.system.subscriptionManager.isPremium,
+                                onUpgradeTap: { showFreePlanSheet = true }
+                            )
+                        }
                     }
                 }
                 .padding(.horizontal, 16)
@@ -323,4 +368,5 @@ struct ProfileView: View {
     ZStack { AppBackground(); ProfileView(factory: factory) }
         .preferredColorScheme(.dark)
         .withAppContainer(factory)
+        .environment(factory.avatarStore)
 }

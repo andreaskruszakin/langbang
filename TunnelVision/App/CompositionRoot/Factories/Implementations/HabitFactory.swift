@@ -11,6 +11,9 @@ final class HabitFactory: HabitViewModelFactory {
     private let inspirationAvailabilityProvider: AIModelAvailabilityProviding
     private let inspirationAIService: HabitInspirationGenerating
     private let inspirationStaticService: HabitInspirationGenerating
+    private let insightAvailabilityProvider: AIModelAvailabilityProviding
+    private let insightService: HabitInsightGenerating
+    private let insightsService: HabitInsightsServiceProtocol
     
     init(
         habitFacade: HabitFacadeProtocol,
@@ -21,7 +24,10 @@ final class HabitFactory: HabitViewModelFactory {
         progressStore: any DayProgressStoreProtocol,
         inspirationAvailabilityProvider: AIModelAvailabilityProviding,
         inspirationAIService: HabitInspirationGenerating,
-        inspirationStaticService: HabitInspirationGenerating
+        inspirationStaticService: HabitInspirationGenerating,
+        insightAvailabilityProvider: AIModelAvailabilityProviding,
+        insightService: HabitInsightGenerating,
+        insightsService: HabitInsightsServiceProtocol
     ) {
         self.habitFacade = habitFacade
         self.systemServices = systemServices
@@ -32,6 +38,9 @@ final class HabitFactory: HabitViewModelFactory {
         self.inspirationAvailabilityProvider = inspirationAvailabilityProvider
         self.inspirationAIService = inspirationAIService
         self.inspirationStaticService = inspirationStaticService
+        self.insightAvailabilityProvider = insightAvailabilityProvider
+        self.insightService = insightService
+        self.insightsService = insightsService
     }
     
     func makeHabitsViewModel() -> HabitsViewModel {
@@ -60,7 +69,10 @@ final class HabitFactory: HabitViewModelFactory {
             date: date,
             habitFacade: habitFacade,
             systemServices: systemServices,
-            giftCardManager: giftCardOfferManager
+            giftCardManager: giftCardOfferManager,
+            insightAvailabilityProvider: insightAvailabilityProvider,
+            insightGenerator: insightService,
+            insightsService: insightsService
         )
     }
     
@@ -80,7 +92,10 @@ final class HabitFactory: HabitViewModelFactory {
             initialData: initialData,
             habitFacade: habitFacade,
             systemServices: systemServices,
-            giftCardManager: giftCardOfferManager
+            giftCardManager: giftCardOfferManager,
+            insightAvailabilityProvider: insightAvailabilityProvider,
+            insightGenerator: insightService,
+            insightsService: insightsService
         )
     }
     

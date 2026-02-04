@@ -35,6 +35,9 @@ public enum HabitProgress: Codable, Equatable, Sendable {
 // Represents a concrete habit instance for a specific day
 public struct HabitInstance: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
+    /// Day key for the occurrence this instance represents (yyyy-MM-dd).
+    /// Optional to preserve backward-compatible decoding.
+    public let occurrenceDayKey: String?
     public let visionGroupId: UUID?
     public let name: String
     public let emoji: String
@@ -74,6 +77,7 @@ public struct HabitInstance: Identifiable, Codable, Equatable, Sendable {
 
     public init(
         id: UUID,
+        occurrenceDayKey: String? = nil,
         visionGroupId: UUID?,
         name: String,
         emoji: String,
@@ -91,6 +95,7 @@ public struct HabitInstance: Identifiable, Codable, Equatable, Sendable {
         progressUpdatedAt: Date? = nil
     ) {
         self.id = id
+        self.occurrenceDayKey = occurrenceDayKey
         self.visionGroupId = visionGroupId
         self.name = name
         self.emoji = emoji
@@ -106,6 +111,22 @@ public struct HabitInstance: Identifiable, Codable, Equatable, Sendable {
         self.trackGoalUnit = trackGoalUnit
         self.occurrenceUpdatedAt = occurrenceUpdatedAt
         self.progressUpdatedAt = progressUpdatedAt
+    }
+
+    /// Returns the effective occurrence day key, falling back to the provided day key.
+    public func resolvedOccurrenceDayKey(fallbackDayKey: String) -> String {
+        occurrenceDayKey ?? fallbackDayKey
+    }
+
+    /// Returns true when this instance represents a different day than the provided day key.
+    public func isCarryover(relativeTo dayKey: String) -> Bool {
+        guard let occurrenceDayKey else { return false }
+        return occurrenceDayKey != dayKey
+    }
+
+    /// Returns a Date for the occurrence day key, falling back to the provided day key.
+    public func occurrenceDate(fallbackDayKey: String) -> Date? {
+        DomainDateUtils.date(fromDayKey: resolvedOccurrenceDayKey(fallbackDayKey: fallbackDayKey))
     }
 }
 

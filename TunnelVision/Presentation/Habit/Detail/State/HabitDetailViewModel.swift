@@ -49,6 +49,9 @@ final class HabitDetailViewModel {
     
     let habitFacade: HabitFacadeProtocol
     let systemServices: SystemServicesBundleProtocol
+    let insightAvailabilityProvider: AIModelAvailabilityProviding
+    let insightGenerator: HabitInsightGenerating
+    let insightsService: HabitInsightsServiceProtocol
     
     // Convenience accessors using refactored facade
     var feedService: HabitFeedRepositoryProtocol { habitFacade.data.feed }
@@ -86,6 +89,15 @@ final class HabitDetailViewModel {
     var completionsCount: Int = 0
     var habitDescription: String = ""
     var currentInstance: HabitInstance?
+    var visionColorHex: String?
+    var insightsDisplay: HabitInsightsDisplay = .placeholder
+
+    var insight: HabitInsight?
+    var insightText: AttributedString?
+    var insightAvailability: AIModelAvailability = .notSupported
+
+    var lastInsightCompletionCount: Int = 0
+    var insightTask: Task<Void, Never>?
     
     var recurrenceDays: Set<Int> = [] {
         didSet {
@@ -145,6 +157,7 @@ final class HabitDetailViewModel {
     var trackGoalUnitValue: String = HabitUnit.times.rawValue
     var trackGoalValue: Int = 0
     var hasLoadedOnce = false
+    private var lastVisionGroupId: UUID?
     var shouldLoadMeta: Bool
     var shouldLoadRecurrence: Bool
     var hasRequestedRecurrenceFallback = false
@@ -208,6 +221,9 @@ final class HabitDetailViewModel {
         habitFacade: HabitFacadeProtocol,
         systemServices: SystemServicesBundleProtocol,
         giftCardManager: GiftCardOfferManaging,
+        insightAvailabilityProvider: AIModelAvailabilityProviding,
+        insightGenerator: HabitInsightGenerating,
+        insightsService: HabitInsightsServiceProtocol,
         ticker: HabitTickerType = HabitTicker(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider()
     ) {
@@ -218,6 +234,9 @@ final class HabitDetailViewModel {
         self.habitFacade = habitFacade
         self.systemServices = systemServices
         self.giftCardManager = giftCardManager
+        self.insightAvailabilityProvider = insightAvailabilityProvider
+        self.insightGenerator = insightGenerator
+        self.insightsService = insightsService
         self.ticker = ticker
         self.dayKeyProvider = dayKeyProvider
         self.shouldLoadMeta = initialData == nil
@@ -235,6 +254,7 @@ final class HabitDetailViewModel {
             guard let self else { return }
             ticker.stop()
             loadTask?.cancel()
+            insightTask?.cancel()
         }
     }
     
@@ -256,6 +276,7 @@ final class HabitDetailViewModel {
         Task {
             await refreshStreakCount()
             await refreshHabitStats()
+            await refreshInsightCards()
         }
     }
     
@@ -271,6 +292,27 @@ final class HabitDetailViewModel {
             guard let self else { return }
             self.updateCountdown(now: Date())
             self.updateBreakDuration()
+        }
+    }
+
+    // MARK: - Vision Color
+
+    func refreshVisionColor(for visionGroupId: UUID?) {
+        guard let visionGroupId else {
+            visionColorHex = nil
+            lastVisionGroupId = nil
+            return
+        }
+        guard lastVisionGroupId != visionGroupId else { return }
+        lastVisionGroupId = visionGroupId
+
+        Task { [weak self] in
+            guard let self else { return }
+            let groups = try? await habitFacade.visionService.listMine()
+            let match = groups?.first { $0.id == visionGroupId }
+            await MainActor.run {
+                self.visionColorHex = match?.colorHex
+            }
         }
     }
     

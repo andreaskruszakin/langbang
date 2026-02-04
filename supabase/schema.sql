@@ -517,6 +517,45 @@ $$;
 ALTER FUNCTION "public"."notify_boost_insert"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."notify_friend_request_insert"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_catalog', 'extensions'
+    AS $$
+declare
+  fn_url  text;
+  svc_key text;
+  full_url text;
+  resp json;
+begin
+  fn_url  := current_setting('supabase.functions.url', true);
+  svc_key := current_setting('supabase.functions.service_role_key', true);
+
+  if fn_url is null or fn_url = '' then
+    raise warning 'supabase.functions.url is not set; skipping notification';
+    return new;
+  end if;
+
+  full_url := fn_url || '/sendFriendRequestNotification?friend_id=' || new.id::text;
+
+  select extensions.http_request(
+    'POST',
+    full_url,
+    json_build_object(
+      'Authorization', 'Bearer ' || coalesce(svc_key, ''),
+      'Content-Type',  'application/json'
+    ),
+    '{}'  -- body
+  )
+  into resp;
+
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."notify_friend_request_insert"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."set_boosts_day_key"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'pg_catalog', 'public'
@@ -1296,6 +1335,7 @@ CREATE TABLE IF NOT EXISTS "public"."vision_groups" (
     "user_id" "uuid" NOT NULL,
     "name" "text" NOT NULL,
     "emoji" "text",
+    "color_hex" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
 
@@ -1691,6 +1731,10 @@ CREATE CONSTRAINT TRIGGER "habits_group_owner_check" AFTER INSERT OR UPDATE OF "
 
 
 CREATE OR REPLACE TRIGGER "on_boost_insert" AFTER INSERT ON "public"."boosts" FOR EACH ROW EXECUTE FUNCTION "public"."notify_boost_insert"();
+
+
+CREATE OR REPLACE TRIGGER "on_friend_request_insert" AFTER INSERT ON "public"."friends"
+FOR EACH ROW WHEN (NEW.status = 'pending') EXECUTE FUNCTION "public"."notify_friend_request_insert"();
 
 
 
@@ -2896,6 +2940,8 @@ GRANT ALL ON FUNCTION "public"."handle_new_auth_user"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."notify_boost_insert"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."notify_boost_insert"() TO "service_role";
+REVOKE ALL ON FUNCTION "public"."notify_friend_request_insert"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."notify_friend_request_insert"() TO "service_role";
 
 
 
@@ -3179,10 +3225,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INS
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "service_role";
-
-
-
-
 
 
 

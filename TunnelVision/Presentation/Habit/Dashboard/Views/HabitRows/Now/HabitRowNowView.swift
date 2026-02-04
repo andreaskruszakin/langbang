@@ -16,6 +16,7 @@ struct HabitRowNowView: View {
     var onOpenDetail: (() -> Void)? = nil
     /// Whether viewing a past day - affects completion behavior
     var isPastDay: Bool = false
+    var visionGlowColor: Color? = nil
 
     let shieldRepository: ShieldRepositoryProtocol
     @State private var breakStartTime: Date? = nil
@@ -65,6 +66,7 @@ struct HabitRowNowView: View {
     private var rowContent: some View {
         HabitRowCard(
             emoji: item.emoji,
+            accentColor: visionGlowColor,
             title: {
                 HabitRowTitle(text: item.name)
             },

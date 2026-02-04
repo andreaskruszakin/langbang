@@ -59,7 +59,8 @@ struct HabitsPreviewPopulated: View {
                             ),
                             titleColor: (item.completed || item.skipped) ? .gray : .white,
                             isStrikethrough: item.completed || item.skipped,
-                            emojiOpacity: item.completed ? 0.7 : 1.0
+                            emojiOpacity: item.completed ? 0.7 : 1.0,
+                            visionGlowHex: nil
                         )
                     },
                     onOpenDetail: { _ in },

@@ -7,14 +7,14 @@ extension HabitsViewModel {
 
     /// Instantly toggle a habit between completed/non-completed in local state.
     /// This provides immediate visual feedback before the server sync completes.
-    func applyOptimisticToggle(habitId: UUID) {
+    func applyOptimisticToggle(habitId: UUID, updateProgressStore: Bool = true) {
         // Find the habit in any list
         if let idx = completedItems.firstIndex(where: { $0.id == habitId }) {
             // Was completed → move to now (undo)
             var habit = completedItems.remove(at: idx)
             habit.completed = false
             nowItems.append(habit) // keep insertion order; no resort
-            updateProgressStoreAfterOptimistic()
+            updateProgressStoreAfterOptimistic(updateProgressStore: updateProgressStore)
             return
         }
         if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
@@ -30,7 +30,7 @@ extension HabitsViewModel {
             }
             
             completedItems.append(habit) // keep insertion order; no resort
-            updateProgressStoreAfterOptimistic()
+            updateProgressStoreAfterOptimistic(updateProgressStore: updateProgressStore)
             return
         }
         if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
@@ -54,14 +54,14 @@ extension HabitsViewModel {
                 // Today's upcoming → move to now (start)
                 nowItems.append(habit)
             }
-            updateProgressStoreAfterOptimistic()
+            updateProgressStoreAfterOptimistic(updateProgressStore: updateProgressStore)
             return
         }
     }
 
     /// Optimistic update for starting a habit (play button).
     /// Moves from upcoming to the bottom of now list.
-    func applyOptimisticStart(habitId: UUID) {
+    func applyOptimisticStart(habitId: UUID, updateProgressStore: Bool = true) {
         let now = Date()
         if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
             var habit = upcomingItems.remove(at: idx)
@@ -75,7 +75,7 @@ extension HabitsViewModel {
             }
             // Append to end - newest starts at bottom
             nowItems.append(habit)
-            updateProgressStoreAfterOptimistic()
+            updateProgressStoreAfterOptimistic(updateProgressStore: updateProgressStore)
             return
         }
         
@@ -88,14 +88,14 @@ extension HabitsViewModel {
                 habit.startAt = now
             }
             nowItems[idx] = habit
-            updateProgressStoreAfterOptimistic()
+            updateProgressStoreAfterOptimistic(updateProgressStore: updateProgressStore)
         }
     }
     
     /// Optimistic update for completing a habit directly.
     /// Always moves to completed section - no intermediate "now" state.
     /// Use this for past habits or explicit complete actions.
-    func applyOptimisticComplete(habitId: UUID) {
+    func applyOptimisticComplete(habitId: UUID, updateProgressStore: Bool = true) {
         // Check nowItems
         if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
             var habit = nowItems.remove(at: idx)
@@ -106,7 +106,7 @@ extension HabitsViewModel {
                 }
             }
             completedItems.append(habit)
-            updateProgressStoreAfterOptimistic()
+            updateProgressStoreAfterOptimistic(updateProgressStore: updateProgressStore)
             return
         }
         
@@ -120,7 +120,7 @@ extension HabitsViewModel {
                 }
             }
             completedItems.append(habit)
-            updateProgressStoreAfterOptimistic()
+            updateProgressStoreAfterOptimistic(updateProgressStore: updateProgressStore)
             return
         }
         
@@ -135,7 +135,7 @@ extension HabitsViewModel {
                 }
             }
             completedItems.append(habit)
-            updateProgressStoreAfterOptimistic()
+            updateProgressStoreAfterOptimistic(updateProgressStore: updateProgressStore)
             return
         }
         
@@ -151,12 +151,14 @@ extension HabitsViewModel {
 
     // MARK: - Progress Store
 
-    func updateProgressStoreAfterOptimistic() {
-        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
-        let total = nowItems.count + upcomingItems.count + completedItems.count + skippedItems.count
-        if total > 0 {
-            let override = DayProgress(dayKey: dayKey, total: total, completed: completedItems.count)
-            progressStore.upsert(override)
+    func updateProgressStoreAfterOptimistic(updateProgressStore: Bool = true) {
+        if updateProgressStore {
+            let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+            let total = nowItems.count + upcomingItems.count + completedItems.count + skippedItems.count
+            if total > 0 {
+                let override = DayProgress(dayKey: dayKey, total: total, completed: completedItems.count)
+                progressStore.upsert(override)
+            }
         }
         rebuildOrderedCaches()
     }
@@ -174,19 +176,19 @@ extension HabitsViewModel {
     
     /// Optimistic update for skipping a habit.
     /// Moves from now/upcoming to skipped list.
-    func applyOptimisticSkip(habitId: UUID) {
+    func applyOptimisticSkip(habitId: UUID, updateProgressStore: Bool = true) {
         if let idx = nowItems.firstIndex(where: { $0.id == habitId }) {
             var habit = nowItems.remove(at: idx)
             habit.skipped = true
             skippedItems.append(habit)
-            updateProgressStoreAfterOptimistic()
+            updateProgressStoreAfterOptimistic(updateProgressStore: updateProgressStore)
             return
         }
         if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
             var habit = upcomingItems.remove(at: idx)
             habit.skipped = true
             skippedItems.append(habit)
-            updateProgressStoreAfterOptimistic()
+            updateProgressStoreAfterOptimistic(updateProgressStore: updateProgressStore)
             return
         }
     }
@@ -522,6 +524,10 @@ extension HabitsViewModel {
             for habit in scheduleHabits {
                 _ = await actions.blocking.startBlocking(instance: habit)
             }
+        }
+
+        if let candidate = scheduleHabits.max(by: { ($0.startAt ?? .distantPast) < ($1.startAt ?? .distantPast) }) {
+            Task { await systemServices.liveActivityService.startOrUpdate(for: candidate) }
         }
     }
 

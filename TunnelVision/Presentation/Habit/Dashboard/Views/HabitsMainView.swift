@@ -121,11 +121,13 @@ private struct HabitsMainRowView: View {
     var body: some View {
         Group {
             if display.subtitleParts.isEmpty {
+                let accentColor = display.visionGlowHex.flatMap(ColorHex.fromHex)
                 HabitRowCard(
                     emoji: display.row.emoji,
                     showsTrailing: display.showsAction,
                     cardStyle: display.cardStyle,
                     emojiOpacity: display.emojiOpacity,
+                    accentColor: accentColor,
                     title: {
                         HabitRowTitle(text: display.row.title, color: display.titleColor, isStrikethrough: display.isStrikethrough)
                     },
@@ -139,11 +141,13 @@ private struct HabitsMainRowView: View {
                     }
                 )
             } else {
+                let accentColor = display.visionGlowHex.flatMap(ColorHex.fromHex)
                 HabitRowCard(
                     emoji: display.row.emoji,
                     showsTrailing: display.showsAction,
                     cardStyle: display.cardStyle,
                     emojiOpacity: display.emojiOpacity,
+                    accentColor: accentColor,
                     title: {
                         HabitRowTitle(text: display.row.title, color: display.titleColor, isStrikethrough: display.isStrikethrough)
                     },
@@ -330,7 +334,10 @@ private struct HabitsMainViewPreview: View {
 
     var body: some View {
         NavigationStack {
-            let sections = HabitsViewModel.HabitsMainRowDisplayMapper.sections(from: previewRows)
+            let sections = HabitsViewModel.HabitsMainRowDisplayMapper.sections(
+                from: previewRows,
+                visionColorHexById: [:]
+            )
             HabitsMainView(
                 titlePrefix: "Today",
                 titleSuffix: ", 20 Jan",

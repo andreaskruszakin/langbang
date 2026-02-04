@@ -15,6 +15,7 @@ extension HabitsViewModel {
         let titleColor: Color
         let isStrikethrough: Bool
         let emojiOpacity: Double
+        let visionGlowHex: String?
     }
 
     struct DisabledHabitInfo: Identifiable {
@@ -38,6 +39,7 @@ extension HabitsViewModel {
         let subtitleParts: [HabitRowSubtitlePart]
         let showsAction: Bool
         let cardStyle: HabitRowCardStyle
+        let visionGlowHex: String?
 
         var id: UUID { row.id }
         var isCompleted: Bool { row.isCompleted }
@@ -49,13 +51,13 @@ extension HabitsViewModel {
     }
 
     enum HabitsMainRowDisplayMapper {
-        static func sections(from rows: [HabitsMainRow]) -> HabitsMainRowSections {
-            let activeRows = rows.filter { !$0.isCompleted }.map(display)
-            let completedRows = rows.filter { $0.isCompleted }.map(display)
+        static func sections(from rows: [HabitsMainRow], visionColorHexById: [UUID: String]) -> HabitsMainRowSections {
+            let activeRows = rows.filter { !$0.isCompleted }.map { display(for: $0, visionColorHexById: visionColorHexById) }
+            let completedRows = rows.filter { $0.isCompleted }.map { display(for: $0, visionColorHexById: visionColorHexById) }
             return HabitsMainRowSections(activeRows: activeRows, completedRows: completedRows)
         }
 
-        static func display(for row: HabitsMainRow) -> HabitsMainRowDisplay {
+        static func display(for row: HabitsMainRow, visionColorHexById: [UUID: String]) -> HabitsMainRowDisplay {
             let isCompleted = row.isCompleted
             let titleColor: Color = isCompleted ? .gray : .white
             let subtitleParts = isCompleted
@@ -63,6 +65,7 @@ extension HabitsViewModel {
                 : row.subtitleParts
             let showsAction = isCompleted ? false : row.showsAction
             let cardStyle = isCompleted ? HabitRowCardStyle.outline : row.cardStyle
+            let visionGlowHex = isCompleted ? nil : row.visionGroupId.flatMap { visionColorHexById[$0] }
             return HabitsMainRowDisplay(
                 row: row,
                 titleColor: titleColor,
@@ -70,7 +73,8 @@ extension HabitsViewModel {
                 emojiOpacity: isCompleted ? 0.7 : 1.0,
                 subtitleParts: subtitleParts,
                 showsAction: showsAction,
-                cardStyle: cardStyle
+                cardStyle: cardStyle,
+                visionGlowHex: visionGlowHex
             )
         }
     }
@@ -134,7 +138,7 @@ extension HabitsViewModel {
             now: now,
             shieldRepository: systemServices.shieldRepository
         )
-        let sections = HabitsMainRowDisplayMapper.sections(from: rows)
+        let sections = HabitsMainRowDisplayMapper.sections(from: rows, visionColorHexById: visionColorHexById)
         setMainRowSectionsCache(sections, dayKey: dayKey)
     }
 
@@ -152,11 +156,11 @@ extension HabitsViewModel {
             now: now,
             shieldRepository: systemServices.shieldRepository
         )
-        return HabitsMainRowDisplayMapper.sections(from: rows)
+        return HabitsMainRowDisplayMapper.sections(from: rows, visionColorHexById: visionColorHexById)
     }
 
     func mainRowSections(from rows: [HabitsMainRow]) -> HabitsMainRowSections {
-        HabitsMainRowDisplayMapper.sections(from: rows)
+        HabitsMainRowDisplayMapper.sections(from: rows, visionColorHexById: visionColorHexById)
     }
 
     // MARK: - List Row Display
@@ -166,7 +170,7 @@ extension HabitsViewModel {
         let disabledUntilKey = data.disableState.disabledUntilDayKey(habitId: item.id, dayKey: dayKey)
         let isDisabled = disabledUntilKey != nil
 
-        let subtitleText: String = {
+        let baseSubtitleText: String = {
             guard let disabledUntilKey else {
                 let wasReset = systemServices.shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
                 return HabitRowDetailsFormatter.listSubtitleText(
@@ -185,16 +189,30 @@ extension HabitsViewModel {
             return "Disabled"
         }()
 
+        let isCarryover = item.isCarryover(relativeTo: dayKey)
+        let subtitleText: String = {
+            guard isCarryover, !isDisabled else { return baseSubtitleText }
+            if baseSubtitleText.isEmpty { return "Overnight" }
+            return "Overnight: \(baseSubtitleText)"
+        }()
+
         let titleColor: Color = isDisabled ? .gray : ((item.completed || item.skipped) ? .gray : .white)
         let isStrikethrough = isDisabled ? false : (item.completed || item.skipped)
         let emojiOpacity = isDisabled ? 0.7 : (item.completed ? 0.7 : 1.0)
+        let visionGlowHex = (item.completed || item.skipped) ? nil : visionGlowHex(for: item)
 
         return HabitListRowDisplay(
             subtitleText: subtitleText,
             titleColor: titleColor,
             isStrikethrough: isStrikethrough,
-            emojiOpacity: emojiOpacity
+            emojiOpacity: emojiOpacity,
+            visionGlowHex: visionGlowHex
         )
+    }
+
+    private func visionGlowHex(for item: HabitInstance) -> String? {
+        guard let visionGroupId = item.visionGroupId else { return nil }
+        return visionColorHexById[visionGroupId]
     }
 
     func listTapAction(for item: HabitInstance) -> HabitListTapAction {

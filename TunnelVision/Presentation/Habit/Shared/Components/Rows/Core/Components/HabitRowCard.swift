@@ -9,12 +9,14 @@ struct HabitRowCard<Title: View, Subtitle: View, Trailing: View, BackgroundOverl
     let showsTrailing: Bool
     let cardStyle: HabitRowCardStyle
     let emojiOpacity: Double
+    let accentColor: Color?
 
     init(
         emoji: String,
         showsTrailing: Bool = true,
         cardStyle: HabitRowCardStyle = .glassInteractive,
         emojiOpacity: Double = 1.0,
+        accentColor: Color? = nil,
         @ViewBuilder title: () -> Title,
         @ViewBuilder subtitle: () -> Subtitle,
         @ViewBuilder trailing: () -> Trailing,
@@ -28,12 +30,14 @@ struct HabitRowCard<Title: View, Subtitle: View, Trailing: View, BackgroundOverl
         self.showsTrailing = showsTrailing
         self.cardStyle = cardStyle
         self.emojiOpacity = emojiOpacity
+        self.accentColor = accentColor
     }
 
     init(
         emoji: String,
         cardStyle: HabitRowCardStyle = .glassInteractive,
         emojiOpacity: Double = 1.0,
+        accentColor: Color? = nil,
         @ViewBuilder title: () -> Title,
         @ViewBuilder subtitle: () -> Subtitle,
         @ViewBuilder backgroundOverlay: () -> BackgroundOverlay = { EmptyView() }
@@ -43,6 +47,7 @@ struct HabitRowCard<Title: View, Subtitle: View, Trailing: View, BackgroundOverl
             showsTrailing: false,
             cardStyle: cardStyle,
             emojiOpacity: emojiOpacity,
+            accentColor: accentColor,
             title: title,
             subtitle: subtitle,
             trailing: { EmptyView() },
@@ -73,7 +78,17 @@ struct HabitRowCard<Title: View, Subtitle: View, Trailing: View, BackgroundOverl
         .padding(.vertical, 16)
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-        .background(backgroundOverlay)
+        .background(
+            ZStack {
+                if let accentColor {
+                    HabitRowVisionGlow(
+                        color: accentColor,
+                        intensity: cardStyle == .outline ? 1.6 : 1.0
+                    )
+                }
+                backgroundOverlay
+            }
+        )
         .contentShape(.rect(cornerRadius: HabitRowTokens.cornerRadius))
 
         switch cardStyle {

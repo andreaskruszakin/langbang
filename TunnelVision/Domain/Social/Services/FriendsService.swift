@@ -27,8 +27,20 @@ final class FriendsService: FriendsServiceProtocol {
     func sendFriendRequest(to addresseeId: UUID) async throws {
         guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
         
-        // If a friendship already exists (pending, accepted, or blocked), we don't send a new request
-        // The repository sendFriendRequest will handle the insert
+        if let existing = try await friendRepository.fetchFriendship(userId: currentUserId, otherUserId: addresseeId) {
+            switch existing.status {
+            case .accepted:
+                throw DomainError.backend("You're already friends.")
+            case .blocked:
+                throw DomainError.backend("You can't send a friend request to this user.")
+            case .pending:
+                if existing.isOutgoingRequest(currentUserId: currentUserId) {
+                    throw DomainError.backend("Friend request already sent.")
+                } else {
+                    throw DomainError.backend("This user already sent you a request.")
+                }
+            }
+        }
         
         _ = try await self.friendRepository.sendFriendRequest(
             from: currentUserId,
@@ -62,11 +74,8 @@ final class FriendsService: FriendsServiceProtocol {
             // Update existing relationship to blocked
             try await self.friendRepository.blockUser(friendId: existing.id)
         } else {
-            // Create new blocked relationship
-            // For now, using sendFriendRequest and then updating to blocked if no direct createBlocked exists
-            // Actually, let's see if we should add createFriendship with status
-            let friend = try await self.friendRepository.sendFriendRequest(from: currentUserId, to: blockedUserId)
-            try await self.friendRepository.blockUser(friendId: friend.id)
+            // Create new blocked relationship without sending a pending request
+            _ = try await self.friendRepository.createFriendship(from: currentUserId, to: blockedUserId, status: .blocked)
         }
     }
     

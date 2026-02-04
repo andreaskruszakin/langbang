@@ -7,11 +7,13 @@ struct HabitRowChevronView: View {
 
     var body: some View {
         if display.subtitleText.isEmpty {
+            let accentColor = display.visionGlowHex.flatMap(ColorHex.fromHex)
             Button(action: onOpenDetail) {
                 HabitRowCard(
                     emoji: item.emoji,
                     showsTrailing: true,
                     emojiOpacity: display.emojiOpacity,
+                    accentColor: accentColor,
                     title: {
                         HabitRowTitle(text: item.name, color: display.titleColor, isStrikethrough: display.isStrikethrough)
                     },
@@ -25,11 +27,13 @@ struct HabitRowChevronView: View {
             }
             .buttonStyle(.plain)
         } else {
+            let accentColor = display.visionGlowHex.flatMap(ColorHex.fromHex)
             Button(action: onOpenDetail) {
                 HabitRowCard(
                     emoji: item.emoji,
                     showsTrailing: true,
                     emojiOpacity: display.emojiOpacity,
+                    accentColor: accentColor,
                     title: {
                         HabitRowTitle(text: item.name, color: display.titleColor, isStrikethrough: display.isStrikethrough)
                     },

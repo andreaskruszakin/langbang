@@ -77,7 +77,7 @@ struct SettingsView: View {
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "star", title: "Rate TUNNELVISION") {
-                                    if let url = URL(string: AppShareHelper.appStoreURL) {
+                                    if let url = URL(string: AppShareHelper.appStoreOpenURL) {
                                         factory.system.urlOpener.open(url)
                                     }
                                 }

@@ -7,4 +7,5 @@ public protocol SystemServicesBundleProtocol: AnyObject {
     var shieldRepository: ShieldRepositoryProtocol { get }
     var persistedTimerRepository: PersistedTimerRepositoryProtocol { get }
     var screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol { get }
+    var liveActivityService: HabitLiveActivityManaging { get }
 }

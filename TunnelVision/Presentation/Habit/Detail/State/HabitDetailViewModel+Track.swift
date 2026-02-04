@@ -56,6 +56,10 @@ extension HabitDetailViewModel {
                 
                 await loadProgressSnapshot()
                 await refreshHabitStats()
+                if isComplete {
+                    await refreshInsightCards()
+                    refreshInsightIfNeeded(reason: .completion)
+                }
                 
                 // Trigger Early Member offer check on first habit completion
                 if isComplete {
@@ -94,6 +98,8 @@ extension HabitDetailViewModel {
             
             // 4. Refresh notifications on streak milestones
             await refreshNotificationsOnMilestone(previousStreak: previousMomentum, newStreak: momentum)
+
+            refreshInsightIfNeeded(reason: .daily)
             
             #if DEBUG
             print("📊 [HabitDetailVM] Stats loaded: momentum=\(momentum), completions=\(completions)")
