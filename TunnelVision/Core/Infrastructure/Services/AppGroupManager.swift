@@ -4,9 +4,9 @@ import Foundation
 /// Facilitates cross-process communication between the main app and extensions.
 public final class AppGroupManager {
     
-    public static let appGroupId = "group.com.tunnelvision.app"
+    public static let appGroupId = "group.com.davidpukha.TunnelVision"
     
-    private let groupIdentifier = "group.com.tunnelvision.app"
+    private let groupIdentifier = "group.com.davidpukha.TunnelVision"
     
     private let defaults: UserDefaults?
     

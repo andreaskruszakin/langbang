@@ -18,6 +18,9 @@ extension View {
             .sheet(item: view.$suggestionDraft) { draft in
                 habitCreationSheet(view: view, draft: draft)
             }
+            .sheet(item: view.$actionsRoute) { route in
+                habitActionsSheet(view: view, route: route)
+            }
             .sheet(item: view.$detailRoute) { route in
                 habitDetailSheet(view: view, route: route)
             }
@@ -128,6 +131,25 @@ extension View {
             .id(route.id)
             .presentationDetents([.fraction(0.75), .large])
             .presentationDragIndicator(.visible)
+    }
+    
+    private func habitActionsSheet(view: HabitsView, route: HabitActionsRoute) -> some View {
+        HabitActionsSheet(
+            factory: view.factory,
+            item: route.item,
+            date: route.date,
+            onOpenDetail: {
+                view.openDetail(for: route.item, date: route.date)
+            },
+            onEdit: {
+                view.openEdit(for: route.item)
+            },
+            onDelete: {
+                view.deleteConfirmItem = route.item
+            }
+        )
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
     
     private func habitEditSheet(view: HabitsView, route: HabitEditRoute) -> some View {

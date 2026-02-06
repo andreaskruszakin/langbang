@@ -19,6 +19,7 @@
 		2F64FC772EE8855A009E4B55 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */; };
 		2F64FC792EE8855A009E4B55 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC782EE8855A009E4B55 /* ManagedSettingsUI.framework */; };
 		2F64FC812EE8855A009E4B55 /* TunnelVisionShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2F64FC752EE8855A009E4B55 /* TunnelVisionShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2FA01F882F348AFD007FC520 /* FluidGradient in Frameworks */ = {isa = PBXBuildFile; productRef = 2FA01F872F348AFD007FC520 /* FluidGradient */; };
 		2FF6B4512E478CA7001FE196 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 2FF6B4502E478CA7001FE196 /* Supabase */; };
 /* End PBXBuildFile section */
 
@@ -236,6 +237,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2F5FA8462F23A7CE00ED5050 /* FoundationModels.framework in Frameworks */,
+				2FA01F882F348AFD007FC520 /* FluidGradient in Frameworks */,
 				2FF6B4512E478CA7001FE196 /* Supabase in Frameworks */,
 				2F08391C2E9D33C000288155 /* RiveRuntime in Frameworks */,
 				2F4731CC2F01ED6C009B63C4 /* SuperwallKit in Frameworks */,
@@ -400,6 +402,7 @@
 				2FF6B4502E478CA7001FE196 /* Supabase */,
 				2F08391B2E9D33C000288155 /* RiveRuntime */,
 				2F4731CB2F01ED6C009B63C4 /* SuperwallKit */,
+				2FA01F872F348AFD007FC520 /* FluidGradient */,
 			);
 			productName = TunnelVision;
 			productReference = 2F7633242DCA1B97006A5124 /* TunnelVision.app */;
@@ -496,6 +499,7 @@
 				2FF6B44F2E478CA7001FE196 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				2F08391A2E9D33C000288155 /* XCRemoteSwiftPackageReference "rive-ios" */,
 				2F4731CA2F01ED6C009B63C4 /* XCRemoteSwiftPackageReference "Superwall-iOS" */,
+				2FA01F862F348AFD007FC520 /* XCRemoteSwiftPackageReference "FluidGradient" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2F7632792DC63C42006A5124;
@@ -1179,6 +1183,14 @@
 				minimumVersion = 4.11.2;
 			};
 		};
+		2FA01F862F348AFD007FC520 /* XCRemoteSwiftPackageReference "FluidGradient" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Cindori/FluidGradient.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.0;
+			};
+		};
 		2FF6B44F2E478CA7001FE196 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/supabase-community/supabase-swift";
@@ -1199,6 +1211,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 2F4731CA2F01ED6C009B63C4 /* XCRemoteSwiftPackageReference "Superwall-iOS" */;
 			productName = SuperwallKit;
+		};
+		2FA01F872F348AFD007FC520 /* FluidGradient */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2FA01F862F348AFD007FC520 /* XCRemoteSwiftPackageReference "FluidGradient" */;
+			productName = FluidGradient;
 		};
 		2FF6B4502E478CA7001FE196 /* Supabase */ = {
 			isa = XCSwiftPackageProductDependency;

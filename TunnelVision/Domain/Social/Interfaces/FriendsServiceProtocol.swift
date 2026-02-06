@@ -3,6 +3,7 @@ import Foundation
 public protocol FriendsServiceProtocol: Sendable {
     func searchUsers(query: String) async throws -> [UserSearchResult]
     func sendFriendRequest(to addresseeId: UUID) async throws
+    func sendFriendRequest(referralCode: String) async throws
     func accept(requestId: UUID) async throws
     func decline(requestId: UUID) async throws
     func remove(friendUserId: UUID) async throws

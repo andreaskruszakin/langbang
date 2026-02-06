@@ -3,15 +3,18 @@ import Foundation
 final class FriendsService: FriendsServiceProtocol {
     private let friendRepository: FriendRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
+    private let referralService: ReferralServiceProtocol
     private let sessionProvider: AuthSessionProviding
 
     init(
         friendRepository: FriendRepositoryProtocol,
         profileRepository: ProfileRepositoryProtocol,
+        referralService: ReferralServiceProtocol,
         sessionProvider: AuthSessionProviding
     ) {
         self.friendRepository = friendRepository
         self.profileRepository = profileRepository
+        self.referralService = referralService
         self.sessionProvider = sessionProvider
     }
 
@@ -44,7 +47,40 @@ final class FriendsService: FriendsServiceProtocol {
         
         _ = try await self.friendRepository.sendFriendRequest(
             from: currentUserId,
-            to: addresseeId
+            to: addresseeId,
+            referralCodeUsed: nil
+        )
+    }
+
+    func sendFriendRequest(referralCode: String) async throws {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else {
+            throw DomainError.notAuthenticated
+        }
+
+        let trimmedCode = referralCode.trimmed.uppercased()
+        guard let addresseeId = try await referralService.lookupUserId(byReferralCode: trimmedCode) else {
+            throw DomainError.backend("Referral code not found.")
+        }
+
+        if let existing = try await friendRepository.fetchFriendship(userId: currentUserId, otherUserId: addresseeId) {
+            switch existing.status {
+            case .accepted:
+                throw DomainError.backend("You're already friends.")
+            case .blocked:
+                throw DomainError.backend("You can't send a friend request to this user.")
+            case .pending:
+                if existing.isOutgoingRequest(currentUserId: currentUserId) {
+                    throw DomainError.backend("Friend request already sent.")
+                } else {
+                    throw DomainError.backend("This user already sent you a request.")
+                }
+            }
+        }
+
+        _ = try await friendRepository.sendFriendRequest(
+            from: currentUserId,
+            to: addresseeId,
+            referralCodeUsed: trimmedCode
         )
     }
 

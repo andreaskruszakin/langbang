@@ -60,13 +60,13 @@ public enum HabitsMainRowMapper {
             return parts
         }
         if !isCompleted, let remaining = remainingTime(for: item, now: now), remaining > 0 {
-            var parts: [HabitRowSubtitlePart] = []
             if isCarryover {
-                parts.append(.muted("Overnight: "))
+                return [.muted("Overnight")]
             }
-            parts.append(.muted("Remaining "))
-            parts.append(.emphasized(HabitTimeFormatter.remaining(remaining)))
-            return parts
+            return [
+                .muted("Remaining "),
+                .emphasized(HabitTimeFormatter.remaining(remaining))
+            ]
         }
         
         // Pass wasResetToday info to details formatter

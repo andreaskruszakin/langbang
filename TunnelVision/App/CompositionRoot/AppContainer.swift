@@ -172,6 +172,14 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         FriendsService(
             friendRepository: repositoryRegistry.friendRepository,
             profileRepository: repositoryRegistry.profileRepository,
+            referralService: referralService,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var referralService: ReferralService = {
+        ReferralService(
+            repository: repositoryRegistry.referralRepository,
             sessionProvider: authStore
         )
     }()
@@ -185,6 +193,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             friendsService: friendsService,
             leaderboardService: leaderboardService,
             avatarStore: avatarStore,
+            referralService: referralService,
             loginStreakService: loginStreakService,
             habitStatsService: habitStatsService
         )

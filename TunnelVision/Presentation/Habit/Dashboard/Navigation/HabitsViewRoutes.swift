@@ -1,5 +1,19 @@
 import Foundation
 
+/// Route for displaying habit action sheet.
+struct HabitActionsRoute: Identifiable {
+    let id: UUID  // Unique ID per presentation (not habit ID)
+    let item: HabitInstance
+    let date: Date
+
+    init(item: HabitInstance, date: Date) {
+        // Use a new UUID each time to avoid SwiftUI sheet conflicts on rapid reopen
+        self.id = UUID()
+        self.item = item
+        self.date = date
+    }
+}
+
 /// Route for displaying habit detail.
 struct HabitDetailRoute: Identifiable {
     let id: UUID  // Unique ID per presentation (not habit ID)

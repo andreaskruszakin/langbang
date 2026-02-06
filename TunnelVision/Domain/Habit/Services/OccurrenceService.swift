@@ -63,16 +63,15 @@ public final class OccurrenceService: OccurrenceServiceProtocol {
         )
         _ = try await habitRepository.updateHabitOccurrence(updated)
         
-        let progressData = HabitOccurrence.ProgressData(
-            id: UUID(),
+        // Upsert progress by habit/day to avoid duplicate progress rows that can
+        // mask completion state when reloading past days.
+        try await habitRepository.updateHabitProgress(
+            habitId: habitId,
+            dayKey: dayKey,
             value: 1.0,
-            unit: .percent,
-            completed: true,
-            completedAt: now,
-            isSkipped: false,
-            updatedAt: now
+            unit: ProgressUnit.percent.rawValue,
+            completed: true
         )
-        _ = try await habitRepository.createHabitProgress(progressData, occurrenceId: existing.id)
         
         return HabitCompletion(dayKey: dayKey)
     }

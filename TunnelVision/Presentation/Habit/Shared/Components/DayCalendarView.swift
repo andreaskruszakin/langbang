@@ -138,19 +138,14 @@ private struct DayCellView: View, Equatable {
 
     var body: some View {
         let isSelected = Date.tv_calendar.isDate(day, inSameDayAs: selectedDate)
-        let isToday = Date.tv_calendar.isDateInToday(day)
+        let progress = progressStore.fraction(for: dayKey)
 
         VStack(spacing: 1) {
-            if isToday && !isSelected {
-                Circle()
-                    .fill(Color.red)
-                    .frame(width: 6, height: 6)
-                    .padding(.bottom, 2)
-            } else {
-                Color.clear
-                    .frame(width: 6, height: 6)
-                    .padding(.bottom, 2)
-            }
+            ProgressView(value: progress)
+                .progressViewStyle(.linear)
+                .tint(isSelected ? .white : .gray)
+                .frame(width: 20, height: 6)
+                .padding(.bottom, 2)
 
             Text(day.formatted(.dateTime.day()))
                 .font(.title3.weight(.medium))

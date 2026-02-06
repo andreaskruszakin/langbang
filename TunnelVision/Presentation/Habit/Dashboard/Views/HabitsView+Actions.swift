@@ -4,9 +4,15 @@ import SwiftUI
 
 extension HabitsView {
     
-    /// Opens the detail sheet for a habit.
-    func openDetail(for item: HabitInstance) {
+    /// Opens the actions sheet for a habit.
+    func openActions(for item: HabitInstance) {
         let date = viewModel.occurrenceDate(for: item)
+        actionsRoute = HabitActionsRoute(item: item, date: date)
+    }
+    
+    /// Opens the detail sheet for a habit.
+    func openDetail(for item: HabitInstance, date overrideDate: Date? = nil) {
+        let date = overrideDate ?? viewModel.occurrenceDate(for: item)
         detailRoute = HabitDetailRoute(item: item, date: date)
     }
     

@@ -117,6 +117,11 @@ struct SettingsView: View {
                         }
                         .padding(.top, 24)
 
+                        #if DEBUG
+                        ReferralDebugSection(userFacade: factory.userFacade)
+                            .padding(.top, 24)
+                        #endif
+
                         ActionButton(
                             title: "Log Out",
                             style: .destructive

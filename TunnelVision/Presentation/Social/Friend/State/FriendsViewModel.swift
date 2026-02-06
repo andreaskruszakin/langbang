@@ -90,6 +90,10 @@ final class FriendsViewModel {
         try await friendsService.sendFriendRequest(to: userId)
     }
 
+    func sendFriendRequest(referralCode: String) async throws {
+        try await friendsService.sendFriendRequest(referralCode: referralCode)
+    }
+
     func searchUsers(query: String) async throws -> [UserSearchResult] {
         try await friendsService.searchUsers(query: query)
     }

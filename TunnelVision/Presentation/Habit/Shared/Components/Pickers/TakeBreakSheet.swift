@@ -122,14 +122,11 @@ struct TakeBreakSheet: View {
         }
         .overlay {
             if !isSelectEnabled {
-                GeometryReader { geo in
-                    let progress = countdownProgress
-                    Capsule()
-                        .fill(Color.gray.opacity(0.15)) // Subtle overlay for progress
-                        .frame(width: geo.size.width * progress)
-                        .animation(.linear(duration: 1.0), value: countdownState)
-                }
-                .allowsHitTesting(false)
+                Capsule()
+                    .fill(Color.gray.opacity(0.15)) // Subtle overlay for progress
+                    .scaleEffect(x: countdownProgress, y: 1, anchor: .leading)
+                    .animation(.linear(duration: 1.0), value: countdownState)
+                    .allowsHitTesting(false)
             }
         }
     }

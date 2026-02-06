@@ -18,6 +18,7 @@ struct ProfileView: View {
     @State private var isDeleting = false
     @State private var showEditDeleteConfirm = false  // For delete from edit sheet
     @State private var selectedTab: ProfileContentTab = .habits
+    @State private var showReferral = false
     
     // MARK: - Paywall Navigation
     @State private var showFreePlanSheet = false
@@ -31,65 +32,6 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("") // Remove title text
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(.visible, for: .navigationBar)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button { showFriends = true } label: {
-                            ZStack(alignment: .topTrailing) {
-                                Image(systemName: "person.2.fill")
-                                    .symbolRenderingMode(.hierarchical)
-                                    .imageScale(.large)
-                                if vm.pendingFriendRequestsCount > 0 {
-                                    Circle()
-                                        .fill(Color.red)
-                                        .frame(width: 8, height: 8)
-                                        .offset(x: 6, y: -6)
-                                }
-                            }
-                        }
-                        .controlSize(.large)
-                        .accessibilityLabel("Friends")
-                        .accessibilityValue(
-                            vm.pendingFriendRequestsCount > 0
-                                ? "\(vm.pendingFriendRequestsCount) pending request\(vm.pendingFriendRequestsCount == 1 ? "" : "s")"
-                                : "No pending requests"
-                        )
-                    }
-                    // Only show premium badge if user is not already premium
-                    if !factory.system.subscriptionManager.isPremium {
-                        if #available(iOS 26.0, *) {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button {
-                                    showFreePlanSheet = true
-                                } label: {
-                                    PremiumBadge()
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            .sharedBackgroundVisibility(.hidden)
-                        } else {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button {
-                                    showFreePlanSheet = true
-                                } label: {
-                                    PremiumBadge()
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { showSettings = true } label: {
-                            Image(systemName: "gearshape.fill")
-                                .symbolRenderingMode(.hierarchical)
-                                .imageScale(.large)
-                        }
-                        .controlSize(.large)
-                        .accessibilityLabel("Settings")
-                    }
-                }
         }
         .sheet(isPresented: $showFriends) {
             FriendsView(factory: factory)
@@ -98,6 +40,11 @@ struct ProfileView: View {
         }
         .sheet(isPresented: $showSettings) {
             SettingsView(factory: factory)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showReferral) {
+            ReferralCodeView(factory: factory)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -241,6 +188,12 @@ struct ProfileView: View {
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 16) {
+                            ReferralInsightsPromoCard(
+                                inviterName: vm.displayName,
+                                avatarURL: vm.avatarURL,
+                                inviteCount: vm.referralInviteCount,
+                                onOpenReferral: { showReferral = true }
+                            )
                             ProfileInsightsSummaryView(text: vm.insightsHeaderDisplay.summaryText)
                             ProfileTopHabitsCard(
                                 items: vm.insightsHeaderDisplay.topHabits,
@@ -265,7 +218,7 @@ struct ProfileView: View {
     private func shareProfile() {
         AppShareHelper.shareProfile(username: vm.username)
     }
-    
+
     // MARK: - Habit Edit & Context Menu
     
     @ViewBuilder
@@ -356,6 +309,73 @@ struct ProfileView: View {
                     vm.errorMessage = error.localizedDescription
                 }
             }
+        }
+    }
+}
+
+// MARK: - Referral Insights Card
+
+private struct ReferralInsightsPromoCard: View {
+    let inviterName: String
+    let avatarURL: String?
+    let inviteCount: Int
+    let onOpenReferral: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 12) {
+                Text("Gift 30 Days of TUNNELVISION PRO, for free!")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(.white)
+
+                Spacer()
+
+                HStack(spacing: 6) {
+                    Image(systemName: "person.fill")
+                        .font(.footnote.weight(.semibold))
+                    Text("\(inviteCount)")
+                        .font(.footnote.weight(.semibold))
+                }
+                .foregroundStyle(Color.white.opacity(0.7))
+            }
+
+            ReferralHeroCardView(
+                inviterName: inviterName,
+                displayName: "TUNNELVISION",
+                avatarURL: avatarURL,
+                height: 190
+            )
+
+            ActionButton(
+                title: "Share Referral Link",
+                icon: "square.and.arrow.up",
+                style: .primary,
+                action: onOpenReferral
+            )
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(white: 0.10),
+                            Color(white: 0.07),
+                            Color(white: 0.05)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+        )
+        .contentShape(.rect(cornerRadius: 28, style: .continuous))
+        .onTapGesture {
+            onOpenReferral()
         }
     }
 }

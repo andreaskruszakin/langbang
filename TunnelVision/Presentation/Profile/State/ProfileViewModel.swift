@@ -19,6 +19,7 @@ final class ProfileViewModel {
     var errorMessage: String?
     var isNameLoaded: Bool = false
     var pendingFriendRequestsCount: Int = 0
+    var referralInviteCount: Int = 0
     /// Bucketed percentile rank (1, 5, 10, 25, 50) or nil if bottom 50%
     var percentileRank: Int?
     /// User's account creation date (for "member since" display)
@@ -30,13 +31,15 @@ final class ProfileViewModel {
     private let loginStreakService: AuthLoginStreakServiceProtocol
     private let insightsService: HabitInsightsServiceProtocol
     private let friendsService: FriendsServiceProtocol
+    private let referralService: ReferralServiceProtocol
     init(
         authStore: AuthStoreProtocol,
         profileService: ProfileServiceProtocol,
         dashboardService: ProfileDashboardServiceProtocol,
         loginStreakService: AuthLoginStreakServiceProtocol,
         insightsService: HabitInsightsServiceProtocol,
-        friendsService: FriendsServiceProtocol
+        friendsService: FriendsServiceProtocol,
+        referralService: ReferralServiceProtocol
     ) {
         self.authStore = authStore
         self.profileService = profileService
@@ -44,6 +47,7 @@ final class ProfileViewModel {
         self.loginStreakService = loginStreakService
         self.insightsService = insightsService
         self.friendsService = friendsService
+        self.referralService = referralService
         bindProfileUpdates()
     }
 
@@ -64,6 +68,7 @@ final class ProfileViewModel {
             group.addTask { await self.loadPercentileRank() }
             group.addTask { await self.loadOverallInsights() }
             group.addTask { await self.loadPendingFriendRequestsCount() }
+            group.addTask { await self.loadReferralSummary() }
         }
     }
 
@@ -244,6 +249,19 @@ final class ProfileViewModel {
         do {
             let requests = try await friendsService.fetchPendingRequestsWithDetails()
             pendingFriendRequestsCount = requests.count
+        } catch {
+            // Keep last known count on error
+        }
+    }
+
+    private func loadReferralSummary() async {
+        guard authStore.session?.userId != nil else {
+            referralInviteCount = 0
+            return
+        }
+        do {
+            let summary = try await referralService.fetchSummary()
+            referralInviteCount = summary.count
         } catch {
             // Keep last known count on error
         }

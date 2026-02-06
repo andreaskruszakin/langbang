@@ -128,44 +128,83 @@ struct AddByVisionnameView: View {
         searchResults = []
         showNoUserOverlay = false
 
-        // TODO: When referral codes are implemented, detect and resolve referral → user id
+        Task { await handleSend(query: query) }
+    }
 
+    @MainActor
+    private func handleSend(query: String) async {
         // 1) Direct UUID path
         if let uid = UUID(uuidString: query) {
             sendRequest(to: uid, username: nil)
             return
         }
 
-        // 2) Username lookup
-        isSearching = true
-        Task {
+        // 2) Referral code path (if it looks like a code)
+        if isPotentialReferralCode(query) {
+            isSearching = true
             do {
-                let users = try await vm.searchUsers(query: query)
-                if let exact = users.first(where: { $0.username.lowercased() == query.lowercased() }) {
-                    isSearching = false
-                    sendRequest(to: exact)
-                } else if users.isEmpty {
-                    isSubmitting = false
-                    isSearching = false
-                    message = "User not found"
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
-                        showNoUserOverlay = true
-                    }
+                try await vm.sendFriendRequest(referralCode: query)
+                isSubmitting = false
+                isSearching = false
+                message = "Request sent"
+                input = ""
+                return
+            } catch {
+                let errorMessage = error.localizedDescription
+                if errorMessage.localizedCaseInsensitiveContains("referral code") {
+                    // Fall back to username search if code not found
+                    await searchByUsername(query: query)
                 } else {
                     isSubmitting = false
                     isSearching = false
-                    searchResults = users
-                    message = "Select a user to send a request."
+                    message = errorMessage
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                        showNoUserOverlay = true
+                    }
                 }
-            } catch {
+                return
+            }
+        }
+
+        // 3) Username lookup
+        await searchByUsername(query: query)
+    }
+
+    @MainActor
+    private func searchByUsername(query: String) async {
+        isSearching = true
+        do {
+            let users = try await vm.searchUsers(query: query)
+            if let exact = users.first(where: { $0.username.lowercased() == query.lowercased() }) {
+                isSearching = false
+                sendRequest(to: exact)
+            } else if users.isEmpty {
                 isSubmitting = false
                 isSearching = false
-                message = error.localizedDescription
+                message = "User not found"
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
                     showNoUserOverlay = true
                 }
+            } else {
+                isSubmitting = false
+                isSearching = false
+                searchResults = users
+                message = "Select a user to send a request."
+            }
+        } catch {
+            isSubmitting = false
+            isSearching = false
+            message = error.localizedDescription
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                showNoUserOverlay = true
             }
         }
+    }
+
+    private func isPotentialReferralCode(_ query: String) -> Bool {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count == 6 else { return false }
+        return trimmed.allSatisfy { $0.isLetter || $0.isNumber }
     }
 
     private func sendRequest(to user: UserSearchResult) {

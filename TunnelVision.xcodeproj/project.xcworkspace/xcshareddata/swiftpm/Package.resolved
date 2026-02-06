@@ -1,6 +1,15 @@
 {
-  "originHash" : "16492bfdb27976c27409f7c5578061f3d4f5ef2b3f875ce7136f98e1b03a20d1",
+  "originHash" : "e893c4666d7132219795f7e506daae1d654ae71f3b683ed285c754ca1df8e1a0",
   "pins" : [
+    {
+      "identity" : "fluidgradient",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Cindori/FluidGradient.git",
+      "state" : {
+        "revision" : "9ddda4cf23671ef0228e88681ec6210cb3e0d7f7",
+        "version" : "1.0.0"
+      }
+    },
     {
       "identity" : "rive-ios",
       "kind" : "remoteSourceControl",

@@ -14,6 +14,7 @@ struct HabitsView: View {
     @State var showSuggestions: Bool = false
     @State var showInspiration: Bool = false
     @State var suggestionDraft: HabitDraft?
+    @State var actionsRoute: HabitActionsRoute?
     @State var detailRoute: HabitDetailRoute?
     @State var editRoute: HabitEditRoute?
     @State var deleteConfirmItem: HabitInstance?
