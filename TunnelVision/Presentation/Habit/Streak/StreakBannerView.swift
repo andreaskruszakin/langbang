@@ -1,13 +1,12 @@
 import SwiftUI
+import UIKit
 import RiveRuntime
 
 /// Top-of-screen streak banner shown on first app open of the day.
 struct StreakBannerView: View {
     // MARK: - State
     @Bindable var viewModel: StreakBannerViewModel
-    
-    private let flameAnimation = RiveViewModel(fileName: "flame_animationff")
-    
+
     @State private var animatedCount: Int = 0
     @State private var showStamp = false
     
@@ -25,6 +24,16 @@ struct StreakBannerView: View {
     
     private var bannerBackground: some View {
         Color.black
+    }
+
+    private var windowTopInset: CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        for scene in scenes {
+            if let window = scene.windows.first(where: { $0.isKeyWindow }) {
+                return window.safeAreaInsets.top
+            }
+        }
+        return 0
     }
 
     private struct BannerMetrics {
@@ -75,6 +84,15 @@ struct StreakBannerView: View {
                 let sidePadding: CGFloat = 20
                 let contentWidth = max(proxy.size.width - (sidePadding * 2), 0)
                 let bannerMetrics = metrics(for: contentWidth)
+                // MARK: StreakBannerTopPadding
+                // We intentionally pull the banner upward on notched/Dynamic Island devices
+                // so it sits closer to the island (more like a system banner).
+                let topPadding: CGFloat = {
+                    if windowTopInset >= 52 {
+                        return max(windowTopInset - 16, 0)
+                    }
+                    return windowTopInset + 6
+                }()
 
                 ZStack(alignment: .top) {
                     LinearGradient(
@@ -89,11 +107,10 @@ struct StreakBannerView: View {
                     .allowsHitTesting(false)
 
                     bannerContent(metrics: bannerMetrics)
-                        .padding(.top, 0)
+                        .padding(.top, topPadding)
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
                 .padding(.horizontal, sidePadding)
-                .offset(y: -10)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .zIndex(100)
@@ -112,6 +129,7 @@ struct StreakBannerView: View {
                 }
             }
         }
+        .ignoresSafeArea(edges: .top)
     }
 
     // MARK: - Subviews
@@ -160,9 +178,7 @@ struct StreakBannerView: View {
                         .allowsHitTesting(false)
                         .opacity(1)
                     
-                    flameAnimation.view()
-                        .frame(width: metrics.flameSize.width, height: metrics.flameSize.height)
-                        .allowsHitTesting(false)
+                    StreakBannerFlameView(size: metrics.flameSize)
                         .shadow(color: .black.opacity(0.7), radius: 12, x: 0, y: 8)
                     
                     Text("\(animatedCount)")
@@ -209,6 +225,21 @@ struct StreakBannerView: View {
                 showStamp = true
             }
         }
+    }
+}
+
+private struct StreakBannerFlameView: View {
+    private let size: CGSize
+    @State private var flameAnimation = RiveViewModel(fileName: "flame_animationff")
+
+    init(size: CGSize) {
+        self.size = size
+    }
+
+    var body: some View {
+        flameAnimation.view()
+            .frame(width: size.width, height: size.height)
+            .allowsHitTesting(false)
     }
 }
 

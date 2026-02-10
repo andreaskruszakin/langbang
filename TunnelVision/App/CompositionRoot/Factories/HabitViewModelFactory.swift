@@ -3,6 +3,10 @@ import Foundation
 @MainActor
 protocol HabitViewModelFactory {
     func makeHabitsViewModel() -> HabitsViewModel
+    func makeHabitReflectionDesignViewModel() -> HabitReflectionDesignViewModel
+    func makeHabitReflectionDesignViewModel(habit: HabitInstance) -> HabitReflectionDesignViewModel
+    func makeHabitReflectionDetailViewModel(habit: HabitInstance, reflection: HabitReflectionSummary) -> HabitReflectionDetailViewModel
+    func makeHabitReflectionsListViewModel(habit: HabitInstance) -> HabitReflectionsListViewModel
     func makeHabitInspirationViewModel() -> HabitInspirationViewModel
     func makeHabitDetailViewModel(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date) -> HabitDetailViewModel
     func makeHabitDetailViewModel(item: HabitInstance, date: Date) -> HabitDetailViewModel

@@ -21,10 +21,13 @@ final class StreakBannerViewModel {
     
     private let loginStreakService: AuthLoginStreakServiceProtocol
     private let authStore: AuthStoreProtocol
+    private let analyticsService: AnalyticsServiceProtocol?
     
     // MARK: - Persistence
     
     private let lastShownKey = "streak_banner_last_shown_daykey"
+    private let autoDismissDurationNanoseconds: UInt64 = 9_000_000_000
+    private static let milestoneThresholds: Set<Int> = [3, 7, 14, 30, 60, 90, 180, 365]
     
     // MARK: - Lifecycle
     
@@ -32,10 +35,12 @@ final class StreakBannerViewModel {
     
     init(
         loginStreakService: AuthLoginStreakServiceProtocol,
-        authStore: AuthStoreProtocol
+        authStore: AuthStoreProtocol,
+        analyticsService: AnalyticsServiceProtocol? = nil
     ) {
         self.loginStreakService = loginStreakService
         self.authStore = authStore
+        self.analyticsService = analyticsService
     }
     
     // MARK: - Public API
@@ -111,6 +116,21 @@ final class StreakBannerViewModel {
         streakCount = newStreak
         progressSlots = 5
         progressPastCount = pastCount
+
+        analyticsService?.logEvent(
+            "login_streak_updated",
+            parameters: [
+                "previous_streak": previousStreakCount,
+                "new_streak": streakCount
+            ]
+        )
+        if newStreak > previousStreak,
+           Self.milestoneThresholds.contains(newStreak) {
+            analyticsService?.logEvent(
+                "login_streak_milestone_reached",
+                parameters: ["streak_count": newStreak]
+            )
+        }
         
         presentationID = UUID()
         withAnimation(.spring(response: 0.55, dampingFraction: 0.85)) {
@@ -120,8 +140,9 @@ final class StreakBannerViewModel {
     
     private func scheduleDismiss() {
         dismissTask?.cancel()
-        dismissTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 5_500_000_000)
+        let dismissDelay = autoDismissDurationNanoseconds
+        dismissTask = Task { [weak self, dismissDelay] in
+            try? await Task.sleep(nanoseconds: dismissDelay)
             await MainActor.run {
                 withAnimation(.spring(response: 0.55, dampingFraction: 0.85)) {
                     self?.isPresented = false

@@ -88,6 +88,7 @@ final class HabitDetailViewModel {
     var momentumCount: Int = 0
     var completionsCount: Int = 0
     var habitDescription: String = ""
+    var habitOwnerUserId: UUID?
     var currentInstance: HabitInstance?
     var visionColorHex: String?
     var insightsDisplay: HabitInsightsDisplay = .placeholder
@@ -98,6 +99,8 @@ final class HabitDetailViewModel {
 
     var lastInsightCompletionCount: Int = 0
     var insightTask: Task<Void, Never>?
+    var buddyWeekCompletions: [UUID: Set<String>] = [:]
+    var buddyPollingTask: Task<Void, Never>?
     
     var recurrenceDays: Set<Int> = [] {
         didSet {
@@ -195,7 +198,13 @@ final class HabitDetailViewModel {
         let now = Date()
         switch kind {
         case .schedule:
-            if let endAt = instance.endAt { return endAt > now }
+            if let startAt = instance.startAt, let rawEndAt = instance.endAt {
+                var endAt = rawEndAt
+                if endAt <= startAt {
+                    endAt = endAt.addingTimeInterval(24 * 60 * 60)
+                }
+                return endAt > now
+            }
             if let startAt = instance.startAt, case .time(let total, _) = instance.progress {
                 return startAt.addingTimeInterval(total) > now
             }
@@ -255,6 +264,7 @@ final class HabitDetailViewModel {
             ticker.stop()
             loadTask?.cancel()
             insightTask?.cancel()
+            buddyPollingTask?.cancel()
         }
     }
     
@@ -263,6 +273,7 @@ final class HabitDetailViewModel {
     func onAppear() {
         restoreBreakState()
         startTicking()
+        hydrateBuddyProgressFromCacheIfAvailable()
         
         guard !hasLoadedOnce else { return }
         hasLoadedOnce = true
@@ -271,6 +282,11 @@ final class HabitDetailViewModel {
             refreshInBackground()
         } else {
             refreshAll()
+        }
+        
+        Task {
+            await refreshBuddyProgressSnapshot()
+            startBuddyProgressPolling()
         }
         
         Task {
@@ -283,6 +299,7 @@ final class HabitDetailViewModel {
     func onDisappear() {
         ticker.stop()
         loadTask?.cancel()
+        stopBuddyProgressPolling()
     }
     
     // MARK: - Ticker

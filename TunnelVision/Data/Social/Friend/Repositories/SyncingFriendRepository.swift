@@ -44,8 +44,8 @@ final class SyncingFriendRepository: FriendRepositoryProtocol {
         try await remote.fetchFriendship(userId: userId, otherUserId: otherUserId)
     }
 
-    func sendFriendRequest(from requesterId: UUID, to addresseeId: UUID) async throws -> Friend {
-        let friend = try await remote.sendFriendRequest(from: requesterId, to: addresseeId)
+    func sendFriendRequest(from requesterId: UUID, to addresseeId: UUID, referralCodeUsed: String?) async throws -> Friend {
+        let friend = try await remote.sendFriendRequest(from: requesterId, to: addresseeId, referralCodeUsed: referralCodeUsed)
         await local.upsertFriends([friend], ownerId: requesterId)
         return friend
     }

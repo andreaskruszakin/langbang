@@ -87,7 +87,7 @@ extension HabitsView {
     private func handleListTap(for item: HabitInstance) {
         switch viewModel.listTapAction(for: item) {
         case .openDetail:
-            openDetail(for: item)
+            openActions(for: item)
         case .showDisabled(let info):
             disabledAlert = info
         }

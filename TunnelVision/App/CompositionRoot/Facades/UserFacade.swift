@@ -16,6 +16,7 @@ public final class UserFacade: UserFacadeProtocol {
         let friends: FriendsServiceProtocol
         let leaderboard: LeaderboardServiceProtocol
         let avatarStore: AvatarStoreProtocol
+        let referral: ReferralServiceProtocol
     }
     
     public let data: UserDataFacade
@@ -33,6 +34,7 @@ public final class UserFacade: UserFacadeProtocol {
         friendsService: FriendsServiceProtocol,
         leaderboardService: LeaderboardServiceProtocol,
         avatarStore: AvatarStoreProtocol,
+        referralService: ReferralServiceProtocol,
         loginStreakService: AuthLoginStreakServiceProtocol,
         habitStatsService: HabitStatsServiceProtocol
     ) {
@@ -45,7 +47,8 @@ public final class UserFacade: UserFacadeProtocol {
         self.social = SocialFacade(
             friends: friendsService,
             leaderboard: leaderboardService,
-            avatarStore: avatarStore
+            avatarStore: avatarStore,
+            referral: referralService
         )
         self.loginStreak = loginStreakService
         self.habitStats = habitStatsService

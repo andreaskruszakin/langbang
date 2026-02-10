@@ -31,6 +31,7 @@ final class HabitCreationViewModel {
     private let sessionProvider: any AuthSessionProviding
     private let reminderScheduler: ReminderScheduler
     private let blockConfigService: HabitBlockConfigServiceProtocol
+    private let analyticsService: AnalyticsServiceProtocol?
 
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }
@@ -38,12 +39,14 @@ final class HabitCreationViewModel {
     @MainActor
     init(
         habitFacade: HabitFacadeProtocol,
+        analyticsService: AnalyticsServiceProtocol? = nil,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
         initial: HabitDraft = HabitDraft()
     ) {
         self.habitMutationService = habitFacade.actions.mutation
         self.visionService = habitFacade.visionService
         self.sessionProvider = habitFacade.account.auth
+        self.analyticsService = analyticsService
         self.reminderScheduler = reminderScheduler
         self.blockConfigService = habitFacade.blockConfigService
         self.draft = initial
@@ -255,6 +258,21 @@ final class HabitCreationViewModel {
                 let created = try await habitMutationService.createHabit(from: draft)
                 habitId = created.id
                 NotificationCenter.default.post(name: .habitCreated, object: habitId)
+
+                var properties: [String: Any] = [
+                    "habit_id": created.id.uuidString,
+                    "habit_type": draft.type.rawValue,
+                    "selected_days_count": draft.selectedDays.count,
+                    "reminder_enabled": draft.reminderOn,
+                    "app_blocking_enabled": hasSelectedApps
+                ]
+                if draft.type == .track {
+                    properties["goal_enabled"] = draft.goalEnabled
+                }
+                if let visionId = draft.visionId {
+                    properties["vision_id"] = visionId.uuidString
+                }
+                analyticsService?.logEvent("habit_created", parameters: properties)
             }
 
             // Save app blocks if any selected or if changed (to clear them)

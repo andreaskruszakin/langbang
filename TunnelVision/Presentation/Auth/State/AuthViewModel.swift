@@ -184,6 +184,7 @@ final class AuthViewModel {
     private func performAuthAction(_ action: @escaping () async throws -> Void) {
         isLoading = true
         errorMessage = nil
+        hideKeyboard()
         
         Task {
             do {

@@ -31,6 +31,8 @@ struct HabitProgressCard: View {
     @State var hasAppearedOnce: Bool = false
     @State var currentTime: Date = Date()
     @State var timerCountdown: TimeInterval = 0
+    @State var sliderSelectionFeedbackTrigger: Int = 0
+    @State var sliderCommitFeedbackTrigger: Bool = false
     
     // MARK: - Computed Properties
     

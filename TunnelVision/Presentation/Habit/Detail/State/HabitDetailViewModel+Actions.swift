@@ -78,6 +78,29 @@ extension HabitDetailViewModel {
         }
         updateSummaryText()
     }
+
+    // MARK: - Optimistic Notifications
+    
+    private func postOptimisticCompletionUpdate() {
+        guard let progress = completionProgress else { return }
+        let payload = HabitProgressUpdatePayloadNotification(
+            habitId: habitId,
+            progress: progress,
+            completed: true
+        )
+        NotificationCenter.default.post(name: .habitProgressUpdated, object: payload)
+    }
+    
+    private var completionProgress: HabitProgress? {
+        guard let instance = currentInstance else { return nil }
+        switch instance.progress {
+        case .reps(_, let total):
+            let normalizedTotal = max(total, 1)
+            return .reps(done: normalizedTotal, total: normalizedTotal)
+        case .time(let total, _):
+            return .time(total: total, remaining: 0)
+        }
+    }
     
     func applyOptimisticUndo() {
         isCompleted = false
@@ -218,6 +241,7 @@ extension HabitDetailViewModel {
         
         let snapshot = snapshotState()
         applyOptimisticComplete()
+        postOptimisticCompletionUpdate()
         Task { await systemServices.liveActivityService.end(habitId: habitId) }
         Task {
             do {
@@ -227,6 +251,7 @@ extension HabitDetailViewModel {
                 await refreshStreakCount()
                 await refreshHabitStats()
                 await refreshInsightCards()
+                await refreshBuddyProgressSnapshot()
                 refreshInsightIfNeeded(reason: .completion)
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)
                 
@@ -286,6 +311,7 @@ extension HabitDetailViewModel {
                 await refreshStreakCount()
                 await refreshHabitStats()
                 await refreshInsightCards()
+                await refreshBuddyProgressSnapshot()
             } catch DomainError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
@@ -322,6 +348,7 @@ extension HabitDetailViewModel {
                 try await feedService.skip(habitId: habitId, on: date)
                 await refreshHabitStats()
                 await refreshInsightCards()
+                await refreshBuddyProgressSnapshot()
             } catch {
                 isSkipped = false
                 errorMessage = error.localizedDescription

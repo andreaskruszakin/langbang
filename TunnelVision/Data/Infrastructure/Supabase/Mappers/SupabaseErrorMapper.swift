@@ -56,6 +56,18 @@ public extension Error {
         if message.contains("rate limit") {
             return .rateLimitExceeded
         }
+
+        if message.contains("provider is not enabled") || message.contains("unsupported provider") {
+            return .backend("Sign in with Apple is not enabled right now. Please try again later.")
+        }
+
+        if message.contains("nonce") {
+            return .backend("Sign in with Apple couldn't be verified. Please try again.")
+        }
+
+        if message.contains("audience") || message.contains("id_token") {
+            return .backend("Sign in with Apple is currently unavailable. Please try again.")
+        }
         
         if message.contains("json") || message.contains("decoding") || message.contains("invalid payload") {
             return .invalidPayload

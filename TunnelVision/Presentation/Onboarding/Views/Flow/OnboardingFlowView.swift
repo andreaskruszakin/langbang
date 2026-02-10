@@ -20,6 +20,7 @@ struct OnboardingFlowView: View {
 
     @State private var step: Step = .question1
     @State private var answers = Answers()
+    @State private var skipTapFeedbackTrigger = false
 
     private let horizontalPadding: CGFloat = 20
 
@@ -32,8 +33,7 @@ struct OnboardingFlowView: View {
                 .padding(.top, shouldApplyPadding ? 24 : 0)
             
             Button {
-                    let generator = UIImpactFeedbackGenerator(style: .light)
-                    generator.impactOccurred()
+                    skipTapFeedbackTrigger.toggle()
                     
                     if step == .question1 || step == .question2 {
                         withAnimation {
@@ -48,6 +48,7 @@ struct OnboardingFlowView: View {
                         .foregroundStyle(.white.opacity(0.5))
                         .padding(16)
                 }
+            .sensoryFeedback(.impact(weight: .light), trigger: skipTapFeedbackTrigger)
         }
         .preferredColorScheme(.dark)
         .animation(.easeInOut(duration: 0.25), value: step)

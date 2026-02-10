@@ -67,8 +67,29 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
         }
     }
 
-    public func sendFriendRequest(from requesterId: UUID, to addresseeId: UUID) async throws -> Friend {
-        try await createFriendship(from: requesterId, to: addresseeId, status: .pending)
+    public func sendFriendRequest(from requesterId: UUID, to addresseeId: UUID, referralCodeUsed: String?) async throws -> Friend {
+        let insert = PublicSchema.FriendsInsert(
+            addresseeId: addresseeId,
+            createdAt: nil,
+            id: nil,
+            requesterId: requesterId,
+            referralCodeUsed: referralCodeUsed,
+            status: .pending
+        )
+
+        do {
+            let dto: PublicSchema.FriendsSelect = try await client
+                .from("friends")
+                .insert(insert)
+                .select()
+                .single()
+                .execute()
+                .value
+
+            return FriendMapper.toDomain(dto)
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     public func createFriendship(from requesterId: UUID, to addresseeId: UUID, status: FriendStatus) async throws -> Friend {
@@ -78,6 +99,7 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
             createdAt: nil,
             id: nil,
             requesterId: requesterId,
+            referralCodeUsed: nil,
             status: dbStatus
         )
 
@@ -102,6 +124,7 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
             createdAt: nil,
             id: nil,
             requesterId: nil,
+            referralCodeUsed: nil,
             status: .accepted
         )
 
@@ -151,6 +174,7 @@ public final class RemoteFriendRepository: FriendRepositoryProtocol {
             createdAt: nil,
             id: nil,
             requesterId: nil,
+            referralCodeUsed: nil,
             status: .blocked
         )
 

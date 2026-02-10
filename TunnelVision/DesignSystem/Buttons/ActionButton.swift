@@ -50,6 +50,7 @@ public struct ActionButton: View {
     public let style: ActionButtonStyle
     public var isLoading: Bool = false
     public var isDisabled: Bool = false
+    public var enableHaptics: Bool = true
     public var tintColor: Color? = nil
     public var foregroundColor: Color? = nil
     public var isFullWidth: Bool = true
@@ -57,12 +58,15 @@ public struct ActionButton: View {
     public var verticalPadding: CGFloat? = nil
     public let action: () -> Void
     
+    @State private var hapticTrigger = false
+    
     public init(
         title: String,
         icon: String? = nil,
         style: ActionButtonStyle = .primary,
         isLoading: Bool = false,
         isDisabled: Bool = false,
+        enableHaptics: Bool = true,
         tintColor: Color? = nil,
         foregroundColor: Color? = nil,
         isFullWidth: Bool = true,
@@ -75,6 +79,7 @@ public struct ActionButton: View {
         self.style = style
         self.isLoading = isLoading
         self.isDisabled = isDisabled
+        self.enableHaptics = enableHaptics
         self.tintColor = tintColor
         self.foregroundColor = foregroundColor
         self.isFullWidth = isFullWidth
@@ -108,13 +113,15 @@ public struct ActionButton: View {
     // MARK: - Tertiary Style
     
     private var tertiaryButton: some View {
-        Button(action: action) {
+        applyHaptics(to:
+            Button(action: performAction) {
             Text(title)
                 .font(.subheadline.weight(.medium))
                 .foregroundColor(effectiveForeground)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
         }
+        )
         .buttonStyle(.plain)
         .disabled(isLoading || isDisabled)
     }
@@ -123,12 +130,14 @@ public struct ActionButton: View {
     
     @available(iOS 26.0, *)
     private var glassButton: some View {
-        Button(action: action) {
+        applyHaptics(to:
+            Button(action: performAction) {
             buttonContent
                 .padding(.vertical, verticalPadding ?? ButtonTokens.glassVerticalPadding)
                 .frame(maxWidth: isFullWidth ? .infinity : nil)
                 .padding(.horizontal, isFullWidth ? 0 : horizontalPadding)
         }
+        )
         .buttonStyle(.glassProminent)
         .tint(effectiveTint)
         .foregroundStyle(effectiveForeground)
@@ -138,12 +147,14 @@ public struct ActionButton: View {
     // MARK: - Fallback Style (< iOS 26)
     
     private var fallbackButton: some View {
-        Button(action: action) {
+        applyHaptics(to:
+            Button(action: performAction) {
             buttonContent
                 .padding(.vertical, verticalPadding ?? ButtonTokens.verticalPadding)
                 .frame(maxWidth: isFullWidth ? .infinity : nil)
                 .padding(.horizontal, isFullWidth ? 0 : horizontalPadding)
         }
+        )
         .disabled(isLoading || isDisabled)
         .background(effectiveFallbackTint)
         .foregroundStyle(effectiveForeground)
@@ -195,6 +206,34 @@ public struct ActionButton: View {
     private var effectiveIcon: String? {
         if style == .apple { return "apple.logo" }
         return icon
+    }
+    
+    private var hapticFeedback: SensoryFeedback {
+        switch style {
+        case .primary, .blue:
+            return .impact(weight: .medium)
+        case .secondary, .apple:
+            return .impact(weight: .light)
+        case .tertiary:
+            return .selection
+        case .destructive:
+            return .impact(weight: .heavy)
+        }
+    }
+    
+    @ViewBuilder
+    private func applyHaptics<Content: View>(to content: Content) -> some View {
+        if enableHaptics {
+            content
+                .sensoryFeedback(hapticFeedback, trigger: hapticTrigger)
+        } else {
+            content
+        }
+    }
+    
+    private func performAction() {
+        hapticTrigger.toggle()
+        action()
     }
 }
 

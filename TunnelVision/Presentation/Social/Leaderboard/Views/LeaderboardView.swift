@@ -4,7 +4,9 @@ struct LeaderboardView: View {
     private let factory: PresentationDependencyFactory
     @State private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
+    @State private var prefilledReferralCode: String?
     @Environment(ProfileRoutingManager.self) private var profileRouter
+    @Environment(DeepLinkManager.self) private var deepLinkManager
 
     @MainActor
     init(factory: PresentationDependencyFactory) {
@@ -162,10 +164,18 @@ struct LeaderboardView: View {
                 }
             }
         }
-        .sheet(isPresented: $showFriends) {
-            FriendsView(factory: factory)
+        .sheet(isPresented: $showFriends, onDismiss: {
+            prefilledReferralCode = nil
+            deepLinkManager.clearFriendInviteRoute()
+        }) {
+            FriendsView(factory: factory, initialReferralCode: prefilledReferralCode)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+        }
+        .onChange(of: deepLinkManager.activeFriendInviteRoute, initial: true) { _, route in
+            guard let route else { return }
+            prefilledReferralCode = route.referralCode
+            showFriends = true
         }
         .task(id: vm.metric) { await vm.load() }
     }

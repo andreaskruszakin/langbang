@@ -58,8 +58,8 @@ extension HabitDetailViewModel {
         }
         windowEnd = t.hourMinute
 
-        // For schedule habits, isActive should only be true if actually started (has startAt)
-        let hasBeenStarted = currentInstance?.startAt != nil
+        // Resolve active state through canonical timer/schedule state logic.
+        let isRunning = isScheduleOrTimerActive
         
         if now < actualStart {
             // Before start: show countdown to start
@@ -71,12 +71,11 @@ extension HabitDetailViewModel {
             // During schedule window: show remaining time to end
             let diff = Int(end.timeIntervalSince(now))
             countdownText = TimeFormatters.hms(diff)
-            // Only mark as active if habit was actually started
-            isActive = hasBeenStarted
+            isActive = isRunning
             // Progress: elapsed / total (from actual start to scheduled end)
             let total = end.timeIntervalSince(actualStart)
             let elapsed = now.timeIntervalSince(actualStart)
-            progressFraction = hasBeenStarted ? max(0, min(1, elapsed / total)) : 0
+            progressFraction = isRunning ? max(0, min(1, elapsed / total)) : 0
         } else {
             // After schedule ended
             countdownText = "00:00:00"

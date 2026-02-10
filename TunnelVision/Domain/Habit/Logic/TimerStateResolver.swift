@@ -34,10 +34,8 @@ public enum TimerState: Equatable, CustomStringConvertible {
 /// Single source of truth for deriving timer/schedule state.
 /// Use this everywhere instead of duplicating "if startAt == nil" logic.
 public struct TimerStateResolver {
-    private let shieldRepository: ShieldRepositoryProtocol
-    
     public init(shieldRepository: ShieldRepositoryProtocol) {
-        self.shieldRepository = shieldRepository
+        _ = shieldRepository
     }
     
     /// Resolves the canonical timer state from all inputs.
@@ -56,6 +54,7 @@ public struct TimerStateResolver {
         let context = DiagnosticContext(
             habitId: instance.id,
             habitName: instance.name,
+            type: instance.type,
             dayKey: dayKey,
             serverStartAt: instance.startAt,
             serverEndAt: instance.endAt,
@@ -100,7 +99,12 @@ public struct TimerStateResolver {
             return .running(startedAt: startAt, endsAt: ctx.serverEndAt)
         }
         
-        // 5. Default: ready
+        // 5. Schedule habits are active during their time window
+        if isScheduleWindowActive(ctx, now: Date()) {
+            return .running(startedAt: ctx.serverStartAt!, endsAt: ctx.serverEndAt)
+        }
+
+        // 6. Default: ready
         return .ready
     }
     
@@ -109,6 +113,7 @@ public struct TimerStateResolver {
     private struct DiagnosticContext {
         let habitId: UUID
         let habitName: String
+        let type: HabitType
         let dayKey: String
         let serverStartAt: Date?
         let serverEndAt: Date?
@@ -116,6 +121,19 @@ public struct TimerStateResolver {
         let serverCompleted: Bool
         let serverSkipped: Bool
         let wasResetToday: Bool
+    }
+
+    private func isScheduleWindowActive(_ ctx: DiagnosticContext, now: Date) -> Bool {
+        guard ctx.type == .schedule else { return false }
+        guard !ctx.wasResetToday else { return false }
+        guard let startAt = ctx.serverStartAt, let rawEndAt = ctx.serverEndAt else { return false }
+
+        var endAt = rawEndAt
+        if endAt <= startAt {
+            endAt = endAt.addingTimeInterval(24 * 60 * 60)
+        }
+
+        return now >= startAt && now < endAt
     }
     
     private func logTransition(context ctx: DiagnosticContext, resolvedState: TimerState) {
@@ -126,6 +144,7 @@ public struct TimerStateResolver {
         print("""
         🔍 [TimerStateResolver] \(ctx.habitName)
            habitId: \(ctx.habitId)
+           type: \(ctx.type.rawValue)
            dayKey: \(ctx.dayKey)
            server: hasBeenStarted=\(ctx.serverHasBeenStarted), startAt=\(ctx.serverStartAt?.description ?? "nil"), completed=\(ctx.serverCompleted)
            local: wasResetToday=\(ctx.wasResetToday)
@@ -156,7 +175,6 @@ public struct TimerStateResolver {
             [TimerStateResolver] INVARIANT VIOLATED: server shows completed but state is \(state)
             Context: \(ctx)
             """)
-                        }
-                    }
-                }
-                
+        }
+    }
+}

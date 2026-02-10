@@ -1,9 +1,20 @@
 import SwiftUI
 
 struct ScheduleEditorView: View {
+    private enum TimeField: Identifiable {
+        case from
+        case to
+
+        var id: String {
+            switch self {
+            case .from: return "from"
+            case .to: return "to"
+            }
+        }
+    }
+
     @Binding var draft: HabitDraft
-    @State private var showFromSheet: Bool = false
-    @State private var showToSheet: Bool = false
+    @State private var activeTimeField: TimeField?
     
     // Default times: 9:00 AM to 10:00 AM
     private static let defaultFromTime = DateComponents(hour: 9, minute: 0)
@@ -13,19 +24,31 @@ struct ScheduleEditorView: View {
         HStack(spacing: 16) {
             TimelineDots()
             VStack(spacing: 0) {
-                HStack { Text("From"); Spacer(); Text(timeText(draft.fromTime) ?? "09:00") }
-                    .font(.system(.title3))
-                    .foregroundStyle(.primary)
-                    .padding(.vertical, 16)
-                    .contentShape(Rectangle())
-                    .onTapGesture { showFromSheet = true }
+                Button {
+                    ensureDefaultTimes()
+                    dismissKeyboard()
+                    activeTimeField = .from
+                } label: {
+                    HStack { Text("From"); Spacer(); Text(timeText(draft.fromTime) ?? "09:00") }
+                        .font(.system(.title3))
+                        .foregroundStyle(.primary)
+                        .padding(.vertical, 16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
                 StyledDivider()
-                HStack { Text("To"); Spacer(); Text(timeText(draft.toTime) ?? "10:00") }
-                    .font(.system(.title3))
-                    .foregroundStyle(.primary)
-                    .padding(.vertical, 16)
-                    .contentShape(Rectangle())
-                    .onTapGesture { showToSheet = true }
+                Button {
+                    ensureDefaultTimes()
+                    dismissKeyboard()
+                    activeTimeField = .to
+                } label: {
+                    HStack { Text("To"); Spacer(); Text(timeText(draft.toTime) ?? "10:00") }
+                        .font(.system(.title3))
+                        .foregroundStyle(.primary)
+                        .padding(.vertical, 16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 16)
@@ -35,22 +58,46 @@ struct ScheduleEditorView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         .onAppear {
-            // Set default times if not already set (so validation passes)
-            if draft.fromTime == nil {
-                draft.fromTime = Self.defaultFromTime
+            ensureDefaultTimes()
+        }
+        .sheet(item: $activeTimeField) { field in
+            switch field {
+            case .from:
+                ReminderTimePickerSheet(
+                    kind: .from,
+                    components: Binding(
+                        get: { draft.fromTime },
+                        set: {
+                            draft.fromTime = $0
+                            draft.reminderOn = true
+                            draft.reminderAt = $0
+                        }
+                    )
+                )
+            case .to:
+                ReminderTimePickerSheet(
+                    kind: .to,
+                    components: Binding(
+                        get: { draft.toTime },
+                        set: { draft.toTime = $0 }
+                    )
+                )
             }
-            if draft.toTime == nil {
-                draft.toTime = Self.defaultToTime
-            }
         }
-        .sheet(isPresented: $showFromSheet) {
-            ReminderTimePickerSheet(kind: .from, components: Binding(get: { draft.fromTime }, set: { draft.fromTime = $0; draft.reminderOn = true; draft.reminderAt = $0 }))
-                .presentationDetents([.height(360)])
+    }
+
+    private func ensureDefaultTimes() {
+        // Set default times if not already set (so validation passes)
+        if draft.fromTime == nil {
+            draft.fromTime = Self.defaultFromTime
         }
-        .sheet(isPresented: $showToSheet) {
-            ReminderTimePickerSheet(kind: .to, components: Binding(get: { draft.toTime }, set: { draft.toTime = $0 }))
-                .presentationDetents([.height(360)])
+        if draft.toTime == nil {
+            draft.toTime = Self.defaultToTime
         }
+    }
+
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     private func timeText(_ components: DateComponents?) -> String? {
@@ -81,5 +128,3 @@ struct TimelineDots: View {
         }
     }
 }
-
-

@@ -11,17 +11,22 @@ public struct GlassButton: View {
     public let title: String
     public let systemImage: String
     public var isDisabled: Bool = false
+    public var enableHaptics: Bool = true
     public let action: () -> Void
+    
+    @State private var hapticTrigger = false
     
     public init(
         title: String,
         systemImage: String,
         isDisabled: Bool = false,
+        enableHaptics: Bool = true,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
         self.isDisabled = isDisabled
+        self.enableHaptics = enableHaptics
         self.action = action
     }
     
@@ -37,11 +42,13 @@ public struct GlassButton: View {
     
     @available(iOS 26.0, *)
     private var glassButton: some View {
-        Button(action: action) {
+        applyHaptics(to:
+            Button(action: performAction) {
             buttonContent
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
         }
+        )
         .buttonStyle(.glass)
         .foregroundStyle(.white)
         .disabled(isDisabled)
@@ -50,11 +57,13 @@ public struct GlassButton: View {
     // MARK: - Fallback Style (< iOS 26)
     
     private var fallbackButton: some View {
-        Button(action: action) {
+        applyHaptics(to:
+            Button(action: performAction) {
             buttonContent
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity)
         }
+        )
         .disabled(isDisabled)
         .background(.regularMaterial)
         .clipShape(Capsule())
@@ -71,6 +80,21 @@ public struct GlassButton: View {
                 .font(.system(.body, weight: .medium))
                 .foregroundStyle(.white)
         }
+    }
+    
+    @ViewBuilder
+    private func applyHaptics<Content: View>(to content: Content) -> some View {
+        if enableHaptics {
+            content
+                .sensoryFeedback(.impact(weight: .light), trigger: hapticTrigger)
+        } else {
+            content
+        }
+    }
+    
+    private func performAction() {
+        hapticTrigger.toggle()
+        action()
     }
 }
 

@@ -35,8 +35,7 @@ extension HabitProgressCard {
                     isDragging = editing
                 }
                 if !editing {
-                    let generator = UIImpactFeedbackGenerator(style: .light)
-                    generator.impactOccurred()
+                    sliderCommitFeedbackTrigger.toggle()
                     onValueChanged?(Int(sliderValue))
                     didInteract = true
                 }
@@ -44,6 +43,7 @@ extension HabitProgressCard {
             .sliderThumbVisibility(.hidden)
             .tint(.white)
             .sensoryFeedback(.selection, trigger: Int(sliderValue))
+            .sensoryFeedback(.impact(weight: .light), trigger: sliderCommitFeedbackTrigger)
         }
         .frame(height: currentHeight)
         .clipShape(Capsule())
@@ -72,6 +72,8 @@ extension HabitProgressCard {
         }
         .frame(height: currentHeight)
         .animation(.spring(response: 0.2, dampingFraction: 0.7), value: isDragging)
+        .sensoryFeedback(.selection, trigger: sliderSelectionFeedbackTrigger)
+        .sensoryFeedback(.impact(weight: .light), trigger: sliderCommitFeedbackTrigger)
     }
     
     // MARK: - Drag Gesture
@@ -87,17 +89,15 @@ extension HabitProgressCard {
                 let newValue = min(max(0, value.location.x / geo.size.width), 1.0) * Double(maxValue)
                 let stepped = round(newValue)
                 if stepped != sliderValue {
-                    let generator = UISelectionFeedbackGenerator()
-                    generator.selectionChanged()
                     sliderValue = stepped
+                    sliderSelectionFeedbackTrigger = Int(stepped)
                 }
             }
             .onEnded { _ in
                 withAnimation(.spring(response: 0.2, dampingFraction: 0.7)) {
                     isDragging = false
                 }
-                let generator = UIImpactFeedbackGenerator(style: .light)
-                generator.impactOccurred()
+                sliderCommitFeedbackTrigger.toggle()
                 onValueChanged?(Int(sliderValue))
                 didInteract = true
             }

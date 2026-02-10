@@ -8,6 +8,7 @@ protocol ProfileViewModelFactory {
     func makeProfileViewModel() -> ProfileViewModel
     func makeFriendsViewModel() -> FriendsViewModel
     func makeLeaderboardViewModel() -> LeaderboardViewModel
+    func makeReferralCodeViewModel() -> ReferralCodeViewModel
     func makePublicProfileViewModel(userId: UUID, prefill: PublicProfilePrefill?) -> PublicProfileViewModel
     func makeStreakDetailViewModel(streakCount: Int) -> StreakDetailViewModel
 }

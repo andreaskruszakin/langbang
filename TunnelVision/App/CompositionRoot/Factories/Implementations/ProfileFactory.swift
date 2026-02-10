@@ -34,7 +34,8 @@ final class ProfileFactory: ProfileViewModelFactory {
             dashboardService: userFacade.profile.dashboardService,
             loginStreakService: userFacade.loginStreak,
             insightsService: insightsService,
-            friendsService: userFacade.social.friends
+            friendsService: userFacade.social.friends,
+            referralService: userFacade.social.referral
         )
     }
     
@@ -52,6 +53,13 @@ final class ProfileFactory: ProfileViewModelFactory {
             service: userFacade.social.leaderboard,
             authStore: authStore,
             avatarStore: userFacade.social.avatarStore
+        )
+    }
+
+    func makeReferralCodeViewModel() -> ReferralCodeViewModel {
+        ReferralCodeViewModel(
+            authStore: authStore,
+            referralService: userFacade.social.referral
         )
     }
     

@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import Observation
+import SuperwallKit
 import WidgetKit
 
 /// Coordinates global app reactions to authentication state changes.
@@ -12,6 +13,7 @@ final class AuthCoordinator: AuthCoordinating {
     private let avatarStore: AvatarStore
     private let pushService: PushNotificationService
     private let syncTracker: SyncTracker
+    private let analyticsService: AnalyticsServiceProtocol?
     private var cancellables = Set<AnyCancellable>()
     private var didRequestWidgetReload = false
     
@@ -23,12 +25,14 @@ final class AuthCoordinator: AuthCoordinating {
         authStore: AuthStore,
         avatarStore: AvatarStore,
         pushService: PushNotificationService,
-        syncTracker: SyncTracker
+        syncTracker: SyncTracker,
+        analyticsService: AnalyticsServiceProtocol?
     ) {
         self.authStore = authStore
         self.avatarStore = avatarStore
         self.pushService = pushService
         self.syncTracker = syncTracker
+        self.analyticsService = analyticsService
         setupObservations()
     }
 
@@ -64,6 +68,8 @@ final class AuthCoordinator: AuthCoordinating {
         observeAuthStore()
 
         if let userId = authStore.session?.userId {
+            identifySuperwallUser(userId)
+            identifyAnalyticsUser(userId)
             registerWidgetTokenIfNeeded(userId: userId)
         }
     }
@@ -96,6 +102,8 @@ final class AuthCoordinator: AuthCoordinating {
     }
     
     private func handleSessionStarted(userId: UUID) {
+        identifySuperwallUser(userId)
+        identifyAnalyticsUser(userId)
         if let token = pendingPushToken {
             pushService.registerDeviceToken(token, for: userId)
             pendingPushToken = nil
@@ -113,8 +121,40 @@ final class AuthCoordinator: AuthCoordinating {
     }
     
     private func handleUnauthenticated() {
+        resetSuperwallUser()
+        resetAnalyticsUser()
         avatarStore.reset()
         Task { await syncTracker.reset() }
+    }
+
+    private func identifySuperwallUser(_ userId: UUID) {
+        let normalizedId = userId.uuidString.lowercased()
+        Superwall.shared.identify(userId: normalizedId)
+        Superwall.shared.setUserAttributes([
+            "app_user_id": normalizedId,
+            "is_authenticated": true
+        ])
+    }
+
+    private func resetSuperwallUser() {
+        Superwall.shared.reset()
+        Superwall.shared.setUserAttributes([
+            "app_user_id": nil,
+            "is_authenticated": false
+        ])
+    }
+
+    private func identifyAnalyticsUser(_ userId: UUID) {
+        guard let analyticsService else { return }
+        let normalizedId = userId.uuidString.lowercased()
+        analyticsService.setUserId(normalizedId)
+        analyticsService.setUserProperty("is_authenticated", value: "true")
+    }
+
+    private func resetAnalyticsUser() {
+        guard let analyticsService else { return }
+        analyticsService.setUserProperty("is_authenticated", value: "false")
+        analyticsService.setUserId(nil)
     }
 
     private func handleGlobalDomainError(_ error: DomainError) {

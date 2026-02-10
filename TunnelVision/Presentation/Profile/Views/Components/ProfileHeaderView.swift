@@ -48,6 +48,9 @@ struct ProfileHeaderView: View {
                         Text(displayName.isEmpty ? username : displayName)
                             .font(.system(.title2, weight: .semibold))
                             .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .layoutPriority(1)
                             
                             if isPremium {
                                 UserProBadge()

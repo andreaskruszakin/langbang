@@ -6,6 +6,7 @@ import Foundation
 public struct HabitDetailMeta: Sendable {
     public let title: String
     public let emoji: String
+    public let ownerUserId: UUID
 }
 
 /// Schedule time window
@@ -64,7 +65,7 @@ public final class RemoteHabitDetailDataService: HabitDetailDataServiceProtocol 
     
     public func loadMeta(habitId: UUID) async throws -> HabitDetailMeta {
         let habit = try await self.habitRepository.fetchHabit(id: habitId)
-        return HabitDetailMeta(title: habit.title, emoji: habit.emoji)
+        return HabitDetailMeta(title: habit.title, emoji: habit.emoji, ownerUserId: habit.userId)
     }
     
     // MARK: - Load Schedule

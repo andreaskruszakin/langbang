@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Primary Habits entry screen that connects HabitsMainView to live data/services.
 struct HabitsMainScreen: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var vm: HabitsViewModel
-    @State private var bannerViewModel: StreakBannerViewModel
     let factory: PresentationDependencyFactory
 
     @State private var showListView = false
@@ -14,17 +14,9 @@ struct HabitsMainScreen: View {
     @State var detailRoute: HabitDetailRoute?
     @State var showPaywall: Bool = false
     @State var showStreakDetail: Bool = false
-    @State private var hasTriggeredBanner = false
-
     @MainActor
     init(factory: PresentationDependencyFactory) {
         _vm = State(initialValue: factory.habits.makeHabitsViewModel())
-        _bannerViewModel = State(
-            initialValue: StreakBannerViewModel(
-                loginStreakService: factory.userFacade.loginStreak,
-                authStore: factory.system.authStore
-            )
-        )
         self.factory = factory
     }
 
@@ -43,10 +35,9 @@ struct HabitsMainScreen: View {
         }
         .habitsMainSheets(view: self)
         .task { await vm.onAppear() }
-        .task {
-            guard !hasTriggeredBanner else { return }
-            hasTriggeredBanner = true
-            bannerViewModel.handleAppOpen()
+        .onChange(of: scenePhase) { _, newPhase in
+            guard newPhase == .active else { return }
+            vm.syncSelectedDateToTodayIfNeeded()
         }
     }
 
@@ -74,6 +65,9 @@ struct HabitsMainScreen: View {
                     guard let item = itemsById[row.id] else { return }
                     openDetail(for: item)
                 },
+                onActionPressDown: { row in
+                    vm.playCheckmarkActionSoundIfNeeded(row.actionStyle)
+                },
                 onActionTap: { row in
                     guard let item = itemsById[row.id] else { return }
                     vm.handleMainAction(for: item)
@@ -81,7 +75,6 @@ struct HabitsMainScreen: View {
             )
             .refreshable { vm.refresh() }
             stateOverlay()
-            StreakBannerView(viewModel: bannerViewModel)
         }
         .appBackground()
     }

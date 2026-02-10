@@ -16,6 +16,7 @@ public protocol UserSocialFacade: Sendable {
     var friends: FriendsServiceProtocol { get }
     var leaderboard: LeaderboardServiceProtocol { get }
     var avatarStore: AvatarStoreProtocol { get }
+    var referral: ReferralServiceProtocol { get }
 }
 
 // MARK: - User Facade

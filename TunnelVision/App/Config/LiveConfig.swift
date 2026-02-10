@@ -17,6 +17,14 @@ struct LiveConfig: AppConfigProtocol {
         "pk_ITn6UUmTbvzasIXi71hzx"
     }
 
+    var amplitudeAPIKey: String? {
+        string(forKey: "AMPLITUDE_API_KEY")
+    }
+
+    var amplitudeUseEUDataRegion: Bool {
+        bool(forKey: "AMPLITUDE_USE_EU_REGION")
+    }
+
     var urlCacheMemoryCapacity: Int {
         100 * 1024 * 1024 // 100 MB
     }
@@ -43,5 +51,10 @@ struct LiveConfig: AppConfigProtocol {
         if let value = Bundle.main.object(forInfoDictionaryKey: key) as? String, !value.isEmpty { return value }
         if let value = ProcessInfo.processInfo.environment[key], !value.isEmpty { return value }
         return nil
+    }
+
+    private func bool(forKey key: String) -> Bool {
+        guard let value = string(forKey: key)?.lowercased() else { return false }
+        return value == "1" || value == "true" || value == "yes"
     }
 }

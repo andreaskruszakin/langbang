@@ -14,6 +14,7 @@ final class SettingsViewModel {
     private let notificationAuthorizationService: NotificationAuthorizationProviding
     private let urlOpener: URLOpeningProtocol
     private let imageCache: ImageCaching
+    private let soundPreferences: SoundPreferencesProtocol
 
     // Published UI state
     var username: String = ""
@@ -21,6 +22,7 @@ final class SettingsViewModel {
     var profileImageURL: String?
     var userId: String = ""
     var notificationsEnabled: Bool = false
+    var soundEffectsEnabled: Bool = true
     var showHabitsOnPublicProfile: Bool = true
     var isUploadingPhoto: Bool = false
     var isPhotosPickerPresented: Bool = false
@@ -32,7 +34,8 @@ final class SettingsViewModel {
         authSignOutProvider: any AuthManagerProtocol,
         notificationAuthorizationService: NotificationAuthorizationProviding,
         urlOpener: URLOpeningProtocol,
-        imageCache: ImageCaching
+        imageCache: ImageCaching,
+        soundPreferences: SoundPreferencesProtocol
     ) {
         self.authStore = authStore
         self.profileManager = profileManager
@@ -40,12 +43,15 @@ final class SettingsViewModel {
         self.notificationAuthorizationService = notificationAuthorizationService
         self.urlOpener = urlOpener
         self.imageCache = imageCache
+        self.soundPreferences = soundPreferences
+        self.soundEffectsEnabled = soundPreferences.isSoundEffectsEnabled()
         bindProfile()
     }
 
     // MARK: - Lifecycle
     func onAppear() {
         syncNotificationState()
+        syncSoundEffectsState()
     }
 
     // MARK: - Profile Binding
@@ -165,6 +171,16 @@ final class SettingsViewModel {
         if let url = URL(string: UIApplication.openSettingsURLString) {
             urlOpener.open(url)
         }
+    }
+
+    // MARK: - Sound Effects
+    func syncSoundEffectsState() {
+        soundEffectsEnabled = soundPreferences.isSoundEffectsEnabled()
+    }
+
+    func updateSoundEffectsEnabled(_ isEnabled: Bool) {
+        soundEffectsEnabled = isEnabled
+        soundPreferences.setSoundEffectsEnabled(isEnabled)
     }
     
     // MARK: - Privacy Settings

@@ -13,6 +13,7 @@ struct ProfileInsightsSummaryView: View {
                 .font(.system(.title2, weight: .bold))
                 .foregroundStyle(.white)
                 .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -87,12 +88,17 @@ struct ProfileTopHabitRow: View {
             Text(item.title)
                 .font(.system(.body, weight: .semibold))
                 .foregroundStyle(.white)
-
-            Spacer(minLength: 12)
+                .lineLimit(2)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
 
             Text(item.rateText)
                 .font(.system(.headline, weight: .semibold))
                 .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.leading, 8)
 
             Image(systemName: item.isUp ? "arrow.up" : "arrow.down")
                 .font(.system(size: 12, weight: .bold))

@@ -161,6 +161,10 @@ struct TunnelVisionApp: App {
             .onOpenURL { url in
                 handleDeepLink(url)
             }
+            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                guard let url = activity.webpageURL else { return }
+                handleDeepLink(url)
+            }
         }
     }
     
@@ -270,6 +274,7 @@ struct TunnelVisionApp: App {
         case .needsOnboarding:
             OnboardingView(factory: appDependencies, onboardingCompleted: {
                 hasCompletedOnboarding = true
+                appDependencies.system.analyticsService?.logEvent("onboarding_completed", parameters: nil)
                 updateAppAuthState()
                 #if DEBUG
                 print("✅ Onboarding completed")

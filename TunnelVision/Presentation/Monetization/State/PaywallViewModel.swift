@@ -14,14 +14,11 @@ enum PaywallProductIds {
     static let yearlyIntro = "com.davidpukha.TunnelVision.premium.annual.intro"
 }
 
-// MARK: - Placeholder Prices (shown before products load)
+// MARK: - Pricing Fallback Text
 
-enum PaywallPlaceholderPrices {
-    static let yearly = "€99.99"
-    static let monthly = "€17.99"
-    static let yearlyPerMonth = "€8.33"
-    static let yearlyPerDay = "€0.27"
-    static let monthlyPerDay = "€0.60"
+enum PaywallPricingFallback {
+    static let unavailable = "--"
+    static let loadErrorMessage = "Unable to load App Store prices. Please try again."
 }
 
 // MARK: - Paywall View Model
@@ -37,6 +34,7 @@ final class PaywallViewModel {
     var isPurchasing: Bool = false
     var errorMessage: String?
     var purchaseSuccess: Bool = false
+    var hasActiveSubscription: Bool = false
     
     /// Real StoreKit products loaded from App Store Connect
     private(set) var yearlyProduct: SKProduct?
@@ -44,6 +42,8 @@ final class PaywallViewModel {
     
     private let subscriptionManager: SubscriptionManagerProtocol
     private let subscriptionStatusProvider: SubscriptionStatusProviding
+    private let analyticsService: AnalyticsServiceProtocol?
+    private var paywallContext: String = "unknown"
     
     // MARK: - Computed Properties
     
@@ -57,22 +57,39 @@ final class PaywallViewModel {
         yearlyProduct != nil || monthlyProduct != nil
     }
     
+    /// Check if current plan can be purchased
+    var canPurchaseSelectedPlan: Bool {
+        !hasActiveSubscription && selectedProduct != nil
+    }
+    
     // MARK: - Init
     
     init(
         subscriptionManager: SubscriptionManagerProtocol,
-        subscriptionStatusProvider: SubscriptionStatusProviding
+        subscriptionStatusProvider: SubscriptionStatusProviding,
+        analyticsService: AnalyticsServiceProtocol?
     ) {
         self.subscriptionManager = subscriptionManager
         self.subscriptionStatusProvider = subscriptionStatusProvider
+        self.analyticsService = analyticsService
         // Don't auto-load products - wait until paywall is shown
         // This prevents Apple ID sign-in prompt on app launch
+    }
+
+    func trackPaywallViewed(context: String) {
+        paywallContext = context
+        analyticsService?.logEvent("paywall_viewed", parameters: eventProperties())
+    }
+
+    func trackPaywallClosed() {
+        analyticsService?.logEvent("paywall_closed", parameters: eventProperties())
     }
     
     /// Call this when the paywall view appears
     func loadProductsIfNeeded() {
         guard !productsLoaded && !isLoading else { return }
         Task {
+            _ = await refreshActiveSubscriptionStatus()
             await loadProducts()
         }
     }
@@ -99,17 +116,27 @@ final class PaywallViewModel {
                 }
             }
             
+            // Keep selection valid if only one product is available.
+            if selectedProduct == nil, monthlyProduct != nil {
+                selectedPlan = .monthly
+            }
+            
             #if DEBUG
+            if let storefront = await Storefront.current {
+                print("[PaywallVM] Storefront: \(storefront.countryCode)")
+            }
             print("[PaywallVM] Loaded \(products.count) products:")
             products.forEach { print("  - \($0.id): \($0.displayPrice)") }
             #endif
             
-            // Don't show error - just use placeholders if no products
+            if yearlyProduct == nil && monthlyProduct == nil {
+                errorMessage = PaywallPricingFallback.loadErrorMessage
+            }
         } catch {
             #if DEBUG
             print("[PaywallVM] Failed to load products: \(error)")
             #endif
-            // Don't show error to user - just use placeholders
+            errorMessage = PaywallPricingFallback.loadErrorMessage
         }
         
         isLoading = false
@@ -119,14 +146,19 @@ final class PaywallViewModel {
     
     /// Purchase the currently selected plan
     func purchase() async {
+        if hasActiveSubscription || isPremium {
+            errorMessage = "You already have an active subscription."
+            return
+        }
+        
         guard let product = selectedProduct else {
-            // No real product loaded - show helpful message
-            errorMessage = "Products are loading. Please try again."
+            errorMessage = PaywallPricingFallback.loadErrorMessage
             return
         }
         
         isPurchasing = true
         errorMessage = nil
+        analyticsService?.logEvent("paywall_purchase_started", parameters: eventProperties(product: product))
         
         do {
             let result = try await product.purchase()
@@ -141,6 +173,11 @@ final class PaywallViewModel {
                     
                     // Update Superwall subscription status
                     await updateSuperwallStatus()
+                    analyticsService?.logEvent("paywall_purchase_succeeded", parameters: eventProperties(product: product))
+                    analyticsService?.logEvent("subscription_activated", parameters: eventProperties(product: product))
+                    if product.subscription?.introductoryOffer != nil {
+                        analyticsService?.logEvent("trial_started", parameters: eventProperties(product: product))
+                    }
                     
                     #if DEBUG
                     print("[PaywallVM] Purchase successful: \(product.id)")
@@ -148,27 +185,38 @@ final class PaywallViewModel {
                     
                 case .unverified(_, let error):
                     errorMessage = "Purchase verification failed: \(error.localizedDescription)"
+                    analyticsService?.logEvent(
+                        "paywall_purchase_unverified",
+                        parameters: eventProperties(product: product, extra: ["error": error.localizedDescription])
+                    )
                     #if DEBUG
                     print("[PaywallVM] Purchase unverified: \(error)")
                     #endif
                 }
                 
             case .userCancelled:
+                analyticsService?.logEvent("paywall_purchase_cancelled", parameters: eventProperties(product: product))
                 #if DEBUG
                 print("[PaywallVM] User cancelled purchase")
                 #endif
                 
             case .pending:
                 errorMessage = "Purchase is pending approval"
+                analyticsService?.logEvent("paywall_purchase_pending", parameters: eventProperties(product: product))
                 #if DEBUG
                 print("[PaywallVM] Purchase pending")
                 #endif
                 
             @unknown default:
                 errorMessage = "Unknown purchase result"
+                analyticsService?.logEvent("paywall_purchase_unknown_result", parameters: eventProperties(product: product))
             }
         } catch {
             errorMessage = "Purchase failed: \(error.localizedDescription)"
+            analyticsService?.logEvent(
+                "paywall_purchase_failed",
+                parameters: eventProperties(product: product, extra: ["error": error.localizedDescription])
+            )
             #if DEBUG
             print("[PaywallVM] Purchase error: \(error)")
             #endif
@@ -195,32 +243,25 @@ final class PaywallViewModel {
     private func restore() async {
         isLoading = true
         errorMessage = nil
+        analyticsService?.logEvent("paywall_restore_started", parameters: eventProperties())
         
         do {
             try await AppStore.sync()
-            
-            // Check current entitlements after sync
-            for await result in Transaction.currentEntitlements {
-                if case .verified(let transaction) = result {
-                    #if DEBUG
-                    print("[PaywallVM] Found entitlement: \(transaction.productID)")
-                    #endif
-                    
-                    if transaction.productID == PaywallProductIds.yearly ||
-                       transaction.productID == PaywallProductIds.monthly ||
-                       transaction.productID == PaywallProductIds.yearlyIntro {
-                        purchaseSuccess = true
-                        await updateSuperwallStatus()
-                        break
-                    }
-                }
-            }
-            
-            if !purchaseSuccess {
+            let restored = await refreshActiveSubscriptionStatus()
+            if restored {
+                purchaseSuccess = true
+                await updateSuperwallStatus()
+                analyticsService?.logEvent("paywall_restore_succeeded", parameters: eventProperties())
+            } else {
                 errorMessage = "No purchases to restore"
+                analyticsService?.logEvent("paywall_restore_no_purchases", parameters: eventProperties())
             }
         } catch {
             errorMessage = "Restore failed: \(error.localizedDescription)"
+            analyticsService?.logEvent(
+                "paywall_restore_failed",
+                parameters: eventProperties(extra: ["error": error.localizedDescription])
+            )
             #if DEBUG
             print("[PaywallVM] Restore error: \(error)")
             #endif
@@ -233,15 +274,13 @@ final class PaywallViewModel {
     
     /// Update Superwall's subscription status after purchase
     private func updateSuperwallStatus() async {
-        // Superwall automatically syncs with StoreKit when using default purchase handling
-        // If you need manual control, create entitlements and set the status:
-        subscriptionStatusProvider.setActive(entitlementId: "premium")
+        let hasActiveEntitlement = await refreshActiveSubscriptionStatus()
         
         // Sync premium status to database so other users can see the PRO badge
         await subscriptionManager.syncPremiumStatusToDatabase()
         
         #if DEBUG
-        print("[PaywallVM] Updated Superwall status to active")
+        print("[PaywallVM] Updated Superwall status. Active: \(hasActiveEntitlement)")
         #endif
     }
     
@@ -258,7 +297,50 @@ final class PaywallViewModel {
     }
     
     func selectPlan(_ plan: PricingPlan) {
+        guard selectedPlan != plan else { return }
         selectedPlan = plan
+        analyticsService?.logEvent("paywall_plan_selected", parameters: eventProperties())
+    }
+    
+    /// Check current entitlements to determine active subscription status
+    @discardableResult
+    private func refreshActiveSubscriptionStatus() async -> Bool {
+        let eligibleProductIDs: Set<String> = [
+            PaywallProductIds.yearly,
+            PaywallProductIds.monthly,
+            PaywallProductIds.yearlyIntro
+        ]
+        
+        var hasActiveEntitlement = false
+        
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = result else { continue }
+            guard eligibleProductIDs.contains(transaction.productID) else { continue }
+            
+            #if DEBUG
+            print("[PaywallVM] Active entitlement: \(transaction.productID)")
+            if #available(iOS 17.0, *) {
+                print("[PaywallVM] Entitlement storefront: \(transaction.storefront.countryCode)")
+            }
+            if #available(iOS 16.0, *) {
+                let currencyCode = transaction.currency?.identifier ?? "unknown"
+                print("[PaywallVM] Entitlement currency: \(currencyCode)")
+            }
+            #endif
+            
+            hasActiveEntitlement = true
+            break
+        }
+        
+        hasActiveSubscription = hasActiveEntitlement
+        
+        if hasActiveEntitlement {
+            subscriptionStatusProvider.setActive(entitlementId: "premium")
+        } else {
+            subscriptionStatusProvider.setInactive()
+        }
+        
+        return hasActiveEntitlement
     }
     
     // MARK: - Pricing Plan
@@ -287,6 +369,30 @@ final class PaywallViewModel {
     }
 }
 
+private extension PaywallViewModel {
+    func eventProperties(product: SKProduct? = nil, extra: [String: Any]? = nil) -> [String: Any] {
+        var properties: [String: Any] = [
+            "context": paywallContext,
+            "selected_plan": selectedPlan.title.lowercased(),
+            "selected_plan_product_id": selectedPlan.productId
+        ]
+
+        if let product {
+            properties["product_id"] = product.id
+            properties["price"] = NSDecimalNumber(decimal: product.price).doubleValue
+            properties["currency"] = product.priceFormatStyle.currencyCode
+            properties["display_price"] = product.displayPrice
+            properties["has_intro_offer"] = product.subscription?.introductoryOffer != nil
+        }
+
+        extra?.forEach { key, value in
+            properties[key] = value
+        }
+
+        return properties
+    }
+}
+
 // MARK: - Pricing Display (with Placeholders)
 
 extension PaywallViewModel {
@@ -295,9 +401,9 @@ extension PaywallViewModel {
     func displayPrice(for plan: PricingPlan) -> String {
         switch plan {
         case .yearly:
-            return yearlyProduct?.displayPrice ?? PaywallPlaceholderPrices.yearly
+            return yearlyProduct?.displayPrice ?? PaywallPricingFallback.unavailable
         case .monthly:
-            return monthlyProduct?.displayPrice ?? PaywallPlaceholderPrices.monthly
+            return monthlyProduct?.displayPrice ?? PaywallPricingFallback.unavailable
         }
     }
     
@@ -307,11 +413,11 @@ extension PaywallViewModel {
         case .yearly:
             if let product = yearlyProduct {
                 let monthly = product.price / 12
-                return formatPrice(monthly, locale: product.priceFormatStyle.locale)
+                return formatPrice(monthly, using: product.priceFormatStyle)
             }
-            return PaywallPlaceholderPrices.yearlyPerMonth
+            return PaywallPricingFallback.unavailable
         case .monthly:
-            return monthlyProduct?.displayPrice ?? PaywallPlaceholderPrices.monthly
+            return monthlyProduct?.displayPrice ?? PaywallPricingFallback.unavailable
         }
     }
     
@@ -321,15 +427,15 @@ extension PaywallViewModel {
         case .yearly:
             if let product = yearlyProduct {
                 let daily = product.price / 365
-                return formatPrice(daily, locale: product.priceFormatStyle.locale)
+                return formatPrice(daily, using: product.priceFormatStyle)
             }
-            return PaywallPlaceholderPrices.yearlyPerDay
+            return PaywallPricingFallback.unavailable
         case .monthly:
             if let product = monthlyProduct {
                 let daily = product.price / 30
-                return formatPrice(daily, locale: product.priceFormatStyle.locale)
+                return formatPrice(daily, using: product.priceFormatStyle)
             }
-            return PaywallPlaceholderPrices.monthlyPerDay
+            return PaywallPricingFallback.unavailable
         }
     }
     
@@ -348,20 +454,17 @@ extension PaywallViewModel {
             if let product = yearlyProduct {
                 return "\(product.displayPrice)/year"
             }
-            return "\(PaywallPlaceholderPrices.yearly)/year"
+            return "\(PaywallPricingFallback.unavailable)/year"
         case .monthly:
             if let product = monthlyProduct {
                 return "\(product.displayPrice)/month"
             }
-            return "\(PaywallPlaceholderPrices.monthly)/month"
+            return "\(PaywallPricingFallback.unavailable)/month"
         }
     }
     
     /// Helper to format decimal price with locale (matches StoreKit's displayPrice format)
-    private func formatPrice(_ amount: Decimal, locale: Locale) -> String {
-        let formatter = AppFormatters.currency
-        formatter.locale = locale
-        // Use the locale's native currency symbol (€) to match StoreKit's displayPrice
-        return formatter.string(from: amount as NSDecimalNumber) ?? "--"
+    private func formatPrice(_ amount: Decimal, using style: Decimal.FormatStyle.Currency) -> String {
+        amount.formatted(style)
     }
 }

@@ -62,6 +62,12 @@ struct SettingsView: View {
                         )
                         .padding(.top, 16)
 
+                        SoundEffectsToggleRow(
+                            isOn: $vm.soundEffectsEnabled,
+                            onToggle: { vm.updateSoundEffectsEnabled($0) }
+                        )
+                        .padding(.top, 16)
+
                         HabitPrivacyToggleRow(
                             isOn: $vm.showHabitsOnPublicProfile,
                             onToggle: { vm.updateShowHabitsOnPublicProfile($0) }

@@ -199,7 +199,7 @@ struct FiveWeekCompletionCard: View {
 
 // MARK: - Shared Containers
 
-private struct InsightCardContainer<Content: View>: View {
+struct InsightCardContainer<Content: View>: View {
     let gradient: LinearGradient
     @ViewBuilder let content: () -> Content
 

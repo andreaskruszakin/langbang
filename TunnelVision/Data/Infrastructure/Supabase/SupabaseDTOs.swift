@@ -202,12 +202,14 @@ public enum PublicSchema {
     internal let createdAt: String?
     internal let id: UUID
     internal let requesterId: UUID
+    internal let referralCodeUsed: String?
     internal let status: FriendStatus
     internal enum CodingKeys: String, CodingKey {
       case addresseeId = "addressee_id"
       case createdAt = "created_at"
       case id = "id"
       case requesterId = "requester_id"
+      case referralCodeUsed = "referral_code_used"
       case status = "status"
     }
   }
@@ -216,12 +218,14 @@ public enum PublicSchema {
     internal let createdAt: String?
     internal let id: UUID?
     internal let requesterId: UUID
+    internal let referralCodeUsed: String?
     internal let status: FriendStatus?
     internal enum CodingKeys: String, CodingKey {
       case addresseeId = "addressee_id"
       case createdAt = "created_at"
       case id = "id"
       case requesterId = "requester_id"
+      case referralCodeUsed = "referral_code_used"
       case status = "status"
     }
   }
@@ -230,12 +234,14 @@ public enum PublicSchema {
     internal let createdAt: String?
     internal let id: UUID?
     internal let requesterId: UUID?
+    internal let referralCodeUsed: String?
     internal let status: FriendStatus?
     internal enum CodingKeys: String, CodingKey {
       case addresseeId = "addressee_id"
       case createdAt = "created_at"
       case id = "id"
       case requesterId = "requester_id"
+      case referralCodeUsed = "referral_code_used"
       case status = "status"
     }
   }

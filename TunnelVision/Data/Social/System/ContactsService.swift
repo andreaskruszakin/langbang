@@ -3,6 +3,23 @@ import Contacts
 
 public final class ContactsService: ContactsServiceProtocol {
     public init() {}
+
+    public func authorizationStatus() -> ContactsAuthorizationStatus {
+        switch CNContactStore.authorizationStatus(for: .contacts) {
+        case .notDetermined:
+            return .notDetermined
+        case .restricted:
+            return .restricted
+        case .denied:
+            return .denied
+        case .authorized:
+            return .authorized
+        case .limited:
+            return .limited
+        @unknown default:
+            return .denied
+        }
+    }
     
     public func requestAccess() async throws -> Bool {
         let store = CNContactStore()

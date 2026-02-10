@@ -46,6 +46,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
         )
         var rows = queryResult.rows
         let habits = queryResult.habits
+        let buddiesByHabit = queryResult.buddiesByHabit
 
         // Background: ensure occurrences for habits without data
         ensureOccurrencesInBackground(
@@ -80,6 +81,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
         var instances = await mapper.mapRowsToInstances(
             dayRows,
             habits: habits,
+            buddiesByHabit: buddiesByHabit,
             selectedDate: date,
             allowedDays: recurrenceData.allowedDays,
             shieldRepository: shieldRepository,
@@ -94,6 +96,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
                 previousKey: previousKey,
                 rows: rows,
                 habits: habits,
+                buddiesByHabit: buddiesByHabit,
                 recurrenceData: recurrenceData,
                 now: Date()
             )
@@ -204,6 +207,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
     private struct QueryResult {
         let rows: [HabitOccurrenceRow]
         let habits: [Habit]
+        let buddiesByHabit: [UUID: HabitFriend]
     }
 
     private func queryInProgressRows(
@@ -251,7 +255,19 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
             )
         }
 
-        return QueryResult(rows: rows, habits: Array(deduplicatedHabits.values))
+        let habitIds = Array(deduplicatedHabits.keys)
+        let buddiesByHabit: [UUID: HabitFriend]
+        do {
+            buddiesByHabit = try await habitRepository.fetchHabitBuddies(habitIds: habitIds)
+        } catch {
+            buddiesByHabit = [:]
+        }
+
+        return QueryResult(
+            rows: rows,
+            habits: Array(deduplicatedHabits.values),
+            buddiesByHabit: buddiesByHabit
+        )
     }
 
     private func buildFallbackRows(habits: [Habit], selectedDate: Date) -> [HabitOccurrenceRow] {
@@ -433,6 +449,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
         previousKey: String,
         rows: [HabitOccurrenceRow],
         habits: [Habit],
+        buddiesByHabit: [UUID: HabitFriend],
         recurrenceData: RecurrenceData,
         now: Date
     ) async -> [HabitInstance] {
@@ -447,6 +464,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
         let previousInstances = await mapper.mapRowsToInstances(
             previousRows,
             habits: habits,
+            buddiesByHabit: buddiesByHabit,
             selectedDate: previousDate,
             allowedDays: recurrenceData.allowedDays,
             shieldRepository: shieldRepository,
@@ -546,7 +564,11 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
 
     private func isScheduleWindowActive(_ instance: HabitInstance, now: Date) -> Bool {
         guard instance.type == .schedule else { return false }
-        guard let startAt = instance.startAt, let endAt = instance.endAt else { return false }
+        guard let startAt = instance.startAt, let rawEndAt = instance.endAt else { return false }
+        var endAt = rawEndAt
+        if endAt <= startAt {
+            endAt = endAt.addingTimeInterval(24 * 60 * 60)
+        }
         return now >= startAt && now < endAt
     }
 }

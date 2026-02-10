@@ -1,17 +1,24 @@
 import SwiftUI
+import UIKit
 
 private enum FriendsRoute: Hashable {
-    case addBy
+    case addBy(prefillReferralCode: String?)
 }
 
 struct FriendsView: View {
     private let factory: PresentationDependencyFactory
+    private let initialReferralCode: String?
     @State private var vm: FriendsViewModel
     @State private var navPath = NavigationPath()
+    @State private var didApplyInitialRoute = false
+    @State private var showContactsPermissionPrimer = false
     @Environment(ProfileRoutingManager.self) private var profileRouter
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
-    init(factory: PresentationDependencyFactory) {
+    init(factory: PresentationDependencyFactory, initialReferralCode: String? = nil) {
         self.factory = factory
+        self.initialReferralCode = initialReferralCode
         _vm = State(initialValue: factory.profile.makeFriendsViewModel())
     }
 
@@ -21,17 +28,25 @@ struct FriendsView: View {
                 Color(red: 0.1098, green: 0.1098, blue: 0.1192).ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        // Removed custom header; using native navigation title instead
+                        if vm.shouldShowSyncContactsCard {
+                            syncContactsCard
+                        }
                         addByButton
+                        if !vm.pendingBuddyInvites.isEmpty { buddyUpRequestsSection }
                         if !vm.pendingRequests.isEmpty { requestsSection }
                         friendsSection
-                        invitesSection
+                        if !vm.contacts.isEmpty { invitesSection }
                     }
                     .padding(.vertical, 16)
                     .padding(.horizontal, 16)
                 }
             }
             .onAppear { vm.onAppear() }
+            .onAppear { applyInitialRouteIfNeeded() }
+            .onChange(of: scenePhase) { _, newPhase in
+                guard newPhase == .active else { return }
+                vm.onAppDidBecomeActive()
+            }
             .alert(item: Binding(
                 get: { vm.alertMessage.map { AlertItem(message: $0) } },
                 set: { _ in vm.alertMessage = nil }
@@ -40,19 +55,27 @@ struct FriendsView: View {
             }
             .navigationDestination(for: FriendsRoute.self) { route in
                 switch route {
-                case .addBy:
-                    AddByVisionnameView(factory: factory)
+                case .addBy(let prefillReferralCode):
+                    AddByVisionnameView(factory: factory, prefilledText: prefillReferralCode)
                 }
             }
             .navigationTitle("Your Friends")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.visible, for: .navigationBar)
+            .alert("\"TunnelVision\" Would Like to Access Your Contacts", isPresented: $showContactsPermissionPrimer) {
+                Button("Don't Allow", role: .cancel) { }
+                Button("Continue") {
+                    vm.syncContacts()
+                }
+            } message: {
+                Text("We use your contacts to help you invite friends to TunnelVision.")
+            }
         }
     }
 
     private var addByButton: some View {
         Button {
-            navPath.append(FriendsRoute.addBy)
+            navPath.append(FriendsRoute.addBy(prefillReferralCode: nil))
         } label: {
             HStack(alignment: .center, spacing: 0) {
                 HStack(alignment: .center, spacing: 8) {
@@ -86,8 +109,88 @@ struct FriendsView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
-        .padding(.top, 32)     // 16 (VStack spacing) + 32 = 48 above
-        .padding(.bottom, 28)  // 16 (VStack spacing) + 28 + 4 (requestsSection top) = 48 below
+        .padding(.bottom, 8)
+    }
+
+    private var syncContactsCard: some View {
+        Button(action: handleSyncContactsTap) {
+            HStack(spacing: 0) {
+                Image(systemName: "person.crop.circle.badge.plus")
+                    .font(.system(size: 24, weight: .regular))
+                    .foregroundStyle(.black)
+                    .frame(width: 24, height: 24)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Sync Contacts")
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(.black)
+                        .minimumScaleFactor(0.9)
+
+                    Text(syncContactsSubtitle)
+                        .font(.footnote)
+                        .foregroundStyle(Color(white: 0.45))
+                }
+                .padding(.leading, 10)
+
+                Spacer(minLength: 10)
+
+                if vm.isLoadingContacts {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(.black)
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.gray)
+                        .frame(width: 10, height: 14)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                Color.white,
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var syncContactsSubtitle: String {
+        if vm.isLoadingContacts {
+            return "Syncing contacts..."
+        }
+        if vm.contactsPermissionDenied {
+            return "Enable in Settings to sync"
+        }
+        if !vm.contacts.isEmpty {
+            return "Find people you know"
+        }
+        return "Find people you know"
+    }
+
+    private func handleSyncContactsTap() {
+        switch vm.syncContactsTapAction() {
+        case .showPermissionPrimer:
+            showContactsPermissionPrimer = true
+        case .openSettings:
+            if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
+                openURL(settingsURL)
+            }
+        case .sync:
+            vm.syncContacts()
+        }
+    }
+
+    private func applyInitialRouteIfNeeded() {
+        guard !didApplyInitialRoute else { return }
+        didApplyInitialRoute = true
+
+        guard let initialReferralCode else { return }
+        let cleaned = initialReferralCode.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else { return }
+        navPath.append(FriendsRoute.addBy(prefillReferralCode: cleaned))
     }
 
     private var requestsSection: some View {
@@ -108,6 +211,42 @@ struct FriendsView: View {
                                 username: pair.1.username,
                                 displayName: pair.1.displayName,
                                 avatarURL: pair.1.profileImageUrl
+                            )
+                        )
+                    }
+                )
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    private var buddyUpRequestsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text("Buddy up requests")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+
+                if !vm.pendingBuddyInvites.isEmpty {
+                    Circle()
+                        .fill(.red)
+                        .frame(width: 8, height: 8)
+                }
+            }
+            .padding(.horizontal, 4)
+
+            ForEach(vm.pendingBuddyInvites, id: \.id) { invite in
+                BuddyUpRequestCell(
+                    invite: invite,
+                    onAccept: { vm.acceptBuddyInvite(inviteId: invite.id) },
+                    onDecline: { vm.declineBuddyInvite(inviteId: invite.id) },
+                    onProfileTap: {
+                        profileRouter.presentProfile(
+                            userIdString: invite.inviterUserId.uuidString.lowercased(),
+                            prefill: PublicProfilePrefill(
+                                username: invite.inviterUsername,
+                                displayName: invite.inviterDisplayName,
+                                avatarURL: invite.inviterAvatarURL?.absoluteString
                             )
                         )
                     }

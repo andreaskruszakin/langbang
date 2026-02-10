@@ -6,6 +6,7 @@ import Observation
 private enum PaywallLegalLinks {
     static let termsOfUse = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     static let privacyPolicy = URL(string: "https://tunnelvision-one.notion.site/privacy")!
+    static let manageSubscriptions = URL(string: "https://apps.apple.com/account/subscriptions")!
 }
 
 // MARK: - Paywall Pricing View
@@ -18,6 +19,7 @@ struct PaywallPricingView: View {
     @Binding var selectedPlan: PaywallViewModel.PricingPlan
     let onContinue: () -> Void
     let onDismiss: (() -> Void)?
+    @Environment(\.openURL) private var openURL
     
     init(
         viewModel: PaywallViewModel,
@@ -126,18 +128,35 @@ struct PaywallPricingView: View {
             title: ctaButtonTitle,
             style: .blue,
             isLoading: viewModel.isPurchasing,
-            isDisabled: viewModel.isPurchasing,
+            isDisabled: ctaButtonDisabled,
+            enableHaptics: false,
             tintColor: .blue,
             foregroundColor: .white,
-            action: onContinue
+            action: ctaButtonAction
         )
         .padding(.top, 8)
     }
     
     /// Dynamic CTA button title based on trial availability
     private var ctaButtonTitle: String {
-        // Free trial messaging
-        "Start Free Trial"
+        return viewModel.hasActiveSubscription ? "Manage Subscription" : "Start Free Trial"
+    }
+    
+    private var ctaButtonDisabled: Bool {
+        if viewModel.hasActiveSubscription {
+            return viewModel.isPurchasing
+        }
+        
+        return viewModel.isPurchasing || !viewModel.canPurchaseSelectedPlan
+    }
+    
+    private func ctaButtonAction() {
+        if viewModel.hasActiveSubscription {
+            openURL(PaywallLegalLinks.manageSubscriptions)
+            return
+        }
+        
+        onContinue()
     }
     
     private var footerSection: some View {
