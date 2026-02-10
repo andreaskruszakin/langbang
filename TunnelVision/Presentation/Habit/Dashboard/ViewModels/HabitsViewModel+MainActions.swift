@@ -2,6 +2,11 @@ import Foundation
 
 @MainActor
 extension HabitsViewModel {
+    func playCheckmarkActionSoundIfNeeded(_ style: HabitRowActionStyle) {
+        guard isCheckmarkAction(style) else { return }
+        soundService.play(.habitCheckmarkTap)
+    }
+
     func handleMainAction(for item: HabitInstance) {
         guard !item.completed, !item.skipped else { return }
         let actionDate = occurrenceDate(for: item)
@@ -9,11 +14,32 @@ extension HabitsViewModel {
         case .track:
             handleTrackMainAction(item, actionDate: actionDate)
         case .timer, .schedule:
-            if item.hasBeenStarted {
+            let actionDayKey = dayKeyProvider.dayKey(for: actionDate, timeZone: nil)
+            let wasResetToday = systemServices.shieldRepository.wasResetToday(
+                habitId: item.id,
+                dayKey: actionDayKey
+            )
+            let resolver = TimerStateResolver(shieldRepository: systemServices.shieldRepository)
+            let isActive = resolver.resolve(
+                instance: item,
+                dayKey: actionDayKey,
+                wasResetToday: wasResetToday
+            ).isActive
+
+            if isActive {
                 complete(habitId: item.id, date: actionDate)
             } else {
                 start(habitId: item.id, date: actionDate)
             }
+        }
+    }
+
+    private func isCheckmarkAction(_ style: HabitRowActionStyle) -> Bool {
+        switch style {
+        case .complete, .progressComplete:
+            return true
+        case .add, .progressAdd, .start:
+            return false
         }
     }
 

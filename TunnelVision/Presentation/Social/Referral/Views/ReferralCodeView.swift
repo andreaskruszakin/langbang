@@ -12,6 +12,8 @@ struct ReferralCodeView: View {
     @State private var isReferralCodeRevealed = false
     @State private var showCopied = false
     @State private var animationTrigger = UUID()
+    @State private var showShareSheet = false
+    @State private var shareSheetItems: [Any] = []
 
     init(factory: PresentationDependencyFactory, viewModel: ReferralCodeViewModel? = nil) {
         self.factory = factory
@@ -82,6 +84,9 @@ struct ReferralCodeView: View {
             if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" {
                 await vm.load()
             }
+        }
+        .sheet(isPresented: $showShareSheet) {
+            ShareSheetView(items: shareSheetItems)
         }
     }
 
@@ -303,15 +308,13 @@ struct ReferralCodeView: View {
     // MARK: - Share
 
     private func shareInvite(shareURL: URL?, shareMessage: String) {
-        guard let shareURL else { return }
-        let activityVC = UIActivityViewController(
-            activityItems: [shareMessage, shareURL],
-            applicationActivities: nil
-        )
-
-        if let rootVC = KeyWindowProvider.keyWindow()?.rootViewController {
-            rootVC.present(activityVC, animated: true)
+        if let shareURL {
+            // Share URL as a first-class item so recipients/apps preserve universal-link behavior.
+            shareSheetItems = [shareMessage, shareURL]
+        } else {
+            shareSheetItems = [shareMessage]
         }
+        showShareSheet = true
     }
 
     // MARK: - Animation

@@ -6,9 +6,7 @@ import RiveRuntime
 struct StreakBannerView: View {
     // MARK: - State
     @Bindable var viewModel: StreakBannerViewModel
-    
-    private let flameAnimation = RiveViewModel(fileName: "flame_animationff")
-    
+
     @State private var animatedCount: Int = 0
     @State private var showStamp = false
     
@@ -180,9 +178,7 @@ struct StreakBannerView: View {
                         .allowsHitTesting(false)
                         .opacity(1)
                     
-                    flameAnimation.view()
-                        .frame(width: metrics.flameSize.width, height: metrics.flameSize.height)
-                        .allowsHitTesting(false)
+                    StreakBannerFlameView(size: metrics.flameSize)
                         .shadow(color: .black.opacity(0.7), radius: 12, x: 0, y: 8)
                     
                     Text("\(animatedCount)")
@@ -229,6 +225,21 @@ struct StreakBannerView: View {
                 showStamp = true
             }
         }
+    }
+}
+
+private struct StreakBannerFlameView: View {
+    private let size: CGSize
+    @State private var flameAnimation = RiveViewModel(fileName: "flame_animationff")
+
+    init(size: CGSize) {
+        self.size = size
+    }
+
+    var body: some View {
+        flameAnimation.view()
+            .frame(width: size.width, height: size.height)
+            .allowsHitTesting(false)
     }
 }
 

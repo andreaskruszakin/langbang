@@ -44,6 +44,7 @@ final class MockAppContainer: AppContainerProtocol, SystemServicesFactory {
     var remoteNotificationRegistrar: RemoteNotificationRegisteringProtocol { live.remoteNotificationRegistrar }
     var screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol { live.screenTimeAuthorizationService }
     var subscriptionManager: SubscriptionManagerProtocol { live.subscriptionManager }
+    var analyticsService: AnalyticsServiceProtocol? { live.analyticsService }
     var authManager: AuthManagerProtocol { live.authManager }
     var authCoordinator: AuthCoordinating { live.authCoordinator }
     var habitFacade: HabitFacadeProtocol { live.habitFacade }

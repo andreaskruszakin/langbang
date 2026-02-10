@@ -23,7 +23,13 @@ public enum HabitsMainRowMapper {
         shieldRepository: ShieldRepositoryProtocol
     ) -> HabitsMainRow {
         let subtitle = subtitleParts(for: item, isCompleted: isCompleted, dayKey: dayKey, now: now, shieldRepository: shieldRepository)
-        let actionStyle = actionStyle(for: item, isCompleted: isCompleted, now: now)
+        let actionStyle = actionStyle(
+            for: item,
+            isCompleted: isCompleted,
+            dayKey: dayKey,
+            now: now,
+            shieldRepository: shieldRepository
+        )
         let actionLabel = actionAccessibilityLabel(for: item, style: actionStyle)
         return HabitsMainRow(
             id: item.id,
@@ -59,7 +65,14 @@ public enum HabitsMainRowMapper {
             parts.append(.emphasized(breakRemainingText(remaining)))
             return parts
         }
-        if !isCompleted, let remaining = remainingTime(for: item, now: now), remaining > 0 {
+        if !isCompleted,
+           let remaining = remainingTime(
+                for: item,
+                dayKey: dayKey,
+                now: now,
+                shieldRepository: shieldRepository
+           ),
+           remaining > 0 {
             if isCarryover {
                 return [.muted("Overnight")]
             }
@@ -90,14 +103,21 @@ public enum HabitsMainRowMapper {
     private static func actionStyle(
         for item: HabitInstance,
         isCompleted: Bool,
-        now: Date
+        dayKey: String,
+        now: Date,
+        shieldRepository: ShieldRepositoryProtocol
     ) -> HabitRowActionStyle {
         guard !isCompleted else { return .complete }
         switch item.type {
         case .track:
             return trackActionStyle(for: item)
         case .timer, .schedule:
-            return timedActionStyle(for: item, now: now)
+            return timedActionStyle(
+                for: item,
+                dayKey: dayKey,
+                now: now,
+                shieldRepository: shieldRepository
+            )
         }
     }
 
@@ -115,27 +135,62 @@ public enum HabitsMainRowMapper {
         return progress > 0 ? .progressAdd(progress) : .add
     }
 
-    private static func timedActionStyle(for item: HabitInstance, now: Date) -> HabitRowActionStyle {
-        guard item.hasBeenStarted else { return .start }
+    private static func timedActionStyle(
+        for item: HabitInstance,
+        dayKey: String,
+        now: Date,
+        shieldRepository: ShieldRepositoryProtocol
+    ) -> HabitRowActionStyle {
+        let state = resolvedTimedState(
+            for: item,
+            dayKey: dayKey,
+            shieldRepository: shieldRepository
+        )
+        guard state?.isActive == true else { return .start }
+
         let progress = timedProgressRatio(for: item, now: now)
         if progress >= 1 { return .complete }
         return .progressComplete(progress)
     }
 
     private static func timedProgressRatio(for item: HabitInstance, now: Date) -> Double {
-        guard item.hasBeenStarted else { return 0 }
         guard case .time(let total, _) = item.progress, total > 0 else { return 0 }
         guard let startAt = item.startAt else { return 0 }
         let elapsed = now.timeIntervalSince(startAt)
         return min(1, max(0, elapsed / total))
     }
 
-    private static func remainingTime(for item: HabitInstance, now: Date) -> TimeInterval? {
-        guard item.hasBeenStarted else { return nil }
+    private static func remainingTime(
+        for item: HabitInstance,
+        dayKey: String,
+        now: Date,
+        shieldRepository: ShieldRepositoryProtocol
+    ) -> TimeInterval? {
+        let state = resolvedTimedState(
+            for: item,
+            dayKey: dayKey,
+            shieldRepository: shieldRepository
+        )
+        guard state?.isActive == true else { return nil }
         guard case .time(let total, _) = item.progress, total > 0 else { return nil }
         guard let startAt = item.startAt else { return nil }
         let elapsed = now.timeIntervalSince(startAt)
         return max(0, total - elapsed)
+    }
+
+    private static func resolvedTimedState(
+        for item: HabitInstance,
+        dayKey: String,
+        shieldRepository: ShieldRepositoryProtocol
+    ) -> TimerState? {
+        guard item.type == .timer || item.type == .schedule else { return nil }
+        let resolver = TimerStateResolver(shieldRepository: shieldRepository)
+        let wasResetToday = shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
+        return resolver.resolve(
+            instance: item,
+            dayKey: dayKey,
+            wasResetToday: wasResetToday
+        )
     }
 
     private static func breakRemainingText(_ seconds: TimeInterval) -> String {

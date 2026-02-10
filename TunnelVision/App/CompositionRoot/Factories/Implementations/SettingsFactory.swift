@@ -8,6 +8,7 @@ final class SettingsFactory: SettingsViewModelFactory {
     private let notificationAuthorizationService: NotificationAuthorizationProviding
     private let urlOpener: URLOpeningProtocol
     private let imageCache: ImageCaching
+    private let soundPreferences: SoundPreferencesProtocol
     
     init(
         authStore: AuthStoreProtocol,
@@ -15,7 +16,8 @@ final class SettingsFactory: SettingsViewModelFactory {
         authManager: AuthManagerProtocol,
         notificationAuthorizationService: NotificationAuthorizationProviding,
         urlOpener: URLOpeningProtocol,
-        imageCache: ImageCaching
+        imageCache: ImageCaching,
+        soundPreferences: SoundPreferencesProtocol
     ) {
         self.authStore = authStore
         self.profileManager = profileManager
@@ -23,6 +25,7 @@ final class SettingsFactory: SettingsViewModelFactory {
         self.notificationAuthorizationService = notificationAuthorizationService
         self.urlOpener = urlOpener
         self.imageCache = imageCache
+        self.soundPreferences = soundPreferences
     }
     
     func makeSettingsViewModel() -> SettingsViewModel {
@@ -32,7 +35,8 @@ final class SettingsFactory: SettingsViewModelFactory {
             authSignOutProvider: authManager,
             notificationAuthorizationService: notificationAuthorizationService,
             urlOpener: urlOpener,
-            imageCache: imageCache
+            imageCache: imageCache,
+            soundPreferences: soundPreferences
         )
     }
 }

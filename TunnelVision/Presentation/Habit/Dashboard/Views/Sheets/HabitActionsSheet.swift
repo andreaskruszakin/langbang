@@ -15,13 +15,17 @@ struct HabitActionsSheet: View {
     @State private var showUndoConfirm = false
     @State private var showEarlyStartConfirm = false
     @State private var showEndEarlyConfirm = false
+    @State private var showLeaveBuddyConfirm = false
+    @State private var showBuddyInviteSheet = false
     @State private var earlyStartMessage: String = ""
     
     // MARK: - Callbacks
     
     private let onOpenDetail: () -> Void
+    private let onOpenReflections: () -> Void
     private let onEdit: () -> Void
     private let onDelete: () -> Void
+    private let factory: PresentationDependencyFactory
     
     // MARK: - Init
     
@@ -31,11 +35,14 @@ struct HabitActionsSheet: View {
         item: HabitInstance,
         date: Date,
         onOpenDetail: @escaping () -> Void,
+        onOpenReflections: @escaping () -> Void,
         onEdit: @escaping () -> Void,
         onDelete: @escaping () -> Void
     ) {
+        self.factory = factory
         _vm = State(initialValue: factory.habits.makeHabitDetailViewModel(item: item, date: date))
         self.onOpenDetail = onOpenDetail
+        self.onOpenReflections = onOpenReflections
         self.onEdit = onEdit
         self.onDelete = onDelete
     }
@@ -85,6 +92,17 @@ struct HabitActionsSheet: View {
         } message: {
             Text("This will complete the habit now and end the session early.")
         }
+        .alert("Leave buddy habit?", isPresented: $showLeaveBuddyConfirm) {
+            Button("Leave", role: .destructive) {
+                Task { @MainActor in
+                    await vm.leaveBuddy()
+                    dismiss()
+                }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("You’ll leave this shared habit, and it will no longer appear in your habit list.")
+        }
         .sheet(isPresented: $showBreakSheet) {
             TakeBreakSheet { minutes in
                 vm.takeBreak(minutes: minutes)
@@ -102,6 +120,20 @@ struct HabitActionsSheet: View {
                     dismissAfterDelay()
                 }
             )
+        }
+        .sheet(isPresented: $showBuddyInviteSheet) {
+            HabitBuddyInviteSheet(
+                habitTitle: vm.title,
+                existingBuddy: (vm.currentInstance?.friends ?? vm.initialData?.instance?.friends ?? []).first,
+                friendsService: factory.profile.friendsServiceProtocol,
+                onInvited: { invitedFriend in
+                    Task { @MainActor in
+                        await vm.inviteBuddy(invitedFriend)
+                    }
+                }
+            )
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
         }
     }
     
@@ -154,6 +186,12 @@ struct HabitActionsSheet: View {
         switch action {
         case .viewInsights:
             dismissThen(onOpenDetail)
+        case .reflections:
+            dismissThen(onOpenReflections)
+        case .buddyUp:
+            showBuddyInviteSheet = true
+        case .leaveBuddy:
+            showLeaveBuddyConfirm = true
         case .edit:
             dismissThen(onEdit)
         case .delete:
@@ -269,6 +307,7 @@ private struct HabitActionRow: View {
         item: item,
         date: Date(),
         onOpenDetail: {},
+        onOpenReflections: {},
         onEdit: {},
         onDelete: {}
     )

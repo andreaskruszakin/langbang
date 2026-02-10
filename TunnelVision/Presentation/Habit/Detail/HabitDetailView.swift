@@ -88,6 +88,10 @@ struct HabitDetailView: View {
                             )
                         )
 
+                        if let buddyDisplay = vm.buddyUpDisplay {
+                            HabitBuddyUpCard(display: buddyDisplay)
+                        }
+
                         if let insightText = vm.insightText, vm.insightAvailability == .available {
                             HabitInsightCard(text: insightText)
                                 .transition(.scale(scale: 0.92).combined(with: .opacity))
@@ -128,6 +132,7 @@ struct HabitDetailView: View {
                 title: vm.title,
                 emoji: vm.emoji,
                 recurrenceDays: vm.recurrenceDays,
+                isSharedHabit: vm.isSharedHabit,
                 factory: factory,
                 showDeleteConfirm: $showDeleteConfirm,
                 deleteError: $deleteError,
@@ -346,15 +351,17 @@ struct HabitDetailView: View {
             }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button(action: { isEditing = true }) {
-                HStack(spacing: 6) {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 12, weight: .medium))
-                    Text("Edit  ")
-                        .font(.system(size: 14, weight: .medium))
+            if vm.canShowOwnerManagementActions {
+                Button(action: { isEditing = true }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 12, weight: .medium))
+                        Text("Edit  ")
+                            .font(.system(size: 14, weight: .medium))
+                    }
                 }
+                .accessibilityLabel("Edit")
             }
-            .accessibilityLabel("Edit")
         }
     }
 }

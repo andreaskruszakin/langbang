@@ -9,6 +9,7 @@ struct EditHabitSheet: View {
     let title: String
     let emoji: String
     let recurrenceDays: Set<Int>
+    let isSharedHabit: Bool
     private let factory: PresentationDependencyFactory
     @Binding var showDeleteConfirm: Bool
     @Binding var deleteError: String?
@@ -25,6 +26,7 @@ struct EditHabitSheet: View {
         title: String,
         emoji: String,
         recurrenceDays: Set<Int>,
+        isSharedHabit: Bool = false,
         factory: PresentationDependencyFactory,
         showDeleteConfirm: Binding<Bool>,
         deleteError: Binding<String?>,
@@ -36,6 +38,7 @@ struct EditHabitSheet: View {
         self.title = title
         self.emoji = emoji
         self.recurrenceDays = recurrenceDays
+        self.isSharedHabit = isSharedHabit
         self.factory = factory
         self._showDeleteConfirm = showDeleteConfirm
         self._deleteError = deleteError
@@ -64,13 +67,13 @@ struct EditHabitSheet: View {
         .task {
             await loadHabitData()
         }
-        .confirmationDialog("Delete this habit?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+        .confirmationDialog(deleteConfirmationTitle, isPresented: $showDeleteConfirm, titleVisibility: .visible) {
             Button("Delete Habit", role: .destructive) {
                 deleteHabit()
             }
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("This will permanently delete this habit and all its progress. This action cannot be undone.")
+            Text(deleteConfirmationMessage)
         }
     }
     
@@ -96,6 +99,17 @@ struct EditHabitSheet: View {
     private var errorView: some View {
         Text("Failed to load habit data")
             .foregroundStyle(.secondary)
+    }
+
+    private var deleteConfirmationTitle: String {
+        isSharedHabit ? "Delete this shared habit?" : "Delete this habit?"
+    }
+
+    private var deleteConfirmationMessage: String {
+        if isSharedHabit {
+            return "Delete this shared habit for both of you? This will permanently delete the habit and all its progress. This action cannot be undone."
+        }
+        return "This will permanently delete this habit and all its progress. This action cannot be undone."
     }
     
     @ToolbarContentBuilder

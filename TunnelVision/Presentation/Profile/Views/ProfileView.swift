@@ -32,6 +32,65 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             content
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { showFriends = true } label: {
+                            Image(systemName: "person.2.fill")
+                                .symbolRenderingMode(.hierarchical)
+                                .imageScale(.large)
+                                .overlay(alignment: .topTrailing) {
+                                    if vm.pendingSocialRequestsCount > 0 {
+                                        Circle()
+                                            .fill(.red)
+                                            .frame(width: 8, height: 8)
+                                    }
+                                }
+                        }
+                        .controlSize(.large)
+                        .accessibilityLabel("Friends")
+                        .accessibilityValue(
+                            vm.pendingSocialRequestsCount > 0
+                                ? "\(vm.pendingSocialRequestsCount) pending request\(vm.pendingSocialRequestsCount == 1 ? "" : "s")"
+                                : "No pending requests"
+                        )
+                    }
+
+                    if !factory.system.subscriptionManager.isPremium {
+                        if #available(iOS 26.0, *) {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button {
+                                    showFreePlanSheet = true
+                                } label: {
+                                    PremiumBadge()
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .sharedBackgroundVisibility(.hidden)
+                        } else {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button {
+                                    showFreePlanSheet = true
+                                } label: {
+                                    PremiumBadge()
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { showSettings = true } label: {
+                            Image(systemName: "gearshape.fill")
+                                .symbolRenderingMode(.hierarchical)
+                                .imageScale(.large)
+                        }
+                        .controlSize(.large)
+                        .accessibilityLabel("Settings")
+                    }
+                }
         }
         .sheet(isPresented: $showFriends) {
             FriendsView(factory: factory)
@@ -209,8 +268,10 @@ struct ProfileView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .animation(.easeInOut(duration: 0.2), value: vm.visions.count)
             }
+            .scrollIndicators(.hidden)
         }
     }
 

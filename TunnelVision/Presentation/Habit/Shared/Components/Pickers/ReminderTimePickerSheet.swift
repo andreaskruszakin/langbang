@@ -6,6 +6,7 @@ struct ReminderTimePickerSheet: View {
     let kind: FieldKind
     @Binding var components: DateComponents?
     @State private var date: Date = Date()
+    @State private var contentHeight: CGFloat = 360
     @Environment(\.dismiss) private var dismiss
     private let calendar = Calendar.current
 
@@ -19,28 +20,58 @@ struct ReminderTimePickerSheet: View {
 
     var body: some View {
         SheetContainer {
-            SheetHeader(
-                title: title,
-                subtitle: subtitle,
-                isCentered: true,
-                titleFont: .title3.weight(.medium),
-                topPadding: 64
-            )
-            .padding(.bottom, 12)
+            VStack(spacing: 0) {
+                SheetHeader(
+                    title: title,
+                    subtitle: subtitle,
+                    isCentered: true,
+                    titleFont: .title3.weight(.medium),
+                    topPadding: 64
+                )
+                .padding(.bottom, 12)
 
-            DatePicker("", selection: $date, displayedComponents: .hourAndMinute)
-                .datePickerStyle(.wheel)
-                .labelsHidden()
-                .tint(.white)
-            
-            ActionButton(title: "Confirm", style: .primary) {
-                components = calendar.dateComponents([.hour, .minute], from: date)
-                dismiss()
+                DatePicker("", selection: $date, displayedComponents: .hourAndMinute)
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .tint(.white)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                
+                ActionButton(title: "Confirm", style: .primary) {
+                    components = calendar.dateComponents([.hour, .minute], from: date)
+                    dismiss()
+                }
+                .padding(.top, 8)
+
+                Spacer(minLength: 20)
             }
-            Spacer(minLength: 24)
+            .frame(maxWidth: .infinity, alignment: .top)
         }
+        .frame(maxWidth: .infinity, alignment: .top)
+        .background(
+            GeometryReader { gp in
+                Color.clear
+                    .onAppear { contentHeight = clamp(gp.size.height) }
+                    .onChange(of: gp.size.height) { _, newValue in
+                        contentHeight = clamp(newValue)
+                    }
+            }
+        )
+        .presentationDetents([.height(contentHeight)])
         .onAppear {
-            if let c = components, let d = calendar.date(from: c) { date = d }
+            syncDateFromComponents()
         }
+    }
+
+    private func syncDateFromComponents() {
+        if let c = components, let d = calendar.date(from: c) {
+            date = d
+            return
+        }
+
+        date = calendar.date(from: DateComponents(hour: 9, minute: 0)) ?? Date()
+    }
+
+    private func clamp(_ height: CGFloat) -> CGFloat {
+        max(320, min(420, height))
     }
 }

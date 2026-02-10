@@ -234,6 +234,7 @@ struct FiveWeekChart: View {
 
                 ForEach(values.indices, id: \.self) { index in
                     let x = CGFloat(index) * stepX
+                    let pointX = clampedPointX(x, width: width)
                     let y = height - (height * CGFloat(values[index]))
                     let isHighlight = highlightIndex == index
                     Circle()
@@ -244,25 +245,26 @@ struct FiveWeekChart: View {
                                 .strokeBorder(accentColor, lineWidth: isHighlight ? 3 : 2)
                         )
                         .shadow(color: isHighlight ? accentColor.opacity(0.35) : .clear, radius: 6, x: 0, y: 2)
-                        .position(x: x, y: y)
+                        .position(x: pointX, y: y)
                         .opacity(isPlaceholder ? 0.35 : 1)
 
                     percentageBadge(
                         value: values[index],
                         isHighlight: isHighlight,
-                        position: CGPoint(x: x, y: labelY(pointY: y, height: height))
+                        position: CGPoint(x: pointX, y: labelY(pointY: y, height: height))
                     )
                 }
             }
         }
         .overlay(alignment: .bottom) {
-            HStack(spacing: 24) {
+            HStack(spacing: 0) {
                 ForEach(labels.indices, id: \.self) { index in
                     Text(labels[index])
                         .font(.system(.caption2, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .foregroundStyle(labelColor(for: index))
+                        .frame(maxWidth: .infinity)
                 }
             }
             .padding(.top, 12)
@@ -309,5 +311,10 @@ struct FiveWeekChart: View {
             return min(maxY, pointY + 24)
         }
         return below
+    }
+
+    private func clampedPointX(_ x: CGFloat, width: CGFloat) -> CGFloat {
+        let inset: CGFloat = 24
+        return min(max(inset, x), max(inset, width - inset))
     }
 }

@@ -11,8 +11,9 @@ struct AddByVisionnameView: View {
     @State private var message: String? = nil
     @State private var showNoUserOverlay: Bool = false
 
-    init(factory: PresentationDependencyFactory) {
+    init(factory: PresentationDependencyFactory, prefilledText: String? = nil) {
         _vm = State(initialValue: factory.profile.makeFriendsViewModel())
+        _input = State(initialValue: prefilledText ?? "")
     }
 
     var body: some View {

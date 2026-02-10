@@ -14,6 +14,7 @@ final class AppSetup {
 
     func bootstrap() {
         configureCache()
+        configureAnalytics()
         configureSuperwall()
         configureDeepLinkManager()
         configureTimerRecovery()
@@ -26,6 +27,17 @@ final class AppSetup {
         container.authManager.bootstrapSession()
     }
 
+    private func configureAnalytics() {
+        guard let analytics = container.analyticsService else {
+            #if DEBUG
+            print("[Analytics] Amplitude disabled: no AMPLITUDE_API_KEY configured.")
+            #endif
+            return
+        }
+
+        analytics.logEvent("app_bootstrap", parameters: nil)
+    }
+
     private func configureCache() {
         let cache = URLCache(
             memoryCapacity: config.urlCacheMemoryCapacity,
@@ -36,12 +48,17 @@ final class AppSetup {
     }
 
     private func configureSuperwall() {
+        let options = SuperwallOptions()
+        // Purchases are currently performed via StoreKit directly (outside Superwall paywall flow),
+        // so enable observation to keep Superwall analytics/revenue attribution complete.
+        options.shouldObservePurchases = true
+
         #if DEBUG
         if config.enableSuperwallInDebug {
-            Superwall.configure(apiKey: config.superwallAPIKey)
+            Superwall.configure(apiKey: config.superwallAPIKey, options: options)
         }
         #else
-        Superwall.configure(apiKey: config.superwallAPIKey)
+        Superwall.configure(apiKey: config.superwallAPIKey, options: options)
         #endif
     }
 

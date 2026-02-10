@@ -59,7 +59,8 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             authStore: _authStore,
             avatarStore: avatarStore,
             pushService: pushNotificationService as! PushNotificationService,
-            syncTracker: syncTracker
+            syncTracker: syncTracker,
+            analyticsService: analyticsService
         )
     }()
 
@@ -109,6 +110,14 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         AppGroupManager()
     }()
 
+    lazy var analyticsService: AnalyticsServiceProtocol? = {
+        guard let apiKey = config.amplitudeAPIKey, !apiKey.isEmpty else { return nil }
+        return AmplitudeAnalyticsService(
+            apiKey: apiKey,
+            useEUDataRegion: config.amplitudeUseEUDataRegion
+        )
+    }()
+
     lazy var scheduleBlockingStore: ScheduleBlockingStore = {
         ScheduleBlockingStore(appGroup: appGroupManager)
     }()
@@ -149,6 +158,14 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     lazy var hapticService: HapticServiceProtocol = {
         HapticService()
     }()
+
+    lazy var soundPreferences: SoundPreferencesProtocol = {
+        UserDefaultsSoundPreferences()
+    }()
+
+    lazy var soundService: SoundServiceProtocol = {
+        SoundService(preferences: soundPreferences)
+    }()
     
     // MARK: - User & Profile Services
     
@@ -172,6 +189,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         FriendsService(
             friendRepository: repositoryRegistry.friendRepository,
             profileRepository: repositoryRegistry.profileRepository,
+            habitRepository: repositoryRegistry.habitRepository,
             referralService: referralService,
             sessionProvider: authStore
         )
@@ -357,6 +375,18 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         SystemAIModelAvailabilityProvider()
     }()
 
+    lazy var habitReflectionAvailabilityProvider: AIModelAvailabilityProviding = {
+        SystemAIModelAvailabilityProvider()
+    }()
+
+    lazy var habitReflectionAIService: HabitReflectionGenerating = {
+        AppleIntelligenceHabitReflectionService()
+    }()
+
+    lazy var habitReflectionStaticService: HabitReflectionGenerating = {
+        StaticHabitReflectionService()
+    }()
+
     lazy var habitInspirationContextProvider: HabitInspirationContextProviding = {
         UserHabitContextProvider(
             habitRepository: repositoryRegistry.habitRepository,
@@ -483,8 +513,14 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             systemServices: systemServicesBundle,
             giftCardOfferManager: giftCardOfferManager,
             subscriptionManager: subscriptionManager,
+            analyticsService: analyticsService,
             authStore: authStore,
             progressStore: progressStore,
+            soundService: soundService,
+            reflectionRepository: repositoryRegistry.habitReflectionRepository,
+            reflectionAvailabilityProvider: habitReflectionAvailabilityProvider,
+            reflectionAIService: habitReflectionAIService,
+            reflectionStaticService: habitReflectionStaticService,
             inspirationAvailabilityProvider: habitInspirationAvailabilityProvider,
             inspirationAIService: habitInspirationAIService,
             inspirationStaticService: habitInspirationStaticService,
@@ -521,14 +557,16 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             authManager: authManager,
             notificationAuthorizationService: notificationAuthorizationService,
             urlOpener: urlOpener,
-            imageCache: imageCache
+            imageCache: imageCache,
+            soundPreferences: soundPreferences
         )
     }()
 
     lazy var paywall: PaywallViewModelFactory = {
         PaywallFactory(
             subscriptionManager: subscriptionManager as! SubscriptionManager,
-            subscriptionStatusProvider: subscriptionStatusProvider
+            subscriptionStatusProvider: subscriptionStatusProvider,
+            analyticsService: analyticsService
         )
     }()
 

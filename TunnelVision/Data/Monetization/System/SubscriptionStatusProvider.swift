@@ -11,4 +11,8 @@ final class SuperwallSubscriptionStatusProvider: SubscriptionStatusProviding {
         let entitlement = Entitlement(id: entitlementId)
         Superwall.shared.subscriptionStatus = .active(Set([entitlement]))
     }
+
+    func setInactive() {
+        Superwall.shared.subscriptionStatus = .inactive
+    }
 }

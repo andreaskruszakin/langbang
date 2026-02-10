@@ -75,18 +75,28 @@ public protocol HabitRepositoryProtocol: Sendable {
     func fetchHabitSkips(habitId: UUID) async throws -> [HabitSkip]
     func fetchHabitStats(userId: UUID) async throws -> HabitStats
     func fetchHabitCount(userId: UUID, visionGroupId: UUID) async throws -> Int
+
+    // MARK: - Buddy Up
+    func fetchHabitBuddies(habitIds: [UUID]) async throws -> [UUID: HabitFriend]
+    func upsertHabitBuddy(habitId: UUID, buddyId: UUID) async throws -> HabitFriend
+    func deleteHabitBuddy(habitId: UUID) async throws
+    func createHabitBuddyInvite(habitId: UUID, inviteeUserId: UUID) async throws
+    func fetchIncomingHabitBuddyInvites(userId: UUID) async throws -> [HabitBuddyInvite]
+    func acceptHabitBuddyInvite(inviteId: UUID) async throws
+    func declineHabitBuddyInvite(inviteId: UUID) async throws
     
     // MARK: - Specialized Methods (Pillar Verbs Only)
     func createHabit(from draft: HabitDraft, userId: UUID, habitId: UUID) async throws -> UUID
     func updateHabit(id: UUID, from draft: HabitDraft) async throws
     func updateHabits(userId: UUID, fromOldVisionId: UUID, toNewVisionId: UUID) async throws -> Int
-    func updateHabitProgress(habitId: UUID, dayKey: String, value: Double, unit: String, completed: Bool) async throws
+    func updateHabitProgress(habitId: UUID, dayKey: String, value: Double, unit: String, completed: Bool, isSkipped: Bool) async throws
     func createHabitProgress(occurrenceId: UUID, value: Double, unit: String, completed: Bool, completedAt: String?) async throws -> HabitOccurrence.ProgressData
     func fetchHabitOccurrenceId(habitId: UUID, dayKey: String) async throws -> UUID?
     func getOrCreateOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence
     func createHabitOccurrence(habitId: UUID, dayKey: String) async throws -> HabitOccurrence
     func createHabitOccurrence(habitId: UUID, dayKey: String, startAt: Date?) async throws -> HabitOccurrence
     func updateHabitOccurrence(id: UUID, startAt: Date?, endAt: Date?) async throws -> HabitOccurrence
+    func fetchHabitBuddyProgress(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitBuddyProgress]
     
     // MARK: - Batch Operations (Performance Optimization)
     

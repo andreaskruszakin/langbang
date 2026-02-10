@@ -431,16 +431,6 @@ extension HabitsViewModel {
                 activeItems: orderedAll.filter { nowIds.contains($0.id) || upcomingIds.contains($0.id) }
             )
             progressStore.update(progresses: dayProgress)
-            // Ensure the selected day's progress matches the on-screen bundle counts
-            let totalForSelected = filteredNow.count + filteredUpcoming.count + bundle.completed.count + mergedSkipped.count
-            if totalForSelected > 0 {
-                let override = DayProgress(
-                    dayKey: bundle.dateKey,
-                    total: totalForSelected,
-                    completed: bundle.completed.count
-                )
-                progressStore.upsert(override)
-            }
         }
 #if DEBUG
         _progressStore.logDebugSnapshot(prefix: "apply")

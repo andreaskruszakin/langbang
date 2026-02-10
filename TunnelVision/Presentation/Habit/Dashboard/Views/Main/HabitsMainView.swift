@@ -10,6 +10,7 @@ struct HabitsMainView: View {
     let onMenuTap: () -> Void
     let onAddTap: () -> Void
     let onRowTap: (HabitsMainRow) -> Void
+    let onActionPressDown: (HabitsMainRow) -> Void
     let onActionTap: (HabitsMainRow) -> Void
     @State private var showCompleted: Bool = false
 
@@ -21,6 +22,7 @@ struct HabitsMainView: View {
                     HabitsMainRowView(
                         display: row,
                         onTap: { onRowTap(row.row) },
+                        onActionPressDown: { onActionPressDown(row.row) },
                         onActionTap: { onActionTap(row.row) }
                     )
                     .transition(.scale(scale: 0.95, anchor: .center).combined(with: .opacity))
@@ -37,6 +39,7 @@ struct HabitsMainView: View {
                                 HabitsMainRowView(
                                     display: row,
                                     onTap: { onRowTap(row.row) },
+                                    onActionPressDown: { onActionPressDown(row.row) },
                                     onActionTap: { onActionTap(row.row) }
                                 )
                                 .transition(.scale(scale: 0.95, anchor: .center).combined(with: .opacity))
@@ -114,9 +117,11 @@ struct HabitsMainView: View {
 private struct HabitsMainRowView: View {
     let display: HabitsViewModel.HabitsMainRowDisplay
     let onTap: () -> Void
+    let onActionPressDown: () -> Void
     let onActionTap: () -> Void
 
     @State private var isPressed = false
+    @State private var completedLongPressFeedbackTrigger = false
 
     var body: some View {
         Group {
@@ -136,6 +141,7 @@ private struct HabitsMainRowView: View {
                         HabitRowActionButton(
                             style: display.row.actionStyle,
                             accessibilityLabel: display.row.actionAccessibilityLabel,
+                            onPressDown: onActionPressDown,
                             onTap: onActionTap
                         )
                     }
@@ -158,6 +164,7 @@ private struct HabitsMainRowView: View {
                         HabitRowActionButton(
                             style: display.row.actionStyle,
                             accessibilityLabel: display.row.actionAccessibilityLabel,
+                            onPressDown: onActionPressDown,
                             onTap: onActionTap
                         )
                     }
@@ -166,6 +173,7 @@ private struct HabitsMainRowView: View {
         }
         .scaleEffect(display.row.isCompleted && isPressed ? 0.96 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isPressed)
+        .sensoryFeedback(.impact(weight: .light), trigger: completedLongPressFeedbackTrigger)
         .onTapGesture {
             onTap() // Always trigger tap
         }
@@ -175,8 +183,7 @@ private struct HabitsMainRowView: View {
             }
         }, perform: {
             if display.row.isCompleted {
-                let generator = UIImpactFeedbackGenerator(style: .light)
-                generator.impactOccurred()
+                completedLongPressFeedbackTrigger.toggle()
             }
         })
     }
@@ -348,6 +355,7 @@ private struct HabitsMainViewPreview: View {
                 onMenuTap: {},
                 onAddTap: {},
                 onRowTap: { _ in },
+                onActionPressDown: { _ in },
                 onActionTap: { row in handleActionTap(row) }
             )
         }

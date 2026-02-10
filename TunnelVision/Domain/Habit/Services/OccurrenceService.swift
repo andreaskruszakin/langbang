@@ -18,74 +18,96 @@ public final class OccurrenceService: OccurrenceServiceProtocol {
     }
     
     public func start(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
-        guard sessionProvider.getCurrentSession()?.userId != nil else {
+        guard let viewerId = sessionProvider.getCurrentSession()?.userId else {
             throw DomainError.notAuthenticated
         }
-        
+
         let dayKey = DomainDateUtils.dayKey(for: date)
-        let existing = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
-        
-        if existing.startAt == nil {
-            let updated = HabitOccurrence(
-                id: existing.id,
-                habitId: existing.habitId,
-                dayKey: existing.dayKey,
-                startAt: Date(),
-                endAt: existing.endAt,
-                updatedAt: Date(),
-                progress: existing.progress
-            )
-            _ = try await habitRepository.updateHabitOccurrence(updated)
+
+        // Buddy participants should not mutate owner occurrence timing rows.
+        if let habit = try? await habitRepository.fetchHabit(id: habitId), habit.userId == viewerId {
+            let existing = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
+            if existing.startAt == nil {
+                let updated = HabitOccurrence(
+                    id: existing.id,
+                    habitId: existing.habitId,
+                    dayKey: existing.dayKey,
+                    startAt: Date(),
+                    endAt: existing.endAt,
+                    updatedAt: Date(),
+                    progress: existing.progress
+                )
+                _ = try await habitRepository.updateHabitOccurrence(updated)
+            }
         }
-        
+
         // Clear any local reset flag once a start succeeds.
         shieldRepository.clearReset(habitId: habitId, dayKey: dayKey)
     }
     
     @discardableResult
     public func complete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws -> HabitCompletion {
-        guard sessionProvider.getCurrentSession()?.userId != nil else {
+        guard let viewerId = sessionProvider.getCurrentSession()?.userId else {
             throw DomainError.notAuthenticated
         }
-        
+
         let dayKey = DomainDateUtils.dayKey(for: date)
         let now = Date()
-        let existing = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
-        
-        let updated = HabitOccurrence(
-            id: existing.id,
-            habitId: existing.habitId,
-            dayKey: existing.dayKey,
-            startAt: existing.startAt ?? now,
-            endAt: now,
-            updatedAt: now,
-            progress: existing.progress
-        )
-        _ = try await habitRepository.updateHabitOccurrence(updated)
+
+        // Shared habits can be completed by buddy participants; only owners can mutate occurrence timing rows.
+        if let habit = try? await habitRepository.fetchHabit(id: habitId), habit.userId == viewerId {
+            let existing = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
+            let updated = HabitOccurrence(
+                id: existing.id,
+                habitId: existing.habitId,
+                dayKey: existing.dayKey,
+                startAt: existing.startAt ?? now,
+                endAt: now,
+                updatedAt: now,
+                progress: existing.progress
+            )
+            _ = try await habitRepository.updateHabitOccurrence(updated)
+        }
         
         // Upsert progress by habit/day to avoid duplicate progress rows that can
-        // mask completion state when reloading past days.
+        // mask completion state when reloading past days. For buddy participants,
+        // this writes to per-user buddy progress.
         try await habitRepository.updateHabitProgress(
             habitId: habitId,
             dayKey: dayKey,
             value: 1.0,
             unit: ProgressUnit.percent.rawValue,
-            completed: true
+            completed: true,
+            isSkipped: false
         )
         
         return HabitCompletion(dayKey: dayKey)
     }
     
     public func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date?) async throws {
-        guard sessionProvider.getCurrentSession()?.userId != nil else {
+        guard let viewerId = sessionProvider.getCurrentSession()?.userId else {
             throw DomainError.notAuthenticated
         }
-        
+
         let dayKey = DomainDateUtils.dayKey(for: date)
-        let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
-        for occurrence in occurrences {
-            try await habitRepository.deleteHabitOccurrence(id: occurrence.id)
+
+        if let habit = try? await habitRepository.fetchHabit(id: habitId), habit.userId == viewerId {
+            let occurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
+            for occurrence in occurrences {
+                try await habitRepository.deleteHabitOccurrence(id: occurrence.id)
+            }
+            return
         }
+
+        // Buddy users only clear their own completion state.
+        try await habitRepository.updateHabitProgress(
+            habitId: habitId,
+            dayKey: dayKey,
+            value: 0,
+            unit: ProgressUnit.percent.rawValue,
+            completed: false,
+            isSkipped: false
+        )
     }
     
     public func skip(habitId: UUID, date: Date) async throws {
@@ -94,18 +116,14 @@ public final class OccurrenceService: OccurrenceServiceProtocol {
         }
         
         let dayKey = DomainDateUtils.dayKey(for: date)
-        let occurrence = try await habitRepository.getOrCreateOccurrence(habitId: habitId, dayKey: dayKey)
-        
-        let progressData = HabitOccurrence.ProgressData(
-            id: UUID(),
+        try await habitRepository.updateHabitProgress(
+            habitId: habitId,
+            dayKey: dayKey,
             value: 0,
-            unit: .percent,
+            unit: ProgressUnit.percent.rawValue,
             completed: false,
-            completedAt: nil,
-            isSkipped: true,
-            updatedAt: Date()
+            isSkipped: true
         )
-        _ = try await habitRepository.createHabitProgress(progressData, occurrenceId: occurrence.id)
     }
     
     public func setTrackProgress(habitId: UUID, date: Date, ratio: Double, ifUnchangedSince: Date?) async throws {
@@ -120,7 +138,8 @@ public final class OccurrenceService: OccurrenceServiceProtocol {
             dayKey: dayKey,
             value: ratio,
             unit: ProgressUnit.percent.rawValue,
-            completed: ratio >= 1.0
+            completed: ratio >= 1.0,
+            isSkipped: false
         )
     }
 }

@@ -142,7 +142,16 @@ struct GiftCardOfferSheet: View {
             .shadow(color: .black.opacity(0.5), radius: 30, x: 0, y: 10)
         }
         .onAppear {
+            Superwall.shared.setUserAttributes([
+                "last_offer_type": offerType.badge,
+                "gift_card_offer_visible": true
+            ])
             viewModel.loadProduct()
+        }
+        .onDisappear {
+            Superwall.shared.setUserAttributes([
+                "gift_card_offer_visible": false
+            ])
         }
         .onChange(of: viewModel.purchaseSuccess) { _, success in
             if success {

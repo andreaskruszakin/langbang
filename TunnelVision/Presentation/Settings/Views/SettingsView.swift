@@ -62,6 +62,12 @@ struct SettingsView: View {
                         )
                         .padding(.top, 16)
 
+                        SoundEffectsToggleRow(
+                            isOn: $vm.soundEffectsEnabled,
+                            onToggle: { vm.updateSoundEffectsEnabled($0) }
+                        )
+                        .padding(.top, 16)
+
                         HabitPrivacyToggleRow(
                             isOn: $vm.showHabitsOnPublicProfile,
                             onToggle: { vm.updateShowHabitsOnPublicProfile($0) }
@@ -116,11 +122,6 @@ struct SettingsView: View {
                             }
                         }
                         .padding(.top, 24)
-
-                        #if DEBUG
-                        ReferralDebugSection(userFacade: factory.userFacade)
-                            .padding(.top, 24)
-                        #endif
 
                         ActionButton(
                             title: "Log Out",

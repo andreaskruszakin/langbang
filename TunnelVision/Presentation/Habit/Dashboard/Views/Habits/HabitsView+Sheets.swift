@@ -24,6 +24,9 @@ extension View {
             .sheet(item: view.$detailRoute) { route in
                 habitDetailSheet(view: view, route: route)
             }
+            .sheet(item: view.$reflectionsRoute) { route in
+                habitReflectionsSheet(view: view, route: route)
+            }
             .sheet(item: view.$editRoute) { route in
                 habitEditSheet(view: view, route: route)
             }
@@ -31,7 +34,7 @@ extension View {
                 reorderHabitsSheet(view: view)
             }
             .fullScreenCover(isPresented: view.$showPaywall) {
-                PaywallView(context: .habitLimit, factory: view.factory)
+                PaywallView(context: view.paywallContext, factory: view.factory)
             }
     }
     
@@ -55,7 +58,11 @@ extension View {
             }
         } message: {
             if let item = view.deleteConfirmItem {
-                Text("Are you sure you want to delete \"\(item.name)\"? This action cannot be undone.")
+                if item.friends.isEmpty {
+                    Text("Are you sure you want to delete \"\(item.name)\"? This action cannot be undone.")
+                } else {
+                    Text("Delete this shared habit for both of you? This will permanently delete the habit and all its progress. This action cannot be undone.")
+                }
             }
         }
     }
@@ -141,6 +148,9 @@ extension View {
             onOpenDetail: {
                 view.openDetail(for: route.item, date: route.date)
             },
+            onOpenReflections: {
+                view.openReflections(for: route.item, date: route.date)
+            },
             onEdit: {
                 view.openEdit(for: route.item)
             },
@@ -156,6 +166,14 @@ extension View {
         NavigationStack {
             HabitCreationView(factory: view.factory, draft: route.draft)
         }
+        .presentationDragIndicator(.visible)
+    }
+
+    private func habitReflectionsSheet(view: HabitsView, route: HabitReflectionsRoute) -> some View {
+        NavigationStack {
+            HabitReflectionsListView(factory: view.factory, habit: route.item)
+        }
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
     

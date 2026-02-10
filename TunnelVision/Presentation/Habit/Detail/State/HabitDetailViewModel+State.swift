@@ -110,7 +110,18 @@ extension HabitDetailViewModel {
             self.progressFraction = 1.0
         } else if remaining > 0 {
             self.countdownText = TimeFormatters.hms(Int(remaining))
-            self.isActive = data.startAt != nil
+            if let instance = data.instance {
+                let dayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
+                let wasResetToday = shieldRepository.wasResetToday(habitId: habitId, dayKey: dayKey)
+                let resolver = TimerStateResolver(shieldRepository: shieldRepository)
+                self.isActive = resolver.resolve(
+                    instance: instance,
+                    dayKey: dayKey,
+                    wasResetToday: wasResetToday
+                ).isActive
+            } else {
+                self.isActive = false
+            }
         } else {
             self.countdownText = "Ready"
         }

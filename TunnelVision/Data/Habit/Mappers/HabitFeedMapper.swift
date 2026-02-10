@@ -13,6 +13,7 @@ public protocol HabitFeedMappingProtocol {
     func mapRowsToInstances(
         _ rows: [HabitOccurrenceRow],
         habits: [Habit],
+        buddiesByHabit: [UUID: HabitFriend],
         selectedDate: Date,
         allowedDays: [UUID: Set<Int16>],
         shieldRepository: ShieldRepositoryProtocol,
@@ -29,6 +30,7 @@ public struct HabitFeedMapper: Sendable {
     public func mapRowsToInstances(
         _ rows: [HabitOccurrenceRow],
         habits: [Habit],
+        buddiesByHabit: [UUID: HabitFriend],
         selectedDate: Date,
         allowedDays: [UUID: Set<Int16>],
         shieldRepository: ShieldRepositoryProtocol,
@@ -98,7 +100,7 @@ public struct HabitFeedMapper: Sendable {
                 progress: evaluation.progress,
                 completed: isCompleted,
                 skipped: isSkipped,
-                friends: [],
+                friends: buddiesByHabit[r.habitId].map { [$0] } ?? [],
                 hasBeenStarted: evaluation.hasBeenStarted,
                 recurrenceDays: recurrence
             )

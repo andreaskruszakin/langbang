@@ -16,10 +16,12 @@ struct HabitsView: View {
     @State var suggestionDraft: HabitDraft?
     @State var actionsRoute: HabitActionsRoute?
     @State var detailRoute: HabitDetailRoute?
+    @State var reflectionsRoute: HabitReflectionsRoute?
     @State var editRoute: HabitEditRoute?
     @State var deleteConfirmItem: HabitInstance?
     @State var isDeleting: Bool = false
     @State var showPaywall: Bool = false
+    @State var paywallContext: PaywallContext = .habitLimit
     @State var showReorderSheet: Bool = false
     @State var disabledAlert: HabitsViewModel.DisabledHabitInfo?
     
@@ -229,6 +231,7 @@ struct HabitsView: View {
             case .selection:
                 showHabitSelection = true
             case .paywall:
+                paywallContext = .habitLimit
                 showPaywall = true
             }
         }

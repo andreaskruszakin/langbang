@@ -13,63 +13,13 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 
-CREATE EXTENSION IF NOT EXISTS "pg_cron" WITH SCHEMA "pg_catalog";
+CREATE SCHEMA IF NOT EXISTS "public";
 
 
-
-
+ALTER SCHEMA "public" OWNER TO "pg_database_owner";
 
 
 COMMENT ON SCHEMA "public" IS 'standard public schema';
-
-
-
-CREATE EXTENSION IF NOT EXISTS "citext" WITH SCHEMA "extensions";
-
-
-
-
-
-
-CREATE EXTENSION IF NOT EXISTS "http" WITH SCHEMA "extensions";
-
-
-
-
-
-
-CREATE EXTENSION IF NOT EXISTS "pg_graphql" WITH SCHEMA "graphql";
-
-
-
-
-
-
-CREATE EXTENSION IF NOT EXISTS "pg_stat_statements" WITH SCHEMA "extensions";
-
-
-
-
-
-
-CREATE EXTENSION IF NOT EXISTS "pgcrypto" WITH SCHEMA "extensions";
-
-
-
-
-
-
-CREATE EXTENSION IF NOT EXISTS "supabase_vault" WITH SCHEMA "vault";
-
-
-
-
-
-
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA "extensions";
-
-
-
 
 
 
@@ -134,6 +84,51 @@ $$;
 ALTER FUNCTION "public"."_attach_habits_to_foundation"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."accept_habit_buddy_invite"("p_invite_id" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+    invite_row public.habit_buddy_invites%rowtype;
+begin
+    select *
+    into invite_row
+    from public.habit_buddy_invites
+    where id = p_invite_id
+      and status = 'pending'
+      and invitee_user_id = auth.uid();
+
+    if not found then
+        raise exception 'Buddy invite not found';
+    end if;
+
+    insert into public.habit_buddies (habit_id, buddy_user_id)
+    values (invite_row.habit_id, invite_row.invitee_user_id)
+    on conflict (habit_id)
+    do update set
+        buddy_user_id = excluded.buddy_user_id,
+        updated_at = now();
+
+    update public.habit_buddy_invites
+    set status = 'accepted',
+        responded_at = now(),
+        updated_at = now()
+    where id = p_invite_id;
+
+    update public.habit_buddy_invites
+    set status = 'canceled',
+        responded_at = now(),
+        updated_at = now()
+    where habit_id = invite_row.habit_id
+      and id <> p_invite_id
+      and status = 'pending';
+end;
+$$;
+
+
+ALTER FUNCTION "public"."accept_habit_buddy_invite"("p_invite_id" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."calculate_user_percentile_rank"("p_user_id" "uuid") RETURNS numeric
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_catalog'
@@ -193,6 +188,107 @@ END;$$;
 
 
 ALTER FUNCTION "public"."check_habit_group_owner_match"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."create_habit_reflection_with_messages"("p_habit_id" "uuid", "p_user_id" "uuid", "p_question" "text", "p_headline" "text", "p_note" "text", "p_messages" "jsonb" DEFAULT '[]'::"jsonb") RETURNS TABLE("id" "uuid", "habit_id" "uuid", "user_id" "uuid", "question" "text", "headline" "text", "note" "text", "created_at" timestamp with time zone, "updated_at" timestamp with time zone, "message_count" integer)
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'public'
+    AS $$
+declare
+  v_reflection public.habit_reflections%rowtype;
+  v_question text;
+  v_headline text;
+  v_note text;
+  v_message jsonb;
+  v_role text;
+  v_body text;
+  v_order integer := 0;
+  v_message_count integer := 0;
+begin
+  if auth.uid() is null then
+    raise exception 'not_authenticated' using errcode = '42501';
+  end if;
+
+  if auth.uid() <> p_user_id then
+    raise exception 'user_mismatch' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+    from public.habits h
+    where h.id = p_habit_id
+      and h.user_id = p_user_id
+  ) then
+    raise exception 'habit_not_found_or_forbidden' using errcode = '42501';
+  end if;
+
+  v_question := coalesce(nullif(btrim(p_question), ''), 'How did the goal go?');
+  v_headline := coalesce(nullif(btrim(p_headline), ''), v_question);
+  v_note := coalesce(p_note, '');
+
+  insert into public.habit_reflections (
+    habit_id,
+    user_id,
+    question,
+    headline,
+    note
+  )
+  values (
+    p_habit_id,
+    p_user_id,
+    v_question,
+    v_headline,
+    v_note
+  )
+  returning * into v_reflection;
+
+  for v_message in
+    select value from jsonb_array_elements(coalesce(p_messages, '[]'::jsonb))
+  loop
+    v_role := lower(coalesce(v_message->>'role', ''));
+    v_body := btrim(coalesce(v_message->>'text', ''));
+
+    if v_body = '' then
+      continue;
+    end if;
+
+    if v_role not in ('user', 'coach') then
+      v_role := 'user';
+    end if;
+
+    insert into public.habit_reflection_messages (
+      reflection_id,
+      role,
+      body,
+      order_index
+    )
+    values (
+      v_reflection.id,
+      v_role,
+      v_body,
+      v_order
+    );
+
+    v_order := v_order + 1;
+    v_message_count := v_message_count + 1;
+  end loop;
+
+  return query
+  select
+    v_reflection.id,
+    v_reflection.habit_id,
+    v_reflection.user_id,
+    v_reflection.question,
+    v_reflection.headline,
+    v_reflection.note,
+    v_reflection.created_at,
+    v_reflection.updated_at,
+    v_message_count;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."create_habit_reflection_with_messages"("p_habit_id" "uuid", "p_user_id" "uuid", "p_question" "text", "p_headline" "text", "p_note" "text", "p_messages" "jsonb") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."delete_expired_posts"() RETURNS "void"
@@ -354,6 +450,36 @@ $$;
 ALTER FUNCTION "public"."get_day_streak"("user_uuid" "uuid") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."get_referral_summary"() RETURNS TABLE("referral_code" "text", "referral_count" integer, "referral_goal" integer, "offer_code" "text")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public', 'private'
+    AS $$
+  select rc.code as referral_code,
+         (
+           select count(*)
+           from public.friends f
+           where f.status = 'accepted'
+             and f.referral_code_used is not null
+             and (
+               f.requester_id = (select auth.uid())
+               or f.addressee_id = (select auth.uid())
+             )
+         )::int as referral_count,
+         5 as referral_goal,
+         (
+           select oc.code
+           from public.offer_code_inventory oc
+           where oc.assigned_user_id = (select auth.uid())
+           limit 1
+         ) as offer_code
+  from public.referral_codes rc
+  where rc.user_id = (select auth.uid());
+$$;
+
+
+ALTER FUNCTION "public"."get_referral_summary"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."get_secrets"("secret_names" "text"[]) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'vault'
@@ -476,6 +602,34 @@ $$;
 
 
 ALTER FUNCTION "public"."handle_new_auth_user"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."lookup_referral_code"("p_code" "text") RETURNS "uuid"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'private'
+    AS $$
+declare
+  resolved_user_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'not_authenticated';
+  end if;
+
+  select rc.user_id into resolved_user_id
+  from public.referral_codes rc
+  where lower(rc.code) = lower(trim(p_code))
+  limit 1;
+
+  if resolved_user_id = (select auth.uid()) then
+    return null;
+  end if;
+
+  return resolved_user_id;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."lookup_referral_code"("p_code" "text") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."notify_boost_insert"() RETURNS "trigger"
@@ -805,6 +959,81 @@ $$;
 ALTER FUNCTION "public"."upsert_habit_progress"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."upsert_habit_progress_actor"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_is_skipped" boolean DEFAULT false) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+    actor_id uuid := auth.uid();
+    dk date := p_day_key::date;
+    occ_id uuid;
+    actor_is_owner boolean;
+    actor_is_buddy boolean;
+    completed_at_ts timestamptz := CASE WHEN p_completed THEN now() ELSE NULL END;
+BEGIN
+    IF actor_id IS NULL THEN
+        RAISE EXCEPTION 'not authenticated' USING errcode = '42501';
+    END IF;
+
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.habits h
+        WHERE h.id = p_habit_id
+          AND h.user_id = actor_id
+    )
+    INTO actor_is_owner;
+
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.habit_buddies hb
+        WHERE hb.habit_id = p_habit_id
+          AND hb.buddy_user_id = actor_id
+    )
+    INTO actor_is_buddy;
+
+    IF NOT actor_is_owner AND NOT actor_is_buddy THEN
+        RAISE EXCEPTION 'not allowed' USING errcode = '42501';
+    END IF;
+
+    INSERT INTO public.habit_occurrences (habit_id, day_key)
+    VALUES (p_habit_id, dk)
+    ON CONFLICT (habit_id, day_key) DO NOTHING;
+
+    SELECT id
+    INTO occ_id
+    FROM public.habit_occurrences
+    WHERE habit_id = p_habit_id
+      AND day_key = dk;
+
+    IF actor_is_owner THEN
+        INSERT INTO public.habit_progress (occurrence_id, value, unit, completed, completed_at, is_skipped)
+        VALUES (occ_id, p_value, p_unit::public.progress_unit, p_completed, completed_at_ts, p_is_skipped)
+        ON CONFLICT (occurrence_id)
+        DO UPDATE
+        SET value = EXCLUDED.value,
+            unit = EXCLUDED.unit,
+            completed = EXCLUDED.completed,
+            completed_at = EXCLUDED.completed_at,
+            is_skipped = EXCLUDED.is_skipped;
+    ELSE
+        INSERT INTO public.habit_buddy_progress (habit_id, user_id, day_key, value, unit, completed, completed_at, is_skipped)
+        VALUES (p_habit_id, actor_id, dk, p_value, p_unit::public.progress_unit, p_completed, completed_at_ts, p_is_skipped)
+        ON CONFLICT (habit_id, user_id, day_key)
+        DO UPDATE
+        SET value = EXCLUDED.value,
+            unit = EXCLUDED.unit,
+            completed = EXCLUDED.completed,
+            completed_at = EXCLUDED.completed_at,
+            is_skipped = EXCLUDED.is_skipped,
+            updated_at = now();
+    END IF;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."upsert_habit_progress_actor"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_is_skipped" boolean) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."upsert_habit_progress_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_if_match" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS "text"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -868,6 +1097,101 @@ $$;
 
 ALTER FUNCTION "public"."upsert_habit_progress_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_if_match" timestamp with time zone) OWNER TO "postgres";
 
+
+CREATE OR REPLACE FUNCTION "public"."validate_habit_buddy_invite"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+    owner_user_id uuid;
+    friend_exists boolean;
+begin
+    if new.inviter_user_id is null then
+        new.inviter_user_id := auth.uid();
+    end if;
+
+    if new.inviter_user_id is null then
+        raise exception 'Not authenticated';
+    end if;
+
+    if new.inviter_user_id = new.invitee_user_id then
+        raise exception 'Cannot invite yourself';
+    end if;
+
+    select h.user_id into owner_user_id
+    from public.habits h
+    where h.id = new.habit_id;
+
+    if owner_user_id is null then
+        raise exception 'Habit not found';
+    end if;
+
+    if owner_user_id <> new.inviter_user_id then
+        raise exception 'Only the habit owner can send buddy invites';
+    end if;
+
+    select exists (
+        select 1
+        from public.friends f
+        where (
+            (f.requester_id = new.inviter_user_id and f.addressee_id = new.invitee_user_id)
+            or
+            (f.requester_id = new.invitee_user_id and f.addressee_id = new.inviter_user_id)
+        )
+        and f.status = 'accepted'
+    ) into friend_exists;
+
+    if not friend_exists then
+        raise exception 'Buddy invite requires accepted friendship';
+    end if;
+
+    return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."validate_habit_buddy_invite"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."validate_habit_buddy_link"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_catalog'
+    AS $$
+declare
+  owner_id uuid;
+begin
+  select h.user_id into owner_id
+  from public.habits h
+  where h.id = new.habit_id;
+
+  if owner_id is null then
+    raise exception 'habit not found' using errcode = '23503';
+  end if;
+
+  if owner_id = new.buddy_user_id then
+    raise exception 'cannot buddy with yourself' using errcode = '23514';
+  end if;
+
+  if not exists (
+    select 1
+    from public.friends f
+    where f.status = 'accepted'
+      and (
+        (f.requester_id = owner_id and f.addressee_id = new.buddy_user_id)
+        or
+        (f.requester_id = new.buddy_user_id and f.addressee_id = owner_id)
+      )
+  ) then
+    raise exception 'buddy must be an accepted friend' using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."validate_habit_buddy_link"() OWNER TO "postgres";
+
 SET default_tablespace = '';
 
 SET default_table_access_method = "heap";
@@ -914,24 +1238,13 @@ CREATE TABLE IF NOT EXISTS "public"."device_tokens" (
 ALTER TABLE "public"."device_tokens" OWNER TO "postgres";
 
 
-CREATE TABLE IF NOT EXISTS "public"."widget_push_tokens" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "user_id" "uuid" NOT NULL,
-    "token" "text" NOT NULL,
-    "created_at" timestamp with time zone DEFAULT "now"(),
-    "updated_at" timestamp with time zone DEFAULT "now"()
-);
-
-
-ALTER TABLE "public"."widget_push_tokens" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."friends" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "requester_id" "uuid" NOT NULL,
     "addressee_id" "uuid" NOT NULL,
     "status" "public"."friend_status" DEFAULT 'pending'::"public"."friend_status" NOT NULL,
-    "created_at" timestamp with time zone DEFAULT "now"()
+    "created_at" timestamp with time zone DEFAULT "now"(),
+    "referral_code_used" "text"
 );
 
 
@@ -951,6 +1264,51 @@ CREATE TABLE IF NOT EXISTS "public"."habit_blocks" (
 
 
 ALTER TABLE "public"."habit_blocks" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_buddies" (
+    "habit_id" "uuid" NOT NULL,
+    "buddy_user_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+ALTER TABLE "public"."habit_buddies" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_buddy_invites" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "habit_id" "uuid" NOT NULL,
+    "inviter_user_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
+    "invitee_user_id" "uuid" NOT NULL,
+    "status" "text" DEFAULT 'pending'::"text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "responded_at" timestamp with time zone,
+    CONSTRAINT "habit_buddy_invites_status_check" CHECK (("status" = ANY (ARRAY['pending'::"text", 'accepted'::"text", 'declined'::"text", 'canceled'::"text"])))
+);
+
+
+ALTER TABLE "public"."habit_buddy_invites" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_buddy_progress" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "habit_id" "uuid" NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "day_key" "date" NOT NULL,
+    "value" numeric DEFAULT 0 NOT NULL,
+    "unit" "public"."progress_unit" DEFAULT 'percent'::"public"."progress_unit" NOT NULL,
+    "completed" boolean DEFAULT false NOT NULL,
+    "completed_at" timestamp with time zone,
+    "is_skipped" boolean DEFAULT false NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "habit_buddy_progress_value_check" CHECK (("value" >= (0)::numeric))
+);
+
+
+ALTER TABLE "public"."habit_buddy_progress" OWNER TO "postgres";
 
 
 CREATE TABLE IF NOT EXISTS "public"."habit_recurrence_days" (
@@ -1088,6 +1446,36 @@ CREATE TABLE IF NOT EXISTS "public"."habit_progress" (
 ALTER TABLE "public"."habit_progress" OWNER TO "postgres";
 
 
+CREATE TABLE IF NOT EXISTS "public"."habit_reflection_messages" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "reflection_id" "uuid" NOT NULL,
+    "role" "text" NOT NULL,
+    "body" "text" NOT NULL,
+    "order_index" integer NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "habit_reflection_messages_order_index_check" CHECK (("order_index" >= 0)),
+    CONSTRAINT "habit_reflection_messages_role_check" CHECK (("role" = ANY (ARRAY['user'::"text", 'coach'::"text"])))
+);
+
+
+ALTER TABLE "public"."habit_reflection_messages" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."habit_reflections" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "habit_id" "uuid" NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "question" "text" NOT NULL,
+    "headline" "text" NOT NULL,
+    "note" "text" DEFAULT ''::"text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+ALTER TABLE "public"."habit_reflections" OWNER TO "postgres";
+
+
 CREATE TABLE IF NOT EXISTS "public"."habit_reminders" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "habit_id" "uuid" NOT NULL,
@@ -1111,6 +1499,18 @@ CREATE TABLE IF NOT EXISTS "public"."likes" (
 ALTER TABLE "public"."likes" OWNER TO "postgres";
 
 
+CREATE TABLE IF NOT EXISTS "public"."offer_code_inventory" (
+    "code" "text" NOT NULL,
+    "offer_id" "text" NOT NULL,
+    "assigned_user_id" "uuid",
+    "assigned_at" timestamp with time zone,
+    "redeemed_at" timestamp with time zone
+);
+
+
+ALTER TABLE "public"."offer_code_inventory" OWNER TO "postgres";
+
+
 CREATE TABLE IF NOT EXISTS "public"."posts" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "user_id" "uuid" NOT NULL,
@@ -1128,6 +1528,16 @@ ALTER TABLE "public"."posts" OWNER TO "postgres";
 
 COMMENT ON TABLE "public"."posts" IS 'User-submitted goal check-ins. One row = one proof-of-progress (photo/video) linked to a vision.';
 
+
+
+CREATE TABLE IF NOT EXISTS "public"."referral_codes" (
+    "user_id" "uuid" NOT NULL,
+    "code" "text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"()
+);
+
+
+ALTER TABLE "public"."referral_codes" OWNER TO "postgres";
 
 
 CREATE TABLE IF NOT EXISTS "public"."user_profiles" (
@@ -1159,6 +1569,87 @@ CREATE TABLE IF NOT EXISTS "public"."user_reports" (
 ALTER TABLE "public"."user_reports" OWNER TO "postgres";
 
 
+CREATE OR REPLACE VIEW "public"."v_habit_buddies" WITH ("security_invoker"='true') AS
+ SELECT "hb"."habit_id",
+        CASE
+            WHEN ("h"."user_id" = "auth"."uid"()) THEN "hb"."buddy_user_id"
+            ELSE "h"."user_id"
+        END AS "buddy_user_id",
+    COALESCE(NULLIF("up"."displayName", ''::"text"), ("up"."username")::"text", 'Buddy'::"text") AS "buddy_name",
+    "up"."profile_image_url" AS "buddy_avatar_url",
+    "hb"."updated_at"
+   FROM (("public"."habit_buddies" "hb"
+     JOIN "public"."habits" "h" ON (("h"."id" = "hb"."habit_id")))
+     LEFT JOIN "public"."user_profiles" "up" ON (("up"."id" =
+        CASE
+            WHEN ("h"."user_id" = "auth"."uid"()) THEN "hb"."buddy_user_id"
+            ELSE "h"."user_id"
+        END)))
+  WHERE (("h"."user_id" = "auth"."uid"()) OR ("hb"."buddy_user_id" = "auth"."uid"()));
+
+
+ALTER VIEW "public"."v_habit_buddies" OWNER TO "postgres";
+
+
+CREATE OR REPLACE VIEW "public"."v_habit_buddy_invites_incoming" WITH ("security_invoker"='true') AS
+ SELECT "hbi"."id" AS "invite_id",
+    "hbi"."habit_id",
+    "h"."title" AS "habit_title",
+    "hbi"."invitee_user_id",
+    "hbi"."inviter_user_id",
+    ("up"."username")::"text" AS "inviter_username",
+    COALESCE(NULLIF("up"."displayName", ''::"text"), ("up"."username")::"text", 'Buddy'::"text") AS "inviter_display_name",
+    "up"."profile_image_url" AS "inviter_avatar_url",
+    COALESCE("up"."is_premium", false) AS "inviter_is_premium",
+    "hbi"."status",
+    "hbi"."created_at"
+   FROM (("public"."habit_buddy_invites" "hbi"
+     JOIN "public"."habits" "h" ON (("h"."id" = "hbi"."habit_id")))
+     LEFT JOIN "public"."user_profiles" "up" ON (("up"."id" = "hbi"."inviter_user_id")));
+
+
+ALTER VIEW "public"."v_habit_buddy_invites_incoming" OWNER TO "postgres";
+
+
+CREATE OR REPLACE VIEW "public"."v_habit_buddy_progress_status" WITH ("security_invoker"='true') AS
+ WITH "actor_habits" AS (
+         SELECT "h"."id" AS "habit_id",
+            "h"."user_id" AS "owner_user_id"
+           FROM ("public"."habits" "h"
+             LEFT JOIN "public"."habit_buddies" "hb" ON (("hb"."habit_id" = "h"."id")))
+          WHERE (("h"."user_id" = "auth"."uid"()) OR ("hb"."buddy_user_id" = "auth"."uid"()))
+        ), "owner_rows" AS (
+         SELECT "o"."habit_id",
+            "ah"."owner_user_id" AS "user_id",
+            "o"."day_key",
+            COALESCE("hp"."completed", false) AS "completed"
+           FROM (("actor_habits" "ah"
+             JOIN "public"."habit_occurrences" "o" ON (("o"."habit_id" = "ah"."habit_id")))
+             LEFT JOIN "public"."habit_progress" "hp" ON (("hp"."occurrence_id" = "o"."id")))
+        ), "buddy_rows" AS (
+         SELECT "bp"."habit_id",
+            "bp"."user_id",
+            "bp"."day_key",
+            "bp"."completed"
+           FROM ("public"."habit_buddy_progress" "bp"
+             JOIN "actor_habits" "ah" ON (("ah"."habit_id" = "bp"."habit_id")))
+        )
+ SELECT "owner_rows"."habit_id",
+    "owner_rows"."user_id",
+    "owner_rows"."day_key",
+    "owner_rows"."completed"
+   FROM "owner_rows"
+UNION ALL
+ SELECT "buddy_rows"."habit_id",
+    "buddy_rows"."user_id",
+    "buddy_rows"."day_key",
+    "buddy_rows"."completed"
+   FROM "buddy_rows";
+
+
+ALTER VIEW "public"."v_habit_buddy_progress_status" OWNER TO "postgres";
+
+
 CREATE OR REPLACE VIEW "public"."v_habit_occurrences_progress" WITH ("security_invoker"='true') AS
  SELECT "ho"."id",
     "ho"."habit_id",
@@ -1180,6 +1671,67 @@ CREATE OR REPLACE VIEW "public"."v_habit_occurrences_progress" WITH ("security_i
 
 
 ALTER VIEW "public"."v_habit_occurrences_progress" OWNER TO "postgres";
+
+
+CREATE OR REPLACE VIEW "public"."v_habit_occurrences_progress_actor" WITH ("security_invoker"='true') AS
+ SELECT "o"."id",
+    "o"."habit_id",
+    "auth"."uid"() AS "user_id",
+    "h"."title",
+    "h"."emoji",
+    "h"."habit_type",
+    "h"."timezone",
+    "o"."day_key",
+    "o"."start_at",
+    "o"."end_at",
+    "o"."updated_at",
+        CASE
+            WHEN ("h"."user_id" = "auth"."uid"()) THEN "hp"."id"
+            ELSE "bp_row"."id"
+        END AS "progress_id",
+        CASE
+            WHEN ("h"."user_id" = "auth"."uid"()) THEN ("hp"."value")::double precision
+            ELSE ("bp_row"."value")::double precision
+        END AS "value",
+        CASE
+            WHEN ("h"."user_id" = "auth"."uid"()) THEN ("hp"."unit")::"text"
+            ELSE ("bp_row"."unit")::"text"
+        END AS "unit",
+        CASE
+            WHEN ("h"."user_id" = "auth"."uid"()) THEN "hp"."completed"
+            ELSE "bp_row"."completed"
+        END AS "completed",
+        CASE
+            WHEN ("h"."user_id" = "auth"."uid"()) THEN "hp"."is_skipped"
+            ELSE "bp_row"."is_skipped"
+        END AS "is_skipped",
+        CASE
+            WHEN ("h"."user_id" = "auth"."uid"()) THEN "hp"."completed_at"
+            ELSE "bp_row"."completed_at"
+        END AS "completed_at",
+        CASE
+            WHEN ("h"."user_id" = "auth"."uid"()) THEN "hp"."updated_at"
+            ELSE "bp_row"."updated_at"
+        END AS "progress_updated_at"
+   FROM ((("public"."habit_occurrences" "o"
+     JOIN "public"."habits" "h" ON (("h"."id" = "o"."habit_id")))
+     LEFT JOIN "public"."habit_progress" "hp" ON (("hp"."occurrence_id" = "o"."id")))
+     LEFT JOIN LATERAL ( SELECT "bp"."id",
+            "bp"."value",
+            "bp"."unit",
+            "bp"."completed",
+            "bp"."is_skipped",
+            "bp"."completed_at",
+            "bp"."updated_at"
+           FROM "public"."habit_buddy_progress" "bp"
+          WHERE (("bp"."habit_id" = "o"."habit_id") AND ("bp"."day_key" = "o"."day_key") AND ("bp"."user_id" = "auth"."uid"()))
+         LIMIT 1) "bp_row" ON (("h"."user_id" <> "auth"."uid"())))
+  WHERE (("h"."user_id" = "auth"."uid"()) OR (EXISTS ( SELECT 1
+           FROM "public"."habit_buddies" "hb"
+          WHERE (("hb"."habit_id" = "h"."id") AND ("hb"."buddy_user_id" = "auth"."uid"())))));
+
+
+ALTER VIEW "public"."v_habit_occurrences_progress_actor" OWNER TO "postgres";
 
 
 CREATE OR REPLACE VIEW "public"."v_habit_summaries" WITH ("security_invoker"='true') AS
@@ -1335,12 +1887,25 @@ CREATE TABLE IF NOT EXISTS "public"."vision_groups" (
     "user_id" "uuid" NOT NULL,
     "name" "text" NOT NULL,
     "emoji" "text",
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "color_hex" "text",
-    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
+    CONSTRAINT "vision_groups_color_hex_format_check" CHECK ((("color_hex" IS NULL) OR ("color_hex" ~ '^#[0-9A-Fa-f]{6}$'::"text")))
 );
 
 
 ALTER TABLE "public"."vision_groups" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."widget_push_tokens" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "token" "text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"(),
+    "updated_at" timestamp with time zone DEFAULT "now"()
+);
+
+
+ALTER TABLE "public"."widget_push_tokens" OWNER TO "postgres";
 
 
 ALTER TABLE ONLY "public"."posts"
@@ -1373,16 +1938,6 @@ ALTER TABLE ONLY "public"."device_tokens"
 
 
 
-ALTER TABLE ONLY "public"."widget_push_tokens"
-    ADD CONSTRAINT "widget_push_tokens_pkey" PRIMARY KEY ("id");
-
-
-
-ALTER TABLE ONLY "public"."widget_push_tokens"
-    ADD CONSTRAINT "widget_push_tokens_user_id_token_key" UNIQUE ("user_id", "token");
-
-
-
 ALTER TABLE ONLY "public"."friends"
     ADD CONSTRAINT "friends_pkey" PRIMARY KEY ("id");
 
@@ -1390,6 +1945,26 @@ ALTER TABLE ONLY "public"."friends"
 
 ALTER TABLE ONLY "public"."habit_blocks"
     ADD CONSTRAINT "habit_blocks_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."habit_buddies"
+    ADD CONSTRAINT "habit_buddies_pkey" PRIMARY KEY ("habit_id");
+
+
+
+ALTER TABLE ONLY "public"."habit_buddy_invites"
+    ADD CONSTRAINT "habit_buddy_invites_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."habit_buddy_progress"
+    ADD CONSTRAINT "habit_buddy_progress_habit_user_day_uidx" UNIQUE ("habit_id", "user_id", "day_key");
+
+
+
+ALTER TABLE ONLY "public"."habit_buddy_progress"
+    ADD CONSTRAINT "habit_buddy_progress_pkey" PRIMARY KEY ("id");
 
 
 
@@ -1415,6 +1990,21 @@ ALTER TABLE ONLY "public"."habit_recurrence_days"
 
 ALTER TABLE ONLY "public"."habit_recurrences"
     ADD CONSTRAINT "habit_recurrences_pkey" PRIMARY KEY ("habit_id");
+
+
+
+ALTER TABLE ONLY "public"."habit_reflection_messages"
+    ADD CONSTRAINT "habit_reflection_messages_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."habit_reflection_messages"
+    ADD CONSTRAINT "habit_reflection_messages_reflection_id_order_index_key" UNIQUE ("reflection_id", "order_index");
+
+
+
+ALTER TABLE ONLY "public"."habit_reflections"
+    ADD CONSTRAINT "habit_reflections_pkey" PRIMARY KEY ("id");
 
 
 
@@ -1445,6 +2035,16 @@ ALTER TABLE ONLY "public"."likes"
 
 ALTER TABLE ONLY "public"."likes"
     ADD CONSTRAINT "likes_post_id_user_id_key" UNIQUE ("post_id", "user_id");
+
+
+
+ALTER TABLE ONLY "public"."offer_code_inventory"
+    ADD CONSTRAINT "offer_code_inventory_pkey" PRIMARY KEY ("code");
+
+
+
+ALTER TABLE ONLY "public"."referral_codes"
+    ADD CONSTRAINT "referral_codes_pkey" PRIMARY KEY ("user_id");
 
 
 
@@ -1498,6 +2098,16 @@ ALTER TABLE ONLY "public"."habits"
 
 
 
+ALTER TABLE ONLY "public"."widget_push_tokens"
+    ADD CONSTRAINT "widget_push_tokens_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."widget_push_tokens"
+    ADD CONSTRAINT "widget_push_tokens_user_id_token_key" UNIQUE ("user_id", "token");
+
+
+
 CREATE UNIQUE INDEX "boosts_unique_per_day" ON "public"."boosts" USING "btree" ("vision_id", "user_id", "booster_id", "day_key");
 
 
@@ -1535,10 +2145,6 @@ CREATE INDEX "habit_occurrences_habit_day_idx" ON "public"."habit_occurrences" U
 
 
 CREATE INDEX "habit_progress_occ_idx" ON "public"."habit_progress" USING "btree" ("occurrence_id");
-
-
-
-CREATE INDEX "widget_push_tokens_user_id_idx" ON "public"."widget_push_tokens" USING "btree" ("user_id");
 
 
 
@@ -1586,11 +2192,51 @@ CREATE INDEX "idx_friends_addressee_status" ON "public"."friends" USING "btree" 
 
 
 
+CREATE INDEX "idx_friends_referral_addressee" ON "public"."friends" USING "btree" ("addressee_id") WHERE (("status" = 'accepted'::"public"."friend_status") AND ("referral_code_used" IS NOT NULL));
+
+
+
+CREATE INDEX "idx_friends_referral_requester" ON "public"."friends" USING "btree" ("requester_id") WHERE (("status" = 'accepted'::"public"."friend_status") AND ("referral_code_used" IS NOT NULL));
+
+
+
 CREATE INDEX "idx_friends_status_users" ON "public"."friends" USING "btree" ("status", "requester_id", "addressee_id");
 
 
 
+CREATE INDEX "idx_habit_buddies_buddy_user" ON "public"."habit_buddies" USING "btree" ("buddy_user_id");
+
+
+
+CREATE UNIQUE INDEX "idx_habit_buddy_invites_habit" ON "public"."habit_buddy_invites" USING "btree" ("habit_id");
+
+
+
+CREATE INDEX "idx_habit_buddy_invites_invitee_status" ON "public"."habit_buddy_invites" USING "btree" ("invitee_user_id", "status");
+
+
+
+CREATE INDEX "idx_habit_buddy_progress_habit_day" ON "public"."habit_buddy_progress" USING "btree" ("habit_id", "day_key");
+
+
+
+CREATE INDEX "idx_habit_buddy_progress_user_day" ON "public"."habit_buddy_progress" USING "btree" ("user_id", "day_key");
+
+
+
 CREATE INDEX "idx_habit_occurrences_day_key" ON "public"."habit_occurrences" USING "btree" ("day_key");
+
+
+
+CREATE INDEX "idx_habit_reflection_messages_reflection" ON "public"."habit_reflection_messages" USING "btree" ("reflection_id");
+
+
+
+CREATE INDEX "idx_habit_reflections_habit_created" ON "public"."habit_reflections" USING "btree" ("habit_id", "created_at" DESC);
+
+
+
+CREATE INDEX "idx_habit_reflections_user_habit_created" ON "public"."habit_reflections" USING "btree" ("user_id", "habit_id", "created_at" DESC);
 
 
 
@@ -1682,11 +2328,19 @@ CREATE INDEX "idx_visions_user_created_at" ON "public"."habits" USING "btree" ("
 
 
 
+CREATE INDEX "offer_code_inventory_assigned_user_idx" ON "public"."offer_code_inventory" USING "btree" ("assigned_user_id");
+
+
+
 CREATE INDEX "posts_user_id_idx" ON "public"."posts" USING "btree" ("user_id");
 
 
 
 CREATE INDEX "posts_vision_id_idx" ON "public"."posts" USING "btree" ("vision_id");
+
+
+
+CREATE UNIQUE INDEX "referral_codes_code_unique" ON "public"."referral_codes" USING "btree" ("lower"("code"));
 
 
 
@@ -1707,6 +2361,10 @@ CREATE INDEX "vision_group_blocks_vision_group_id_idx" ON "public"."vision_group
 
 
 CREATE INDEX "vision_groups_user_id_idx" ON "public"."vision_groups" USING "btree" ("user_id");
+
+
+
+CREATE INDEX "widget_push_tokens_user_id_idx" ON "public"."widget_push_tokens" USING "btree" ("user_id");
 
 
 
@@ -1733,12 +2391,24 @@ CREATE CONSTRAINT TRIGGER "habits_group_owner_check" AFTER INSERT OR UPDATE OF "
 CREATE OR REPLACE TRIGGER "on_boost_insert" AFTER INSERT ON "public"."boosts" FOR EACH ROW EXECUTE FUNCTION "public"."notify_boost_insert"();
 
 
-CREATE OR REPLACE TRIGGER "on_friend_request_insert" AFTER INSERT ON "public"."friends"
-FOR EACH ROW WHEN (NEW.status = 'pending') EXECUTE FUNCTION "public"."notify_friend_request_insert"();
+
+CREATE OR REPLACE TRIGGER "on_friend_request_insert" AFTER INSERT ON "public"."friends" FOR EACH ROW WHEN (("new"."status" = 'pending'::"public"."friend_status")) EXECUTE FUNCTION "public"."notify_friend_request_insert"();
 
 
 
 CREATE OR REPLACE TRIGGER "set_updated_at_habit_blocks" BEFORE UPDATE ON "public"."habit_blocks" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_buddies" BEFORE UPDATE ON "public"."habit_buddies" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_buddy_invites" BEFORE UPDATE ON "public"."habit_buddy_invites" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_buddy_progress" BEFORE UPDATE ON "public"."habit_buddy_progress" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
 
 
 
@@ -1758,6 +2428,10 @@ CREATE OR REPLACE TRIGGER "set_updated_at_habit_recurrences" BEFORE UPDATE ON "p
 
 
 
+CREATE OR REPLACE TRIGGER "set_updated_at_habit_reflections" BEFORE UPDATE ON "public"."habit_reflections" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
 CREATE OR REPLACE TRIGGER "set_updated_at_habits" BEFORE UPDATE ON "public"."habits" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
 
 
@@ -1766,7 +2440,27 @@ CREATE OR REPLACE TRIGGER "set_updated_at_vision_group_blocks" BEFORE UPDATE ON 
 
 
 
+CREATE OR REPLACE TRIGGER "trg_friends_normalize_referral_code" BEFORE INSERT OR UPDATE OF "referral_code_used" ON "public"."friends" FOR EACH ROW EXECUTE FUNCTION "private"."normalize_referral_code"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_friends_referral_accept" AFTER UPDATE OF "status" ON "public"."friends" FOR EACH ROW WHEN ((("new"."status" = 'accepted'::"public"."friend_status") AND ("old"."status" IS DISTINCT FROM "new"."status"))) EXECUTE FUNCTION "private"."on_referral_friend_accepted"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_set_boosts_day_key" BEFORE INSERT OR UPDATE OF "created_at" ON "public"."boosts" FOR EACH ROW EXECUTE FUNCTION "public"."set_boosts_day_key"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_user_profiles_referral_code" AFTER INSERT ON "public"."user_profiles" FOR EACH ROW EXECUTE FUNCTION "private"."on_user_profile_insert"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_validate_habit_buddy_invite" BEFORE INSERT OR UPDATE ON "public"."habit_buddy_invites" FOR EACH ROW EXECUTE FUNCTION "public"."validate_habit_buddy_invite"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_validate_habit_buddy_link" BEFORE INSERT OR UPDATE ON "public"."habit_buddies" FOR EACH ROW EXECUTE FUNCTION "public"."validate_habit_buddy_link"();
 
 
 
@@ -1825,11 +2519,6 @@ ALTER TABLE ONLY "public"."device_tokens"
 
 
 
-ALTER TABLE ONLY "public"."widget_push_tokens"
-    ADD CONSTRAINT "widget_push_tokens_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."friends"
     ADD CONSTRAINT "friends_friend_id_fkey" FOREIGN KEY ("addressee_id") REFERENCES "auth"."users"("id");
 
@@ -1842,6 +2531,41 @@ ALTER TABLE ONLY "public"."friends"
 
 ALTER TABLE ONLY "public"."habit_blocks"
     ADD CONSTRAINT "habit_blocks_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_buddies"
+    ADD CONSTRAINT "habit_buddies_buddy_user_id_fkey" FOREIGN KEY ("buddy_user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_buddies"
+    ADD CONSTRAINT "habit_buddies_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_buddy_invites"
+    ADD CONSTRAINT "habit_buddy_invites_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_buddy_invites"
+    ADD CONSTRAINT "habit_buddy_invites_invitee_user_id_fkey" FOREIGN KEY ("invitee_user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_buddy_invites"
+    ADD CONSTRAINT "habit_buddy_invites_inviter_user_id_fkey" FOREIGN KEY ("inviter_user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_buddy_progress"
+    ADD CONSTRAINT "habit_buddy_progress_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_buddy_progress"
+    ADD CONSTRAINT "habit_buddy_progress_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
 
 
 
@@ -1862,6 +2586,21 @@ ALTER TABLE ONLY "public"."habit_recurrence_days"
 
 ALTER TABLE ONLY "public"."habit_recurrences"
     ADD CONSTRAINT "habit_recurrences_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_reflection_messages"
+    ADD CONSTRAINT "habit_reflection_messages_reflection_id_fkey" FOREIGN KEY ("reflection_id") REFERENCES "public"."habit_reflections"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_reflections"
+    ADD CONSTRAINT "habit_reflections_habit_id_fkey" FOREIGN KEY ("habit_id") REFERENCES "public"."habits"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."habit_reflections"
+    ADD CONSTRAINT "habit_reflections_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
 
 
 
@@ -1905,8 +2644,18 @@ ALTER TABLE ONLY "public"."likes"
 
 
 
+ALTER TABLE ONLY "public"."offer_code_inventory"
+    ADD CONSTRAINT "offer_code_inventory_assigned_user_id_fkey" FOREIGN KEY ("assigned_user_id") REFERENCES "auth"."users"("id");
+
+
+
 ALTER TABLE ONLY "public"."posts"
     ADD CONSTRAINT "posts_vision_capture_id_fkey" FOREIGN KEY ("vision_capture_id") REFERENCES "public"."vision_captures"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."referral_codes"
+    ADD CONSTRAINT "referral_codes_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
 
 
 
@@ -1947,6 +2696,11 @@ ALTER TABLE ONLY "public"."vision_groups"
 
 ALTER TABLE ONLY "public"."habits"
     ADD CONSTRAINT "visions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id");
+
+
+
+ALTER TABLE ONLY "public"."widget_push_tokens"
+    ADD CONSTRAINT "widget_push_tokens_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
 
 
 
@@ -2025,26 +2779,13 @@ CREATE POLICY "device_tokens_update_own" ON "public"."device_tokens" FOR UPDATE 
 
 
 
-ALTER TABLE "public"."widget_push_tokens" ENABLE ROW LEVEL SECURITY;
-
-
-CREATE POLICY "widget_push_tokens_delete_own" ON "public"."widget_push_tokens" FOR DELETE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
-
-
-CREATE POLICY "widget_push_tokens_insert_own" ON "public"."widget_push_tokens" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
-
-
-CREATE POLICY "widget_push_tokens_select_own" ON "public"."widget_push_tokens" FOR SELECT TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
-
-
-CREATE POLICY "widget_push_tokens_update_own" ON "public"."widget_push_tokens" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
-
-
-
 ALTER TABLE "public"."friends" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "friends_insert_requester_only" ON "public"."friends" FOR INSERT TO "authenticated" WITH CHECK ((("requester_id" = ( SELECT ( SELECT ( SELECT ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") AS "uid") AS "uid") AS "uid")) AND ("addressee_id" <> "requester_id")));
+CREATE POLICY "friends_insert_requester_only" ON "public"."friends" FOR INSERT TO "authenticated" WITH CHECK (((( SELECT "auth"."uid"() AS "uid") = "requester_id") AND ("addressee_id" <> "requester_id") AND (("referral_code_used" IS NULL) OR ("referral_code_used" = ( SELECT "rc"."code"
+   FROM "public"."referral_codes" "rc"
+  WHERE ("rc"."user_id" = "friends"."addressee_id")
+ LIMIT 1)))));
 
 
 
@@ -2061,6 +2802,91 @@ CREATE POLICY "friends_participants_update" ON "public"."friends" FOR UPDATE TO 
 
 
 ALTER TABLE "public"."habit_blocks" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."habit_buddies" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_buddies_delete_owner_or_buddy" ON "public"."habit_buddies" FOR DELETE TO "authenticated" USING (((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_buddies"."habit_id") AND ("h"."user_id" = "auth"."uid"())))) OR ("buddy_user_id" = "auth"."uid"())));
+
+
+
+CREATE POLICY "habit_buddies_insert_owner" ON "public"."habit_buddies" FOR INSERT TO "authenticated" WITH CHECK ((("buddy_user_id" <> "auth"."uid"()) AND (EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_buddies"."habit_id") AND ("h"."user_id" = "auth"."uid"()))))));
+
+
+
+CREATE POLICY "habit_buddies_select_owner_or_buddy" ON "public"."habit_buddies" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_buddies"."habit_id") AND (("h"."user_id" = "auth"."uid"()) OR ("habit_buddies"."buddy_user_id" = "auth"."uid"()))))));
+
+
+
+CREATE POLICY "habit_buddies_update_owner" ON "public"."habit_buddies" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_buddies"."habit_id") AND ("h"."user_id" = "auth"."uid"()))))) WITH CHECK ((("buddy_user_id" <> "auth"."uid"()) AND (EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_buddies"."habit_id") AND ("h"."user_id" = "auth"."uid"()))))));
+
+
+
+ALTER TABLE "public"."habit_buddy_invites" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_buddy_invites_delete_inviter" ON "public"."habit_buddy_invites" FOR DELETE TO "authenticated" USING (("inviter_user_id" = "auth"."uid"()));
+
+
+
+CREATE POLICY "habit_buddy_invites_insert_owner" ON "public"."habit_buddy_invites" FOR INSERT TO "authenticated" WITH CHECK ((("inviter_user_id" = "auth"."uid"()) AND ("inviter_user_id" <> "invitee_user_id") AND (EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_buddy_invites"."habit_id") AND ("h"."user_id" = "auth"."uid"()))))));
+
+
+
+CREATE POLICY "habit_buddy_invites_select_participants" ON "public"."habit_buddy_invites" FOR SELECT TO "authenticated" USING ((("inviter_user_id" = "auth"."uid"()) OR ("invitee_user_id" = "auth"."uid"())));
+
+
+
+CREATE POLICY "habit_buddy_invites_update_participants" ON "public"."habit_buddy_invites" FOR UPDATE TO "authenticated" USING ((("inviter_user_id" = "auth"."uid"()) OR ("invitee_user_id" = "auth"."uid"()))) WITH CHECK ((("inviter_user_id" = "auth"."uid"()) OR ("invitee_user_id" = "auth"."uid"())));
+
+
+
+ALTER TABLE "public"."habit_buddy_progress" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_buddy_progress_delete_self" ON "public"."habit_buddy_progress" FOR DELETE TO "authenticated" USING (("user_id" = "auth"."uid"()));
+
+
+
+CREATE POLICY "habit_buddy_progress_insert_self" ON "public"."habit_buddy_progress" FOR INSERT TO "authenticated" WITH CHECK ((("user_id" = "auth"."uid"()) AND ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_buddy_progress"."habit_id") AND ("h"."user_id" = "auth"."uid"())))) OR (EXISTS ( SELECT 1
+   FROM "public"."habit_buddies" "hb"
+  WHERE (("hb"."habit_id" = "habit_buddy_progress"."habit_id") AND ("hb"."buddy_user_id" = "auth"."uid"())))))));
+
+
+
+CREATE POLICY "habit_buddy_progress_select_participants" ON "public"."habit_buddy_progress" FOR SELECT TO "authenticated" USING (((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_buddy_progress"."habit_id") AND ("h"."user_id" = "auth"."uid"())))) OR (EXISTS ( SELECT 1
+   FROM "public"."habit_buddies" "hb"
+  WHERE (("hb"."habit_id" = "habit_buddy_progress"."habit_id") AND ("hb"."buddy_user_id" = "auth"."uid"()))))));
+
+
+
+CREATE POLICY "habit_buddy_progress_update_self" ON "public"."habit_buddy_progress" FOR UPDATE TO "authenticated" USING ((("user_id" = "auth"."uid"()) AND ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_buddy_progress"."habit_id") AND ("h"."user_id" = "auth"."uid"())))) OR (EXISTS ( SELECT 1
+   FROM "public"."habit_buddies" "hb"
+  WHERE (("hb"."habit_id" = "habit_buddy_progress"."habit_id") AND ("hb"."buddy_user_id" = "auth"."uid"()))))))) WITH CHECK ((("user_id" = "auth"."uid"()) AND ((EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_buddy_progress"."habit_id") AND ("h"."user_id" = "auth"."uid"())))) OR (EXISTS ( SELECT 1
+   FROM "public"."habit_buddies" "hb"
+  WHERE (("hb"."habit_id" = "habit_buddy_progress"."habit_id") AND ("hb"."buddy_user_id" = "auth"."uid"())))))));
+
 
 
 ALTER TABLE "public"."habit_occurrences" ENABLE ROW LEVEL SECURITY;
@@ -2207,6 +3033,58 @@ CREATE POLICY "habit_recurrences_update" ON "public"."habit_recurrences" FOR UPD
   WHERE (("h"."id" = "habit_recurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
    FROM "public"."habits" "h"
   WHERE (("h"."id" = "habit_recurrences"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."habit_reflection_messages" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_reflection_messages_delete_owner" ON "public"."habit_reflection_messages" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habit_reflections" "r"
+  WHERE (("r"."id" = "habit_reflection_messages"."reflection_id") AND ("r"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_reflection_messages_insert_owner" ON "public"."habit_reflection_messages" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habit_reflections" "r"
+  WHERE (("r"."id" = "habit_reflection_messages"."reflection_id") AND ("r"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_reflection_messages_select_owner" ON "public"."habit_reflection_messages" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habit_reflections" "r"
+  WHERE (("r"."id" = "habit_reflection_messages"."reflection_id") AND ("r"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+CREATE POLICY "habit_reflection_messages_update_owner" ON "public"."habit_reflection_messages" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."habit_reflections" "r"
+  WHERE (("r"."id" = "habit_reflection_messages"."reflection_id") AND ("r"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM "public"."habit_reflections" "r"
+  WHERE (("r"."id" = "habit_reflection_messages"."reflection_id") AND ("r"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."habit_reflections" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "habit_reflections_delete_owner" ON "public"."habit_reflections" FOR DELETE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "habit_reflections_insert_owner" ON "public"."habit_reflections" FOR INSERT TO "authenticated" WITH CHECK (((( SELECT "auth"."uid"() AS "uid") = "user_id") AND (EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_reflections"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
+
+
+
+CREATE POLICY "habit_reflections_select_owner" ON "public"."habit_reflections" FOR SELECT TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "habit_reflections_update_owner" ON "public"."habit_reflections" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id")) WITH CHECK (((( SELECT "auth"."uid"() AS "uid") = "user_id") AND (EXISTS ( SELECT 1
+   FROM "public"."habits" "h"
+  WHERE (("h"."id" = "habit_reflections"."habit_id") AND ("h"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
 
 
 
@@ -2368,6 +3246,13 @@ CREATE POLICY "likes_select_post_visible" ON "public"."likes" FOR SELECT TO "aut
 
 
 
+ALTER TABLE "public"."offer_code_inventory" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "offer_code_inventory_select_own" ON "public"."offer_code_inventory" FOR SELECT TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "assigned_user_id"));
+
+
+
 ALTER TABLE "public"."posts" ENABLE ROW LEVEL SECURITY;
 
 
@@ -2396,6 +3281,13 @@ CREATE POLICY "profiles_owner_write" ON "public"."user_profiles" FOR INSERT TO "
 
 
 CREATE POLICY "profiles_select_all_authenticated" ON "public"."user_profiles" FOR SELECT TO "authenticated" USING (true);
+
+
+
+ALTER TABLE "public"."referral_codes" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "referral_codes_select_own" ON "public"."referral_codes" FOR SELECT TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
 
 
 
@@ -2478,23 +3370,22 @@ CREATE POLICY "vision_groups_update_own" ON "public"."vision_groups" FOR UPDATE 
 
 
 
+ALTER TABLE "public"."widget_push_tokens" ENABLE ROW LEVEL SECURITY;
 
 
-ALTER PUBLICATION "supabase_realtime" OWNER TO "postgres";
-
-
-
-
-
-
-ALTER PUBLICATION "supabase_realtime" ADD TABLE ONLY "public"."friends";
+CREATE POLICY "widget_push_tokens_delete_own" ON "public"."widget_push_tokens" FOR DELETE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
 
 
 
-ALTER PUBLICATION "supabase_realtime" ADD TABLE ONLY "public"."posts";
+CREATE POLICY "widget_push_tokens_insert_own" ON "public"."widget_push_tokens" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
 
 
 
+CREATE POLICY "widget_push_tokens_select_own" ON "public"."widget_push_tokens" FOR SELECT TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
+
+
+
+CREATE POLICY "widget_push_tokens_update_own" ON "public"."widget_push_tokens" FOR UPDATE TO "authenticated" USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
 
 
 
@@ -2505,369 +3396,15 @@ GRANT USAGE ON SCHEMA "public" TO "service_role";
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 GRANT ALL ON FUNCTION "public"."_attach_habits_to_foundation"() TO "anon";
 GRANT ALL ON FUNCTION "public"."_attach_habits_to_foundation"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."_attach_habits_to_foundation"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."accept_habit_buddy_invite"("p_invite_id" "uuid") TO "anon";
+GRANT ALL ON FUNCTION "public"."accept_habit_buddy_invite"("p_invite_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."accept_habit_buddy_invite"("p_invite_id" "uuid") TO "service_role";
 
 
 
@@ -2880,6 +3417,12 @@ GRANT ALL ON FUNCTION "public"."calculate_user_percentile_rank"("p_user_id" "uui
 GRANT ALL ON FUNCTION "public"."check_habit_group_owner_match"() TO "anon";
 GRANT ALL ON FUNCTION "public"."check_habit_group_owner_match"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."check_habit_group_owner_match"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."create_habit_reflection_with_messages"("p_habit_id" "uuid", "p_user_id" "uuid", "p_question" "text", "p_headline" "text", "p_note" "text", "p_messages" "jsonb") TO "anon";
+GRANT ALL ON FUNCTION "public"."create_habit_reflection_with_messages"("p_habit_id" "uuid", "p_user_id" "uuid", "p_question" "text", "p_headline" "text", "p_note" "text", "p_messages" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."create_habit_reflection_with_messages"("p_habit_id" "uuid", "p_user_id" "uuid", "p_question" "text", "p_headline" "text", "p_note" "text", "p_messages" "jsonb") TO "service_role";
 
 
 
@@ -2913,6 +3456,12 @@ GRANT ALL ON FUNCTION "public"."get_day_streak"("user_uuid" "uuid") TO "service_
 
 
 
+GRANT ALL ON FUNCTION "public"."get_referral_summary"() TO "anon";
+GRANT ALL ON FUNCTION "public"."get_referral_summary"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_referral_summary"() TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."get_secrets"("secret_names" "text"[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."get_secrets"("secret_names" "text"[]) TO "anon";
 GRANT ALL ON FUNCTION "public"."get_secrets"("secret_names" "text"[]) TO "authenticated";
@@ -2938,9 +3487,20 @@ GRANT ALL ON FUNCTION "public"."handle_new_auth_user"() TO "service_role";
 
 
 
+GRANT ALL ON FUNCTION "public"."lookup_referral_code"("p_code" "text") TO "anon";
+GRANT ALL ON FUNCTION "public"."lookup_referral_code"("p_code" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."lookup_referral_code"("p_code" "text") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."notify_boost_insert"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."notify_boost_insert"() TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."notify_friend_request_insert"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."notify_friend_request_insert"() TO "anon";
+GRANT ALL ON FUNCTION "public"."notify_friend_request_insert"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."notify_friend_request_insert"() TO "service_role";
 
 
@@ -2993,33 +3553,27 @@ GRANT ALL ON FUNCTION "public"."upsert_habit_progress"("p_habit_id" "uuid", "p_d
 
 
 
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress_actor"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_is_skipped" boolean) TO "anon";
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress_actor"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_is_skipped" boolean) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."upsert_habit_progress_actor"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_is_skipped" boolean) TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."upsert_habit_progress_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_if_match" timestamp with time zone) TO "anon";
 GRANT ALL ON FUNCTION "public"."upsert_habit_progress_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_if_match" timestamp with time zone) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."upsert_habit_progress_cas"("p_habit_id" "uuid", "p_day_key" "text", "p_value" double precision, "p_unit" "text", "p_completed" boolean, "p_if_match" timestamp with time zone) TO "service_role";
 
 
 
+GRANT ALL ON FUNCTION "public"."validate_habit_buddy_invite"() TO "anon";
+GRANT ALL ON FUNCTION "public"."validate_habit_buddy_invite"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."validate_habit_buddy_invite"() TO "service_role";
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+GRANT ALL ON FUNCTION "public"."validate_habit_buddy_link"() TO "anon";
+GRANT ALL ON FUNCTION "public"."validate_habit_buddy_link"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."validate_habit_buddy_link"() TO "service_role";
 
 
 
@@ -3041,12 +3595,6 @@ GRANT ALL ON TABLE "public"."device_tokens" TO "service_role";
 
 
 
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."widget_push_tokens" TO "anon";
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."widget_push_tokens" TO "authenticated";
-GRANT ALL ON TABLE "public"."widget_push_tokens" TO "service_role";
-
-
-
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."friends" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."friends" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."friends" TO "service_role";
@@ -3056,6 +3604,24 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_blocks" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_blocks" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_blocks" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_buddies" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_buddies" TO "authenticated";
+GRANT ALL ON TABLE "public"."habit_buddies" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_buddy_invites" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_buddy_invites" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_buddy_invites" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_buddy_progress" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_buddy_progress" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_buddy_progress" TO "service_role";
 
 
 
@@ -3113,6 +3679,18 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 
 
 
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reflection_messages" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reflection_messages" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reflection_messages" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reflections" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reflections" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reflections" TO "service_role";
+
+
+
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."habit_reminders" TO "service_role";
@@ -3125,9 +3703,21 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 
 
 
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."offer_code_inventory" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."offer_code_inventory" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."offer_code_inventory" TO "service_role";
+
+
+
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."posts" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."posts" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."posts" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."referral_codes" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."referral_codes" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."referral_codes" TO "service_role";
 
 
 
@@ -3143,9 +3733,33 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 
 
 
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_buddies" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_buddies" TO "authenticated";
+GRANT ALL ON TABLE "public"."v_habit_buddies" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_buddy_invites_incoming" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_buddy_invites_incoming" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_buddy_invites_incoming" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_buddy_progress_status" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_buddy_progress_status" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_buddy_progress_status" TO "service_role";
+
+
+
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_occurrences_progress" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_occurrences_progress" TO "authenticated";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_occurrences_progress" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_occurrences_progress_actor" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_occurrences_progress_actor" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."v_habit_occurrences_progress_actor" TO "service_role";
 
 
 
@@ -3195,9 +3809,9 @@ GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public".
 
 
 
-
-
-
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."widget_push_tokens" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."widget_push_tokens" TO "authenticated";
+GRANT ALL ON TABLE "public"."widget_push_tokens" TO "service_role";
 
 
 
@@ -3225,20 +3839,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INS
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,UPDATE ON TABLES TO "service_role";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

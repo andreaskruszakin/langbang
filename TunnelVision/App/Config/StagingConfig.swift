@@ -14,6 +14,14 @@ struct StagingConfig: AppConfigProtocol {
         "pk_staging_key"
     }
 
+    var amplitudeAPIKey: String? {
+        string(forKey: "STAGING_AMPLITUDE_API_KEY") ?? string(forKey: "AMPLITUDE_API_KEY")
+    }
+
+    var amplitudeUseEUDataRegion: Bool {
+        bool(forKey: "STAGING_AMPLITUDE_USE_EU_REGION") || bool(forKey: "AMPLITUDE_USE_EU_REGION")
+    }
+
     var urlCacheMemoryCapacity: Int {
         100 * 1024 * 1024
     }
@@ -35,5 +43,10 @@ struct StagingConfig: AppConfigProtocol {
         if let value = Bundle.main.object(forInfoDictionaryKey: key) as? String, !value.isEmpty { return value }
         if let value = ProcessInfo.processInfo.environment[key], !value.isEmpty { return value }
         return nil
+    }
+
+    private func bool(forKey key: String) -> Bool {
+        guard let value = string(forKey: key)?.lowercased() else { return false }
+        return value == "1" || value == "true" || value == "yes"
     }
 }

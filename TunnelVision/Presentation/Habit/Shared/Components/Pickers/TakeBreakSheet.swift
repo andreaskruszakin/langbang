@@ -120,15 +120,20 @@ struct TakeBreakSheet: View {
         ) {
             confirmSelection()
         }
-        .overlay {
+        .overlay(alignment: .leading) {
             if !isSelectEnabled {
-                Capsule()
-                    .fill(Color.gray.opacity(0.15)) // Subtle overlay for progress
-                    .scaleEffect(x: countdownProgress, y: 1, anchor: .leading)
-                    .animation(.linear(duration: 1.0), value: countdownState)
-                    .allowsHitTesting(false)
+                GeometryReader { geo in
+                    Rectangle()
+                        .fill(Color.gray.opacity(0.15))
+                        .frame(width: geo.size.width * countdownProgress)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .mask(Capsule())
+                        .animation(.linear(duration: 1.0), value: countdownState)
+                }
+                .allowsHitTesting(false)
             }
         }
+        .clipShape(Capsule())
     }
     
     // MARK: - Actions

@@ -136,14 +136,24 @@ final class AuthSessionManager: AuthManagerProtocol {
     func signInWithApple() async throws {
         do {
             let credentials = try await appleSignInService.startSignIn()
+            let nonceForVerification = AppleIDTokenClaims.nonceForVerification(
+                rawNonce: credentials.nonce,
+                idToken: credentials.idToken
+            )
+
             let session = try await client.auth.signInWithIdToken(
                 credentials: .init(
                     provider: .apple,
                     idToken: credentials.idToken,
-                    nonce: credentials.nonce
+                    nonce: nonceForVerification
                 )
             )
             applySession(session.user)
+
+            if let metadata = metadataFromAppleName(credentials.userName) {
+                _ = try? await client.auth.update(user: UserAttributes(data: metadata))
+            }
+
             let profile = try? await profileService.fetchProfile(id: session.user.id)
             applyProfile(profile)
         } catch {
@@ -233,6 +243,31 @@ final class AuthSessionManager: AuthManagerProtocol {
     private func clearSession() {
         clearAuthenticatedFlag()
         store.signOut()
+    }
+
+    private func metadataFromAppleName(_ appleName: AppleUserName?) -> [String: AnyJSON]? {
+        guard let appleName else { return nil }
+
+        let given = appleName.givenName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let family = appleName.familyName?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        var payload: [String: AnyJSON] = [:]
+        if let given, !given.isEmpty {
+            payload["given_name"] = .string(given)
+        }
+        if let family, !family.isEmpty {
+            payload["family_name"] = .string(family)
+        }
+
+        let fullName = [given, family]
+            .compactMap { $0 }
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !fullName.isEmpty {
+            payload["full_name"] = .string(fullName)
+        }
+
+        return payload.isEmpty ? nil : payload
     }
 
     /// Retries session refresh with a specific configuration.

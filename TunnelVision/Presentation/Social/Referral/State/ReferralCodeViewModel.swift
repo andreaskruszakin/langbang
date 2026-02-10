@@ -32,14 +32,16 @@ final class ReferralCodeViewModel {
         let profile = authStore.userProfile
         let resolvedName = profile?.displayName.isEmpty == false ? profile?.displayName : profile?.username
 
-        self.inviterName = resolvedName ?? "You"
+        let resolvedInviterName = resolvedName ?? "You"
+
+        self.inviterName = resolvedInviterName
         self.displayName = "TUNNELVISION"
         self.referralCode = "------"
         self.avatarURL = profile?.profileImageUrl
         self.rewardTitle = rewardTitle
         self.rewardSubtitle = rewardSubtitle
-        self.shareURL = URL(string: AuthConstants.referralBaseURL)
-        self.shareMessage = "Join me on TunnelVision!"
+        self.shareURL = Self.makeShareURL(referralCode: nil, inviter: resolvedInviterName)
+        self.shareMessage = "Hey, consider this your TunnelVision deep-focus invite."
         self.referralCount = 0
         self.referralGoal = referralGoal
         self.offerCode = nil
@@ -52,9 +54,25 @@ final class ReferralCodeViewModel {
             referralCount = summary.count
             referralGoal = summary.goal
             offerCode = summary.offerCode
-            shareMessage = "Join me on TunnelVision! Use my referral code \(summary.code)."
+            shareURL = Self.makeShareURL(referralCode: summary.code, inviter: inviterName)
+            shareMessage = "Hey, consider this your TunnelVision deep-focus invite. Tap the link or use my referral code \(summary.code) to start using TunnelVision and get a chance at 30 free days of PRO."
         } catch {
             // Keep last known values; surface if needed later.
         }
+    }
+
+    private static func makeShareURL(referralCode: String?, inviter: String?) -> URL? {
+        var components = URLComponents(string: "https://app.tunnelvision.one/invite-friend")
+        var queryItems: [URLQueryItem] = []
+        if let referralCode, !referralCode.isEmpty {
+            queryItems.append(URLQueryItem(name: "referralCode", value: referralCode))
+        }
+        if let inviter, !inviter.isEmpty {
+            queryItems.append(URLQueryItem(name: "inviter", value: inviter))
+        }
+        if !queryItems.isEmpty {
+            components?.queryItems = queryItems
+        }
+        return components?.url
     }
 }

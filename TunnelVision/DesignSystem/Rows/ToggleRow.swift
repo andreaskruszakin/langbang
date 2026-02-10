@@ -16,6 +16,8 @@ public struct ToggleRow: View {
     public var showBackground: Bool = true
     public var onChange: ((Bool) -> Void)? = nil
     
+    @State private var hapticTrigger = false
+    
     public init(
         icon: String,
         title: String,
@@ -62,11 +64,13 @@ public struct ToggleRow: View {
                 get: { isOn },
                 set: { newValue in
                     isOn = newValue
+                    hapticTrigger.toggle()
                     onChange?(newValue)
                 }
             ))
             .labelsHidden()
             .tint(tint)
+            .sensoryFeedback(.selection, trigger: hapticTrigger)
         }
         .padding(.vertical, RowTokens.verticalPadding)
         .padding(.horizontal, RowTokens.horizontalPadding)

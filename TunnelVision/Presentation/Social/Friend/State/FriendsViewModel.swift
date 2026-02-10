@@ -13,14 +13,17 @@ final class FriendsViewModel {
 
     // Data
     var pendingRequests: [(Friend, UserSearchResult)] = []
+    var pendingBuddyInvites: [HabitBuddyInvite] = []
     var friends: [UserSearchResult] = []
     var contacts: [ContactItem] = []
 
     // UI State
     var isLoadingRequests: Bool = false
+    var isLoadingBuddyRequests: Bool = false
     var isLoadingFriends: Bool = false
     var isLoadingContacts: Bool = false
     var alertMessage: String? = nil
+    var contactsPermissionDenied: Bool = false
 
     // Navigation intents
     var selectedProfileId: UUID? = nil
@@ -44,13 +47,53 @@ final class FriendsViewModel {
     // MARK: - Public API
     func onAppear() {
         loadRequests()
+        loadBuddyInvites()
         loadFriends()
+        syncContactsIfAuthorized()
+    }
+
+    func syncContacts() {
+        guard !isLoadingContacts else { return }
         loadContacts()
+    }
+
+    enum SyncContactsTapAction: Sendable {
+        case showPermissionPrimer
+        case openSettings
+        case sync
+    }
+
+    func syncContactsTapAction() -> SyncContactsTapAction {
+        switch contactsService.authorizationStatus() {
+        case .notDetermined:
+            return .showPermissionPrimer
+        case .denied, .restricted:
+            contactsPermissionDenied = true
+            return .openSettings
+        case .authorized, .limited:
+            contactsPermissionDenied = false
+            return .sync
+        }
+    }
+
+    var shouldShowSyncContactsCard: Bool {
+        switch contactsService.authorizationStatus() {
+        case .authorized, .limited:
+            return false
+        case .notDetermined, .denied, .restricted:
+            return true
+        }
+    }
+
+    func onAppDidBecomeActive() {
+        syncContactsIfAuthorized()
     }
 
     func refresh() {
         loadRequests()
+        loadBuddyInvites()
         loadFriends()
+        syncContactsIfAuthorized()
     }
 
     func accept(request: Friend) {
@@ -72,6 +115,28 @@ final class FriendsViewModel {
             do {
                 try await friendsService.decline(requestId: id)
                 pendingRequests.removeAll { $0.0.id == id }
+            } catch {
+                alertMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func acceptBuddyInvite(inviteId: UUID) {
+        Task {
+            do {
+                try await friendsService.acceptBuddyInvite(inviteId: inviteId)
+                pendingBuddyInvites.removeAll { $0.id == inviteId }
+            } catch {
+                alertMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func declineBuddyInvite(inviteId: UUID) {
+        Task {
+            do {
+                try await friendsService.declineBuddyInvite(inviteId: inviteId)
+                pendingBuddyInvites.removeAll { $0.id == inviteId }
             } catch {
                 alertMessage = error.localizedDescription
             }
@@ -120,6 +185,27 @@ final class FriendsViewModel {
         }
     }
 
+    private func loadBuddyInvites() {
+        isLoadingBuddyRequests = true
+        Task {
+            do {
+                let invites = try await friendsService.fetchPendingBuddyInvites()
+                pendingBuddyInvites = invites
+                invites.forEach { invite in
+                    avatarStore.upsert(
+                        userId: invite.inviterUserId.uuidString.lowercased(),
+                        url: invite.inviterAvatarURL?.absoluteString,
+                        username: invite.inviterUsername,
+                        displayName: invite.inviterDisplayName
+                    )
+                }
+            } catch {
+                alertMessage = error.localizedDescription
+            }
+            isLoadingBuddyRequests = false
+        }
+    }
+
     private func loadFriends() {
         isLoadingFriends = true
         Task {
@@ -148,6 +234,8 @@ final class FriendsViewModel {
 
     private func loadContacts() {
         isLoadingContacts = true
+        contactsPermissionDenied = false
+
         // Avoid permission prompts and Contacts access in Xcode previews
         if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
             DispatchQueue.main.async {
@@ -161,6 +249,7 @@ final class FriendsViewModel {
             do {
                 let granted = try await contactsService.requestAccess()
                 guard granted else {
+                    self.contactsPermissionDenied = true
                     self.isLoadingContacts = false
                     return
                 }
@@ -168,8 +257,19 @@ final class FriendsViewModel {
                 self.contacts = Array(items.prefix(8))
                 self.isLoadingContacts = false
             } catch {
+                self.contactsPermissionDenied = true
                 self.isLoadingContacts = false
             }
+        }
+    }
+
+    private func syncContactsIfAuthorized() {
+        guard !isLoadingContacts, contacts.isEmpty else { return }
+        switch contactsService.authorizationStatus() {
+        case .authorized, .limited:
+            loadContacts()
+        case .notDetermined, .denied, .restricted:
+            break
         }
     }
 }

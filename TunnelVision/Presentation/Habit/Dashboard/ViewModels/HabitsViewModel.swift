@@ -62,10 +62,25 @@ final class HabitsViewModel {
 
     /// Whether the main view needs a timer tick.
     var mainNeedsTimerTick: Bool {
-        mainActiveItems.contains { item in
+        let dayKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        let resolver = TimerStateResolver(shieldRepository: systemServices.shieldRepository)
+
+        return mainActiveItems.contains { item in
             guard !item.completed, !item.skipped else { return false }
-            guard item.hasBeenStarted else { return false }
-            return item.type == .timer || item.type == .schedule
+            switch item.type {
+            case .track:
+                return false
+            case .timer, .schedule:
+                let wasResetToday = systemServices.shieldRepository.wasResetToday(
+                    habitId: item.id,
+                    dayKey: dayKey
+                )
+                return resolver.resolve(
+                    instance: item,
+                    dayKey: dayKey,
+                    wasResetToday: wasResetToday
+                ).isActive
+            }
         }
     }
 
@@ -114,6 +129,8 @@ final class HabitsViewModel {
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
     let reminderScheduler: ReminderScheduler
+    let soundService: SoundServiceProtocol
+    let analyticsService: AnalyticsServiceProtocol?
     
     // Store concrete type for @Bindable usage in SwiftUI
     internal let _progressStore: DayProgressStore
@@ -132,6 +149,7 @@ final class HabitsViewModel {
 
     private static let snapshotKeyPrefix = "habits.daySnapshot."
     private static let snapshotUserIdKey = "habits.daySnapshot.lastUserId"
+    private static let streakMilestones: Set<Int> = [3, 7, 14, 30, 60, 90, 180, 365]
     private let snapshotDefaults = UserDefaults.standard
     private let snapshotMaxAge: TimeInterval = 60 * 60 * 48
 
@@ -155,6 +173,8 @@ final class HabitsViewModel {
         subscriptionManager: SubscriptionManagerProtocol,
         sessionProvider: any AuthSessionProviding,
         progressStore: (any DayProgressStoreProtocol)? = nil,
+        soundService: SoundServiceProtocol,
+        analyticsService: AnalyticsServiceProtocol? = nil,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
@@ -166,6 +186,8 @@ final class HabitsViewModel {
         self.subscriptionManager = subscriptionManager
         self.sessionProvider = sessionProvider
         self._progressStore = (progressStore as? DayProgressStore) ?? DayProgressStore()
+        self.soundService = soundService
+        self.analyticsService = analyticsService
 
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
@@ -393,6 +415,16 @@ final class HabitsViewModel {
         }
     }
 
+    /// Keeps the dashboard anchored to today's date when the app returns
+    /// from background after crossing midnight.
+    func syncSelectedDateToTodayIfNeeded() {
+        let today = Date()
+        let todayKey = dayKeyProvider.dayKey(for: today, timeZone: nil)
+        let selectedKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
+        guard selectedKey != todayKey else { return }
+        onChangeDay(today)
+    }
+
     // MARK: - Add Habit Gating
 
     enum AddHabitGate {
@@ -400,9 +432,18 @@ final class HabitsViewModel {
         case paywall
     }
 
+    enum ReflectionGate {
+        case reflections
+        case paywall
+    }
+
     func addHabitGate() async -> AddHabitGate {
         let habitCount = await subscriptionManager.fetchHabitCount()
         return subscriptionManager.canCreateHabit(currentCount: habitCount) ? .selection : .paywall
+    }
+
+    func reflectionGate() -> ReflectionGate {
+        subscriptionManager.isPremium ? .reflections : .paywall
     }
 
     // MARK: - Mutations
@@ -450,7 +491,10 @@ final class HabitsViewModel {
         mutatingHabits.insert(habitId)
 
         let targetDate = date ?? selectedDate
+        let targetDayKey = dayKeyProvider.dayKey(for: targetDate, timeZone: nil)
         let shouldUpdateProgressStore = Calendar.current.isDate(targetDate, inSameDayAs: selectedDate)
+        let sourceHabit = (nowItems + upcomingItems + completedItems + skippedItems).first { $0.id == habitId }
+        let previousDayStreak = dayStreak
         
         // Check if this is a past day - use direct complete (no intermediate "now" state)
         let isPastDay = !Calendar.current.isDateInToday(targetDate) &&
@@ -473,6 +517,30 @@ final class HabitsViewModel {
                 // Skip enqueueMutationReload() - optimistic update is already applied
                 // This prevents flickering when server data has different ordering
                 await refreshDayStreak(asOf: targetDate)
+                let completionProperties: [String: Any] = [
+                    "habit_id": habitId.uuidString,
+                    "habit_type": sourceHabit?.type.rawValue ?? "unknown",
+                    "completion_day_key": targetDayKey,
+                    "is_past_day_completion": isPastDay,
+                    "day_streak": dayStreak
+                ]
+                analyticsService?.logEvent("habit_completed", parameters: completionProperties)
+
+                if dayStreak > previousDayStreak {
+                    analyticsService?.logEvent(
+                        "habit_day_streak_updated",
+                        parameters: [
+                            "previous_streak": previousDayStreak,
+                            "new_streak": dayStreak
+                        ]
+                    )
+                    if Self.streakMilestones.contains(dayStreak) {
+                        analyticsService?.logEvent(
+                            "habit_day_streak_milestone_reached",
+                            parameters: ["streak_count": dayStreak]
+                        )
+                    }
+                }
                 // Login streak is updated on app open, not habit completion
                 
                 // Trigger Early Member offer check on first habit completion

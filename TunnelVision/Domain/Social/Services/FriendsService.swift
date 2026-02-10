@@ -3,17 +3,20 @@ import Foundation
 final class FriendsService: FriendsServiceProtocol {
     private let friendRepository: FriendRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
+    private let habitRepository: HabitRepositoryProtocol
     private let referralService: ReferralServiceProtocol
     private let sessionProvider: AuthSessionProviding
 
     init(
         friendRepository: FriendRepositoryProtocol,
         profileRepository: ProfileRepositoryProtocol,
+        habitRepository: HabitRepositoryProtocol,
         referralService: ReferralServiceProtocol,
         sessionProvider: AuthSessionProviding
     ) {
         self.friendRepository = friendRepository
         self.profileRepository = profileRepository
+        self.habitRepository = habitRepository
         self.referralService = referralService
         self.sessionProvider = sessionProvider
     }
@@ -179,6 +182,19 @@ final class FriendsService: FriendsServiceProtocol {
             }
         }
         return finalResult
+    }
+
+    func fetchPendingBuddyInvites() async throws -> [HabitBuddyInvite] {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
+        return try await habitRepository.fetchIncomingHabitBuddyInvites(userId: currentUserId)
+    }
+
+    func acceptBuddyInvite(inviteId: UUID) async throws {
+        try await habitRepository.acceptHabitBuddyInvite(inviteId: inviteId)
+    }
+
+    func declineBuddyInvite(inviteId: UUID) async throws {
+        try await habitRepository.declineHabitBuddyInvite(inviteId: inviteId)
     }
 }
 

@@ -3,7 +3,7 @@ import Foundation
 #if canImport(FoundationModels)
 import FoundationModels
 
-public protocol AISessionFactory {
+public protocol AISessionFactory: Sendable {
     @available(iOS 26.0, *)
     func makeSession(
         instructions: String,
@@ -31,7 +31,7 @@ public struct SystemAISessionFactory: AISessionFactory {
     }
 }
 #else
-public protocol AISessionFactory {}
+public protocol AISessionFactory: Sendable {}
 
 public struct SystemAISessionFactory: AISessionFactory {
     public init() {}

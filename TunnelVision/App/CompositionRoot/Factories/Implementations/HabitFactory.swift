@@ -6,8 +6,14 @@ final class HabitFactory: HabitViewModelFactory {
     private let systemServices: SystemServicesBundleProtocol
     private let giftCardOfferManager: GiftCardOfferManaging
     private let subscriptionManager: SubscriptionManagerProtocol
+    private let analyticsService: AnalyticsServiceProtocol?
     private let authStore: AuthStoreProtocol
     private let progressStore: any DayProgressStoreProtocol
+    private let soundService: SoundServiceProtocol
+    private let reflectionRepository: HabitReflectionRepositoryProtocol
+    private let reflectionAvailabilityProvider: AIModelAvailabilityProviding
+    private let reflectionAIService: HabitReflectionGenerating
+    private let reflectionStaticService: HabitReflectionGenerating
     private let inspirationAvailabilityProvider: AIModelAvailabilityProviding
     private let inspirationAIService: HabitInspirationGenerating
     private let inspirationStaticService: HabitInspirationGenerating
@@ -20,8 +26,14 @@ final class HabitFactory: HabitViewModelFactory {
         systemServices: SystemServicesBundleProtocol,
         giftCardOfferManager: GiftCardOfferManaging,
         subscriptionManager: SubscriptionManagerProtocol,
+        analyticsService: AnalyticsServiceProtocol?,
         authStore: AuthStoreProtocol,
         progressStore: any DayProgressStoreProtocol,
+        soundService: SoundServiceProtocol,
+        reflectionRepository: HabitReflectionRepositoryProtocol,
+        reflectionAvailabilityProvider: AIModelAvailabilityProviding,
+        reflectionAIService: HabitReflectionGenerating,
+        reflectionStaticService: HabitReflectionGenerating,
         inspirationAvailabilityProvider: AIModelAvailabilityProviding,
         inspirationAIService: HabitInspirationGenerating,
         inspirationStaticService: HabitInspirationGenerating,
@@ -33,8 +45,14 @@ final class HabitFactory: HabitViewModelFactory {
         self.systemServices = systemServices
         self.giftCardOfferManager = giftCardOfferManager
         self.subscriptionManager = subscriptionManager
+        self.analyticsService = analyticsService
         self.authStore = authStore
         self.progressStore = progressStore
+        self.soundService = soundService
+        self.reflectionRepository = reflectionRepository
+        self.reflectionAvailabilityProvider = reflectionAvailabilityProvider
+        self.reflectionAIService = reflectionAIService
+        self.reflectionStaticService = reflectionStaticService
         self.inspirationAvailabilityProvider = inspirationAvailabilityProvider
         self.inspirationAIService = inspirationAIService
         self.inspirationStaticService = inspirationStaticService
@@ -50,7 +68,56 @@ final class HabitFactory: HabitViewModelFactory {
             giftCardManager: giftCardOfferManager,
             subscriptionManager: subscriptionManager,
             sessionProvider: authStore,
-            progressStore: progressStore
+            progressStore: progressStore,
+            soundService: soundService,
+            analyticsService: analyticsService
+        )
+    }
+
+    func makeHabitReflectionDesignViewModel() -> HabitReflectionDesignViewModel {
+        makeReflectionComposerViewModel(for: nil)
+    }
+
+    func makeHabitReflectionDesignViewModel(habit: HabitInstance) -> HabitReflectionDesignViewModel {
+        makeReflectionComposerViewModel(for: habit)
+    }
+
+    func makeHabitReflectionDetailViewModel(
+        habit: HabitInstance,
+        reflection: HabitReflectionSummary
+    ) -> HabitReflectionDetailViewModel {
+        HabitReflectionDetailViewModel(
+            reflection: reflection,
+            habitName: habit.name,
+            habitEmoji: habit.emoji,
+            repository: reflectionRepository,
+            sessionProvider: authStore
+        )
+    }
+
+    func makeHabitReflectionsListViewModel(habit: HabitInstance) -> HabitReflectionsListViewModel {
+        HabitReflectionsListViewModel(
+            habitId: habit.id,
+            habitName: habit.name,
+            habitEmoji: habit.emoji,
+            repository: reflectionRepository,
+            sessionProvider: authStore
+        )
+    }
+
+    private func makeReflectionComposerViewModel(for habit: HabitInstance?) -> HabitReflectionDesignViewModel {
+        let question = "How did the goal go?"
+        return HabitReflectionDesignViewModel(
+            layout: .compose,
+            habitId: habit?.id,
+            habitName: habit?.name ?? "",
+            question: question,
+            headline: question,
+            availabilityProvider: reflectionAvailabilityProvider,
+            aiGenerator: reflectionAIService,
+            fallbackGenerator: reflectionStaticService,
+            reflectionRepository: reflectionRepository,
+            sessionProvider: authStore
         )
     }
     
@@ -102,6 +169,7 @@ final class HabitFactory: HabitViewModelFactory {
     func makeHabitCreationViewModel(initial: HabitDraft?) -> HabitCreationViewModel {
         HabitCreationViewModel(
             habitFacade: habitFacade,
+            analyticsService: analyticsService,
             initial: initial ?? HabitDraft()
         )
     }

@@ -33,3 +33,16 @@ struct HabitEditRoute: Identifiable {
     let id: UUID
     let draft: HabitDraft
 }
+
+/// Route for displaying habit reflections list.
+struct HabitReflectionsRoute: Identifiable {
+    let id: UUID
+    let item: HabitInstance
+    let date: Date
+
+    init(item: HabitInstance, date: Date) {
+        self.id = UUID()
+        self.item = item
+        self.date = date
+    }
+}

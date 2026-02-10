@@ -1,6 +1,33 @@
 {
-  "originHash" : "e893c4666d7132219795f7e506daae1d654ae71f3b683ed285c754ca1df8e1a0",
+  "originHash" : "55d238d0f080874c2995486975a923761f44475799dcb4d985b145597341ab4b",
   "pins" : [
+    {
+      "identity" : "amplitude-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/amplitude/Amplitude-Swift",
+      "state" : {
+        "branch" : "main",
+        "revision" : "71d444730e9400d03df5b8240635a199e7e31bb5"
+      }
+    },
+    {
+      "identity" : "amplitudecore-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/amplitude/AmplitudeCore-Swift.git",
+      "state" : {
+        "revision" : "b84eda8fcacb034d161f8dd565f39c7df006b7c6",
+        "version" : "1.4.1"
+      }
+    },
+    {
+      "identity" : "analytics-connector-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/amplitude/analytics-connector-ios.git",
+      "state" : {
+        "revision" : "4adbfe85486e6dcdcdca5fa9362097ffe5ec712b",
+        "version" : "1.3.1"
+      }
+    },
     {
       "identity" : "fluidgradient",
       "kind" : "remoteSourceControl",
@@ -33,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/superwall/Superscript-iOS",
       "state" : {
-        "revision" : "ce546d7ad70b5ce5f66ea0caffefb0d97be49f34",
-        "version" : "1.0.12"
+        "revision" : "711866edcb62dbd237c24ed3e5fa39fad0db639f",
+        "version" : "1.0.13"
       }
     },
     {
@@ -42,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/superwall/Superwall-iOS",
       "state" : {
-        "revision" : "9f912c8f2127680478597582aba44615d62294b1",
-        "version" : "4.12.4"
+        "revision" : "570905d2fcef421dadedde4f0f88886e38b129f9",
+        "version" : "4.12.10"
       }
     },
     {

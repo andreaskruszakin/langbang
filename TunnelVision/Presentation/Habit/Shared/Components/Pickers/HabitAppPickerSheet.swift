@@ -79,22 +79,22 @@ struct HabitAppPickerSheet: View {
     }
     
     private var authorizedContent: some View {
-        ZStack(alignment: .bottom) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    BlockedAppsHeader(habitName: habitName)
-                    appsSection
-                    
-                    if !hasSelectedApps {
-                        AddAppsPlaceholderCard(onTap: { showSystemPicker = true })
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                BlockedAppsHeader(habitName: habitName)
+                appsSection
+
+                if !hasSelectedApps {
+                    AddAppsPlaceholderCard(onTap: { showSystemPicker = true })
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 160) // Extra padding for floating button
-                .animation(.easeInOut(duration: 0.25), value: selectionIdentifier)
             }
-            
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+            .padding(.bottom, 16)
+            .animation(.easeInOut(duration: 0.25), value: selectionIdentifier)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             doneButton
         }
     }
@@ -134,9 +134,10 @@ struct HabitAppPickerSheet: View {
                 dismiss()
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 32) // Extra bottom padding for floating feel
-            .padding(.top, 60)    // Increased top padding to show more gradient
+            .padding(.top, 24)
+            .padding(.bottom, 16)
         }
+        .frame(maxWidth: .infinity)
         .background(
             LinearGradient(
                 colors: [
@@ -149,7 +150,6 @@ struct HabitAppPickerSheet: View {
                 endPoint: .bottom
             )
         )
-        .ignoresSafeArea(.container, edges: .bottom)
     }
     
     // MARK: - Toolbar
@@ -292,4 +292,3 @@ private struct HabitAppPickerSheetPreview: View {
         .familyActivityPicker(isPresented: $showPicker, selection: $selection)
     }
 }
-

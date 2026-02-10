@@ -45,13 +45,42 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func fetchHabits(userId: UUID) async throws -> [Habit] {
         do {
             DBCallCounter.increment()
-            let rows: [HabitFullRow] = try await client
+            let ownedRows: [HabitFullRow] = try await client
                 .from("v_habits_full")
                 .select()
                 .eq("user_id", value: userId.uuidString.lowercased())
                 .execute()
                 .value
-            return rows.map { HabitMapper.toDomain($0) }
+
+            struct BuddyHabitIdRow: Decodable {
+                let habit_id: UUID
+            }
+
+            DBCallCounter.increment()
+            let buddyRows: [BuddyHabitIdRow] = try await client
+                .from("habit_buddies")
+                .select("habit_id")
+                .eq("buddy_user_id", value: userId.uuidString.lowercased())
+                .execute()
+                .value
+
+            let buddyHabitIds = Array(Set(buddyRows.map(\.habit_id)))
+
+            var allRows = ownedRows
+            if buddyHabitIds.isEmpty == false {
+                DBCallCounter.increment()
+                let sharedRows: [HabitFullRow] = try await client
+                    .from("v_habits_full")
+                    .select()
+                    .in("id", values: buddyHabitIds.map { $0.uuidString.lowercased() })
+                    .execute()
+                    .value
+                allRows.append(contentsOf: sharedRows)
+            }
+
+            var seen = Set<UUID>()
+            let dedupedRows = allRows.filter { seen.insert($0.id).inserted }
+            return dedupedRows.map { HabitMapper.toDomain($0) }
         } catch {
             throw error.asDomainError
         }
@@ -146,7 +175,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func fetchHabitOccurrences(habitId: UUID, dayKey: String) async throws -> [HabitOccurrence] {
         do {
             let rows: [HabitOccurrenceRow] = try await client
-                .from("v_habit_occurrences_progress")
+                .from("v_habit_occurrences_progress_actor")
                 .select()
                 .eq("habit_id", value: habitId.uuidString.lowercased())
                 .eq("day_key", value: dayKey)
@@ -161,7 +190,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func fetchHabitOccurrences(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
         do {
             let rows: [HabitOccurrenceRow] = try await client
-                .from("v_habit_occurrences_progress")
+                .from("v_habit_occurrences_progress_actor")
                 .select()
                 .eq("habit_id", value: habitId.uuidString.lowercased())
                 .gte("day_key", value: fromDayKey)
@@ -177,7 +206,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func fetchHabitOccurrences(userId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitOccurrence] {
         do {
             let rows: [HabitOccurrenceRow] = try await client
-                .from("v_habit_occurrences_progress")
+                .from("v_habit_occurrences_progress_actor")
                 .select()
                 .eq("user_id", value: userId.uuidString.lowercased())
                 .gte("day_key", value: fromDayKey)
@@ -546,7 +575,11 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     // MARK: - Standardized Query Methods (Domain Models)
 
     public func fetchHabitCompletions(userId: UUID, upToDayKey: String?) async throws -> [HabitCompletion] {
-        var query = client.from("v_habits_in_progress").select("day_key").eq("user_id", value: userId.uuidString.lowercased()).eq("completed", value: true)
+        var query = client
+            .from("v_habit_occurrences_progress_actor")
+            .select("day_key")
+            .eq("user_id", value: userId.uuidString.lowercased())
+            .eq("completed", value: true)
         if let upToDayKey = upToDayKey {
             query = query.lte("day_key", value: upToDayKey)
         }
@@ -557,14 +590,24 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     }
 
     public func fetchHabitCompletions(habitId: UUID) async throws -> [HabitCompletion] {
-        let response = try await client.from("v_habits_in_progress").select("day_key").eq("habit_id", value: habitId.uuidString.lowercased()).eq("completed", value: true).execute()
+        let response = try await client
+            .from("v_habit_occurrences_progress_actor")
+            .select("day_key")
+            .eq("habit_id", value: habitId.uuidString.lowercased())
+            .eq("completed", value: true)
+            .execute()
         struct DayKeyRow: Decodable { let day_key: String }
         let rows = try JSONDecoder.tv().decode([DayKeyRow].self, from: response.data)
         return rows.map { HabitCompletion(dayKey: $0.day_key) }
     }
 
     public func fetchHabitSkips(habitId: UUID) async throws -> [HabitSkip] {
-        let response = try await client.from("v_habits_in_progress").select("day_key").eq("habit_id", value: habitId.uuidString.lowercased()).eq("is_skipped", value: true).execute()
+        let response = try await client
+            .from("v_habit_occurrences_progress_actor")
+            .select("day_key")
+            .eq("habit_id", value: habitId.uuidString.lowercased())
+            .eq("is_skipped", value: true)
+            .execute()
         struct DayKeyRow: Decodable { let day_key: String }
         let rows = try JSONDecoder.tv().decode([DayKeyRow].self, from: response.data)
         return rows.map { HabitSkip(dayKey: $0.day_key) }
@@ -582,6 +625,177 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func fetchHabitCount(userId: UUID, visionGroupId: UUID) async throws -> Int {
         let res = try await client.from("habits").select("id", head: true, count: .exact).eq("user_id", value: userId.uuidString.lowercased()).eq("vision_group_id", value: visionGroupId.uuidString.lowercased()).execute()
         return res.count ?? 0
+    }
+
+    // MARK: - Buddy Up
+
+    public func fetchHabitBuddies(habitIds: [UUID]) async throws -> [UUID: HabitFriend] {
+        guard !habitIds.isEmpty else { return [:] }
+
+        do {
+            let rows: [HabitBuddyRow] = try await client
+                .from("v_habit_buddies")
+                .select("habit_id,buddy_user_id,buddy_name,buddy_avatar_url")
+                .in("habit_id", values: habitIds.map { $0.uuidString.lowercased() })
+                .execute()
+                .value
+
+            var buddiesByHabit: [UUID: HabitFriend] = [:]
+            buddiesByHabit.reserveCapacity(rows.count)
+
+            for row in rows {
+                guard buddiesByHabit[row.habitId] == nil else { continue }
+                buddiesByHabit[row.habitId] = HabitFriend(
+                    id: row.buddyUserId,
+                    name: row.buddyName,
+                    avatarURL: row.buddyAvatarURL.flatMap(URL.init(string:))
+                )
+            }
+
+            return buddiesByHabit
+        } catch {
+            throw error.asDomainError
+        }
+    }
+
+    public func upsertHabitBuddy(habitId: UUID, buddyId: UUID) async throws -> HabitFriend {
+        struct HabitBuddyUpsert: Encodable {
+            let habit_id: String
+            let buddy_user_id: String
+        }
+
+        let payload = HabitBuddyUpsert(
+            habit_id: habitId.uuidString.lowercased(),
+            buddy_user_id: buddyId.uuidString.lowercased()
+        )
+
+        do {
+            _ = try await client
+                .from("habit_buddies")
+                .upsert(payload, onConflict: "habit_id")
+                .execute()
+
+            let rows: [HabitBuddyRow] = try await client
+                .from("v_habit_buddies")
+                .select("habit_id,buddy_user_id,buddy_name,buddy_avatar_url")
+                .eq("habit_id", value: habitId.uuidString.lowercased())
+                .limit(1)
+                .execute()
+                .value
+
+            if let row = rows.first {
+                return HabitFriend(
+                    id: row.buddyUserId,
+                    name: row.buddyName,
+                    avatarURL: row.buddyAvatarURL.flatMap(URL.init(string:))
+                )
+            }
+
+            return HabitFriend(id: buddyId, name: "Buddy", avatarURL: nil)
+        } catch {
+            throw error.asDomainError
+        }
+    }
+
+    public func deleteHabitBuddy(habitId: UUID) async throws {
+        do {
+            _ = try await client
+                .from("habit_buddies")
+                .delete()
+                .eq("habit_id", value: habitId.uuidString.lowercased())
+                .execute()
+        } catch {
+            throw error.asDomainError
+        }
+    }
+
+    public func createHabitBuddyInvite(habitId: UUID, inviteeUserId: UUID) async throws {
+        struct HabitBuddyInviteUpsert: Encodable {
+            let habit_id: String
+            let invitee_user_id: String
+            let status: String
+        }
+
+        let payload = HabitBuddyInviteUpsert(
+            habit_id: habitId.uuidString.lowercased(),
+            invitee_user_id: inviteeUserId.uuidString.lowercased(),
+            status: HabitBuddyInviteStatus.pending.rawValue
+        )
+
+        do {
+            _ = try await client
+                .from("habit_buddy_invites")
+                .upsert(payload, onConflict: "habit_id")
+                .execute()
+        } catch {
+            throw error.asDomainError
+        }
+    }
+
+    public func fetchIncomingHabitBuddyInvites(userId: UUID) async throws -> [HabitBuddyInvite] {
+        do {
+            let rows: [HabitBuddyInviteIncomingRow] = try await client
+                .from("v_habit_buddy_invites_incoming")
+                .select("invite_id,habit_id,habit_title,invitee_user_id,inviter_user_id,inviter_username,inviter_display_name,inviter_avatar_url,inviter_is_premium,status,created_at")
+                .eq("invitee_user_id", value: userId.uuidString.lowercased())
+                .eq("status", value: HabitBuddyInviteStatus.pending.rawValue)
+                .order("created_at", ascending: false)
+                .execute()
+                .value
+
+            return rows.map { row in
+                HabitBuddyInvite(
+                    id: row.inviteId,
+                    habitId: row.habitId,
+                    habitTitle: row.habitTitle,
+                    inviterUserId: row.inviterUserId,
+                    inviterUsername: row.inviterUsername,
+                    inviterDisplayName: row.inviterDisplayName,
+                    inviterAvatarURL: row.inviterAvatarURL.flatMap(URL.init(string:)),
+                    inviterIsPremium: row.inviterIsPremium,
+                    status: HabitBuddyInviteStatus(rawValue: row.status) ?? .pending,
+                    createdAt: row.createdAt.iso8601ToDateOrNow()
+                )
+            }
+        } catch {
+            throw error.asDomainError
+        }
+    }
+
+    public func acceptHabitBuddyInvite(inviteId: UUID) async throws {
+        struct AcceptInviteParams: Encodable {
+            let p_invite_id: String
+        }
+
+        do {
+            let params = AcceptInviteParams(p_invite_id: inviteId.uuidString.lowercased())
+            _ = try await client.rpc("accept_habit_buddy_invite", params: params).execute()
+        } catch {
+            throw error.asDomainError
+        }
+    }
+
+    public func declineHabitBuddyInvite(inviteId: UUID) async throws {
+        struct HabitBuddyInviteUpdate: Encodable {
+            let status: String
+            let responded_at: String
+        }
+
+        let update = HabitBuddyInviteUpdate(
+            status: HabitBuddyInviteStatus.declined.rawValue,
+            responded_at: AppFormatters.iso8601.string(from: Date())
+        )
+
+        do {
+            _ = try await client
+                .from("habit_buddy_invites")
+                .update(update)
+                .eq("id", value: inviteId.uuidString.lowercased())
+                .eq("status", value: HabitBuddyInviteStatus.pending.rawValue)
+                .execute()
+        } catch {
+            throw error.asDomainError
+        }
     }
 
     // MARK: - Specialized Methods (Pillar Verbs Only)
@@ -653,17 +867,25 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         }
     }
 
-    public func updateHabitProgress(habitId: UUID, dayKey: String, value: Double, unit: String, completed: Bool) async throws {
+    public func updateHabitProgress(habitId: UUID, dayKey: String, value: Double, unit: String, completed: Bool, isSkipped: Bool) async throws {
         struct UpsertProgParams: Encodable {
             let p_habit_id: String
             let p_day_key: String
             let p_value: Double
             let p_unit: String
             let p_completed: Bool
+            let p_is_skipped: Bool
         }
-        let params = UpsertProgParams(p_habit_id: habitId.uuidString.lowercased(), p_day_key: dayKey, p_value: value, p_unit: unit, p_completed: completed)
+        let params = UpsertProgParams(
+            p_habit_id: habitId.uuidString.lowercased(),
+            p_day_key: dayKey,
+            p_value: value,
+            p_unit: unit,
+            p_completed: completed,
+            p_is_skipped: isSkipped
+        )
         do {
-            _ = try await client.rpc("upsert_habit_progress", params: params).execute()
+            _ = try await client.rpc("upsert_habit_progress_actor", params: params).execute()
         } catch {
             throw error.asDomainError
         }
@@ -766,6 +988,22 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             return HabitOccurrenceMapper.toDomain(dto)
         } catch {
             logSupabaseError(error, context: "updateHabitOccurrence(id)")
+            throw error.asDomainError
+        }
+    }
+
+    public func fetchHabitBuddyProgress(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitBuddyProgress] {
+        do {
+            let rows: [HabitBuddyProgress] = try await client
+                .from("v_habit_buddy_progress_status")
+                .select("habit_id,user_id,day_key,completed")
+                .eq("habit_id", value: habitId.uuidString.lowercased())
+                .gte("day_key", value: fromDayKey)
+                .lte("day_key", value: toDayKey)
+                .execute()
+                .value
+            return rows
+        } catch {
             throw error.asDomainError
         }
     }

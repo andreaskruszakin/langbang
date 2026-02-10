@@ -7,6 +7,9 @@ extension HabitDetailViewModel {
     
     enum ActionID: String, Identifiable {
         case viewInsights
+        case reflections
+        case buddyUp
+        case leaveBuddy
         case start
         case complete
         case takeBreak
@@ -32,8 +35,16 @@ extension HabitDetailViewModel {
     
     var actionItems: [ActionItem] {
         var items: [ActionItem] = [
-            actionItem(.viewInsights)
+            actionItem(.viewInsights),
+            actionItem(.reflections)
         ]
+        if !hasBuddyLink || ownershipResolved {
+            if isViewerOwner {
+                items.append(actionItem(.buddyUp))
+            } else if canLeaveBuddy {
+                items.append(actionItem(.leaveBuddy))
+            }
+        }
         
         if !isFutureDay {
             if isCompleted || isSkipped {
@@ -59,8 +70,10 @@ extension HabitDetailViewModel {
             }
         }
         
-        items.append(actionItem(.edit))
-        items.append(actionItem(.delete))
+        if canShowOwnerManagementActions {
+            items.append(actionItem(.edit))
+            items.append(actionItem(.delete))
+        }
         return items
     }
     
@@ -72,6 +85,27 @@ extension HabitDetailViewModel {
                 title: "View Insights",
                 systemImage: "info.circle",
                 isDestructive: false
+            )
+        case .reflections:
+            return ActionItem(
+                id: id,
+                title: "Reflections",
+                systemImage: "book.pages.fill",
+                isDestructive: false
+            )
+        case .buddyUp:
+            return ActionItem(
+                id: id,
+                title: "Buddy up",
+                systemImage: "person.2.badge.plus",
+                isDestructive: false
+            )
+        case .leaveBuddy:
+            return ActionItem(
+                id: id,
+                title: "Leave buddy",
+                systemImage: "person.2.slash",
+                isDestructive: true
             )
         case .start:
             return ActionItem(
@@ -144,5 +178,37 @@ extension HabitDetailViewModel {
                 isDestructive: true
             )
         }
+    }
+
+    private var viewerUserId: UUID? {
+        habitFacade.account.auth.session?.userId
+    }
+
+    var isViewerOwner: Bool {
+        guard let viewerUserId, let habitOwnerUserId else { return true }
+        return viewerUserId == habitOwnerUserId
+    }
+
+    var canLeaveBuddy: Bool {
+        guard ownershipResolved else { return false }
+        guard !isViewerOwner else { return false }
+        return hasBuddyLink
+    }
+
+    var canShowOwnerManagementActions: Bool {
+        isViewerOwner && (!hasBuddyLink || ownershipResolved)
+    }
+
+    var isSharedHabit: Bool {
+        hasBuddyLink
+    }
+
+    private var hasBuddyLink: Bool {
+        let friends = currentInstance?.friends ?? initialData?.instance?.friends ?? []
+        return !friends.isEmpty
+    }
+
+    private var ownershipResolved: Bool {
+        habitOwnerUserId != nil
     }
 }

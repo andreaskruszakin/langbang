@@ -20,7 +20,9 @@ struct ProfileStatsStrip: View {
             statCard(number: habitsDone, title: "HABITS DONE", color: Color(red: 0.50949, green: 0.89951, blue: 1.0))
         }
         .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.2)))
+        .clipped()
         .sheet(isPresented: $showStreakDetail) {
             StreakDetailSheet(streakCount: streakDays, factory: factory)
         }
@@ -65,10 +67,16 @@ struct ProfileStatsStrip: View {
                     .foregroundStyle(color)
                     .blendMode(.screen)
                     .padding(.bottom, 4)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                    .allowsTightening(true)
+                    .monospacedDigit()
             }
             Text(title)
                 .font(.system(.title3, weight: .bold))
                 .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)

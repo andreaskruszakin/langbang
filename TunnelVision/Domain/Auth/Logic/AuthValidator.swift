@@ -5,7 +5,7 @@ import Foundation
 /// Internal constants for the Auth feature.
 enum AuthConstants {
     /// Referral link base URL
-    static let referralBaseURL = "https://applink.tunnelvision.so/invite-friend?referralCode=PUMEA"
+    static let referralBaseURL = "https://app.tunnelvision.one/"
     
     /// Default username prefix for new users
     static let defaultUsernamePrefix = "Visionary"

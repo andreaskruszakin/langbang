@@ -14,6 +14,8 @@ struct OnboardingView: View {
     @State private var onboardingModalPage: OnboardingModalPage?
     @State private var showLoginSheet = false
     @State private var authViewModel: AuthViewModel
+    @State private var primaryTapFeedbackTrigger = false
+    @State private var secondaryTapFeedbackTrigger = false
     
     private let headingGray = Color.gray
     private var authFlowManager: AuthFlowManager { factory.system.authFlowManager as! AuthFlowManager }
@@ -146,6 +148,7 @@ struct OnboardingView: View {
                 .buttonStyle(.plain)
             }
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: primaryTapFeedbackTrigger)
         .accessibilityLabel("Get started with Tunnelvision")
     }
     
@@ -158,26 +161,24 @@ struct OnboardingView: View {
                 .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.impact(weight: .medium), trigger: secondaryTapFeedbackTrigger)
         .accessibilityLabel("Sign in with an existing account")
     }
     
     // MARK: - Actions
     
     private func openLoginOptions() {
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurred()
+        secondaryTapFeedbackTrigger.toggle()
         onboardingModalPage = .loginOptions
     }
     
     private func openLoginSheet() {
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurred()
+        secondaryTapFeedbackTrigger.toggle()
         showLoginSheet = true
     }
     
     private func openQuestionFlow() {
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurred()
+        primaryTapFeedbackTrigger.toggle()
         onboardingModalPage = .questions
     }
 }

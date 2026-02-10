@@ -251,6 +251,7 @@ extension HabitDetailViewModel {
                 await refreshStreakCount()
                 await refreshHabitStats()
                 await refreshInsightCards()
+                await refreshBuddyProgressSnapshot()
                 refreshInsightIfNeeded(reason: .completion)
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)
                 
@@ -310,6 +311,7 @@ extension HabitDetailViewModel {
                 await refreshStreakCount()
                 await refreshHabitStats()
                 await refreshInsightCards()
+                await refreshBuddyProgressSnapshot()
             } catch DomainError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
@@ -346,6 +348,7 @@ extension HabitDetailViewModel {
                 try await feedService.skip(habitId: habitId, on: date)
                 await refreshHabitStats()
                 await refreshInsightCards()
+                await refreshBuddyProgressSnapshot()
             } catch {
                 isSkipped = false
                 errorMessage = error.localizedDescription

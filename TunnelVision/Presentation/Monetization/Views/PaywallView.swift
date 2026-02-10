@@ -1,5 +1,6 @@
 import SwiftUI
 import Observation
+import SuperwallKit
 
 // MARK: - Paywall Context
 
@@ -7,6 +8,7 @@ import Observation
 enum PaywallContext {
     case habitLimit
     case visionLimit
+    case habitReflections
     case scheduleAppBlocking
     case generic
     
@@ -16,6 +18,8 @@ enum PaywallContext {
             return "You've reached your\n3 habit limit"
         case .visionLimit:
             return "You've reached your\n1 vision limit"
+        case .habitReflections:
+            return "AI Reflections are a\nPremium feature"
         case .scheduleAppBlocking:
             return "Scheduled app blocking requires Premium"
         case .generic:
@@ -29,10 +33,27 @@ enum PaywallContext {
             return "Start your free trial for unlimited habits."
         case .visionLimit:
             return "Start your free trial for unlimited visions and goals."
+        case .habitReflections:
+            return "Unlock unlimited reflection history and deeper AI coaching."
         case .scheduleAppBlocking:
             return "Start your free trial to automate focus sessions with app blocking."
         case .generic:
             return "Unlock premium features to supercharge your habit journey."
+        }
+    }
+
+    var analyticsValue: String {
+        switch self {
+        case .habitLimit:
+            return "habit_limit"
+        case .visionLimit:
+            return "vision_limit"
+        case .habitReflections:
+            return "habit_reflections"
+        case .scheduleAppBlocking:
+            return "schedule_app_blocking"
+        case .generic:
+            return "generic"
         }
     }
 }
@@ -115,9 +136,20 @@ struct PaywallView: View {
         .preferredColorScheme(.dark)
         .interactiveDismissDisabled(viewModel.isPurchasing)
         .onAppear {
+            Superwall.shared.setUserAttributes([
+                "last_custom_paywall_context": context.analyticsValue,
+                "custom_paywall_visible": true
+            ])
+            viewModel.trackPaywallViewed(context: context.analyticsValue)
             // Only load products when paywall is actually shown
             // This prevents Apple ID sign-in prompt on app launch
             viewModel.loadProductsIfNeeded()
+        }
+        .onDisappear {
+            Superwall.shared.setUserAttributes([
+                "custom_paywall_visible": false
+            ])
+            viewModel.trackPaywallClosed()
         }
     }
 }
@@ -133,6 +165,9 @@ struct PaywallView_Previews: PreviewProvider {
             
             PaywallView(context: .scheduleAppBlocking, factory: factory)
                 .previewDisplayName("Schedule App Blocking")
+
+            PaywallView(context: .habitReflections, factory: factory)
+                .previewDisplayName("Habit Reflections")
             
             PaywallView(context: .generic, factory: factory)
                 .previewDisplayName("Generic")

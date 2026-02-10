@@ -15,6 +15,18 @@ extension HabitsView {
         let date = overrideDate ?? viewModel.occurrenceDate(for: item)
         detailRoute = HabitDetailRoute(item: item, date: date)
     }
+
+    /// Opens the reflections list sheet for a habit.
+    func openReflections(for item: HabitInstance, date overrideDate: Date? = nil) {
+        guard viewModel.reflectionGate() == .reflections else {
+            paywallContext = .habitReflections
+            showPaywall = true
+            return
+        }
+
+        let date = overrideDate ?? viewModel.occurrenceDate(for: item)
+        reflectionsRoute = HabitReflectionsRoute(item: item, date: date)
+    }
     
     /// Opens the edit sheet for a habit, loading full data first.
     func openEdit(for item: HabitInstance) {

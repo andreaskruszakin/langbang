@@ -38,6 +38,9 @@ public final class RepositoryRegistry {
         let local = LocalFriendRepository(store: offlineStore)
         return SyncingFriendRepository(local: local, remote: remote, syncTracker: syncTracker)
     }()
+    public lazy var habitReflectionRepository: HabitReflectionRepositoryProtocol = {
+        RemoteHabitReflectionRepository(client: client)
+    }()
     public lazy var referralRepository: ReferralRepositoryProtocol = {
         RemoteReferralRepository(client: client)
     }()

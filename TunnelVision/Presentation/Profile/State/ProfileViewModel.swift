@@ -19,6 +19,7 @@ final class ProfileViewModel {
     var errorMessage: String?
     var isNameLoaded: Bool = false
     var pendingFriendRequestsCount: Int = 0
+    var pendingBuddyInvitesCount: Int = 0
     var referralInviteCount: Int = 0
     /// Bucketed percentile rank (1, 5, 10, 25, 50) or nil if bottom 50%
     var percentileRank: Int?
@@ -57,6 +58,10 @@ final class ProfileViewModel {
 
     func refresh() { Task { await loadAll(force: true) } }
 
+    var pendingSocialRequestsCount: Int {
+        pendingFriendRequestsCount + pendingBuddyInvitesCount
+    }
+
     private func loadAll(force: Bool = false) async {
         isLoading = true
         defer { isLoading = false }
@@ -68,6 +73,7 @@ final class ProfileViewModel {
             group.addTask { await self.loadPercentileRank() }
             group.addTask { await self.loadOverallInsights() }
             group.addTask { await self.loadPendingFriendRequestsCount() }
+            group.addTask { await self.loadPendingBuddyInvitesCount() }
             group.addTask { await self.loadReferralSummary() }
         }
     }
@@ -249,6 +255,19 @@ final class ProfileViewModel {
         do {
             let requests = try await friendsService.fetchPendingRequestsWithDetails()
             pendingFriendRequestsCount = requests.count
+        } catch {
+            // Keep last known count on error
+        }
+    }
+
+    private func loadPendingBuddyInvitesCount() async {
+        guard authStore.session?.userId != nil else {
+            pendingBuddyInvitesCount = 0
+            return
+        }
+        do {
+            let invites = try await friendsService.fetchPendingBuddyInvites()
+            pendingBuddyInvitesCount = invites.count
         } catch {
             // Keep last known count on error
         }

@@ -17,8 +17,15 @@ final class DeepLinkManager: DeepLinkManaging {
         let id = UUID()
         let habitId: UUID
     }
-    
+
+    /// Route for processing referral invite links.
+    struct FriendInviteRoute: Identifiable, Equatable {
+        let id = UUID()
+        let referralCode: String
+    }
+
     var activeHabitRoute: HabitRoute?
+    var activeFriendInviteRoute: FriendInviteRoute?
     
     #if canImport(UIKit)
     private let haptics = UIImpactFeedbackGenerator(style: .light)
@@ -32,8 +39,15 @@ final class DeepLinkManager: DeepLinkManaging {
     /// Supported formats:
     /// - tunnelvision://habit/{habitId}
     /// - tunnelvision://habit (uses active habit from ShieldRepositoryProtocol)
+    /// - tunnelvision://invite-friend?referralCode=ABC123
+    /// - https://app.tunnelvision.one/?referralCode=ABC123
+    /// - https://app.tunnelvision.one/invite-friend?referralCode=ABC123
     @discardableResult
     func handleURL(_ url: URL) -> Bool {
+        if handleReferralInviteLink(url) {
+            return true
+        }
+
         guard url.scheme == "tunnelvision" else { return false }
         
         #if DEBUG
@@ -45,6 +59,8 @@ final class DeepLinkManager: DeepLinkManaging {
             return handleHabitLink(url)
         case "habits":
             return true
+        case "invite-friend", "invite":
+            return handleSchemeReferralInviteLink(url)
         case "auth-callback":
             // Auth callbacks are handled by the auth manager
             return false
@@ -86,6 +102,10 @@ final class DeepLinkManager: DeepLinkManaging {
     func dismiss() {
         activeHabitRoute = nil
     }
+
+    func clearFriendInviteRoute() {
+        activeFriendInviteRoute = nil
+    }
     
     // MARK: - Private
     
@@ -102,6 +122,58 @@ final class DeepLinkManager: DeepLinkManaging {
         // No habit ID in URL - try to use the active blocking habit
         presentActiveHabit()
         return true
+    }
+
+    private func handleReferralInviteLink(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased(),
+              scheme == "https" || scheme == "http",
+              let host = url.host?.lowercased(),
+              host == "app.tunnelvision.one" || host == "applink.tunnelvision.so" else {
+            return false
+        }
+
+        guard let referralCode = extractReferralCode(from: url) else {
+            return false
+        }
+
+        #if DEBUG
+        print("🔗 [DeepLinkManager] Referral invite link detected for code: \(referralCode)")
+        #endif
+
+        activeFriendInviteRoute = FriendInviteRoute(referralCode: referralCode)
+        return true
+    }
+
+    private func handleSchemeReferralInviteLink(_ url: URL) -> Bool {
+        guard let referralCode = extractReferralCode(from: url) else {
+            return false
+        }
+
+        #if DEBUG
+        print("🔗 [DeepLinkManager] Scheme invite detected for code: \(referralCode)")
+        #endif
+
+        activeFriendInviteRoute = FriendInviteRoute(referralCode: referralCode)
+        return true
+    }
+
+    private func extractReferralCode(from url: URL) -> String? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let referralCode = components.queryItems?
+                .first(where: { $0.name.lowercased() == "referralcode" })?
+                .value?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .uppercased(),
+              isValidReferralCode(referralCode) else {
+            return nil
+        }
+
+        return referralCode
+    }
+
+    private func isValidReferralCode(_ code: String) -> Bool {
+        guard code.count == 6 else { return false }
+        return code.allSatisfy { $0.isLetter || $0.isNumber }
     }
     
     // MARK: - Shield Deep Link Check

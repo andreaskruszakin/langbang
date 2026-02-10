@@ -5,6 +5,10 @@ struct RequestCell: View {
     let onAccept: () -> Void
     let onDecline: () -> Void
     var onProfileTap: (() -> Void)?
+    
+    @State private var profileTapFeedbackTrigger = false
+    @State private var acceptTapFeedbackTrigger = false
+    @State private var declineTapFeedbackTrigger = false
 
     var body: some View {
         UserRow(
@@ -15,12 +19,19 @@ struct RequestCell: View {
             isPremium: user.isPremium,
             accessory: AnyView(actionButtons)
         )
-        .onTapGesture { onProfileTap?() }
+        .onTapGesture {
+            profileTapFeedbackTrigger.toggle()
+            onProfileTap?()
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: profileTapFeedbackTrigger)
     }
     
     private var actionButtons: some View {
         HStack(spacing: 12) {
-            Button(action: onDecline) {
+            Button {
+                declineTapFeedbackTrigger.toggle()
+                onDecline()
+            } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .black))
                     .foregroundStyle(.gray)
@@ -28,8 +39,12 @@ struct RequestCell: View {
             .frame(width: 36, height: 36)
             .contentShape(Circle())
             .smallGlassCircle(tint: .white.opacity(0.3))
+            .sensoryFeedback(.impact(weight: .light), trigger: declineTapFeedbackTrigger)
 
-            Button(action: onAccept) {
+            Button {
+                acceptTapFeedbackTrigger.toggle()
+                onAccept()
+            } label: {
                 Image(systemName: "checkmark")
                     .font(.system(size: 14, weight: .black))
                     .foregroundStyle(.white)
@@ -37,6 +52,7 @@ struct RequestCell: View {
             .frame(width: 36, height: 36)
             .contentShape(Circle())
             .smallGlassCircle(tint: .blue)
+            .sensoryFeedback(.success, trigger: acceptTapFeedbackTrigger)
         }
     }
 
