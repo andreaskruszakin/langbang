@@ -5,10 +5,24 @@ import Observation
 
 // MARK: - Settings Container View
 struct SettingsView: View {
+    private enum ActiveAlert: Identifiable {
+        case signOut
+        case deleteAccount
+        case error(String)
+        
+        var id: String {
+            switch self {
+            case .signOut: return "signOut"
+            case .deleteAccount: return "deleteAccount"
+            case .error(let message): return "error_\(message)"
+            }
+        }
+    }
+    
     private let factory: PresentationDependencyFactory
     @State private var vm: SettingsViewModel
     @State private var selectedPhotoItem: PhotosPickerItem?
-    @State private var showSignOutAlert = false
+    @State private var activeAlert: ActiveAlert?
     @State private var showUsernameSheet = false
     @State private var showPaywall = false
     
@@ -125,12 +139,31 @@ struct SettingsView: View {
 
                         ActionButton(
                             title: "Log Out",
-                            style: .destructive
+                            style: .destructive,
+                            isDisabled: vm.isDeletingAccount
                         ) {
-                            showSignOutAlert = true
+                            activeAlert = .signOut
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 40)
+                        
+                        ActionButton(
+                            title: "Delete Account",
+                            style: .destructive,
+                            isLoading: vm.isDeletingAccount,
+                            isDisabled: vm.isDeletingAccount
+                        ) {
+                            activeAlert = .deleteAccount
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+                        
+                        Text("Permanently delete your account and all associated data.")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.gray)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 8)
 
                         Spacer(minLength: 60)
                     }
@@ -148,10 +181,41 @@ struct SettingsView: View {
         }
         .photosPicker(isPresented: $vm.isPhotosPickerPresented, selection: $selectedPhotoItem, matching: .images)
         .onChange(of: selectedPhotoItem) { _, newItem in vm.handlePhotoPicked(newItem) }
-        .alert("Log Out", isPresented: $showSignOutAlert) {
-            Button("Cancel", role: .cancel) {}
-            Button("Log Out", role: .destructive) { vm.signOut {} }
-        } message: { Text("Are you sure you want to log out?") }
+        .onChange(of: vm.errorMessage) { _, message in
+            if let message, !message.isEmpty {
+                activeAlert = .error(message)
+            }
+        }
+        .alert(item: $activeAlert) { alert in
+            switch alert {
+            case .signOut:
+                return Alert(
+                    title: Text("Log Out"),
+                    message: Text("Are you sure you want to log out?"),
+                    primaryButton: .destructive(Text("Log Out")) {
+                        vm.signOut {}
+                    },
+                    secondaryButton: .cancel()
+                )
+            case .deleteAccount:
+                return Alert(
+                    title: Text("Delete Account?"),
+                    message: Text("This action permanently deletes your account and cannot be undone."),
+                    primaryButton: .destructive(Text("Delete Account")) {
+                        vm.deleteAccount { _ in }
+                    },
+                    secondaryButton: .cancel()
+                )
+            case .error(let message):
+                return Alert(
+                    title: Text("Something Went Wrong"),
+                    message: Text(message),
+                    dismissButton: .default(Text("OK")) {
+                        vm.errorMessage = nil
+                    }
+                )
+            }
+        }
         .onAppear { vm.onAppear() }
         .navigationBarHidden(true)
         .fullScreenCover(isPresented: $showPaywall) {

@@ -14,6 +14,17 @@ final class AuthSessionManager: AuthManagerProtocol {
     private var isListening = false
     private var bootstrapContinuation: CheckedContinuation<Void, Never>?
     
+    private struct DeleteAccountResponse: Decodable {
+        let success: Bool
+        let message: String?
+    }
+    
+    private struct DeleteAccountErrorResponse: Decodable {
+        let success: Bool?
+        let message: String?
+        let error: String?
+    }
+    
     // MARK: - Persistence Constants
     
     private enum Keys {
@@ -196,6 +207,28 @@ final class AuthSessionManager: AuthManagerProtocol {
         do {
             try await client.auth.signOut()
             clearSession()
+        } catch {
+            throw handleDomainError(error)
+        }
+    }
+    
+    func deleteAccount() async throws {
+        do {
+            let response: DeleteAccountResponse = try await client.functions.invoke(
+                "deleteAccount",
+                options: FunctionInvokeOptions(method: .delete)
+            )
+            guard response.success else {
+                throw DomainError.backend(response.message ?? "Account deletion failed")
+            }
+            clearSession()
+        } catch FunctionsError.httpError(_, let data) {
+            if let payload = try? JSONDecoder().decode(DeleteAccountErrorResponse.self, from: data) {
+                throw DomainError.backend(
+                    payload.error ?? payload.message ?? "Account deletion failed"
+                )
+            }
+            throw DomainError.backend("Account deletion failed")
         } catch {
             throw handleDomainError(error)
         }

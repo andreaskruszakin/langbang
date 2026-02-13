@@ -26,6 +26,7 @@ final class SettingsViewModel {
     var showHabitsOnPublicProfile: Bool = true
     var isUploadingPhoto: Bool = false
     var isPhotosPickerPresented: Bool = false
+    var isDeletingAccount: Bool = false
     var errorMessage: String?
 
     init(
@@ -207,6 +208,25 @@ final class SettingsViewModel {
             } catch {
                 self.errorMessage = error.localizedDescription
                 completion()
+            }
+        }
+    }
+    
+    // MARK: - Delete Account
+    func deleteAccount(completion: @escaping (Bool) -> Void) {
+        guard !isDeletingAccount else { return }
+        isDeletingAccount = true
+        errorMessage = nil
+        
+        Task {
+            do {
+                try await authSignOutProvider.deleteAccount()
+                self.isDeletingAccount = false
+                completion(true)
+            } catch {
+                self.isDeletingAccount = false
+                self.errorMessage = error.localizedDescription
+                completion(false)
             }
         }
     }

@@ -9,6 +9,7 @@ public protocol AuthManagerProtocol: AnyObject {
     func signUp(email: String, password: String) async throws
     func signIn(email: String, password: String) async throws
     func signOut() async throws
+    func deleteAccount() async throws
     func updatePassword(_ newPassword: String) async throws
     
     /// Retries session refresh with a specific configuration.

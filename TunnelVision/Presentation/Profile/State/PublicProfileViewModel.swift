@@ -130,6 +130,12 @@ final class PublicProfileViewModel {
             self.avatarURL = profile.profileImageUrl
             self.showHabitsOnPublicProfile = profile.showHabitsOnPublicProfile
             self.isPremium = profile.isPremium
+            if let loginStreak = profile.stats.loginStreak {
+                self.streakDays = loginStreak
+            }
+            if let habitsDone = profile.stats.habitsDone {
+                self.habitsDone = habitsDone
+            }
             let hasName = !(username.isEmpty && displayName.isEmpty)
             withAnimation(.easeInOut(duration: 0.2)) {
                 self.isNameLoaded = hasName || self.isNameLoaded
@@ -156,12 +162,37 @@ final class PublicProfileViewModel {
     }
 
     private func fetchMetrics() async throws {
-        async let completionsTask = dashboardService.fetchHabitCompletionCount(userId: userId)
-        async let profileTask = profileService.fetchProfile(id: userId)
-
-        let (count, profile) = try await (completionsTask, profileTask)
-        self.habitsDone = count
+        let profile = try await profileService.fetchProfile(id: userId)
         self.streakDays = profile?.stats.loginStreak ?? 0
+
+        let isViewingOwnProfile = authStore.session?.userId == userId
+        if isViewingOwnProfile {
+            do {
+                self.habitsDone = try await dashboardService.fetchHabitCompletionCount(userId: userId)
+            } catch {
+                if let fallbackHabitsDone = profile?.stats.habitsDone {
+                    self.habitsDone = fallbackHabitsDone
+                } else {
+                    throw error
+                }
+            }
+            return
+        }
+
+        if let publicHabitsDone = profile?.stats.habitsDone, publicHabitsDone > 0 {
+            self.habitsDone = publicHabitsDone
+            return
+        }
+
+        do {
+            self.habitsDone = try await dashboardService.fetchPublicHabitCompletionCount(userId: userId)
+        } catch {
+            if let fallbackHabitsDone = profile?.stats.habitsDone {
+                self.habitsDone = fallbackHabitsDone
+            } else {
+                throw error
+            }
+        }
     }
 
     private func loadSetupGroups() async {

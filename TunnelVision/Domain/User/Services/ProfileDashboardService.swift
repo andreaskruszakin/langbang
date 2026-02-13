@@ -156,6 +156,16 @@ final class ProfileDashboardService: ProfileDashboardServiceProtocol {
         return keys.count
     }
 
+    func fetchPublicHabitCompletionCount(userId: UUID) async throws -> Int {
+        let endKey = DomainDateUtils.dayKey(for: Date())
+        let rows = try await habitRepository.fetchWeeklyHabitProgress(
+            userIds: [userId],
+            startKey: "1970-01-01",
+            endKey: endKey
+        )
+        return rows.count
+    }
+
     func fetchPercentileRank(userId: UUID) async throws -> Int? {
         try await edgeRepository.fetchPercentileRank(userId: userId)
     }
