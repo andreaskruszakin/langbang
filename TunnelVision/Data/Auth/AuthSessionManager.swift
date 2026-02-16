@@ -147,18 +147,7 @@ final class AuthSessionManager: AuthManagerProtocol {
     func signInWithApple() async throws {
         do {
             let credentials = try await appleSignInService.startSignIn()
-            let nonceForVerification = AppleIDTokenClaims.nonceForVerification(
-                rawNonce: credentials.nonce,
-                idToken: credentials.idToken
-            )
-
-            let session = try await client.auth.signInWithIdToken(
-                credentials: .init(
-                    provider: .apple,
-                    idToken: credentials.idToken,
-                    nonce: nonceForVerification
-                )
-            )
+            let session = try await signInWithAppleSession(credentials: credentials)
             applySession(session.user)
 
             if let metadata = metadataFromAppleName(credentials.userName) {
@@ -301,6 +290,77 @@ final class AuthSessionManager: AuthManagerProtocol {
         }
 
         return payload.isEmpty ? nil : payload
+    }
+
+    private func signInWithAppleSession(credentials: AppleSignInResult) async throws -> Session {
+        let nonceForVerification = AppleIDTokenClaims.nonceForVerification(
+            rawNonce: credentials.nonce,
+            idToken: credentials.idToken
+        )
+
+        do {
+            return try await client.auth.signInWithIdToken(
+                credentials: .init(
+                    provider: .apple,
+                    idToken: credentials.idToken,
+                    nonce: nonceForVerification
+                )
+            )
+        } catch {
+            let nativeError = error
+            guard shouldRetryAppleSignInViaOAuth(after: nativeError),
+                  let redirectURL = config.resetPasswordRedirectURL else {
+                throw nativeError
+            }
+
+            #if DEBUG
+            print("⚠️ [Auth] Native Apple sign-in token validation failed; trying OAuth fallback.")
+            #endif
+
+            do {
+                return try await client.auth.signInWithOAuth(
+                    provider: .apple,
+                    redirectTo: redirectURL
+                )
+            } catch {
+                #if DEBUG
+                print("❌ [Auth] Apple OAuth fallback failed after native token validation error.")
+                #endif
+                throw nativeError
+            }
+        }
+    }
+
+    private func shouldRetryAppleSignInViaOAuth(after error: Error) -> Bool {
+        if let authError = error as? AuthError,
+           case .api(let message, let errorCode, _, _) = authError {
+            let lowercasedMessage = message.lowercased()
+
+            if errorCode == .unexpectedAudience {
+                return true
+            }
+
+            if lowercasedMessage.contains("invalid issuer") {
+                return true
+            }
+
+            if lowercasedMessage.contains("appleid.apple.com"),
+               lowercasedMessage.contains("account.apple.com") {
+                return true
+            }
+        }
+
+        let lowercasedError = "\(error)".lowercased()
+        if lowercasedError.contains("invalid issuer") {
+            return true
+        }
+
+        if lowercasedError.contains("appleid.apple.com"),
+           lowercasedError.contains("account.apple.com") {
+            return true
+        }
+
+        return false
     }
 
     /// Retries session refresh with a specific configuration.

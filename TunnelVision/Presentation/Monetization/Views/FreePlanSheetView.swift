@@ -5,7 +5,18 @@ struct FreePlanSheetView: View {
     let memberSinceDate: Date
     let onTryForFree: () -> Void
     
+    @ViewBuilder
     var body: some View {
+        if #available(iOS 26.0, *) {
+            contentLayout
+        } else {
+            contentLayout
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(legacySheetBackground.ignoresSafeArea())
+        }
+    }
+    
+    private var contentLayout: some View {
         VStack(alignment: .leading, spacing: 24) {
             // Header
             headerSection
@@ -24,6 +35,18 @@ struct FreePlanSheetView: View {
         .padding(.horizontal, 24)
         .padding(.top, 48)
         .padding(.bottom, 24)
+    }
+    
+    private var legacySheetBackground: some View {
+        LinearGradient(
+            colors: [
+                Color(red: 0.08, green: 0.09, blue: 0.12),
+                .black
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .overlay(Color.black.opacity(0.84))
     }
     
     // MARK: - Header

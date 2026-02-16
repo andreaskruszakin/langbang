@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import StoreKit
 import SuperwallKit
 
 @MainActor
@@ -16,6 +17,7 @@ final class AppSetup {
         configureCache()
         configureAnalytics()
         configureSuperwall()
+        syncSuperwallSubscriptionStatus()
         configureDeepLinkManager()
         configureTimerRecovery()
         
@@ -60,6 +62,32 @@ final class AppSetup {
         #else
         Superwall.configure(apiKey: config.superwallAPIKey, options: options)
         #endif
+    }
+
+    /// Ensures Superwall subscription status matches StoreKit entitlements as early as possible.
+    /// This is critical when using custom purchase flows + observer mode.
+    private func syncSuperwallSubscriptionStatus() {
+        Task { @MainActor in
+            let eligibleProductIDs: Set<String> = [
+                PaywallProductIds.yearly,
+                PaywallProductIds.monthly,
+                PaywallProductIds.yearlyIntro
+            ]
+
+            var hasActiveEntitlement = false
+            for await result in Transaction.currentEntitlements {
+                guard case .verified(let transaction) = result else { continue }
+                guard eligibleProductIDs.contains(transaction.productID) else { continue }
+                hasActiveEntitlement = true
+                break
+            }
+
+            if hasActiveEntitlement {
+                container.subscriptionStatusProvider.setActive(entitlementId: "premium")
+            } else {
+                container.subscriptionStatusProvider.setInactive()
+            }
+        }
     }
 
     private func configureDeepLinkManager() {

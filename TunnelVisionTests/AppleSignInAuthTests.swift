@@ -1,4 +1,5 @@
 import XCTest
+import Auth
 @testable import TunnelVision
 
 final class AppleSignInAuthTests: XCTestCase {
@@ -40,6 +41,46 @@ final class AppleSignInAuthTests: XCTestCase {
     func testErrorMapperKeepsInvalidPayloadForDecodingFailures() {
         let error = StubError("DecodingError: json data corrupted")
         XCTAssertEqual(error.asDomainError, .invalidPayload)
+    }
+
+    func testErrorMapperHandlesUnexpectedFailureFromAuthAPI() {
+        let response = HTTPURLResponse(
+            url: URL(string: "https://example.com")!,
+            statusCode: 500,
+            httpVersion: nil,
+            headerFields: nil
+        )!
+        let error = AuthError.api(
+            message: "Database error saving new user",
+            errorCode: .unexpectedFailure,
+            underlyingData: Data(),
+            underlyingResponse: response
+        )
+
+        XCTAssertEqual(
+            error.asDomainError,
+            .backend("Sign in is temporarily unavailable. Please try again.")
+        )
+    }
+
+    func testErrorMapperHandlesTypedNonceValidationFailure() {
+        let response = HTTPURLResponse(
+            url: URL(string: "https://example.com")!,
+            statusCode: 400,
+            httpVersion: nil,
+            headerFields: nil
+        )!
+        let error = AuthError.api(
+            message: "Validation failed: nonce mismatch",
+            errorCode: .validationFailed,
+            underlyingData: Data(),
+            underlyingResponse: response
+        )
+
+        XCTAssertEqual(
+            error.asDomainError,
+            .backend("Sign in with Apple couldn't be verified. Please try again.")
+        )
     }
 
     private func makeJWT(payload: [String: Any]) throws -> String {
