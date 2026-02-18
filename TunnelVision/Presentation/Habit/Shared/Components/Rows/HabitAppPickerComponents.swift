@@ -203,7 +203,7 @@ struct ScreenTimeAuthRequiredView: View {
                 .padding(.horizontal)
             
             ActionButton(
-                title: "Enable Screen Time",
+                title: "Continue",
                 style: .primary,
                 action: onRequestAuth
             )

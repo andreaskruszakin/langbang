@@ -12,9 +12,9 @@ struct ScreenTimePermissionView: View {
     
     private var bodyText: String {
         if let vision = selectedVision {
-            return "To block distractions when you work on \(vision) habits, Tunnelvision needs your permission."
+            return "To block distractions when you work on \(vision) habits, TunnelVision needs Screen Time access."
         } else {
-            return "To block distractions during sessions, Tunnelvision needs your permission."
+            return "To block distractions during sessions, TunnelVision needs Screen Time access."
         }
     }
     
@@ -24,9 +24,9 @@ struct ScreenTimePermissionView: View {
             
             VStack(spacing: 0) {
                 // Main content
-                VStack(spacing: 8) {
+                VStack(spacing: 12) {
                     // Headline
-                    Text("Connect Tunnelvision to Screen Time, Securely.")
+                    Text("Allow Screen Time Access")
                         .font(.title.weight(.bold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
@@ -42,9 +42,8 @@ struct ScreenTimePermissionView: View {
                     
                     Spacer()
                     
-                    // Illustration - fake dialog box
-                    dialogIllustration
-                        .padding(.horizontal, 40)
+                    permissionInfoCard
+                        .padding(.horizontal, 24)
                     
                     Spacer()
                 }
@@ -52,7 +51,7 @@ struct ScreenTimePermissionView: View {
                 // Bottom section
                 VStack(spacing: 16) {
                     // Privacy assurance
-                    Text("Your information is protected by Apple and will stay 100% on your phone.")
+                    Text("You can change this later in Settings.")
                         .font(.footnote)
                         .foregroundStyle(.gray)
                         .multilineTextAlignment(.center)
@@ -74,63 +73,26 @@ struct ScreenTimePermissionView: View {
         }
     }
     
-    // MARK: - Dialog Illustration
-    
-    private var dialogIllustration: some View {
-        ZStack {
-            // Dialog box
-            VStack(spacing: 12) {
-                // Title
-                Text("\"Tunnelvision\" Would Like to Access Screen Time")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                
-                // Description
-                Text("Providing \"Tunnelvision\" access to Screen Time may allow it to see your activity data, restrict content, and limit the usage of apps and websites.")
-                    .font(.caption)
-                    .foregroundStyle(.gray)
-                    .multilineTextAlignment(.center)
-                
-                // Divider
-                Divider()
-                    .background(Color.gray.opacity(0.3))
-                
-                // Buttons row
-                HStack(spacing: 0) {
-                    Text("Continue")
-                        .font(.callout.weight(.medium))
-                        .foregroundStyle(.blue)
-                        .frame(maxWidth: .infinity)
-                    
-                    Divider()
-                        .frame(height: 20)
-                        .background(Color.gray.opacity(0.3))
-                    
-                    Text("Don't allow")
-                        .font(.callout.weight(.medium))
-                        .foregroundStyle(.blue)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color(white: 0.15))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Color.blue.opacity(0.6), lineWidth: 2)
-            )
-            .shadow(color: .blue.opacity(0.4), radius: 20, x: 0, y: 0)
-            
-            // Hand tap icon pointing to Continue
-            Image(systemName: "hand.point.up.left.fill")
-                .font(.system(size: 40))
-                .foregroundStyle(.blue)
-                .offset(x: -60, y: 88)
+    // MARK: - Permission Info Card
+
+    private var permissionInfoCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("We only use Screen Time to block apps you choose.", systemImage: "checkmark.circle.fill")
+            Label("Apple handles the system permission prompt.", systemImage: "checkmark.circle.fill")
+            Label("If you skip now, you can enable it later.", systemImage: "checkmark.circle.fill")
         }
+        .font(.footnote)
+        .foregroundStyle(.gray)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.white.opacity(0.06))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Color.white.opacity(0.1), lineWidth: 1)
+        )
     }
     
     // MARK: - CTA Button

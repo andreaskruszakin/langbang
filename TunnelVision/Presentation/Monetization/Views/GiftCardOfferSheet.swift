@@ -123,9 +123,10 @@ struct GiftCardOfferSheet: View {
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.white.opacity(0.9))
                         if let regularPrice = viewModel.regularPrice {
-                            Text("then \(regularPrice)/year")
+                            Text("Then \(regularPrice)/year, auto-renews unless canceled at least 24 hours before renewal.")
                                 .font(.caption)
                                 .foregroundStyle(.white.opacity(0.5))
+                                .multilineTextAlignment(.center)
                         }
                     }
                     .padding(.bottom, 8)

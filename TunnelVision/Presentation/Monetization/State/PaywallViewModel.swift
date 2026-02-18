@@ -362,10 +362,6 @@ final class PaywallViewModel {
             case .monthly: return "Monthly"
             }
         }
-        
-        var trialText: String {
-            return "7 days free"
-        }
     }
 }
 
@@ -462,9 +458,71 @@ extension PaywallViewModel {
             return "\(PaywallPricingFallback.unavailable)/month"
         }
     }
+
+    func hasFreeTrial(for plan: PricingPlan) -> Bool {
+        guard let offer = product(for: plan)?.subscription?.introductoryOffer else { return false }
+        return offer.paymentMode == .freeTrial
+    }
+
+    func trialLabel(for plan: PricingPlan) -> String? {
+        guard let offer = product(for: plan)?.subscription?.introductoryOffer else { return nil }
+
+        switch offer.paymentMode {
+        case .freeTrial:
+            return "\(durationText(for: offer.period)) free"
+        case .payAsYouGo, .payUpFront:
+            return "Intro: \(offer.displayPrice)"
+        default:
+            return "Intro offer"
+        }
+    }
+
+    func billingDisclosureText(for plan: PricingPlan) -> String {
+        let recurringPrice = periodText(for: plan)
+        guard let offer = product(for: plan)?.subscription?.introductoryOffer else {
+            return "Subscription auto-renews at \(recurringPrice) unless canceled at least 24 hours before the end of the current period."
+        }
+
+        switch offer.paymentMode {
+        case .freeTrial:
+            let trialDuration = durationText(for: offer.period)
+            return "Free for \(trialDuration), then \(recurringPrice). Subscription auto-renews unless canceled at least 24 hours before the end of the trial."
+        case .payAsYouGo, .payUpFront:
+            return "Introductory offer applies first, then \(recurringPrice). Subscription auto-renews unless canceled at least 24 hours before the end of the current period."
+        default:
+            return "Subscription auto-renews at \(recurringPrice) unless canceled at least 24 hours before the end of the current period."
+        }
+    }
     
     /// Helper to format decimal price with locale (matches StoreKit's displayPrice format)
     private func formatPrice(_ amount: Decimal, using style: Decimal.FormatStyle.Currency) -> String {
         amount.formatted(style)
+    }
+
+    private func product(for plan: PricingPlan) -> SKProduct? {
+        switch plan {
+        case .yearly:
+            return yearlyProduct
+        case .monthly:
+            return monthlyProduct
+        }
+    }
+
+    private func durationText(for period: Product.SubscriptionPeriod) -> String {
+        let unit: String
+        switch period.unit {
+        case .day:
+            unit = period.value == 1 ? "day" : "days"
+        case .week:
+            unit = period.value == 1 ? "week" : "weeks"
+        case .month:
+            unit = period.value == 1 ? "month" : "months"
+        case .year:
+            unit = period.value == 1 ? "year" : "years"
+        @unknown default:
+            unit = "period"
+        }
+
+        return "\(period.value) \(unit)"
     }
 }

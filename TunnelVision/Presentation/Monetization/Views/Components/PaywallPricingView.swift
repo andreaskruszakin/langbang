@@ -82,7 +82,7 @@ struct PaywallPricingView: View {
     
     private var headerSection: some View {
         VStack(spacing: 4) {
-            Text("Try Free For 7 Days")
+            Text(headerTitle)
                 .font(.headline)
                 .foregroundStyle(.white)
             
@@ -139,7 +139,18 @@ struct PaywallPricingView: View {
     
     /// Dynamic CTA button title based on trial availability
     private var ctaButtonTitle: String {
-        return viewModel.hasActiveSubscription ? "Manage Subscription" : "Start Free Trial"
+        if viewModel.hasActiveSubscription {
+            return "Manage Subscription"
+        }
+        if !viewModel.productsLoaded {
+            return "Start Free Trial"
+        }
+
+        return viewModel.hasFreeTrial(for: selectedPlan) ? "Start Free Trial" : "Subscribe"
+    }
+
+    private var headerTitle: String {
+        "Try Free For 7 Days"
     }
     
     private var ctaButtonDisabled: Bool {
@@ -160,13 +171,12 @@ struct PaywallPricingView: View {
     }
     
     private var footerSection: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "checkmark")
-                .font(.caption)
-            Text("No payment due now!")
-                .font(.caption)
-        }
-        .foregroundStyle(.gray)
+        Text(viewModel.billingDisclosureText(for: selectedPlan))
+            .font(.caption2)
+            .foregroundStyle(.gray)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 4)
     }
     
     private var legalLinksView: some View {
@@ -236,7 +246,7 @@ private struct PricingOptionRow: View {
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(.white)
                         
-                        Text(plan.trialText)
+                        Text(viewModel.trialLabel(for: plan) ?? (viewModel.productsLoaded ? "Standard price" : "7 days free"))
                             .font(.caption)
                             .foregroundStyle(.gray)
                     }
