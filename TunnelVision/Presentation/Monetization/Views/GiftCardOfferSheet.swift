@@ -1,6 +1,5 @@
 import SwiftUI
-import StoreKit
-import SuperwallKit
+import RevenueCat
 import Observation
 
 // MARK: - Gift Card Offer Sheet
@@ -143,15 +142,15 @@ struct GiftCardOfferSheet: View {
             .shadow(color: .black.opacity(0.5), radius: 30, x: 0, y: 10)
         }
         .onAppear {
-            Superwall.shared.setUserAttributes([
+            Purchases.shared.attribution.setAttributes([
                 "last_offer_type": offerType.badge,
-                "gift_card_offer_visible": true
+                "gift_card_offer_visible": "true"
             ])
             viewModel.loadProduct()
         }
         .onDisappear {
-            Superwall.shared.setUserAttributes([
-                "gift_card_offer_visible": false
+            Purchases.shared.attribution.setAttributes([
+                "gift_card_offer_visible": "false"
             ])
         }
         .onChange(of: viewModel.purchaseSuccess) { _, success in
@@ -268,20 +267,16 @@ final class GiftCardOfferViewModel {
     var isPurchasing = false
     var errorMessage: String?
     var purchaseSuccess = false
-    private(set) var product: StoreKit.Product?
+    private(set) var product: StoreProduct?
     
     /// Get the introductory offer price if available
     var introOfferPrice: String? {
-        guard let product = product,
-              let introOffer = product.subscription?.introductoryOffer else {
-            return nil
-        }
-        return introOffer.displayPrice
+        product?.introductoryDiscount?.localizedPriceString
     }
     
     /// Get the regular yearly price
     var regularPrice: String? {
-        product?.displayPrice
+        product?.localizedPriceString
     }
     
     init(subscriptionManager: SubscriptionManagerProtocol) {
@@ -293,23 +288,17 @@ final class GiftCardOfferViewModel {
         isLoading = true
         
         Task {
-            do {
-                let products = try await StoreKit.Product.products(for: [PaywallProductIds.yearlyIntro])
-                product = products.first
-                
-                #if DEBUG
-                if let product = product {
-                    print("[GiftCardVM] Loaded product: \(product.id)")
-                    if let intro = product.subscription?.introductoryOffer {
-                        print("[GiftCardVM] Intro offer: \(intro.displayPrice) - \(intro.paymentMode)")
-                    }
+            let products = await Purchases.shared.products([PaywallProductIds.yearlyIntro])
+            product = products.first
+            
+            #if DEBUG
+            if let product = product {
+                print("[GiftCardVM] Loaded product: \(product.productIdentifier)")
+                if let intro = product.introductoryDiscount {
+                    print("[GiftCardVM] Intro offer: \(intro.localizedPriceString) - \(intro.paymentMode)")
                 }
-                #endif
-            } catch {
-                #if DEBUG
-                print("[GiftCardVM] Failed to load product: \(error)")
-                #endif
             }
+            #endif
             isLoading = false
         }
     }
@@ -325,43 +314,35 @@ final class GiftCardOfferViewModel {
         
         Task {
             do {
-                let result = try await product.purchase()
-                
-                switch result {
-                case .success(let verification):
-                    switch verification {
-                    case .verified(let transaction):
-                        await transaction.finish()
-                        purchaseSuccess = true
-                        
-                        // Update Superwall status
-                        let premiumEntitlement = SuperwallKit.Entitlement(id: "premium")
-                        SuperwallKit.Superwall.shared.subscriptionStatus = .active(Set([premiumEntitlement]))
-                        
-                        // Sync premium status to database so other users can see the PRO badge
-                        await subscriptionManager.syncPremiumStatusToDatabase()
-                        
-                        #if DEBUG
-                        print("[GiftCardVM] Purchase successful with intro offer!")
-                        #endif
-                        
-                    case .unverified(_, let error):
-                        errorMessage = "Verification failed: \(error.localizedDescription)"
-                    }
-                    
-                case .userCancelled:
+                let (_, customerInfo, userCancelled) = try await Purchases.shared.purchase(product: product)
+
+                if userCancelled {
                     #if DEBUG
                     print("[GiftCardVM] User cancelled")
                     #endif
-                    
-                case .pending:
-                    errorMessage = "Purchase is pending approval"
-                    
-                @unknown default:
-                    errorMessage = "Unknown purchase result"
+                    isPurchasing = false
+                    return
                 }
+
+                purchaseSuccess = true
+
+                if let entitlementID = RevenueCatEntitlementResolver.activeEntitlementID(in: customerInfo) {
+                    if let container = AppContainerRegistry.shared {
+                        container.subscriptionStatusProvider.setActive(entitlementId: entitlementID)
+                    }
+                }
+
+                // Sync premium status to database so other users can see the PRO badge.
+                await subscriptionManager.syncPremiumStatusToDatabase()
+
+                #if DEBUG
+                print("[GiftCardVM] Purchase successful with intro offer!")
+                #endif
             } catch {
                 errorMessage = "Purchase failed: \(error.localizedDescription)"
+                #if DEBUG
+                print("[GiftCardVM] Purchase failed: \(error.localizedDescription)")
+                #endif
             }
             
             isPurchasing = false

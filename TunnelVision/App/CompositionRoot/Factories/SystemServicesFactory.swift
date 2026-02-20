@@ -11,6 +11,7 @@ protocol SystemServicesFactory {
     
     // Some domain services are used widely in UI for simple checks
     var subscriptionManager: SubscriptionManagerProtocol { get }
+    var subscriptionStatusProvider: SubscriptionStatusProviding { get }
     var analyticsService: AnalyticsServiceProtocol? { get }
     var authStore: AuthStoreProtocol { get }
     var authFlowManager: AuthFlowManagerProtocol { get }

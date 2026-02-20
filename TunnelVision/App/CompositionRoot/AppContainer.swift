@@ -60,6 +60,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             avatarStore: avatarStore,
             pushService: pushNotificationService as! PushNotificationService,
             syncTracker: syncTracker,
+            subscriptionStatusProvider: subscriptionStatusProvider,
             analyticsService: analyticsService
         )
     }()
@@ -131,7 +132,11 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     }()
 
     lazy var subscriptionStatusProvider: SubscriptionStatusProviding = {
-        SuperwallSubscriptionStatusProvider()
+        RevenueCatSubscriptionStatusProvider()
+    }()
+
+    lazy var revenueCatCustomerInfoDelegate: RevenueCatCustomerInfoDelegate = {
+        RevenueCatCustomerInfoDelegate(subscriptionStatusProvider: subscriptionStatusProvider)
     }()
     
     // MARK: - Repositories

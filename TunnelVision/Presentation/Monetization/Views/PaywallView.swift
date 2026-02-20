@@ -1,6 +1,6 @@
 import SwiftUI
 import Observation
-import SuperwallKit
+import RevenueCat
 
 // MARK: - Paywall Context
 
@@ -136,9 +136,9 @@ struct PaywallView: View {
         .preferredColorScheme(.dark)
         .interactiveDismissDisabled(viewModel.isPurchasing)
         .onAppear {
-            Superwall.shared.setUserAttributes([
+            Purchases.shared.attribution.setAttributes([
                 "last_custom_paywall_context": context.analyticsValue,
-                "custom_paywall_visible": true
+                "custom_paywall_visible": "true"
             ])
             viewModel.trackPaywallViewed(context: context.analyticsValue)
             // Only load products when paywall is actually shown
@@ -146,8 +146,8 @@ struct PaywallView: View {
             viewModel.loadProductsIfNeeded()
         }
         .onDisappear {
-            Superwall.shared.setUserAttributes([
-                "custom_paywall_visible": false
+            Purchases.shared.attribution.setAttributes([
+                "custom_paywall_visible": "false"
             ])
             viewModel.trackPaywallClosed()
         }

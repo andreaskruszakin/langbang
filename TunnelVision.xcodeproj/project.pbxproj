@@ -11,7 +11,6 @@
 		2F21C79F2F2901D100A184A2 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2FD6DC702F28C6D5008AD605 /* WidgetKit.framework */; };
 		2F21C7A02F2901D100A184A2 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2FD6DC722F28C6D5008AD605 /* SwiftUI.framework */; };
 		2F21C7B12F2901D200A184A2 /* TunnelVisionWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2F21C79E2F2901D100A184A2 /* TunnelVisionWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		2F4731CC2F01ED6C009B63C4 /* SuperwallKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2F4731CB2F01ED6C009B63C4 /* SuperwallKit */; };
 		2F5FA8462F23A7CE00ED5050 /* FoundationModels.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F5FA8452F23A7CE00ED5050 /* FoundationModels.framework */; };
 		2F640D492EE98D27009E4B55 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F640D482EE98D27009E4B55 /* DeviceActivity.framework */; };
 		2F640D4B2EE98D27009E4B55 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */; };
@@ -20,6 +19,8 @@
 		2F64FC792EE8855A009E4B55 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC782EE8855A009E4B55 /* ManagedSettingsUI.framework */; };
 		2F64FC812EE8855A009E4B55 /* TunnelVisionShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2F64FC752EE8855A009E4B55 /* TunnelVisionShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2FA01F882F348AFD007FC520 /* FluidGradient in Frameworks */ = {isa = PBXBuildFile; productRef = 2FA01F872F348AFD007FC520 /* FluidGradient */; };
+		2FA8A4B02F45A4310071E629 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 2FA8A4AF2F45A4310071E629 /* RevenueCat */; };
+		2FA8A4B22F45A4310071E629 /* RevenueCatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 2FA8A4B12F45A4310071E629 /* RevenueCatUI */; };
 		2FD8D61C2F3A6AD400999B8A /* AmplitudeSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 2FD8D61B2F3A6AD400999B8A /* AmplitudeSwift */; };
 		2FF6B4512E478CA7001FE196 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 2FF6B4502E478CA7001FE196 /* Supabase */; };
 /* End PBXBuildFile section */
@@ -239,10 +240,11 @@
 			files = (
 				2FD8D61C2F3A6AD400999B8A /* AmplitudeSwift in Frameworks */,
 				2F5FA8462F23A7CE00ED5050 /* FoundationModels.framework in Frameworks */,
+				2FA8A4B02F45A4310071E629 /* RevenueCat in Frameworks */,
 				2FA01F882F348AFD007FC520 /* FluidGradient in Frameworks */,
+				2FA8A4B22F45A4310071E629 /* RevenueCatUI in Frameworks */,
 				2FF6B4512E478CA7001FE196 /* Supabase in Frameworks */,
 				2F08391C2E9D33C000288155 /* RiveRuntime in Frameworks */,
-				2F4731CC2F01ED6C009B63C4 /* SuperwallKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -403,9 +405,10 @@
 			packageProductDependencies = (
 				2FF6B4502E478CA7001FE196 /* Supabase */,
 				2F08391B2E9D33C000288155 /* RiveRuntime */,
-				2F4731CB2F01ED6C009B63C4 /* SuperwallKit */,
 				2FA01F872F348AFD007FC520 /* FluidGradient */,
 				2FD8D61B2F3A6AD400999B8A /* AmplitudeSwift */,
+				2FA8A4AF2F45A4310071E629 /* RevenueCat */,
+				2FA8A4B12F45A4310071E629 /* RevenueCatUI */,
 			);
 			productName = TunnelVision;
 			productReference = 2F7633242DCA1B97006A5124 /* TunnelVision.app */;
@@ -501,9 +504,9 @@
 			packageReferences = (
 				2FF6B44F2E478CA7001FE196 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				2F08391A2E9D33C000288155 /* XCRemoteSwiftPackageReference "rive-ios" */,
-				2F4731CA2F01ED6C009B63C4 /* XCRemoteSwiftPackageReference "Superwall-iOS" */,
 				2FA01F862F348AFD007FC520 /* XCRemoteSwiftPackageReference "FluidGradient" */,
 				2FD8D61A2F3A6AD400999B8A /* XCRemoteSwiftPackageReference "Amplitude-Swift" */,
+				2FA8A4AE2F45A4310071E629 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2F7632792DC63C42006A5124;
@@ -658,7 +661,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.2;
+				MARKETING_VERSION = 1.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -690,7 +693,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.2;
+				MARKETING_VERSION = 1.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -720,7 +723,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.2;
+				MARKETING_VERSION = 1.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionMonitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -750,7 +753,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.2;
+				MARKETING_VERSION = 1.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionMonitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -780,7 +783,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.2;
+				MARKETING_VERSION = 1.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionShield;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -810,7 +813,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.2;
+				MARKETING_VERSION = 1.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionShield;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -975,7 +978,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.2;
+				MARKETING_VERSION = 1.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1017,7 +1020,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.2;
+				MARKETING_VERSION = 1.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1179,20 +1182,20 @@
 				minimumVersion = 6.12.0;
 			};
 		};
-		2F4731CA2F01ED6C009B63C4 /* XCRemoteSwiftPackageReference "Superwall-iOS" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/superwall/Superwall-iOS";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 4.12.10;
-			};
-		};
 		2FA01F862F348AFD007FC520 /* XCRemoteSwiftPackageReference "FluidGradient" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/Cindori/FluidGradient.git";
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 1.0.0;
+			};
+		};
+		2FA8A4AE2F45A4310071E629 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.0.0;
 			};
 		};
 		2FD8D61A2F3A6AD400999B8A /* XCRemoteSwiftPackageReference "Amplitude-Swift" */ = {
@@ -1219,15 +1222,20 @@
 			package = 2F08391A2E9D33C000288155 /* XCRemoteSwiftPackageReference "rive-ios" */;
 			productName = RiveRuntime;
 		};
-		2F4731CB2F01ED6C009B63C4 /* SuperwallKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 2F4731CA2F01ED6C009B63C4 /* XCRemoteSwiftPackageReference "Superwall-iOS" */;
-			productName = SuperwallKit;
-		};
 		2FA01F872F348AFD007FC520 /* FluidGradient */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 2FA01F862F348AFD007FC520 /* XCRemoteSwiftPackageReference "FluidGradient" */;
 			productName = FluidGradient;
+		};
+		2FA8A4AF2F45A4310071E629 /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2FA8A4AE2F45A4310071E629 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
+		};
+		2FA8A4B12F45A4310071E629 /* RevenueCatUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2FA8A4AE2F45A4310071E629 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCatUI;
 		};
 		2FD8D61B2F3A6AD400999B8A /* AmplitudeSwift */ = {
 			isa = XCSwiftPackageProductDependency;

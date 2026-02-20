@@ -10,8 +10,8 @@ struct StagingConfig: AppConfigProtocol {
         string(forKey: "STAGING_SUPABASE_ANON_KEY") ?? "staging-key"
     }
 
-    var superwallAPIKey: String {
-        "pk_staging_key"
+    var revenueCatAPIKey: String {
+        requiredString(forKeys: ["STAGING_REVENUECAT_API_KEY", "REVENUECAT_API_KEY"])
     }
 
     var amplitudeAPIKey: String? {
@@ -30,10 +30,6 @@ struct StagingConfig: AppConfigProtocol {
         500 * 1024 * 1024
     }
 
-    var enableSuperwallInDebug: Bool {
-        true
-    }
-
     var resetPasswordRedirectURL: URL? {
         guard let str = string(forKey: "STAGING_SUPABASE_RESET_REDIRECT") else { return nil }
         return URL(string: str)
@@ -43,6 +39,15 @@ struct StagingConfig: AppConfigProtocol {
         if let value = Bundle.main.object(forInfoDictionaryKey: key) as? String, !value.isEmpty { return value }
         if let value = ProcessInfo.processInfo.environment[key], !value.isEmpty { return value }
         return nil
+    }
+
+    private func requiredString(forKeys keys: [String]) -> String {
+        for key in keys {
+            if let value = string(forKey: key) {
+                return value
+            }
+        }
+        fatalError("Missing required config '\(keys.joined(separator: " or "))'. Provide it via Info.plist or environment.")
     }
 
     private func bool(forKey key: String) -> Bool {

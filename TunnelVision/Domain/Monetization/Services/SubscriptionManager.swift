@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// Centralized subscription status manager.
-/// Uses custom PaywallView for paywall presentation instead of Superwall placements.
+/// Uses app-owned paywall presentation backed by RevenueCat subscription state.
 @MainActor
 @Observable
 final class SubscriptionManager: SubscriptionManagerProtocol {

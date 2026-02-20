@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 import Observation
-import SuperwallKit
+import RevenueCat
 import WidgetKit
 
 /// Coordinates global app reactions to authentication state changes.
@@ -13,6 +13,7 @@ final class AuthCoordinator: AuthCoordinating {
     private let avatarStore: AvatarStore
     private let pushService: PushNotificationService
     private let syncTracker: SyncTracker
+    private let subscriptionStatusProvider: SubscriptionStatusProviding
     private let analyticsService: AnalyticsServiceProtocol?
     private var cancellables = Set<AnyCancellable>()
     private var didRequestWidgetReload = false
@@ -26,12 +27,14 @@ final class AuthCoordinator: AuthCoordinating {
         avatarStore: AvatarStore,
         pushService: PushNotificationService,
         syncTracker: SyncTracker,
+        subscriptionStatusProvider: SubscriptionStatusProviding,
         analyticsService: AnalyticsServiceProtocol?
     ) {
         self.authStore = authStore
         self.avatarStore = avatarStore
         self.pushService = pushService
         self.syncTracker = syncTracker
+        self.subscriptionStatusProvider = subscriptionStatusProvider
         self.analyticsService = analyticsService
         setupObservations()
     }
@@ -68,7 +71,7 @@ final class AuthCoordinator: AuthCoordinating {
         observeAuthStore()
 
         if let userId = authStore.session?.userId {
-            identifySuperwallUser(userId)
+            identifyRevenueCatUser(userId)
             identifyAnalyticsUser(userId)
             registerWidgetTokenIfNeeded(userId: userId)
         }
@@ -102,7 +105,7 @@ final class AuthCoordinator: AuthCoordinating {
     }
     
     private func handleSessionStarted(userId: UUID) {
-        identifySuperwallUser(userId)
+        identifyRevenueCatUser(userId)
         identifyAnalyticsUser(userId)
         if let token = pendingPushToken {
             pushService.registerDeviceToken(token, for: userId)
@@ -121,26 +124,46 @@ final class AuthCoordinator: AuthCoordinating {
     }
     
     private func handleUnauthenticated() {
-        resetSuperwallUser()
+        resetRevenueCatUser()
         resetAnalyticsUser()
         avatarStore.reset()
         Task { await syncTracker.reset() }
     }
 
-    private func identifySuperwallUser(_ userId: UUID) {
+    private func identifyRevenueCatUser(_ userId: UUID) {
         let normalizedId = userId.uuidString.lowercased()
-        Superwall.shared.identify(userId: normalizedId)
-        Superwall.shared.setUserAttributes([
+        Task {
+            do {
+                let (customerInfo, _) = try await Purchases.shared.logIn(normalizedId)
+                applySubscriptionStatus(from: customerInfo)
+            } catch {
+                #if DEBUG
+                print("[RevenueCat] Failed to log in user: \(error.localizedDescription)")
+                #endif
+            }
+        }
+
+        Purchases.shared.attribution.setAttributes([
             "app_user_id": normalizedId,
-            "is_authenticated": true
+            "is_authenticated": "true"
         ])
     }
 
-    private func resetSuperwallUser() {
-        Superwall.shared.reset()
-        Superwall.shared.setUserAttributes([
-            "app_user_id": nil,
-            "is_authenticated": false
+    private func resetRevenueCatUser() {
+        Task {
+            do {
+                let customerInfo = try await Purchases.shared.logOut()
+                applySubscriptionStatus(from: customerInfo)
+            } catch {
+                #if DEBUG
+                print("[RevenueCat] Failed to log out user: \(error.localizedDescription)")
+                #endif
+                subscriptionStatusProvider.setInactive()
+            }
+        }
+
+        Purchases.shared.attribution.setAttributes([
+            "is_authenticated": "false"
         ])
     }
 
@@ -160,6 +183,14 @@ final class AuthCoordinator: AuthCoordinating {
     private func handleGlobalDomainError(_ error: DomainError) {
         if case .sessionExpired = error {
             authStore.signOut()
+        }
+    }
+
+    private func applySubscriptionStatus(from customerInfo: CustomerInfo) {
+        if let entitlementID = RevenueCatEntitlementResolver.activeEntitlementID(in: customerInfo) {
+            subscriptionStatusProvider.setActive(entitlementId: entitlementID)
+        } else {
+            subscriptionStatusProvider.setInactive()
         }
     }
 }

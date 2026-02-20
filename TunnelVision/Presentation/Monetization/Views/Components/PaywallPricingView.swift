@@ -150,7 +150,12 @@ struct PaywallPricingView: View {
     }
 
     private var headerTitle: String {
-        "Try Free For 7 Days"
+        if !viewModel.productsLoaded {
+            return "Try Free For 7 Days"
+        }
+        return viewModel.hasFreeTrial(for: selectedPlan)
+            ? "Try Free For 7 Days"
+            : "Unlock Premium"
     }
     
     private var ctaButtonDisabled: Bool {

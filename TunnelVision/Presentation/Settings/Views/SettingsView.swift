@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
-import SuperwallKit
+import RevenueCat
+import RevenueCatUI
 import Observation
 
 // MARK: - Settings Container View
@@ -24,7 +25,8 @@ struct SettingsView: View {
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var activeAlert: ActiveAlert?
     @State private var showUsernameSheet = false
-    @State private var showPaywall = false
+    @State private var showRevenueCatPaywall = false
+    @State private var showCustomerCenter = false
     
     /// App version string from bundle info
     private var appVersion: String {
@@ -53,7 +55,7 @@ struct SettingsView: View {
                             SettingsUpgradeBanner(
                                 priceText: "€0.00",
                                 onUpgrade: {
-                                    showPaywall = true
+                                    showRevenueCatPaywall = true
                                 }
                             )
                             .padding(.top, 16)
@@ -88,6 +90,20 @@ struct SettingsView: View {
                         )
                         .padding(.top, 16)
 
+                        SettingsSection(title: "SUBSCRIPTION") {
+                            VStack(spacing: 1) {
+                                if factory.system.subscriptionManager.isPremium {
+                                    ListRow(icon: "creditcard", title: "Manage Subscription") {
+                                        showCustomerCenter = true
+                                    }
+                                } else {
+                                    ListRow(icon: "bolt.fill", title: "View Subscription Plans") {
+                                        showRevenueCatPaywall = true
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.top, 24)
 
                         // ABOUT
                         SettingsSection(title: "ABOUT") {
@@ -217,9 +233,47 @@ struct SettingsView: View {
             }
         }
         .onAppear { vm.onAppear() }
+        .sheet(isPresented: $showRevenueCatPaywall) {
+            RevenueCatUI.PaywallView(displayCloseButton: true)
+                .onPurchaseCompleted { (customerInfo: CustomerInfo) in
+                    applyRevenueCatCustomerInfo(customerInfo)
+                    showRevenueCatPaywall = false
+                }
+                .onRestoreCompleted { (customerInfo: CustomerInfo) in
+                    applyRevenueCatCustomerInfo(customerInfo)
+                    showRevenueCatPaywall = false
+                }
+                .onRequestedDismissal {
+                    showRevenueCatPaywall = false
+                }
+                .onPurchaseFailure { error in
+                    vm.errorMessage = error.localizedDescription
+                }
+                .onRestoreFailure { error in
+                    vm.errorMessage = error.localizedDescription
+                }
+        }
+        .presentCustomerCenter(
+            isPresented: $showCustomerCenter,
+            restoreCompleted: { customerInfo in
+                applyRevenueCatCustomerInfo(customerInfo)
+            },
+            onDismiss: {
+                showCustomerCenter = false
+            }
+        )
         .navigationBarHidden(true)
-        .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .generic, factory: factory)
+    }
+
+    private func applyRevenueCatCustomerInfo(_ customerInfo: CustomerInfo) {
+        if let entitlementID = RevenueCatEntitlementResolver.activeEntitlementID(in: customerInfo) {
+            factory.system.subscriptionStatusProvider.setActive(entitlementId: entitlementID)
+        } else {
+            factory.system.subscriptionStatusProvider.setInactive()
+        }
+
+        Task { @MainActor in
+            await factory.system.subscriptionManager.syncPremiumStatusToDatabase()
         }
     }
 }

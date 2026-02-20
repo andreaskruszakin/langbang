@@ -1,5 +1,4 @@
 import SwiftUI
-import SuperwallKit
 
 private enum ProfileContentTab: String, CaseIterable, Identifiable {
     case habits = "Habits"

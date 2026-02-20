@@ -1,5 +1,5 @@
 import SwiftUI
-import StoreKit
+import RevenueCat
 import Observation
 
 /// Premium status card showing subscription plan and expiration date
@@ -60,23 +60,33 @@ final class PremiumStatusViewModel {
     }
     
     private func fetchSubscriptionDetails() async {
-        for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result {
-                // Determine plan type
-                if transaction.productID == PaywallProductIds.yearly ||
-                   transaction.productID == PaywallProductIds.yearlyIntro {
-                    planName = "Yearly Plan"
-                } else if transaction.productID == PaywallProductIds.monthly {
-                    planName = "Monthly Plan"
-                }
-                
-                // Format expiration date
-                if let expirationDate = transaction.expirationDate {
-                    expirationText = "Until \(expirationDate.toMonthDayString())"
-                }
-                
-                return
-            }
+        do {
+            let customerInfo = try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent)
+            applyCustomerInfo(customerInfo)
+        } catch {
+            #if DEBUG
+            print("[PremiumStatus] Failed to fetch customer info: \(error.localizedDescription)")
+            #endif
+        }
+    }
+
+    private func applyCustomerInfo(_ customerInfo: CustomerInfo) {
+        let activeSubscriptions = customerInfo.activeSubscriptions
+
+        if activeSubscriptions.contains(PaywallProductIds.yearly)
+            || activeSubscriptions.contains(PaywallProductIds.yearlyIntro) {
+            planName = "Yearly Plan"
+        } else if activeSubscriptions.contains(PaywallProductIds.monthly) {
+            planName = "Monthly Plan"
+        } else {
+            planName = "Premium"
+        }
+
+        if let entitlementID = RevenueCatEntitlementResolver.activeEntitlementID(in: customerInfo),
+           let expirationDate = customerInfo.expirationDate(forEntitlement: entitlementID) {
+            expirationText = "Until \(expirationDate.toMonthDayString())"
+        } else {
+            expirationText = nil
         }
     }
 }
@@ -87,4 +97,3 @@ final class PremiumStatusViewModel {
         SettingsPremiumStatusCard()
     }
 }
-

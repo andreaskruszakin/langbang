@@ -1,7 +1,6 @@
 import Foundation
 import FamilyControls
 import ManagedSettings
-import SuperwallKit
 import Observation
 
 /// Observable state + validation for HabitCreation and editing.

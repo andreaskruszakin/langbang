@@ -1,18 +1,18 @@
 import Foundation
-import SuperwallKit
 
 @MainActor
-final class SuperwallSubscriptionStatusProvider: SubscriptionStatusProviding {
+final class RevenueCatSubscriptionStatusProvider: SubscriptionStatusProviding {
+    private var activeEntitlementID: String?
+
     var isActive: Bool {
-        Superwall.shared.subscriptionStatus.isActive
+        activeEntitlementID != nil
     }
 
     func setActive(entitlementId: String) {
-        let entitlement = Entitlement(id: entitlementId)
-        Superwall.shared.subscriptionStatus = .active(Set([entitlement]))
+        activeEntitlementID = entitlementId
     }
 
     func setInactive() {
-        Superwall.shared.subscriptionStatus = .inactive
+        activeEntitlementID = nil
     }
 }

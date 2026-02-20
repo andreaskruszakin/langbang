@@ -13,8 +13,8 @@ struct LiveConfig: AppConfigProtocol {
         requiredString(forKey: "SUPABASE_ANON_KEY")
     }
 
-    var superwallAPIKey: String {
-        "pk_ITn6UUmTbvzasIXi71hzx"
+    var revenueCatAPIKey: String {
+        requiredString(forKey: "REVENUECAT_API_KEY")
     }
 
     var amplitudeAPIKey: String? {
@@ -31,10 +31,6 @@ struct LiveConfig: AppConfigProtocol {
 
     var urlCacheDiskCapacity: Int {
         500 * 1024 * 1024 // 500 MB
-    }
-
-    var enableSuperwallInDebug: Bool {
-        true
     }
 
     var resetPasswordRedirectURL: URL? {

@@ -1,7 +1,6 @@
 import SwiftUI
 import Combine
 import UIKit
-import SuperwallKit
 
 // MARK: - App-Level Authentication State
 
@@ -55,9 +54,6 @@ struct TunnelVisionApp: App {
     }
     
     // MARK: - Init
-    
-    /// Set to `false` to skip Superwall (and avoid Apple ID sign-in prompt) during development
-    private static let enableSuperwallInDebug = true
     
     @MainActor
     init() {
@@ -417,11 +413,6 @@ struct TunnelVisionApp: App {
     // MARK: - Deep Links
     
     private func handleDeepLink(_ url: URL) {
-        // ✅ Handle Superwall deep links first (for paywall previews)
-        if Superwall.handleDeepLink(url) {
-            return
-        }
-        
         if appDependencies.deepLinkManager.handleURL(url) {
             return
         }

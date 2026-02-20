@@ -1,7 +1,6 @@
 import Foundation
 import SwiftUI
-import StoreKit
-import SuperwallKit
+import RevenueCat
 
 @MainActor
 final class AppSetup {
@@ -16,8 +15,8 @@ final class AppSetup {
     func bootstrap() {
         configureCache()
         configureAnalytics()
-        configureSuperwall()
-        syncSuperwallSubscriptionStatus()
+        configureRevenueCat()
+        syncRevenueCatSubscriptionStatus()
         configureDeepLinkManager()
         configureTimerRecovery()
         
@@ -49,43 +48,33 @@ final class AppSetup {
         URLCache.shared = cache
     }
 
-    private func configureSuperwall() {
-        let options = SuperwallOptions()
-        // Purchases are currently performed via StoreKit directly (outside Superwall paywall flow),
-        // so enable observation to keep Superwall analytics/revenue attribution complete.
-        options.shouldObservePurchases = true
-
+    private func configureRevenueCat() {
         #if DEBUG
-        if config.enableSuperwallInDebug {
-            Superwall.configure(apiKey: config.superwallAPIKey, options: options)
-        }
-        #else
-        Superwall.configure(apiKey: config.superwallAPIKey, options: options)
+        Purchases.logLevel = .debug
         #endif
+
+        if !Purchases.isConfigured {
+            Purchases.configure(withAPIKey: config.revenueCatAPIKey)
+        }
+
+        Purchases.shared.delegate = container.revenueCatCustomerInfoDelegate
     }
 
-    /// Ensures Superwall subscription status matches StoreKit entitlements as early as possible.
-    /// This is critical when using custom purchase flows + observer mode.
-    private func syncSuperwallSubscriptionStatus() {
+    /// Sync local premium gate state from RevenueCat customer info as early as possible.
+    private func syncRevenueCatSubscriptionStatus() {
         Task { @MainActor in
-            let eligibleProductIDs: Set<String> = [
-                PaywallProductIds.yearly,
-                PaywallProductIds.monthly,
-                PaywallProductIds.yearlyIntro
-            ]
-
-            var hasActiveEntitlement = false
-            for await result in Transaction.currentEntitlements {
-                guard case .verified(let transaction) = result else { continue }
-                guard eligibleProductIDs.contains(transaction.productID) else { continue }
-                hasActiveEntitlement = true
-                break
-            }
-
-            if hasActiveEntitlement {
-                container.subscriptionStatusProvider.setActive(entitlementId: "premium")
-            } else {
+            do {
+                let customerInfo = try await Purchases.shared.customerInfo()
+                if let entitlementID = RevenueCatEntitlementResolver.activeEntitlementID(in: customerInfo) {
+                    container.subscriptionStatusProvider.setActive(entitlementId: entitlementID)
+                } else {
+                    container.subscriptionStatusProvider.setInactive()
+                }
+            } catch {
                 container.subscriptionStatusProvider.setInactive()
+                #if DEBUG
+                print("[RevenueCat] Failed to sync customer info at launch: \(error.localizedDescription)")
+                #endif
             }
         }
     }
