@@ -73,6 +73,11 @@ public extension Error {
         if message.contains("jwt expired") || message.contains("session expired") || message.contains("invalid_grant") {
             return .sessionExpired
         }
+
+        if message.contains("user_profiles_auth_fk")
+            || (message.contains("user_profiles") && message.contains("violates foreign key constraint")) {
+            return .sessionExpired
+        }
         
         if message.contains("404") || message.contains("not found") {
             return .notFound

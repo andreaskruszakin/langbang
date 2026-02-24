@@ -26,7 +26,6 @@ struct SettingsView: View {
     @State private var activeAlert: ActiveAlert?
     @State private var showUsernameSheet = false
     @State private var showRevenueCatPaywall = false
-    @State private var showCustomerCenter = false
     
     /// App version string from bundle info
     private var appVersion: String {
@@ -90,20 +89,16 @@ struct SettingsView: View {
                         )
                         .padding(.top, 16)
 
-                        SettingsSection(title: "SUBSCRIPTION") {
-                            VStack(spacing: 1) {
-                                if factory.system.subscriptionManager.isPremium {
-                                    ListRow(icon: "creditcard", title: "Manage Subscription") {
-                                        showCustomerCenter = true
-                                    }
-                                } else {
+                        if !factory.system.subscriptionManager.isPremium {
+                            SettingsSection(title: "SUBSCRIPTION") {
+                                VStack(spacing: 1) {
                                     ListRow(icon: "bolt.fill", title: "View Subscription Plans") {
                                         showRevenueCatPaywall = true
                                     }
                                 }
                             }
+                            .padding(.top, 24)
                         }
-                        .padding(.top, 24)
 
                         // ABOUT
                         SettingsSection(title: "ABOUT") {
@@ -253,15 +248,6 @@ struct SettingsView: View {
                     vm.errorMessage = error.localizedDescription
                 }
         }
-        .presentCustomerCenter(
-            isPresented: $showCustomerCenter,
-            restoreCompleted: { customerInfo in
-                applyRevenueCatCustomerInfo(customerInfo)
-            },
-            onDismiss: {
-                showCustomerCenter = false
-            }
-        )
         .navigationBarHidden(true)
     }
 

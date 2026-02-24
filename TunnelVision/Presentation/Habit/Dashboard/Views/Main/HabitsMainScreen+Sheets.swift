@@ -3,6 +3,9 @@ import SwiftUI
 extension View {
     func habitsMainSheets(view: HabitsMainScreen) -> some View {
         self
+            .sheet(isPresented: view.$showWidgetSetupSheet) {
+                widgetSetupSheet(view: view)
+            }
             .sheet(isPresented: view.$showHabitSelection) {
                 habitSelectionSheet(view: view)
             }
@@ -24,6 +27,16 @@ extension View {
             .sheet(isPresented: view.$showStreakDetail) {
                 StreakDetailSheet(streakCount: view.streakCountForSheet, factory: view.factory)
             }
+    }
+
+    private func widgetSetupSheet(view: HabitsMainScreen) -> some View {
+        AuthWidgetSetupView(
+            onContinue: {
+                view.showWidgetSetupSheet = false
+            }
+        )
+        .presentationDetents([.fraction(0.7)])
+        .presentationDragIndicator(.visible)
     }
 
     private func habitSelectionSheet(view: HabitsMainScreen) -> some View {

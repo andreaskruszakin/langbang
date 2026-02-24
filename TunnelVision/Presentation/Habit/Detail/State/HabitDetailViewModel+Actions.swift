@@ -255,8 +255,11 @@ extension HabitDetailViewModel {
                 refreshInsightIfNeeded(reason: .completion)
                 NotificationCenter.default.post(name: .habitUpdated, object: habitId)
                 
-                // Trigger Early Member offer check on first habit completion
-                giftCardManager.onFirstHabitCompleted()
+                // Track completion milestones for review prompt logic.
+                #if DEBUG
+                print("✅ [ReviewPrompt] HabitDetail complete success. Calling giftCardManager.onHabitCompleted() habitId=\(habitId)")
+                #endif
+                giftCardManager.onHabitCompleted()
             } catch DomainError.conflict {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()

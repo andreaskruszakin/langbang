@@ -1,6 +1,6 @@
 import Foundation
 
-#if canImport(FoundationModels)
+#if canImport(FoundationModels) && !targetEnvironment(simulator)
 import FoundationModels
 
 final class AppleIntelligenceHabitInspirationService: HabitInspirationStreaming, HabitInspirationPrewarming {
@@ -144,6 +144,12 @@ final class AppleIntelligenceHabitInspirationService: HabitInspirationStreaming,
 }
 #else
 final class AppleIntelligenceHabitInspirationService: HabitInspirationStreaming, HabitInspirationPrewarming {
+    init(
+        sessionFactory: AISessionFactory = SystemAISessionFactory(),
+        contextProvider: HabitInspirationContextProviding? = nil,
+        instructions: String = ""
+    ) {}
+
     func generateSuggestions(for prompt: String) async throws -> [HabitSuggestion] {
         []
     }

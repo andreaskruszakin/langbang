@@ -4,6 +4,8 @@ struct LeaderboardView: View {
     private let factory: PresentationDependencyFactory
     @State private var vm: LeaderboardViewModel
     @State private var showFriends: Bool = false
+    @State private var showFriendInviteSheet: Bool = false
+    @State private var hasEvaluatedFriendInviteForCurrentAppearance = false
     @State private var prefilledReferralCode: String?
     @Environment(ProfileRoutingManager.self) private var profileRouter
     @Environment(DeepLinkManager.self) private var deepLinkManager
@@ -172,12 +174,26 @@ struct LeaderboardView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
+        .sheet(isPresented: $showFriendInviteSheet) {
+            AuthFriendInviteView(factory: factory)
+            .presentationDetents([.fraction(0.8)])
+            .presentationDragIndicator(.visible)
+        }
+        .onAppear {
+            hasEvaluatedFriendInviteForCurrentAppearance = false
+        }
+        .onDisappear {
+            hasEvaluatedFriendInviteForCurrentAppearance = false
+        }
         .onChange(of: deepLinkManager.activeFriendInviteRoute, initial: true) { _, route in
             guard let route else { return }
             prefilledReferralCode = route.referralCode
             showFriends = true
         }
-        .task(id: vm.metric) { await vm.load() }
+        .task(id: vm.metric) {
+            await vm.load()
+            presentFriendInviteIfNeeded()
+        }
     }
 
     @ViewBuilder
@@ -194,6 +210,18 @@ struct LeaderboardView: View {
     // MARK: - Helpers
     private func isCurrentUser(_ entry: LeaderboardEntry) -> Bool {
         vm.isCurrentUser(entry)
+    }
+
+    private func presentFriendInviteIfNeeded() {
+        guard !hasEvaluatedFriendInviteForCurrentAppearance else { return }
+        hasEvaluatedFriendInviteForCurrentAppearance = true
+
+        guard vm.errorMessage == nil else { return }
+        guard deepLinkManager.activeFriendInviteRoute == nil else { return }
+        guard !showFriends else { return }
+        guard vm.orbitingAvatars.isEmpty else { return }
+
+        showFriendInviteSheet = true
     }
 }
 

@@ -1,84 +1,142 @@
 import SwiftUI
 
-/// Drives the onboarding question flow.
-/// Answers are kept in-memory only (not persisted).
+/// Thin coordinator for the first-launch onboarding question flow.
 struct OnboardingFlowView: View {
-    enum Step: Int, CaseIterable {
-        case question1      // Routine satisfaction
-        case question2      // What gets in the way
-        case compoundGrowth // Animated growth visualization -> Consistency (internal)
-    }
+    var onComplete: (OnboardingAnswerProfile) -> Void
+    var onExit: (() -> Void)? = nil
 
-    /// Transient in-memory answers — never persisted
-    struct Answers {
-        var routineSatisfaction: RoutineSatisfaction?
-        var blocker: BlockerType?
-    }
-
-    var onComplete: () -> Void
-    var onClose: (() -> Void)? = nil
-
-    @State private var step: Step = .question1
-    @State private var answers = Answers()
-    @State private var skipTapFeedbackTrigger = false
+    @State private var step: OnboardingFlowStep = .dayStart
+    @State private var answers = OnboardingFlowAnswers()
+    @State private var topBarFeedbackTrigger = false
 
     private let horizontalPadding: CGFloat = 20
+    private let questionTopInset: CGFloat = 108
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            AppBackground()
+        ZStack(alignment: .top) {
+            FluidAuroraBackground()
 
             content
-                .padding(.horizontal, shouldApplyPadding ? horizontalPadding : 0)
-                .padding(.top, shouldApplyPadding ? 24 : 0)
-            
-            Button {
-                    skipTapFeedbackTrigger.toggle()
-                    
-                    if step == .question1 || step == .question2 {
-                        withAnimation {
-                            step = .compoundGrowth
-                        }
-                    } else if step == .compoundGrowth {
-                        onComplete()
-                    }
-                } label: {
-                    Text("Skip")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .padding(16)
-                }
-            .sensoryFeedback(.impact(weight: .light), trigger: skipTapFeedbackTrigger)
+                .padding(.horizontal, step.isQuestion ? horizontalPadding : 0)
+                .padding(.top, step.isQuestion ? questionTopInset : 0)
+
+            if step.isQuestion {
+                OnboardingQuestionTopBar(
+                    progress: topProgress,
+                    onBack: handleBack
+                )
+                .padding(.horizontal, 14)
+            }
         }
         .preferredColorScheme(.dark)
         .animation(.easeInOut(duration: 0.25), value: step)
-    }
-    
-    private var shouldApplyPadding: Bool {
-        step == .question1 || step == .question2
+        .sensoryFeedback(.impact(weight: .light), trigger: topBarFeedbackTrigger)
     }
 
     @ViewBuilder
     private var content: some View {
         switch step {
-        case .question1:
-            SelectionStepView<RoutineSatisfaction>(
-                title: "How satisfied are you with\nyour daily routines?",
-                selectedOption: $answers.routineSatisfaction,
-                onContinue: { step = .question2 }
+        case .dayStart:
+            DayStartQuestionView(
+                selectedTime: $answers.dayStartTime,
+                onContinue: { step = .energyWindow }
             )
-        case .question2:
-            SelectionStepView<BlockerType>(
-                title: "What usually gets in the way?",
-                selectedOption: $answers.blocker,
+        case .energyWindow:
+            EnergyWindowQuestionView(
+                selectedOption: $answers.energyWindow,
+                onContinue: { step = .routineSatisfaction }
+            )
+        case .routineSatisfaction:
+            RoutineSatisfactionQuestionView(
+                selectedOption: $answers.routineSatisfaction,
+                onContinue: { step = .blocker }
+            )
+        case .blocker:
+            BlockerTypeQuestionView(
+                selectedOptions: $answers.blockers,
+                onContinue: { step = .sleepDuration }
+            )
+        case .sleepDuration:
+            SleepDurationQuestionView(
+                selectedOption: $answers.sleepDuration,
+                onContinue: { step = .focusArea }
+            )
+        case .focusArea:
+            FocusAreaQuestionView(
+                selectedOptions: $answers.focusAreas,
+                onContinue: { step = .personalization }
+            )
+        case .personalization:
+            PersonalizationSetupView(
+                focusAreas: answers.focusAreas,
+                blockers: answers.blockers,
                 onContinue: { step = .compoundGrowth }
             )
         case .compoundGrowth:
-            CompoundGrowthView(onContinue: onComplete)
+            CompoundGrowthView {
+                onComplete(answers.answerProfile)
+            }
+        }
+    }
+
+    private func handleBack() {
+        topBarFeedbackTrigger.toggle()
+        switch step {
+        case .dayStart:
+            onExit?()
+        case .energyWindow:
+            withAnimation {
+                step = .dayStart
+            }
+        case .blocker:
+            withAnimation {
+                step = .routineSatisfaction
+            }
+        case .sleepDuration:
+            withAnimation {
+                step = .blocker
+            }
+        case .focusArea:
+            withAnimation {
+                step = .sleepDuration
+            }
+        case .personalization:
+            withAnimation {
+                step = .focusArea
+            }
+        case .routineSatisfaction:
+            withAnimation {
+                step = .energyWindow
+            }
+        case .compoundGrowth:
+            withAnimation {
+                step = .personalization
+            }
+        }
+    }
+
+    private var topProgress: CGFloat {
+        switch step {
+        case .dayStart:
+            return 0.14
+        case .energyWindow:
+            return 0.28
+        case .routineSatisfaction:
+            return 0.42
+        case .blocker:
+            return 0.56
+        case .sleepDuration:
+            return 0.7
+        case .focusArea:
+            return 0.84
+        case .personalization:
+            return 0.94
+        case .compoundGrowth:
+            return 1.0
         }
     }
 }
 
 #Preview {
-    OnboardingFlowView(onComplete: {})
+    OnboardingFlowView(onComplete: { _ in })
 }

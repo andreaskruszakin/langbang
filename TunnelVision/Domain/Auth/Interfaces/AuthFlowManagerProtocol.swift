@@ -6,5 +6,8 @@ public protocol AuthFlowManagerProtocol: AnyObject {
     var sessionData: OnboardingSessionData { get set }
     
     func proceed(to nextState: AuthState)
+    func continueOnboarding()
+    func skipOnboardingStep()
+    func goBackOnboarding()
     func reset()
 }

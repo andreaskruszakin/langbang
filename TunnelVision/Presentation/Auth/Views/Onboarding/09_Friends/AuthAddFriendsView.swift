@@ -18,14 +18,14 @@ struct AuthAddFriendsView: View {
     var body: some View {
         @Bindable var vm = vm
         ZStack {
-            AppBackground()
+            FluidAuroraBackground()
             
             VStack(spacing: 0) {
                 // Top Bar with Skip
                 HStack {
                     Spacer()
                     ActionButton(title: "Skip", style: .tertiary, foregroundColor: .white) {
-                        authManager.proceed(to: .profileGravity)
+                        authManager.skipOnboardingStep()
                     }
                     .padding(.top, 16)
                 }
@@ -91,7 +91,7 @@ struct AuthAddFriendsView: View {
                 ActionButton(
                     title: "Next",
                     action: {
-                        authManager.proceed(to: .profileGravity)
+                        authManager.continueOnboarding()
                     }
                 )
                 

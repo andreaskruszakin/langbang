@@ -34,8 +34,7 @@ struct AuthPaywallView: View {
                             viewModel.continueAction()
                         },
                         onDismiss: {
-                            // Skip paywall - proceed to streak
-                            authManager.proceed(to: .profileStreak)
+                            authManager.skipOnboardingStep()
                         }
                     )
                     .padding(.top, -32)
@@ -58,8 +57,7 @@ struct AuthPaywallView: View {
                 
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: {
-                        // Skip paywall - proceed to streak
-                        authManager.proceed(to: .profileStreak)
+                        authManager.skipOnboardingStep()
                     }) {
                         Image(systemName: "xmark")
                             .font(.system(size: 12, weight: .semibold))
@@ -75,8 +73,7 @@ struct AuthPaywallView: View {
         }
         .onChange(of: viewModel.purchaseSuccess) { _, success in
             if success {
-                // Purchase successful - proceed to streak
-                authManager.proceed(to: .profileStreak)
+                authManager.continueOnboarding()
             }
         }
     }

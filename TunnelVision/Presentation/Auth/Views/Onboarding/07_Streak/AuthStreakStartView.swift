@@ -34,7 +34,7 @@ struct AuthStreakStartView: View {
     
     var body: some View {
         ZStack {
-            AppBackground()
+            FluidAuroraBackground()
             
             VStack(spacing: 0) {
                 Spacer()

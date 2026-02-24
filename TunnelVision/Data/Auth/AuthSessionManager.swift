@@ -14,11 +14,6 @@ final class AuthSessionManager: AuthManagerProtocol {
     private var isListening = false
     private var bootstrapContinuation: CheckedContinuation<Void, Never>?
     
-    private struct DeleteAccountResponse: Decodable {
-        let success: Bool
-        let message: String?
-    }
-    
     private struct DeleteAccountErrorResponse: Decodable {
         let success: Bool?
         let message: String?
@@ -91,6 +86,10 @@ final class AuthSessionManager: AuthManagerProtocol {
                     if let session, session.isExpired {
                         clearSession()
                     } else if let user = session?.user {
+                        let isSessionStillValid = await validateInitialSession(session)
+                        guard isSessionStillValid else {
+                            continue
+                        }
                         applySession(user)
                         let profile = try? await profileService.fetchProfile(id: user.id)
                         applyProfile(profile)
@@ -197,21 +196,28 @@ final class AuthSessionManager: AuthManagerProtocol {
             try await client.auth.signOut()
             clearSession()
         } catch {
-            throw handleDomainError(error)
+            let mapped = handleDomainError(error)
+            if mapped == .sessionExpired || mapped == .notAuthenticated {
+                clearSession()
+                return
+            }
+            throw mapped
         }
     }
     
     func deleteAccount() async throws {
         do {
-            let response: DeleteAccountResponse = try await client.functions.invoke(
+            try await client.functions.invoke(
                 "deleteAccount",
                 options: FunctionInvokeOptions(method: .delete)
             )
-            guard response.success else {
-                throw DomainError.backend(response.message ?? "Account deletion failed")
-            }
+            try? await client.auth.signOut()
             clearSession()
-        } catch FunctionsError.httpError(_, let data) {
+        } catch FunctionsError.httpError(let statusCode, let data) {
+            if statusCode == 401 || statusCode == 403 || statusCode == 404 {
+                clearSession()
+                throw DomainError.sessionExpired
+            }
             if let payload = try? JSONDecoder().decode(DeleteAccountErrorResponse.self, from: data) {
                 throw DomainError.backend(
                     payload.error ?? payload.message ?? "Account deletion failed"
@@ -219,7 +225,11 @@ final class AuthSessionManager: AuthManagerProtocol {
             }
             throw DomainError.backend("Account deletion failed")
         } catch {
-            throw handleDomainError(error)
+            let mapped = handleDomainError(error)
+            if mapped == .sessionExpired || mapped == .notAuthenticated {
+                clearSession()
+            }
+            throw mapped
         }
     }
     
@@ -265,6 +275,29 @@ final class AuthSessionManager: AuthManagerProtocol {
     private func clearSession() {
         clearAuthenticatedFlag()
         store.signOut()
+    }
+
+    private func validateInitialSession(_ session: Session?) async -> Bool {
+        guard session != nil else { return false }
+
+        do {
+            // Force one server validation on cold launch. This clears stale local
+            // sessions (e.g. account deleted remotely) before onboarding/profile writes.
+            _ = try await client.auth.refreshSession()
+            return true
+        } catch {
+            let mapped = error.asDomainError
+            if mapped == .networkError {
+                // Offline: keep local session and let app continue.
+                return true
+            }
+
+            #if DEBUG
+            print("⚠️ [Auth] Initial session validation failed: \(mapped.localizedDescription). Clearing local session.")
+            #endif
+            clearSession()
+            return false
+        }
     }
 
     private func metadataFromAppleName(_ appleName: AppleUserName?) -> [String: AnyJSON]? {

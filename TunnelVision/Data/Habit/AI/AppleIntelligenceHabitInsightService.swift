@@ -1,6 +1,6 @@
 import Foundation
 
-#if canImport(FoundationModels)
+#if canImport(FoundationModels) && !targetEnvironment(simulator)
 import FoundationModels
 
 final class AppleIntelligenceHabitInsightService: HabitInsightGenerating {

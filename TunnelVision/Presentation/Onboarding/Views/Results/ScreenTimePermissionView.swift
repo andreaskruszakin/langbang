@@ -1,14 +1,13 @@
 import SwiftUI
-import FamilyControls
 
 /// Screen Time permission request screen - shown after stacking results.
 struct ScreenTimePermissionView: View {
     var onComplete: () -> Void
     var onSkip: (() -> Void)?
     var selectedVision: String? = nil
+    let authorizationService: ScreenTimeAuthorizationServiceProtocol
     
     @State private var isRequesting = false
-    @State private var authorizationCenter = AuthorizationCenter.shared
     
     private var bodyText: String {
         if let vision = selectedVision {
@@ -149,7 +148,7 @@ struct ScreenTimePermissionView: View {
         
         Task {
             do {
-                try await authorizationCenter.requestAuthorization(for: .individual)
+                try await authorizationService.requestAuthorization()
                 await MainActor.run {
                     isRequesting = false
                     onComplete()
@@ -166,6 +165,16 @@ struct ScreenTimePermissionView: View {
 }
 
 #Preview {
-    ScreenTimePermissionView(onComplete: {}, onSkip: {})
+    ScreenTimePermissionView(
+        onComplete: {},
+        onSkip: {},
+        authorizationService: PreviewScreenTimeAuthorizationService()
+    )
         .preferredColorScheme(.dark)
+}
+
+private struct PreviewScreenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol {
+    var authorizationStatus: ScreenTimeAuthorizationStatus { .notDetermined }
+
+    func requestAuthorization() async throws {}
 }

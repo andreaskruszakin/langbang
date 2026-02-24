@@ -18,9 +18,27 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     
     /// Auth state management (stored as concrete type for internal use)
     private let _authStore: AuthStore
+    private lazy var _authFlowManager = AuthFlowManager(
+        authStore: _authStore,
+        persistence: UserDefaultsAuthPersistence(),
+        profileStatusProvider: profileService,
+        visionProvider: visionService,
+        starterHabitMutationService: habitMutationService
+    )
+    private lazy var _giftCardOfferManager = GiftCardOfferManager(
+        persistence: UserDefaultsGiftCardOfferPersistence(),
+        subscriptionStatusProvider: subscriptionStatusProvider,
+        purchaseHistoryProvider: StoreKitPurchaseHistoryProvider(),
+        sessionProvider: _authStore
+    )
+    private lazy var _deepLinkManager = DeepLinkManager()
     
     /// Public protocol-conforming accessor
     var authStore: AuthStoreProtocol { _authStore }
+    var observableAuthStore: AuthStore { _authStore }
+    var observableAuthFlowManager: AuthFlowManager { _authFlowManager }
+    var observableGiftCardOfferManager: GiftCardOfferManager { _giftCardOfferManager }
+    var observableDeepLinkManager: DeepLinkManager { _deepLinkManager }
     
     // MARK: - Init
     
@@ -58,7 +76,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         AuthCoordinator(
             authStore: _authStore,
             avatarStore: avatarStore,
-            pushService: pushNotificationService as! PushNotificationService,
+            pushService: pushNotificationService,
             syncTracker: syncTracker,
             subscriptionStatusProvider: subscriptionStatusProvider,
             analyticsService: analyticsService
@@ -233,12 +251,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     // MARK: - Auth & Subscription
     
     lazy var authFlowManager: AuthFlowManagerProtocol = {
-        AuthFlowManager(
-            authStore: _authStore,
-            persistence: UserDefaultsAuthPersistence(),
-            profileStatusProvider: profileService,
-            visionProvider: visionService
-        )
+        _authFlowManager
     }()
     
     lazy var loginStreakService: AuthLoginStreakServiceProtocol = {
@@ -260,11 +273,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     }()
     
     lazy var giftCardOfferManager: GiftCardOfferManaging = {
-        GiftCardOfferManager(
-            persistence: UserDefaultsGiftCardOfferPersistence(),
-            subscriptionStatusProvider: subscriptionStatusProvider,
-            purchaseHistoryProvider: StoreKitPurchaseHistoryProvider()
-        )
+        _giftCardOfferManager
     }()
     
     // MARK: - Vision & Dashboard
@@ -424,7 +433,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             habitRepository: repositoryRegistry.habitRepository,
             habitOrderStore: habitOrderStore,
             shieldRepository: shieldRepository,
-            subscriptionManager: subscriptionManager as! SubscriptionManager,
+            subscriptionManager: subscriptionManager,
             disableState: repositoryRegistry.habitDisableStateRepository
         )
     }()
@@ -433,7 +442,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         HabitWidgetActionProcessor(
             occurrenceService: occurrenceService,
             sessionProvider: authStore,
-            snapshotWriter: habitWidgetSnapshotWriter as! HabitWidgetSnapshotWriter
+            snapshotWriter: habitWidgetSnapshotWriter
         )
     }()
     
@@ -446,7 +455,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     }()
     
     lazy var deepLinkManager: DeepLinkManaging = {
-        DeepLinkManager()
+        _deepLinkManager
     }()
 
     lazy var focusOrchestrator: FocusServiceProtocol = {
@@ -485,7 +494,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         RecoverableTimerCoordinator(
             habitRepository: repositoryRegistry.habitRepository,
             sessionProvider: authStore,
-            persistedTimerRepository: persistedTimerRepository as! PersistedTimerRepository,
+            persistedTimerRepository: persistedTimerRepository,
             shieldRepository: shieldRepository
         )
     }()
@@ -569,7 +578,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
 
     lazy var paywall: PaywallViewModelFactory = {
         PaywallFactory(
-            subscriptionManager: subscriptionManager as! SubscriptionManager,
+            subscriptionManager: subscriptionManager,
             subscriptionStatusProvider: subscriptionStatusProvider,
             analyticsService: analyticsService
         )

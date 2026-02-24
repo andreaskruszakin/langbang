@@ -26,10 +26,9 @@ struct TunnelVisionApp: App {
     // MARK: - Core Dependencies (Composition Root)
     @State private var appDependencies: AppContainerProtocol
     @State private var authManager: AuthFlowManager
-    @State private var subscriptionManager: SubscriptionManager
     
     /// Convenience accessor for authStore
-    private var authStore: AuthStore { appDependencies.concreteAuthStore }
+    private var authStore: AuthStore { appDependencies.observableAuthStore }
     
     // MARK: - App State
     @State private var appAuthState: AppAuthState = .loading
@@ -62,8 +61,7 @@ struct TunnelVisionApp: App {
         AppContainerRegistry.shared = deps
         
         _appDependencies = State(initialValue: deps)
-        _authManager = State(initialValue: deps.concreteAuthFlowManager)
-        _subscriptionManager = State(initialValue: deps.concreteSubscriptionManager)
+        _authManager = State(initialValue: deps.observableAuthFlowManager)
         
         #if canImport(UIKit)
         pushDelegate.dependencies = deps
@@ -102,15 +100,13 @@ struct TunnelVisionApp: App {
             }
             .appSpinnerStyle()
             .environment(\.appDependencies, appDependencies)
-            .environment(appDependencies.concreteAuthStore)
+            .environment(appDependencies.observableAuthStore)
             .environment(appDependencies.avatarStore)
             .environment(appDependencies.imageCache as? ImageCache ?? ImageCache())
             .environment(authManager)
-            .environment(subscriptionManager)
-            .environment(appDependencies.concreteGiftCardOfferManager)
-            .environment(appDependencies.concreteDeepLinkManager)
+            .environment(appDependencies.observableGiftCardOfferManager)
+            .environment(appDependencies.observableDeepLinkManager)
             .onAppear {
-                AppContainerRegistry.markEnvironmentReady()
                 startMinSplashTimer()
                 updateAppAuthState(forceInitialized: authStore.isInitialized)
                 if authStore.isAuthenticated && authStore.isInitialized {
@@ -366,7 +362,7 @@ struct TunnelVisionApp: App {
         // ✅ Sync premium status to database (for PRO badge visibility to friends)
         Task {
             await appDependencies.giftCardOfferManager.trackTrialStatus()
-            await subscriptionManager.syncPremiumStatusToDatabase()
+            await appDependencies.system.subscriptionManager.syncPremiumStatusToDatabase()
         }
 
         Task { @MainActor in

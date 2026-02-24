@@ -48,8 +48,15 @@ extension HabitsViewModel {
         let normalizedTotal = max(total, 1)
         let next = min(normalizedTotal, done + 1)
         let ratio = Double(next) / Double(normalizedTotal)
+        let crossedToCompleted = done < normalizedTotal && next >= normalizedTotal
         let progress = HabitProgress.reps(done: next, total: normalizedTotal)
         applyOptimisticProgressUpdate(habitId: item.id, progress: progress, completed: next >= normalizedTotal)
+        if crossedToCompleted {
+            #if DEBUG
+            print("✅ [ReviewPrompt] HabitsMain track crossed to complete. Calling giftCardManager.onHabitCompleted() habitId=\(item.id)")
+            #endif
+            giftCardManager.onHabitCompleted()
+        }
         updateTrackProgress(habitId: item.id, ratio: ratio, date: actionDate)
     }
 }

@@ -30,17 +30,23 @@ struct AuthFlowContainerView: View {
     private var currentScreen: some View {
         switch authManager.currentState {
         case .login:
-            AuthWelcomeView(viewModel: authViewModel)
+            AuthSignupOptionsView(viewModel: authViewModel)
         case .checkingProfile:
             LoadingView(tint: .white)
         case .passwordReset:
             AuthResetPasswordView(viewModel: authViewModel)
         case .profileUsername:
             AuthUsernameInputView(viewModel: authViewModel)
+        case .profileStarterPlan:
+            onboardingScreenWithBackToolbar {
+                AuthStarterPlanView()
+            }
         case .profileNotifications:
             AuthNotificationView(factory: factory)
+        case .profileWidget:
+            AuthWidgetSetupView()
         case .profileFriends:
-            AuthFriendInviteView()
+            AuthFriendInviteView(factory: factory)
         case .addFriends:
             AuthAddFriendsView(factory: factory)
         case .profileGravity:
@@ -48,15 +54,18 @@ struct AuthFlowContainerView: View {
         case .profileScreenTime:
             ScreenTimePermissionView(
                 onComplete: {
-                    authManager.proceed(to: .profilePaywall)
+                    authManager.continueOnboarding()
                 },
                 onSkip: {
-                    authManager.proceed(to: .profilePaywall)
+                    authManager.skipOnboardingStep()
                 },
-                selectedVision: authManager.sessionData.selectedVision
+                selectedVision: authManager.sessionData.selectedVision,
+                authorizationService: factory.system.screenTimeAuthorizationService
             )
+        case .profileOfferPitch:
+            AuthOneTimeOfferPitchView()
         case .profilePaywall:
-            AuthPaywallView(factory: factory)
+            AuthOneTimeOfferPaywallView(factory: factory)
         case .profileStreak:
             AuthStreakStartView()
         case .complete:
@@ -67,10 +76,39 @@ struct AuthFlowContainerView: View {
             }
         }
     }
+
+    private func onboardingScreenWithBackToolbar<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        NavigationStack {
+            content()
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button(action: { authManager.goBackOnboarding() }) {
+                            Image(systemName: "chevron.left")
+                                .font(.headline.weight(.semibold))
+                                .foregroundStyle(.white)
+                        }
+                    }
+                }
+                .toolbarBackground(.hidden, for: .navigationBar)
+        }
+    }
 }
 
 #Preview {
    let deps = MockAppContainer()
    AuthFlowContainerView(factory: deps)
        .withAppContainer(deps)
+}
+
+#Preview("Post-Auth New Flow (StarterPlan → End)") {
+    let deps = MockAppContainer()
+    deps.observableAuthFlowManager.currentState = .profileStarterPlan
+    deps.observableAuthFlowManager.sessionData.selectedVision = "Get Fit"
+    deps.observableAuthFlowManager.sessionData.selectedVisionEmoji = "💪"
+
+    return AuthFlowContainerView(factory: deps)
+        .withAppContainer(deps)
 }

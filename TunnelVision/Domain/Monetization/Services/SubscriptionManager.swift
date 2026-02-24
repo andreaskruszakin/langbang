@@ -1,10 +1,8 @@
 import Foundation
-import Observation
 
 /// Centralized subscription status manager.
 /// Uses app-owned paywall presentation backed by RevenueCat subscription state.
 @MainActor
-@Observable
 final class SubscriptionManager: SubscriptionManagerProtocol {
     /// Free tier limits
     static let freeHabitLimit = 3
@@ -13,14 +11,14 @@ final class SubscriptionManager: SubscriptionManagerProtocol {
     private let visionRepository: VisionRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
-    private let authStore: AuthStore
+    private let authStore: AuthStoreProtocol
     private let subscriptionStatusProvider: SubscriptionStatusProviding
     
     init(
         visionRepository: VisionRepositoryProtocol,
         profileRepository: ProfileRepositoryProtocol,
         habitRepository: HabitRepositoryProtocol,
-        authStore: AuthStore,
+        authStore: AuthStoreProtocol,
         subscriptionStatusProvider: SubscriptionStatusProviding
     ) {
         self.visionRepository = visionRepository

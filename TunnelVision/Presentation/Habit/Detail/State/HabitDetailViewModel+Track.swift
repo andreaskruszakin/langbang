@@ -11,6 +11,7 @@ extension HabitDetailViewModel {
     /// Update track habit progress to a specific value (called from draggable slider)
     func updateTrackProgress(to newValue: Int) {
         guard kind == .track, !isMutating else { return }
+        let wasCompletedBefore = isCompleted
         
         let total = max(trackGoalValue, 1)
         let clampedValue = max(0, min(newValue, total))
@@ -61,9 +62,12 @@ extension HabitDetailViewModel {
                     refreshInsightIfNeeded(reason: .completion)
                 }
                 
-                // Trigger Early Member offer check on first habit completion
-                if isComplete {
-                    giftCardManager.onFirstHabitCompleted()
+                // Track completion milestones for review prompt logic.
+                if isComplete && !wasCompletedBefore {
+                    #if DEBUG
+                    print("✅ [ReviewPrompt] HabitDetail track reached complete. Calling giftCardManager.onHabitCompleted() habitId=\(habitId)")
+                    #endif
+                    giftCardManager.onHabitCompleted()
                 }
             } catch {
                 #if DEBUG

@@ -12,18 +12,9 @@ struct AuthNotificationView: View {
     
     var body: some View {
         ZStack {
-            AppBackground()
+            FluidAuroraBackground()
             
             VStack(spacing: 0) {
-                // Top Bar with Skip
-                HStack {
-                    Spacer()
-                    ActionButton(title: "Skip", style: .tertiary) {
-                        authManager.proceed(to: .profileFriends)
-                    }
-                    .padding(.top, 16)
-                }
-                
                 Spacer()
                 
                 // Abstract Card Visual
@@ -32,7 +23,6 @@ struct AuthNotificationView: View {
                     RoundedRectangle(cornerRadius: 48, style: .continuous)
                         .fill(Color(white: 0.15))
                         .frame(maxWidth: .infinity) // Full width
-                        .frame(height: 500) // Taller to match scale
                     
                     // Dynamic Island
                     Capsule()
@@ -52,19 +42,24 @@ struct AuthNotificationView: View {
                         .scaleEffect(animateNotification ? 1 : 0.9)
                         .offset(y: animateNotification ? 0 : 20)
                         .animation(.spring(response: 0.5, dampingFraction: 0.7), value: animateNotification)
-                    
-                    // Bottom Gradient Mask
-                    VStack {
-                        Spacer()
-                        LinearGradient(
-                            colors: [.clear, .black.opacity(1)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .frame(height: 350)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 48, style: .continuous))
                 }
+                .frame(height: 500) // Taller to match scale
+                .clipShape(RoundedRectangle(cornerRadius: 48, style: .continuous))
+                // Real alpha mask: smoothly fades card content near the bottom instead of overlaying black.
+                .mask(
+                    RoundedRectangle(cornerRadius: 48, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .white, location: 0.0),
+                                    .init(color: .white, location: 0.4),
+                                    .init(color: .clear, location: 1.0)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                )
                 .padding(.horizontal, 16) // 16px distance from edges
                 // Add subtle glow/shadow behind
                 .shadow(color: .white.opacity(0.05), radius: 40, x: 0, y: 0)
@@ -74,23 +69,35 @@ struct AuthNotificationView: View {
                 // Bottom Content
                 VStack(spacing: 32) {
                     VStack(spacing: 12) {
-                        Text("Don't break your streak")
+                        Text("Notifications make you 3.2x more consistent")
                             .font(.title.bold())
                             .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity)
                         
-                        Text("Daily nudges to keep your streak alive and growing.")
+                        Text("We use notifications to support your habits when they tend to work best, based on your own patterns.")
                             .font(.body)
                             .foregroundStyle(.gray)
                             .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity)
                     }
                     
-                    ActionButton(
-                        title: "Enable Notifications",
-                        action: requestNotificationPermission
-                    )
-                    .padding(.horizontal, 24)
+                    // Group the buttons with tighter spacing
+                    VStack(spacing: 12) {
+                        ActionButton(
+                            title: "Enable Notifications",
+                            action: requestNotificationPermission
+                        )
+                        .padding(.horizontal, 24)
+
+                        ActionButton(title: "Not Now", style: .tertiary) {
+                            authManager.skipOnboardingStep()
+                        }
+                    }
                 }
-                .padding(.bottom, 24)
+                .padding(.bottom, 12)
             }
         }
         .onAppear {
@@ -157,7 +164,7 @@ struct AuthNotificationView: View {
             if granted {
                 factory.system.remoteNotificationRegistrar.registerForRemoteNotifications()
             }
-            authManager.proceed(to: .profileFriends)
+            authManager.continueOnboarding()
         }
     }
 }

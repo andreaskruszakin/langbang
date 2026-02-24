@@ -6,6 +6,7 @@ struct ReferralHeroCardView: View {
     let displayName: String
     let avatarURL: String?
     var height: CGFloat = 180
+    var isInteractive: Bool = true
 
     @State private var dragTranslation: CGSize = .zero
     @State private var isDragging = false
@@ -97,33 +98,36 @@ struct ReferralHeroCardView: View {
                     .foregroundStyle(.white)
                     .shadow(color: Color.black.opacity(0.35), radius: 4, x: 0, y: 2)
             }
-            .offset(x: dragTranslation.width / 16, y: dragTranslation.height / 16)
+            .offset(x: effectiveTranslation.width / 16, y: effectiveTranslation.height / 16)
             .padding(.vertical, 32)
         }
         .clipShape(.rect(cornerRadius: 28, style: .continuous))
         .shadow(color: Color.black.opacity(0.25), radius: 12, x: 0, y: 8)
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .contentShape(.rect(cornerRadius: 28, style: .continuous))
-        .rotation3DEffect(
-            .degrees(isDragging ? 20 : 0),
-            axis: (x: -dragTranslation.height, y: dragTranslation.width, z: 0.0)
-        )
-        .gesture(
-            DragGesture()
-                .onChanged { value in
+        .modifier(
+            ReferralHeroInteractivityModifier(
+                isInteractive: isInteractive,
+                isDragging: isDragging,
+                dragTranslation: dragTranslation,
+                onChanged: { value in
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
                         dragTranslation = value.translation
                         isDragging = true
                     }
-                }
-                .onEnded { _ in
+                },
+                onEnded: {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                         dragTranslation = .zero
                         isDragging = false
                     }
                 }
+            )
         )
+    }
+
+    private var effectiveTranslation: CGSize {
+        isInteractive ? dragTranslation : .zero
     }
 
     private var shineOverlay: some View {
@@ -131,7 +135,33 @@ struct ReferralHeroCardView: View {
             .fill(Color.white.opacity(0.55))
             .frame(width: 260, height: 110)
             .blur(radius: 60)
-            .offset(x: -dragTranslation.width / 1.1, y: -dragTranslation.height / 1.1)
+            .offset(x: -effectiveTranslation.width / 1.1, y: -effectiveTranslation.height / 1.1)
             .blendMode(.screen)
+    }
+}
+
+private struct ReferralHeroInteractivityModifier: ViewModifier {
+    let isInteractive: Bool
+    let isDragging: Bool
+    let dragTranslation: CGSize
+    let onChanged: (DragGesture.Value) -> Void
+    let onEnded: () -> Void
+
+    func body(content: Content) -> some View {
+        if isInteractive {
+            content
+                .contentShape(.rect(cornerRadius: 28, style: .continuous))
+                .rotation3DEffect(
+                    .degrees(isDragging ? 20 : 0),
+                    axis: (x: -dragTranslation.height, y: dragTranslation.width, z: 0.0)
+                )
+                .gesture(
+                    DragGesture()
+                        .onChanged(onChanged)
+                        .onEnded { _ in onEnded() }
+                )
+        } else {
+            content
+        }
     }
 }

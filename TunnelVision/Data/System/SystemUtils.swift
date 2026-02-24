@@ -32,28 +32,39 @@ public enum AppShareHelper {
 
     /// Trigger in-app review flow without sending users to the App Store.
     @MainActor
-    public static func rateApp() {
+    @discardableResult
+    public static func rateApp() -> Bool {
         guard let scene = KeyWindowProvider.keyWindow()?.windowScene else {
-            return
+            #if DEBUG
+            print("⚠️ [ReviewPrompt] rateApp skipped: no active windowScene")
+            #endif
+            return false
         }
+        #if DEBUG
+        print("🚀 [ReviewPrompt] rateApp requesting native prompt in scene=\(scene.session.persistentIdentifier)")
+        #endif
         if #available(iOS 18.0, *) {
             AppStore.requestReview(in: scene)
         } else {
             SKStoreReviewController.requestReview(in: scene)
         }
+        #if DEBUG
+        print("✅ [ReviewPrompt] rateApp request API invoked")
+        #endif
+        return true
     }
     
     // MARK: - Share Messages
     
     /// Default share message for inviting friends
     static let defaultShareMessage = """
-    Hey, consider this your "get your life together" invite. I'm using TunnelVision to build better habits and stay focused — let's do this together. Try it free for 7 days and we can keep each other accountable.
+    Hey, consider this your "get your life together" invite. I'm using Tunnelvision to build better habits and stay focused — let's do this together. Try it free for 7 days and we can keep each other accountable.
     """
     
     /// Share message with profile username
     static func shareMessageWithProfile(username: String) -> String {
         """
-        Hey, consider this your "get your life together" invite. I'm using TunnelVision to build better habits and stay focused — let's do this together. Try it free for 7 days and we can keep each other accountable.
+        Hey, consider this your "get your life together" invite. I'm using Tunnelvision to build better habits and stay focused — let's do this together. Try it free for 7 days and we can keep each other accountable.
         
         Add me: @\(username)
         """

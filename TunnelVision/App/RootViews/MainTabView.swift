@@ -77,6 +77,9 @@ struct MainTabView: View {
         .onAppear {
             // Check for pending deep links from shield extension
             deepLinkManager.checkPendingShieldDeepLink()
+            if giftCardManager.shouldRequestReview {
+                presentNativeReviewPrompt()
+            }
         }
         .task {
             guard !isRunningPreview else { return }
@@ -96,6 +99,9 @@ struct MainTabView: View {
         .onChange(of: scenePhase) { _, newPhase in
             guard !isRunningPreview else { return }
             guard newPhase == .active else { return }
+            if giftCardManager.shouldRequestReview {
+                presentNativeReviewPrompt()
+            }
             guard viewModel.selectedTab == MainTab.habits.rawValue else { return }
             guard let bannerViewModel else { return }
             bannerViewModel.handleAppOpen()
@@ -111,6 +117,13 @@ struct MainTabView: View {
                 showGiftCardOffer = .limitedOffer
             }
         }
+        .onChange(of: giftCardManager.shouldRequestReview, initial: true) { _, shouldRequest in
+            #if DEBUG
+            print("📣 [ReviewPrompt] shouldRequestReview changed -> \(shouldRequest)")
+            #endif
+            guard shouldRequest else { return }
+            presentNativeReviewPrompt()
+        }
         .overlay(alignment: .top) {
             if viewModel.selectedTab == MainTab.habits.rawValue,
                let bannerViewModel,
@@ -124,6 +137,7 @@ struct MainTabView: View {
                 GiftCardOfferSheet(
                     offerType: offerType,
                     subscriptionManager: factory.system.subscriptionManager,
+                    subscriptionStatusProvider: factory.system.subscriptionStatusProvider,
                     onDismiss: {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                             showGiftCardOffer = nil
@@ -146,6 +160,25 @@ struct MainTabView: View {
                 viewModel.selectedTab = newValue
             }
         )
+    }
+
+    private func presentNativeReviewPrompt() {
+        guard !isRunningPreview else { return }
+        Task { @MainActor in
+            // Avoid triggering right on the tap frame; request after UX settles.
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            guard giftCardManager.shouldRequestReview else { return }
+            #if DEBUG
+            print("🕒 [ReviewPrompt] Attempting native review request after delay")
+            #endif
+            let requested = AppShareHelper.rateApp()
+            #if DEBUG
+            print("📬 [ReviewPrompt] rateApp returned \(requested)")
+            #endif
+            if requested {
+                giftCardManager.markReviewPromptHandled()
+            }
+        }
     }
 }
 

@@ -6,6 +6,7 @@ struct HabitsMainScreen: View {
     @State private var vm: HabitsViewModel
     let factory: PresentationDependencyFactory
 
+    @State var showWidgetSetupSheet: Bool = false
     @State private var showListView = false
     @State var showHabitSelection: Bool = false
     @State var showSuggestions: Bool = false
@@ -14,6 +15,8 @@ struct HabitsMainScreen: View {
     @State var detailRoute: HabitDetailRoute?
     @State var showPaywall: Bool = false
     @State var showStreakDetail: Bool = false
+    private let widgetSheetShownKeyPrefix = "widget_setup_sheet_presented"
+
     @MainActor
     init(factory: PresentationDependencyFactory) {
         _vm = State(initialValue: factory.habits.makeHabitsViewModel())
@@ -35,9 +38,13 @@ struct HabitsMainScreen: View {
         }
         .habitsMainSheets(view: self)
         .task { await vm.onAppear() }
+        .onAppear {
+            presentWidgetSetupIfNeeded()
+        }
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
             vm.syncSelectedDateToTodayIfNeeded()
+            presentWidgetSetupIfNeeded()
         }
     }
 
@@ -111,5 +118,17 @@ struct HabitsMainScreen: View {
 
     var streakCountForSheet: Int {
         vm.loginStreak
+    }
+
+    private func presentWidgetSetupIfNeeded() {
+        guard factory.system.authStore.isAuthenticated else { return }
+        guard let userId = factory.system.authStore.session?.userId else { return }
+
+        let storageKey = "\(widgetSheetShownKeyPrefix).\(userId.uuidString)"
+        guard UserDefaults.standard.bool(forKey: storageKey) == false else { return }
+
+        // Mark on presentation to guarantee one-time behavior for this user.
+        UserDefaults.standard.set(true, forKey: storageKey)
+        showWidgetSetupSheet = true
     }
 }

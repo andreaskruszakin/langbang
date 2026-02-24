@@ -269,12 +269,12 @@ final class HabitWidgetSnapshotWriter: HabitWidgetSnapshotWriting {
 final class HabitWidgetActionProcessor: HabitWidgetActionProcessing {
     private let occurrenceService: OccurrenceServiceProtocol
     private let sessionProvider: AuthSessionProviding
-    private let snapshotWriter: HabitWidgetSnapshotWriter
+    private let snapshotWriter: HabitWidgetSnapshotWriting
 
     init(
         occurrenceService: OccurrenceServiceProtocol,
         sessionProvider: AuthSessionProviding,
-        snapshotWriter: HabitWidgetSnapshotWriter
+        snapshotWriter: HabitWidgetSnapshotWriting
     ) {
         self.occurrenceService = occurrenceService
         self.sessionProvider = sessionProvider

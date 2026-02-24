@@ -12,8 +12,7 @@ struct ReferralCodeView: View {
     @State private var isReferralCodeRevealed = false
     @State private var showCopied = false
     @State private var animationTrigger = UUID()
-    @State private var showShareSheet = false
-    @State private var shareSheetItems: [Any] = []
+    @State private var shareSheetPayload: ShareSheetPayload?
 
     init(factory: PresentationDependencyFactory, viewModel: ReferralCodeViewModel? = nil) {
         self.factory = factory
@@ -85,8 +84,8 @@ struct ReferralCodeView: View {
                 await vm.load()
             }
         }
-        .sheet(isPresented: $showShareSheet) {
-            ShareSheetView(items: shareSheetItems)
+        .sheet(item: $shareSheetPayload) { payload in
+            ShareSheetView(items: payload.items)
         }
     }
 
@@ -308,13 +307,21 @@ struct ReferralCodeView: View {
     // MARK: - Share
 
     private func shareInvite(shareURL: URL?, shareMessage: String) {
+        let trimmedMessage = shareMessage.trimmingCharacters(in: .whitespacesAndNewlines)
+        var items: [Any] = []
+
+        if !trimmedMessage.isEmpty {
+            items.append(trimmedMessage)
+        }
         if let shareURL {
             // Share URL as a first-class item so recipients/apps preserve universal-link behavior.
-            shareSheetItems = [shareMessage, shareURL]
-        } else {
-            shareSheetItems = [shareMessage]
+            items.append(shareURL)
         }
-        showShareSheet = true
+        if items.isEmpty {
+            items.append("Join me on TunnelVision.")
+        }
+
+        shareSheetPayload = ShareSheetPayload(items: items)
     }
 
     // MARK: - Animation
@@ -342,6 +349,11 @@ struct ReferralCodeView: View {
         isReferralCodeRevealed = true
     }
 
+}
+
+private struct ShareSheetPayload: Identifiable {
+    let id = UUID()
+    let items: [Any]
 }
 
 // MARK: - Slot Machine Character View

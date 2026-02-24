@@ -13,7 +13,7 @@ public final class RecoverableTimerCoordinator: RecoverableTimerCoordinatorProto
     /// The coordinator used to re-apply blocking sessions.
     /// We use a weak reference or a late-bound property if needed to avoid circularity,
     /// but usually, the recovery coordinator is a consumer of the blocking coordinator.
-    private var blockingCoordinator: BlockingCoordinator?
+    private var blockingCoordinator: BlockingCoordinatorProtocol?
     
     /// Guards against concurrent reconciliation calls
     private var isReconciling = false
@@ -22,7 +22,7 @@ public final class RecoverableTimerCoordinator: RecoverableTimerCoordinatorProto
     public init(
         habitRepository: HabitRepositoryProtocol,
         sessionProvider: AuthSessionProviding,
-        persistedTimerRepository: PersistedTimerRepository,
+        persistedTimerRepository: PersistedTimerRepositoryProtocol,
         shieldRepository: ShieldRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
@@ -33,7 +33,7 @@ public final class RecoverableTimerCoordinator: RecoverableTimerCoordinatorProto
     
     /// Configures the coordinator with the blocking coordinator.
     /// Called during dependency injection setup.
-    public func configure(blockingCoordinator: BlockingCoordinator) {
+    public func configure(blockingCoordinator: BlockingCoordinatorProtocol) {
         self.blockingCoordinator = blockingCoordinator
     }
     

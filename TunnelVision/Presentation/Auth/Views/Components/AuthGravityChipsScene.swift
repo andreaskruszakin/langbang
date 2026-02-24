@@ -16,7 +16,13 @@ final class AuthGravityChipsScene: SKScene {
 
     let chipData: [ChipData]
     private let baseGravity: CGFloat = 9.8
-    private let bounce: CGFloat = 0.25
+    private let minDownwardGravity: CGFloat = 0.35
+    private let horizontalTiltStrength: CGFloat = 1.7
+    private let gravitySmoothing: CGFloat = 0.24
+    private var smoothedGravity = CGVector(dx: 0, dy: -9.8)
+    private let boundaryNodeName = "authGravityBoundaries"
+    private let chipNodeName = "authGravityChip"
+    private var hasSpawnedChips = false
     
     /// Motion manager for accelerometer
     private let motionManager = CMMotionManager()
@@ -43,33 +49,75 @@ final class AuthGravityChipsScene: SKScene {
     
     deinit {
         motionManager.stopAccelerometerUpdates()
+        motionManager.stopDeviceMotionUpdates()
+        UIDevice.current.endGeneratingDeviceOrientationNotifications()
     }
 
     override func didMove(to view: SKView) {
         size = view.bounds.size
         view.allowsTransparency = true
         physicsWorld.gravity = CGVector(dx: 0, dy: -baseGravity)
-        
-        addBoundaries()
-        spawnChips()
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+
+        guard isValidSceneSize else {
+            startAccelerometer()
+            return
+        }
+
+        addOrRefreshBoundaries()
+        respawnChips()
         startAccelerometer()
+    }
+
+    override func didChangeSize(_ oldSize: CGSize) {
+        super.didChangeSize(oldSize)
+        guard isValidSceneSize else { return }
+        addOrRefreshBoundaries()
+
+        // SpriteView previews can start with zero size then expand; repopulate once size is real.
+        if !hasSpawnedChips || oldSize == .zero {
+            respawnChips()
+        }
     }
     
     // MARK: - Accelerometer
     
     private func startAccelerometer() {
-        guard motionManager.isAccelerometerAvailable else { return }
-        
-        motionManager.accelerometerUpdateInterval = 1.0 / 60.0
-        motionManager.startAccelerometerUpdates(to: .main) { [weak self] data, error in
-            guard let self = self, let data = data else { return }
-            
-            // Map accelerometer data to gravity
-            // x: left/right tilt, y: forward/back tilt
-            let gravityX = CGFloat(data.acceleration.x) * self.baseGravity
-            let gravityY = CGFloat(data.acceleration.y) * self.baseGravity
-            
-            self.physicsWorld.gravity = CGVector(dx: gravityX, dy: gravityY)
+        guard motionManager.isDeviceMotionAvailable else {
+            physicsWorld.gravity = CGVector(dx: 0, dy: -baseGravity)
+            return
+        }
+
+        // Device-motion gravity is more stable than raw accelerometer and better for tilt interactions.
+        motionManager.deviceMotionUpdateInterval = 1.0 / 60.0
+        motionManager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
+            guard let self, let motion else { return }
+
+            let mapped = self.mappedGravity(from: motion.gravity, orientation: UIDevice.current.orientation)
+            let targetDx = mapped.dx * self.baseGravity * self.horizontalTiltStrength
+            let targetDy = min(-self.minDownwardGravity, mapped.dy * self.baseGravity)
+
+            self.smoothedGravity.dx += (targetDx - self.smoothedGravity.dx) * self.gravitySmoothing
+            self.smoothedGravity.dy += (targetDy - self.smoothedGravity.dy) * self.gravitySmoothing
+
+            self.physicsWorld.gravity = self.smoothedGravity
+        }
+    }
+
+    private func mappedGravity(from gravity: CMAcceleration, orientation: UIDeviceOrientation) -> CGVector {
+        // Map CoreMotion gravity into SpriteKit scene coordinates by current device orientation.
+        switch orientation {
+        case .portrait:
+            return CGVector(dx: gravity.x, dy: gravity.y)
+        case .portraitUpsideDown:
+            return CGVector(dx: -gravity.x, dy: -gravity.y)
+        case .landscapeLeft:
+            return CGVector(dx: -gravity.y, dy: gravity.x)
+        case .landscapeRight:
+            return CGVector(dx: gravity.y, dy: -gravity.x)
+        default:
+            // Fallback keeps motion responsive even when orientation is unknown/flat.
+            return CGVector(dx: gravity.x, dy: gravity.y)
         }
     }
     
@@ -150,37 +198,72 @@ final class AuthGravityChipsScene: SKScene {
     
     // MARK: - Setup
     
-    private func addBoundaries() {
+    private func addOrRefreshBoundaries() {
+        childNode(withName: boundaryNodeName)?.removeFromParent()
+
+        let container = SKNode()
+        container.name = boundaryNodeName
+
         let ground = SKNode()
         ground.position = CGPoint(x: size.width / 2, y: size.height * 0.12)
         ground.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: size.width * 2, height: 40))
         ground.physicsBody?.isDynamic = false
         ground.physicsBody?.friction = 1.0
-        addChild(ground)
+        container.addChild(ground)
+
+        let ceiling = SKNode()
+        ceiling.position = CGPoint(x: size.width / 2, y: size.height + 20)
+        ceiling.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: size.width * 2, height: 40))
+        ceiling.physicsBody?.isDynamic = false
+        container.addChild(ceiling)
         
         let leftWall = SKNode()
         leftWall.position = CGPoint(x: -10, y: size.height / 2)
         leftWall.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: 20, height: size.height * 2))
         leftWall.physicsBody?.isDynamic = false
-        addChild(leftWall)
+        container.addChild(leftWall)
         
         let rightWall = SKNode()
         rightWall.position = CGPoint(x: size.width + 10, y: size.height / 2)
         rightWall.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: 20, height: size.height * 2))
         rightWall.physicsBody?.isDynamic = false
-        addChild(rightWall)
+        container.addChild(rightWall)
+
+        addChild(container)
+    }
+
+    private func respawnChips() {
+        removeExistingChips()
+        spawnChips()
+    }
+
+    private func removeExistingChips() {
+        enumerateChildNodes(withName: chipNodeName) { node, _ in
+            node.removeFromParent()
+        }
+        hasSpawnedChips = false
     }
 
     private func spawnChips() {
+        guard isValidSceneSize else { return }
+
+        // Keep spawn positions inside the ceiling boundary so chips are always visible, including previews.
+        let minX: CGFloat = 60
+        let maxX: CGFloat = max(minX + 1, size.width - 60)
+        let baseY = size.height * 0.78
+        let stepY: CGFloat = 30
+        let maxSpawnY = size.height - 36
+
         for (index, chip) in chipData.enumerated() {
             let node = makeChipNode(chip: chip)
 
-            let x = CGFloat.random(in: 60...(size.width - 60))
-            let y = size.height + 80 + CGFloat(index * 35)
+            let x = CGFloat.random(in: minX...maxX)
+            let y = min(baseY + CGFloat(index) * stepY, maxSpawnY)
             
             node.position = CGPoint(x: x, y: y)
             node.zRotation = CGFloat.random(in: -.pi/5 ... .pi/5)
             node.setScale(1.0)
+            node.name = chipNodeName
             
             if let sizeValue = node.userData?["capsuleSize"] as? NSValue {
                 node.physicsBody = makeBody(size: sizeValue.cgSizeValue)
@@ -188,16 +271,21 @@ final class AuthGravityChipsScene: SKScene {
             
             addChild(node)
         }
+        hasSpawnedChips = true
+    }
+
+    private var isValidSceneSize: Bool {
+        size.width > 1 && size.height > 1
     }
 
     // MARK: - Physics
 
     private func makeBody(size: CGSize) -> SKPhysicsBody {
         let body = SKPhysicsBody(rectangleOf: size, center: CGPoint.zero)
-        body.restitution = 0.1
-        body.angularDamping = 2.0
-        body.friction = 0.9
-        body.linearDamping = 0.5
+        body.restitution = 0.15
+        body.angularDamping = 1.4
+        body.friction = 0.55
+        body.linearDamping = 0.35
         body.allowsRotation = true
         return body
     }

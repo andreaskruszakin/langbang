@@ -19,6 +19,10 @@ final class MockAppContainer: AppContainerProtocol, SystemServicesFactory {
     var avatarStore: AvatarStore { live.avatarStore }
     var imageCache: ImageCaching { live.imageCache }
     var authFlowManager: AuthFlowManagerProtocol { live.authFlowManager }
+    var observableAuthStore: AuthStore { live.observableAuthStore }
+    var observableAuthFlowManager: AuthFlowManager { live.observableAuthFlowManager }
+    var observableGiftCardOfferManager: GiftCardOfferManager { live.observableGiftCardOfferManager }
+    var observableDeepLinkManager: DeepLinkManager { live.observableDeepLinkManager }
 
     // MARK: - PresentationDependencyFactory
 

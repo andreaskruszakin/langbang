@@ -7,6 +7,7 @@ import Observation
 struct GiftCardOfferSheet: View {
     @Environment(GiftCardOfferManager.self) private var giftCardManager
     private let subscriptionManager: SubscriptionManagerProtocol
+    private let subscriptionStatusProvider: SubscriptionStatusProviding
     let offerType: GiftCardOfferType
     var onDismiss: () -> Void = {}
     
@@ -18,12 +19,19 @@ struct GiftCardOfferSheet: View {
     init(
         offerType: GiftCardOfferType = .earlyMember,
         subscriptionManager: SubscriptionManagerProtocol,
+        subscriptionStatusProvider: SubscriptionStatusProviding,
         onDismiss: @escaping () -> Void = {}
     ) {
         self.offerType = offerType
         self.subscriptionManager = subscriptionManager
+        self.subscriptionStatusProvider = subscriptionStatusProvider
         self.onDismiss = onDismiss
-        _viewModel = State(initialValue: GiftCardOfferViewModel(subscriptionManager: subscriptionManager))
+        _viewModel = State(
+            initialValue: GiftCardOfferViewModel(
+                subscriptionManager: subscriptionManager,
+                subscriptionStatusProvider: subscriptionStatusProvider
+            )
+        )
     }
     
     var body: some View {
@@ -263,6 +271,7 @@ struct GiftCardOfferSheet: View {
 @Observable
 final class GiftCardOfferViewModel {
     private let subscriptionManager: SubscriptionManagerProtocol
+    private let subscriptionStatusProvider: SubscriptionStatusProviding
     var isLoading = false
     var isPurchasing = false
     var errorMessage: String?
@@ -279,8 +288,12 @@ final class GiftCardOfferViewModel {
         product?.localizedPriceString
     }
     
-    init(subscriptionManager: SubscriptionManagerProtocol) {
+    init(
+        subscriptionManager: SubscriptionManagerProtocol,
+        subscriptionStatusProvider: SubscriptionStatusProviding
+    ) {
         self.subscriptionManager = subscriptionManager
+        self.subscriptionStatusProvider = subscriptionStatusProvider
     }
 
     func loadProduct() {
@@ -327,9 +340,9 @@ final class GiftCardOfferViewModel {
                 purchaseSuccess = true
 
                 if let entitlementID = RevenueCatEntitlementResolver.activeEntitlementID(in: customerInfo) {
-                    if let container = AppContainerRegistry.shared {
-                        container.subscriptionStatusProvider.setActive(entitlementId: entitlementID)
-                    }
+                    subscriptionStatusProvider.setActive(entitlementId: entitlementID)
+                } else {
+                    subscriptionStatusProvider.setInactive()
                 }
 
                 // Sync premium status to database so other users can see the PRO badge.
@@ -354,12 +367,20 @@ final class GiftCardOfferViewModel {
 
 #Preview("Early Member") {
     let factory = MockAppContainer()
-    return GiftCardOfferSheet(offerType: .earlyMember, subscriptionManager: factory.system.subscriptionManager)
+    return GiftCardOfferSheet(
+        offerType: .earlyMember,
+        subscriptionManager: factory.system.subscriptionManager,
+        subscriptionStatusProvider: factory.system.subscriptionStatusProvider
+    )
         .withAppContainer(factory)
 }
 
 #Preview("Limited Offer") {
     let factory = MockAppContainer()
-    return GiftCardOfferSheet(offerType: .limitedOffer, subscriptionManager: factory.system.subscriptionManager)
+    return GiftCardOfferSheet(
+        offerType: .limitedOffer,
+        subscriptionManager: factory.system.subscriptionManager,
+        subscriptionStatusProvider: factory.system.subscriptionStatusProvider
+    )
         .withAppContainer(factory)
 }

@@ -7,12 +7,12 @@ final class AuthFlowManagerTests: XCTestCase {
     private var profileStatusProvider: MockProfileStatusProvider!
 
     override func setUp() async throws {
-        // Ensure clean state before each test
         await MainActor.run {
             authStore = AuthStore()
             profileStatusProvider = MockProfileStatusProvider()
             authFlowManager = AuthFlowManager(
                 authStore: authStore,
+                persistence: MockAuthPersistence(),
                 profileStatusProvider: profileStatusProvider,
                 visionProvider: MockVisionProvider()
             )
@@ -21,19 +21,47 @@ final class AuthFlowManagerTests: XCTestCase {
         }
     }
 
-    func testUnauthenticatedResetsToLogin() async throws {
+    func testContinueAdvancesToNextConfiguredStep() async throws {
         await MainActor.run {
-            authFlowManager.currentState = .complete
-            authStore.signOut()
+            authFlowManager.currentState = .profileNotifications
+            authFlowManager.continueOnboarding()
+            XCTAssertEqual(authFlowManager.currentState, .profileStreak)
         }
-        try await Task.sleep(nanoseconds: 200_000_000) // allow observation to propagate
-        let state = await MainActor.run { authFlowManager.currentState }
-        XCTAssertEqual(state, .login)
     }
 
-    func testAuthenticatedThenSignedOutRoutesToLogin() async throws {
-        // We skip the direct authenticated set here because mocking Auth.User is complex,
-        // but we verify that signOut() triggers the transition back to login.
+    func testSkipUsesConfiguredSkipTarget() async throws {
+        await MainActor.run {
+            authFlowManager.currentState = .profileNotifications
+            authFlowManager.skipOnboardingStep()
+            XCTAssertEqual(authFlowManager.currentState, .profileStreak)
+        }
+    }
+
+    func testBackOnFirstStepDoesNotCompleteFlow() async throws {
+        await MainActor.run {
+            authFlowManager.currentState = .profileUsername
+            authFlowManager.goBackOnboarding()
+            XCTAssertEqual(authFlowManager.currentState, .profileUsername)
+        }
+    }
+
+    func testFreeTrialPitchAdvancesToPaywallStep() async throws {
+        await MainActor.run {
+            authFlowManager.currentState = .profileOfferPitch
+            authFlowManager.continueOnboarding()
+            XCTAssertEqual(authFlowManager.currentState, .profilePaywall)
+        }
+    }
+
+    func testContinueOnLastStepCompletesFlow() async throws {
+        await MainActor.run {
+            authFlowManager.currentState = .profileStreak
+            authFlowManager.continueOnboarding()
+            XCTAssertEqual(authFlowManager.currentState, .complete)
+        }
+    }
+
+    func testUnauthenticatedResetsToLogin() async throws {
         await MainActor.run {
             authFlowManager.currentState = .complete
             authStore.signOut()
@@ -45,11 +73,19 @@ final class AuthFlowManagerTests: XCTestCase {
 }
 
 private struct MockProfileStatusProvider: ProfileStatusProviding {
-    var status: ProfileService.ProfileStatus = .needsInfo
+    var status: ProfileStatus = .needsInfo
 
-    func profileStatus(for id: UUID) async throws -> ProfileService.ProfileStatus {
+    func profileStatus(for id: UUID) async throws -> ProfileStatus {
         status
     }
+}
+
+private struct MockAuthPersistence: AuthPersistenceProtocol {
+    func isProfileComplete(userId: UUID) -> Bool { false }
+    func setProfileComplete(_ complete: Bool, userId: UUID) {}
+    func clearProfileComplete(userId: UUID) {}
+    func wasLegacyProfileComplete() -> Bool { false }
+    func clearLegacyProfileComplete() {}
 }
 
 @MainActor

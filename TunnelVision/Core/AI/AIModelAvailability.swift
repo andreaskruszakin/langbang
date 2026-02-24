@@ -1,5 +1,5 @@
 import Foundation
-#if canImport(FoundationModels)
+#if canImport(FoundationModels) && !targetEnvironment(simulator)
 import FoundationModels
 #endif
 
@@ -18,7 +18,7 @@ public struct SystemAIModelAvailabilityProvider: AIModelAvailabilityProviding {
     public init() {}
 
     public func currentAvailability() -> AIModelAvailability {
-        #if canImport(FoundationModels)
+        #if canImport(FoundationModels) && !targetEnvironment(simulator)
         if #available(iOS 26.0, *) {
             let model = SystemLanguageModel.default
             switch model.availability {

@@ -7,19 +7,22 @@ public enum AuthState: String, Equatable {
     case checkingProfile    // Atomic state for profile status check
     case passwordReset      // Reset password after recovery link
     case profileUsername    // Profile creation: username input
+    case profileStarterPlan // Starter habits/plan step
     case profileNotifications // Notification permission step
+    case profileWidget      // Widget setup step
     case profileFriends     // Friend invite / Leaderboard mock step
     case addFriends         // Real contact integration step
     case profileGravity     // Focus scenario selection (falling chips)
     case profileScreenTime  // Screen Time permission step
+    case profileOfferPitch  // Animated one-time offer pitch before paywall
     case profilePaywall     // Premium offer before streak
     case profileStreak      // Final streak start animation screen
     case complete           // Auth flow complete
 
     public var isProfileCreation: Bool {
         switch self {
-        case .profileUsername, .profileNotifications, .profileFriends, .addFriends,
-             .profileGravity, .profileScreenTime, .profilePaywall, .profileStreak:
+        case .profileUsername, .profileStarterPlan, .profileNotifications, .profileWidget, .profileFriends, .addFriends,
+             .profileGravity, .profileScreenTime, .profileOfferPitch, .profilePaywall, .profileStreak:
             return true
         default:
             return false
@@ -32,6 +35,10 @@ public struct OnboardingSessionData: Equatable {
     public var username: String?
     public var selectedVision: String?
     public var selectedVisionEmoji: String?
+    var answerProfile = OnboardingAnswerProfile()
+    var selectedStarterHabit: String?
+    var selectedStarterHabitEmoji: String?
+    var createdStarterHabitId: UUID?
     
     public init() {}
 }

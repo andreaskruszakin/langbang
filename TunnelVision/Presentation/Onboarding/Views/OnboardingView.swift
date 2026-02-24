@@ -3,7 +3,6 @@ import SwiftUI
 /// Primary onboarding hero screen inspired by the latest figma reference.
 struct OnboardingView: View {
     private let factory: PresentationDependencyFactory
-    @Environment(\.dismiss) private var dismiss
     var onboardingCompleted: () -> Void
     
     enum OnboardingModalPage {
@@ -14,11 +13,11 @@ struct OnboardingView: View {
     @State private var onboardingModalPage: OnboardingModalPage?
     @State private var showLoginSheet = false
     @State private var authViewModel: AuthViewModel
+    @State private var didMarkOnboardingCompleted = false
     @State private var primaryTapFeedbackTrigger = false
     @State private var secondaryTapFeedbackTrigger = false
     
     private let headingGray = Color.gray
-    private var authFlowManager: AuthFlowManager { factory.system.authFlowManager as! AuthFlowManager }
 
     init(factory: PresentationDependencyFactory, onboardingCompleted: @escaping () -> Void) {
         self.factory = factory
@@ -28,7 +27,7 @@ struct OnboardingView: View {
     
     var body: some View {
         ZStack {
-            AppBackground()
+            FluidAuroraBackground()
             
             VStack(spacing: 0) {
                 // Scrolling habit pills visual
@@ -84,19 +83,20 @@ struct OnboardingView: View {
                     switch page {
                     case .questions:
                         OnboardingFlowView(
-                            onComplete: {
+                            onComplete: { answerProfile in
+                                authViewModel.captureOnboardingAnswerProfile(answerProfile)
+                                markOnboardingCompletedIfNeeded()
                                 withAnimation {
                                     onboardingModalPage = .loginOptions
                                 }
                             },
-                            onClose: {
+                            onExit: {
                                 onboardingModalPage = nil
                             }
                         )
                         .transition(.opacity)
                     case .loginOptions:
                         AuthSignupOptionsView(viewModel: authViewModel)
-                            .environment(authFlowManager)
                             .transition(.opacity)
                     }
                 }
@@ -109,14 +109,8 @@ struct OnboardingView: View {
                     onboardingModalPage = .loginOptions
                 }
             })
-            .environment(authFlowManager)
             .presentationDetents([.medium])
         }
-    }
-    
-    struct OnboardingModalPageWrapper: Identifiable {
-        let page: OnboardingModalPage
-        var id: Int { page.hashValue }
     }
     
     // MARK: - Private Views
@@ -155,7 +149,7 @@ struct OnboardingView: View {
     private var secondaryCTA: some View {
         Button(action: openLoginSheet) {
             Text("Already have an account?")
-                .font(.system(size: 17, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
@@ -166,20 +160,24 @@ struct OnboardingView: View {
     }
     
     // MARK: - Actions
-    
-    private func openLoginOptions() {
-        secondaryTapFeedbackTrigger.toggle()
-        onboardingModalPage = .loginOptions
-    }
-    
+
     private func openLoginSheet() {
         secondaryTapFeedbackTrigger.toggle()
+        // Keep onboarding active while user signs in from the login sheet.
+        // Completing onboarding here causes root routing to jump to sign-up.
+        onboardingModalPage = nil
         showLoginSheet = true
     }
     
     private func openQuestionFlow() {
         primaryTapFeedbackTrigger.toggle()
         onboardingModalPage = .questions
+    }
+
+    private func markOnboardingCompletedIfNeeded() {
+        guard !didMarkOnboardingCompleted else { return }
+        didMarkOnboardingCompleted = true
+        onboardingCompleted()
     }
 }
 

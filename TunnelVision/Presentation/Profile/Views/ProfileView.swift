@@ -198,6 +198,13 @@ struct ProfileView: View {
                     GlassButton(title: "Share Profile", systemImage: "square.and.arrow.up.fill", action: shareProfile)
 
                     ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone, factory: factory)
+                    
+                    ReferralInsightsPromoCard(
+                        inviterName: vm.displayName,
+                        avatarURL: vm.avatarURL,
+                        inviteCount: vm.referralInviteCount,
+                        onOpenReferral: { showReferral = true }
+                    )
 
                     Picker("Content", selection: $selectedTab) {
                         ForEach(ProfileContentTab.allCases) { tab in
@@ -246,12 +253,6 @@ struct ProfileView: View {
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 16) {
-                            ReferralInsightsPromoCard(
-                                inviterName: vm.displayName,
-                                avatarURL: vm.avatarURL,
-                                inviteCount: vm.referralInviteCount,
-                                onOpenReferral: { showReferral = true }
-                            )
                             ProfileInsightsSummaryView(text: vm.insightsHeaderDisplay.summaryText)
                             ProfileTopHabitsCard(
                                 items: vm.insightsHeaderDisplay.topHabits,
@@ -403,7 +404,8 @@ private struct ReferralInsightsPromoCard: View {
                 inviterName: inviterName,
                 displayName: "TUNNELVISION",
                 avatarURL: avatarURL,
-                height: 190
+                height: 190,
+                isInteractive: false
             )
 
             ActionButton(

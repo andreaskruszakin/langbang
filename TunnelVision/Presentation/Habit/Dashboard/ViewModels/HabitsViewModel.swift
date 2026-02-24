@@ -543,8 +543,11 @@ final class HabitsViewModel {
                 }
                 // Login streak is updated on app open, not habit completion
                 
-                // Trigger Early Member offer check on first habit completion
-                giftCardManager.onFirstHabitCompleted()
+                // Track completion milestones for review prompt logic.
+                #if DEBUG
+                print("✅ [ReviewPrompt] HabitsViewModel complete success. Calling giftCardManager.onHabitCompleted() habitId=\(habitId)")
+                #endif
+                giftCardManager.onHabitCompleted()
             } catch {
                 handleMutationError(error, context: "complete")
                 // Roll back to server truth on failure

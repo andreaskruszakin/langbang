@@ -11,7 +11,7 @@ import WidgetKit
 final class AuthCoordinator: AuthCoordinating {
     private let authStore: AuthStore
     private let avatarStore: AvatarStore
-    private let pushService: PushNotificationService
+    private let pushService: PushNotificationServiceProtocol
     private let syncTracker: SyncTracker
     private let subscriptionStatusProvider: SubscriptionStatusProviding
     private let analyticsService: AnalyticsServiceProtocol?
@@ -25,7 +25,7 @@ final class AuthCoordinator: AuthCoordinating {
     init(
         authStore: AuthStore,
         avatarStore: AvatarStore,
-        pushService: PushNotificationService,
+        pushService: PushNotificationServiceProtocol,
         syncTracker: SyncTracker,
         subscriptionStatusProvider: SubscriptionStatusProviding,
         analyticsService: AnalyticsServiceProtocol?

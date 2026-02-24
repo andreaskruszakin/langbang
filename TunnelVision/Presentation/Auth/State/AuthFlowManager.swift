@@ -36,10 +36,15 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
         currentState == .checkingProfile
     }
 
+    public var isSavingStarterHabit = false
+    public var starterHabitErrorMessage: String?
+
     private let authStore: AuthStore
     private let persistence: AuthPersistenceProtocol
     private let profileStatusProvider: ProfileStatusProviding
     private let visionProvider: OnboardingVisionProviding
+    private let starterHabitMutationService: HabitMutationServiceProtocol?
+    private let onboardingConfiguration: AuthOnboardingFlowConfiguration
     private var lastUserId: UUID?
     
     private var wasProfileComplete: Bool {
@@ -51,21 +56,19 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
         authStore: AuthStore,
         persistence: AuthPersistenceProtocol,
         profileStatusProvider: ProfileStatusProviding,
-        visionProvider: OnboardingVisionProviding
+        visionProvider: OnboardingVisionProviding,
+        starterHabitMutationService: HabitMutationServiceProtocol? = nil,
+        onboardingConfiguration: AuthOnboardingFlowConfiguration = .default
     ) {
         self.authStore = authStore
         self.persistence = persistence
         self.profileStatusProvider = profileStatusProvider
         self.visionProvider = visionProvider
+        self.starterHabitMutationService = starterHabitMutationService
+        self.onboardingConfiguration = onboardingConfiguration
         self.lastUserId = AuthSessionManager.lastAuthenticatedUserId()
         
         migrateLegacyProfileFlag()
-        
-        // Restore known state synchronously
-        if let userId = lastUserId,
-           persistence.isProfileComplete(userId: userId) {
-            self.currentState = .complete
-        }
         
         observeAuthState()
         handleAuthChange(isAuthenticated: authStore.isAuthenticated)
@@ -99,23 +102,15 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
 
         // Avoid re-triggering check if we are already in the flow or complete
         guard currentState == .login else { return }
-        
-        if let profile = authStore.userProfile, profile.isProfileComplete {
-            currentState = .complete
-            return
-        }
-        
+
         currentState = .checkingProfile
         checkUserProfileStatus()
     }
 
     private func handleProfileUpdate(isAuthenticated: Bool, profile: AppUser?) {
         guard isAuthenticated else { return }
-        guard currentState == .login || currentState == .checkingProfile else { return }
-        guard let profile else { return }
-
-        if profile.isProfileComplete {
-            currentState = .complete
+        if let profile {
+            lastUserId = profile.id
         }
     }
 
@@ -130,13 +125,18 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
                 let status = try await profileStatusProvider.profileStatus(for: userId)
                 switch status {
                 case .needsInfo:
-                    self.currentState = .profileUsername
+                    persistence.setProfileComplete(false, userId: userId)
+                    self.beginOnboardingFlow()
                 case .complete:
                     self.currentState = .complete
                 }
             } catch {
                 // Offline fallback: use persisted state
-                self.currentState = wasProfileComplete ? .complete : .profileUsername
+                if wasProfileComplete {
+                    self.currentState = .complete
+                } else {
+                    self.beginOnboardingFlow()
+                }
             }
         }
     }
@@ -152,15 +152,95 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
     }
 
     public func proceedToPaywall() {
-        proceed(to: .profilePaywall)
+        proceed(to: .profileOfferPitch)
     }
 
     public func proceed(to nextState: AuthState) {
         self.currentState = nextState
     }
 
+    public func continueOnboarding() {
+        guard let step = currentState.onboardingStep else { return }
+        let nextStep = onboardingConfiguration.nextStep(after: step)
+        applyOnboardingTransition(nextStep)
+    }
+
+    public func skipOnboardingStep() {
+        guard let step = currentState.onboardingStep else { return }
+        let nextStep = onboardingConfiguration.skipStep(from: step)
+        applyOnboardingTransition(nextStep)
+    }
+
+    public func goBackOnboarding() {
+        guard let step = currentState.onboardingStep else { return }
+        let previousStep = onboardingConfiguration.previousStep(before: step)
+        guard let previousStep else { return }
+        applyOnboardingTransition(previousStep)
+    }
+
     public func proceedToStreakStart() {
         self.currentState = .profileStreak
+    }
+
+    public func clearStarterHabitError() {
+        starterHabitErrorMessage = nil
+    }
+
+    public func persistStarterHabitAndContinue() async {
+        guard !isSavingStarterHabit else { return }
+
+        let selectedStarterHabit = sessionData.selectedStarterHabit?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !selectedStarterHabit.isEmpty else {
+            continueOnboarding()
+            return
+        }
+
+        guard let starterHabitMutationService else {
+            continueOnboarding()
+            return
+        }
+
+        isSavingStarterHabit = true
+        starterHabitErrorMessage = nil
+        defer { isSavingStarterHabit = false }
+
+        visionProvider.setOnboardingVision(
+            name: sessionData.selectedVision,
+            emoji: sessionData.selectedVisionEmoji
+        )
+
+        let draft = starterHabitDraft(
+            title: selectedStarterHabit,
+            emoji: sessionData.selectedStarterHabitEmoji
+        )
+
+        do {
+            if let existingStarterHabitId = sessionData.createdStarterHabitId {
+                _ = try await starterHabitMutationService.updateHabit(
+                    id: existingStarterHabitId,
+                    from: draft
+                )
+            } else {
+                let created = try await starterHabitMutationService.createHabit(from: draft)
+                sessionData.createdStarterHabitId = created.id
+            }
+            continueOnboarding()
+        } catch {
+            // Recovery path: if stored habit id is stale/deleted, try creating a fresh one once.
+            if sessionData.createdStarterHabitId != nil {
+                do {
+                    let created = try await starterHabitMutationService.createHabit(from: draft)
+                    sessionData.createdStarterHabitId = created.id
+                    continueOnboarding()
+                    return
+                } catch {
+                    starterHabitErrorMessage = error.asDomainError.localizedDescription
+                    return
+                }
+            }
+            starterHabitErrorMessage = error.asDomainError.localizedDescription
+        }
     }
 
     public func refreshIfAuthenticated() {
@@ -182,6 +262,8 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
     public func reset() {
         currentState = .login
         sessionData = OnboardingSessionData()
+        isSavingStarterHabit = false
+        starterHabitErrorMessage = nil
         lastUserId = nil
     }
 
@@ -191,5 +273,34 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
             persistence.setProfileComplete(true, userId: userId)
         }
         persistence.clearLegacyProfileComplete()
+    }
+
+    private func beginOnboardingFlow() {
+        guard let firstStep = onboardingConfiguration.firstStep else {
+            currentState = .complete
+            return
+        }
+        currentState = AuthState(onboardingStep: firstStep)
+    }
+
+    private func applyOnboardingTransition(_ step: AuthOnboardingStep?) {
+        guard let step else {
+            currentState = .complete
+            return
+        }
+        currentState = AuthState(onboardingStep: step)
+    }
+
+    private func starterHabitDraft(title: String, emoji: String?) -> HabitDraft {
+        HabitDraft(
+            name: title,
+            emoji: emoji,
+            type: .track,
+            selectedDays: Set(1...7),
+            reminderOn: false,
+            goalEnabled: false,
+            goalValue: nil,
+            goalUnit: nil
+        )
     }
 }

@@ -11,7 +11,6 @@
 		2F21C79F2F2901D100A184A2 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2FD6DC702F28C6D5008AD605 /* WidgetKit.framework */; };
 		2F21C7A02F2901D100A184A2 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2FD6DC722F28C6D5008AD605 /* SwiftUI.framework */; };
 		2F21C7B12F2901D200A184A2 /* TunnelVisionWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2F21C79E2F2901D100A184A2 /* TunnelVisionWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		2F5FA8462F23A7CE00ED5050 /* FoundationModels.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F5FA8452F23A7CE00ED5050 /* FoundationModels.framework */; };
 		2F640D492EE98D27009E4B55 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F640D482EE98D27009E4B55 /* DeviceActivity.framework */; };
 		2F640D4B2EE98D27009E4B55 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */; };
 		2F640D512EE98D27009E4B55 /* TunnelVisionMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2F640D472EE98D27009E4B55 /* TunnelVisionMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -239,7 +238,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				2FD8D61C2F3A6AD400999B8A /* AmplitudeSwift in Frameworks */,
-				2F5FA8462F23A7CE00ED5050 /* FoundationModels.framework in Frameworks */,
 				2FA8A4B02F45A4310071E629 /* RevenueCat in Frameworks */,
 				2FA01F882F348AFD007FC520 /* FluidGradient in Frameworks */,
 				2FA8A4B22F45A4310071E629 /* RevenueCatUI in Frameworks */,

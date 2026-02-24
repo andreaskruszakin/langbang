@@ -27,12 +27,6 @@ enum GiftCardOfferType {
     }
 }
 
-@MainActor
-protocol GiftCardOfferManaging: AnyObject {
-    func onFirstHabitCompleted()
-    func trackTrialStatus() async
-}
-
 /// Manages when to show gift card offers based on user state.
 @MainActor
 @Observable
@@ -40,34 +34,75 @@ final class GiftCardOfferManager: GiftCardOfferManaging {
     private let persistence: GiftCardOfferPersistenceProtocol
     private let subscriptionStatusProvider: SubscriptionStatusProviding
     private let purchaseHistoryProvider: PurchaseHistoryProviding
+    private let sessionProvider: AuthSessionProviding
     
     var shouldShowEarlyMemberOffer = false
     var shouldShowLimitedOffer = false
+    var shouldRequestReview = false
     
     init(
         persistence: GiftCardOfferPersistenceProtocol,
         subscriptionStatusProvider: SubscriptionStatusProviding,
-        purchaseHistoryProvider: PurchaseHistoryProviding
+        purchaseHistoryProvider: PurchaseHistoryProviding,
+        sessionProvider: AuthSessionProviding
     ) {
         self.persistence = persistence
         self.subscriptionStatusProvider = subscriptionStatusProvider
         self.purchaseHistoryProvider = purchaseHistoryProvider
+        self.sessionProvider = sessionProvider
     }
     
-    // MARK: - Early Member Offer (First Habit Completed)
+    // MARK: - Habit Completion Milestones
     
-    /// Call when user completes their first habit
-    func onFirstHabitCompleted() {
-        guard !persistence.hasCompletedFirstHabit() else { return }
-        
-        // Mark first habit as completed
-        persistence.setHasCompletedFirstHabit(true)
-        
-        // Check if should show offer
-        checkEarlyMemberOffer()
+    /// Call whenever a habit is completed.
+    /// Triggers native review prompts on milestones (1 and 10 total completions).
+    func onHabitCompleted() {
+        syncReviewPromptScopeIfNeeded()
+
+        let baselineCount = max(
+            persistence.habitCompletionCount(),
+            persistence.hasCompletedFirstHabit() ? 1 : 0
+        )
+        let newCount = baselineCount + 1
+        persistence.setHabitCompletionCount(newCount)
+
+        #if DEBUG
+        print("📝 [ReviewPrompt] onHabitCompleted user=\(sessionProvider.getCurrentSession()?.userId.uuidString ?? "nil") baseline=\(baselineCount) new=\(newCount) firstFlag=\(persistence.hasRequestedReviewAtFirstHabit()) tenFlag=\(persistence.hasRequestedReviewAtTenHabits())")
+        #endif
+
+        // Keep legacy key updated for migration/debug compatibility.
+        if !persistence.hasCompletedFirstHabit() {
+            persistence.setHasCompletedFirstHabit(true)
+        }
+
+        if newCount == 1, !persistence.hasRequestedReviewAtFirstHabit() {
+            persistence.setHasRequestedReviewAtFirstHabit(true)
+            shouldRequestReview = true
+            #if DEBUG
+            print("✅ [ReviewPrompt] Triggered first-habit review request")
+            #endif
+            return
+        }
+
+        if newCount == 10, !persistence.hasRequestedReviewAtTenHabits() {
+            persistence.setHasRequestedReviewAtTenHabits(true)
+            shouldRequestReview = true
+            #if DEBUG
+            print("✅ [ReviewPrompt] Triggered ten-habits review request")
+            #endif
+        }
+    }
+
+    /// Called by the UI layer after firing `requestReview()`.
+    func markReviewPromptHandled() {
+        shouldRequestReview = false
+        #if DEBUG
+        print("✅ [ReviewPrompt] Marked handled")
+        #endif
     }
     
-    /// Check if Early Member offer should show
+    /// Check if Early Member offer should show.
+    /// Deprecated path for first-habit trigger: kept for manual/legacy flows.
     func checkEarlyMemberOffer() {
         // Don't show if already premium
         guard !subscriptionStatusProvider.isActive else { return }
@@ -130,6 +165,24 @@ final class GiftCardOfferManager: GiftCardOfferManaging {
         persistence.resetAll()
         shouldShowEarlyMemberOffer = false
         shouldShowLimitedOffer = false
+        shouldRequestReview = false
     }
     #endif
+
+    private func syncReviewPromptScopeIfNeeded() {
+        guard let currentUserId = sessionProvider.getCurrentSession()?.userId else { return }
+        let scopedUserId = persistence.reviewPromptUserId()
+        guard scopedUserId != currentUserId else { return }
+
+        persistence.setReviewPromptUserId(currentUserId)
+        persistence.setHasCompletedFirstHabit(false)
+        persistence.setHabitCompletionCount(0)
+        persistence.setHasRequestedReviewAtFirstHabit(false)
+        persistence.setHasRequestedReviewAtTenHabits(false)
+        shouldRequestReview = false
+
+        #if DEBUG
+        print("🔄 [ReviewPrompt] Switched review scope to user=\(currentUserId.uuidString). Reset review milestones.")
+        #endif
+    }
 }

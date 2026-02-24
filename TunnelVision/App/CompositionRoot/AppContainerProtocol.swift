@@ -33,35 +33,12 @@ protocol AppContainerProtocol: PresentationDependencyFactory, AppInfrastructureC
     var avatarStore: AvatarStore { get }
     var imageCache: ImageCaching { get }
     var authFlowManager: AuthFlowManagerProtocol { get }
-}
-
-// MARK: - Concrete Type Accessors for SwiftUI Environment
-
-extension AppContainerProtocol {
-    /// Returns authStore as concrete AuthStore for @Observable environment injection
-    var concreteAuthStore: AuthStore {
-        authStore as! AuthStore
-    }
     
-    /// Returns authFlowManager as concrete AuthFlowManager for @Observable environment injection
-    var concreteAuthFlowManager: AuthFlowManager {
-        authFlowManager as! AuthFlowManager
-    }
-    
-    /// Returns subscriptionManager as concrete SubscriptionManager for @Observable environment injection
-    var concreteSubscriptionManager: SubscriptionManager {
-        subscriptionManager as! SubscriptionManager
-    }
-    
-    /// Returns giftCardOfferManager as concrete GiftCardOfferManager for @Observable environment injection
-    var concreteGiftCardOfferManager: GiftCardOfferManager {
-        giftCardOfferManager as! GiftCardOfferManager
-    }
-    
-    /// Returns deepLinkManager as concrete DeepLinkManager for @Observable environment injection
-    var concreteDeepLinkManager: DeepLinkManager {
-        deepLinkManager as! DeepLinkManager
-    }
+    // Concrete observable dependencies for SwiftUI environment injection.
+    var observableAuthStore: AuthStore { get }
+    var observableAuthFlowManager: AuthFlowManager { get }
+    var observableGiftCardOfferManager: GiftCardOfferManager { get }
+    var observableDeepLinkManager: DeepLinkManager { get }
 }
 
 // MARK: - Environment Key
@@ -77,16 +54,15 @@ extension EnvironmentValues {
             if let deps = self[AppContainerKey.self] {
                 return deps
             }
-            if let shared = AppContainerRegistry.shared {
-                if AppContainerRegistry.isEnvironmentReady && AppContainerRegistry.hasInjectedEnvironment {
-                    AppContainerRegistry.logMissingEnvironment()
-                }
-                return shared
+            if let fallback = AppContainerRegistry.shared {
+                #if DEBUG
+                print("⚠️ AppContainer missing from environment; using registry fallback.")
+                #endif
+                return fallback
             }
             fatalError("AppContainer must be injected via .withAppContainer(_:).")
         }
         set {
-            AppContainerRegistry.hasInjectedEnvironment = true
             self[AppContainerKey.self] = newValue
         }
     }
@@ -99,14 +75,13 @@ extension View {
     @MainActor
     func withAppContainer(_ dependencies: AppContainerProtocol) -> some View {
         let view = self.environment(\.appDependencies, dependencies as PresentationDependencyFactory)
-            .environment(dependencies.concreteAuthStore)
-            .environment(dependencies.concreteAuthFlowManager)
+            .environment(dependencies.observableAuthStore)
+            .environment(dependencies.observableAuthFlowManager)
             .environment(dependencies.avatarStore)
             .environment(dependencies.imageCache as? ImageCache ?? ImageCache())
             
         return view
-            .environment(dependencies.concreteSubscriptionManager)
-            .environment(dependencies.concreteGiftCardOfferManager)
-            .environment(dependencies.concreteDeepLinkManager)
+            .environment(dependencies.observableGiftCardOfferManager)
+            .environment(dependencies.observableDeepLinkManager)
     }
 }

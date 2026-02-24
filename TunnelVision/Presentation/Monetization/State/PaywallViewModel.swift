@@ -10,7 +10,7 @@ typealias RCStoreProduct = RevenueCat.StoreProduct
 enum PaywallProductIds {
     static let yearly = "com.davidpukha.TunnelVision.premium.annual"
     static let monthly = "com.davidpukha.TunnelVision.premium.monthly"
-    /// Yearly product with introductory offer - used ONLY in GiftCardOfferSheet
+    /// Yearly product with introductory offer.
     static let yearlyIntro = "com.davidpukha.TunnelVision.premium.annual.intro"
 }
 
@@ -476,4 +476,3 @@ extension PaywallViewModel {
         return "\(period.value) \(unit)"
     }
 }
-

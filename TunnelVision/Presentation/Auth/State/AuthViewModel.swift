@@ -94,7 +94,7 @@ final class AuthViewModel {
         let trimmedEmail = email.trimmed
         performAuthAction {
             _ = try await self.authManager.signIn(email: trimmedEmail, password: self.password)
-            self.authFlowManager.proceed(to: .complete)
+            // AuthFlowManager observes auth/profile state and routes to the right screen.
         }
     }
     
@@ -159,12 +159,22 @@ final class AuthViewModel {
             do {
                 _ = try await profileManager.createUserProfile(username: trimmedUsername, displayName: trimmedUsername)
                 authFlowManager.sessionData.username = trimmedUsername
-                authFlowManager.proceed(to: .profileNotifications)
+                authFlowManager.continueOnboarding()
             } catch {
-                self.errorMessage = error.asDomainError.localizedDescription
+                if shouldForceSignOutAfterProfileCreationError(error) {
+                    try? await authManager.signOut()
+                    authFlowManager.reset()
+                    self.errorMessage = "Your session expired. Please sign in again."
+                } else {
+                    self.errorMessage = error.asDomainError.localizedDescription
+                }
             }
             self.isLoading = false
         }
+    }
+
+    func captureOnboardingAnswerProfile(_ profile: OnboardingAnswerProfile) {
+        authFlowManager.sessionData.answerProfile = profile
     }
     
     /// Clear all form fields and errors
@@ -201,5 +211,13 @@ final class AuthViewModel {
     
     private func hideKeyboard() {
         keyboardDismisser.dismissKeyboard()
+    }
+
+    private func shouldForceSignOutAfterProfileCreationError(_ error: Error) -> Bool {
+        let message = "\(error)".lowercased()
+        return message.contains("user_profiles_auth_fk")
+            || message.contains("violates foreign key constraint")
+            || message.contains("session from session_id claim")
+            || message.contains("user not found")
     }
 }

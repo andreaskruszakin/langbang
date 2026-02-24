@@ -1,308 +1,185 @@
 import SwiftUI
 
+/// Final question-stage screen that introduces the personalized focus plan.
 struct CompoundGrowthView: View {
     var onContinue: () -> Void
-    
-    // Internal flow state
-    enum Step {
-        case curve
-        case consistency
-        case timeBlocking
-        case leaderboard
-    }
-    
-    @State private var step: Step = .curve
-    @State private var hasStartedAnimation = false
+
     @State private var curveProgress: CGFloat = 0
-    
+    @State private var didAnimate = false
+
     var body: some View {
-        VStack(spacing: 0) {
-            // Progress Indicator
-            HStack(spacing: 12) {
-                // First element (Capsule if curve, else Circle)
-                if step == .curve {
-                    Capsule()
-                    .fill(Color.white.opacity(0.5))
-                    .frame(width: 36, height: 9)
-                    .transition(.scale)
-                } else {
-                    Circle()
-                    .fill(Color.white.opacity(0.15))
-                    .frame(width: 9, height: 9)
-                    .transition(.scale)
-                }
-                
-                // Second element
-                if step == .consistency {
-                    Capsule()
-                    .fill(Color.white.opacity(0.5))
-                    .frame(width: 36, height: 9)
-                    .transition(.scale)
-                } else {
-                    Circle()
-                    .fill(Color.white.opacity(0.15))
-                    .frame(width: 9, height: 9)
-                    .transition(.scale)
-                }
-                
-                // Third element
-                if step == .timeBlocking {
-                    Capsule()
-                    .fill(Color.white.opacity(0.5))
-                    .frame(width: 36, height: 9)
-                    .transition(.scale)
-                } else {
-                    Circle()
-                    .fill(Color.white.opacity(0.15))
-                    .frame(width: 9, height: 9)
-                    .transition(.scale)
-                }
-                
-                // Fourth element (Capsule if leaderboard, else Circle)
-                if step == .leaderboard {
-                    Capsule()
-                    .fill(Color.white.opacity(0.5))
-                    .frame(width: 36, height: 9)
-                    .transition(.scale)
-                } else {
-                    Circle()
-                    .fill(Color.white.opacity(0.15))
-                    .frame(width: 9, height: 9)
-                    .transition(.scale)
-                }
-            }
-            .animation(.easeInOut, value: step)
-            .padding(.top, 10)
-            
-            // Content Switcher
-            ZStack {
-                if step == .curve {
-                    curveContent
-                        .transition(.asymmetric(
-                            insertion: .opacity,
-                            removal: .blurMove(edge: .leading, radius: 80)
-                        ))
-                } else if step == .consistency {
-                    consistencyContent
-                        .transition(.asymmetric(
-                            insertion: .blurMove(edge: .trailing, radius: 80),
-                            removal: .blurMove(edge: .leading, radius: 80)
-                        ))
-                } else if step == .timeBlocking {
-                    timeBlockingContent
-                        .transition(.asymmetric(
-                            insertion: .blurMove(edge: .trailing, radius: 80),
-                            removal: .blurMove(edge: .leading, radius: 80)
-                        ))
-                } else {
-                    leaderboardContent
-                        .transition(.asymmetric(
-                            insertion: .blurMove(edge: .trailing, radius: 80),
-                            removal: .opacity
-                        ))
-                }
-            }
-            .animation(.easeInOut(duration: 0.6), value: step)
-            
-            Spacer()
+        VStack(alignment: .leading, spacing: 0) {
+            header
+                .padding(.top, 8)
+
+            chart
+                .frame(height: 380)
+                .padding(.top, 28)
+
+            Spacer(minLength: 20)
+
+            primaryCTA
         }
-        .safeAreaInset(edge: .bottom) {
-            ZStack {
-                Group {
-                    if step == .leaderboard {
-                        if #available(iOS 26.0, *) {
-                            Button(action: handleContinue) {
-                                Text("Start Building Habits")
-                                    .font(.headline.weight(.semibold))
-                                    .foregroundStyle(.black)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 16)
-                            }
-                            .buttonStyle(.glassProminent)
-                            .tint(.white)
-                            .padding(.horizontal, 24)
-                        } else {
-                            Button(action: handleContinue) {
-                                Text("Start Building Habits")
-                                    .font(.headline.weight(.semibold))
-                                    .foregroundStyle(.black)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 16)
-                                    .background(Color.white)
-                                    .clipShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .padding(.horizontal, 24)
-                        }
-                    } else {
-                        if #available(iOS 26.0, *) {
-                            Button(action: handleContinue) {
-                                Image(systemName: "arrow.right")
-                                    .font(.system(size: 20, weight: .bold))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 48, height: 56)
-                            }
-                            .buttonStyle(.glass)
-                            .contentShape(Circle())
-                        } else {
-                            Button(action: handleContinue) {
-                                Circle()
-                                    .fill(Color.white.opacity(0.15))
-                                    .frame(width: 64, height: 64)
-                                    .overlay {
-                                         Image(systemName: "arrow.right")
-                                            .font(.system(size: 20, weight: .bold))
-                                            .foregroundStyle(.white)
-                                    }
-                            }
-                            .buttonStyle(.plain)
-                        }
+        .task {
+            guard !didAnimate else { return }
+            didAnimate = true
+            withAnimation(.easeOut(duration: 1.15)) {
+                curveProgress = 1
+            }
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Your plan is ready")
+                .font(.title.weight(.semibold))
+                .foregroundStyle(.white)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("Based on your answers, we built a 2-week path to reduce distractions and build momentum.")
+                .font(.title3.weight(.medium))
+                .foregroundStyle(.gray)
+                .multilineTextAlignment(.leading)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var chart: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let height = proxy.size.height
+
+            let leftX = width * 0.12
+            let rightX = width * 0.88
+            let axisBottomY = height * 0.82
+            let startY = height * 0.66
+            let endY = height * 0.20
+
+            ZStack(alignment: .topLeading) {
+                ForEach(0..<5, id: \.self) { index in
+                    let y = axisBottomY - (CGFloat(index) * (height * 0.13))
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: y))
+                        path.addLine(to: CGPoint(x: width, y: y))
                     }
+                    .stroke(Color.white.opacity(0.16), lineWidth: 1)
                 }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, 32)
-        }
-        .onAppear {
-            guard !hasStartedAnimation else { return }
-            hasStartedAnimation = true
-            
-            // Calculate text animation duration
-            let words = "Tiny daily actions compound and become a massive change over time".split(separator: " ")
-            let textDuration = Double(words.count) * 0.035 + 0.5
-            
-            // Start curve animation after text completes
-            DispatchQueue.main.asyncAfter(deadline: .now() + textDuration) {
-                withAnimation(.easeOut(duration: 1.5)) {
-                    curveProgress = 1.0
+
+                Path { path in
+                    path.move(to: CGPoint(x: leftX, y: axisBottomY))
+                    path.addLine(to: CGPoint(x: leftX, y: startY))
                 }
+                .stroke(Color.white.opacity(0.42), style: StrokeStyle(lineWidth: 1.4, dash: [5, 4]))
+
+                Path { path in
+                    path.move(to: CGPoint(x: rightX, y: axisBottomY))
+                    path.addLine(to: CGPoint(x: rightX, y: endY))
+                }
+                .stroke(Color.white.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, dash: [5, 4]))
+
+                PlanGrowthCurve(start: CGPoint(x: leftX, y: startY), end: CGPoint(x: rightX, y: endY))
+                    .trim(from: 0, to: curveProgress)
+                    .stroke(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.78),
+                                Color.white
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round)
+                    )
+
+                Circle()
+                    .fill(Color.white.opacity(0.92))
+                    .frame(width: 14, height: 14)
+                    .position(x: leftX, y: startY)
+
+                Circle()
+                    .fill(Color.white.opacity(curveProgress))
+                    .frame(width: 14, height: 14)
+                    .position(x: rightX, y: endY)
+
+                statusTag("Distracted", at: CGPoint(x: leftX + 6, y: startY - 42))
+                statusTag("In Flow", at: CGPoint(x: rightX - 4, y: endY - 42))
+                    .opacity(curveProgress)
+
+                Text("Now")
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .position(x: leftX, y: axisBottomY + 36)
+
+                Text("In 2 weeks")
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .position(x: rightX, y: axisBottomY + 36)
             }
         }
     }
-    
-    private func handleContinue() {
-        if step == .curve {
-            withAnimation {
-                step = .consistency
+
+    private func statusTag(_ text: String, at point: CGPoint) -> some View {
+        Text(text)
+            .font(.headline.weight(.semibold))
+            .foregroundStyle(.black.opacity(0.86))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(Color.white.opacity(0.96))
+            )
+            .position(point)
+    }
+
+    private var primaryCTA: some View {
+        Group {
+            if #available(iOS 26.0, *) {
+                Button(action: onContinue) {
+                    Text("Get Started")
+                        .font(.headline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .foregroundStyle(.black)
+                }
+                .tint(.white)
+                .buttonStyle(.glassProminent)
+            } else {
+                Button(action: onContinue) {
+                    Text("Get Started")
+                        .font(.headline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .foregroundStyle(.black)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(Color.white)
+                        )
+                }
+                .buttonStyle(.plain)
             }
-        } else if step == .consistency {
-            withAnimation {
-                step = .timeBlocking
-            }
-        } else if step == .timeBlocking {
-            withAnimation {
-                step = .leaderboard
-            }
-        } else {
-            onContinue()
         }
-    }
-    
-    // MARK: - Curve Step Content
-    private var curveContent: some View {
-        VStack(spacing: 0) {
-            Spacer().frame(height: 80)
-            
-            // Word-by-word fade animation
-            StaggeredTextView([
-                "1% better every day = 37× better in a year"
-            ])
-            .padding(.horizontal, 24)
-            .frame(height: 140, alignment: .top)
-            
-            Spacer()
-            
-            // Exponential curve component
-            GrowthCurveView(progress: curveProgress)
-                .frame(height: 280)
-                .padding(.horizontal, 24)
-            
-            Spacer().frame(height: 60)
-        }
-    }
-    
-    // MARK: - Consistency Step Content
-    private var consistencyContent: some View {
-        VStack(spacing: 0) {
-            Spacer().frame(height: 80)
-            
-            // Title
-            StaggeredTextView(["Build unbreakable daily habits"])
-                .frame(height: 140, alignment: .top)
-            
-            Spacer().frame(height: 32)
-            
-            // Mock Habit Rows
-            MockHabitListView()
-            
-            Spacer()
-        }
-    }
-    
-    // MARK: - Time Blocking Step Content
-    private var timeBlockingContent: some View {
-        VStack(spacing: 0) {
-            Spacer().frame(height: 80)
-            
-            // Title
-            StaggeredTextView(["Block distractions when you need focus"])
-                .frame(height: 140, alignment: .top)
-            
-            Spacer().frame(height: 24)
-            
-            // Image
-            Image("iphone_time_blocking")
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity)
-                .scaleEffect(1.7)
-                .offset(y: 80) // Push it down slightly to compensate for the scale
-                .shadow(color: .black.opacity(0.3), radius: 20, x: 0, y: 10)
-            
-            Spacer()
-        }
-    }
-    
-    // MARK: - Leaderboard Step Content
-    private var leaderboardContent: some View {
-        VStack(spacing: 0) {
-            Spacer().frame(height: 80)
-            
-            // Title
-            StaggeredTextView(["Turn habits into a game with friends"])
-                .frame(height: 140, alignment: .top)
-            
-            Spacer().frame(height: 32)
-            
-            // Mock Leaderboard
-            MockLeaderboardListView()
-            
-            Spacer()
-        }
+        .padding(.bottom, 24)
     }
 }
 
-// MARK: - Custom Blur Transition
-struct BlurMoveModifier: ViewModifier {
-    let radius: CGFloat
-    let offset: CGFloat
-    let opacity: Double
+private struct PlanGrowthCurve: Shape {
+    let start: CGPoint
+    let end: CGPoint
 
-    func body(content: Content) -> some View {
-        content
-            .blur(radius: radius)
-            .offset(x: offset)
-            .opacity(opacity)
-    }
-}
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: start)
 
-extension AnyTransition {
-    static func blurMove(edge: Edge, radius: CGFloat) -> AnyTransition {
-        let offset: CGFloat = (edge == .leading ? -300 : 300)
-        return .modifier(
-            active: BlurMoveModifier(radius: radius, offset: offset, opacity: 0),
-            identity: BlurMoveModifier(radius: 0, offset: 0, opacity: 1)
-        )
+        let width = end.x - start.x
+        let cp1 = CGPoint(x: start.x + width * 0.56, y: start.y)
+        let cp2 = CGPoint(x: end.x, y: start.y - (start.y - end.y) * 0.2)
+
+        path.addCurve(to: end, control1: cp1, control2: cp2)
+        return path
     }
 }
 
@@ -310,5 +187,7 @@ extension AnyTransition {
     ZStack {
         AppBackground()
         CompoundGrowthView(onContinue: {})
+            .padding(.horizontal, 20)
+            .padding(.top, 108)
     }
 }

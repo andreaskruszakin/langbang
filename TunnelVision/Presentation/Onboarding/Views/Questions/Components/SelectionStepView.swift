@@ -5,54 +5,40 @@ struct SelectionStepView<T: Identifiable & Equatable>: View {
     let title: String
     let options: [T]
     let optionTitle: (T) -> String
+    let optionIcon: (T) -> String?
     @Binding var selectedOption: T?
     var onContinue: () -> Void
     
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            // Title
             Text(title)
-                .font(.title2.weight(.semibold))
+                .font(.title.weight(.semibold))
                 .foregroundStyle(.white)
-                .multilineTextAlignment(.leading)
+                .multilineTextAlignment(.center)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .center)
             
-            // Options
             VStack(spacing: 12) {
                 ForEach(options) { option in
                     optionRow(option)
                 }
             }
-            
             Spacer()
             
-            // Continue button
             primaryCTA
         }
     }
     
     private func optionRow(_ option: T) -> some View {
         let isSelected = selectedOption?.id == option.id
-        return Button {
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
-                selectedOption = option
-            }
-        } label: {
-            Text(optionTitle(option))
-                .font(.headline.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .foregroundStyle(.white)
-                .background {
-                    Capsule(style: .continuous)
-                        .fill(isSelected ? Color.blue : Color.white.opacity(0.08))
-                }
-                .foregroundStyle(isSelected ? .black : .white)
+        return OnboardingQuestionOptionButton(
+            iconName: optionIcon(option),
+            title: optionTitle(option),
+            isSelected: isSelected
+        ) {
+            selectedOption = option
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(optionTitle(option))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
     
     private var primaryCTA: some View {
@@ -61,7 +47,7 @@ struct SelectionStepView<T: Identifiable & Equatable>: View {
         return Group {
             if #available(iOS 26.0, *) {
                 Button(action: onContinue) {
-                    Text("Continue")
+                    Text("Next")
                         .font(.headline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
@@ -72,7 +58,7 @@ struct SelectionStepView<T: Identifiable & Equatable>: View {
                 .disabled(!isEnabled)
             } else {
                 Button(action: onContinue) {
-                    Text("Continue")
+                    Text("Next")
                         .font(.headline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
@@ -101,6 +87,7 @@ extension SelectionStepView where T == RoutineSatisfaction {
         self.title = title
         self.options = RoutineSatisfaction.allCases
         self.optionTitle = { $0.title }
+        self.optionIcon = { $0.iconName }
         self._selectedOption = selectedOption
         self.onContinue = onContinue
     }
@@ -115,6 +102,7 @@ extension SelectionStepView where T == BlockerType {
         self.title = title
         self.options = BlockerType.allCases
         self.optionTitle = { $0.title }
+        self.optionIcon = { $0.iconName }
         self._selectedOption = selectedOption
         self.onContinue = onContinue
     }
@@ -140,7 +128,7 @@ extension SelectionStepView where T == BlockerType {
         AppBackground()
         SelectionStepView<BlockerType>(
             title: "What usually\ngets in the way?",
-            selectedOption: .constant(.scrolling),
+            selectedOption: .constant(.lowEnergy),
             onContinue: {}
         )
         .padding()
