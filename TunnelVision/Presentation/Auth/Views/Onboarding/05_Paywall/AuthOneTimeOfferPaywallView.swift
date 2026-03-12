@@ -7,7 +7,6 @@ import RevenueCat
 struct AuthOneTimeOfferPaywallView: View {
     @Environment(AuthFlowManager.self) private var authManager
     @State private var viewModel: AuthOneTimeOfferPaywallViewModel
-    @State private var showExitOfferSheet = false
     private let freeTrialHighlight = LinearGradient(
         colors: [
             .white,
@@ -64,15 +63,6 @@ struct AuthOneTimeOfferPaywallView: View {
                     }
                     .disabled(viewModel.isLoading || viewModel.isPurchasing)
                 }
-
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: { showExitOfferSheet = true }) {
-                        Image(systemName: "xmark")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.gray)
-                    }
-                    .disabled(viewModel.isPurchasing)
-                }
             }
         }
         .preferredColorScheme(.dark)
@@ -95,11 +85,6 @@ struct AuthOneTimeOfferPaywallView: View {
             if success {
                 authManager.continueOnboarding()
             }
-        }
-        .sheet(isPresented: $showExitOfferSheet) {
-            exitOfferSheet(viewModel: viewModel)
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
         }
     }
 
@@ -323,116 +308,6 @@ struct AuthOneTimeOfferPaywallView: View {
             return
         }
         viewModel.purchase()
-    }
-
-    private func exitOfferButtonTitle(for viewModel: AuthOneTimeOfferPaywallViewModel) -> String {
-        if let duration = viewModel.monthlyTrialDurationText {
-            return "Redeem \(duration) for free"
-        }
-        return "Switch to monthly plan"
-    }
-
-    private func yearlyAnchorPriceText(for viewModel: AuthOneTimeOfferPaywallViewModel) -> String {
-        viewModel.originalYearlyPriceText ?? viewModel.yearlyPriceText
-    }
-
-    private func exitOfferSheet(viewModel: AuthOneTimeOfferPaywallViewModel) -> some View {
-        ZStack {
-            Color(white: 0.08)
-                .ignoresSafeArea()
-
-            VStack(spacing: 18) {
-                HStack {
-                    Spacer()
-                    Button {
-                        showExitOfferSheet = false
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.headline.weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.85))
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                VStack(spacing: 8) {
-                    Text("Not ready for a year?")
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.center)
-
-                    Text("We get it. Try a monthly plan instead.")
-                        .font(.title3.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.9))
-                        .multilineTextAlignment(.center)
-                }
-
-                HStack(spacing: 8) {
-                    Text("Monthly Plan")
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(.white)
-
-                    Spacer(minLength: 8)
-
-                    Text("\(yearlyAnchorPriceText(for: viewModel))/year")
-                        .font(.footnote)
-                        .foregroundStyle(.gray)
-                        .strikethrough()
-
-                    Text("\(viewModel.monthlyPriceText) / month")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 14)
-                .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color.white.opacity(0.05))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
-                )
-
-                HStack(spacing: 10) {
-                    Image(systemName: "checkmark")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(.white)
-                    Text("No payment due now!")
-                        .font(.title3.weight(.medium))
-                        .foregroundStyle(.white)
-                    Spacer()
-                }
-                .padding(.horizontal, 4)
-
-                ActionButton(
-                    title: exitOfferButtonTitle(for: viewModel),
-                    style: .blue,
-                    isLoading: viewModel.isPurchasing,
-                    isDisabled: !viewModel.canPurchaseMonthly || viewModel.isPurchasing,
-                    enableHaptics: false,
-                    tintColor: .blue,
-                    foregroundColor: .white
-                ) {
-                    showExitOfferSheet = false
-                    viewModel.purchaseMonthly()
-                }
-
-                Button {
-                    showExitOfferSheet = false
-                    authManager.skipOnboardingStep()
-                } label: {
-                    Text("No thanks")
-                        .font(.title3.weight(.medium))
-                        .underline()
-                        .foregroundStyle(.white.opacity(0.9))
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 2)
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 20)
-        }
     }
 }
 

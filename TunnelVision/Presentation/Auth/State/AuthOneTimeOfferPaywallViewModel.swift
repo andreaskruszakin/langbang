@@ -20,7 +20,6 @@ final class AuthOneTimeOfferPaywallViewModel {
 
     private(set) var offerProduct: StoreProduct?
     private(set) var fallbackYearlyProduct: StoreProduct?
-    private(set) var monthlyProduct: StoreProduct?
     private(set) var introEligibility: IntroEligibility = .unknown
 
     private let subscriptionManager: SubscriptionManagerProtocol
@@ -53,30 +52,9 @@ final class AuthOneTimeOfferPaywallViewModel {
         !hasActiveSubscription && displayProduct != nil
     }
     
-    var canPurchaseMonthly: Bool {
-        !hasActiveSubscription && monthlyProduct != nil
-    }
-
     var hasConfiguredFreeTrial: Bool {
         guard let offer = offerProduct?.introductoryDiscount else { return false }
         return offer.paymentMode == .freeTrial
-    }
-    
-    var monthlyPriceText: String {
-        monthlyProduct?.localizedPriceString ?? PaywallPricingFallback.unavailable
-    }
-    
-    var monthlyHasFreeTrial: Bool {
-        guard let introOffer = monthlyProduct?.introductoryDiscount else { return false }
-        return introOffer.paymentMode == .freeTrial
-    }
-    
-    var monthlyTrialDurationText: String? {
-        guard let introOffer = monthlyProduct?.introductoryDiscount,
-              introOffer.paymentMode == .freeTrial else {
-            return nil
-        }
-        return durationText(for: introOffer.subscriptionPeriod)
     }
 
     var trialDurationText: String? {
@@ -193,10 +171,6 @@ final class AuthOneTimeOfferPaywallViewModel {
     func purchase() {
         Task { await purchaseTask(product: offerProduct ?? fallbackYearlyProduct) }
     }
-    
-    func purchaseMonthly() {
-        Task { await purchaseTask(product: monthlyProduct) }
-    }
 
     func restorePurchases() {
         Task { await restoreTask() }
@@ -206,12 +180,11 @@ final class AuthOneTimeOfferPaywallViewModel {
         isLoading = true
         errorMessage = nil
 
-        let ids = [PaywallProductIds.yearlyIntro, PaywallProductIds.yearly, PaywallProductIds.monthly]
+        let ids = [PaywallProductIds.yearlyIntro, PaywallProductIds.yearly]
         let products = await Purchases.shared.products(ids)
 
         offerProduct = products.first(where: { $0.productIdentifier == PaywallProductIds.yearlyIntro })
         fallbackYearlyProduct = products.first(where: { $0.productIdentifier == PaywallProductIds.yearly })
-        monthlyProduct = products.first(where: { $0.productIdentifier == PaywallProductIds.monthly })
 
         if displayProduct == nil {
             errorMessage = PaywallPricingFallback.loadErrorMessage
