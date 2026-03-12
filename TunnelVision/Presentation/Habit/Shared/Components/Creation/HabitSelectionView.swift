@@ -3,50 +3,20 @@ import SwiftUI
 struct HabitSelectionView: View {
     let factory: PresentationDependencyFactory
     var onSelect: ((HabitType) -> Void)?
-    /// Called when user taps "Browse Suggestions" - parent should dismiss this sheet and show SuggestionsView
-    var onOpenSuggestions: (() -> Void)?
-    /// Called when user taps "Get inspired" - parent should dismiss this sheet and show HabitInspirationView
-    var onOpenInspiration: (() -> Void)?
-
-    @State private var vm: HabitSelectionViewModel
     @State private var presentedType: HabitType?
+    @State private var presentedSuggestionDraft: HabitDraft?
 
     init(
         factory: PresentationDependencyFactory,
-        onSelect: ((HabitType) -> Void)? = nil,
-        onOpenSuggestions: (() -> Void)? = nil,
-        onOpenInspiration: (() -> Void)? = nil
+        onSelect: ((HabitType) -> Void)? = nil
     ) {
         self.factory = factory
         self.onSelect = onSelect
-        self.onOpenSuggestions = onOpenSuggestions
-        self.onOpenInspiration = onOpenInspiration
-        _vm = State(initialValue: factory.habits.makeHabitSelectionViewModel())
-    }
-
-    private enum InspirationRowState {
-        case hidden
-        case enabled
-        case disabled(String)
-    }
-
-    private var inspirationRowState: InspirationRowState {
-        switch vm.aiAvailability {
-        case .available:
-            return .enabled
-        case .notEnabled:
-            return .disabled("Turn on Apple Intelligence in Settings")
-        case .modelNotReady:
-            return .disabled("Apple Intelligence is getting ready")
-        case .notSupported:
-            return .hidden
-        }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView { content }
-                .scrollDisabled(true)
                 .navigationBarTitleDisplayMode(.inline)
         }
         .sheet(isPresented: Binding(
@@ -60,40 +30,29 @@ struct HabitSelectionView: View {
                     .presentationDragIndicator(.visible)
             }
         }
-        .task {
-            vm.updateAvailability()
+        .sheet(item: $presentedSuggestionDraft) { draft in
+            creationDestination(for: draft)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
         }
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("SUGGESTIONS")
-                .font(.system(.footnote, weight: .medium))
-                .foregroundStyle(.gray)
-            VStack(alignment: .leading, spacing: 8) {
-                switch inspirationRowState {
-                case .enabled:
-                    row(system: "wand.and.stars", title: "Get inspired", subtitle: "Use Apple Intelligence for habit ideas") {
-                        onOpenInspiration?()
-                    }
-                case .disabled(let subtitle):
-                    row(system: "wand.and.stars", title: "Get inspired", subtitle: subtitle, isEnabled: false, showsChevron: false) { }
-                case .hidden:
-                    EmptyView()
-                }
-                row(system: "sparkles", title: "Browse Suggestions", subtitle: "Popular habits to get you started") {
-                    onOpenSuggestions?()
-                }
-            }
-            
+        VStack(alignment: .leading, spacing: 24) {
             Text("CREATE YOUR OWN")
                 .font(.system(.footnote, weight: .medium))
                 .foregroundStyle(.gray)
-                .padding(.top, 8)
             VStack(alignment: .leading, spacing: 8) {
                 row(system: "chart.bar.fill", title: "Tracking Habit", subtitle: "e.g. Take vitamins daily") { select(.track) }
                 row(system: "play.fill", title: "Timer Habit", subtitle: "e.g. Workout Session 30 minutes") { select(.timer) }
                 row(system: "calendar.badge.clock", title: "Schedule Habit", subtitle: "e.g. Block socials 9 AM to 12 PM") { select(.schedule) }
+            }
+
+            Text("SUGGESTIONS")
+                .font(.system(.footnote, weight: .medium))
+                .foregroundStyle(.gray)
+            SuggestionsCatalogView { draft in
+                presentedSuggestionDraft = draft
             }
         }
         .padding(.horizontal, 16)
@@ -159,6 +118,17 @@ struct HabitSelectionView: View {
             HabitCreationView(
                 factory: factory,
                 draft: HabitDraft(name: "", emoji: HabitDraft.randomEmoji(), type: type),
+                autoFocusName: true
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func creationDestination(for draft: HabitDraft) -> some View {
+        NavigationStack {
+            HabitCreationView(
+                factory: factory,
+                draft: draft,
                 autoFocusName: true
             )
         }

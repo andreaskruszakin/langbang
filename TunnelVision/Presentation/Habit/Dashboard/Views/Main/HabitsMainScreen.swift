@@ -9,9 +9,6 @@ struct HabitsMainScreen: View {
     @State var showWidgetSetupSheet: Bool = false
     @State private var showListView = false
     @State var showHabitSelection: Bool = false
-    @State var showSuggestions: Bool = false
-    @State var showInspiration: Bool = false
-    @State var suggestionDraft: HabitDraft?
     @State var detailRoute: HabitDetailRoute?
     @State var showPaywall: Bool = false
     @State var showStreakDetail: Bool = false

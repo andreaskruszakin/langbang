@@ -1,106 +1,67 @@
 import SwiftUI
 
-private struct ScrollOffsetPreferenceKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+private struct SuggestionSection: Identifiable {
+    let title: String
+    let rows: [[String]]
+
+    var id: String { title }
 }
 
-struct SuggestionsView: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var selectedPreset: String? = nil
-    
-    /// Called when user taps a suggestion - passes the pre-configured draft
-    var onSelectHabit: ((HabitDraft) -> Void)?
-    /// Called when back button is tapped - parent can reopen selection sheet
-    var onBackToSelection: (() -> Void)?
+private let suggestionSections: [SuggestionSection] = [
+    SuggestionSection(title: "Health & Fitness", rows: [
+        ["🏃 Run", "🏋️ Workout", "🧘 Stretch"],
+        ["🚶 Walk", "🚿 Cold shower"],
+        ["💧 Drink water", "🛌 Sleep early"]
+    ]),
+    SuggestionSection(title: "Mind & Focus", rows: [
+        ["📚 Read", "🧘 Meditate", "📓 Journal"],
+        ["🎯 Deep work", "🧠 Learn"]
+    ]),
+    SuggestionSection(title: "Productivity", rows: [
+        ["💻 Code", "✍️ Write", "📝 Plan day"],
+        ["✅ Clear inbox", "🎨 Create"]
+    ]),
+    SuggestionSection(title: "Wellness", rows: [
+        ["🙏 Gratitude", "😴 No phone before bed"],
+        ["🍎 Eat healthy", "☀️ Morning routine"]
+    ]),
+    SuggestionSection(title: "Social", rows: [
+        ["📞 Call someone", "🤝 Connect"],
+        ["💬 Compliment", "👨‍👩‍👧 Family time"]
+    ]),
+    SuggestionSection(title: "Habits to Break", rows: [
+        ["📵 No social media", "🚬 No smoking"],
+        ["🍺 No alcohol", "🍬 No junk food"],
+        ["😴 No snooze", "🍕 No late eating"],
+        ["📺 No binge watching"],
+        ["🛒 No impulse buying"]
+    ])
+]
+
+struct SuggestionsCatalogView: View {
+    let onSelectHabit: (HabitDraft) -> Void
 
     private let chipBackground = Color(red: 0.14618, green: 0.14662, blue: 0.15795)
 
-    init(
-        onSelectHabit: ((HabitDraft) -> Void)? = nil,
-        onBackToSelection: (() -> Void)? = nil
-    ) {
-        self.onSelectHabit = onSelectHabit
-        self.onBackToSelection = onBackToSelection
-    }
-
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 24.0) {
-                    Spacer(minLength: 8)
-
-                    // Sections
-                    VStack(alignment: .leading, spacing: 20.0) {
-                        section(title: "Health & Fitness", rows: [
-                            ["🏃 Run", "🏋️ Workout", "🧘 Stretch"],
-                            ["🚶 Walk", "🚿 Cold shower"],
-                            ["💧 Drink water", "🛌 Sleep early"]
-                        ])
-
-                        section(title: "Mind & Focus", rows: [
-                            ["📚 Read", "🧘 Meditate", "📓 Journal"],
-                            ["🎯 Deep work", "🧠 Learn"]
-                        ])
-
-                        section(title: "Productivity", rows: [
-                            ["💻 Code", "✍️ Write", "📝 Plan day"],
-                            ["✅ Clear inbox", "🎨 Create"]
-                        ])
-
-                        section(title: "Wellness", rows: [
-                            ["🙏 Gratitude", "😴 No phone before bed"],
-                            ["🍎 Eat healthy", "☀️ Morning routine"]
-                        ])
-
-                        section(title: "Social", rows: [
-                            ["📞 Call someone", "🤝 Connect"],
-                            ["💬 Compliment", "👨‍👩‍👧 Family time"]
-                        ])
-
-                        section(title: "Habits to Break", rows: [
-                            ["📵 No social media", "🚬 No smoking"],
-                            ["🍺 No alcohol", "🍬 No junk food"],
-                            ["😴 No snooze", "🍕 No late eating"],
-                            ["📺 No binge watching"],
-                            ["🛒 No impulse buying"]
-                        ])
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, 100.0)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 16.0)
-            }
-            .navigationTitle("Suggestions")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        onBackToSelection?()
-                        dismiss()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 14, weight: .bold))
-                        }
-                    }
-                }
+        VStack(alignment: .leading, spacing: 20) {
+            ForEach(suggestionSections) { section in
+                sectionView(section)
             }
         }
-        .preferredColorScheme(.dark)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - UI Builders
 
-    private func section(title: String, rows: [[String]]) -> some View {
+    private func sectionView(_ section: SuggestionSection) -> some View {
         VStack(alignment: .leading, spacing: 10.0) {
-            Text(title.uppercased())
+            Text(section.title.uppercased())
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.gray)
-            ForEach(0..<rows.count, id: \.self) { r in
+            ForEach(Array(section.rows.enumerated()), id: \.offset) { _, row in
                 HStack(alignment: .top, spacing: 8.0) {
-                    ForEach(rows[r], id: \.self) { item in
+                    ForEach(row, id: \.self) { item in
                         chip(text: item)
                     }
                 }
@@ -112,10 +73,8 @@ struct SuggestionsView: View {
         let chipShape = RoundedRectangle(cornerRadius: 10.0, style: .continuous)
 
         return Button(action: {
-            selectedPreset = text
             let draft = HabitSuggestionsLogic.makeDraft(for: text)
-            onSelectHabit?(draft)
-            dismiss()
+            onSelectHabit(draft)
         }) {
             let (emoji, label) = HabitSuggestionsLogic.splitEmojiAndText(from: text)
             HStack(spacing: 6) {
@@ -136,6 +95,44 @@ struct SuggestionsView: View {
             )
         }
         .buttonStyle(.plain)
+    }
+}
+
+struct SuggestionsView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    /// Called when user taps a suggestion - passes the pre-configured draft
+    var onSelectHabit: ((HabitDraft) -> Void)?
+    /// Called when back button is tapped - parent can reopen selection sheet
+    var onBackToSelection: (() -> Void)?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                SuggestionsCatalogView { draft in
+                    onSelectHabit?(draft)
+                    dismiss()
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 100)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .navigationTitle("Suggestions")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        onBackToSelection?()
+                        dismiss()
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 14, weight: .bold))
+                    }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
     }
 }
 

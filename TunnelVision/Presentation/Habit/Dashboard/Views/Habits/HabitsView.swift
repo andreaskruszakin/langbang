@@ -11,9 +11,6 @@ struct HabitsView: View {
     
     // MARK: - Sheet States
     @State var showHabitSelection: Bool = false
-    @State var showSuggestions: Bool = false
-    @State var showInspiration: Bool = false
-    @State var suggestionDraft: HabitDraft?
     @State var actionsRoute: HabitActionsRoute?
     @State var detailRoute: HabitDetailRoute?
     @State var reflectionsRoute: HabitReflectionsRoute?

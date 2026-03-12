@@ -9,15 +9,6 @@ extension View {
             .sheet(isPresented: view.$showHabitSelection) {
                 habitSelectionSheet(view: view)
             }
-            .sheet(isPresented: view.$showSuggestions) {
-                suggestionsSheet(view: view)
-            }
-            .sheet(isPresented: view.$showInspiration) {
-                inspirationSheet(view: view)
-            }
-            .sheet(item: view.$suggestionDraft) { draft in
-                habitCreationSheet(view: view, draft: draft)
-            }
             .sheet(item: view.$actionsRoute) { route in
                 habitActionsSheet(view: view, route: route)
             }
@@ -70,67 +61,9 @@ extension View {
     // MARK: - Individual Sheets
     
     private func habitSelectionSheet(view: HabitsView) -> some View {
-        HabitSelectionView(
-            factory: view.factory,
-            onOpenSuggestions: {
-                view.showHabitSelection = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    view.showSuggestions = true
-                }
-            },
-            onOpenInspiration: {
-                view.showHabitSelection = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    view.showInspiration = true
-                }
-            }
-        )
-        .presentationDetents([.fraction(0.75)])
-        .presentationDragIndicator(.visible)
-    }
-    
-    private func suggestionsSheet(view: HabitsView) -> some View {
-        SuggestionsView(
-            onSelectHabit: { draft in
-                view.showSuggestions = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    view.suggestionDraft = draft
-                }
-            },
-            onBackToSelection: {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    view.showHabitSelection = true
-                }
-            }
-        )
+        HabitSelectionView(factory: view.factory)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-    }
-    
-    private func habitCreationSheet(view: HabitsView, draft: HabitDraft) -> some View {
-        return NavigationStack {
-            HabitCreationView(
-                factory: view.factory,
-                draft: draft,
-                autoFocusName: true
-            )
-        }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-    }
-
-    private func inspirationSheet(view: HabitsView) -> some View {
-        HabitInspirationView(
-            factory: view.factory,
-            onSelectHabit: { draft in
-                view.showInspiration = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    view.suggestionDraft = draft
-                }
-            }
-        )
-            .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
     }
     
     private func habitDetailSheet(view: HabitsView, route: HabitDetailRoute) -> some View {
