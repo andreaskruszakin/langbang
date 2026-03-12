@@ -9,8 +9,12 @@ struct StreakBannerView: View {
 
     @State private var animatedCount: Int = 0
     @State private var showStamp = false
+    @State private var dragOffsetY: CGFloat = 0
     
     // MARK: - Styling
+    private let swipeDismissThreshold: CGFloat = 70
+    private let maxSwipeTravel: CGFloat = 180
+
     private var streakGradient: LinearGradient {
         LinearGradient(
             colors: [
@@ -117,10 +121,12 @@ struct StreakBannerView: View {
                 .animation(.spring(response: 0.55, dampingFraction: 0.75), value: viewModel.isPresented)
                 .animation(.spring(response: 0.35, dampingFraction: 0.8), value: viewModel.presentationID)
                 .onAppear {
+                    resetDragState()
                     startAnimation()
                     viewModel.startAutoDismiss()
                 }
                 .onChange(of: viewModel.presentationID) { _, _ in
+                    resetDragState()
                     startAnimation()
                     viewModel.startAutoDismiss()
                 }
@@ -209,6 +215,10 @@ struct StreakBannerView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         .compositingGroup()
+        .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .offset(y: dragOffsetY)
+        .opacity(bannerOpacity)
+        .gesture(swipeToDismissGesture)
     }
     
     // MARK: - Animation
@@ -225,6 +235,45 @@ struct StreakBannerView: View {
                 showStamp = true
             }
         }
+    }
+
+    private var bannerOpacity: Double {
+        let progress = min(max(-dragOffsetY / maxSwipeTravel, 0), 1)
+        return 1 - (progress * 0.35)
+    }
+
+    private var swipeToDismissGesture: some Gesture {
+        DragGesture(minimumDistance: 10, coordinateSpace: .local)
+            .onChanged { value in
+                let upwardTranslation = min(value.translation.height, 0)
+                guard upwardTranslation < 0 else { return }
+                if dragOffsetY == 0 {
+                    viewModel.cancelAutoDismiss()
+                }
+                dragOffsetY = max(upwardTranslation, -maxSwipeTravel)
+            }
+            .onEnded { value in
+                let projectedTranslation = min(value.predictedEndTranslation.height, value.translation.height)
+                let shouldDismiss =
+                    value.translation.height <= -swipeDismissThreshold
+                    || projectedTranslation <= -(swipeDismissThreshold * 1.35)
+
+                if shouldDismiss {
+                    withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.9)) {
+                        dragOffsetY = -maxSwipeTravel
+                    }
+                    viewModel.dismiss()
+                } else {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+                        dragOffsetY = 0
+                    }
+                    viewModel.startAutoDismiss()
+                }
+            }
+    }
+
+    private func resetDragState() {
+        dragOffsetY = 0
     }
 }
 
@@ -329,24 +378,67 @@ private struct StreakBannerProgressRow: View {
     }
 }
 
-#Preview {
-    let vm = StreakBannerViewModel(
-        loginStreakService: MockAuthLoginStreakService(),
-        authStore: MockAuthStore()
-    )
-    vm.isPresented = true
-    vm.previousStreakCount = 17
-    vm.streakCount = 18
-    vm.progressSlots = 5
-    vm.progressPastCount = 2
-    
-    return ZStack {
-        Color.black.ignoresSafeArea()
-        StreakBannerView(viewModel: vm)
-    }
+#Preview("Swipe Dismiss") {
+    StreakBannerPreviewHarness()
 }
 
 // MARK: - Preview Mocks
+
+private struct StreakBannerPreviewHarness: View {
+    @State private var viewModel: StreakBannerViewModel
+
+    init() {
+        let viewModel = StreakBannerViewModel(
+            loginStreakService: MockAuthLoginStreakService(),
+            authStore: MockAuthStore()
+        )
+        viewModel.isPresented = true
+        viewModel.previousStreakCount = 17
+        viewModel.streakCount = 18
+        viewModel.progressSlots = 5
+        viewModel.progressPastCount = 2
+        _viewModel = State(initialValue: viewModel)
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            LinearGradient(
+                colors: [.black, Color(red: 0.07, green: 0.05, blue: 0.02)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 16) {
+                Spacer()
+
+                Text("Preview the streak banner here.")
+                    .font(.headline)
+                    .foregroundStyle(.white.opacity(0.85))
+
+                Text("Drag it up to dismiss, or tap Show Banner to bring it back.")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.55))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+
+                Button("Show Banner") {
+                    viewModel.previousStreakCount = max(viewModel.streakCount, 17)
+                    viewModel.streakCount = max(viewModel.previousStreakCount + 1, 18)
+                    viewModel.progressSlots = 5
+                    viewModel.progressPastCount = 2
+                    viewModel.presentationID = UUID()
+                    viewModel.isPresented = true
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color(red: 1, green: 0.72, blue: 0.26))
+                .padding(.bottom, 48)
+            }
+
+            StreakBannerView(viewModel: viewModel)
+        }
+    }
+}
 
 private final class MockAuthLoginStreakService: AuthLoginStreakServiceProtocol {
     func recordAppOpen() async throws -> Int { 18 }

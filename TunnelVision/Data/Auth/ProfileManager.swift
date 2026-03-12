@@ -4,18 +4,21 @@ import Foundation
 @MainActor
 final class ProfileManager: ProfileManagerProtocol {
     private let store: AuthStore
-    private let service: ProfileService
+    private let service: any ProfileServiceProtocol
     private let imageCache: ImageCaching
+    private let avatarStore: any AvatarStoreProtocol
     private static let profileImageCacheKey = "ProfileManager.profileImageURL"
 
     init(
         store: AuthStore,
-        service: ProfileService,
-        imageCache: ImageCaching
+        service: any ProfileServiceProtocol,
+        imageCache: ImageCaching,
+        avatarStore: any AvatarStoreProtocol
     ) {
         self.store = store
         self.service = service
         self.imageCache = imageCache
+        self.avatarStore = avatarStore
     }
 
     // MARK: - Public API (Async)
@@ -98,6 +101,12 @@ final class ProfileManager: ProfileManagerProtocol {
 
     private func updateLocalProfile(_ profile: AppUser) {
         store.setProfile(profile)
+        avatarStore.upsert(
+            userId: profile.id.uuidString,
+            url: profile.profileImageUrl,
+            username: profile.username,
+            displayName: profile.displayName
+        )
         if let url = profile.profileImageUrl, !url.isEmpty {
             UserDefaults.standard.setValue(url, forKey: Self.profileImageCacheKey)
         }

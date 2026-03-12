@@ -1,5 +1,4 @@
 import SwiftUI
-import PhotosUI
 
 // MARK: - Profile Header Card
 struct ProfileHeaderCard: View {
@@ -15,12 +14,6 @@ struct ProfileHeaderCard: View {
     var body: some View {
         SettingsSection(title: "ACCOUNT") {
             VStack(spacing: 0) {
-                PhotosPicker(selection: .constant(nil)) { EmptyView() }
-                    .labelsHidden()
-                    .frame(width: 0, height: 0)
-                    .opacity(0)
-                    .accessibilityHidden(true)
-
                 Button(action: onPickPhoto) {
                     HStack {
                         AvatarView(userId: userId, fallbackURL: avatarURL, size: .sm, border: .single(), accessibilityLabel: "settings-profile-photo")
@@ -75,4 +68,3 @@ struct ProfileHeaderCard: View {
         ).padding()
     }.preferredColorScheme(.dark)
 }
-

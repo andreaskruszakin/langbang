@@ -204,7 +204,8 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         ProfileManager(
             store: _authStore,
             service: profileService,
-            imageCache: imageCache
+            imageCache: imageCache,
+            avatarStore: avatarStore
         )
     }()
 

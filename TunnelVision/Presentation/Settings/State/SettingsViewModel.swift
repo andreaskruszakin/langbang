@@ -15,6 +15,8 @@ final class SettingsViewModel {
     private let urlOpener: URLOpeningProtocol
     private let imageCache: ImageCaching
     private let soundPreferences: SoundPreferencesProtocol
+    @ObservationIgnored private var photoUploadTask: Task<Void, Never>?
+    @ObservationIgnored private var activePhotoUploadID: UUID?
 
     // Published UI state
     var username: String = ""
@@ -93,56 +95,80 @@ final class SettingsViewModel {
     // MARK: - Photo Upload
     func handlePhotoPicked(_ item: PhotosPickerItem?) {
         guard let item else { return }
+        photoUploadTask?.cancel()
+        let uploadID = UUID()
+        activePhotoUploadID = uploadID
         isUploadingPhoto = true
+        errorMessage = nil
         #if DEBUG
         print("[SettingsViewModel] handlePhotoPicked: Starting photo upload...")
         #endif
-        Task {
-            do {
-                if let data = try await item.loadTransferable(type: Data.self),
-                   let image = UIImage(data: data) {
-                    #if DEBUG
-                    print("[SettingsViewModel] handlePhotoPicked: Image loaded, size=\(image.size)")
-                    #endif
-                    
-                    // Convert to data for upload
-                    guard let imageData = image.jpegData(compressionQuality: 0.8) else {
-                        await MainActor.run { self.isUploadingPhoto = false }
-                        return
-                    }
 
-                    do {
-                        let newURL = try await profileManager.uploadProfileImage(data: imageData)
-                        await MainActor.run {
-                            self.isUploadingPhoto = false
-                            #if DEBUG
-                            print("[SettingsViewModel] handlePhotoPicked: Upload completed, url=\(newURL)")
-                            #endif
-                            // Clear old cached image if we had one
-                            if let oldURL = self.profileImageURL {
-                                self.imageCache.removeImage(for: oldURL)
-                            }
-                            self.profileImageURL = newURL
-                        }
-                    } catch {
-                        #if DEBUG
-                        print("[SettingsViewModel] handlePhotoPicked: Upload error - \(error.localizedDescription)")
-                        #endif
-                        await MainActor.run { self.isUploadingPhoto = false }
-                    }
-                } else {
-                    #if DEBUG
-                    print("[SettingsViewModel] handlePhotoPicked: Failed to load image data")
-                    #endif
-                    await MainActor.run { self.isUploadingPhoto = false }
+        photoUploadTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                guard let selectedData = try await item.loadTransferable(type: Data.self) else {
+                    finishPhotoUpload(error: "Could not load the selected image.", uploadID: uploadID)
+                    return
                 }
+                try Task.checkCancellation()
+
+                guard let imageData = await Self.compressedJPEGData(from: selectedData) else {
+                    finishPhotoUpload(error: "Could not process the selected image.", uploadID: uploadID)
+                    return
+                }
+                try Task.checkCancellation()
+
+                let oldURL = profileImageURL
+                let newURL = try await profileManager.uploadProfileImage(data: imageData)
+                try Task.checkCancellation()
+                guard activePhotoUploadID == uploadID else { return }
+
+                if let oldURL, oldURL != newURL {
+                    imageCache.removeImage(for: oldURL)
+                }
+
+                #if DEBUG
+                print("[SettingsViewModel] handlePhotoPicked: Upload completed, url=\(newURL)")
+                #endif
+                profileImageURL = newURL
+                finishPhotoUpload(error: nil, uploadID: uploadID)
+            } catch is CancellationError {
+                finishPhotoUpload(error: nil, uploadID: uploadID)
             } catch {
                 #if DEBUG
-                print("[SettingsViewModel] handlePhotoPicked: Error - \(error.localizedDescription)")
+                print("[SettingsViewModel] handlePhotoPicked: Upload error - \(error.localizedDescription)")
                 #endif
-                await MainActor.run { self.isUploadingPhoto = false }
+                finishPhotoUpload(error: error.localizedDescription, uploadID: uploadID)
             }
         }
+    }
+
+    private func finishPhotoUpload(error: String?, uploadID: UUID) {
+        guard activePhotoUploadID == uploadID else { return }
+        isUploadingPhoto = false
+        errorMessage = error
+        activePhotoUploadID = nil
+        photoUploadTask = nil
+    }
+
+    private static func compressedJPEGData(from data: Data) async -> Data? {
+        await Task.detached(priority: .userInitiated) {
+            guard let image = UIImage(data: data) else {
+                #if DEBUG
+                print("[SettingsViewModel] handlePhotoPicked: Failed to decode image data")
+                #endif
+                return nil
+            }
+            #if DEBUG
+            print("[SettingsViewModel] handlePhotoPicked: Image decoded, size=\(image.size)")
+            #endif
+            return image.jpegData(compressionQuality: 0.8)
+        }.value
+    }
+
+    deinit {
+        photoUploadTask?.cancel()
     }
 
     // MARK: - Notifications

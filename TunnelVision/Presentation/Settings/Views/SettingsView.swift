@@ -191,7 +191,12 @@ struct SettingsView: View {
             )
         }
         .photosPicker(isPresented: $vm.isPhotosPickerPresented, selection: $selectedPhotoItem, matching: .images)
-        .onChange(of: selectedPhotoItem) { _, newItem in vm.handlePhotoPicked(newItem) }
+        .onChange(of: selectedPhotoItem) { _, newItem in
+            vm.handlePhotoPicked(newItem)
+            if newItem != nil {
+                selectedPhotoItem = nil
+            }
+        }
         .onChange(of: vm.errorMessage) { _, message in
             if let message, !message.isEmpty {
                 activeAlert = .error(message)

@@ -144,20 +144,26 @@ public final class RemoteProfileRepository: ProfileRepositoryProtocol {
         profileImageUrl: String?,
         showHabitsOnPublicProfile: Bool?
     ) async throws -> AppUser {
-        var payload: [String: AnyCodable] = [:]
-        if let username { payload["username"] = AnyCodable(username) }
-        if let displayName { payload["displayName"] = AnyCodable(displayName) }
-        if let profileImageUrl { payload["profileImageUrl"] = AnyCodable(profileImageUrl) }
-        if let showHabitsOnPublicProfile { payload["showHabitsOnPublicProfile"] = AnyCodable(showHabitsOnPublicProfile) }
-
-        if payload.isEmpty {
+        if username == nil, displayName == nil, profileImageUrl == nil, showHabitsOnPublicProfile == nil {
             return try await fetchProfile(id: id)
         }
+
+        let update = PublicSchema.UserProfilesUpdate(
+            createdat: nil,
+            displayname: displayName,
+            id: nil,
+            isPremium: nil,
+            phonenumber: nil,
+            profileImageUrl: profileImageUrl,
+            showHabitsOnPublicProfile: showHabitsOnPublicProfile,
+            stats: nil,
+            username: username
+        )
 
         do {
             let dto: PublicSchema.UserProfilesSelect = try await client
                 .from("user_profiles")
-                .update(payload)
+                .update(update)
                 .eq("id", value: id)
                 .select()
                 .single()

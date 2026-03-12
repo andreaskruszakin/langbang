@@ -26,7 +26,7 @@ final class StreakBannerViewModel {
     // MARK: - Persistence
     
     private let lastShownKey = "streak_banner_last_shown_daykey"
-    private let autoDismissDurationNanoseconds: UInt64 = 9_000_000_000
+    private let autoDismissDurationNanoseconds: UInt64 = 7_000_000_000
     private static let milestoneThresholds: Set<Int> = [3, 7, 14, 30, 60, 90, 180, 365]
     
     // MARK: - Lifecycle
@@ -93,6 +93,11 @@ final class StreakBannerViewModel {
         }
     }
 
+    func cancelAutoDismiss() {
+        dismissTask?.cancel()
+        dismissTask = nil
+    }
+
     func startAutoDismiss() {
         guard isPresented else { return }
         scheduleDismiss()
@@ -147,6 +152,7 @@ final class StreakBannerViewModel {
                 withAnimation(.spring(response: 0.55, dampingFraction: 0.85)) {
                     self?.isPresented = false
                 }
+                self?.dismissTask = nil
             }
         }
     }
