@@ -23,6 +23,7 @@ struct HabitDetailView: View {
     @State private var showDisableSheet: Bool = false
     @State private var showFreePlanSheet: Bool = false
     @State private var showPaywall: Bool = false
+    @State private var showBuddyInviteSheet: Bool = false
 
     /// Initialize with just IDs (will fetch data)
     @MainActor
@@ -71,25 +72,12 @@ struct HabitDetailView: View {
                             )
                         }
                         
-                        StatsRow(
-                            leftValue: vm.momentumCount,
-                            leftLabel: "Momentum",
-                            leftIcon: "bolt.fill",
-                            leftTooltip: (
-                                title: "What is Momentum",
-                                description: "Momentum reflects how consistently you return to this habit. It rises when you practice and only decreases after a day of inactivity."
-                            ),
-                            rightValue: vm.completionsCount,
-                            rightLabel: "Completions",
-                            rightIcon: "sparkle",
-                            rightTooltip: (
-                                title: "What are Completions",
-                                description: "Completions show how many times you've done this habit in total. It's a simple count of every time you showed up."
-                            )
-                        )
+                        HabitMomentumView(display: vm.momentumDisplay)
 
-                        if let buddyDisplay = vm.buddyUpDisplay {
-                            HabitBuddyUpCard(display: buddyDisplay)
+                        if shouldShowBuddyPrompt {
+                            HabitBuddyUpPromptCard {
+                                showBuddyInviteSheet = true
+                            }
                         }
 
                         if let insightText = vm.insightText, vm.insightAvailability == .available {
@@ -181,6 +169,20 @@ struct HabitDetailView: View {
                 }
             )
         }
+        .sheet(isPresented: $showBuddyInviteSheet) {
+            HabitBuddyInviteSheet(
+                habitTitle: vm.title,
+                existingBuddy: (vm.currentInstance?.friends ?? vm.initialData?.instance?.friends ?? []).first,
+                friendsService: factory.profile.friendsServiceProtocol,
+                onInvited: { invitedFriend in
+                    Task { @MainActor in
+                        await vm.inviteBuddy(invitedFriend)
+                    }
+                }
+            )
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+        }
         .sheet(isPresented: $showFreePlanSheet) {
             FreePlanSheetView(
                 memberSinceDate: factory.system.authStore.userProfile?.createdAt ?? Date(),
@@ -221,6 +223,10 @@ struct HabitDetailView: View {
                     .lineLimit(3)
             }
         }
+    }
+
+    private var shouldShowBuddyPrompt: Bool {
+        vm.isViewerOwner && !vm.isSharedHabit
     }
     
     // MARK: - Bottom Actions

@@ -178,6 +178,10 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         HabitStatsService(habitRepository: repositoryRegistry.habitRepository)
     }()
 
+    lazy var habitMomentumSeedStore: HabitMomentumSeedStoreProtocol = {
+        UserDefaultsHabitMomentumSeedStore()
+    }()
+
     lazy var hapticService: HapticServiceProtocol = {
         HapticService()
     }()
@@ -541,7 +545,8 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             inspirationStaticService: habitInspirationStaticService,
             insightAvailabilityProvider: habitInspirationAvailabilityProvider,
             insightService: habitInsightService,
-            insightsService: habitInsightsService
+            insightsService: habitInsightsService,
+            momentumSeedStore: habitMomentumSeedStore
         )
     }()
 

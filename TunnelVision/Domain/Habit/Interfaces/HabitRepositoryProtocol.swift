@@ -84,6 +84,7 @@ public protocol HabitRepositoryProtocol: Sendable {
     func fetchIncomingHabitBuddyInvites(userId: UUID) async throws -> [HabitBuddyInvite]
     func acceptHabitBuddyInvite(inviteId: UUID) async throws
     func declineHabitBuddyInvite(inviteId: UUID) async throws
+    func fetchHabitBuddyDayProgress(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitBuddyDayProgress]
     
     // MARK: - Specialized Methods (Pillar Verbs Only)
     func createHabit(from draft: HabitDraft, userId: UUID, habitId: UUID) async throws -> UUID

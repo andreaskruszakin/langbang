@@ -599,6 +599,10 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
         try await remote.fetchHabitBuddyProgress(habitId: habitId, fromDayKey: fromDayKey, toDayKey: toDayKey)
     }
 
+    func fetchHabitBuddyDayProgress(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitBuddyDayProgress] {
+        try await remote.fetchHabitBuddyDayProgress(habitId: habitId, fromDayKey: fromDayKey, toDayKey: toDayKey)
+    }
+
     // MARK: - Private
 
     private func annotate(_ habit: Habit, isFromCache: Bool, isStale: Bool) -> Habit {

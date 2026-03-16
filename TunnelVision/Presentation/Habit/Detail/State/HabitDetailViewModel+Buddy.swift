@@ -1,7 +1,7 @@
 import Foundation
 
 private enum BuddyProgressSnapshotCache {
-    static var storage: [String: [UUID: Set<String>]] = [:]
+    static var storage: [String: HabitSharedMomentumSnapshot] = [:]
 }
 
 @MainActor
@@ -19,7 +19,7 @@ extension HabitDetailViewModel {
         let highlightIndex = weekdayIndex(for: date)
         let weekdays = ["M", "T", "W", "T", "F", "S", "S"]
 
-        let currentUserCompletions = buddyWeekCompletions[viewerId] ?? []
+        let currentUserCompletions = sharedMomentumSnapshot?.participantWeekCompletedDayKeys[viewerId] ?? []
         var rows: [HabitBuddyUpRowDisplay] = [
             HabitBuddyUpRowDisplay(
                 id: viewerId,
@@ -36,7 +36,7 @@ extension HabitDetailViewModel {
         ]
 
         if let friend = friends.first {
-            let friendCompletions = buddyWeekCompletions[friend.id] ?? []
+            let friendCompletions = sharedMomentumSnapshot?.participantWeekCompletedDayKeys[friend.id] ?? []
             rows.append(
                 HabitBuddyUpRowDisplay(
                     id: friend.id,
@@ -67,57 +67,39 @@ extension HabitDetailViewModel {
             weekdaySymbols: weekdays,
             highlightIndex: highlightIndex,
             rows: rows,
-            summary: "Complete today to keep your shared streak moving."
+            summary: "Shared momentum grows when either of you completes the habit. If neither of you does, it drops by 1."
         )
     }
 
     func refreshBuddyProgressSnapshot() async {
-        guard let viewerId = habitFacade.account.auth.session?.userId else { return }
-        let friends = uniqueFriends.filter { $0.id != viewerId }
-        guard friends.isEmpty == false else {
-            buddyWeekCompletions = [:]
+        guard habitFacade.account.auth.session?.userId != nil else { return }
+        guard isSharedHabit else {
+            sharedMomentumSnapshot = nil
             BuddyProgressSnapshotCache.storage.removeValue(forKey: buddyWeekCacheKey)
             return
         }
 
-        let weekDays = weekDayKeys(for: date)
-        guard let fromDayKey = weekDays.first, let toDayKey = weekDays.last else { return }
-
         do {
-            let rows = try await habitFacade.data.repository.fetchHabitBuddyProgress(
-                habitId: habitId,
-                fromDayKey: fromDayKey,
-                toDayKey: toDayKey
-            )
-
-            var completions: [UUID: Set<String>] = [:]
-            completions[viewerId] = []
-            if let friend = friends.first {
-                completions[friend.id] = []
-            }
-
-            for row in rows where row.completed {
-                completions[row.userId, default: []].insert(row.dayKey)
-            }
-            buddyWeekCompletions = completions
-            BuddyProgressSnapshotCache.storage[buddyWeekCacheKey] = completions
+            let snapshot = try await loadSharedMomentumSnapshot()
+            sharedMomentumSnapshot = snapshot
+            momentumCount = snapshot.momentum
+            BuddyProgressSnapshotCache.storage[buddyWeekCacheKey] = snapshot
+            cacheMomentumPresentation()
         } catch {
             // Keep existing snapshot to avoid UI flicker on transient failures.
         }
     }
 
     func hydrateBuddyProgressFromCacheIfAvailable() {
-        guard let viewerId = habitFacade.account.auth.session?.userId else { return }
-        let friends = uniqueFriends.filter { $0.id != viewerId }
-        guard friends.isEmpty == false else { return }
+        guard habitFacade.account.auth.session?.userId != nil else { return }
+        guard isSharedHabit else { return }
         guard let cached = BuddyProgressSnapshotCache.storage[buddyWeekCacheKey] else { return }
-        buddyWeekCompletions = cached
+        sharedMomentumSnapshot = cached
     }
 
     func startBuddyProgressPolling() {
         buddyPollingTask?.cancel()
-        guard shouldShowBuddyUpCard else { return }
-
+        guard isSharedHabit || sharedMomentumSnapshot != nil else { return }
         buddyPollingTask = Task { [weak self] in
             guard let self else { return }
             while !Task.isCancelled {
@@ -167,7 +149,7 @@ extension HabitDetailViewModel {
         return (rawWeekday + 5) % 7
     }
 
-    private func weekDayKeys(for date: Date) -> [String] {
+    func weekDayKeys(for date: Date) -> [String] {
         var calendar = Calendar.current
         calendar.firstWeekday = 2
         let start = calendar.date(
@@ -202,6 +184,24 @@ extension HabitDetailViewModel {
         return "\(habitId.uuidString)|\(weekStart)"
     }
 
+    func loadSharedMomentumSnapshot() async throws -> HabitSharedMomentumSnapshot {
+        let weekDays = weekDayKeys(for: date)
+        guard let fromDayKey = weekDays.first, let toDayKey = weekDays.last else {
+            return HabitSharedMomentumSnapshot(
+                momentum: 0,
+                sharedCompletedDayKeys: [],
+                sharedSkippedDayKeys: [],
+                participantWeekCompletedDayKeys: [:]
+            )
+        }
+
+        return try await sharedMomentumService.loadSnapshot(
+            habitId: habitId,
+            weekFromDayKey: fromDayKey,
+            weekToDayKey: toDayKey
+        )
+    }
+
     func inviteBuddy(_ friend: HabitFriend) async {
         guard !isMutating else { return }
         isMutating = true
@@ -226,8 +226,10 @@ extension HabitDetailViewModel {
 
         do {
             try await habitFacade.data.repository.deleteHabitBuddy(habitId: habitId)
-            buddyWeekCompletions = [:]
+            hasBuddyLinkState = false
+            sharedMomentumSnapshot = nil
             BuddyProgressSnapshotCache.storage.removeValue(forKey: buddyWeekCacheKey)
+            clearMomentumPresentationCache()
 
             if var instance = currentInstance {
                 instance.friends = []

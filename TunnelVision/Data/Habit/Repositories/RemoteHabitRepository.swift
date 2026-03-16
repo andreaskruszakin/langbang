@@ -1008,6 +1008,22 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         }
     }
 
+    public func fetchHabitBuddyDayProgress(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitBuddyDayProgress] {
+        do {
+            let rows: [HabitBuddyDayProgress] = try await client
+                .from("v_habit_buddy_day_progress")
+                .select("habit_id,user_id,day_key,completed,is_skipped")
+                .eq("habit_id", value: habitId.uuidString.lowercased())
+                .gte("day_key", value: fromDayKey)
+                .lte("day_key", value: toDayKey)
+                .execute()
+                .value
+            return rows
+        } catch {
+            throw error.asDomainError
+        }
+    }
+
     @inline(__always)
     private func logSupabaseError(_ error: Error, context: String) {
         #if DEBUG

@@ -41,6 +41,13 @@ public extension HabitRepositoryProtocol {
         _ = inviteId
     }
 
+    func fetchHabitBuddyDayProgress(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitBuddyDayProgress] {
+        _ = habitId
+        _ = fromDayKey
+        _ = toDayKey
+        return []
+    }
+
     func fetchHabitBuddyProgress(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitBuddyProgress] {
         _ = habitId
         _ = fromDayKey

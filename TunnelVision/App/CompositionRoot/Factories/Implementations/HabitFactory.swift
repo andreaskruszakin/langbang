@@ -20,6 +20,7 @@ final class HabitFactory: HabitViewModelFactory {
     private let insightAvailabilityProvider: AIModelAvailabilityProviding
     private let insightService: HabitInsightGenerating
     private let insightsService: HabitInsightsServiceProtocol
+    private let momentumSeedStore: HabitMomentumSeedStoreProtocol
     
     init(
         habitFacade: HabitFacadeProtocol,
@@ -39,7 +40,8 @@ final class HabitFactory: HabitViewModelFactory {
         inspirationStaticService: HabitInspirationGenerating,
         insightAvailabilityProvider: AIModelAvailabilityProviding,
         insightService: HabitInsightGenerating,
-        insightsService: HabitInsightsServiceProtocol
+        insightsService: HabitInsightsServiceProtocol,
+        momentumSeedStore: HabitMomentumSeedStoreProtocol
     ) {
         self.habitFacade = habitFacade
         self.systemServices = systemServices
@@ -59,6 +61,7 @@ final class HabitFactory: HabitViewModelFactory {
         self.insightAvailabilityProvider = insightAvailabilityProvider
         self.insightService = insightService
         self.insightsService = insightsService
+        self.momentumSeedStore = momentumSeedStore
     }
     
     func makeHabitsViewModel() -> HabitsViewModel {
@@ -139,7 +142,8 @@ final class HabitFactory: HabitViewModelFactory {
             giftCardManager: giftCardOfferManager,
             insightAvailabilityProvider: insightAvailabilityProvider,
             insightGenerator: insightService,
-            insightsService: insightsService
+            insightsService: insightsService,
+            momentumSeedStore: momentumSeedStore
         )
     }
     
@@ -162,7 +166,8 @@ final class HabitFactory: HabitViewModelFactory {
             giftCardManager: giftCardOfferManager,
             insightAvailabilityProvider: insightAvailabilityProvider,
             insightGenerator: insightService,
-            insightsService: insightsService
+            insightsService: insightsService,
+            momentumSeedStore: momentumSeedStore
         )
     }
     

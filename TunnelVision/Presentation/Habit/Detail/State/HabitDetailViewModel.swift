@@ -2,6 +2,11 @@ import Foundation
 import SwiftUI
 import Observation
 
+struct HabitMomentumPresentationSeed: Equatable {
+    let momentumCount: Int
+    let tone: HabitMomentumDisplay.Tone
+}
+
 // MARK: - HabitDetailViewModel
 
 /// Main view model for the habit detail screen
@@ -52,6 +57,7 @@ final class HabitDetailViewModel {
     let insightAvailabilityProvider: AIModelAvailabilityProviding
     let insightGenerator: HabitInsightGenerating
     let insightsService: HabitInsightsServiceProtocol
+    let momentumSeedStore: HabitMomentumSeedStoreProtocol
     
     // Convenience accessors using refactored facade
     var feedService: HabitFeedRepositoryProtocol { habitFacade.data.feed }
@@ -60,6 +66,9 @@ final class HabitDetailViewModel {
     }
     var progressService: HabitDetailProgressServiceProtocol { habitFacade.detailProgressService }
     var queryService: HabitQueryServiceProtocol { habitFacade.data.query }
+    var sharedMomentumService: HabitSharedMomentumService {
+        HabitSharedMomentumService(habitRepository: habitFacade.data.repository)
+    }
     var habitDraftService: any HabitDraftServiceProtocol { habitFacade.account.draft }
     var blockingCoordinator: BlockingCoordinatorProtocol { habitFacade.actions.blocking }
     var shieldRepository: ShieldRepositoryProtocol { systemServices.shieldRepository }
@@ -87,6 +96,11 @@ final class HabitDetailViewModel {
     var summaryText: String = ""
     var momentumCount: Int = 0
     var completionsCount: Int = 0
+    var momentumAnimationStyle: HabitMomentumDisplay.AnimationStyle = .steady
+    var momentumTone: HabitMomentumDisplay.Tone = .active
+    var momentumPresentationSeed: HabitMomentumPresentationSeed?
+    var hasResolvedMomentumPresentation: Bool = false
+    var hasBuddyLinkState: Bool = false
     var habitDescription: String = ""
     var habitOwnerUserId: UUID?
     var currentInstance: HabitInstance?
@@ -99,7 +113,7 @@ final class HabitDetailViewModel {
 
     var lastInsightCompletionCount: Int = 0
     var insightTask: Task<Void, Never>?
-    var buddyWeekCompletions: [UUID: Set<String>] = [:]
+    var sharedMomentumSnapshot: HabitSharedMomentumSnapshot?
     var buddyPollingTask: Task<Void, Never>?
     
     var recurrenceDays: Set<Int> = [] {
@@ -233,6 +247,7 @@ final class HabitDetailViewModel {
         insightAvailabilityProvider: AIModelAvailabilityProviding,
         insightGenerator: HabitInsightGenerating,
         insightsService: HabitInsightsServiceProtocol,
+        momentumSeedStore: HabitMomentumSeedStoreProtocol,
         ticker: HabitTickerType = HabitTicker(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider()
     ) {
@@ -246,6 +261,7 @@ final class HabitDetailViewModel {
         self.insightAvailabilityProvider = insightAvailabilityProvider
         self.insightGenerator = insightGenerator
         self.insightsService = insightsService
+        self.momentumSeedStore = momentumSeedStore
         self.ticker = ticker
         self.dayKeyProvider = dayKeyProvider
         self.shouldLoadMeta = initialData == nil
@@ -255,6 +271,7 @@ final class HabitDetailViewModel {
         if let data = initialData {
             applyInitialData(data)
         }
+        hydrateMomentumPresentationFromCacheIfAvailable()
         
     }
     
@@ -273,6 +290,7 @@ final class HabitDetailViewModel {
     func onAppear() {
         restoreBreakState()
         startTicking()
+        hydrateMomentumPresentationFromCacheIfAvailable()
         hydrateBuddyProgressFromCacheIfAvailable()
         
         guard !hasLoadedOnce else { return }
@@ -285,13 +303,9 @@ final class HabitDetailViewModel {
         }
         
         Task {
-            await refreshBuddyProgressSnapshot()
-            startBuddyProgressPolling()
-        }
-        
-        Task {
             await refreshStreakCount()
             await refreshHabitStats()
+            startBuddyProgressPolling()
             await refreshInsightCards()
         }
     }

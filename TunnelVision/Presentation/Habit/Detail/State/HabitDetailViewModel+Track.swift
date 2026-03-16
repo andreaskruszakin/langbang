@@ -92,27 +92,186 @@ extension HabitDetailViewModel {
     func refreshHabitStats() async {
         let previousMomentum = momentumCount
         
-        // 2. Fetch fresh values from server
         do {
-            let momentum = try await dataService.loadMomentum(habitId: habitId)
-            let completions = try await dataService.loadCompletionsCount(habitId: habitId)
+            async let habitTask = habitFacade.data.repository.fetchHabit(id: habitId)
+            async let completionsTask = habitFacade.data.repository.fetchHabitCompletions(habitId: habitId)
+            async let buddiesTask = habitFacade.data.repository.fetchHabitBuddies(habitIds: [habitId])
+
+            let (habit, completions, buddiesByHabit) = try await (habitTask, completionsTask, buddiesTask)
+            let completionsCount = completions.count
+            let hasBuddyLink = buddiesByHabit[habitId] != nil
+
+            if hasBuddyLink {
+                let snapshot = try await sharedMomentumService.loadSnapshot(
+                    habit: habit,
+                    weekFromDayKey: weekDayKeys(for: date).first ?? dayKeyProvider.dayKey(for: date, timeZone: nil),
+                    weekToDayKey: weekDayKeys(for: date).last ?? dayKeyProvider.dayKey(for: date, timeZone: nil)
+                )
+                let animationStyle = resolveSharedMomentumAnimationStyle(
+                    habit: habit,
+                    sharedCompletedDayKeys: snapshot.sharedCompletedDayKeys,
+                    sharedSkippedDayKeys: snapshot.sharedSkippedDayKeys
+                )
+                updateMomentumPresentation(
+                    momentumCount: snapshot.momentum,
+                    completionsCount: completionsCount,
+                    tone: tone(for: animationStyle),
+                    animationStyle: animationStyle,
+                    sharedMomentumSnapshot: snapshot,
+                    hasBuddyLink: hasBuddyLink
+                )
+            } else {
+                async let skipsTask = habitFacade.data.repository.fetchHabitSkips(habitId: habitId)
+                let skips = try await skipsTask
+                let completionDayKeys = Set(completions.map(\.dayKey))
+                let skippedDayKeys = Set(skips.map(\.dayKey))
+                let scheduledDays = resolvedMomentumScheduledDays(for: habit)
+                let momentum = HabitMomentumCalculator.calculateMomentum(
+                    createdAt: habit.createdAt,
+                    scheduledDays: scheduledDays,
+                    completedDays: completionDayKeys,
+                    skippedDays: skippedDayKeys
+                )
+                let animationStyle = resolveMomentumAnimationStyle(
+                    habit: habit,
+                    scheduledDays: scheduledDays,
+                    completedDayKeys: completionDayKeys,
+                    skippedDayKeys: skippedDayKeys
+                )
+
+                updateMomentumPresentation(
+                    momentumCount: momentum,
+                    completionsCount: completionsCount,
+                    tone: tone(for: animationStyle),
+                    animationStyle: animationStyle,
+                    sharedMomentumSnapshot: nil,
+                    hasBuddyLink: false
+                )
+            }
             
-            momentumCount = momentum
-            completionsCount = completions
-            
-            // 4. Refresh notifications on streak milestones
-            await refreshNotificationsOnMilestone(previousStreak: previousMomentum, newStreak: momentum)
+            await refreshNotificationsOnMilestone(previousStreak: previousMomentum, newStreak: momentumCount)
 
             refreshInsightIfNeeded(reason: .daily)
             
             #if DEBUG
-            print("📊 [HabitDetailVM] Stats loaded: momentum=\(momentum), completions=\(completions)")
+            print("📊 [HabitDetailVM] Stats loaded: momentum=\(momentumCount), completions=\(completions.count), animation=\(momentumAnimationStyle)")
             #endif
         } catch {
             #if DEBUG
             print("❌ [HabitDetailVM] Failed to load stats: \(error.localizedDescription)")
             #endif
         }
+    }
+
+    private func resolvedMomentumScheduledDays(for habit: Habit) -> Set<Int> {
+        if habit.recurrence.frequency == .daily || habit.recurrence.days.isEmpty {
+            return Set(1...7)
+        }
+
+        return habit.recurrence.days
+    }
+
+    private func resolveMomentumAnimationStyle(
+        habit: Habit,
+        scheduledDays: Set<Int>,
+        completedDayKeys: Set<String>,
+        skippedDayKeys: Set<String>
+    ) -> HabitMomentumDisplay.AnimationStyle {
+        if shouldAnimateRecentMomentumIncrease(completedDayKeys: completedDayKeys) {
+            return .increase
+        }
+
+        if shouldAnimateRecentMomentumDecrease(
+            habit: habit,
+            scheduledDays: scheduledDays,
+            completedDayKeys: completedDayKeys,
+            skippedDayKeys: skippedDayKeys
+        ) {
+            return .decrease
+        }
+
+        return .steady
+    }
+
+    private func resolveSharedMomentumAnimationStyle(
+        habit: Habit,
+        sharedCompletedDayKeys: Set<String>,
+        sharedSkippedDayKeys: Set<String>
+    ) -> HabitMomentumDisplay.AnimationStyle {
+        let scheduledDays = resolvedMomentumScheduledDays(for: habit)
+
+        if shouldAnimateRecentMomentumIncrease(completedDayKeys: sharedCompletedDayKeys) {
+            return .increase
+        }
+
+        if shouldAnimateRecentMomentumDecrease(
+            habit: habit,
+            scheduledDays: scheduledDays,
+            completedDayKeys: sharedCompletedDayKeys,
+            skippedDayKeys: sharedSkippedDayKeys
+        ) {
+            return .decrease
+        }
+
+        return .steady
+    }
+
+    private func tone(for animationStyle: HabitMomentumDisplay.AnimationStyle) -> HabitMomentumDisplay.Tone {
+        animationStyle == .decrease ? .muted : .active
+    }
+
+    private func shouldAnimateRecentMomentumIncrease(completedDayKeys: Set<String>) -> Bool {
+        let calendar = momentumAnimationCalendar
+        let selectedDay = calendar.startOfDay(for: date)
+        guard isRecentMomentumAnimationDay(selectedDay, calendar: calendar) else { return false }
+
+        let selectedDayKey = dayKeyProvider.dayKey(for: selectedDay, timeZone: nil)
+        return isCompleted || completedDayKeys.contains(selectedDayKey)
+    }
+
+    private func shouldAnimateRecentMomentumDecrease(
+        habit: Habit,
+        scheduledDays: Set<Int>,
+        completedDayKeys: Set<String>,
+        skippedDayKeys: Set<String>
+    ) -> Bool {
+        let calendar = momentumAnimationCalendar
+        let today = calendar.startOfDay(for: Date())
+        let selectedDay = calendar.startOfDay(for: date)
+
+        guard calendar.isDate(selectedDay, inSameDayAs: today) else { return false }
+        guard !shouldAnimateRecentMomentumIncrease(completedDayKeys: completedDayKeys) else { return false }
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return false }
+
+        let createdAt = calendar.startOfDay(for: habit.createdAt)
+        guard yesterday >= createdAt else { return false }
+        guard scheduledDays.contains(momentumAnimationISOWeekday(for: yesterday)) else { return false }
+
+        let yesterdayKey = dayKeyProvider.dayKey(for: yesterday, timeZone: nil)
+        guard !completedDayKeys.contains(yesterdayKey) else { return false }
+        guard !skippedDayKeys.contains(yesterdayKey) else { return false }
+
+        return true
+    }
+
+    private func isRecentMomentumAnimationDay(_ selectedDay: Date, calendar: Calendar) -> Bool {
+        let today = calendar.startOfDay(for: Date())
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return false }
+
+        return calendar.isDate(selectedDay, inSameDayAs: today)
+            || calendar.isDate(selectedDay, inSameDayAs: yesterday)
+    }
+
+    private func momentumAnimationISOWeekday(for day: Date) -> Int {
+        let rawWeekday = momentumAnimationCalendar.component(.weekday, from: day)
+        return rawWeekday == 1 ? 7 : rawWeekday - 1
+    }
+
+    private var momentumAnimationCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = .current
+        calendar.timeZone = .current
+        return calendar
     }
     
     /// Refresh notifications when streak hits a milestone (7, 14, 21, 30, 60, 100)

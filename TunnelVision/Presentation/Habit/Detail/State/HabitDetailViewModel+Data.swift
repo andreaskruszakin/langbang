@@ -126,6 +126,7 @@ extension HabitDetailViewModel {
                 self.currentInstance = instance
                 self.isCompleted = instance.completed
                 self.isSkipped = instance.skipped
+                self.hasBuddyLinkState = !instance.friends.isEmpty
                 self.lastSeenEtag = instance.etag
                 self.refreshVisionColor(for: instance.visionGroupId)
                 

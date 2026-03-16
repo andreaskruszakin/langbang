@@ -205,7 +205,7 @@ extension HabitDetailViewModel {
 
     private var hasBuddyLink: Bool {
         let friends = currentInstance?.friends ?? initialData?.instance?.friends ?? []
-        return !friends.isEmpty
+        return hasBuddyLinkState || !friends.isEmpty
     }
 
     private var ownershipResolved: Bool {
