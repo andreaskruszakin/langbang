@@ -74,6 +74,7 @@ struct HabitCreationView: View {
         }
         .toolbarBackground(.visible, for: .navigationBar)
         .task {
+            viewModel.sanitizeTemplateEmojiForNewDraft()
             // Pre-populate with last used vision when creating new habit
             await viewModel.loadDefaultVisionIfNeeded()
             // Load existing app blocks when editing

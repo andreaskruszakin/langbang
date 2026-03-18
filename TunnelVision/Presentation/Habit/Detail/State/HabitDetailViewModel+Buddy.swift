@@ -83,6 +83,8 @@ extension HabitDetailViewModel {
             let snapshot = try await loadSharedMomentumSnapshot()
             sharedMomentumSnapshot = snapshot
             momentumCount = snapshot.momentum
+            momentumCompletedDayKeys = snapshot.sharedCompletedDayKeys
+            momentumSkippedDayKeys = snapshot.sharedSkippedDayKeys
             BuddyProgressSnapshotCache.storage[buddyWeekCacheKey] = snapshot
             cacheMomentumPresentation()
         } catch {
@@ -228,6 +230,8 @@ extension HabitDetailViewModel {
             try await habitFacade.data.repository.deleteHabitBuddy(habitId: habitId)
             hasBuddyLinkState = false
             sharedMomentumSnapshot = nil
+            momentumCompletedDayKeys = []
+            momentumSkippedDayKeys = []
             BuddyProgressSnapshotCache.storage.removeValue(forKey: buddyWeekCacheKey)
             clearMomentumPresentationCache()
 

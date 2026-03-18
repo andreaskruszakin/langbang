@@ -100,6 +100,8 @@ final class HabitDetailViewModel {
     var momentumTone: HabitMomentumDisplay.Tone = .active
     var momentumPresentationSeed: HabitMomentumPresentationSeed?
     var hasResolvedMomentumPresentation: Bool = false
+    var momentumCompletedDayKeys: Set<String> = []
+    var momentumSkippedDayKeys: Set<String> = []
     var hasBuddyLinkState: Bool = false
     var habitDescription: String = ""
     var habitOwnerUserId: UUID?

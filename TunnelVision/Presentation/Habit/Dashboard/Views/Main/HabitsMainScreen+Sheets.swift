@@ -31,9 +31,10 @@ extension View {
     }
     
     private func habitSelectionSheet(view: HabitsMainScreen) -> some View {
-        HabitSelectionView(factory: view.factory)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        NewHabitDiscoverySheet(factory: view.factory)
+            .presentationDetents([.fraction(1.0)])
+            .presentationDragIndicator(.hidden)
+            .ignoresSafeArea(.container, edges: .top)
     }
 
     private func habitDetailSheet(view: HabitsMainScreen, route: HabitDetailRoute) -> some View {

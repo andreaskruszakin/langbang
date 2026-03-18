@@ -190,6 +190,22 @@ final class HabitCreationViewModel {
         visionIdLocal == originalVisionId
     }
 
+    func sanitizeTemplateEmojiForNewDraft() {
+        guard !isEditing else { return }
+        guard let emoji = draft.emoji else { return }
+
+        let templateEmojis: Set<String> = ["✅", "⏱️", "🗓️"]
+        guard templateEmojis.contains(emoji) else { return }
+
+        var replacement = HabitDraft.randomEmoji()
+        var attempts = 0
+        while templateEmojis.contains(replacement) && attempts < 8 {
+            replacement = HabitDraft.randomEmoji()
+            attempts += 1
+        }
+        draft.emoji = replacement
+    }
+
     // MARK: Validation
     var isValid: Bool {
         guard !draft.name.trimmed.isEmpty else { return false }

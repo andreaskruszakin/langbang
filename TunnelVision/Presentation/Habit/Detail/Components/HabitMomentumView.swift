@@ -48,6 +48,9 @@ struct HabitMomentumView: View {
         .padding(18)
         .background(momentumBackground)
         .clipShape(.rect(cornerRadius: cardCornerRadius))
+        .transaction { transaction in
+            transaction.disablesAnimations = false
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Momentum \(display.momentumCount). \(display.completionsCount) completions total.")
         .onAppear {
@@ -249,7 +252,7 @@ struct HabitMomentumView: View {
         let targetTone = display.tone
 
         animationTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 120_000_000)
+            try? await Task.sleep(nanoseconds: animationLeadDelay)
             guard !Task.isCancelled else { return }
 
             withAnimation(momentumToneAnimation) {
@@ -259,6 +262,17 @@ struct HabitMomentumView: View {
             withAnimation(momentumCountAnimation) {
                 displayedMomentumCount = targetMomentumCount
             }
+        }
+    }
+
+    private var animationLeadDelay: UInt64 {
+        switch display.animationStyle {
+        case .steady:
+            return 0
+        case .increase, .decrease:
+            // Let the detail sheet finish its initial no-animation phase
+            // so the baseline value is visible before the count transition.
+            return 320_000_000
         }
     }
 

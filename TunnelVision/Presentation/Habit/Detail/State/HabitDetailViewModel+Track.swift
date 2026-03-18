@@ -117,6 +117,8 @@ extension HabitDetailViewModel {
                     completionsCount: completionsCount,
                     tone: tone(for: animationStyle),
                     animationStyle: animationStyle,
+                    completedDayKeys: snapshot.sharedCompletedDayKeys,
+                    skippedDayKeys: snapshot.sharedSkippedDayKeys,
                     sharedMomentumSnapshot: snapshot,
                     hasBuddyLink: hasBuddyLink
                 )
@@ -144,6 +146,8 @@ extension HabitDetailViewModel {
                     completionsCount: completionsCount,
                     tone: tone(for: animationStyle),
                     animationStyle: animationStyle,
+                    completedDayKeys: completionDayKeys,
+                    skippedDayKeys: skippedDayKeys,
                     sharedMomentumSnapshot: nil,
                     hasBuddyLink: false
                 )

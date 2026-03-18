@@ -8,6 +8,8 @@ private struct HabitMomentumPresentationCacheEntry: Equatable {
     let momentumCount: Int
     let completionsCount: Int
     let tone: HabitMomentumDisplay.Tone
+    let completedDayKeys: Set<String>
+    let skippedDayKeys: Set<String>
     let sharedMomentumSnapshot: HabitSharedMomentumSnapshot?
     let hasBuddyLink: Bool
 }
@@ -45,17 +47,23 @@ extension HabitDetailViewModel {
     }
 
     private func momentumDayState(for day: Date, selectedDay: Date) -> HabitMomentumDayDisplay.State {
+        let dayKey = dayKeyProvider.dayKey(for: day, timeZone: nil)
+
+        if momentumCompletedDayKeys.contains(dayKey) {
+            return .completed
+        }
+
+        if momentumSkippedDayKeys.contains(dayKey) {
+            return .inactive
+        }
+
         if momentumCalendar.isDate(day, inSameDayAs: selectedDay) {
-            if isCompleted {
-                return .completed
-            }
-            if isSkipped {
-                return .inactive
-            }
             return .current
         }
 
-        return recurrenceDays.contains(momentumISOWeekday(for: day)) ? .upcoming : .inactive
+        let isFutureDay = day > selectedDay
+        let isScheduledDay = recurrenceDays.contains(momentumISOWeekday(for: day))
+        return isFutureDay && isScheduledDay ? .upcoming : .inactive
     }
 
     private func momentumWeekStart(containing day: Date, calendar: Calendar) -> Date? {
@@ -139,6 +147,8 @@ extension HabitDetailViewModel {
                     momentumCount: seed.momentumCount,
                     completionsCount: seed.completionsCount,
                     tone: seed.isMuted ? .muted : .active,
+                    completedDayKeys: seed.completedDayKeys,
+                    skippedDayKeys: seed.skippedDayKeys,
                     sharedMomentumSnapshot: seed.sharedMomentumSnapshot,
                     hasBuddyLink: seed.hasBuddyLink
                 )
@@ -148,8 +158,27 @@ extension HabitDetailViewModel {
         momentumCount = cached.momentumCount
         completionsCount = cached.completionsCount
         momentumTone = cached.tone
-        momentumAnimationStyle = .steady
-        momentumPresentationSeed = nil
+        momentumCompletedDayKeys = cached.completedDayKeys
+        momentumSkippedDayKeys = cached.skippedDayKeys
+        if shouldAnimateCachedMomentumDecrease(
+            completedDayKeys: cached.completedDayKeys,
+            skippedDayKeys: cached.skippedDayKeys
+        ) {
+            momentumAnimationStyle = .decrease
+            momentumPresentationSeed = HabitMomentumPresentationSeed(
+                momentumCount: cached.momentumCount + 1,
+                tone: .active
+            )
+        } else if shouldAnimateCachedMomentumIncrease(completedDayKeys: cached.completedDayKeys) {
+            momentumAnimationStyle = .increase
+            momentumPresentationSeed = HabitMomentumPresentationSeed(
+                momentumCount: max(0, cached.momentumCount - 1),
+                tone: .active
+            )
+        } else {
+            momentumAnimationStyle = .steady
+            momentumPresentationSeed = nil
+        }
         sharedMomentumSnapshot = cached.sharedMomentumSnapshot
         hasBuddyLinkState = cached.hasBuddyLink
         hasResolvedMomentumPresentation = true
@@ -160,12 +189,28 @@ extension HabitDetailViewModel {
         completionsCount newCompletionsCount: Int? = nil,
         tone newTone: HabitMomentumDisplay.Tone,
         animationStyle newAnimationStyle: HabitMomentumDisplay.AnimationStyle,
+        completedDayKeys newCompletedDayKeys: Set<String>,
+        skippedDayKeys newSkippedDayKeys: Set<String>,
         sharedMomentumSnapshot newSharedMomentumSnapshot: HabitSharedMomentumSnapshot? = nil,
         hasBuddyLink newHasBuddyLink: Bool? = nil
     ) {
-        let previousSeed: HabitMomentumPresentationSeed? = hasResolvedMomentumPresentation
-            ? HabitMomentumPresentationSeed(momentumCount: momentumCount, tone: momentumTone)
-            : nil
+        let previousSeed: HabitMomentumPresentationSeed?
+        switch newAnimationStyle {
+        case .increase:
+            previousSeed = HabitMomentumPresentationSeed(
+                momentumCount: max(0, newMomentumCount - 1),
+                tone: .active
+            )
+        case .decrease:
+            previousSeed = HabitMomentumPresentationSeed(
+                momentumCount: newMomentumCount + 1,
+                tone: .active
+            )
+        case .steady:
+            previousSeed = hasResolvedMomentumPresentation
+                ? HabitMomentumPresentationSeed(momentumCount: momentumCount, tone: momentumTone)
+                : nil
+        }
 
         if let newCompletionsCount {
             completionsCount = newCompletionsCount
@@ -174,6 +219,8 @@ extension HabitDetailViewModel {
             hasBuddyLinkState = newHasBuddyLink
         }
 
+        momentumCompletedDayKeys = newCompletedDayKeys
+        momentumSkippedDayKeys = newSkippedDayKeys
         sharedMomentumSnapshot = newSharedMomentumSnapshot
         momentumPresentationSeed = previousSeed
         momentumCount = newMomentumCount
@@ -191,6 +238,8 @@ extension HabitDetailViewModel {
             momentumCount: momentumCount,
             completionsCount: completionsCount,
             tone: momentumTone,
+            completedDayKeys: momentumCompletedDayKeys,
+            skippedDayKeys: momentumSkippedDayKeys,
             sharedMomentumSnapshot: sharedMomentumSnapshot,
             hasBuddyLink: hasBuddyLinkState
         )
@@ -200,6 +249,8 @@ extension HabitDetailViewModel {
                 momentumCount: cacheEntry.momentumCount,
                 completionsCount: cacheEntry.completionsCount,
                 isMuted: cacheEntry.tone == .muted,
+                completedDayKeys: cacheEntry.completedDayKeys,
+                skippedDayKeys: cacheEntry.skippedDayKeys,
                 sharedMomentumSnapshot: cacheEntry.sharedMomentumSnapshot,
                 hasBuddyLink: cacheEntry.hasBuddyLink
             ),
@@ -223,5 +274,36 @@ extension HabitDetailViewModel {
 
     private var persistedMomentumPresentationSeed: HabitMomentumSeed? {
         momentumSeedStore.loadSeed(habitId: habitId, dayKey: momentumDayKey)
+    }
+
+    private func shouldAnimateCachedMomentumIncrease(completedDayKeys: Set<String>) -> Bool {
+        let calendar = momentumCalendar
+        let selectedDay = calendar.startOfDay(for: date)
+        let today = calendar.startOfDay(for: Date())
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return false }
+        guard calendar.isDate(selectedDay, inSameDayAs: today) || calendar.isDate(selectedDay, inSameDayAs: yesterday) else {
+            return false
+        }
+
+        let selectedDayKey = dayKeyProvider.dayKey(for: selectedDay, timeZone: nil)
+        return completedDayKeys.contains(selectedDayKey)
+    }
+
+    private func shouldAnimateCachedMomentumDecrease(
+        completedDayKeys: Set<String>,
+        skippedDayKeys: Set<String>
+    ) -> Bool {
+        let calendar = momentumCalendar
+        let today = calendar.startOfDay(for: Date())
+        let selectedDay = calendar.startOfDay(for: date)
+        guard calendar.isDate(selectedDay, inSameDayAs: today) else { return false }
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return false }
+
+        let yesterdayKey = dayKeyProvider.dayKey(for: yesterday, timeZone: nil)
+        guard recurrenceDays.contains(momentumISOWeekday(for: yesterday)) else { return false }
+        guard !completedDayKeys.contains(yesterdayKey) else { return false }
+        guard !skippedDayKeys.contains(yesterdayKey) else { return false }
+
+        return true
     }
 }

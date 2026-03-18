@@ -8,6 +8,7 @@ protocol HabitViewModelFactory {
     func makeHabitReflectionDetailViewModel(habit: HabitInstance, reflection: HabitReflectionSummary) -> HabitReflectionDetailViewModel
     func makeHabitReflectionsListViewModel(habit: HabitInstance) -> HabitReflectionsListViewModel
     func makeHabitInspirationViewModel() -> HabitInspirationViewModel
+    func makeNewHabitDiscoveryViewModel() -> NewHabitDiscoveryViewModel
     func makeHabitDetailViewModel(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date) -> HabitDetailViewModel
     func makeHabitDetailViewModel(item: HabitInstance, date: Date) -> HabitDetailViewModel
     func makeHabitCreationViewModel(initial: HabitDraft?) -> HabitCreationViewModel

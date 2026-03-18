@@ -131,6 +131,10 @@ final class HabitFactory: HabitViewModelFactory {
             staticGenerator: inspirationStaticService
         )
     }
+
+    func makeNewHabitDiscoveryViewModel() -> NewHabitDiscoveryViewModel {
+        NewHabitDiscoveryViewModel()
+    }
     
     func makeHabitDetailViewModel(habitId: UUID, kind: HabitDetailViewModel.HabitKind, date: Date) -> HabitDetailViewModel {
         HabitDetailViewModel(
