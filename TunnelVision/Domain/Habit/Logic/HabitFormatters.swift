@@ -56,7 +56,10 @@ public enum HabitTimeFormatter: Sendable {
 // MARK: - HabitRecurrenceFormatter
 
 public enum HabitRecurrenceFormatter: Sendable {
-    public static func label(for days: Set<Int>, placeholder: String = "") -> String {
+    public static func label(for days: Set<Int>, weeklyTarget: Int? = nil, placeholder: String = "") -> String {
+        if let weeklyTarget, weeklyTarget > 0 {
+            return "\(weeklyTarget)x/week"
+        }
         if days.isEmpty { return placeholder }
         if days.count == 7 { return "Daily" }
         if days == Set([1, 2, 3, 4, 5]) { return "Weekdays" }

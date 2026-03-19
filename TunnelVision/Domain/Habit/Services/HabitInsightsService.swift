@@ -287,6 +287,9 @@ public final class RemoteHabitInsightsService: HabitInsightsServiceProtocol {
 
     private func expectedWeeklyCount(recurrence: Habit.RecurrenceData?) -> Int {
         guard let recurrence else { return 7 }
+        if let target = recurrence.timesPerWeekTarget, target > 0 {
+            return max(1, target)
+        }
         if !recurrence.days.isEmpty {
             return max(1, recurrence.days.count)
         }
@@ -367,6 +370,9 @@ public final class RemoteHabitInsightsService: HabitInsightsServiceProtocol {
 
     private func expectedWeeklyCountForOverall(recurrence: Habit.RecurrenceData?) -> Int {
         guard let recurrence else { return 0 }
+        if let target = recurrence.timesPerWeekTarget, target > 0 {
+            return target
+        }
         if !recurrence.days.isEmpty {
             return recurrence.days.count
         }

@@ -88,6 +88,7 @@ public struct HabitFeedMapper: Sendable {
             }
 
             let recurrence = allowedDays[r.habitId].map { Set($0.map(Int.init)) } ?? []
+            let weeklyTarget = habitById[r.habitId]?.recurrence.timesPerWeekTarget
             var instance = HabitInstance(
                 id: r.habitId,
                 occurrenceDayKey: r.dayKey,
@@ -102,7 +103,8 @@ public struct HabitFeedMapper: Sendable {
                 skipped: isSkipped,
                 friends: buddiesByHabit[r.habitId].map { [$0] } ?? [],
                 hasBeenStarted: evaluation.hasBeenStarted,
-                recurrenceDays: recurrence
+                recurrenceDays: recurrence,
+                weeklyTargetPerWeek: weeklyTarget
             )
             instance.trackGoalUnit = goals[r.habitId]?.unit
             instance.occurrenceUpdatedAt = r.updatedAt

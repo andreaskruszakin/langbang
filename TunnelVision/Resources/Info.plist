@@ -6,10 +6,6 @@
 	<string>d6d089715035948985e50eef1fb30d69</string>
 	<key>AMPLITUDE_USE_EU_REGION</key>
 	<string>YES</string>
-	<key>REVENUECAT_API_KEY</key>
-	<string>appl_JCDcmsIVqiZVXwSZdpvrMEInKnz</string>
-	<key>CFBundleIdentifier</key>
-	<string></string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -36,8 +32,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
+	<key>REVENUECAT_API_KEY</key>
+	<string>appl_JCDcmsIVqiZVXwSZdpvrMEInKnz</string>
 	<key>SUPABASE_ANON_KEY</key>
 	<string>eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlibG5jbWVhYXd4Ymx0YWRpYWlvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDY4MDYyNDUsImV4cCI6MjA2MjM4MjI0NX0.Ne4qPhf0JWfRW6M_U3hT1nK7XRBXSoCYIjTQ6JcdCOg</string>
 	<key>SUPABASE_RESET_REDIRECT</key>

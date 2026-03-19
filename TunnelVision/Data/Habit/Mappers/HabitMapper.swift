@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import Supabase
 
 enum HabitMapper {
     // Uses centralized AppFormatters from Core/Utils/DateFormatters.swift
@@ -47,9 +48,16 @@ enum HabitMapper {
         }
 
         // Map recurrence
+        let mappedDays = Set(recurrenceDays.map { Int($0.dow) })
+        let mappedFrequency = recurrence.map { FrequencyType(rawValue: $0.frequency.rawValue) ?? .daily } ?? .none
         let recurrenceData = Habit.RecurrenceData(
-            frequency: recurrence.map { FrequencyType(rawValue: $0.frequency.rawValue) ?? .daily } ?? .none,
-            days: Set(recurrenceDays.map { Int($0.dow) })
+            frequency: mappedFrequency,
+            days: mappedDays,
+            timesPerWeekTarget: timesPerWeekTarget(
+                frequency: mappedFrequency,
+                days: mappedDays,
+                rules: recurrence?.rules
+            )
         )
 
         // Map reminders
@@ -85,7 +93,7 @@ enum HabitMapper {
     }
 
     /// Maps habit view rows to domain model.
-    static func toDomain(_ row: HabitFullRow) -> Habit {
+    static func toDomain(_ row: HabitFullRow, recurrenceRules: AnyJSON? = nil) -> Habit {
         let scheduleData: Habit.ScheduleData? = {
             guard let from = row.scheduleFromTime,
                   let to = row.scheduleToTime,
@@ -103,7 +111,11 @@ enum HabitMapper {
 
         let frequency = row.recurrenceFrequency.flatMap { FrequencyType(rawValue: $0) } ?? .none
         let days = Set((row.recurrenceDays ?? []).map { Int($0) })
-        let recurrenceData = Habit.RecurrenceData(frequency: frequency, days: days)
+        let recurrenceData = Habit.RecurrenceData(
+            frequency: frequency,
+            days: days,
+            timesPerWeekTarget: timesPerWeekTarget(frequency: frequency, days: days, rules: recurrenceRules)
+        )
 
         let reminderData: [Habit.ReminderData] = (row.reminders ?? []).compactMap { reminder -> Habit.ReminderData? in
             guard let time = Habit.TimeOfDay(from: reminder.atTime) else { return nil }
@@ -132,7 +144,7 @@ enum HabitMapper {
         )
     }
 
-    static func toDomain(_ row: HabitFullWithBlocksRow) -> Habit {
+    static func toDomain(_ row: HabitFullWithBlocksRow, recurrenceRules: AnyJSON? = nil) -> Habit {
         let base = HabitFullRow(
             id: row.id,
             userId: row.userId,
@@ -153,7 +165,7 @@ enum HabitMapper {
             recurrenceDays: row.recurrenceDays,
             reminders: row.reminders
         )
-        return toDomain(base)
+        return toDomain(base, recurrenceRules: recurrenceRules)
     }
 
     static func toDomain(_ dto: PublicSchema.HabitScheduleSelect) -> Habit.ScheduleData? {
@@ -171,14 +183,96 @@ enum HabitMapper {
     }
 
     static func toDomain(_ dto: PublicSchema.HabitRecurrencesSelect, days: [PublicSchema.HabitRecurrenceDaysSelect] = []) -> Habit.RecurrenceData {
-        Habit.RecurrenceData(
-            frequency: FrequencyType(rawValue: dto.frequency.rawValue) ?? .daily,
-            days: Set(days.map { Int($0.dow) })
+        let mappedDays = Set(days.map { Int($0.dow) })
+        let mappedFrequency = FrequencyType(rawValue: dto.frequency.rawValue) ?? .daily
+        return Habit.RecurrenceData(
+            frequency: mappedFrequency,
+            days: mappedDays,
+            timesPerWeekTarget: timesPerWeekTarget(
+                frequency: mappedFrequency,
+                days: mappedDays,
+                rules: dto.rules
+            )
         )
     }
 
     static func toDomain(_ dto: PublicSchema.HabitRemindersSelect) -> Habit.ReminderData? {
         guard let time = Habit.TimeOfDay(from: dto.atTime) else { return nil }
         return Habit.ReminderData(id: dto.id, atTime: time, enabled: dto.enabled)
+    }
+
+    private static func timesPerWeekTarget(
+        frequency: FrequencyType,
+        days: Set<Int>,
+        rules: AnyJSON?
+    ) -> Int? {
+        if let rules, let target = parseTimesPerWeekTarget(from: rules) {
+            return target
+        }
+
+        if frequency == .weekly, isSyntheticWeeklyTargetDays(days) {
+            return min(6, days.count)
+        }
+
+        return nil
+    }
+
+    /// Detects the synthetic encoding used for "frequency per week":
+    /// weekly frequency + contiguous prefix days (e.g. [1,2,3] = 3x/week).
+    private static func isSyntheticWeeklyTargetDays(_ days: Set<Int>) -> Bool {
+        guard days.count > 1 else { return false }
+        let clampedCount = min(6, days.count)
+        return days == Set(1...clampedCount)
+    }
+
+    private static func parseTimesPerWeekTarget(from rules: AnyJSON) -> Int? {
+        if let dto: RecurrenceRulesDTO = AnyJSONMapper.map(rules),
+           let target = normalizedTarget(dto.timesPerWeekTarget) {
+            return target
+        }
+
+        if let object = rules.value as? [String: Any] {
+            if let target = normalizedTarget(object["times_per_week_target"]) {
+                return target
+            }
+            if let target = normalizedTarget(object["timesPerWeekTarget"]) {
+                return target
+            }
+        }
+
+        if JSONSerialization.isValidJSONObject(rules.value),
+           let data = try? JSONSerialization.data(withJSONObject: rules.value),
+           let dto = try? JSONDecoder().decode(RecurrenceRulesDTO.self, from: data),
+           let target = normalizedTarget(dto.timesPerWeekTarget) {
+            return target
+        }
+
+        return nil
+    }
+
+    private static func normalizedTarget(_ raw: Any?) -> Int? {
+        switch raw {
+        case let value as Int:
+            return normalizedTarget(value)
+        case let value as NSNumber:
+            return normalizedTarget(value.intValue)
+        case let value as String:
+            return normalizedTarget(Int(value))
+        default:
+            return nil
+        }
+    }
+
+    private static func normalizedTarget(_ raw: Int?) -> Int? {
+        guard let raw, raw > 0 else { return nil }
+        return min(6, raw)
+    }
+
+    private struct RecurrenceRulesDTO: Codable, Sendable {
+        let timesPerWeekTarget: Int?
+
+        enum CodingKeys: String, CodingKey {
+            case timesPerWeekTarget = "times_per_week_target"
+        }
     }
 }

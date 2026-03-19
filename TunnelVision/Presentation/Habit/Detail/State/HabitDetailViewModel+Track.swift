@@ -125,8 +125,20 @@ extension HabitDetailViewModel {
             } else {
                 async let skipsTask = habitFacade.data.repository.fetchHabitSkips(habitId: habitId)
                 let skips = try await skipsTask
-                let completionDayKeys = Set(completions.map(\.dayKey))
-                let skippedDayKeys = Set(skips.map(\.dayKey))
+                var completionDayKeys = Set(completions.map(\.dayKey))
+                var skippedDayKeys = Set(skips.map(\.dayKey))
+                let selectedDayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
+
+                // Preserve local completion/skip state during eventual backend consistency
+                // so reopened detail does not briefly regress momentum.
+                if isCompleted {
+                    completionDayKeys.insert(selectedDayKey)
+                    skippedDayKeys.remove(selectedDayKey)
+                } else if isSkipped {
+                    skippedDayKeys.insert(selectedDayKey)
+                    completionDayKeys.remove(selectedDayKey)
+                }
+
                 let scheduledDays = resolvedMomentumScheduledDays(for: habit)
                 let momentum = HabitMomentumCalculator.calculateMomentum(
                     createdAt: habit.createdAt,

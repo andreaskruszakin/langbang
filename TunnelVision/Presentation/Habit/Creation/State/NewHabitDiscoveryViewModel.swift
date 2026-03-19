@@ -256,7 +256,6 @@ final class NewHabitDiscoveryViewModel {
     func makeDraft(for autofill: NewHabitAutofillOption) -> HabitDraft {
         var draft = autofill.draft
         draft.name = normalizedDraftName(from: autofill.title)
-        draft.emoji = randomEditorEmoji()
         if draft.type == .track {
             draft.goalEnabled = false
             draft.goalValue = nil

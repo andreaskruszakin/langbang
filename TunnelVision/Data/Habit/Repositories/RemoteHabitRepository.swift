@@ -12,15 +12,20 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
     public func fetchHabit(id: UUID) async throws -> Habit {
         do {
-            DBCallCounter.increment()
-            let row: HabitFullRow = try await client
-                .from("v_habits_full")
-                .select()
-                .eq("id", value: id.uuidString.lowercased())
-                .single()
-                .execute()
-                .value
-            return HabitMapper.toDomain(row)
+            async let rowTask: HabitFullRow = {
+                DBCallCounter.increment()
+                return try await client
+                    .from("v_habits_full")
+                    .select()
+                    .eq("id", value: id.uuidString.lowercased())
+                    .single()
+                    .execute()
+                    .value
+            }()
+            async let rulesTask = fetchRecurrenceRulesMap(habitIds: [id])
+
+            let (row, rulesByHabitId) = try await (rowTask, rulesTask)
+            return HabitMapper.toDomain(row, recurrenceRules: rulesByHabitId[id])
         } catch {
             throw error.asDomainError
         }
@@ -29,14 +34,19 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     public func fetchHabits(ids: [UUID]) async throws -> [Habit] {
         guard !ids.isEmpty else { return [] }
         do {
-            DBCallCounter.increment()
-            let rows: [HabitFullRow] = try await client
-                .from("v_habits_full")
-                .select()
-                .in("id", values: ids.map { $0.uuidString.lowercased() })
-                .execute()
-                .value
-            return rows.map { HabitMapper.toDomain($0) }
+            async let rowsTask: [HabitFullRow] = {
+                DBCallCounter.increment()
+                return try await client
+                    .from("v_habits_full")
+                    .select()
+                    .in("id", values: ids.map { $0.uuidString.lowercased() })
+                    .execute()
+                    .value
+            }()
+            async let rulesTask = fetchRecurrenceRulesMap(habitIds: ids)
+
+            let (rows, rulesByHabitId) = try await (rowsTask, rulesTask)
+            return rows.map { HabitMapper.toDomain($0, recurrenceRules: rulesByHabitId[$0.id]) }
         } catch {
             throw error.asDomainError
         }
@@ -80,7 +90,8 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
             var seen = Set<UUID>()
             let dedupedRows = allRows.filter { seen.insert($0.id).inserted }
-            return dedupedRows.map { HabitMapper.toDomain($0) }
+            let rulesByHabitId = try await fetchRecurrenceRulesMap(habitIds: dedupedRows.map(\.id))
+            return dedupedRows.map { HabitMapper.toDomain($0, recurrenceRules: rulesByHabitId[$0.id]) }
         } catch {
             throw error.asDomainError
         }
@@ -144,8 +155,9 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
                 .eq("user_id", value: userId.uuidString.lowercased())
                 .execute()
                 .value
+            let rulesByHabitId = try await fetchRecurrenceRulesMap(habitIds: rows.map(\.id))
             return rows.map { row in
-                let habit = HabitMapper.toDomain(row)
+                let habit = HabitMapper.toDomain(row, recurrenceRules: rulesByHabitId[row.id])
                 let habitBlocks = row.blocks.map { HabitBlockMapper.toDomain($0) }
                 return (habit: habit, blocks: habitBlocks)
             }
@@ -514,7 +526,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         let insert = PublicSchema.HabitRecurrencesInsert(
             frequency: PublicSchema.FrequencyType(rawValue: item.frequency.rawValue) ?? .daily,
             habitId: habitId,
-            rules: nil,
+            rules: recurrenceRulesJSON(for: item),
             updatedAt: nil
         )
         DBCallCounter.increment()
@@ -524,14 +536,17 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
     }
 
     public func updateHabitRecurrence(_ item: Habit.RecurrenceData, habitId: UUID) async throws {
-        let update = PublicSchema.HabitRecurrencesUpdate(
+        let upsert = PublicSchema.HabitRecurrencesInsert(
             frequency: PublicSchema.FrequencyType(rawValue: item.frequency.rawValue) ?? .daily,
-            habitId: nil,
-            rules: nil,
+            habitId: habitId,
+            rules: recurrenceRulesJSON(for: item),
             updatedAt: nil
         )
         DBCallCounter.increment()
-        _ = try await client.from("habit_recurrences").update(update).eq("habit_id", value: habitId.uuidString.lowercased()).execute()
+        _ = try await client
+            .from("habit_recurrences")
+            .upsert(upsert, onConflict: "habit_id")
+            .execute()
         try await replaceHabitRecurrenceDays(habitId: habitId, dows: item.days.sorted().map { Int16($0) })
     }
 
@@ -828,7 +843,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
             "user_id": AnyCodable(userId.uuidString),
             "title": AnyCodable(draft.name),
             "emoji": AnyCodable(draft.emoji ?? HabitDraft.defaultEmoji),
-            "frequency_type": AnyCodable(frequencyType(from: draft.selectedDays)),
+            "frequency_type": AnyCodable(frequencyType(from: draft)),
             "timezone": AnyCodable(draft.timezone ?? TimeZone.current.identifier),
             "vision_group_id": AnyCodable((draft.visionId?.uuidString) as Any)
         ]
@@ -838,11 +853,18 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         return [
             "title": AnyCodable(draft.name),
             "emoji": AnyCodable(draft.emoji ?? HabitDraft.defaultEmoji),
-            "frequency_type": AnyCodable(frequencyType(from: draft.selectedDays)),
+            "frequency_type": AnyCodable(frequencyType(from: draft)),
             "timezone": AnyCodable(draft.timezone ?? TimeZone.current.identifier),
             "vision_group_id": AnyCodable((draft.visionId?.uuidString) as Any),
             "habit_type": AnyCodable(draft.type.rawValue)
         ]
+    }
+
+    private func frequencyType(from draft: HabitDraft) -> String {
+        if let weeklyTarget = draft.frequencyPerWeekTarget, weeklyTarget > 0 {
+            return "weekly"
+        }
+        return frequencyType(from: draft.selectedDays)
     }
 
     private func frequencyType(from days: Set<Int>) -> String {
@@ -854,6 +876,41 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         if days == weekends { return "weekends" }
         if days.count == 1 { return "weekly" }
         return "custom"
+    }
+
+    private func recurrenceRulesJSON(for recurrence: Habit.RecurrenceData) -> AnyJSON? {
+        guard let target = recurrence.timesPerWeekTarget, target > 0 else { return nil }
+        struct RecurrenceRulesDTO: Codable {
+            let timesPerWeekTarget: Int
+
+            enum CodingKeys: String, CodingKey {
+                case timesPerWeekTarget = "times_per_week_target"
+            }
+        }
+        return try? AnyJSON(RecurrenceRulesDTO(timesPerWeekTarget: target))
+    }
+
+    private func fetchRecurrenceRulesMap(habitIds: [UUID]) async throws -> [UUID: AnyJSON] {
+        guard !habitIds.isEmpty else { return [:] }
+
+        struct HabitRecurrenceRuleRow: Decodable {
+            let habit_id: UUID
+            let rules: AnyJSON?
+        }
+
+        DBCallCounter.increment()
+        let rows: [HabitRecurrenceRuleRow] = try await client
+            .from("habit_recurrences")
+            .select("habit_id, rules")
+            .in("habit_id", values: habitIds.map { $0.uuidString.lowercased() })
+            .execute()
+            .value
+
+        return rows.reduce(into: [UUID: AnyJSON]()) { partialResult, row in
+            if let rules = row.rules {
+                partialResult[row.habit_id] = rules
+            }
+        }
     }
 
     public func updateHabits(userId: UUID, fromOldVisionId: UUID, toNewVisionId: UUID) async throws -> Int {

@@ -9,22 +9,42 @@ struct HabitCreationView: View {
     let subscriptionManager: SubscriptionManagerProtocol
     @State private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
+    @State private var showSchedulePicker: Bool = false
     @State private var showAppBlockingPicker: Bool = false
     @State private var showPaywall: Bool = false
     @State private var isEmojiFirstResponder = false
+    @State private var frequencyPerWeekSelection: Int = 3
+    @State private var schedulePickerMode: SchedulePickerMode = .everyDay
     @SwiftUI.FocusState private var isNameFocused: Bool
     let autoFocusName: Bool
+
+    fileprivate enum SchedulePickerMode {
+        case everyDay
+        case specificDays
+        case frequencyPerWeek
+    }
     @State private var showDiscardDialog = false
     
     /// Optional delete action - when provided, shows a "Delete Habit" button at the bottom (for edit mode)
     var onDeleteRequest: (() -> Void)?
+    var onSaved: (() -> Void)?
 
-    init(factory: PresentationDependencyFactory, draft: HabitDraft? = nil, autoFocusName: Bool = false, onDeleteRequest: (() -> Void)? = nil) {
+    init(
+        factory: PresentationDependencyFactory,
+        draft: HabitDraft? = nil,
+        autoFocusName: Bool = false,
+        onDeleteRequest: (() -> Void)? = nil,
+        onSaved: (() -> Void)? = nil
+    ) {
         self.factory = factory
         self.subscriptionManager = factory.system.subscriptionManager
-        _viewModel = State(initialValue: factory.habits.makeHabitCreationViewModel(initial: draft))
+        let initialDraft = draft ?? HabitDraft(selectedDays: Set(1...7))
+        _viewModel = State(initialValue: factory.habits.makeHabitCreationViewModel(initial: initialDraft))
+        _frequencyPerWeekSelection = State(initialValue: min(6, max(1, initialDraft.frequencyPerWeekTarget ?? 3)))
+        _schedulePickerMode = State(initialValue: Self.initialSchedulePickerMode(for: initialDraft))
         self.autoFocusName = autoFocusName
         self.onDeleteRequest = onDeleteRequest
+        self.onSaved = onSaved
     }
 
     var body: some View {
@@ -67,7 +87,12 @@ struct HabitCreationView: View {
                     isLoading: viewModel.isSaving,
                     isDisabled: !viewModel.isValidForSave
                 ) {
-                    Task { if await viewModel.save() { dismiss() } }
+                    Task {
+                        if await viewModel.save() {
+                            onSaved?()
+                            dismiss()
+                        }
+                    }
                 }
                 .opacity(viewModel.isValidForSave && !viewModel.isSaving ? 1.0 : 0.5)
             }
@@ -122,6 +147,19 @@ struct HabitCreationView: View {
                 }
             )
         }
+        .sheet(isPresented: $showSchedulePicker) {
+            NavigationStack {
+                SchedulePickerSheet(
+                    selectedDays: $viewModel.draft.selectedDays,
+                    frequencyPerWeek: $frequencyPerWeekSelection,
+                    frequencyPerWeekTarget: $viewModel.draft.frequencyPerWeekTarget,
+                    mode: $schedulePickerMode
+                )
+            }
+            .presentationDetents([.height(360), .medium])
+            .presentationDragIndicator(.visible)
+            .presentationBackground(DSColors.surfaceElevated)
+        }
         .sheet(isPresented: $showAppBlockingPicker) {
             HabitAppPickerSheet(
                 selection: $viewModel.appSelection,
@@ -158,12 +196,6 @@ struct HabitCreationView: View {
     @ViewBuilder
     private func bodyContent(viewModel: HabitCreationViewModel, draft: Binding<HabitDraft>) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            // Only show type picker when creating new habit (not when editing)
-            if !viewModel.isEditing {
-                typePicker(selection: draft.type)
-                    .padding(.top, 32)
-            }
-
             nameRow(draft: draft)
             editorSection(type: draft.wrappedValue.type, draft: draft)
 
@@ -175,7 +207,12 @@ struct HabitCreationView: View {
                 )
             }
 
-            DayPickerView(selectedDays: draft.selectedDays)
+            PickerRow(
+                title: "Schedule",
+                value: scheduleSummary(for: draft.wrappedValue)
+            ) {
+                showSchedulePicker = true
+            }
             
             // Vision row
             VisionPickerRow(
@@ -223,19 +260,6 @@ struct HabitCreationView: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(.horizontal, 16)
         .padding(.bottom, 24)
-    }
-    
-    @ViewBuilder
-    private func typePicker(selection: Binding<HabitType>) -> some View {
-        StyledSegmentedPicker(
-            selection: selection,
-            items: [HabitType.track, .timer, .schedule],
-            titleMapper: { $0.rawValue.capitalized },
-            height: 36,
-            normalForegroundColor: .white,
-            selectedForegroundColor: .white
-        )
-        .padding(.bottom, 1)
     }
 
     @ViewBuilder
@@ -291,11 +315,250 @@ struct HabitCreationView: View {
         factory.system.keyboardDismisser.dismissKeyboard()
     }
 
+    private func scheduleSummary(for draft: HabitDraft) -> String {
+        switch schedulePickerMode {
+        case .everyDay:
+            return "Every day"
+        case .specificDays:
+            return DaySelectionFormatter.label(for: draft.selectedDays)
+        case .frequencyPerWeek:
+            let target = draft.frequencyPerWeekTarget ?? frequencyPerWeekSelection
+            return "\(target)x / week"
+        }
+    }
+
+    private static func initialSchedulePickerMode(for draft: HabitDraft) -> SchedulePickerMode {
+        if draft.frequencyPerWeekTarget != nil { return .frequencyPerWeek }
+        return draft.selectedDays.count == 7 ? .everyDay : .specificDays
+    }
 }
 
-#Preview {
+private struct SchedulePickerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var selectedDays: Set<Int>
+    @Binding var frequencyPerWeek: Int
+    @Binding var frequencyPerWeekTarget: Int?
+    @Binding var mode: HabitCreationView.SchedulePickerMode
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            scheduleRow(
+                title: "Every day",
+                isSelected: mode == .everyDay
+            ) {
+                withAnimation(.snappy(duration: 0.28, extraBounce: 0.02)) {
+                    selectedDays = Set(1...7)
+                    frequencyPerWeekTarget = nil
+                    mode = .everyDay
+                }
+            }
+
+            DayPickerView(
+                selectedDays: $selectedDays,
+                isSelected: mode == .specificDays,
+                onSelect: {
+                    withAnimation(.snappy(duration: 0.28, extraBounce: 0.02)) {
+                        if selectedDays.isEmpty {
+                            selectedDays = Set(1...7)
+                        }
+                        frequencyPerWeekTarget = nil
+                        mode = .specificDays
+                    }
+                }
+            )
+
+            FrequencyPerWeekPickerView(
+                frequencyPerWeek: $frequencyPerWeek,
+                isSelected: mode == .frequencyPerWeek,
+                onSelect: {
+                    withAnimation(.snappy(duration: 0.28, extraBounce: 0.02)) {
+                        selectedDays = Set(1...7)
+                        frequencyPerWeekTarget = min(6, max(1, frequencyPerWeek))
+                        mode = .frequencyPerWeek
+                    }
+                }
+            )
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(DSColors.surfaceElevated)
+        .navigationTitle("Schedule")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+                .foregroundStyle(.white)
+            }
+        }
+        .tint(.white)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .onChange(of: frequencyPerWeek) { _, newValue in
+            guard mode == .frequencyPerWeek else { return }
+            frequencyPerWeekTarget = min(6, max(1, newValue))
+        }
+    }
+
+    private func scheduleRow(title: String, isSelected: Bool, onTap: @escaping () -> Void) -> some View {
+        Button(action: onTap) {
+            HStack {
+                Text(title)
+                    .font(.system(.title3))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+
+                Spacer(minLength: 0)
+
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                        .transition(.opacity.combined(with: .scale))
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.clear.glassTint())
+            .overlay(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .stroke(isSelected ? Color.white.opacity(0.5) : Color.clear, lineWidth: 2)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .animation(.snappy(duration: 0.28, extraBounce: 0.02), value: isSelected)
+    }
+}
+
+#Preview("Segment Control + All Types") {
     let factory = MockAppContainer()
-    NavigationStack { HabitCreationView(factory: factory, draft: HabitDraft(name: "Drink water", emoji: "💧", type: .track)) }
+    HabitCreationSegmentedPreview(factory: factory)
         .preferredColorScheme(.dark)
         .withAppContainer(factory)
+}
+
+#Preview("Track Type") {
+    let factory = MockAppContainer()
+    NavigationStack {
+        HabitCreationView(
+            factory: factory,
+            draft: HabitDraft(
+                name: "Drink water",
+                emoji: "💧",
+                type: .track,
+                selectedDays: Set(1...7),
+                goalEnabled: false,
+                goalValue: nil,
+                goalUnit: nil
+            )
+        )
+    }
+    .preferredColorScheme(.dark)
+    .withAppContainer(factory)
+}
+
+#Preview("Timer Type") {
+    let factory = MockAppContainer()
+    NavigationStack {
+        HabitCreationView(
+            factory: factory,
+            draft: HabitDraft(
+                name: "Deep work",
+                emoji: "🎯",
+                type: .timer,
+                selectedDays: Set(1...7),
+                durationSeconds: 25 * 60
+            )
+        )
+    }
+    .preferredColorScheme(.dark)
+    .withAppContainer(factory)
+}
+
+#Preview("Schedule Type") {
+    let factory = MockAppContainer()
+    NavigationStack {
+        HabitCreationView(
+            factory: factory,
+            draft: HabitDraft(
+                name: "No social media",
+                emoji: "📵",
+                type: .schedule,
+                selectedDays: Set(1...7),
+                fromTime: DateComponents(hour: 19, minute: 0),
+                toTime: DateComponents(hour: 23, minute: 0)
+            )
+        )
+    }
+    .preferredColorScheme(.dark)
+    .withAppContainer(factory)
+}
+
+private struct HabitCreationSegmentedPreview: View {
+    let factory: MockAppContainer
+    @State private var previewType: HabitType = .track
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 8) {
+                StyledSegmentedPicker(
+                    selection: $previewType,
+                    items: [HabitType.track, .timer, .schedule],
+                    titleMapper: { $0.rawValue.capitalized },
+                    height: 36,
+                    normalForegroundColor: .white,
+                    selectedForegroundColor: .white
+                )
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+
+                HabitCreationView(
+                    factory: factory,
+                    draft: previewDraft(for: previewType)
+                )
+                .id(previewType)
+            }
+            .background(DSColors.surfaceElevated)
+        }
+    }
+
+    private func previewDraft(for type: HabitType) -> HabitDraft {
+        switch type {
+        case .track:
+            return HabitDraft(
+                name: "Read",
+                emoji: "📚",
+                type: .track,
+                selectedDays: Set(1...7),
+                goalEnabled: false,
+                goalValue: nil,
+                goalUnit: nil
+            )
+        case .timer:
+            return HabitDraft(
+                name: "Breathing",
+                emoji: "🧘",
+                type: .timer,
+                selectedDays: Set(1...7),
+                durationSeconds: 10 * 60
+            )
+        case .schedule:
+            return HabitDraft(
+                name: "Phone away",
+                emoji: "📱",
+                type: .schedule,
+                selectedDays: Set(1...7),
+                fromTime: DateComponents(hour: 20, minute: 0),
+                toTime: DateComponents(hour: 23, minute: 0)
+            )
+        }
+    }
 }

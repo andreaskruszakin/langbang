@@ -5,6 +5,7 @@ import SwiftUI
 struct NewHabitDiscoverySheet: View {
     // MARK: - Dependencies
 
+    @Environment(\.dismiss) private var dismiss
     private let factory: PresentationDependencyFactory
     @State private var viewModel: NewHabitDiscoveryViewModel
     @State private var presentedDraft: HabitDraft?
@@ -72,7 +73,11 @@ struct NewHabitDiscoverySheet: View {
                 HabitCreationView(
                     factory: factory,
                     draft: draft,
-                    autoFocusName: draft.name.isEmpty
+                    autoFocusName: draft.name.isEmpty,
+                    onSaved: {
+                        presentedDraft = nil
+                        dismiss()
+                    }
                 )
             }
             .presentationDetents([.fraction(1.0)])

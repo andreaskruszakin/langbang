@@ -127,12 +127,14 @@ public extension Habit {
     struct RecurrenceData: Codable, Equatable, Sendable {
         public let frequency: FrequencyType
         public let days: Set<Int> // 1=Mon ... 7=Sun
+        public let timesPerWeekTarget: Int?
 
         public static let empty = RecurrenceData(frequency: .none, days: [])
 
-        public init(frequency: FrequencyType, days: Set<Int>) {
+        public init(frequency: FrequencyType, days: Set<Int>, timesPerWeekTarget: Int? = nil) {
             self.frequency = frequency
             self.days = days
+            self.timesPerWeekTarget = timesPerWeekTarget
         }
     }
 

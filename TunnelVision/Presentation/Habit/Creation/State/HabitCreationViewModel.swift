@@ -209,7 +209,7 @@ final class HabitCreationViewModel {
     // MARK: Validation
     var isValid: Bool {
         guard !draft.name.trimmed.isEmpty else { return false }
-        guard !draft.selectedDays.isEmpty else { return false }
+        guard draft.frequencyPerWeekTarget != nil || !draft.selectedDays.isEmpty else { return false }
         switch draft.type {
         case .schedule:
             return isScheduleRangeValid
@@ -274,10 +274,11 @@ final class HabitCreationViewModel {
                 habitId = created.id
                 NotificationCenter.default.post(name: .habitCreated, object: habitId)
 
+                let effectiveScheduleDays = draft.frequencyPerWeekTarget != nil ? Set(1...7) : draft.selectedDays
                 var properties: [String: Any] = [
                     "habit_id": created.id.uuidString,
                     "habit_type": draft.type.rawValue,
-                    "selected_days_count": draft.selectedDays.count,
+                    "selected_days_count": effectiveScheduleDays.count,
                     "reminder_enabled": draft.reminderOn,
                     "app_blocking_enabled": hasSelectedApps
                 ]
@@ -301,6 +302,7 @@ final class HabitCreationViewModel {
                 // For schedule, default to fromTime; else reminderAt; fallback 9:00
                 let defaultTime = DateComponents(hour: 9, minute: 0)
                 let time = draft.reminderAt ?? draft.fromTime ?? defaultTime
+                let effectiveScheduleDays = draft.frequencyPerWeekTarget != nil ? Set(1...7) : draft.selectedDays
                 
                 let streak = 0
                 
@@ -317,15 +319,15 @@ final class HabitCreationViewModel {
                 await reminderScheduler.schedule(
                     id: habitId,
                     name: draft.name,
-                        emoji: draft.emoji,
-                        days: draft.selectedDays,
+                    emoji: draft.emoji,
+                    days: effectiveScheduleDays,
                     time: time,
                     habitType: draft.type,
                     currentStreak: streak,
                     goal: goalText,
                     visionTag: draft.visionTag,
                     enablePreReminder: enablePreReminder
-                    )
+                )
             } else {
                 // Remove reminder if turned off (both for new and edited habits)
                 await reminderScheduler.cancel(id: habitId)

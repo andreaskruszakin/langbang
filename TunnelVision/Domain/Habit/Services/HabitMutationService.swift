@@ -77,8 +77,8 @@ public final class HabitMutationService: HabitMutationServiceProtocol {
 
     private func upsertAuxiliaryRows(for habitId: UUID, with draft: HabitDraft) async throws {
         // 1. Recurrence
-        let freq = frequencyType(from: draft.selectedDays)
-        let recurrence = Habit.RecurrenceData(frequency: FrequencyType(rawValue: freq) ?? .daily, days: draft.selectedDays)
+        let recurrence = recurrenceData(from: draft)
+        _ = try? await habitRepository.createHabitRecurrence(recurrence, habitId: habitId)
         try await habitRepository.updateHabitRecurrence(recurrence, habitId: habitId)
 
         // 2. Type-specific row
@@ -125,6 +125,25 @@ public final class HabitMutationService: HabitMutationServiceProtocol {
         if days == weekends { return "weekends" }
         if days.count == 1 { return "weekly" }
         return "custom"
+    }
+
+    private func recurrenceData(from draft: HabitDraft) -> Habit.RecurrenceData {
+        if let weeklyTarget = draft.frequencyPerWeekTarget, weeklyTarget > 0 {
+            let clamped = min(6, max(1, weeklyTarget))
+            // Persist target as weekly + synthetic day count marker. Feed logic interprets this as quota mode.
+            return Habit.RecurrenceData(
+                frequency: .weekly,
+                days: Set(1...clamped),
+                timesPerWeekTarget: clamped
+            )
+        }
+
+        let freq = frequencyType(from: draft.selectedDays)
+        return Habit.RecurrenceData(
+            frequency: FrequencyType(rawValue: freq) ?? .daily,
+            days: draft.selectedDays,
+            timesPerWeekTarget: nil
+        )
     }
 
     private func timeString(from comps: DateComponents) -> String {

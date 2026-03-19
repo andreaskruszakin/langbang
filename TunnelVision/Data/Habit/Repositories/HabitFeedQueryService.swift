@@ -69,6 +69,11 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
             selectedDate: date,
             recurrenceData: recurrenceData
         )
+        rows = applyWeeklyFrequencyTargets(
+            rows: rows,
+            recurrenceData: recurrenceData,
+            weekWindow: weekWindow
+        )
 
         let dayProgress = mapDayProgress(rows: rows, dayKeys: weekWindow.dayKeys)
         var window: [String: Double] = [:]
@@ -329,6 +334,9 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
         return rows.filter { row in
             guard let meta = metaByHabit[row.habitId] else { return true }
             if let minKey = meta.firstDayKey, row.dayKey < minKey { return false }
+            if let target = meta.timesPerWeekTarget, target > 0 {
+                return true
+            }
 
             guard let date = row.dayKey.dayKeyToDate() else { return true }
             let weekday = calendar.component(.weekday, from: date)
@@ -360,12 +368,14 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
 
         for habit in habits {
             guard !existingHabitIds.contains(habit.id) else { continue }
-            if let meta = metaByHabit[habit.id],
-               let minKey = meta.firstDayKey,
-               selectedKey < minKey {
+            let meta = metaByHabit[habit.id]
+            if let minKey = meta?.firstDayKey, selectedKey < minKey {
                 continue
             }
-            if let allowed = recurrenceData.allowedDays[habit.id], !allowed.isEmpty {
+            let hasWeeklyTarget = (meta?.timesPerWeekTarget ?? 0) > 0
+            if !hasWeeklyTarget,
+               let allowed = recurrenceData.allowedDays[habit.id],
+               !allowed.isEmpty {
                 guard allowed.contains(isoWeekday) else { continue }
             }
 
@@ -400,7 +410,8 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
             HabitRecurrenceMeta(
                 id: habit.id,
                 frequency: habit.recurrence.frequency,
-                firstDayKey: habit.createdAt.tv_dayKey()
+                firstDayKey: habit.createdAt.tv_dayKey(),
+                timesPerWeekTarget: normalizedWeeklyTarget(for: habit.recurrence)
             )
         }
 
@@ -412,7 +423,13 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
             daysMap[habit.id] = days
 
             let explicit = days
-            let finalDays: [Int16] = explicit.isEmpty ? defaultDays(for: habit.recurrence.frequency) : explicit
+            let hasWeeklyTarget = normalizedWeeklyTarget(for: habit.recurrence) != nil
+            let finalDays: [Int16]
+            if hasWeeklyTarget {
+                finalDays = Array(1...7).map(Int16.init)
+            } else {
+                finalDays = explicit.isEmpty ? defaultDays(for: habit.recurrence.frequency) : explicit
+            }
             allowedDays[habit.id] = Set(finalDays)
         }
 
@@ -425,9 +442,98 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
             return [1, 2, 3, 4, 5]
         case .weekends:
             return [6, 7]
+        case .weekly:
+            return Array(1...7).map(Int16.init)
         default:
             return Array(1...7).map(Int16.init)
         }
+    }
+
+    private func normalizedWeeklyTarget(for recurrence: Habit.RecurrenceData) -> Int? {
+        if let target = recurrence.timesPerWeekTarget, target > 0 {
+            return min(6, target)
+        }
+        if recurrence.frequency == .weekly,
+           recurrence.days.count > 1,
+           recurrence.days == Set(1...min(6, recurrence.days.count)) {
+            return min(6, recurrence.days.count)
+        }
+        return nil
+    }
+
+    private func applyWeeklyFrequencyTargets(
+        rows: [HabitOccurrenceRow],
+        recurrenceData: RecurrenceData,
+        weekWindow: WeekWindow
+    ) -> [HabitOccurrenceRow] {
+        guard !rows.isEmpty else { return rows }
+
+        let weeklyTargetsByHabit = Dictionary(
+            recurrenceData.metas.compactMap { meta -> (UUID, Int)? in
+                guard let target = meta.timesPerWeekTarget, target > 0 else { return nil }
+                return (meta.id, target)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        guard !weeklyTargetsByHabit.isEmpty else { return rows }
+
+        let weekDayKeys = weekWindow.dayKeys.sorted()
+        let weekDayKeySet = Set(weekDayKeys)
+        var completedDaysByHabit: [UUID: Set<String>] = [:]
+        for row in rows where weekDayKeySet.contains(row.dayKey) {
+            guard row.completed == true, row.isSkipped != true else { continue }
+            completedDaysByHabit[row.habitId, default: []].insert(row.dayKey)
+        }
+
+        var thresholdIndexByHabit: [UUID: Int] = [:]
+        for (habitId, target) in weeklyTargetsByHabit {
+            guard target > 0 else { continue }
+            let completedDays = completedDaysByHabit[habitId] ?? []
+            var cumulative = 0
+            for (index, dayKey) in weekDayKeys.enumerated() {
+                if completedDays.contains(dayKey) {
+                    cumulative += 1
+                }
+                if cumulative >= target {
+                    thresholdIndexByHabit[habitId] = index
+                    break
+                }
+            }
+        }
+
+        let dayIndexMap = Dictionary(uniqueKeysWithValues: weekDayKeys.enumerated().map { ($1, $0) })
+        return rows.map { row in
+            guard weekDayKeySet.contains(row.dayKey) else { return row }
+            guard thresholdIndexByHabit[row.habitId] != nil else { return row }
+            guard row.completed != true else { return row }
+            guard let dayIndex = dayIndexMap[row.dayKey],
+                  let thresholdIndex = thresholdIndexByHabit[row.habitId],
+                  dayIndex > thresholdIndex else { return row }
+            return rowMarkedCompleted(row)
+        }
+    }
+
+    private func rowMarkedCompleted(_ row: HabitOccurrenceRow) -> HabitOccurrenceRow {
+        HabitOccurrenceRow(
+            habitId: row.habitId,
+            userId: row.userId,
+            title: row.title,
+            emoji: row.emoji,
+            habitType: row.habitType,
+            timezone: row.timezone,
+            dayKey: row.dayKey,
+            occurrenceId: row.occurrenceId,
+            startAt: row.startAt,
+            endAt: row.endAt,
+            updatedAt: row.updatedAt,
+            progressId: row.progressId,
+            value: row.value ?? 100,
+            unit: row.unit ?? ProgressUnit.percent.rawValue,
+            completed: true,
+            isSkipped: false,
+            completedAt: row.completedAt,
+            progressUpdatedAt: row.progressUpdatedAt
+        )
     }
 
     private func mapDayProgress(rows: [HabitOccurrenceRow], dayKeys: [String]) -> [DayProgress] {

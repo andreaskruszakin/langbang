@@ -8,6 +8,7 @@ extension Habit {
         switch frequency {
         case .weekdays: return [1, 2, 3, 4, 5]
         case .weekends: return [6, 7]
+        case .weekly: return Set(1...7)
         case .daily: return Set(1...7)
         default: return []
         }
@@ -99,11 +100,13 @@ public struct HabitRecurrenceMeta: Sendable {
     public let id: UUID
     public let frequency: FrequencyType
     public let firstDayKey: String?
+    public let timesPerWeekTarget: Int?
     
-    public init(id: UUID, frequency: FrequencyType, firstDayKey: String?) {
+    public init(id: UUID, frequency: FrequencyType, firstDayKey: String?, timesPerWeekTarget: Int? = nil) {
         self.id = id
         self.frequency = frequency
         self.firstDayKey = firstDayKey
+        self.timesPerWeekTarget = timesPerWeekTarget
     }
 }
 

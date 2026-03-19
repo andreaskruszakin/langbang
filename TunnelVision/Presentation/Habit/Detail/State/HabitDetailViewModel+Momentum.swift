@@ -207,9 +207,9 @@ extension HabitDetailViewModel {
                 tone: .active
             )
         case .steady:
-            previousSeed = hasResolvedMomentumPresentation
-                ? HabitMomentumPresentationSeed(momentumCount: momentumCount, tone: momentumTone)
-                : nil
+            // Steady updates should not replay non-semantic count transitions
+            // (e.g. stale refresh shifting cached values).
+            previousSeed = nil
         }
 
         if let newCompletionsCount {

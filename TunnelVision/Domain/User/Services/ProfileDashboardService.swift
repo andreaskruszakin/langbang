@@ -194,6 +194,9 @@ final class ProfileDashboardService: ProfileDashboardServiceProtocol {
 
     private func daySummaryProfile(habit: Habit) -> String {
         let days = habit.recurrence.days
+        if let target = habit.recurrence.timesPerWeekTarget, target > 0 {
+            return "\(target)x/week"
+        }
         if !days.isEmpty {
             return HabitRecurrenceFormatter.label(for: days, placeholder: "")
         }
@@ -231,6 +234,9 @@ final class ProfileDashboardService: ProfileDashboardServiceProtocol {
     }
 
     private func daySummaryPublic(habit: Habit) -> String {
+        if let target = habit.recurrence.timesPerWeekTarget, target > 0 {
+            return "\(target)x/week"
+        }
         switch habit.recurrence.frequency {
         case .daily:
             return "Every day"

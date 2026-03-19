@@ -4,12 +4,20 @@ import SwiftData
 extension HabitEntity {
     /// Converts a Domain `Habit` model to a SwiftData `HabitEntity`.
     public func update(from habit: Habit) {
+        let target = habit.recurrence.timesPerWeekTarget ?? 0
+        let persistedDays: Set<Int> = {
+            if habit.recurrence.frequency == .weekly, habit.recurrence.days.isEmpty, target > 0 {
+                return Set(1...min(6, target))
+            }
+            return habit.recurrence.days
+        }()
+
         self.userId = habit.userId
         self.title = habit.title
         self.emoji = habit.emoji
         self.habitType = habit.habitType.rawValue
         self.recurrenceFrequency = habit.recurrence.frequency.rawValue
-        self.recurrenceDaysJSON = (try? String(data: JSONEncoder().encode(habit.recurrence.days), encoding: .utf8)) ?? "[]"
+        self.recurrenceDaysJSON = (try? String(data: JSONEncoder().encode(persistedDays), encoding: .utf8)) ?? "[]"
         
         // Encode type-specific data into payloadJSON
         let encoder = JSONEncoder()
@@ -70,7 +78,8 @@ extension HabitEntity {
             trackGoal: trackGoal,
             recurrence: Habit.RecurrenceData(
                 frequency: FrequencyType(rawValue: recurrenceFrequency) ?? .none,
-                days: days
+                days: days,
+                timesPerWeekTarget: inferredWeeklyTarget(frequencyRaw: recurrenceFrequency, days: days)
             ),
             reminders: [] // Reminders need separate handling or storage
         )
@@ -82,7 +91,14 @@ extension Habit {
     public func toEntity() -> HabitEntity {
         let encoder = JSONEncoder()
         
-        let daysJSON = (try? String(data: encoder.encode(recurrence.days), encoding: .utf8)) ?? "[]"
+        let target = recurrence.timesPerWeekTarget ?? 0
+        let persistedDays: Set<Int> = {
+            if recurrence.frequency == .weekly, recurrence.days.isEmpty, target > 0 {
+                return Set(1...min(6, target))
+            }
+            return recurrence.days
+        }()
+        let daysJSON = (try? String(data: encoder.encode(persistedDays), encoding: .utf8)) ?? "[]"
         
         var payloadData: Data?
         switch habitType {
@@ -107,4 +123,11 @@ extension Habit {
             updatedAt: updatedAt
         )
     }
+}
+
+private func inferredWeeklyTarget(frequencyRaw: String, days: Set<Int>) -> Int? {
+    guard FrequencyType(rawValue: frequencyRaw) == .weekly else { return nil }
+    guard days.count > 1 else { return nil }
+    let clampedCount = min(6, days.count)
+    return days == Set(1...clampedCount) ? clampedCount : nil
 }

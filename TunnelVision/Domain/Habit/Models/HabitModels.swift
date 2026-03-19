@@ -49,6 +49,7 @@ public struct HabitDraft: Identifiable, Sendable {
     public var emoji: String?
     public var type: HabitType
     public var selectedDays: Set<Int> // 1=Mon ... 7=Sun
+    public var frequencyPerWeekTarget: Int?
     public var reminderOn: Bool
     public var reminderAt: DateComponents? // hour/min only
     public var timezone: String? // Olson ID
@@ -78,6 +79,7 @@ public struct HabitDraft: Identifiable, Sendable {
         emoji: String? = nil,
         type: HabitType = .track,
         selectedDays: Set<Int> = [],
+        frequencyPerWeekTarget: Int? = nil,
         reminderOn: Bool = false,
         reminderAt: DateComponents? = nil,
         timezone: String? = TimeZone.current.identifier,
@@ -97,6 +99,7 @@ public struct HabitDraft: Identifiable, Sendable {
         self.emoji = emoji
         self.type = type
         self.selectedDays = selectedDays
+        self.frequencyPerWeekTarget = frequencyPerWeekTarget
         self.reminderOn = reminderOn
         self.reminderAt = reminderAt
         self.timezone = timezone
@@ -139,6 +142,7 @@ public extension HabitDraft {
         emoji == other.emoji &&
         type == other.type &&
         selectedDays == other.selectedDays &&
+        frequencyPerWeekTarget == other.frequencyPerWeekTarget &&
         reminderOn == other.reminderOn &&
         reminderAt == other.reminderAt &&
         timezone == other.timezone &&

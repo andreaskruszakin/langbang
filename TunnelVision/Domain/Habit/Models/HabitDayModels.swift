@@ -55,6 +55,8 @@ public struct HabitInstance: Identifiable, Codable, Equatable, Sendable {
     /// Recurrence days (1=Mon … 7=Sun) used for frequency labels in list rows.
     /// Defaults to empty and is populated by `HabitFeedRepository`.
     public var recurrenceDays: Set<Int> = []
+    /// Optional "times per week" target used by frequency-per-week habits.
+    public var weeklyTargetPerWeek: Int? = nil
     /// Track goal unit for list rows (e.g., "times", "reps"); populated by feed mapping.
     public var trackGoalUnit: String? = nil
     /// Server-side updated_at for occurrence/progress (for conflict awareness).
@@ -72,7 +74,7 @@ public struct HabitInstance: Identifiable, Codable, Equatable, Sendable {
     
     /// Human-friendly frequency label for list rows.
     public var frequencyLabel: String {
-        HabitRecurrenceFormatter.label(for: recurrenceDays)
+        HabitRecurrenceFormatter.label(for: recurrenceDays, weeklyTarget: weeklyTargetPerWeek)
     }
 
     public init(
@@ -90,6 +92,7 @@ public struct HabitInstance: Identifiable, Codable, Equatable, Sendable {
         friends: [HabitFriend],
         hasBeenStarted: Bool = false,
         recurrenceDays: Set<Int> = [],
+        weeklyTargetPerWeek: Int? = nil,
         trackGoalUnit: String? = nil,
         occurrenceUpdatedAt: Date? = nil,
         progressUpdatedAt: Date? = nil
@@ -108,6 +111,7 @@ public struct HabitInstance: Identifiable, Codable, Equatable, Sendable {
         self.friends = friends
         self.hasBeenStarted = hasBeenStarted
         self.recurrenceDays = recurrenceDays
+        self.weeklyTargetPerWeek = weeklyTargetPerWeek
         self.trackGoalUnit = trackGoalUnit
         self.occurrenceUpdatedAt = occurrenceUpdatedAt
         self.progressUpdatedAt = progressUpdatedAt
