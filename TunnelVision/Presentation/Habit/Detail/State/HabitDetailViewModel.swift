@@ -58,6 +58,8 @@ final class HabitDetailViewModel {
     let insightGenerator: HabitInsightGenerating
     let insightsService: HabitInsightsServiceProtocol
     let momentumSeedStore: HabitMomentumSeedStoreProtocol
+    let healthLinkRepository: HabitHealthLinkRepositoryProtocol
+    let healthDataService: HabitHealthDataServiceProtocol
     
     // Convenience accessors using refactored facade
     var feedService: HabitFeedRepositoryProtocol { habitFacade.data.feed }
@@ -103,6 +105,8 @@ final class HabitDetailViewModel {
     var momentumCompletedDayKeys: Set<String> = []
     var momentumSkippedDayKeys: Set<String> = []
     var hasBuddyLinkState: Bool = false
+    var healthLink: HabitHealthLink?
+    var healthDailyComparableValue: Double?
     var habitDescription: String = ""
     var habitOwnerUserId: UUID?
     var currentInstance: HabitInstance?
@@ -250,6 +254,8 @@ final class HabitDetailViewModel {
         insightGenerator: HabitInsightGenerating,
         insightsService: HabitInsightsServiceProtocol,
         momentumSeedStore: HabitMomentumSeedStoreProtocol,
+        healthLinkRepository: HabitHealthLinkRepositoryProtocol,
+        healthDataService: HabitHealthDataServiceProtocol,
         ticker: HabitTickerType = HabitTicker(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider()
     ) {
@@ -264,6 +270,8 @@ final class HabitDetailViewModel {
         self.insightGenerator = insightGenerator
         self.insightsService = insightsService
         self.momentumSeedStore = momentumSeedStore
+        self.healthLinkRepository = healthLinkRepository
+        self.healthDataService = healthDataService
         self.ticker = ticker
         self.dayKeyProvider = dayKeyProvider
         self.shouldLoadMeta = initialData == nil
@@ -293,6 +301,7 @@ final class HabitDetailViewModel {
         restoreBreakState()
         startTicking()
         hydrateMomentumPresentationFromCacheIfAvailable()
+        hydrateMomentumPresentationFromLocalStateIfNeeded()
         hydrateBuddyProgressFromCacheIfAvailable()
         
         guard !hasLoadedOnce else { return }

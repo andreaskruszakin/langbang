@@ -86,11 +86,14 @@ final class AuthSessionManager: AuthManagerProtocol {
                     if let session, session.isExpired {
                         clearSession()
                     } else if let user = session?.user {
+                        // Surface the cached session immediately so cold launch doesn't
+                        // route through onboarding/login while remote validation is in flight.
+                        applySession(user)
+
                         let isSessionStillValid = await validateInitialSession(session)
                         guard isSessionStillValid else {
                             continue
                         }
-                        applySession(user)
                         let profile = try? await profileService.fetchProfile(id: user.id)
                         applyProfile(profile)
                     } else {

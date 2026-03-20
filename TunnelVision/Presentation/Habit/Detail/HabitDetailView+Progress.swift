@@ -10,6 +10,14 @@ extension HabitDetailView {
     
     /// Whether to show the progress card
     var hasProgressToShow: Bool { vm.hasProgressToShow }
+
+    /// Whether to show Apple Health summary card
+    var shouldShowHealthSummaryCard: Bool { vm.shouldShowHealthSummaryCard }
+
+    var healthSummaryMetricTitle: String { vm.healthSummaryMetricTitle }
+    var healthSummaryValueText: String { vm.healthSummaryValueText }
+    var healthSummaryUnitText: String { vm.healthSummaryUnitText }
+    var healthSummaryProgress: Double { vm.healthSummaryProgress }
     
     /// Check if schedule/timer habit is active (started)
     var isScheduleOrTimerActive: Bool { vm.isScheduleOrTimerActive }

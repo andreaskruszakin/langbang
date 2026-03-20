@@ -21,6 +21,8 @@ final class HabitFactory: HabitViewModelFactory {
     private let insightService: HabitInsightGenerating
     private let insightsService: HabitInsightsServiceProtocol
     private let momentumSeedStore: HabitMomentumSeedStoreProtocol
+    private let healthLinkRepository: HabitHealthLinkRepositoryProtocol
+    private let healthDataService: HabitHealthDataServiceProtocol
     
     init(
         habitFacade: HabitFacadeProtocol,
@@ -41,7 +43,9 @@ final class HabitFactory: HabitViewModelFactory {
         insightAvailabilityProvider: AIModelAvailabilityProviding,
         insightService: HabitInsightGenerating,
         insightsService: HabitInsightsServiceProtocol,
-        momentumSeedStore: HabitMomentumSeedStoreProtocol
+        momentumSeedStore: HabitMomentumSeedStoreProtocol,
+        healthLinkRepository: HabitHealthLinkRepositoryProtocol,
+        healthDataService: HabitHealthDataServiceProtocol
     ) {
         self.habitFacade = habitFacade
         self.systemServices = systemServices
@@ -62,6 +66,8 @@ final class HabitFactory: HabitViewModelFactory {
         self.insightService = insightService
         self.insightsService = insightsService
         self.momentumSeedStore = momentumSeedStore
+        self.healthLinkRepository = healthLinkRepository
+        self.healthDataService = healthDataService
     }
     
     func makeHabitsViewModel() -> HabitsViewModel {
@@ -73,7 +79,10 @@ final class HabitFactory: HabitViewModelFactory {
             sessionProvider: authStore,
             progressStore: progressStore,
             soundService: soundService,
-            analyticsService: analyticsService
+            analyticsService: analyticsService,
+            reflectionAvailabilityProvider: reflectionAvailabilityProvider,
+            healthLinkRepository: healthLinkRepository,
+            healthDataService: healthDataService
         )
     }
 
@@ -147,7 +156,9 @@ final class HabitFactory: HabitViewModelFactory {
             insightAvailabilityProvider: insightAvailabilityProvider,
             insightGenerator: insightService,
             insightsService: insightsService,
-            momentumSeedStore: momentumSeedStore
+            momentumSeedStore: momentumSeedStore,
+            healthLinkRepository: healthLinkRepository,
+            healthDataService: healthDataService
         )
     }
     
@@ -171,7 +182,9 @@ final class HabitFactory: HabitViewModelFactory {
             insightAvailabilityProvider: insightAvailabilityProvider,
             insightGenerator: insightService,
             insightsService: insightsService,
-            momentumSeedStore: momentumSeedStore
+            momentumSeedStore: momentumSeedStore,
+            healthLinkRepository: healthLinkRepository,
+            healthDataService: healthDataService
         )
     }
     
@@ -179,6 +192,8 @@ final class HabitFactory: HabitViewModelFactory {
         HabitCreationViewModel(
             habitFacade: habitFacade,
             analyticsService: analyticsService,
+            healthLinkRepository: healthLinkRepository,
+            healthDataService: healthDataService,
             initial: initial ?? HabitDraft()
         )
     }

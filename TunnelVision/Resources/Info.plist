@@ -27,6 +27,10 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>TunnelVision reads selected Apple Health data to automatically update your health-linked habits.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>TunnelVision will never write Apple Health data unless you explicitly enable a write action.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

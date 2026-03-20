@@ -37,12 +37,15 @@ extension HabitsViewModel {
         let isStrikethrough: Bool
         let emojiOpacity: Double
         let subtitleParts: [HabitRowSubtitlePart]
-        let showsAction: Bool
+        let showsActionButton: Bool
+        let showsHealthGauge: Bool
+        let healthCompletionRatio: Double?
         let cardStyle: HabitRowCardStyle
         let visionGlowHex: String?
 
         var id: UUID { row.id }
         var isCompleted: Bool { row.isCompleted }
+        var showsTrailing: Bool { showsActionButton || showsHealthGauge }
     }
 
     struct HabitsMainRowSections {
@@ -63,7 +66,11 @@ extension HabitsViewModel {
             let subtitleParts = isCompleted
                 ? row.subtitleParts.map { .muted($0.text) }
                 : row.subtitleParts
-            let showsAction = isCompleted ? false : row.showsAction
+            let showsActionButton = isCompleted ? false : row.showsAction
+            let showsHealthGauge = !isCompleted && row.isHealthSynced
+            let healthCompletionRatio = showsHealthGauge
+                ? max(0, min(1, row.healthCompletionRatio ?? row.actionStyle.progress ?? 0))
+                : nil
             let cardStyle = isCompleted ? HabitRowCardStyle.outline : row.cardStyle
             let visionGlowHex = isCompleted ? nil : row.visionGroupId.flatMap { visionColorHexById[$0] }
             return HabitsMainRowDisplay(
@@ -72,7 +79,9 @@ extension HabitsViewModel {
                 isStrikethrough: isCompleted,
                 emojiOpacity: isCompleted ? 0.7 : 1.0,
                 subtitleParts: subtitleParts,
-                showsAction: showsAction,
+                showsActionButton: showsActionButton,
+                showsHealthGauge: showsHealthGauge,
+                healthCompletionRatio: healthCompletionRatio,
                 cardStyle: cardStyle,
                 visionGlowHex: visionGlowHex
             )
@@ -136,7 +145,8 @@ extension HabitsViewModel {
             completed: mainCompletedItems,
             dayKey: dayKey,
             now: now,
-            shieldRepository: systemServices.shieldRepository
+            shieldRepository: systemServices.shieldRepository,
+            healthSyncedHabitIds: healthLinkedHabitIds
         )
         let sections = HabitsMainRowDisplayMapper.sections(from: rows, visionColorHexById: visionColorHexById)
         setMainRowSectionsCache(sections, dayKey: dayKey)
@@ -154,7 +164,8 @@ extension HabitsViewModel {
             completed: mainCompletedItems,
             dayKey: dayKey,
             now: now,
-            shieldRepository: systemServices.shieldRepository
+            shieldRepository: systemServices.shieldRepository,
+            healthSyncedHabitIds: healthLinkedHabitIds
         )
         return HabitsMainRowDisplayMapper.sections(from: rows, visionColorHexById: visionColorHexById)
     }

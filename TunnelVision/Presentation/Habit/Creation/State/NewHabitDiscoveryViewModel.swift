@@ -221,16 +221,32 @@ final class NewHabitDiscoveryViewModel {
     }
 
     func makeCustomDraft() -> HabitDraft {
-        HabitDraft(
-            name: "",
-            emoji: randomEditorEmoji(),
+        let query = trimmedSearchText
+        guard !query.isEmpty else {
+            return HabitDraft(
+                name: "",
+                emoji: randomEditorEmoji(),
+                type: .track,
+                selectedDays: Set(1...7)
+            )
+        }
+
+        let preset = healthSuggestionPreset(forQuery: query)
+        return HabitDraft(
+            name: normalizedDraftName(from: displayHabitTitle(query)),
+            emoji: emoji(forQuery: query, type: .track),
             type: .track,
-            selectedDays: Set(1...7)
+            selectedDays: Set(1...7),
+            goalEnabled: preset != nil,
+            goalValue: preset?.goalValue,
+            goalUnit: preset?.goalUnit,
+            healthSync: preset.map { HabitHealthSyncDraft(metric: $0.metric, isEnabled: true) }
         )
     }
 
     func makeDraft(for suggestion: NewHabitDiscoverySuggestion) -> HabitDraft {
-        let type = inferredType(for: suggestion)
+        let preset = healthSuggestionPreset(forTitle: suggestion.title)
+        let type: HabitType = preset == nil ? inferredType(for: suggestion) : .track
 
         return HabitDraft(
             name: normalizedDraftName(from: suggestion.title),
@@ -245,9 +261,10 @@ final class NewHabitDiscoveryViewModel {
             visionEmoji: nil,
             fromTime: defaultStartTime(for: suggestion),
             toTime: defaultEndTime(for: suggestion),
-            goalEnabled: false,
-            goalValue: nil,
-            goalUnit: nil,
+            goalEnabled: preset != nil,
+            goalValue: preset?.goalValue,
+            goalUnit: preset?.goalUnit,
+            healthSync: preset.map { HabitHealthSyncDraft(metric: $0.metric, isEnabled: true) },
             durationSeconds: type == .timer ? inferredDuration(for: suggestion) : nil,
             blockedApps: []
         )
@@ -256,7 +273,7 @@ final class NewHabitDiscoveryViewModel {
     func makeDraft(for autofill: NewHabitAutofillOption) -> HabitDraft {
         var draft = autofill.draft
         draft.name = normalizedDraftName(from: autofill.title)
-        if draft.type == .track {
+        if draft.type == .track && draft.healthSync == nil {
             draft.goalEnabled = false
             draft.goalValue = nil
             draft.goalUnit = nil
@@ -280,7 +297,7 @@ final class NewHabitDiscoveryViewModel {
         }
 
         if supportsHealthDataPlaceholder(for: suggestion) {
-            metrics.append(NewHabitDiscoveryMetric(kind: .healthData, text: "Health Data"))
+            metrics.append(NewHabitDiscoveryMetric(kind: .healthData, text: "Apple Health"))
         }
 
         return metrics
@@ -303,11 +320,6 @@ final class NewHabitDiscoveryViewModel {
         "gaming", "x ", "twitter", "facebook", "snapchat", "app"
     ]
 
-    private static let healthLikeKeywords: [String] = [
-        "steps", "sleep", "water", "calories", "run", "walk", "bike", "swim",
-        "row", "workout", "exercise", "meditate", "breathing", "yoga"
-    ]
-
     private static let blockableAppsByKeyword: [(keyword: String, app: String)] = [
         ("instagram", "Instagram"),
         ("tiktok", "TikTok"),
@@ -326,7 +338,6 @@ final class NewHabitDiscoveryViewModel {
 
     private func buildAutofillOption(template: NewHabitAutofillOption.Template, query: String) -> NewHabitAutofillOption {
         let shouldSuggestScreenBlocking = queryNeedsScreenBlocking(query)
-        let shouldSuggestHealthData = queryLooksHealthCompatible(query)
         let blockedApps = suggestedBlockedApps(for: query)
 
         let title: String
@@ -388,8 +399,9 @@ final class NewHabitDiscoveryViewModel {
         if shouldSuggestScreenBlocking {
             metrics.append(NewHabitDiscoveryMetric(kind: .screenTimeBlock, text: "Screen Time Block"))
         }
-        if shouldSuggestHealthData {
-            metrics.append(NewHabitDiscoveryMetric(kind: .healthData, text: "Health Data (later)"))
+        let trackHealthPreset = type == .track ? healthSuggestionPreset(forQuery: query) : nil
+        if trackHealthPreset != nil && type == .track {
+            metrics.append(NewHabitDiscoveryMetric(kind: .healthData, text: "Apple Health"))
         }
 
         let draft = HabitDraft(
@@ -405,9 +417,10 @@ final class NewHabitDiscoveryViewModel {
             visionEmoji: nil,
             fromTime: fromTime,
             toTime: toTime,
-            goalEnabled: goalEnabled,
-            goalValue: goalValue,
-            goalUnit: goalUnit,
+            goalEnabled: trackHealthPreset != nil ? true : goalEnabled,
+            goalValue: trackHealthPreset?.goalValue ?? goalValue,
+            goalUnit: trackHealthPreset?.goalUnit ?? goalUnit,
+            healthSync: trackHealthPreset.map { HabitHealthSyncDraft(metric: $0.metric, isEnabled: true) },
             durationSeconds: durationSeconds,
             blockedApps: shouldSuggestScreenBlocking ? blockedApps : []
         )
@@ -459,11 +472,6 @@ final class NewHabitDiscoveryViewModel {
     private func queryNeedsScreenBlocking(_ query: String) -> Bool {
         let normalized = normalizedSuggestionTitle(query)
         return Self.screenBlockKeywords.contains { normalized.contains($0) }
-    }
-
-    private func queryLooksHealthCompatible(_ query: String) -> Bool {
-        let normalized = normalizedSuggestionTitle(query)
-        return Self.healthLikeKeywords.contains { normalized.contains($0) }
     }
 
     private func suggestedBlockedApps(for query: String) -> [String] {
@@ -965,60 +973,118 @@ final class NewHabitDiscoveryViewModel {
 
     // MARK: - Health Data Compatibility
 
-    /// Strict allowlist based on explicit HealthKit-compatible habit mapping.
-    /// We intentionally use exact normalized titles to avoid false-positive badges.
-    private static let healthKitCompatibleSuggestionTitles: Set<String> = [
-        // HKQuantityTypeIdentifier.stepCount
-        "walk 5 000 steps",
+    private struct HealthSuggestionPreset {
+        let metric: HabitHealthMetric
+        let goalValue: Int
+        let goalUnit: String
+    }
 
-        // HKQuantityTypeIdentifier.activeEnergyBurned
-        "burn 500 active calories",
-
-        // HKQuantityTypeIdentifier.flightsClimbed
-        "climb 10 flights of stairs",
-
-        // HKQuantityTypeIdentifier.distanceCycling
-        "bike 3 miles",
-
-        // HKQuantityTypeIdentifier.distanceWalkingRunning
-        "run 1 mile",
-
-        // HKQuantityTypeIdentifier.distanceSwimming
-        "swim",
-
-        // HKQuantityTypeIdentifier.distanceRowing
-        "row 2 000 meters",
-
-        // HKCategoryTypeIdentifier.sleepAnalysis
-        "get 8 hours of sleep",
-
-        // HKQuantityTypeIdentifier.dietaryWater
-        "drink 8 glasses of water",
-
-        // HKCategoryTypeIdentifier.mindfulSession
-        "meditate for 5 minutes",
-        "box breathing",
-        "4-7-8 breathing",
-        "breathwork for 5 minutes",
-        "gratitude meditation",
-        "nsdr meditation for 10 minutes",
-        "stress relief meditation",
-        "wim hof breathing",
-        "sleep meditation before bed",
-
-        // HKWorkoutActivityType.yoga
-        "yoga for 10 minutes",
-        "bedtime yoga",
-        "gentle yoga for relaxation",
-
-        // HKWorkout samples (duration + energy)
-        "workout 15 minutes",
-        "body weight workout",
-        "zone 2 cardio for 15 minutes"
+    /// Exact-title presets to avoid false-positive Health sync links.
+    private static let healthSuggestionPresets: [String: HealthSuggestionPreset] = [
+        "walk 5 000 steps": .init(metric: .stepCount, goalValue: 5_000, goalUnit: "steps"),
+        "burn 500 active calories": .init(metric: .activeEnergyBurned, goalValue: 500, goalUnit: "kcal"),
+        "climb 10 flights of stairs": .init(metric: .flightsClimbed, goalValue: 10, goalUnit: "floors"),
+        "bike 3 miles": .init(metric: .distanceCycling, goalValue: 3, goalUnit: "mi"),
+        "run 1 mile": .init(metric: .distanceWalkingRunning, goalValue: 1, goalUnit: "mi"),
+        "swim": .init(metric: .distanceSwimming, goalValue: 1, goalUnit: "km"),
+        "row 2 000 meters": .init(metric: .distanceRowing, goalValue: 2_000, goalUnit: "m"),
+        "get 8 hours of sleep": .init(metric: .sleepHours, goalValue: 8, goalUnit: "h"),
+        "drink 8 glasses of water": .init(metric: .dietaryWater, goalValue: 2, goalUnit: "l"),
+        "meditate for 5 minutes": .init(metric: .mindfulMinutes, goalValue: 5, goalUnit: "min"),
+        "box breathing": .init(metric: .mindfulMinutes, goalValue: 5, goalUnit: "min"),
+        "4-7-8 breathing": .init(metric: .mindfulMinutes, goalValue: 5, goalUnit: "min"),
+        "breathwork for 5 minutes": .init(metric: .mindfulMinutes, goalValue: 5, goalUnit: "min"),
+        "gratitude meditation": .init(metric: .mindfulMinutes, goalValue: 10, goalUnit: "min"),
+        "nsdr meditation for 10 minutes": .init(metric: .mindfulMinutes, goalValue: 10, goalUnit: "min"),
+        "stress relief meditation": .init(metric: .mindfulMinutes, goalValue: 10, goalUnit: "min"),
+        "wim hof breathing": .init(metric: .mindfulMinutes, goalValue: 10, goalUnit: "min"),
+        "sleep meditation before bed": .init(metric: .mindfulMinutes, goalValue: 10, goalUnit: "min"),
+        "yoga for 10 minutes": .init(metric: .exerciseMinutes, goalValue: 10, goalUnit: "min"),
+        "bedtime yoga": .init(metric: .exerciseMinutes, goalValue: 10, goalUnit: "min"),
+        "gentle yoga for relaxation": .init(metric: .exerciseMinutes, goalValue: 10, goalUnit: "min"),
+        "workout 15 minutes": .init(metric: .exerciseMinutes, goalValue: 15, goalUnit: "min"),
+        "body weight workout": .init(metric: .exerciseMinutes, goalValue: 20, goalUnit: "min"),
+        "zone 2 cardio for 15 minutes": .init(metric: .exerciseMinutes, goalValue: 15, goalUnit: "min")
     ]
 
     private func supportsHealthDataPlaceholder(for suggestion: NewHabitDiscoverySuggestion) -> Bool {
-        Self.healthKitCompatibleSuggestionTitles.contains(normalizedSuggestionTitle(suggestion.title))
+        healthSuggestionPreset(forTitle: suggestion.title) != nil
+    }
+
+    private func healthSuggestionPreset(forTitle title: String) -> HealthSuggestionPreset? {
+        guard let preset = Self.healthSuggestionPresets[normalizedSuggestionTitle(title)] else {
+            return nil
+        }
+        let unit = preset.metric.normalizedGoalUnit(preset.goalUnit)
+        return .init(
+            metric: preset.metric,
+            goalValue: max(1, preset.goalValue),
+            goalUnit: unit
+        )
+    }
+
+    private func healthSuggestionPreset(forQuery query: String) -> HealthSuggestionPreset? {
+        let normalized = normalizedSuggestionTitle(query)
+
+        func preset(
+            _ metric: HabitHealthMetric,
+            unit: String? = nil,
+            value: Int? = nil
+        ) -> HealthSuggestionPreset {
+            let normalizedUnit = metric.normalizedGoalUnit(unit)
+            let normalizedValue = max(1, value ?? metric.defaultGoalValue(for: normalizedUnit))
+            return .init(metric: metric, goalValue: normalizedValue, goalUnit: normalizedUnit)
+        }
+
+        if normalized.contains("step") {
+            return preset(.stepCount)
+        }
+        if normalized.contains("water") {
+            if normalized.contains("liter") || normalized.contains("litre") {
+                return preset(.dietaryWater, unit: "l")
+            }
+            return preset(.dietaryWater, unit: "ml")
+        }
+        if normalized.contains("sleep") {
+            return preset(.sleepHours)
+        }
+        if normalized.contains("calorie") {
+            return preset(.activeEnergyBurned)
+        }
+        if normalized.contains("run")
+            || normalized.contains("jog")
+            || normalized.contains("hike")
+            || normalized.contains("walk") {
+            let unit = normalized.contains("mile") ? "mi" : "km"
+            return preset(.distanceWalkingRunning, unit: unit)
+        }
+        if normalized.contains("bike") || normalized.contains("cycle") {
+            let unit = normalized.contains("mile") ? "mi" : "km"
+            return preset(.distanceCycling, unit: unit)
+        }
+        if normalized.contains("swim") {
+            let unit = normalized.contains("meter") || normalized.contains("metre") ? "m" : "km"
+            return preset(.distanceSwimming, unit: unit)
+        }
+        if normalized.contains("row") {
+            let unit = normalized.contains("meter") || normalized.contains("metre") ? "m" : "km"
+            return preset(.distanceRowing, unit: unit)
+        }
+        if normalized.contains("stairs") || normalized.contains("flight") {
+            return preset(.flightsClimbed)
+        }
+        if normalized.contains("meditat") || normalized.contains("breath") || normalized.contains("mindful") {
+            return preset(.mindfulMinutes)
+        }
+        if normalized.contains("workout")
+            || normalized.contains("exercise")
+            || normalized.contains("yoga")
+            || normalized.contains("pilates")
+            || normalized.contains("cardio") {
+            return preset(.exerciseMinutes)
+        }
+
+        return nil
     }
 
     private func normalizedSuggestionTitle(_ title: String) -> String {

@@ -46,6 +46,22 @@ struct HabitSelectionView: View {
                 row(system: "chart.bar.fill", title: "Tracking Habit", subtitle: "e.g. Take vitamins daily") { select(.track) }
                 row(system: "play.fill", title: "Timer Habit", subtitle: "e.g. Workout Session 30 minutes") { select(.timer) }
                 row(system: "calendar.badge.clock", title: "Schedule Habit", subtitle: "e.g. Block socials 9 AM to 12 PM") { select(.schedule) }
+                row(
+                    system: "heart.fill",
+                    title: "Health Sync Habit",
+                    subtitle: "e.g. Walk 5,000 steps from Apple Health"
+                ) {
+                    presentedSuggestionDraft = HabitDraft(
+                        name: "",
+                        emoji: "🚶",
+                        type: .track,
+                        selectedDays: Set(1...7),
+                        goalEnabled: true,
+                        goalValue: 5_000,
+                        goalUnit: "steps",
+                        healthSync: HabitHealthSyncDraft(metric: .stepCount, isEnabled: true)
+                    )
+                }
             }
 
             Text("SUGGESTIONS")

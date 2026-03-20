@@ -12,6 +12,9 @@ extension View {
             .sheet(item: view.$detailRoute) { route in
                 habitDetailSheet(view: view, route: route)
             }
+            .sheet(item: view.$reflectionsRoute) { route in
+                habitReflectionsSheet(route: route, factory: view.factory)
+            }
             .fullScreenCover(isPresented: view.$showPaywall) {
                 PaywallView(context: .habitLimit, factory: view.factory)
             }
@@ -42,5 +45,13 @@ extension View {
             .id(route.id)
             .presentationDetents([.fraction(0.75), .large])
             .presentationDragIndicator(.visible)
+    }
+
+    private func habitReflectionsSheet(route: HabitReflectionsRoute, factory: PresentationDependencyFactory) -> some View {
+        NavigationStack {
+            HabitReflectionsListView(factory: factory, habit: route.item)
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
     }
 }

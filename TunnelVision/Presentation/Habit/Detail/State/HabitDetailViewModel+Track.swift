@@ -100,6 +100,15 @@ extension HabitDetailViewModel {
             let (habit, completions, buddiesByHabit) = try await (habitTask, completionsTask, buddiesTask)
             let completionsCount = completions.count
             let hasBuddyLink = buddiesByHabit[habitId] != nil
+            let selectedDayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
+            let isLocallyCompletedOnSelectedDay = isCompleted
+                || currentInstance?.completed == true
+                || initialData?.completed == true
+                || momentumCompletedDayKeys.contains(selectedDayKey)
+            let isLocallySkippedOnSelectedDay = isSkipped
+                || currentInstance?.skipped == true
+                || initialData?.skipped == true
+                || momentumSkippedDayKeys.contains(selectedDayKey)
 
             if hasBuddyLink {
                 let snapshot = try await sharedMomentumService.loadSnapshot(
@@ -107,18 +116,33 @@ extension HabitDetailViewModel {
                     weekFromDayKey: weekDayKeys(for: date).first ?? dayKeyProvider.dayKey(for: date, timeZone: nil),
                     weekToDayKey: weekDayKeys(for: date).last ?? dayKeyProvider.dayKey(for: date, timeZone: nil)
                 )
+                var sharedCompletedDayKeys = snapshot.sharedCompletedDayKeys
+                var sharedSkippedDayKeys = snapshot.sharedSkippedDayKeys
+                var sharedMomentum = snapshot.momentum
+
+                if isLocallyCompletedOnSelectedDay {
+                    if !sharedCompletedDayKeys.contains(selectedDayKey) {
+                        sharedMomentum += 1
+                    }
+                    sharedCompletedDayKeys.insert(selectedDayKey)
+                    sharedSkippedDayKeys.remove(selectedDayKey)
+                } else if isLocallySkippedOnSelectedDay {
+                    sharedSkippedDayKeys.insert(selectedDayKey)
+                    sharedCompletedDayKeys.remove(selectedDayKey)
+                }
+
                 let animationStyle = resolveSharedMomentumAnimationStyle(
                     habit: habit,
-                    sharedCompletedDayKeys: snapshot.sharedCompletedDayKeys,
-                    sharedSkippedDayKeys: snapshot.sharedSkippedDayKeys
+                    sharedCompletedDayKeys: sharedCompletedDayKeys,
+                    sharedSkippedDayKeys: sharedSkippedDayKeys
                 )
                 updateMomentumPresentation(
-                    momentumCount: snapshot.momentum,
+                    momentumCount: sharedMomentum,
                     completionsCount: completionsCount,
                     tone: tone(for: animationStyle),
                     animationStyle: animationStyle,
-                    completedDayKeys: snapshot.sharedCompletedDayKeys,
-                    skippedDayKeys: snapshot.sharedSkippedDayKeys,
+                    completedDayKeys: sharedCompletedDayKeys,
+                    skippedDayKeys: sharedSkippedDayKeys,
                     sharedMomentumSnapshot: snapshot,
                     hasBuddyLink: hasBuddyLink
                 )
@@ -127,14 +151,12 @@ extension HabitDetailViewModel {
                 let skips = try await skipsTask
                 var completionDayKeys = Set(completions.map(\.dayKey))
                 var skippedDayKeys = Set(skips.map(\.dayKey))
-                let selectedDayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
-
-                // Preserve local completion/skip state during eventual backend consistency
-                // so reopened detail does not briefly regress momentum.
-                if isCompleted {
+                
+                // Preserve local completion/skip state during eventual backend consistency.
+                if isLocallyCompletedOnSelectedDay {
                     completionDayKeys.insert(selectedDayKey)
                     skippedDayKeys.remove(selectedDayKey)
-                } else if isSkipped {
+                } else if isLocallySkippedOnSelectedDay {
                     skippedDayKeys.insert(selectedDayKey)
                     completionDayKeys.remove(selectedDayKey)
                 }
@@ -180,11 +202,24 @@ extension HabitDetailViewModel {
     }
 
     private func resolvedMomentumScheduledDays(for habit: Habit) -> Set<Int> {
-        if habit.recurrence.frequency == .daily || habit.recurrence.days.isEmpty {
+        if habit.recurrence.frequency == .daily
+            || habit.recurrence.days.isEmpty
+            || isWeeklyTargetRecurrence(habit.recurrence) {
             return Set(1...7)
         }
 
         return habit.recurrence.days
+    }
+
+    private func isWeeklyTargetRecurrence(_ recurrence: Habit.RecurrenceData) -> Bool {
+        if let target = recurrence.timesPerWeekTarget, target > 0 {
+            return true
+        }
+
+        // Backward-compatible fallback for synthetic weekly-target encoding.
+        guard recurrence.frequency == .weekly, recurrence.days.count > 1 else { return false }
+        let clampedCount = min(6, recurrence.days.count)
+        return recurrence.days == Set(1...clampedCount)
     }
 
     private func resolveMomentumAnimationStyle(

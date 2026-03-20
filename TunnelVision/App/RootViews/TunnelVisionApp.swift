@@ -4,6 +4,10 @@ import UIKit
 
 // MARK: - App-Level Authentication State
 
+private enum AppLaunchStorageKeys {
+    static let hasCompletedInitialOnboarding = "TunnelVision.hasCompletedInitialOnboarding"
+}
+
 /// ✅ Single source of truth for app-level auth state
 /// Combines Supabase initialization + authentication into one clear state
 enum AppAuthState: Equatable {
@@ -32,7 +36,8 @@ struct TunnelVisionApp: App {
     
     // MARK: - App State
     @State private var appAuthState: AppAuthState = .loading
-    @State private var hasCompletedOnboarding = false
+    @AppStorage(AppLaunchStorageKeys.hasCompletedInitialOnboarding)
+    private var hasCompletedOnboarding = false
     @State private var splashAnimationComplete = false
     @State private var minSplashDurationPassed = false
     @State private var hasInitializedSchedules = false
@@ -135,6 +140,7 @@ struct TunnelVisionApp: App {
                 }
             }
             .onChange(of: scenePhase) { _, newPhase in
+                handleScenePhaseChange(newPhase)
                 guard newPhase == .active else { return }
                 Task { @MainActor in
                     await appDependencies.habitWidgetActionProcessor.processPendingActions()
@@ -167,34 +173,30 @@ struct TunnelVisionApp: App {
     ///   where the property hasn't updated yet when the callback fires
     private func updateAppAuthState(forceInitialized: Bool = false) {
         let isInitialized = forceInitialized || authStore.isInitialized
-        guard isInitialized else {
-            appAuthState = .loading
-            #if DEBUG
-            print("🔐 [AppAuthState] Not initialized yet, staying .loading")
-            #endif
-            return
-        }
-        
+        let nextState = AppLaunchRouting.resolve(
+            isInitialized: isInitialized,
+            isAuthenticated: authStore.isAuthenticated,
+            hasCompletedOnboarding: hasCompletedOnboarding
+        )
+
         #if DEBUG
         print("🔐 [AppAuthState] Updating: isAuth=\(authStore.isAuthenticated), minSplash=\(minSplashDurationPassed)")
         #endif
-        
-        if authStore.isAuthenticated {
-            appAuthState = .authenticated
-            #if DEBUG
+
+        appAuthState = nextState
+
+        #if DEBUG
+        switch nextState {
+        case .loading:
+            print("🔐 [AppAuthState] → .loading")
+        case .authenticated:
             print("🔐 [AppAuthState] → .authenticated")
-            #endif
-        } else if hasCompletedOnboarding {
-            appAuthState = .unauthenticated
-            #if DEBUG
+        case .unauthenticated:
             print("🔐 [AppAuthState] → .unauthenticated (post-onboarding)")
-            #endif
-        } else {
-            appAuthState = .needsOnboarding
-            #if DEBUG
+        case .needsOnboarding:
             print("🔐 [AppAuthState] → .needsOnboarding")
-            #endif
         }
+        #endif
     }
     
     // MARK: - Splash Timer

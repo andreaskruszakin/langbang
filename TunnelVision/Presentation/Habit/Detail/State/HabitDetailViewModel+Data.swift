@@ -87,8 +87,57 @@ extension HabitDetailViewModel {
             }
             
             updateSummaryText()
+
+            if kind == .track {
+                await loadHealthLinkState()
+            } else {
+                healthLink = nil
+                healthDailyComparableValue = nil
+            }
         } catch {
             self.errorMessage = error.localizedDescription
+        }
+    }
+
+    private func loadHealthLinkState() async {
+        do {
+            let fetchedLink = try await healthLinkRepository.fetchHealthLink(habitId: habitId)
+            if let fetchedLink, fetchedLink.isActive {
+                healthLink = fetchedLink
+                await loadHealthDailyComparableValue(metric: fetchedLink.metric)
+            } else {
+                healthLink = nil
+                healthDailyComparableValue = nil
+            }
+        } catch {
+            #if DEBUG
+            print("⚠️ [HabitDetailVM] Failed to fetch health link: \(error)")
+            #endif
+            healthLink = nil
+            healthDailyComparableValue = nil
+        }
+    }
+
+    private func loadHealthDailyComparableValue(metric: HabitHealthMetric) async {
+        guard healthDataService.isAvailable() else {
+            healthDailyComparableValue = nil
+            return
+        }
+
+        do {
+            let rawValue = try await healthDataService.fetchDailyValue(
+                for: metric,
+                date: date,
+                timeZone: .current
+            )
+            let unit = currentInstance?.trackGoalUnit ?? trackGoalUnitValue
+            let converted = metric.convertDailyValueFromHealthBase(rawValue, goalUnit: unit)
+            healthDailyComparableValue = max(0, converted)
+        } catch {
+            #if DEBUG
+            print("⚠️ [HabitDetailVM] Failed to fetch health value: \(error)")
+            #endif
+            healthDailyComparableValue = nil
         }
     }
     

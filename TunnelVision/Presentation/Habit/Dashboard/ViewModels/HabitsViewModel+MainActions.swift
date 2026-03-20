@@ -27,7 +27,7 @@ extension HabitsViewModel {
             ).isActive
 
             if isActive {
-                complete(habitId: item.id, date: actionDate)
+                complete(habitId: item.id, date: actionDate, source: .mainQuickAction)
             } else {
                 start(habitId: item.id, date: actionDate)
             }
@@ -44,11 +44,17 @@ extension HabitsViewModel {
     }
 
     private func handleTrackMainAction(_ item: HabitInstance, actionDate: Date) {
+        guard !isHealthLinkedHabit(item.id) else { return }
         guard case .reps(let done, let total) = item.progress else { return }
+        let actionDayKey = dayKeyProvider.dayKey(for: actionDate, timeZone: nil)
+        let hadCompletedTodayBeforeAction = completedItems.contains { completedItem in
+            completedItem.resolvedOccurrenceDayKey(fallbackDayKey: actionDayKey) == actionDayKey
+        }
         let normalizedTotal = max(total, 1)
         let next = min(normalizedTotal, done + 1)
         let ratio = Double(next) / Double(normalizedTotal)
         let crossedToCompleted = done < normalizedTotal && next >= normalizedTotal
+        let previousDayStreak = dayStreak
         let progress = HabitProgress.reps(done: next, total: normalizedTotal)
         applyOptimisticProgressUpdate(habitId: item.id, progress: progress, completed: next >= normalizedTotal)
         if crossedToCompleted {
@@ -57,6 +63,17 @@ extension HabitsViewModel {
             #endif
             giftCardManager.onHabitCompleted()
         }
-        updateTrackProgress(habitId: item.id, ratio: ratio, date: actionDate)
+        let completionContext = crossedToCompleted
+            ? MainTrackCompletionContext(
+                previousDayStreak: previousDayStreak,
+                isFirstCompletionToday: !hadCompletedTodayBeforeAction
+            )
+            : nil
+        updateTrackProgress(
+            habitId: item.id,
+            ratio: ratio,
+            date: actionDate,
+            trackCompletionContext: completionContext
+        )
     }
 }

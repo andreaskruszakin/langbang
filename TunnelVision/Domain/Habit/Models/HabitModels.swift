@@ -66,6 +66,7 @@ public struct HabitDraft: Identifiable, Sendable {
     public var goalEnabled: Bool
     public var goalValue: Int?
     public var goalUnit: String? // preset or custom
+    public var healthSync: HabitHealthSyncDraft?
 
     // Timer
     public var durationSeconds: Int?
@@ -91,6 +92,7 @@ public struct HabitDraft: Identifiable, Sendable {
         goalEnabled: Bool = false,
         goalValue: Int? = 1,
         goalUnit: String? = HabitUnit.times.rawValue,
+        healthSync: HabitHealthSyncDraft? = nil,
         durationSeconds: Int? = nil,
         blockedApps: [String] = []
     ) {
@@ -111,6 +113,7 @@ public struct HabitDraft: Identifiable, Sendable {
         self.goalEnabled = goalEnabled
         self.goalValue = goalValue
         self.goalUnit = goalUnit
+        self.healthSync = healthSync
         self.durationSeconds = durationSeconds
         self.blockedApps = blockedApps
     }
@@ -155,6 +158,7 @@ public extension HabitDraft {
         goalEnabled == other.goalEnabled &&
         goalValue == other.goalValue &&
         goalUnit == other.goalUnit &&
+        healthSync == other.healthSync &&
         durationSeconds == other.durationSeconds
     }
 }

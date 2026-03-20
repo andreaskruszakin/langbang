@@ -368,8 +368,13 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     lazy var habitDraftService: HabitDraftService = {
         HabitDraftService(
             habitRepository: repositoryRegistry.habitRepository,
-            visionRepository: repositoryRegistry.visionRepository
+            visionRepository: repositoryRegistry.visionRepository,
+            healthLinkRepository: repositoryRegistry.habitHealthLinkRepository
         )
+    }()
+
+    lazy var habitHealthDataService: HabitHealthDataServiceProtocol = {
+        HealthKitHabitHealthDataService()
     }()
 
     lazy var habitMutationService: HabitMutationService = {
@@ -546,7 +551,9 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             insightAvailabilityProvider: habitInspirationAvailabilityProvider,
             insightService: habitInsightService,
             insightsService: habitInsightsService,
-            momentumSeedStore: habitMomentumSeedStore
+            momentumSeedStore: habitMomentumSeedStore,
+            healthLinkRepository: repositoryRegistry.habitHealthLinkRepository,
+            healthDataService: habitHealthDataService
         )
     }()
 

@@ -22,7 +22,9 @@ public final class HabitMomentumService: Sendable {
         
         // Get scheduled days from domain model
         let scheduledDays: Set<Int>
-        if habit.recurrence.frequency == .daily || habit.recurrence.days.isEmpty {
+        if habit.recurrence.frequency == .daily
+            || habit.recurrence.days.isEmpty
+            || isWeeklyTargetRecurrence(habit.recurrence) {
             scheduledDays = Set(1...7)
         } else {
             scheduledDays = habit.recurrence.days
@@ -35,5 +37,16 @@ public final class HabitMomentumService: Sendable {
             completedDays: completedDayKeys,
             skippedDays: skippedDayKeys
         )
+    }
+
+    private func isWeeklyTargetRecurrence(_ recurrence: Habit.RecurrenceData) -> Bool {
+        if let target = recurrence.timesPerWeekTarget, target > 0 {
+            return true
+        }
+
+        // Backward-compatible fallback for synthetic weekly-target encoding.
+        guard recurrence.frequency == .weekly, recurrence.days.count > 1 else { return false }
+        let clampedCount = min(6, recurrence.days.count)
+        return recurrence.days == Set(1...clampedCount)
     }
 }

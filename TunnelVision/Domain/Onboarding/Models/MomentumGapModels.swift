@@ -125,23 +125,23 @@ enum SleepDuration: String, CaseIterable, Identifiable {
 // MARK: - Q5: Priority Focus Area
 
 enum FocusArea: String, CaseIterable, Identifiable {
-    case health
     case exercise
-    case focus
+    case health
     case sleep
     case learning
+    case focus
     case dailyLife = "daily_life"
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .health: return "General health"
-        case .exercise: return "Exercise"
-        case .focus: return "Deep focus"
+        case .health: return "Diet and food"
+        case .exercise: return "Exercise and movement"
+        case .focus: return "Focus and screen time"
         case .sleep: return "Sleep"
-        case .learning: return "Learning"
-        case .dailyLife: return "Daily routines"
+        case .learning: return "Mindfulness"
+        case .dailyLife: return "Curbing addictive behaviors"
         }
     }
 

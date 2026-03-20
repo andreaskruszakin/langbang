@@ -138,6 +138,7 @@ extension HabitDetailViewModel {
                     friends: instance.friends,
                     hasBeenStarted: false,
                     recurrenceDays: instance.recurrenceDays,
+                    weeklyTargetPerWeek: instance.weeklyTargetPerWeek,
                     trackGoalUnit: instance.trackGoalUnit,
                     occurrenceUpdatedAt: instance.occurrenceUpdatedAt,
                     progressUpdatedAt: instance.progressUpdatedAt
@@ -164,6 +165,7 @@ extension HabitDetailViewModel {
                     friends: instance.friends,
                     hasBeenStarted: false,
                     recurrenceDays: instance.recurrenceDays,
+                    weeklyTargetPerWeek: instance.weeklyTargetPerWeek,
                     trackGoalUnit: instance.trackGoalUnit,
                     occurrenceUpdatedAt: instance.occurrenceUpdatedAt,
                     progressUpdatedAt: instance.progressUpdatedAt

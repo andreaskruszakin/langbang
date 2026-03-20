@@ -5,13 +5,16 @@ import Foundation
 public final class HabitDraftService: HabitDraftServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let visionRepository: VisionRepositoryProtocol
+    private let healthLinkRepository: HabitHealthLinkRepositoryProtocol
     
     public init(
         habitRepository: HabitRepositoryProtocol,
-        visionRepository: VisionRepositoryProtocol
+        visionRepository: VisionRepositoryProtocol,
+        healthLinkRepository: HabitHealthLinkRepositoryProtocol
     ) {
         self.habitRepository = habitRepository
         self.visionRepository = visionRepository
+        self.healthLinkRepository = healthLinkRepository
     }
     
     // MARK: - Public API
@@ -55,6 +58,13 @@ public final class HabitDraftService: HabitDraftServiceProtocol {
                 draft.visionTag = vision.name
                 draft.visionEmoji = vision.emoji
             }
+        }
+
+        if let healthLink = try? await healthLinkRepository.fetchHealthLink(habitId: habit.id) {
+            draft.healthSync = HabitHealthSyncDraft(
+                metric: healthLink.metric,
+                isEnabled: healthLink.isActive
+            )
         }
         
         return draft

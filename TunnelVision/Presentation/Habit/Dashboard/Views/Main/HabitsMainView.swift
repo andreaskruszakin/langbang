@@ -178,7 +178,7 @@ private struct HabitsMainRowView: View {
                 let accentColor = display.visionGlowHex.flatMap(ColorHex.fromHex)
                 HabitRowCard(
                     emoji: display.row.emoji,
-                    showsTrailing: display.showsAction,
+                    showsTrailing: display.showsTrailing,
                     cardStyle: display.cardStyle,
                     emojiOpacity: display.emojiOpacity,
                     accentColor: accentColor,
@@ -187,19 +187,14 @@ private struct HabitsMainRowView: View {
                     },
                     subtitle: { EmptyView() },
                     trailing: {
-                        HabitRowActionButton(
-                            style: display.row.actionStyle,
-                            accessibilityLabel: display.row.actionAccessibilityLabel,
-                            onPressDown: onActionPressDown,
-                            onTap: onActionTap
-                        )
+                        rowTrailingView
                     }
                 )
             } else {
                 let accentColor = display.visionGlowHex.flatMap(ColorHex.fromHex)
                 HabitRowCard(
                     emoji: display.row.emoji,
-                    showsTrailing: display.showsAction,
+                    showsTrailing: display.showsTrailing,
                     cardStyle: display.cardStyle,
                     emojiOpacity: display.emojiOpacity,
                     accentColor: accentColor,
@@ -210,12 +205,7 @@ private struct HabitsMainRowView: View {
                         HabitRowSubtitle(parts: display.subtitleParts)
                     },
                     trailing: {
-                        HabitRowActionButton(
-                            style: display.row.actionStyle,
-                            accessibilityLabel: display.row.actionAccessibilityLabel,
-                            onPressDown: onActionPressDown,
-                            onTap: onActionTap
-                        )
+                        rowTrailingView
                     }
                 )
             }
@@ -235,6 +225,54 @@ private struct HabitsMainRowView: View {
                 completedLongPressFeedbackTrigger.toggle()
             }
         })
+    }
+
+    @ViewBuilder
+    private var rowTrailingView: some View {
+        if display.showsHealthGauge {
+            HabitRowHealthGauge(progress: display.healthCompletionRatio ?? 0)
+        } else if display.showsActionButton {
+            HabitRowActionButton(
+                style: display.row.actionStyle,
+                accessibilityLabel: display.row.actionAccessibilityLabel,
+                onPressDown: onActionPressDown,
+                onTap: onActionTap
+            )
+        }
+    }
+}
+
+private struct HabitRowHealthGauge: View {
+    let progress: Double
+
+    private let gaugeSize: CGFloat = HabitRowTokens.actionSize
+
+    private var clampedProgress: Double {
+        max(0, min(1, progress))
+    }
+
+    private var percentValue: Int {
+        Int((clampedProgress * 100).rounded())
+    }
+
+    var body: some View {
+        HabitRowActionRing(
+            size: gaugeSize,
+            baseRingStyle: .solid,
+            progress: clampedProgress,
+            baseRingColor: .white.opacity(0.2),
+            progressRingColor: .white,
+            lineWidth: 3,
+            useNativeProgressRing: false
+        ) {
+            Text("\(percentValue)%")
+                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white)
+                .minimumScaleFactor(0.7)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Health progress \(percentValue) percent")
+        .accessibilityAddTraits(.updatesFrequently)
     }
 }
 

@@ -31,6 +31,8 @@ final class HabitCreationViewModel {
     private let reminderScheduler: ReminderScheduler
     private let blockConfigService: HabitBlockConfigServiceProtocol
     private let analyticsService: AnalyticsServiceProtocol?
+    private let healthLinkRepository: HabitHealthLinkRepositoryProtocol
+    private let healthDataService: HabitHealthDataServiceProtocol
 
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }
@@ -39,6 +41,8 @@ final class HabitCreationViewModel {
     init(
         habitFacade: HabitFacadeProtocol,
         analyticsService: AnalyticsServiceProtocol? = nil,
+        healthLinkRepository: HabitHealthLinkRepositoryProtocol,
+        healthDataService: HabitHealthDataServiceProtocol,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
         initial: HabitDraft = HabitDraft()
     ) {
@@ -48,6 +52,8 @@ final class HabitCreationViewModel {
         self.analyticsService = analyticsService
         self.reminderScheduler = reminderScheduler
         self.blockConfigService = habitFacade.blockConfigService
+        self.healthLinkRepository = healthLinkRepository
+        self.healthDataService = healthDataService
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
@@ -161,6 +167,40 @@ final class HabitCreationViewModel {
         sessionProvider.getCurrentSession()?.userId
     }
 
+    func setHealthSyncEnabled(_ enabled: Bool) async {
+        guard var sync = draft.healthSync else { return }
+
+        if enabled {
+            do {
+                let granted = try await healthDataService.requestReadAuthorization(for: Set([sync.metric]))
+                if !granted {
+                    errorMessage = "Apple Health is unavailable on this device."
+                    sync.isEnabled = false
+                    draft.healthSync = sync
+                    draft.goalEnabled = false
+                    return
+                }
+                sync.isEnabled = true
+                draft.healthSync = sync
+                draft.goalEnabled = true
+                draft.goalUnit = sync.metric.normalizedGoalUnit(draft.goalUnit)
+                if (draft.goalValue ?? 0) <= 0 {
+                    draft.goalValue = sync.metric.defaultGoalValue(for: draft.goalUnit)
+                }
+            } catch {
+                errorMessage = "Apple Health permission is required to sync this habit."
+                sync.isEnabled = false
+                draft.healthSync = sync
+                draft.goalEnabled = false
+            }
+            return
+        }
+
+        sync.isEnabled = false
+        draft.healthSync = sync
+        draft.goalEnabled = false
+    }
+
     func refreshVisionColor() async {
         guard let visionId = visionIdLocal else { return }
         do {
@@ -214,6 +254,9 @@ final class HabitCreationViewModel {
         case .schedule:
             return isScheduleRangeValid
         case .track:
+            if draft.healthSync?.isEnabled == true {
+                return (draft.goalValue ?? 0) > 0 && (draft.goalUnit?.isEmpty == false)
+            }
             if draft.goalEnabled {
                 return (draft.goalValue ?? 0) > 0 && (draft.goalUnit?.isEmpty == false)
             }
@@ -291,6 +334,8 @@ final class HabitCreationViewModel {
                 analyticsService?.logEvent("habit_created", parameters: properties)
             }
 
+            try await persistHealthLinkIfNeeded(habitId: habitId)
+
             // Save app blocks if any selected or if changed (to clear them)
             if hasSelectedApps || hasAppBlockingChanges {
                 let payloads = FamilyActivityUtils.encodeSelection(appSelection, for: habitId)
@@ -354,6 +399,42 @@ private extension HabitCreationViewModel {
         guard let hour = components?.hour else { return nil }
         let minute = components?.minute ?? 0
         return hour * 60 + minute
+    }
+
+    func persistHealthLinkIfNeeded(habitId: UUID) async throws {
+        guard draft.type == .track else {
+            try await healthLinkRepository.deleteHealthLink(habitId: habitId)
+            return
+        }
+
+        guard let sync = draft.healthSync else {
+            try await healthLinkRepository.deleteHealthLink(habitId: habitId)
+            return
+        }
+
+        guard sync.isEnabled else {
+            try await healthLinkRepository.deleteHealthLink(habitId: habitId)
+            return
+        }
+
+        guard let userId = currentUserId else {
+            throw DomainError.notAuthenticated
+        }
+
+        let granted = try await healthDataService.requestReadAuthorization(for: Set([sync.metric]))
+        guard granted else {
+            try await healthLinkRepository.deleteHealthLink(habitId: habitId)
+            return
+        }
+
+        let link = HabitHealthLink(
+            habitId: habitId,
+            userId: userId,
+            metric: sync.metric,
+            source: "apple_health",
+            isActive: true
+        )
+        _ = try await healthLinkRepository.upsertHealthLink(link)
     }
 
     func isNetworkError(_ error: Error) -> Bool {

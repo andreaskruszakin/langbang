@@ -49,6 +49,11 @@ struct OnboardingFlowView: View {
         case .routineSatisfaction:
             RoutineSatisfactionQuestionView(
                 selectedOption: $answers.routineSatisfaction,
+                onContinue: { step = .routineInsight }
+            )
+        case .routineInsight:
+            RoutineSatisfactionInsightView(
+                routineSatisfaction: answers.routineSatisfaction,
                 onContinue: { step = .blocker }
             )
         case .blocker:
@@ -88,9 +93,13 @@ struct OnboardingFlowView: View {
             withAnimation {
                 step = .dayStart
             }
-        case .blocker:
+        case .routineInsight:
             withAnimation {
                 step = .routineSatisfaction
+            }
+        case .blocker:
+            withAnimation {
+                step = .routineInsight
             }
         case .sleepDuration:
             withAnimation {
@@ -123,6 +132,8 @@ struct OnboardingFlowView: View {
             return 0.28
         case .routineSatisfaction:
             return 0.42
+        case .routineInsight:
+            return 0.49
         case .blocker:
             return 0.56
         case .sleepDuration:

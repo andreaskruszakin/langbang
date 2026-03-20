@@ -20,6 +20,32 @@ extension HabitDetailViewModel {
             return true
         }
     }
+
+    // MARK: - Health Summary Card
+
+    var shouldShowHealthSummaryCard: Bool {
+        kind == .track && healthLink?.isActive == true
+    }
+
+    var healthSummaryMetricTitle: String {
+        healthLink?.metric.displayName ?? "Apple Health"
+    }
+
+    var healthSummaryValueText: String {
+        formatHealthSummaryValue(
+            healthCurrentDoneValue,
+            unit: currentInstance?.trackGoalUnit ?? trackGoalUnitValue
+        )
+    }
+
+    var healthSummaryUnitText: String {
+        healthUnitDisplayName(from: currentInstance?.trackGoalUnit ?? trackGoalUnitValue)
+    }
+
+    var healthSummaryProgress: Double {
+        if isCompleted || isSkipped { return 1.0 }
+        return min(1, max(0, progressFraction))
+    }
     
     // MARK: - Active State Detection
     
@@ -284,6 +310,53 @@ extension HabitDetailViewModel {
         case .timer, .schedule:
             return ""
         }
+    }
+
+    private var healthCurrentDoneValue: Double {
+        if let healthDailyComparableValue {
+            return max(0, healthDailyComparableValue)
+        }
+
+        if let instance = currentInstance, case .reps(let done, let total) = instance.progress, total > 0 {
+            let ratio = Double(done) / Double(total)
+            return max(0, ratio * Double(total))
+        }
+
+        if let initialData, case .reps(let done, let total) = initialData.progress, total > 0 {
+            let ratio = Double(done) / Double(total)
+            return max(0, ratio * Double(total))
+        }
+
+        let fallbackTotal = max(trackGoalValue, 1)
+        return max(0, min(1, progressFraction) * Double(fallbackTotal))
+    }
+
+    private func formatHealthSummaryValue(_ value: Double, unit: String) -> String {
+        let normalizedUnit = unit.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let clamped = max(0, value)
+
+        let fractionalUnits: Set<String> = ["km", "mi", "h", "l"]
+        if fractionalUnits.contains(normalizedUnit) {
+            return clamped.formatted(
+                .number
+                    .grouping(.automatic)
+                    .precision(.fractionLength(0...2))
+            )
+        }
+
+        return clamped.rounded().formatted(
+            .number
+                .grouping(.automatic)
+                .precision(.fractionLength(0))
+        )
+    }
+
+    private func healthUnitDisplayName(from unit: String) -> String {
+        let fallbackNormalized = unit.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let metric = healthLink?.metric {
+            return metric.normalizedGoalUnit(fallbackNormalized)
+        }
+        return fallbackNormalized.isEmpty ? "units" : fallbackNormalized
     }
     
     // MARK: - Early Start Detection

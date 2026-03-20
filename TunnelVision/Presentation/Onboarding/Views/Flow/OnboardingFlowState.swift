@@ -5,6 +5,7 @@ enum OnboardingFlowStep: Int, CaseIterable {
     case dayStart
     case energyWindow
     case routineSatisfaction
+    case routineInsight
     case blocker
     case sleepDuration
     case focusArea
@@ -13,7 +14,7 @@ enum OnboardingFlowStep: Int, CaseIterable {
 
     var isQuestion: Bool {
         switch self {
-        case .dayStart, .energyWindow, .routineSatisfaction, .blocker, .sleepDuration, .focusArea, .personalization, .compoundGrowth:
+        case .dayStart, .energyWindow, .routineSatisfaction, .routineInsight, .blocker, .sleepDuration, .focusArea, .personalization, .compoundGrowth:
             return true
         }
     }

@@ -9,6 +9,8 @@ public struct HabitsMainRow: Identifiable, Equatable, Sendable {
     public let actionStyle: HabitRowActionStyle
     public let actionAccessibilityLabel: String
     public let showsAction: Bool
+    public let isHealthSynced: Bool
+    public let healthCompletionRatio: Double?
     public let cardStyle: HabitRowCardStyle
     public let isCompleted: Bool
 
@@ -21,6 +23,8 @@ public struct HabitsMainRow: Identifiable, Equatable, Sendable {
         actionStyle: HabitRowActionStyle,
         actionAccessibilityLabel: String,
         showsAction: Bool = true,
+        isHealthSynced: Bool = false,
+        healthCompletionRatio: Double? = nil,
         cardStyle: HabitRowCardStyle = .glassInteractive,
         isCompleted: Bool = false
     ) {
@@ -32,6 +36,8 @@ public struct HabitsMainRow: Identifiable, Equatable, Sendable {
         self.actionStyle = actionStyle
         self.actionAccessibilityLabel = actionAccessibilityLabel
         self.showsAction = showsAction
+        self.isHealthSynced = isHealthSynced
+        self.healthCompletionRatio = healthCompletionRatio
         self.cardStyle = cardStyle
         self.isCompleted = isCompleted
     }

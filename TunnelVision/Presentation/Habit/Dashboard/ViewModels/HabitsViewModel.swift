@@ -8,6 +8,25 @@ import Observation
 @MainActor
 @Observable
 final class HabitsViewModel {
+
+    struct MainCompletionCelebration: Identifiable, Equatable {
+        let id: UUID
+        let habitId: UUID
+        let icon: String
+        let title: String
+        let subtitle: String?
+        let showsReflectionCTA: Bool
+    }
+
+    enum MainCompletionSource {
+        case general
+        case mainQuickAction
+    }
+
+    struct MainTrackCompletionContext {
+        let previousDayStreak: Int
+        let isFirstCompletionToday: Bool
+    }
     
     // MARK: - Published State
 
@@ -27,10 +46,12 @@ final class HabitsViewModel {
     var error: String?
     /// True when we've successfully loaded but found no habits for the user
     var hasNoHabits: Bool = false
+    var mainCompletionCelebration: MainCompletionCelebration?
     private(set) var orderedListItems: [HabitInstance] = []
     private(set) var orderedActiveItemsCache: [HabitInstance] = []
     private(set) var mainRowSectionsCache = HabitsViewModel.HabitsMainRowSections(activeRows: [], completedRows: [])
     private(set) var visionColorHexById: [UUID: String] = [:]
+    private(set) var healthLinkedHabitIds: Set<UUID> = []
 
     // MARK: - Derived State
 
@@ -93,6 +114,10 @@ final class HabitsViewModel {
     private func isDisabled(_ item: HabitInstance, dayKey: String) -> Bool {
         data.disableState.isDisabled(habitId: item.id, dayKey: dayKey)
     }
+
+    func isHealthLinkedHabit(_ habitId: UUID) -> Bool {
+        healthLinkedHabitIds.contains(habitId)
+    }
     
     // MARK: - Ordering
 
@@ -131,6 +156,9 @@ final class HabitsViewModel {
     let reminderScheduler: ReminderScheduler
     let soundService: SoundServiceProtocol
     let analyticsService: AnalyticsServiceProtocol?
+    let reflectionAvailabilityProvider: AIModelAvailabilityProviding
+    let healthLinkRepository: HabitHealthLinkRepositoryProtocol
+    let healthDataService: HabitHealthDataServiceProtocol
     
     // Store concrete type for @Bindable usage in SwiftUI
     internal let _progressStore: DayProgressStore
@@ -146,12 +174,29 @@ final class HabitsViewModel {
     private var hasLoadedOnce = false
     private var currentlyLoadingKey: String?
     private var snapshotCache: [String: DaySnapshot] = [:]
+    private var mainCompletionDismissTask: Task<Void, Never>?
+    private var isRunningPreview: Bool {
+        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+    }
 
     private static let snapshotKeyPrefix = "habits.daySnapshot."
     private static let snapshotUserIdKey = "habits.daySnapshot.lastUserId"
-    private static let streakMilestones: Set<Int> = [3, 7, 14, 30, 60, 90, 180, 365]
+    private static let firstCompletionCelebrationKeyPrefix = "habits.mainCompletion.firstShown"
+    private static let streakMilestones: Set<Int> = [3, 7, 14, 21, 30, 50, 100, 365]
+    private static let celebrationStreakMessages: [Int: (icon: String, title: String)] = [
+        3: ("🔥", "3 days straight!"),
+        7: ("⭐️", "One full week!"),
+        14: ("💪", "Two weeks strong!"),
+        21: ("🚀", "Three weeks!"),
+        30: ("🔥", "30 days!"),
+        50: ("⚡️", "50 days!"),
+        100: ("🏆", "100 days!"),
+        365: ("👑", "One whole year!")
+    ]
     private let snapshotDefaults = UserDefaults.standard
     private let snapshotMaxAge: TimeInterval = 60 * 60 * 48
+    private let mainCompletionAutoDismissNanoseconds: UInt64 = 4_000_000_000
+    private let previewCompletionPillDelayNanoseconds: UInt64 = 120_000_000
 
     // Convenience accessors mapping to the new facade structure
     internal var data: HabitDataFacade { habitFacade.data }
@@ -175,6 +220,9 @@ final class HabitsViewModel {
         progressStore: (any DayProgressStoreProtocol)? = nil,
         soundService: SoundServiceProtocol,
         analyticsService: AnalyticsServiceProtocol? = nil,
+        reflectionAvailabilityProvider: AIModelAvailabilityProviding,
+        healthLinkRepository: HabitHealthLinkRepositoryProtocol,
+        healthDataService: HabitHealthDataServiceProtocol,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
@@ -188,6 +236,9 @@ final class HabitsViewModel {
         self._progressStore = (progressStore as? DayProgressStore) ?? DayProgressStore()
         self.soundService = soundService
         self.analyticsService = analyticsService
+        self.reflectionAvailabilityProvider = reflectionAvailabilityProvider
+        self.healthLinkRepository = healthLinkRepository
+        self.healthDataService = healthDataService
 
         self.eventsBus = eventsBus
         self.dayKeyProvider = dayKeyProvider
@@ -486,7 +537,7 @@ final class HabitsViewModel {
         }
     }
 
-    func complete(habitId: UUID, date: Date? = nil) {
+    func complete(habitId: UUID, date: Date? = nil, source: MainCompletionSource = .general) {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
 
@@ -495,6 +546,7 @@ final class HabitsViewModel {
         let shouldUpdateProgressStore = Calendar.current.isDate(targetDate, inSameDayAs: selectedDate)
         let sourceHabit = (nowItems + upcomingItems + completedItems + skippedItems).first { $0.id == habitId }
         let previousDayStreak = dayStreak
+        let isFirstCompletionToday = !hasCompletedHabit(on: targetDate)
         
         // Check if this is a past day - use direct complete (no intermediate "now" state)
         let isPastDay = !Calendar.current.isDateInToday(targetDate) &&
@@ -508,6 +560,25 @@ final class HabitsViewModel {
             applyOptimisticToggle(habitId: habitId, updateProgressStore: shouldUpdateProgressStore)
         }
         Task { await systemServices.liveActivityService.end(habitId: habitId) }
+
+        if isRunningPreview {
+            if source == .mainQuickAction, !isPastDay {
+                let delay = previewCompletionPillDelayNanoseconds
+                Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: delay)
+                    await MainActor.run {
+                        self?.presentMainCompletionCelebrationIfNeeded(
+                            habitId: habitId,
+                            completionDate: targetDate,
+                            previousDayStreak: previousDayStreak,
+                            isFirstCompletionToday: isFirstCompletionToday
+                        )
+                    }
+                }
+            }
+            mutatingHabits.remove(habitId)
+            return
+        }
         
         Task {
             do {
@@ -542,6 +613,15 @@ final class HabitsViewModel {
                     }
                 }
                 // Login streak is updated on app open, not habit completion
+
+                if source == .mainQuickAction, !isPastDay {
+                    presentMainCompletionCelebrationIfNeeded(
+                        habitId: habitId,
+                        completionDate: targetDate,
+                        previousDayStreak: previousDayStreak,
+                        isFirstCompletionToday: isFirstCompletionToday
+                    )
+                }
                 
                 // Track completion milestones for review prompt logic.
                 #if DEBUG
@@ -604,19 +684,182 @@ final class HabitsViewModel {
         updateProgressStoreAfterOptimistic()
     }
 
-    func updateTrackProgress(habitId: UUID, ratio: Double, date: Date? = nil) {
+    func updateTrackProgress(
+        habitId: UUID,
+        ratio: Double,
+        date: Date? = nil,
+        trackCompletionContext: MainTrackCompletionContext? = nil
+    ) {
         guard !mutatingHabits.contains(habitId) else { return }
         mutatingHabits.insert(habitId)
         let targetDate = date ?? selectedDate
+
+        if isRunningPreview {
+            if let trackCompletionContext {
+                let delay = previewCompletionPillDelayNanoseconds
+                Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: delay)
+                    await MainActor.run {
+                        self?.presentMainCompletionCelebrationIfNeeded(
+                            habitId: habitId,
+                            completionDate: targetDate,
+                            previousDayStreak: trackCompletionContext.previousDayStreak,
+                            isFirstCompletionToday: trackCompletionContext.isFirstCompletionToday
+                        )
+                    }
+                }
+            }
+            mutatingHabits.remove(habitId)
+            return
+        }
+
         Task {
             do {
                 try await actions.occurrence.setTrackProgress(habitId: habitId, date: targetDate, ratio: ratio)
                 // Skip full reload - progress is already updated optimistically via event bus
+                if let trackCompletionContext {
+                    await refreshDayStreak(asOf: targetDate)
+                    presentMainCompletionCelebrationIfNeeded(
+                        habitId: habitId,
+                        completionDate: targetDate,
+                        previousDayStreak: trackCompletionContext.previousDayStreak,
+                        isFirstCompletionToday: trackCompletionContext.isFirstCompletionToday
+                    )
+                }
             } catch {
                 handleMutationError(error, context: "track_progress")
             }
             mutatingHabits.remove(habitId)
         }
+    }
+
+    func dismissMainCompletionCelebration() {
+        mainCompletionDismissTask?.cancel()
+        mainCompletionDismissTask = nil
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+            mainCompletionCelebration = nil
+        }
+    }
+
+    private enum MainCompletionTrigger {
+        case firstCompletion
+        case streakMilestone(Int)
+        case comeback
+        case regularCompletion
+    }
+
+    private func presentMainCompletionCelebrationIfNeeded(
+        habitId: UUID,
+        completionDate: Date,
+        previousDayStreak: Int,
+        isFirstCompletionToday: Bool
+    ) {
+        guard Calendar.current.isDateInToday(completionDate) else { return }
+        let newDayStreak = dayStreak
+
+        guard let trigger = mainCompletionTrigger(
+            previousDayStreak: previousDayStreak,
+            newDayStreak: newDayStreak,
+            isFirstCompletionToday: isFirstCompletionToday
+        ) else {
+            return
+        }
+
+        let message = mainCompletionMessage(for: trigger)
+        let canReflect = canShowReflectionCTAForMainCelebration()
+        let subtitle = canReflect ? "Tap to reflect" : nil
+
+        mainCompletionDismissTask?.cancel()
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+            mainCompletionCelebration = MainCompletionCelebration(
+                id: UUID(),
+                habitId: habitId,
+                icon: message.icon,
+                title: message.title,
+                subtitle: subtitle,
+                showsReflectionCTA: canReflect
+            )
+        }
+        scheduleMainCompletionCelebrationDismiss()
+    }
+
+    private func mainCompletionTrigger(
+        previousDayStreak: Int,
+        newDayStreak: Int,
+        isFirstCompletionToday: Bool
+    ) -> MainCompletionTrigger? {
+        guard isFirstCompletionToday else { return nil }
+
+        let hasShownFirst = hasShownFirstCompletionCelebration()
+        if !hasShownFirst {
+            markFirstCompletionCelebrationShown()
+            return .firstCompletion
+        }
+
+        if previousDayStreak == 0, newDayStreak == 1 {
+            return .comeback
+        }
+
+        if Self.celebrationStreakMessages[newDayStreak] != nil {
+            return .streakMilestone(newDayStreak)
+        }
+
+        return .regularCompletion
+    }
+
+    private func mainCompletionMessage(for trigger: MainCompletionTrigger) -> (icon: String, title: String) {
+        switch trigger {
+        case .firstCompletion:
+            return ("🎉", "Great start!")
+        case .comeback:
+            return ("🫶", "Welcome back!")
+        case .streakMilestone(let streak):
+            if let milestoneMessage = Self.celebrationStreakMessages[streak] {
+                return milestoneMessage
+            }
+            return ("🔥", "\(streak) days!")
+        case .regularCompletion:
+            return ("✅", "Nice work!")
+        }
+    }
+
+    private func canShowReflectionCTAForMainCelebration() -> Bool {
+        guard reflectionGate() == .reflections else { return false }
+        return reflectionAvailabilityProvider.currentAvailability() == .available
+    }
+
+    private func scheduleMainCompletionCelebrationDismiss() {
+        mainCompletionDismissTask?.cancel()
+        let dismissDelay = mainCompletionAutoDismissNanoseconds
+        mainCompletionDismissTask = Task { [weak self, dismissDelay] in
+            try? await Task.sleep(nanoseconds: dismissDelay)
+            await MainActor.run {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+                    self?.mainCompletionCelebration = nil
+                }
+                self?.mainCompletionDismissTask = nil
+            }
+        }
+    }
+
+    private func firstCompletionCelebrationStorageKey() -> String {
+        let userKey = sessionProvider.getCurrentSession()?.userId.uuidString.lowercased() ?? "anon"
+        return "\(Self.firstCompletionCelebrationKeyPrefix).\(userKey)"
+    }
+
+    private func hasCompletedHabit(on date: Date) -> Bool {
+        let targetDayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
+        return completedItems.contains { item in
+            item.resolvedOccurrenceDayKey(fallbackDayKey: targetDayKey) == targetDayKey
+        }
+    }
+
+    private func hasShownFirstCompletionCelebration() -> Bool {
+        snapshotDefaults.bool(forKey: firstCompletionCelebrationStorageKey())
+    }
+
+    private func markFirstCompletionCelebrationShown() {
+        snapshotDefaults.set(true, forKey: firstCompletionCelebrationStorageKey())
     }
 
     // MARK: - Error Handling
@@ -664,7 +907,7 @@ final class HabitsViewModel {
         error = nil
 
         do {
-            let (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate)
+            var (bundle, progress) = try await queryService.loadDayWithProgress(date: selectedDate)
             if let visionGroups = await visionGroupsTask {
                 visionColorHexById = buildVisionColorHexMap(from: visionGroups)
             }
@@ -677,6 +920,19 @@ final class HabitsViewModel {
                 isLoading = false
                 return
             }
+
+            let syncResult = await syncHealthLinkedTrackProgressIfNeeded(
+                bundle: bundle,
+                selectedDate: selectedDate
+            )
+            healthLinkedHabitIds = syncResult.linkedHabitIds
+
+            if syncResult.didWriteUpdates {
+                let refreshed = try await queryService.loadDayWithProgress(date: selectedDate)
+                bundle = refreshed.0
+                progress = refreshed.1
+            }
+
             apply(bundle: bundle, dayProgress: progress)
             saveSnapshot(bundle: bundle, progress: progress, dayKey: key)
             isStale = false
@@ -717,6 +973,86 @@ final class HabitsViewModel {
         return result
     }
 
+    private struct HealthSyncResult {
+        let linkedHabitIds: Set<UUID>
+        let didWriteUpdates: Bool
+    }
+
+    private func syncHealthLinkedTrackProgressIfNeeded(
+        bundle: HabitDayBundle,
+        selectedDate: Date
+    ) async -> HealthSyncResult {
+        guard healthDataService.isAvailable() else {
+            return HealthSyncResult(linkedHabitIds: [], didWriteUpdates: false)
+        }
+
+        let trackItems = (bundle.now + bundle.upcoming + bundle.completed + bundle.skipped)
+            .filter { $0.type == .track }
+        guard !trackItems.isEmpty else {
+            return HealthSyncResult(linkedHabitIds: [], didWriteUpdates: false)
+        }
+
+        let trackById = Dictionary(trackItems.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let habitIds = Array(trackById.keys)
+
+        let links: [HabitHealthLink]
+        do {
+            links = try await healthLinkRepository.fetchHealthLinks(habitIds: habitIds)
+        } catch {
+            #if DEBUG
+            print("⚠️ [HabitsVM] Failed to fetch health links: \(error)")
+            #endif
+            return HealthSyncResult(linkedHabitIds: [], didWriteUpdates: false)
+        }
+
+        let activeLinks = links.filter(\.isActive)
+        let linkedIds = Set(activeLinks.map(\.habitId))
+        guard !activeLinks.isEmpty else {
+            return HealthSyncResult(linkedHabitIds: [], didWriteUpdates: false)
+        }
+
+        var didWriteUpdates = false
+
+        for link in activeLinks {
+            guard let item = trackById[link.habitId] else { continue }
+            guard case .reps(let done, let total) = item.progress, total > 0 else { continue }
+
+            let currentRatio = Double(done) / Double(max(total, 1))
+
+            do {
+                let value = try await healthDataService.fetchDailyValue(
+                    for: link.metric,
+                    date: selectedDate,
+                    timeZone: .current
+                )
+
+                // Health data reads can return empty values when read permission was not granted.
+                // We only move progress forward to avoid destructive resets.
+                guard value > 0 else { continue }
+
+                let comparableValue = link.metric.convertDailyValueFromHealthBase(
+                    value,
+                    goalUnit: item.trackGoalUnit
+                )
+                let healthRatio = min(1.0, max(0.0, comparableValue / Double(total)))
+                guard healthRatio > currentRatio + 0.0001 else { continue }
+
+                try await actions.occurrence.setTrackProgress(
+                    habitId: link.habitId,
+                    date: selectedDate,
+                    ratio: healthRatio
+                )
+                didWriteUpdates = true
+            } catch {
+                #if DEBUG
+                print("⚠️ [HabitsVM] Health sync failed for habit \(link.habitId): \(error)")
+                #endif
+            }
+        }
+
+        return HealthSyncResult(linkedHabitIds: linkedIds, didWriteUpdates: didWriteUpdates)
+    }
+
     func refreshVisionColors() async {
         do {
             let groups = try await habitFacade.visionService.listMine()
@@ -740,6 +1076,8 @@ private extension HabitsViewModel {
     struct DaySnapshot: Codable {
         let bundle: HabitDayBundle
         let progress: [DayProgress]
+        /// Optional for backward-compatible decoding of older snapshots.
+        let linkedHealthHabitIds: Set<UUID>?
         let savedAt: Date
     }
 
@@ -750,6 +1088,18 @@ private extension HabitsViewModel {
         }
         let dayKey = dayKeyProvider.dayKey(for: day, timeZone: nil)
         guard let snapshot = loadSnapshot(for: dayKey) else { return false }
+        if snapshot.linkedHealthHabitIds == nil {
+            let snapshotHasTrackHabits = (snapshot.bundle.now + snapshot.bundle.upcoming + snapshot.bundle.completed + snapshot.bundle.skipped)
+                .contains { $0.type == .track }
+            if snapshotHasTrackHabits {
+                // Old snapshot format without health-link metadata can render wrong controls (plus/check)
+                // before live sync resolves. Prefer fresh load over incorrect UI.
+                return false
+            }
+        }
+        if let linkedHealthHabitIds = snapshot.linkedHealthHabitIds {
+            healthLinkedHabitIds = linkedHealthHabitIds
+        }
         apply(bundle: snapshot.bundle, dayProgress: snapshot.progress)
         isStale = true
         isLoading = false
@@ -828,7 +1178,12 @@ private extension HabitsViewModel {
 
     func saveSnapshot(bundle: HabitDayBundle, progress: [DayProgress], dayKey: String) {
         let key = snapshotKey(for: dayKey)
-        let snapshot = DaySnapshot(bundle: bundle, progress: progress, savedAt: Date())
+        let snapshot = DaySnapshot(
+            bundle: bundle,
+            progress: progress,
+            linkedHealthHabitIds: healthLinkedHabitIds,
+            savedAt: Date()
+        )
         snapshotCache[key] = snapshot
         if let data = try? JSONEncoder().encode(snapshot) {
             snapshotDefaults.set(data, forKey: key)

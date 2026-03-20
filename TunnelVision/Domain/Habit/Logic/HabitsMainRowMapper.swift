@@ -8,10 +8,29 @@ public enum HabitsMainRowMapper {
         completed: [HabitInstance],
         dayKey: String,
         now: Date,
-        shieldRepository: ShieldRepositoryProtocol
+        shieldRepository: ShieldRepositoryProtocol,
+        healthSyncedHabitIds: Set<UUID> = []
     ) -> [HabitsMainRow] {
-        let activeRows = active.map { row(for: $0, isCompleted: false, dayKey: dayKey, now: now, shieldRepository: shieldRepository) }
-        let completedRows = completed.map { row(for: $0, isCompleted: true, dayKey: dayKey, now: now, shieldRepository: shieldRepository) }
+        let activeRows = active.map {
+            row(
+                for: $0,
+                isCompleted: false,
+                dayKey: dayKey,
+                now: now,
+                shieldRepository: shieldRepository,
+                healthSyncedHabitIds: healthSyncedHabitIds
+            )
+        }
+        let completedRows = completed.map {
+            row(
+                for: $0,
+                isCompleted: true,
+                dayKey: dayKey,
+                now: now,
+                shieldRepository: shieldRepository,
+                healthSyncedHabitIds: healthSyncedHabitIds
+            )
+        }
         return activeRows + completedRows
     }
 
@@ -20,9 +39,18 @@ public enum HabitsMainRowMapper {
         isCompleted: Bool,
         dayKey: String,
         now: Date,
-        shieldRepository: ShieldRepositoryProtocol
+        shieldRepository: ShieldRepositoryProtocol,
+        healthSyncedHabitIds: Set<UUID>
     ) -> HabitsMainRow {
-        let subtitle = subtitleParts(for: item, isCompleted: isCompleted, dayKey: dayKey, now: now, shieldRepository: shieldRepository)
+        let isHealthSyncedTrack = item.type == .track && healthSyncedHabitIds.contains(item.id)
+        let subtitle = subtitleParts(
+            for: item,
+            isCompleted: isCompleted,
+            dayKey: dayKey,
+            now: now,
+            shieldRepository: shieldRepository,
+            isHealthSyncedTrack: isHealthSyncedTrack
+        )
         let actionStyle = actionStyle(
             for: item,
             isCompleted: isCompleted,
@@ -39,7 +67,9 @@ public enum HabitsMainRowMapper {
             subtitleParts: subtitle,
             actionStyle: actionStyle,
             actionAccessibilityLabel: actionLabel,
-            showsAction: !isCompleted,
+            showsAction: !isCompleted && !isHealthSyncedTrack,
+            isHealthSynced: isHealthSyncedTrack,
+            healthCompletionRatio: isHealthSyncedTrack ? item.progress.ratio : nil,
             cardStyle: .glassInteractive,
             isCompleted: isCompleted
         )
@@ -52,7 +82,8 @@ public enum HabitsMainRowMapper {
         isCompleted: Bool,
         dayKey: String,
         now: Date,
-        shieldRepository: ShieldRepositoryProtocol
+        shieldRepository: ShieldRepositoryProtocol,
+        isHealthSyncedTrack: Bool
     ) -> [HabitRowSubtitlePart] {
         let isCarryover = item.isCarryover(relativeTo: dayKey)
         let breakReader = HabitBreakStateReader(shieldRepository: shieldRepository)
@@ -91,11 +122,15 @@ public enum HabitsMainRowMapper {
             dayKey: dayKey,
             wasResetToday: wasReset
         )
-        guard isCarryover else { return details }
-        if details.isEmpty {
+        let detailsWithHealth = appendHealthSyncLabelIfNeeded(
+            details,
+            isHealthSyncedTrack: isHealthSyncedTrack
+        )
+        guard isCarryover else { return detailsWithHealth }
+        if detailsWithHealth.isEmpty {
             return [.muted("Overnight")]
         }
-        return [.muted("Overnight: ")] + details
+        return [.muted("Overnight: ")] + detailsWithHealth
     }
 
     // MARK: - Actions
@@ -217,5 +252,16 @@ public enum HabitsMainRowMapper {
         case .complete, .progressComplete:
             return "Complete \(item.name)"
         }
+    }
+
+    private static func appendHealthSyncLabelIfNeeded(
+        _ parts: [HabitRowSubtitlePart],
+        isHealthSyncedTrack: Bool
+    ) -> [HabitRowSubtitlePart] {
+        guard isHealthSyncedTrack else { return parts }
+        if parts.isEmpty {
+            return [.muted("Apple Health")]
+        }
+        return parts + [.muted(" • Apple Health")]
     }
 }

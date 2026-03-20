@@ -7,7 +7,7 @@ struct FocusAreaQuestionView: View {
 
     var body: some View {
         MultiSelectionStepView<FocusArea>(
-            title: "Which areas matter most\nto improve right now?",
+            title: "What areas do you want to make progress in?",
             helperText: "Choose up to 3",
             options: FocusArea.allCases,
             optionTitle: { $0.title },

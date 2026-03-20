@@ -57,7 +57,14 @@ struct HabitDetailView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         heroSection
                         
-                        if hasProgressToShow {
+                        if shouldShowHealthSummaryCard {
+                            HabitHealthSummaryCard(
+                                metricTitle: healthSummaryMetricTitle,
+                                valueText: healthSummaryValueText,
+                                unitText: healthSummaryUnitText,
+                                progress: healthSummaryProgress
+                            )
+                        } else if hasProgressToShow {
                             HabitProgressCard(
                                 progress: vm.isCompleted ? 1.0 : vm.progressFraction,
                                 progressLabel: progressLabel,
@@ -369,6 +376,115 @@ struct HabitDetailView: View {
                 .accessibilityLabel("Edit")
             }
         }
+    }
+}
+
+private struct HabitHealthSummaryCard: View {
+    let metricTitle: String
+    let valueText: String
+    let unitText: String
+    let progress: Double
+    @State private var animatedProgress: Double = 0
+    @State private var hasAnimatedIn = false
+
+    private var clampedProgress: Double {
+        min(1, max(0, progress))
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            appleHealthIcon
+
+            Text(metricTitle)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(.white.opacity(0.9))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .layoutPriority(0)
+
+            Spacer(minLength: 8)
+
+            HStack(spacing: 12) {
+                Text("\(valueText) \(unitText)")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .layoutPriority(1)
+
+                healthRing
+            }
+            .layoutPriority(2)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 18)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(white: 0.12),
+                            Color(white: 0.09),
+                            Color(white: 0.07)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.06), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .onAppear {
+            animatedProgress = 0
+            hasAnimatedIn = false
+            DispatchQueue.main.async {
+                withAnimation(.easeOut(duration: 0.8)) {
+                    animatedProgress = clampedProgress
+                }
+                hasAnimatedIn = true
+            }
+        }
+        .onChange(of: clampedProgress) { _, newValue in
+            guard hasAnimatedIn else { return }
+            withAnimation(.smooth(duration: 0.35)) {
+                animatedProgress = newValue
+            }
+        }
+    }
+
+    private var healthRing: some View {
+        Gauge(value: animatedProgress) {
+            EmptyView()
+        } currentValueLabel: {
+            EmptyView()
+        }
+        .gaugeStyle(.accessoryCircularCapacity)
+        .tint(.white)
+        .labelsHidden()
+        // accessoryCircularCapacity has a strong intrinsic size;
+        // scale it down explicitly, then constrain layout footprint.
+        .scaleEffect(0.44)
+        .frame(width: 18, height: 18)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Health progress \(Int((animatedProgress * 100).rounded())) percent")
+    }
+
+    private var appleHealthIcon: some View {
+        RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .fill(.white)
+            .frame(width: 18, height: 18)
+            .overlay(alignment: .topTrailing) {
+                Image(systemName: "heart.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 8, height: 7)
+                    .foregroundStyle(Color(red: 1.0, green: 0.31, blue: 0.53))
+                    .padding(.top, 3)
+                    .padding(.trailing, 3)
+            }
     }
 }
 

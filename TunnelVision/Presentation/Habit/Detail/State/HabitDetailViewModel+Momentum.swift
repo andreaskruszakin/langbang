@@ -62,7 +62,7 @@ extension HabitDetailViewModel {
         }
 
         let isFutureDay = day > selectedDay
-        let isScheduledDay = recurrenceDays.contains(momentumISOWeekday(for: day))
+        let isScheduledDay = isMomentumScheduledDay(day)
         return isFutureDay && isScheduledDay ? .upcoming : .inactive
     }
 
@@ -184,6 +184,39 @@ extension HabitDetailViewModel {
         hasResolvedMomentumPresentation = true
     }
 
+    func hydrateMomentumPresentationFromLocalStateIfNeeded() {
+        let dayKey = dayKeyProvider.dayKey(for: date, timeZone: nil)
+        let localCompletion = isCompleted || currentInstance?.completed == true || initialData?.completed == true
+        let localSkip = isSkipped || currentInstance?.skipped == true || initialData?.skipped == true
+        let shouldBootstrap = !hasResolvedMomentumPresentation
+        let shouldRepairCompletedZero = localCompletion && momentumCount == 0
+
+        guard shouldBootstrap || shouldRepairCompletedZero else { return }
+        guard localCompletion || localSkip else { return }
+
+        if localCompletion {
+            let targetMomentum = max(1, momentumCount)
+            momentumCompletedDayKeys.insert(dayKey)
+            momentumSkippedDayKeys.remove(dayKey)
+            momentumPresentationSeed = HabitMomentumPresentationSeed(
+                momentumCount: max(0, targetMomentum - 1),
+                tone: .active
+            )
+            momentumCount = targetMomentum
+            momentumTone = .active
+            momentumAnimationStyle = .increase
+        } else if shouldBootstrap {
+            momentumCompletedDayKeys.remove(dayKey)
+            momentumSkippedDayKeys.insert(dayKey)
+            momentumPresentationSeed = nil
+            momentumTone = .active
+            momentumAnimationStyle = .steady
+        }
+
+        hasResolvedMomentumPresentation = true
+        cacheMomentumPresentation()
+    }
+
     func updateMomentumPresentation(
         momentumCount newMomentumCount: Int,
         completionsCount newCompletionsCount: Int? = nil,
@@ -300,10 +333,30 @@ extension HabitDetailViewModel {
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return false }
 
         let yesterdayKey = dayKeyProvider.dayKey(for: yesterday, timeZone: nil)
-        guard recurrenceDays.contains(momentumISOWeekday(for: yesterday)) else { return false }
+        guard isMomentumScheduledDay(yesterday) else { return false }
         guard !completedDayKeys.contains(yesterdayKey) else { return false }
         guard !skippedDayKeys.contains(yesterdayKey) else { return false }
 
         return true
+    }
+
+    private func isMomentumScheduledDay(_ day: Date) -> Bool {
+        if isWeeklyTargetMomentumMode {
+            return true
+        }
+
+        return recurrenceDays.contains(momentumISOWeekday(for: day))
+    }
+
+    private var isWeeklyTargetMomentumMode: Bool {
+        if let target = currentInstance?.weeklyTargetPerWeek, target > 0 {
+            return true
+        }
+
+        if let target = initialData?.instance?.weeklyTargetPerWeek, target > 0 {
+            return true
+        }
+
+        return false
     }
 }

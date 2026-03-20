@@ -197,7 +197,7 @@ struct HabitCreationView: View {
     private func bodyContent(viewModel: HabitCreationViewModel, draft: Binding<HabitDraft>) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             nameRow(draft: draft)
-            editorSection(type: draft.wrappedValue.type, draft: draft)
+            editorSection(viewModel: viewModel, type: draft.wrappedValue.type, draft: draft)
 
             // Reminder section - only for Track and Timer habits
             if draft.wrappedValue.type == .track || draft.wrappedValue.type == .timer {
@@ -263,10 +263,21 @@ struct HabitCreationView: View {
     }
 
     @ViewBuilder
-    private func editorSection(type: HabitType, draft: Binding<HabitDraft>) -> some View {
+    private func editorSection(
+        viewModel: HabitCreationViewModel,
+        type: HabitType,
+        draft: Binding<HabitDraft>
+    ) -> some View {
         switch type {
         case .schedule: ScheduleEditorView(draft: draft)
-        case .track:    TrackEditorView(keyboardDismisser: factory.system.keyboardDismisser, draft: draft)
+        case .track:
+            TrackEditorView(
+                keyboardDismisser: factory.system.keyboardDismisser,
+                draft: draft,
+                onHealthSyncToggle: { enabled in
+                    await viewModel.setHealthSyncEnabled(enabled)
+                }
+            )
         case .timer:    TimerEditorView(draft: draft)
         }
     }
@@ -458,6 +469,27 @@ private struct SchedulePickerSheet: View {
                 goalEnabled: false,
                 goalValue: nil,
                 goalUnit: nil
+            )
+        )
+    }
+    .preferredColorScheme(.dark)
+    .withAppContainer(factory)
+}
+
+#Preview("Health Sync Track") {
+    let factory = MockAppContainer()
+    NavigationStack {
+        HabitCreationView(
+            factory: factory,
+            draft: HabitDraft(
+                name: "Walk",
+                emoji: "🚶",
+                type: .track,
+                selectedDays: Set(1...7),
+                goalEnabled: true,
+                goalValue: 5_000,
+                goalUnit: "steps",
+                healthSync: HabitHealthSyncDraft(metric: .stepCount, isEnabled: true)
             )
         )
     }
