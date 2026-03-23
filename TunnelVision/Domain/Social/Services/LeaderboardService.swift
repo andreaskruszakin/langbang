@@ -49,7 +49,7 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
         // 3) Fetch profiles, weekly habit completions, and live streaks in parallel.
         async let habitsTask = self.habitRepository.fetchWeeklyHabitProgress(userIds: allUserIds, startKey: weekStart, endKey: weekEnd)
         async let profilesTask = self.profileRepository.fetchProfiles(ids: allUserIds)
-        async let streaksTask = self.fetchDayStreaks(for: allUserIds)
+        async let streaksTask = self.fetchDayStreaks(currentUserId: currentUserId, friendIds: friendIds)
 
         let (habitRows, profiles, streaksByUser) = try await (habitsTask, profilesTask, streaksTask)
         
@@ -107,35 +107,53 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
         return assignRanks(sorted)
     }
 
-    private func fetchDayStreaks(for userIds: [UUID]) async throws -> [UUID: Int] {
+    private func fetchDayStreaks(currentUserId: UUID, friendIds: [UUID]) async throws -> [UUID: Int] {
         let today = Date()
         let todayKey = DomainDateUtils.dayKey(for: today)
         var streaksByUser: [UUID: Int] = [:]
-        streaksByUser.reserveCapacity(userIds.count)
+        streaksByUser.reserveCapacity(friendIds.count + 1)
 
-        try await withThrowingTaskGroup(of: (UUID, Int).self) { group in
-            for userId in userIds {
-                group.addTask { [habitRepository] in
-                    let completions = try await habitRepository.fetchHabitCompletions(
-                        userId: userId,
-                        upToDayKey: todayKey
-                    )
-                    let dayKeys = Set(completions.map(\.dayKey))
-                    let streak = StreakCalculator.calculateStreak(
-                        from: dayKeys,
-                        asOf: today,
-                        calendar: DomainDateUtils.calendar
-                    )
-                    return (userId, streak)
-                }
-            }
+        async let currentUserCompletionsTask = habitRepository.fetchHabitCompletions(
+            userId: currentUserId,
+            upToDayKey: todayKey
+        )
+        async let friendRowsTask: [HabitWeeklyProgress] = friendIds.isEmpty
+            ? []
+            : habitRepository.fetchWeeklyHabitProgress(
+                userIds: friendIds,
+                startKey: "1970-01-01",
+                endKey: todayKey
+            )
 
-            for try await (userId, streak) in group {
-                streaksByUser[userId] = streak
-            }
+        let currentUserCompletions = try await currentUserCompletionsTask
+        let friendRows = try await friendRowsTask
+
+        streaksByUser[currentUserId] = Self.calculateStreak(
+            from: Set(currentUserCompletions.map(\.dayKey)),
+            asOf: today
+        )
+
+        var friendDayKeysByUser: [UUID: Set<String>] = [:]
+        for row in friendRows {
+            friendDayKeysByUser[row.userId, default: []].insert(row.dayKey)
+        }
+
+        for friendId in friendIds {
+            streaksByUser[friendId] = Self.calculateStreak(
+                from: friendDayKeysByUser[friendId] ?? [],
+                asOf: today
+            )
         }
 
         return streaksByUser
+    }
+
+    private static func calculateStreak(from dayKeys: Set<String>, asOf date: Date) -> Int {
+        StreakCalculator.calculateStreak(
+            from: dayKeys,
+            asOf: date,
+            calendar: DomainDateUtils.calendar
+        )
     }
 
     private func assignRanks(_ entries: [LeaderboardEntry]) -> [LeaderboardEntry] {

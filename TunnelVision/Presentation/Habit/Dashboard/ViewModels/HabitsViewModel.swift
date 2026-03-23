@@ -307,6 +307,7 @@ final class HabitsViewModel {
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
         self.reminderScheduler = reminderScheduler
+        seedRewardCardProgressFromCacheIfAvailable()
 
         // MARK: - Event Wiring
 
@@ -434,6 +435,11 @@ final class HabitsViewModel {
             async let loginStreakTask: Void = refreshLoginStreak()
             _ = await (flushTask, dayStreakTask, loginStreakTask)
         }
+
+        if sessionProvider.getCurrentSession() == nil {
+            try? await Task.sleep(nanoseconds: 750_000_000)
+            await loadRewardCardPersistence()
+        }
     }
 
     private func flushPendingIfNeeded() async {
@@ -475,9 +481,11 @@ final class HabitsViewModel {
         )
         unlockedRewardQuoteIDs.insert(quote.id)
         mainRewardRevealQuote = nil
+        cacheRewardCardStateIfPossible()
+        cacheUnlockedRewardQuoteIfPossible(quote, unlockedAt: now)
 
         Task {
-            guard let userId = sessionProvider.getCurrentSession()?.userId else { return }
+            guard let userId = rewardPersistenceUserId else { return }
             try? await rewardCardRepository.unlockQuote(quote, unlockedAt: now, for: userId)
             await persistRewardCardState()
         }
@@ -485,6 +493,7 @@ final class HabitsViewModel {
 
     func dismissMainRewardReveal() {
         mainRewardRevealQuote = nil
+        cacheRewardCardStateIfPossible()
         Task {
             await persistRewardCardState()
         }
@@ -959,6 +968,7 @@ final class HabitsViewModel {
                 )
             }
         }
+        cacheRewardCardStateIfPossible()
         Task {
             await persistRewardCardState()
         }
@@ -981,6 +991,7 @@ final class HabitsViewModel {
             goalValue: mainCardRewardProgress.goalValue,
             cooldownUntil: nil
         )
+        cacheRewardCardStateIfPossible()
         Task {
             await persistRewardCardState()
         }
@@ -1003,24 +1014,19 @@ final class HabitsViewModel {
 
     private func loadRewardCardPersistence() async {
         let goal = Self.mainCardRewardGoal
+        guard let userId = rewardPersistenceUserId else { return }
 
-        guard let userId = sessionProvider.getCurrentSession()?.userId else {
-            mainCardRewardProgress = MainCardRewardProgress(
-                currentValue: 0,
-                goalValue: goal,
-                cooldownUntil: nil
-            )
-            unlockedRewardQuoteIDs = []
-            return
+        do {
+            let unlocks = try await rewardCardRepository.fetchUnlockedQuotes(userId: userId)
+            unlockedRewardQuoteIDs = Set(unlocks.map(\.id))
+        } catch {
+            #if DEBUG
+            print("⚠️ [HabitsVM] Failed to load unlocked reward quotes: \(error)")
+            #endif
         }
 
         do {
-            async let stateTask = rewardCardRepository.fetchState(userId: userId)
-            async let unlocksTask = rewardCardRepository.fetchUnlockedQuotes(userId: userId)
-            let (state, unlocks) = try await (stateTask, unlocksTask)
-
-            unlockedRewardQuoteIDs = Set(unlocks.map(\.id))
-
+            let state = try await rewardCardRepository.fetchState(userId: userId)
             if let state {
                 mainCardRewardProgress = MainCardRewardProgress(
                     currentValue: min(max(0, state.progressValue), goal),
@@ -1047,22 +1053,33 @@ final class HabitsViewModel {
             #if DEBUG
             print("⚠️ [HabitsVM] Failed to load reward card persistence: \(error)")
             #endif
-            mainCardRewardProgress = MainCardRewardProgress(
-                currentValue: 0,
-                goalValue: goal,
-                cooldownUntil: nil
-            )
-            unlockedRewardQuoteIDs = []
         }
     }
 
+    private var rewardPersistenceUserId: UUID? {
+        sessionProvider.getCurrentSession()?.userId ?? AuthSessionManager.lastAuthenticatedUserId()
+    }
+
+    private func seedRewardCardProgressFromCacheIfAvailable() {
+        let goal = Self.mainCardRewardGoal
+        guard let userId = rewardPersistenceUserId else { return }
+        guard let state = rewardCardRepository.cachedState(userId: userId) else { return }
+
+        mainCardRewardProgress = MainCardRewardProgress(
+            currentValue: min(max(0, state.progressValue), goal),
+            goalValue: goal,
+            cooldownUntil: state.cooldownUntil
+        )
+    }
+
     private func persistRewardCardState() async {
-        guard let userId = sessionProvider.getCurrentSession()?.userId else { return }
+        guard let userId = rewardPersistenceUserId else { return }
 
         let state = RewardCardState(
             progressValue: mainCardRewardProgress.currentValue,
             cooldownUntil: mainCardRewardProgress.cooldownUntil,
-            pendingQuoteID: pendingRewardQuoteID
+            pendingQuoteID: pendingRewardQuoteID,
+            updatedAt: Date()
         )
 
         do {
@@ -1072,6 +1089,24 @@ final class HabitsViewModel {
             print("⚠️ [HabitsVM] Failed to persist reward card state: \(error)")
             #endif
         }
+    }
+
+    private func cacheRewardCardStateIfPossible() {
+        guard let userId = rewardPersistenceUserId else { return }
+
+        let state = RewardCardState(
+            progressValue: mainCardRewardProgress.currentValue,
+            cooldownUntil: mainCardRewardProgress.cooldownUntil,
+            pendingQuoteID: pendingRewardQuoteID,
+            updatedAt: Date()
+        )
+
+        rewardCardRepository.cacheState(state, for: userId)
+    }
+
+    private func cacheUnlockedRewardQuoteIfPossible(_ quote: RewardQuote, unlockedAt: Date) {
+        guard let userId = rewardPersistenceUserId else { return }
+        rewardCardRepository.cacheUnlockedQuote(quote, unlockedAt: unlockedAt, for: userId)
     }
 
     private func randomRegularCompletionMessage() -> (icon: String, title: String) {

@@ -37,7 +37,7 @@ public final class RemoteRewardCardRepository: @unchecked Sendable {
             progress_value: max(0, state.progressValue),
             cooldown_until: state.cooldownUntil?.toISO8601(),
             pending_quote_id: state.pendingQuoteID,
-            updated_at: Date().toISO8601()
+            updated_at: state.updatedAt.toISO8601()
         )
 
         do {
@@ -99,6 +99,33 @@ private struct RewardCardStatePayload: Encodable {
     let cooldown_until: String?
     let pending_quote_id: String?
     let updated_at: String
+
+    private enum CodingKeys: String, CodingKey {
+        case user_id
+        case progress_value
+        case cooldown_until
+        case pending_quote_id
+        case updated_at
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(user_id, forKey: .user_id)
+        try container.encode(progress_value, forKey: .progress_value)
+        try container.encode(updated_at, forKey: .updated_at)
+
+        if let cooldown_until {
+            try container.encode(cooldown_until, forKey: .cooldown_until)
+        } else {
+            try container.encodeNil(forKey: .cooldown_until)
+        }
+
+        if let pending_quote_id {
+            try container.encode(pending_quote_id, forKey: .pending_quote_id)
+        } else {
+            try container.encodeNil(forKey: .pending_quote_id)
+        }
+    }
 }
 
 private struct RewardQuoteUnlockPayload: Encodable {
@@ -123,7 +150,8 @@ private struct RewardCardStateRow: Decodable {
         RewardCardState(
             progressValue: progress_value,
             cooldownUntil: cooldown_until?.iso8601ToDateOrNow(),
-            pendingQuoteID: pending_quote_id
+            pendingQuoteID: pending_quote_id,
+            updatedAt: updated_at.iso8601ToDateOrNow()
         )
     }
 }

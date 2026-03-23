@@ -37,14 +37,19 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
         )
         let habitRepository = MockHabitRepository(
             completionsByUser: [
-                currentUserId: [HabitCompletion(dayKey: dayKey(daysAgo: 0, relativeTo: today))],
-                friendUserId: [
-                    HabitCompletion(dayKey: dayKey(daysAgo: 0, relativeTo: today)),
-                    HabitCompletion(dayKey: dayKey(daysAgo: 1, relativeTo: today)),
-                    HabitCompletion(dayKey: dayKey(daysAgo: 2, relativeTo: today)),
-                    HabitCompletion(dayKey: dayKey(daysAgo: 3, relativeTo: today)),
-                    HabitCompletion(dayKey: dayKey(daysAgo: 4, relativeTo: today))
-                ]
+                currentUserId: [HabitCompletion(dayKey: dayKey(daysAgo: 0, relativeTo: today))]
+            ],
+            weeklyProgressRows: [
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 0, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 1, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 2, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 3, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 4, relativeTo: today)),
+                HabitWeeklyProgress(
+                    userId: friendUserId,
+                    habitId: UUID(),
+                    dayKey: dayKey(daysAgo: 4, relativeTo: today)
+                )
             ]
         )
 
@@ -59,6 +64,53 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
         XCTAssertEqual(entries.first?.id, friendUserId)
         XCTAssertEqual(entries.first?.streaks, 5)
         XCTAssertNotEqual(entries.first?.streaks, 2)
+    }
+
+    func testLeaderboardReadsFriendStreaksFromPublicProgressRows() async throws {
+        let currentUserId = UUID()
+        let friendUserId = UUID()
+        let today = Date()
+
+        let friendRepository = MockFriendRepository(
+            friends: [
+                Friend(
+                    id: UUID(),
+                    requesterId: currentUserId,
+                    addresseeId: friendUserId,
+                    status: .accepted,
+                    createdAt: today
+                )
+            ]
+        )
+        let profileRepository = MockProfileRepository(
+            profiles: [
+                makeUser(id: currentUserId, username: "me", loginStreak: 8),
+                makeUser(id: friendUserId, username: "marco", loginStreak: 0)
+            ]
+        )
+        let habitRepository = MockHabitRepository(
+            completionsByUser: [
+                currentUserId: [HabitCompletion(dayKey: dayKey(daysAgo: 0, relativeTo: today))]
+            ],
+            weeklyProgressRows: [
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 0, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 1, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 2, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 3, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 4, relativeTo: today))
+            ]
+        )
+
+        let service = LeaderboardService(
+            friendRepository: friendRepository,
+            profileRepository: profileRepository,
+            habitRepository: habitRepository
+        )
+
+        let entries = try await service.fetchLeaderboard(for: currentUserId, metric: .streaks)
+
+        let marco = try XCTUnwrap(entries.first(where: { $0.id == friendUserId }))
+        XCTAssertEqual(marco.streaks, 5)
     }
 
     func testSyncingLeaderboardRepositoryPrefersFreshRemoteEvenWithWarmCache() async throws {
@@ -192,9 +244,14 @@ private struct MockProfileRepository: ProfileRepositoryProtocol {
 
 private final class MockHabitRepository: HabitRepositoryProtocol {
     let completionsByUser: [UUID: [HabitCompletion]]
+    let weeklyProgressRows: [HabitWeeklyProgress]
 
-    init(completionsByUser: [UUID: [HabitCompletion]]) {
+    init(
+        completionsByUser: [UUID: [HabitCompletion]],
+        weeklyProgressRows: [HabitWeeklyProgress] = []
+    ) {
         self.completionsByUser = completionsByUser
+        self.weeklyProgressRows = weeklyProgressRows
     }
 
     func fetchHabit(id: UUID) async throws -> Habit { unimplemented() }
@@ -268,7 +325,13 @@ private final class MockHabitRepository: HabitRepositoryProtocol {
     func updateHabitOccurrence(id: UUID, startAt: Date?, endAt: Date?) async throws -> HabitOccurrence { unimplemented() }
     func fetchHabitBuddyProgress(habitId: UUID, fromDayKey: String, toDayKey: String) async throws -> [HabitBuddyProgress] { [] }
     func ensureOccurrences(startDate: Date, endDate: Date) async throws -> Int { 0 }
-    func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitWeeklyProgress] { [] }
+    func fetchWeeklyHabitProgress(userIds: [UUID], startKey: String, endKey: String) async throws -> [HabitWeeklyProgress] {
+        weeklyProgressRows.filter {
+            userIds.contains($0.userId) &&
+            $0.dayKey >= startKey &&
+            $0.dayKey <= endKey
+        }
+    }
 
     private func unimplemented<T>() -> T {
         fatalError("Not implemented in leaderboard regression tests")

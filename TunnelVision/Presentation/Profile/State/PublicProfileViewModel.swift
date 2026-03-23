@@ -165,13 +165,18 @@ final class PublicProfileViewModel {
 
     private func fetchMetrics() async throws {
         let profile = try await profileService.fetchProfile(id: userId)
+        let isViewingOwnProfile = authStore.session?.userId == userId
+
         do {
-            self.streakDays = try await habitStats.dayStreak(for: userId, asOf: Date())
+            if isViewingOwnProfile {
+                self.streakDays = try await habitStats.dayStreak(for: userId, asOf: Date())
+            } else {
+                self.streakDays = profile?.stats.dayStreak ?? profile?.stats.loginStreak ?? 0
+            }
         } catch {
             self.streakDays = profile?.stats.dayStreak ?? profile?.stats.loginStreak ?? 0
         }
 
-        let isViewingOwnProfile = authStore.session?.userId == userId
         if isViewingOwnProfile {
             do {
                 self.habitsDone = try await dashboardService.fetchHabitCompletionCount(userId: userId)

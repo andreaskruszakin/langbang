@@ -7,6 +7,7 @@ final class LocalRewardCardRepository: @unchecked Sendable {
     private static let cooldownKeyPrefix = "habits.mainCardReward.cooldown."
     private static let unlockedQuoteIDsKeyPrefix = "habits.mainCardReward.unlockedQuotes."
     private static let pendingQuoteIDKeyPrefix = "habits.mainCardReward.pendingQuoteID."
+    private static let updatedAtKeyPrefix = "habits.mainCardReward.updatedAt."
     private static let unlockSnapshotsKeyPrefix = "habits.mainCardReward.unlockSnapshots."
 
     // MARK: - Dependencies
@@ -30,21 +31,25 @@ final class LocalRewardCardRepository: @unchecked Sendable {
         let valueKey = Self.valueKeyPrefix + userKey
         let cooldownKey = Self.cooldownKeyPrefix + userKey
         let pendingQuoteKey = Self.pendingQuoteIDKeyPrefix + userKey
+        let updatedAtKey = Self.updatedAtKeyPrefix + userKey
 
         let progressValue = max(0, defaults.integer(forKey: valueKey))
         let cooldownUntil = defaults.object(forKey: cooldownKey) as? Date
         let pendingQuoteID = defaults.string(forKey: pendingQuoteKey)
+        let updatedAt = defaults.object(forKey: updatedAtKey) as? Date
 
         let hasStoredValue =
             defaults.object(forKey: valueKey) != nil ||
             cooldownUntil != nil ||
-            pendingQuoteID != nil
+            pendingQuoteID != nil ||
+            updatedAt != nil
 
         guard hasStoredValue else { return nil }
         return RewardCardState(
             progressValue: progressValue,
             cooldownUntil: cooldownUntil,
-            pendingQuoteID: pendingQuoteID
+            pendingQuoteID: pendingQuoteID,
+            updatedAt: updatedAt ?? Date()
         )
     }
 
@@ -53,6 +58,7 @@ final class LocalRewardCardRepository: @unchecked Sendable {
         let valueKey = Self.valueKeyPrefix + userKey
         let cooldownKey = Self.cooldownKeyPrefix + userKey
         let pendingQuoteKey = Self.pendingQuoteIDKeyPrefix + userKey
+        let updatedAtKey = Self.updatedAtKeyPrefix + userKey
 
         defaults.set(max(0, state.progressValue), forKey: valueKey)
 
@@ -67,6 +73,8 @@ final class LocalRewardCardRepository: @unchecked Sendable {
         } else {
             defaults.removeObject(forKey: pendingQuoteKey)
         }
+
+        defaults.set(state.updatedAt, forKey: updatedAtKey)
     }
 
     // MARK: - Unlocks

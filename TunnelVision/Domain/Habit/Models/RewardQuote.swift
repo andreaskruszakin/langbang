@@ -64,15 +64,18 @@ public struct RewardCardState: Equatable, Sendable {
     public let progressValue: Int
     public let cooldownUntil: Date?
     public let pendingQuoteID: String?
+    public let updatedAt: Date
 
     public init(
         progressValue: Int,
         cooldownUntil: Date?,
-        pendingQuoteID: String?
+        pendingQuoteID: String?,
+        updatedAt: Date = Date()
     ) {
         self.progressValue = progressValue
         self.cooldownUntil = cooldownUntil
         self.pendingQuoteID = pendingQuoteID
+        self.updatedAt = updatedAt
     }
 }
 
