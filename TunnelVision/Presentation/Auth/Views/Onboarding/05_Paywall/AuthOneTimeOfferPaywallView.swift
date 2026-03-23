@@ -7,15 +7,6 @@ import RevenueCat
 struct AuthOneTimeOfferPaywallView: View {
     @Environment(AuthFlowManager.self) private var authManager
     @State private var viewModel: AuthOneTimeOfferPaywallViewModel
-    private let freeTrialHighlight = LinearGradient(
-        colors: [
-            .white,
-            Color(red: 0.82, green: 0.94, blue: 1),
-            Color(red: 0.52, green: 0.85, blue: 1)
-        ],
-        startPoint: .top,
-        endPoint: .bottom
-    )
     private let isRunningPreview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
 
     @MainActor
@@ -90,12 +81,10 @@ struct AuthOneTimeOfferPaywallView: View {
 
     private func headerSection(viewModel: AuthOneTimeOfferPaywallViewModel) -> some View {
         VStack(spacing: 8) {
-            Text(viewModel.topBadgeText)
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(.gray)
-
             Text(viewModel.headlineText)
                 .font(.title2.weight(.bold))
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.white)
         }
@@ -109,19 +98,20 @@ struct AuthOneTimeOfferPaywallView: View {
                     Rectangle()
                         .fill(
                             LinearGradient(
-                                colors: [.white, .white.opacity(0.14)],
+                                stops: [
+                                    .init(color: .white, location: 0),
+                                    .init(color: .white.opacity(0.22), location: 0.78),
+                                    .init(color: .white.opacity(0), location: 1)
+                                ],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
                         )
-                        .frame(width: 4, height: 276)
+                        .frame(width: 4, height: 288)
                 }
-                .padding(.top, 24)
+                .padding(.top, 48)
 
                 VStack(spacing: 0) {
-                    timelineIcon(symbol: "checkmark", style: .completed)
-                        .frame(height: 84)
-
                     timelineIcon(symbol: "lock.open.fill", style: .current)
                         .frame(height: 96)
 
@@ -129,22 +119,15 @@ struct AuthOneTimeOfferPaywallView: View {
                         .frame(height: 96)
 
                     timelineIcon(symbol: "star.fill", style: .upcoming)
-                        .frame(height: 82)
+                        .frame(height: 96)
                 }
             }
             .frame(width: 48)
 
             VStack(alignment: .leading, spacing: 0) {
                 OfferTimelineText(
-                    title: "Install the app",
-                    subtitle: "You successfully created your profile.",
-                    isCompleted: true
-                )
-                .frame(height: 84, alignment: .top)
-
-                OfferTimelineText(
                     title: "Today: Get Instant Access",
-                    subtitle: "Unlock AI Reflections, app blocking, and premium habit tools right away."
+                    subtitle: "Unlock AI Reflections, app blocking, and premium habit tools for free."
                 )
                 .frame(height: 96, alignment: .top)
 
@@ -158,7 +141,7 @@ struct AuthOneTimeOfferPaywallView: View {
                     title: billingStepTitle(viewModel),
                     subtitle: billingStepSubtitle(viewModel)
                 )
-                .frame(height: 82, alignment: .top)
+                .frame(height: 96, alignment: .top)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -197,7 +180,19 @@ struct AuthOneTimeOfferPaywallView: View {
     @ViewBuilder
     private func offerContent(viewModel: AuthOneTimeOfferPaywallViewModel) -> some View {
         VStack(spacing: 14) {
-            pricingSummary(viewModel: viewModel)
+            pricingOptionsSection(viewModel: viewModel)
+
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.shield.fill")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.white)
+
+                Text("NO PAYMENT DUE NOW")
+                    .font(.footnote.weight(.black))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .tracking(0.6)
+            }
+            .frame(maxWidth: .infinity)
 
             ActionButton(
                 title: viewModel.ctaTitle,
@@ -211,9 +206,9 @@ struct AuthOneTimeOfferPaywallView: View {
                 ctaAction(for: viewModel)
             }
 
-            Text(viewModel.offerFootnoteText)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.orange)
+            Text(disclosureText(viewModel))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.62))
                 .multilineTextAlignment(.center)
 
             if let error = viewModel.errorMessage {
@@ -229,46 +224,114 @@ struct AuthOneTimeOfferPaywallView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func pricingSummary(viewModel: AuthOneTimeOfferPaywallViewModel) -> some View {
-        let fallbackDiscountedPrice = "$69.99"
-        let fallbackOriginalPrice = "US$ 139.98"
-        let fallbackSavings = "save 50%"
-
-        let discountedPrice = (isRunningPreview && viewModel.yearlyPriceText == PaywallPricingFallback.unavailable)
-            ? fallbackDiscountedPrice
-            : viewModel.yearlyPriceText
-        let originalPrice = viewModel.originalYearlyPriceText ?? (isRunningPreview ? fallbackOriginalPrice : nil)
-        let savings = viewModel.savingsText ?? (isRunningPreview ? fallbackSavings : nil)
-
-        return VStack(spacing: 2) {
-            Text("Unlimited free access for 7 days, then")
-                .font(.headline.weight(.bold))
-                .foregroundStyle(.white)
-
-            if let originalPrice, let savings {
-                (
-                    Text(originalPrice)
-                        .foregroundStyle(.gray)
-                        .strikethrough()
-                    + Text(" ")
-                    + Text(discountedPrice)
-                        .foregroundStyle(freeTrialHighlight)
-                    + Text(" per year (\(savings))")
-                        .foregroundStyle(.white)
-                )
-                .font(.headline.weight(.bold))
-            } else {
-                (
-                    Text(discountedPrice)
-                        .foregroundStyle(freeTrialHighlight)
-                    + Text(" per year")
-                        .foregroundStyle(.white)
-                )
-                .font(.headline.weight(.bold))
-            }
+    private func disclosureText(_ viewModel: AuthOneTimeOfferPaywallViewModel) -> String {
+        if isRunningPreview && !viewModel.productsLoaded {
+            return "7 days free, then $29.99 per year ($2.50/mo)"
         }
-        .multilineTextAlignment(.center)
+        return viewModel.disclosureText(for: viewModel.selectedPlan)
+    }
+
+    private func pricingOptionsSection(viewModel: AuthOneTimeOfferPaywallViewModel) -> some View {
+        HStack(spacing: 12) {
+            pricingOptionCard(
+                title: "Monthly",
+                priceText: isRunningPreview && viewModel.displayPrice(for: .monthly) == PaywallPricingFallback.unavailable
+                    ? "$4.99 / mo"
+                    : "\(viewModel.pricePerMonth(for: .monthly)) / mo",
+                isSelected: viewModel.selectedPlan == .monthly,
+                badgeTitle: viewModel.trialBadgeTitle(for: .monthly),
+                action: { viewModel.selectPlan(.monthly) }
+            )
+
+            pricingOptionCard(
+                title: "Yearly",
+                priceText: isRunningPreview && viewModel.yearlyPricePerMonthText == PaywallPricingFallback.unavailable
+                    ? "$2.50 / mo"
+                    : "\(viewModel.pricePerMonth(for: .yearly)) / mo",
+                isSelected: viewModel.selectedPlan == .yearly,
+                badgeTitle: isRunningPreview ? "7 DAYS FREE" : viewModel.trialBadgeTitle(for: .yearly),
+                action: { viewModel.selectPlan(.yearly) }
+            )
+        }
         .frame(maxWidth: .infinity)
+    }
+
+    private func pricingOptionCard(
+        title: String,
+        priceText: String,
+        isSelected: Bool,
+        badgeTitle: String?,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            ZStack(alignment: .top) {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(.white.opacity(isSelected ? 0.08 : 0.03))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 26, style: .continuous)
+                            .strokeBorder(.white.opacity(isSelected ? 0.42 : 0.18), lineWidth: 1.5)
+                    )
+
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .allowsTightening(true)
+
+                        Text(priceText)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.white.opacity(0.82))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .allowsTightening(true)
+                            .layoutPriority(1)
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, 18)
+                .padding(.trailing, 54)
+                .padding(.vertical, 22)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+
+                ZStack {
+                    Circle()
+                        .strokeBorder(.white.opacity(isSelected ? 0 : 0.4), lineWidth: 2)
+                        .frame(width: 30, height: 30)
+
+                    if isSelected {
+                        Circle()
+                            .fill(.white)
+                            .frame(width: 30, height: 30)
+
+                        Image(systemName: "checkmark")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(.black)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                .padding(.trailing, 18)
+
+                if let badgeTitle {
+                    Text(badgeTitle)
+                        .font(.caption2.weight(.black))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(.white)
+                        )
+                        .offset(y: -14)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 108)
+        }
+        .buttonStyle(.plain)
     }
 
     private var legalLinks: some View {
@@ -286,10 +349,9 @@ struct AuthOneTimeOfferPaywallView: View {
             }
             .tint(.gray)
         }
-        .font(.caption)
+        .font(.caption2)
         .multilineTextAlignment(.center)
-        .padding(.top, 2)
-        .padding(.bottom, 12)
+        .padding(.bottom, 0)
     }
 
     private func ctaDisabled(for viewModel: AuthOneTimeOfferPaywallViewModel) -> Bool {

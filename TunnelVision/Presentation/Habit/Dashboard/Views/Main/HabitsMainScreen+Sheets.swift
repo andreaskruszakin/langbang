@@ -15,6 +15,9 @@ extension View {
             .sheet(item: view.$reflectionsRoute) { route in
                 habitReflectionsSheet(route: route, factory: view.factory)
             }
+            .fullScreenCover(item: view.rewardRevealQuoteBinding) { quote in
+                rewardRevealSheet(view: view, quote: quote)
+            }
             .fullScreenCover(isPresented: view.$showPaywall) {
                 PaywallView(context: .habitLimit, factory: view.factory)
             }
@@ -49,9 +52,18 @@ extension View {
 
     private func habitReflectionsSheet(route: HabitReflectionsRoute, factory: PresentationDependencyFactory) -> some View {
         NavigationStack {
-            HabitReflectionsListView(factory: factory, habit: route.item)
+            HabitReflectionDesignView(
+                viewModel: factory.habits.makeHabitReflectionDesignViewModel(habit: route.item)
+            )
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+    }
+
+    private func rewardRevealSheet(view: HabitsMainScreen, quote: RewardQuote) -> some View {
+        RewardCardRevealView(quote: quote) {
+            view.handleRewardRevealCollected()
+        }
+        .interactiveDismissDisabled()
     }
 }

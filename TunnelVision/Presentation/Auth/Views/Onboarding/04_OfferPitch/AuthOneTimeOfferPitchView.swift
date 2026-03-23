@@ -3,6 +3,7 @@ import SwiftUI
 /// Animated one-time-offer pitch shown before the pricing paywall.
 struct AuthOneTimeOfferPitchView: View {
     @Environment(AuthFlowManager.self) private var authManager
+    @State private var viewModel: AuthOneTimeOfferPaywallViewModel
     private let freeTrialHighlight = LinearGradient(
         colors: [
             .white,
@@ -12,11 +13,24 @@ struct AuthOneTimeOfferPitchView: View {
         startPoint: .top,
         endPoint: .bottom
     )
+    private let isRunningPreview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+
+    @MainActor
+    init(factory: PresentationDependencyFactory) {
+        _viewModel = State(initialValue: AuthOneTimeOfferPaywallViewModel(
+            subscriptionManager: factory.system.subscriptionManager,
+            subscriptionStatusProvider: factory.system.subscriptionStatusProvider,
+            analyticsService: factory.system.analyticsService
+        ))
+    }
 
     var body: some View {
-        StackingResultsView(
-            stepCount: 3,
+        OfferPitchStackedStepsView(
+            stepCount: 2,
             finalButtonTitle: "Accept offer",
+            firstStepCTA: { step, action in
+                firstStepCTA(step: step, action: action)
+            },
             onComplete: {
                 authManager.continueOnboarding()
             }
@@ -25,6 +39,9 @@ struct AuthOneTimeOfferPitchView: View {
         }
         .background(FluidAuroraBackground())
         .preferredColorScheme(.dark)
+        .onAppear {
+            viewModel.loadProductsIfNeeded()
+        }
     }
 
     @ViewBuilder
@@ -39,9 +56,8 @@ struct AuthOneTimeOfferPitchView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 (
-                    Text("Try Pro for ").foregroundStyle(.white)
-                    + Text("7 days free! ").foregroundStyle(freeTrialHighlight)
-                    + Text("\nNo charge today").foregroundStyle(.white)
+                    Text("We want you to ").foregroundStyle(.white)
+                    + Text("try Tunneivision for free").foregroundStyle(freeTrialHighlight)
                 )
                 .font(.title.weight(.bold))
                 .multilineTextAlignment(.leading)
@@ -90,6 +106,187 @@ struct AuthOneTimeOfferPitchView: View {
             .padding(.horizontal, 24)
         default:
             EmptyView()
+        }
+    }
+
+    private func pitchButtonTitle(for step: Int) -> String {
+        if step == 1 {
+            return "Continue for free"
+        }
+
+        if isRunningPreview, viewModel.trialPriceText == PaywallPricingFallback.unavailable {
+            return "Try for $0.00"
+        }
+        return viewModel.pitchCTATitle
+    }
+
+    private var pitchButtonSubtitle: String {
+        if isRunningPreview, viewModel.yearlyPriceText == PaywallPricingFallback.unavailable {
+            return "7 days free, then $29.99 per year ($2.50/mo)"
+        }
+        return viewModel.pitchCTASubtitle
+    }
+
+    private func firstStepCTA(step: Int, action: @escaping () -> Void) -> some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.shield.fill")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.white)
+
+                Text("NO PAYMENT DUE NOW")
+                    .font(.footnote.weight(.black))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .tracking(0.6)
+            }
+            .frame(maxWidth: .infinity)
+
+            Button(action: action) {
+                Text(pitchButtonTitle(for: step))
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+            }
+            .modifier(OfferPitchPrimaryButtonStyle())
+
+            Text(pitchButtonSubtitle)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.62))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+private struct OfferPitchPrimaryButtonStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .buttonStyle(.glassProminent)
+                .tint(.white)
+        } else {
+            content
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(Color.white)
+                )
+                .buttonStyle(.plain)
+                .clipShape(Capsule(style: .continuous))
+        }
+    }
+}
+
+private struct OfferPitchStackedStepsView<StepView: View, FirstStepCTA: View>: View {
+    let stepCount: Int
+    let intermediateButtonTitle: String
+    let finalButtonTitle: String
+    let onComplete: () -> Void
+    @ViewBuilder let firstStepCTA: (Int, @escaping () -> Void) -> FirstStepCTA
+    @ViewBuilder let stepView: (Int) -> StepView
+
+    @State private var currentStep = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let stackedTopPositions: [CGFloat] = [140, 110, 90, 70]
+    private let centerYRatio: CGFloat = 0.42
+
+    init(
+        stepCount: Int,
+        intermediateButtonTitle: String = "Continue",
+        finalButtonTitle: String = "Continue",
+        @ViewBuilder firstStepCTA: @escaping (Int, @escaping () -> Void) -> FirstStepCTA,
+        onComplete: @escaping () -> Void,
+        @ViewBuilder stepView: @escaping (Int) -> StepView
+    ) {
+        self.stepCount = stepCount
+        self.intermediateButtonTitle = intermediateButtonTitle
+        self.finalButtonTitle = finalButtonTitle
+        self.firstStepCTA = firstStepCTA
+        self.onComplete = onComplete
+        self.stepView = stepView
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let centerY = geometry.size.height * centerYRatio
+
+            ZStack {
+                ForEach(0..<stepCount, id: \.self) { step in
+                    stepView(step)
+                        .environment(\.isStackingResultsCurrentStep, step == currentStep)
+                        .scaleEffect(scaleFor(step: step))
+                        .opacity(opacityFor(step: step))
+                        .blur(radius: blurFor(step: step))
+                        .position(
+                            x: geometry.size.width / 2,
+                            y: positionFor(step: step, centerY: centerY)
+                        )
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .safeAreaInset(edge: .bottom) {
+            ctaSection
+                .padding(.horizontal, 20)
+                .padding(.bottom, 24)
+                .background(
+                    LinearGradient(
+                        colors: [.black.opacity(0), .black, .black],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea()
+                )
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.8), value: currentStep)
+    }
+
+    private func scaleFor(step: Int) -> CGFloat {
+        if step > currentStep { return 0.9 }
+        if step == currentStep { return 1.0 }
+
+        let depth = currentStep - step
+        switch depth {
+        case 1: return 0.4
+        case 2: return 0.3
+        default: return 0.2
+        }
+    }
+
+    private func opacityFor(step: Int) -> Double {
+        if step > currentStep { return 0.0 }
+        if step == currentStep { return 1.0 }
+
+        let depth = currentStep - step
+        switch depth {
+        case 1: return 0.4
+        case 2: return 0.3
+        default: return 0.2
+        }
+    }
+
+    private func blurFor(step: Int) -> CGFloat {
+        if step >= currentStep { return 0 }
+        return CGFloat(currentStep - step) * 2
+    }
+
+    private func positionFor(step: Int, centerY: CGFloat) -> CGFloat {
+        if step >= currentStep { return centerY }
+
+        let depth = currentStep - step - 1
+        let index = min(depth, stackedTopPositions.count - 1)
+        return stackedTopPositions[index]
+    }
+
+    @ViewBuilder
+    private var ctaSection: some View {
+        firstStepCTA(currentStep) {
+            if currentStep < stepCount - 1 {
+                currentStep += 1
+            } else {
+                onComplete()
+            }
         }
     }
 }
@@ -258,6 +455,6 @@ private struct SocialProofReview {
 
 #Preview {
     let deps = MockAppContainer()
-    AuthOneTimeOfferPitchView()
+    AuthOneTimeOfferPitchView(factory: deps)
         .withAppContainer(deps)
 }

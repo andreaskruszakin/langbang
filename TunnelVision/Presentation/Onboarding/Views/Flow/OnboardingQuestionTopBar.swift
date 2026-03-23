@@ -3,11 +3,20 @@ import SwiftUI
 /// Top chrome for onboarding question screens (back + progress).
 struct OnboardingQuestionTopBar: View {
     let progress: CGFloat
+    var showsBackButton: Bool = true
     let onBack: () -> Void
+
+    private let buttonSlotSize: CGFloat = 56
 
     var body: some View {
         HStack(spacing: 16) {
-            CircleIconButton(icon: "chevron.left", action: onBack)
+            if showsBackButton {
+                CircleIconButton(icon: "chevron.left", action: onBack)
+                    .frame(width: buttonSlotSize, height: buttonSlotSize)
+            } else {
+                Color.clear
+                    .frame(width: buttonSlotSize, height: buttonSlotSize)
+            }
 
             Capsule()
                 .fill(Color.white.opacity(0.14))
@@ -26,8 +35,10 @@ struct OnboardingQuestionTopBar: View {
                             }
                         )
                 }
+
         }
-        .safeAreaPadding(.top, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
     }
 }
 
@@ -47,6 +58,7 @@ private struct CircleIconButton: View {
                         .padding(.horizontal, 4)
                 }
                 .buttonStyle(.glass)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Button(action: action) {
                     ZStack {
@@ -59,7 +71,7 @@ private struct CircleIconButton: View {
                             .foregroundStyle(Color.white.opacity(0.66))
                     }
                 }
-                .frame(width: 48, height: 48)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .buttonStyle(.plain)
             }
         }
@@ -67,4 +79,3 @@ private struct CircleIconButton: View {
         .accessibilityLabel("Go back")
     }
 }
-

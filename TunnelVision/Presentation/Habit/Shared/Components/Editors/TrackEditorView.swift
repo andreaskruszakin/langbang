@@ -49,7 +49,12 @@ struct TrackEditorView: View {
                         HStack(spacing: 6) {
                             appleHealthBadgeIcon
                             Text("Synced from Apple Health • \(healthMetricLabel)")
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .minimumScaleFactor(0.92)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.footnote)
                         .foregroundStyle(.gray)
                     }

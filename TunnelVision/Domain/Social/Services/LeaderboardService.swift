@@ -1,7 +1,7 @@
 import Foundation
 
 /// Production implementation of LeaderboardServiceProtocol.
-/// Fetches login streaks and habits done for the current user and accepted friends.
+/// Fetches day streaks and habits done for the current user and accepted friends.
 @MainActor
 public final class LeaderboardService: LeaderboardServiceProtocol {
     private let friendRepository: FriendRepositoryProtocol
@@ -46,11 +46,12 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
         print("🏆 [Leaderboard] Fetching profiles & habits for \(allUserIds.count) users, week=\(weekStart)-\(weekEnd)")
         #endif
         
-        // 3) Fetch profiles (with stats for login streak) and habit completions in parallel
+        // 3) Fetch profiles, weekly habit completions, and live streaks in parallel.
         async let habitsTask = self.habitRepository.fetchWeeklyHabitProgress(userIds: allUserIds, startKey: weekStart, endKey: weekEnd)
         async let profilesTask = self.profileRepository.fetchProfiles(ids: allUserIds)
+        async let streaksTask = self.fetchDayStreaks(for: allUserIds)
 
-        let (habitRows, profiles) = try await (habitsTask, profilesTask)
+        let (habitRows, profiles, streaksByUser) = try await (habitsTask, profilesTask, streaksTask)
         
         #if DEBUG
         print("🏆 [Leaderboard] Got \(habitRows.count) habit rows, \(profiles.count) profiles")
@@ -67,7 +68,7 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
             userIdToProfile[p.id] = p
         }
 
-        // 5) Build entries using login streak from stats
+        // 5) Build entries using fresh day streaks derived from habit completions
         var entries: [LeaderboardEntry] = []
         entries.reserveCapacity(allUserIds.count)
         for uid in allUserIds {
@@ -75,8 +76,7 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
             let username = profile?.username ?? "user"
             let avatarURL = profile?.profileImageUrl.flatMap(URL.init(string:))
             let habits = habitsDoneByUser[uid] ?? 0
-            // Use login streak from stats (daily app usage streak)
-            let streak = profile?.stats.loginStreak ?? 0
+            let streak = streaksByUser[uid] ?? 0
             let isPremium = profile?.isPremium ?? false
             
             let e = LeaderboardEntry(id: uid, username: username, avatarURL: avatarURL, streaks: streak, habitsDone: habits, isPremium: isPremium)
@@ -90,11 +90,52 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
         // 6) Sort and assign ranks according to requested metric
         let sorted: [LeaderboardEntry]
         switch metric {
-        case .streaks: sorted = entries.sorted { $0.streaks > $1.streaks }
-        case .habitsDone: sorted = entries.sorted { $0.habitsDone > $1.habitsDone }
+        case .streaks:
+            sorted = entries.sorted { lhs, rhs in
+                if lhs.streaks != rhs.streaks { return lhs.streaks > rhs.streaks }
+                if lhs.habitsDone != rhs.habitsDone { return lhs.habitsDone > rhs.habitsDone }
+                return lhs.username.localizedCaseInsensitiveCompare(rhs.username) == .orderedAscending
+            }
+        case .habitsDone:
+            sorted = entries.sorted { lhs, rhs in
+                if lhs.habitsDone != rhs.habitsDone { return lhs.habitsDone > rhs.habitsDone }
+                if lhs.streaks != rhs.streaks { return lhs.streaks > rhs.streaks }
+                return lhs.username.localizedCaseInsensitiveCompare(rhs.username) == .orderedAscending
+            }
         }
         
         return assignRanks(sorted)
+    }
+
+    private func fetchDayStreaks(for userIds: [UUID]) async throws -> [UUID: Int] {
+        let today = Date()
+        let todayKey = DomainDateUtils.dayKey(for: today)
+        var streaksByUser: [UUID: Int] = [:]
+        streaksByUser.reserveCapacity(userIds.count)
+
+        try await withThrowingTaskGroup(of: (UUID, Int).self) { group in
+            for userId in userIds {
+                group.addTask { [habitRepository] in
+                    let completions = try await habitRepository.fetchHabitCompletions(
+                        userId: userId,
+                        upToDayKey: todayKey
+                    )
+                    let dayKeys = Set(completions.map(\.dayKey))
+                    let streak = StreakCalculator.calculateStreak(
+                        from: dayKeys,
+                        asOf: today,
+                        calendar: DomainDateUtils.calendar
+                    )
+                    return (userId, streak)
+                }
+            }
+
+            for try await (userId, streak) in group {
+                streaksByUser[userId] = streak
+            }
+        }
+
+        return streaksByUser
     }
 
     private func assignRanks(_ entries: [LeaderboardEntry]) -> [LeaderboardEntry] {

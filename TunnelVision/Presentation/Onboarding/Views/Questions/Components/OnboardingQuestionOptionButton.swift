@@ -24,7 +24,7 @@ struct OnboardingQuestionOptionButton: View {
                 }
 
                 Text(title)
-                    .font(.system(size: 19, weight: isSelected ? .semibold : .medium))
+                    .font(.system(size: 19, weight: .medium))
                     .foregroundStyle(isSelected ? Color.black.opacity(0.9) : Color.white.opacity(0.9))
                     .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)
@@ -32,11 +32,11 @@ struct OnboardingQuestionOptionButton: View {
 
                 Spacer(minLength: 8)
 
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(Color.black.opacity(0.9))
-                }
+                Image(systemName: "checkmark")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(Color.black.opacity(0.9))
+                    .opacity(isSelected ? 1 : 0)
+                    .frame(width: 24, height: 24)
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 24)

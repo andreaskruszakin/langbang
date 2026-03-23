@@ -1,22 +1,39 @@
 import SwiftUI
+import ConfettiSwiftUI
 
 struct HabitsMainView: View {
+    let now: Date
     let titlePrefix: String
     let titleSuffix: String
     let streakCount: Int
     @Binding var showStreakDetail: Bool
+    let cardRewardProgress: HabitsViewModel.MainCardRewardProgress
     let activeRows: [HabitsViewModel.HabitsMainRowDisplay]
     let completedRows: [HabitsViewModel.HabitsMainRowDisplay]
+    let confettiHabitId: UUID?
+    let confettiTriggerToken: Int
     let onMenuTap: () -> Void
     let onAddTap: () -> Void
     let onRowTap: (HabitsMainRow) -> Void
     let onActionPressDown: (HabitsMainRow) -> Void
     let onActionTap: (HabitsMainRow) -> Void
+
     @State private var showCompleted: Bool = false
+    @State private var rowFrames: [UUID: CGRect] = [:]
+    @State private var overlayGlobalOrigin: CGPoint = .zero
+    @State private var rowConfettiPoint: CGPoint = .zero
+    @State private var rowConfettiTrigger: Int = 0
+
+    // MARK: - Body
 
     var body: some View {
         ScrollView(showsIndicators: false) {
             LazyVStack(spacing: 16) {
+                HabitUnlockProgressRow(
+                    progress: cardRewardProgress,
+                    now: now
+                )
+
                 // Active Habits Section
                 ForEach(Array(activeRows.enumerated()), id: \.element.id) { index, row in
                     HabitsMainRowView(
@@ -25,6 +42,7 @@ struct HabitsMainView: View {
                         onActionPressDown: { onActionPressDown(row.row) },
                         onActionTap: { onActionTap(row.row) }
                     )
+                    .captureHabitRowFrame(id: row.id)
                     .transition(.scale(scale: 0.95, anchor: .center).combined(with: .opacity))
                     .zIndex(Double(1000 - index))
                 }
@@ -42,6 +60,7 @@ struct HabitsMainView: View {
                                     onActionPressDown: { onActionPressDown(row.row) },
                                     onActionTap: { onActionTap(row.row) }
                                 )
+                                .captureHabitRowFrame(id: row.id)
                                 .transition(.scale(scale: 0.95, anchor: .center).combined(with: .opacity))
                                 .zIndex(Double(index))
                             }
@@ -71,6 +90,34 @@ struct HabitsMainView: View {
             .padding(.bottom, 24)
             .animation(.spring(response: 0.4, dampingFraction: 0.85), value: activeRows.map(\.id))
             .animation(.spring(response: 0.4, dampingFraction: 0.85), value: completedRows.map(\.id))
+        }
+        .coordinateSpace(name: HabitsMainRowFrameCoordinateSpace.name)
+        .overlay {
+            GeometryReader { overlayProxy in
+                let origin = overlayProxy.frame(in: .global).origin
+                ZStack(alignment: .topLeading) {
+                    HabitsMainConfettiEmitter(trigger: $rowConfettiTrigger)
+                        .position(rowConfettiPoint)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onAppear { overlayGlobalOrigin = origin }
+                .onChange(of: origin) { _, newOrigin in
+                    overlayGlobalOrigin = newOrigin
+                }
+            }
+            .allowsHitTesting(false)
+        }
+        .onPreferenceChange(HabitRowFramePreferenceKey.self) { frames in
+            rowFrames.merge(frames) { _, new in new }
+        }
+        .onChange(of: confettiTriggerToken) { _, _ in
+            guard let targetId = confettiHabitId else { return }
+            guard let frame = rowFrames[targetId] else { return }
+            rowConfettiPoint = CGPoint(
+                x: frame.midX - overlayGlobalOrigin.x,
+                y: frame.midY - overlayGlobalOrigin.y
+            )
+            rowConfettiTrigger += 1
         }
         .scrollIndicators(.hidden)
         .background(alignment: .top) {
@@ -242,6 +289,52 @@ private struct HabitsMainRowView: View {
     }
 }
 
+private struct HabitsMainConfettiEmitter: View {
+    @Binding var trigger: Int
+    private let confettiBlurRadius: CGFloat = 0.9
+
+    var body: some View {
+        Color.clear
+            .frame(width: 2, height: 2)
+            .confettiCannon(
+                trigger: $trigger,
+                num: 50,
+                openingAngle: .degrees(0),
+                closingAngle: .degrees(360),
+                radius: 200,
+                repetitions: 1,
+                repetitionInterval: 0.1,
+                hapticFeedback: false
+            )
+            .blur(radius: confettiBlurRadius)
+    }
+}
+
+struct HabitsMainRowFrameCoordinateSpace {
+    static let name = "habits-main-row-frame-space"
+}
+
+private struct HabitRowFramePreferenceKey: PreferenceKey {
+    static var defaultValue: [UUID: CGRect] = [:]
+
+    static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}
+
+private extension View {
+    func captureHabitRowFrame(id: UUID) -> some View {
+        background(
+            GeometryReader { proxy in
+                Color.clear.preference(
+                    key: HabitRowFramePreferenceKey.self,
+                    value: [id: proxy.frame(in: .global)]
+                )
+            }
+        )
+    }
+}
+
 private struct HabitRowHealthGauge: View {
     let progress: Double
 
@@ -334,42 +427,42 @@ private struct HabitsMainViewPreview: View {
         [
             makeRow(
                 index: 0,
-                emoji: "📞",
+                emoji: "\u{1F4DE}",
                 title: "Call grandpa",
                 subtitle: [.muted("Daily")],
                 baseStyle: .complete
             ),
             makeRow(
                 index: 1,
-                emoji: "🧘",
+                emoji: "\u{1F9D8}",
                 title: "Stretch",
                 subtitle: [.muted("Daily")],
                 baseStyle: .complete
             ),
             makeRow(
                 index: 2,
-                emoji: "📚",
+                emoji: "\u{1F4DA}",
                 title: "Study",
                 subtitle: [.emphasized("0"), .muted("/3"), .muted(" times")],
                 baseStyle: .add
             ),
             makeRow(
                 index: 3,
-                emoji: "💪",
+                emoji: "\u{1F4AA}",
                 title: "Workout",
                 subtitle: [.emphasized("1"), .muted("/3"), .muted(" sets")],
                 baseStyle: .progressAdd(1.0 / 3.0)
             ),
             makeRow(
                 index: 4,
-                emoji: "🧘‍♂️",
+                emoji: "\u{1F9D8}\u{200D}\u{2642}\u{FE0F}",
                 title: "Meditate",
                 subtitle: [.muted("Remaining "), .emphasized("9:46")],
                 baseStyle: .progressComplete(0.6)
             ),
             makeRow(
                 index: 5,
-                emoji: "🏋️",
+                emoji: "\u{1F3CB}\u{FE0F}",
                 title: "Gym",
                 subtitle: [.muted("8:00 AM – 9:00 AM")],
                 baseStyle: .start
@@ -433,12 +526,16 @@ private struct HabitsMainViewPreview: View {
                 visionColorHexById: [:]
             )
             HabitsMainView(
+                now: Date(),
                 titlePrefix: "Today",
                 titleSuffix: ", 20 Jan",
                 streakCount: 37,
                 showStreakDetail: .constant(false),
+                cardRewardProgress: .init(currentValue: 10, goalValue: 20, cooldownUntil: nil),
                 activeRows: sections.activeRows,
                 completedRows: sections.completedRows,
+                confettiHabitId: nil,
+                confettiTriggerToken: 0,
                 onMenuTap: {},
                 onAddTap: {},
                 onRowTap: { _ in },

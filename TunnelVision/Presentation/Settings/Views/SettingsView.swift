@@ -209,7 +209,10 @@ struct SettingsView: View {
                     title: Text("Log Out"),
                     message: Text("Are you sure you want to log out?"),
                     primaryButton: .destructive(Text("Log Out")) {
-                        vm.signOut {}
+                        vm.signOut { success in
+                            guard success else { return }
+                            NotificationCenter.default.post(name: .returnToWelcomeAfterAuthReset, object: nil)
+                        }
                     },
                     secondaryButton: .cancel()
                 )
@@ -218,7 +221,10 @@ struct SettingsView: View {
                     title: Text("Delete Account?"),
                     message: Text("This action permanently deletes your account and cannot be undone."),
                     primaryButton: .destructive(Text("Delete Account")) {
-                        vm.deleteAccount { _ in }
+                        vm.deleteAccount { success in
+                            guard success else { return }
+                            NotificationCenter.default.post(name: .returnToWelcomeAfterAuthReset, object: nil)
+                        }
                     },
                     secondaryButton: .cancel()
                 )

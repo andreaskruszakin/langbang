@@ -12,7 +12,7 @@ public enum AuthState: String, Equatable {
     case profileWidget      // Widget setup step
     case profileFriends     // Friend invite / Leaderboard mock step
     case addFriends         // Real contact integration step
-    case profileGravity     // Focus scenario selection (falling chips)
+    case profileGravity     // Post-auth focus-area follow-up flow
     case profileScreenTime  // Screen Time permission step
     case profileOfferPitch  // Animated one-time offer pitch before paywall
     case profilePaywall     // Premium offer before streak
@@ -36,9 +36,22 @@ public struct OnboardingSessionData: Equatable {
     public var selectedVision: String?
     public var selectedVisionEmoji: String?
     var answerProfile = OnboardingAnswerProfile()
-    var selectedStarterHabit: String?
-    var selectedStarterHabitEmoji: String?
-    var createdStarterHabitId: UUID?
+    var focusAreaFollowUp = AuthFocusAreaFollowUpSessionState()
+    var selectedStarterHabits: [OnboardingSelectedHabit] = []
     
     public init() {}
+}
+
+struct OnboardingSelectedHabit: Equatable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let emoji: String
+    let focusArea: FocusArea?
+
+    init(title: String, emoji: String, focusArea: FocusArea? = nil) {
+        self.id = focusArea?.rawValue ?? "\(emoji)-\(title)"
+        self.title = title
+        self.emoji = emoji
+        self.focusArea = focusArea
+    }
 }

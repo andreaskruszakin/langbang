@@ -6,6 +6,8 @@ struct AuthSignInView: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var viewModel: AuthViewModel
     @State private var showForgot: Bool = false
+    @SwiftUI.FocusState private var isEmailFocused: Bool
+    @SwiftUI.FocusState private var isPasswordFocused: Bool
 
     init(viewModel: AuthViewModel) {
         self.viewModel = viewModel
@@ -27,7 +29,13 @@ struct AuthSignInView: View {
                 .padding(.top, 16)
                 .frame(maxWidth: .infinity, alignment: .top)
             }
-            .scrollDisabled(true)
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.immediately)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                isEmailFocused = false
+                isPasswordFocused = false
+            }
             .authBackground()
             .navigationTitle("TUNNELVISION")
             .navigationBarTitleDisplayMode(.inline)
@@ -39,6 +47,14 @@ struct AuthSignInView: View {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.white)
+                    }
+                }
+
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        isEmailFocused = false
+                        isPasswordFocused = false
                     }
                 }
             }
@@ -60,13 +76,26 @@ struct AuthSignInView: View {
                         placeholder: "Your Email",
                         text: $viewModel.email,
                         keyboardType: .emailAddress,
-                        textContentType: .username
+                        textContentType: .emailAddress,
+                        isFocused: $isEmailFocused,
+                        submitLabel: .next,
+                        onSubmit: {
+                            isEmailFocused = false
+                            isPasswordFocused = true
+                        }
                     )
 
                     StyledSecureField(
                         placeholder: "Your Password",
                         text: $viewModel.password,
-                        textContentType: .password
+                        textContentType: .password,
+                        isFocused: $isPasswordFocused,
+                        submitLabel: .go,
+                        onSubmit: {
+                            if viewModel.canSignIn {
+                                viewModel.signIn()
+                            }
+                        }
                     )
                 }
 

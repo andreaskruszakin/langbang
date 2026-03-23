@@ -23,9 +23,16 @@ public protocol OnboardingVisionProviding {
 public final class AuthFlowManager: AuthFlowManagerProtocol {
     public var currentState: AuthState = .login {
         didSet {
-            // Persist completed state for cold launch
             if currentState == .complete, let userId = authStore.session?.userId ?? lastUserId {
                 persistence.setProfileComplete(true, userId: userId)
+                persistence.clearPendingOnboardingStep(userId: userId)
+                return
+            }
+
+            guard let userId = authStore.session?.userId ?? lastUserId else { return }
+
+            if let step = persistedOnboardingStep(for: currentState) {
+                persistence.setPendingOnboardingStep(step, userId: userId)
             }
         }
     }
@@ -36,14 +43,10 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
         currentState == .checkingProfile
     }
 
-    public var isSavingStarterHabit = false
-    public var starterHabitErrorMessage: String?
-
     private let authStore: AuthStore
     private let persistence: AuthPersistenceProtocol
     private let profileStatusProvider: ProfileStatusProviding
     private let visionProvider: OnboardingVisionProviding
-    private let starterHabitMutationService: HabitMutationServiceProtocol?
     private let onboardingConfiguration: AuthOnboardingFlowConfiguration
     private var lastUserId: UUID?
     
@@ -57,14 +60,12 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
         persistence: AuthPersistenceProtocol,
         profileStatusProvider: ProfileStatusProviding,
         visionProvider: OnboardingVisionProviding,
-        starterHabitMutationService: HabitMutationServiceProtocol? = nil,
         onboardingConfiguration: AuthOnboardingFlowConfiguration = .default
     ) {
         self.authStore = authStore
         self.persistence = persistence
         self.profileStatusProvider = profileStatusProvider
         self.visionProvider = visionProvider
-        self.starterHabitMutationService = starterHabitMutationService
         self.onboardingConfiguration = onboardingConfiguration
         self.lastUserId = AuthSessionManager.lastAuthenticatedUserId()
         
@@ -126,7 +127,11 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
                 switch status {
                 case .needsInfo:
                     persistence.setProfileComplete(false, userId: userId)
-                    self.beginOnboardingFlow()
+                    if let resumedStep = persistence.pendingOnboardingStep(userId: userId) {
+                        self.applyOnboardingTransition(normalizedOnboardingStep(resumedStep))
+                    } else {
+                        self.beginOnboardingFlow()
+                    }
                 case .complete:
                     self.currentState = .complete
                 }
@@ -135,7 +140,11 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
                 if wasProfileComplete {
                     self.currentState = .complete
                 } else {
-                    self.beginOnboardingFlow()
+                    if let resumedStep = persistence.pendingOnboardingStep(userId: userId) {
+                        self.applyOnboardingTransition(normalizedOnboardingStep(resumedStep))
+                    } else {
+                        self.beginOnboardingFlow()
+                    }
                 }
             }
         }
@@ -161,7 +170,7 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
 
     public func continueOnboarding() {
         guard let step = currentState.onboardingStep else { return }
-        let nextStep = onboardingConfiguration.nextStep(after: step)
+        let nextStep = resolvedNextStep(after: step)
         applyOnboardingTransition(nextStep)
     }
 
@@ -182,65 +191,31 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
         self.currentState = .profileStreak
     }
 
-    public func clearStarterHabitError() {
-        starterHabitErrorMessage = nil
+    func registerSelectedStarterHabit(title: String, emoji: String, focusArea: FocusArea? = nil) {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else { return }
+
+        let summary = OnboardingSelectedHabit(title: trimmedTitle, emoji: emoji, focusArea: focusArea)
+        if let focusArea,
+           let existingIndex = sessionData.selectedStarterHabits.firstIndex(where: { $0.focusArea == focusArea }) {
+            sessionData.selectedStarterHabits[existingIndex] = summary
+        } else if let existingIndex = sessionData.selectedStarterHabits.firstIndex(where: { $0.id == summary.id }) {
+            sessionData.selectedStarterHabits[existingIndex] = summary
+        } else {
+            sessionData.selectedStarterHabits.append(summary)
+        }
     }
 
-    public func persistStarterHabitAndContinue() async {
-        guard !isSavingStarterHabit else { return }
+    func removeSelectedStarterHabit(id: String) {
+        sessionData.selectedStarterHabits.removeAll { $0.id == id }
+    }
 
-        let selectedStarterHabit = sessionData.selectedStarterHabit?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !selectedStarterHabit.isEmpty else {
-            continueOnboarding()
-            return
-        }
+    func clearSelectedStarterHabits() {
+        sessionData.selectedStarterHabits.removeAll()
+    }
 
-        guard let starterHabitMutationService else {
-            continueOnboarding()
-            return
-        }
-
-        isSavingStarterHabit = true
-        starterHabitErrorMessage = nil
-        defer { isSavingStarterHabit = false }
-
-        visionProvider.setOnboardingVision(
-            name: sessionData.selectedVision,
-            emoji: sessionData.selectedVisionEmoji
-        )
-
-        let draft = starterHabitDraft(
-            title: selectedStarterHabit,
-            emoji: sessionData.selectedStarterHabitEmoji
-        )
-
-        do {
-            if let existingStarterHabitId = sessionData.createdStarterHabitId {
-                _ = try await starterHabitMutationService.updateHabit(
-                    id: existingStarterHabitId,
-                    from: draft
-                )
-            } else {
-                let created = try await starterHabitMutationService.createHabit(from: draft)
-                sessionData.createdStarterHabitId = created.id
-            }
-            continueOnboarding()
-        } catch {
-            // Recovery path: if stored habit id is stale/deleted, try creating a fresh one once.
-            if sessionData.createdStarterHabitId != nil {
-                do {
-                    let created = try await starterHabitMutationService.createHabit(from: draft)
-                    sessionData.createdStarterHabitId = created.id
-                    continueOnboarding()
-                    return
-                } catch {
-                    starterHabitErrorMessage = error.asDomainError.localizedDescription
-                    return
-                }
-            }
-            starterHabitErrorMessage = error.asDomainError.localizedDescription
-        }
+    func removeSelectedStarterHabit(for focusArea: FocusArea) {
+        sessionData.selectedStarterHabits.removeAll { $0.focusArea == focusArea }
     }
 
     public func refreshIfAuthenticated() {
@@ -262,8 +237,6 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
     public func reset() {
         currentState = .login
         sessionData = OnboardingSessionData()
-        isSavingStarterHabit = false
-        starterHabitErrorMessage = nil
         lastUserId = nil
     }
 
@@ -284,23 +257,41 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
     }
 
     private func applyOnboardingTransition(_ step: AuthOnboardingStep?) {
-        guard let step else {
+        guard let step = step.map(normalizedOnboardingStep) else {
             currentState = .complete
             return
         }
         currentState = AuthState(onboardingStep: step)
     }
 
-    private func starterHabitDraft(title: String, emoji: String?) -> HabitDraft {
-        HabitDraft(
-            name: title,
-            emoji: emoji,
-            type: .track,
-            selectedDays: Set(1...7),
-            reminderOn: false,
-            goalEnabled: false,
-            goalValue: nil,
-            goalUnit: nil
-        )
+    private func normalizedOnboardingStep(_ step: AuthOnboardingStep) -> AuthOnboardingStep {
+        if step == .notifications {
+            return .streak
+        }
+        return step
+    }
+
+    private func persistedOnboardingStep(for state: AuthState) -> AuthOnboardingStep? {
+        guard let step = state.onboardingStep else { return nil }
+
+        // Leaving the one-time offer paywall should expire that offer.
+        // On cold launch resume, continue at streak instead of returning to paywall.
+        if step == .paywall {
+            return .streak
+        }
+
+        return step
+    }
+
+    private func resolvedNextStep(after step: AuthOnboardingStep) -> AuthOnboardingStep? {
+        let nextStep = onboardingConfiguration.nextStep(after: step)
+
+        if step == .goals,
+           nextStep == .starterPlan,
+           sessionData.selectedStarterHabits.isEmpty {
+            return onboardingConfiguration.nextStep(after: .starterPlan)
+        }
+
+        return nextStep
     }
 }

@@ -74,7 +74,7 @@ struct NewHabitDiscoverySheet: View {
                     factory: factory,
                     draft: draft,
                     autoFocusName: draft.name.isEmpty,
-                    onSaved: {
+                    onSaved: { _ in
                         presentedDraft = nil
                         dismiss()
                     }

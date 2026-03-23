@@ -1,33 +1,26 @@
 import SwiftUI
 import SpriteKit
 
-/// Starter-plan onboarding step using the same gravity-chip system as goals.
+/// Summary step that celebrates the starter habits the user already chose.
 struct AuthStarterPlanView: View {
     @Environment(AuthFlowManager.self) private var authManager
 
     @State private var scene: AuthGravityChipsScene?
-    @State private var selectedChip: ChipData?
 
     var body: some View {
         ZStack {
             FluidAuroraBackground()
 
-            // Gravity chips - identical interaction layer to goals step
-            if let scene = scene {
-                SpriteView(scene: scene, options: [.allowsTransparency])
-                    .ignoresSafeArea(.all)
-            }
-
-            VStack(spacing: 16) {
+            VStack(spacing: 18) {
                 Spacer().frame(height: 8)
 
                 VStack(spacing: 12) {
-                    Text("Pick one starter habit")
+                    Text("Your starter habits are ready.")
                         .font(.title.weight(.bold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
 
-                    Text(personalizedBodyText)
+                    Text(bodyCopy)
                         .font(.body)
                         .foregroundStyle(.gray)
                         .multilineTextAlignment(.center)
@@ -35,112 +28,138 @@ struct AuthStarterPlanView: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 8)
 
-                Spacer()
+                ZStack(alignment: .bottom) {
+                    chipStage
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        .padding(.horizontal, 8)
+                        .padding(.top, 12)
 
-                VStack(alignment: .leading, spacing: 10) {
-                    ActionButton(
-                        title: "Continue",
-                        isLoading: authManager.isSavingStarterHabit,
-                        isDisabled: selectedChip == nil || authManager.isSavingStarterHabit,
-                        action: {
-                            if let chip = selectedChip {
-                                authManager.sessionData.selectedStarterHabit = chip.name
-                                authManager.sessionData.selectedStarterHabitEmoji = chip.emoji
-                            }
-                            Task {
-                                await authManager.persistStarterHabitAndContinue()
-                            }
-                        }
-                    )
+                    VStack(alignment: .leading, spacing: 10) {
+                        ActionButton(
+                            title: "Continue",
+                            action: authManager.continueOnboarding
+                        )
 
-                    if let starterHabitError = authManager.starterHabitErrorMessage {
-                        Text(starterHabitError)
+                        Text(footerCopy)
                             .font(.footnote)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.gray)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-
-                    Text("You can adjust this setting later.")
-                        .font(.footnote)
-                        .foregroundStyle(.gray)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 16)
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .onAppear {
-            authManager.clearStarterHabitError()
+        .onAppear(perform: configureSceneIfNeeded)
+        .onChange(of: starterHabitChipIds) {
             configureSceneIfNeeded()
-        }
-        .onChange(of: recommendedHabitChipIds) {
-            configureSceneIfNeeded()
-        }
-        .onChange(of: selectedChip?.id) {
-            authManager.clearStarterHabitError()
         }
     }
 
-    private var recommendedHabitChips: [ChipData] {
-        OnboardingRecommendations.starterHabitChips(
+    @ViewBuilder
+    private var chipStage: some View {
+        if let scene {
+            SpriteView(scene: scene, options: [.allowsTransparency])
+                .clipShape(.rect(cornerRadius: 36))
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0.0),
+                            .init(color: .white, location: 0.14),
+                            .init(color: .white, location: 0.86),
+                            .init(color: .clear, location: 1.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .allowsHitTesting(false)
+        } else {
+            Color.clear
+        }
+    }
+
+    private var starterHabitSummaries: [OnboardingSelectedHabit] {
+        if !authManager.sessionData.selectedStarterHabits.isEmpty {
+            return sortedStarterHabits(authManager.sessionData.selectedStarterHabits)
+        }
+
+        return OnboardingRecommendations.starterHabitChips(
             for: authManager.sessionData.selectedVision,
             answerProfile: authManager.sessionData.answerProfile,
-            limit: 13
+            limit: recommendedHabitLimit
         ).map {
-            ChipData(emoji: $0.emoji, name: $0.name)
+            OnboardingSelectedHabit(title: $0.name, emoji: $0.emoji)
         }
     }
 
-    private var recommendedHabitChipIds: [String] {
-        recommendedHabitChips.map(\.id)
+    private var starterHabitChips: [ChipData] {
+        starterHabitSummaries.map { ChipData(emoji: $0.emoji, name: $0.title) }
+    }
+
+    private var starterHabitChipIds: [String] {
+        starterHabitChips.map(\.id)
     }
 
     private func configureSceneIfNeeded() {
-        let chips = recommendedHabitChips
+        let chips = starterHabitChips
         guard !chips.isEmpty else { return }
 
         if scene?.chipData != chips {
-            let newScene = AuthGravityChipsScene(chipData: chips)
-            newScene.onChipSelected = { chip in
-                selectedChip = chip
-            }
-            scene = newScene
-        } else {
-            scene?.onChipSelected = { chip in
-                selectedChip = chip
-            }
-        }
-
-        if let selectedStarterHabit = authManager.sessionData.selectedStarterHabit,
-           let matchedChip = chips.first(where: { $0.name == selectedStarterHabit }) {
-            selectedChip = matchedChip
-            scene?.updateSelection(chipId: matchedChip.id)
-        } else {
-            scene?.updateSelection(chipId: selectedChip?.id)
+            scene = AuthGravityChipsScene(
+                chipData: chips,
+                groundHeightRatio: 0.19,
+                spawnHeightRatio: 1.0,
+                spawnTopInset: 6
+            )
         }
     }
 
-    private var selectedGoal: String? {
-        guard let goal = authManager.sessionData.selectedVision?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !goal.isEmpty else {
-            return nil
+    private var bodyCopy: String {
+        let habitCount = starterHabitSummaries.count
+        switch habitCount {
+        case 0:
+            return "We’ve lined up your first habits so starting feels clear, simple, and doable."
+        case 1:
+            return "You picked a strong first move. Starting with one clear habit makes consistency easier."
+        default:
+            return "These are the habits you chose to start with. Small wins first, then momentum takes over."
         }
-        return goal
     }
 
-    private var personalizedBodyText: String {
-        guard let goal = selectedGoal else {
-            return "Pick one habit to start first. We'll personalize your routine around it."
-        }
+    private var footerCopy: String {
+        "You can refine these anytime, but this is a strong place to begin."
+    }
 
-        return "For \(goal), pick one habit to start first. We'll personalize your routine around it."
+    private var recommendedHabitLimit: Int {
+        max(1, min(3, authManager.sessionData.answerProfile.focusAreas.count))
+    }
+
+    private func sortedStarterHabits(_ habits: [OnboardingSelectedHabit]) -> [OnboardingSelectedHabit] {
+        let focusAreaOrder = FocusArea.allCases
+        return habits.sorted { lhs, rhs in
+            let lhsIndex = lhs.focusArea.flatMap { focusAreaOrder.firstIndex(of: $0) } ?? Int.max
+            let rhsIndex = rhs.focusArea.flatMap { focusAreaOrder.firstIndex(of: $0) } ?? Int.max
+            if lhsIndex == rhsIndex {
+                return lhs.title < rhs.title
+            }
+            return lhsIndex < rhsIndex
+        }
     }
 }
 
+// MARK: - Previews
+
 #Preview {
     let deps = MockAppContainer()
-    AuthStarterPlanView()
+    deps.observableAuthFlowManager.sessionData.selectedStarterHabits = [
+        OnboardingSelectedHabit(title: "50 Pushups", emoji: "💪", focusArea: .exercise),
+        OnboardingSelectedHabit(title: "No blue light after 8pm", emoji: "📱", focusArea: .sleep),
+        OnboardingSelectedHabit(title: "Meditate for 5 minutes", emoji: "🧘", focusArea: .learning)
+    ]
+
+    return AuthStarterPlanView()
         .withAppContainer(deps)
 }

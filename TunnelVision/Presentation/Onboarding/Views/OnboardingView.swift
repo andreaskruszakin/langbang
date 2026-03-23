@@ -13,9 +13,12 @@ struct OnboardingView: View {
     @State private var onboardingModalPage: OnboardingModalPage?
     @State private var showLoginSheet = false
     @State private var authViewModel: AuthViewModel
+    @State private var questionStep: OnboardingFlowStep = .dayStart
+    @State private var questionAnswers = OnboardingFlowAnswers()
     @State private var didMarkOnboardingCompleted = false
     @State private var primaryTapFeedbackTrigger = false
     @State private var secondaryTapFeedbackTrigger = false
+    @State private var didAttemptInitialNotificationPrompt = false
     
     private let headingGray = Color.gray
 
@@ -63,6 +66,9 @@ struct OnboardingView: View {
             }
             .padding(.horizontal, 16)
         }
+        .task {
+            await requestInitialNotificationPermissionIfNeeded()
+        }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) {
                 primaryCTA
@@ -83,21 +89,25 @@ struct OnboardingView: View {
                     switch page {
                     case .questions:
                         OnboardingFlowView(
+                            step: $questionStep,
+                            answers: $questionAnswers,
                             onComplete: { answerProfile in
                                 authViewModel.captureOnboardingAnswerProfile(answerProfile)
                                 markOnboardingCompletedIfNeeded()
-                                withAnimation {
-                                    onboardingModalPage = .loginOptions
-                                }
+                                onboardingModalPage = .loginOptions
                             },
                             onExit: {
                                 onboardingModalPage = nil
                             }
                         )
-                        .transition(.opacity)
                     case .loginOptions:
-                        AuthSignupOptionsView(viewModel: authViewModel)
-                            .transition(.opacity)
+                        AuthSignupOptionsView(
+                            viewModel: authViewModel,
+                            progress: UnifiedOnboardingProgress.signup,
+                            onBack: {
+                                onboardingModalPage = .questions
+                            }
+                        )
                     }
                 }
             }
@@ -178,6 +188,23 @@ struct OnboardingView: View {
         guard !didMarkOnboardingCompleted else { return }
         didMarkOnboardingCompleted = true
         onboardingCompleted()
+    }
+
+    private func requestInitialNotificationPermissionIfNeeded() async {
+        guard !didAttemptInitialNotificationPrompt else { return }
+        didAttemptInitialNotificationPrompt = true
+
+        let status = await factory.system.notificationAuthorizationService.authorizationStatus()
+        guard status == .notDetermined else { return }
+
+        try? await Task.sleep(for: .milliseconds(700))
+
+        let granted = await factory.system.notificationAuthorizationService.requestAuthorization(
+            options: [.alert, .sound, .badge]
+        )
+        if granted {
+            factory.system.remoteNotificationRegistrar.registerForRemoteNotifications()
+        }
     }
 }
 

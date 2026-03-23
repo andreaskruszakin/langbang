@@ -36,7 +36,10 @@ struct AuthFlowContainerView: View {
         case .passwordReset:
             AuthResetPasswordView(viewModel: authViewModel)
         case .profileUsername:
-            AuthUsernameInputView(viewModel: authViewModel)
+            AuthUsernameInputView(
+                viewModel: authViewModel,
+                progress: UnifiedOnboardingProgress.username
+            )
         case .profileStarterPlan:
             onboardingScreenWithBackToolbar {
                 AuthStarterPlanView()
@@ -50,7 +53,7 @@ struct AuthFlowContainerView: View {
         case .addFriends:
             AuthAddFriendsView(factory: factory)
         case .profileGravity:
-            AuthOnboardingGoalsView()
+            AuthFocusAreaOnboardingFlowView(factory: factory)
         case .profileScreenTime:
             ScreenTimePermissionView(
                 onComplete: {
@@ -63,7 +66,7 @@ struct AuthFlowContainerView: View {
                 authorizationService: factory.system.screenTimeAuthorizationService
             )
         case .profileOfferPitch:
-            AuthOneTimeOfferPitchView()
+            AuthOneTimeOfferPitchView(factory: factory)
         case .profilePaywall:
             AuthOneTimeOfferPaywallView(factory: factory)
         case .profileStreak:
@@ -103,11 +106,12 @@ struct AuthFlowContainerView: View {
        .withAppContainer(deps)
 }
 
-#Preview("Post-Auth New Flow (StarterPlan → End)") {
+#Preview("Post-Auth Onboarding (Username → End)") {
     let deps = MockAppContainer()
-    deps.observableAuthFlowManager.currentState = .profileStarterPlan
-    deps.observableAuthFlowManager.sessionData.selectedVision = "Get Fit"
-    deps.observableAuthFlowManager.sessionData.selectedVisionEmoji = "💪"
+    deps.observableAuthFlowManager.currentState = .profileUsername
+    deps.observableAuthFlowManager.sessionData.answerProfile = OnboardingAnswerProfile(
+        focusAreas: [.exercise, .sleep]
+    )
 
     return AuthFlowContainerView(factory: deps)
         .withAppContainer(deps)

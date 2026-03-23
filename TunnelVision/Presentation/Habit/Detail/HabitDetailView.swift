@@ -53,57 +53,60 @@ struct HabitDetailView: View {
                 if let accentColor = vm.visionColorHex.flatMap(ColorHex.fromHex) {
                     TopAccentGlow(color: accentColor)
                 }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        heroSection
-                        
-                        if shouldShowHealthSummaryCard {
-                            HabitHealthSummaryCard(
-                                metricTitle: healthSummaryMetricTitle,
-                                valueText: healthSummaryValueText,
-                                unitText: healthSummaryUnitText,
-                                progress: healthSummaryProgress
-                            )
-                        } else if hasProgressToShow {
-                            HabitProgressCard(
-                                progress: vm.isCompleted ? 1.0 : vm.progressFraction,
-                                progressLabel: progressLabel,
-                                kind: progressCardKind,
-                                isCompleted: vm.isCompleted,
-                                isSkipped: vm.isSkipped,
-                                isPaused: vm.isPaused,
-                                isPastUncompleted: vm.isPastUncompleted,
-                                breakDurationText: vm.breakDurationText,
-                                isMutating: vm.isMutating,
-                                onValueChanged: vm.kind == .track ? { vm.updateTrackProgress(to: $0) } : nil
-                            )
-                        }
-                        
-                        HabitMomentumView(display: vm.momentumDisplay)
+                GeometryReader { proxy in
+                    ScrollView(.vertical) {
+                        VStack(alignment: .leading, spacing: 16) {
+                            heroSection
 
-                        if shouldShowBuddyPrompt {
-                            HabitBuddyUpPromptCard {
-                                showBuddyInviteSheet = true
+                            if shouldShowHealthSummaryCard {
+                                HabitHealthSummaryCard(
+                                    metricTitle: healthSummaryMetricTitle,
+                                    valueText: healthSummaryValueText,
+                                    unitText: healthSummaryUnitText,
+                                    progress: healthSummaryProgress
+                                )
+                            } else if hasProgressToShow {
+                                HabitProgressCard(
+                                    progress: vm.isCompleted ? 1.0 : vm.progressFraction,
+                                    progressLabel: progressLabel,
+                                    kind: progressCardKind,
+                                    isCompleted: vm.isCompleted,
+                                    isSkipped: vm.isSkipped,
+                                    isPaused: vm.isPaused,
+                                    isPastUncompleted: vm.isPastUncompleted,
+                                    breakDurationText: vm.breakDurationText,
+                                    isMutating: vm.isMutating,
+                                    onValueChanged: vm.kind == .track ? { vm.updateTrackProgress(to: $0) } : nil
+                                )
                             }
-                        }
 
-                        if let insightText = vm.insightText, vm.insightAvailability == .available {
-                            HabitInsightCard(text: insightText)
-                                .transition(.scale(scale: 0.92).combined(with: .opacity))
-                        }
+                            HabitMomentumView(display: vm.momentumDisplay)
 
-                        HabitInsightsSection(
-                            display: vm.insightsDisplay,
-                            isPremium: factory.system.subscriptionManager.isPremium,
-                            onUpgradeTap: { showFreePlanSheet = true }
-                        )
+                            if shouldShowBuddyPrompt {
+                                HabitBuddyUpPromptCard {
+                                    showBuddyInviteSheet = true
+                                }
+                            }
+
+                            if let insightText = vm.insightText, vm.insightAvailability == .available {
+                                HabitInsightCard(text: insightText)
+                                    .transition(.scale(scale: 0.92).combined(with: .opacity))
+                            }
+
+                            HabitInsightsSection(
+                                display: vm.insightsDisplay,
+                                isPremium: factory.system.subscriptionManager.isPremium,
+                                onUpgradeTap: { showFreePlanSheet = true }
+                            )
+                        }
+                        .frame(width: max(0, proxy.size.width - 32), alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 16)
+                        .padding(.bottom, contentBottomPadding)
+                        .contentShape(Rectangle())
+                        .animation(.easeOut(duration: 0.45), value: vm.insightText != nil && vm.insightAvailability == .available)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 16)
-                    .padding(.bottom, 100) // Extra padding for bottom action buttons
-                    .contentShape(Rectangle())
-                    .animation(.easeOut(duration: 0.45), value: vm.insightText != nil && vm.insightAvailability == .available)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -234,6 +237,16 @@ struct HabitDetailView: View {
 
     private var shouldShowBuddyPrompt: Bool {
         vm.isViewerOwner && !vm.isSharedHabit
+    }
+
+    private var contentBottomPadding: CGFloat {
+        if vm.isFutureDay {
+            return 24
+        }
+        if vm.isCompleted || vm.isSkipped {
+            return 148
+        }
+        return 170
     }
     
     // MARK: - Bottom Actions

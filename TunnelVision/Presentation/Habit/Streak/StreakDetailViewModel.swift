@@ -11,6 +11,8 @@ final class StreakDetailViewModel {
     var streakCount: Int
     var currentMonth: Date
     var isLoading: Bool = false
+    var isCollectionLoading: Bool = false
+    var rewardCollectionItems: [UnlockedRewardQuote] = []
     
     var monthYearString: String {
         AppFormatters.monthYear.string(from: currentMonth)
@@ -34,6 +36,8 @@ final class StreakDetailViewModel {
     
     private let queryService: HabitQueryServiceProtocol
     private let loginStreakService: AuthLoginStreakServiceProtocol
+    private let sessionProvider: any AuthSessionProviding
+    private let rewardCardRepository: RewardCardRepositoryProtocol
     
     // Uses centralized AppFormatters.dayKey instead of local formatter
     
@@ -42,15 +46,20 @@ final class StreakDetailViewModel {
     init(
         streakCount: Int,
         queryService: HabitQueryServiceProtocol,
-        loginStreakService: AuthLoginStreakServiceProtocol
+        loginStreakService: AuthLoginStreakServiceProtocol,
+        sessionProvider: any AuthSessionProviding,
+        rewardCardRepository: RewardCardRepositoryProtocol
     ) {
         self.streakCount = streakCount
         self.currentMonth = Date()
         self.queryService = queryService
         self.loginStreakService = loginStreakService
+        self.sessionProvider = sessionProvider
+        self.rewardCardRepository = rewardCardRepository
         self.currentStreakDays = CalendarLogic.calculateCurrentStreakDays(streakCount: streakCount)
         loadActivityDays()
         recalculateStreakIfNeeded()
+        loadRewardCollection()
     }
     
     /// Recalculates streak from habit completion history to fix incorrect counts.
@@ -98,6 +107,43 @@ final class StreakDetailViewModel {
     /// Generate share content for the streak
     func generateShareContent() -> String {
         "I'm on a \(streakCount) day streak on TunnelVision! 🔥"
+    }
+
+    /// Loads the user's collected reward quotes for the streak sheet.
+    func loadRewardCollection() {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else {
+            rewardCollectionItems = []
+            isCollectionLoading = false
+            return
+        }
+
+        isCollectionLoading = true
+
+        Task {
+            do {
+                let items = try await rewardCardRepository.fetchUnlockedQuotes(userId: userId)
+                    .sorted { lhs, rhs in
+                        let leftDate = lhs.unlockedAt ?? .distantPast
+                        let rightDate = rhs.unlockedAt ?? .distantPast
+                        if leftDate == rightDate {
+                            return lhs.quote.author < rhs.quote.author
+                        }
+                        return leftDate > rightDate
+                    }
+
+                await MainActor.run {
+                    self.rewardCollectionItems = items
+                    self.isCollectionLoading = false
+                }
+            } catch {
+                #if DEBUG
+                print("⚠️ [StreakDetailVM] Failed to load reward collection: \(error)")
+                #endif
+                await MainActor.run {
+                    self.isCollectionLoading = false
+                }
+            }
+        }
     }
     
     // MARK: - Private Methods

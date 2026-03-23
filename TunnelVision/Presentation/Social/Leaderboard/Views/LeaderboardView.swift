@@ -148,6 +148,9 @@ struct LeaderboardView: View {
                     }
                     .padding(.horizontal, 16)
                 }
+                .refreshable {
+                    await vm.load()
+                }
             }
             .navigationTitle("Leaderboard")
             .toolbarTitleDisplayMode(.inline)

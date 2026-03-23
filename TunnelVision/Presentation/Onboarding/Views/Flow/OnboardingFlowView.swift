@@ -2,15 +2,28 @@ import SwiftUI
 
 /// Thin coordinator for the first-launch onboarding question flow.
 struct OnboardingFlowView: View {
+    @Binding private var step: OnboardingFlowStep
+    @Binding private var answers: OnboardingFlowAnswers
+
     var onComplete: (OnboardingAnswerProfile) -> Void
     var onExit: (() -> Void)? = nil
 
-    @State private var step: OnboardingFlowStep = .dayStart
-    @State private var answers = OnboardingFlowAnswers()
     @State private var topBarFeedbackTrigger = false
 
     private let horizontalPadding: CGFloat = 20
     private let questionTopInset: CGFloat = 108
+
+    init(
+        step: Binding<OnboardingFlowStep>,
+        answers: Binding<OnboardingFlowAnswers>,
+        onComplete: @escaping (OnboardingAnswerProfile) -> Void,
+        onExit: (() -> Void)? = nil
+    ) {
+        self._step = step
+        self._answers = answers
+        self.onComplete = onComplete
+        self.onExit = onExit
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -125,29 +138,23 @@ struct OnboardingFlowView: View {
     }
 
     private var topProgress: CGFloat {
-        switch step {
-        case .dayStart:
-            return 0.14
-        case .energyWindow:
-            return 0.28
-        case .routineSatisfaction:
-            return 0.42
-        case .routineInsight:
-            return 0.49
-        case .blocker:
-            return 0.56
-        case .sleepDuration:
-            return 0.7
-        case .focusArea:
-            return 0.84
-        case .personalization:
-            return 0.94
-        case .compoundGrowth:
-            return 1.0
-        }
+        UnifiedOnboardingProgress.progress(for: step)
     }
 }
 
 #Preview {
-    OnboardingFlowView(onComplete: { _ in })
+    OnboardingFlowPreview()
+}
+
+private struct OnboardingFlowPreview: View {
+    @State private var step: OnboardingFlowStep = .dayStart
+    @State private var answers = OnboardingFlowAnswers()
+
+    var body: some View {
+        OnboardingFlowView(
+            step: $step,
+            answers: $answers,
+            onComplete: { _ in }
+        )
+    }
 }

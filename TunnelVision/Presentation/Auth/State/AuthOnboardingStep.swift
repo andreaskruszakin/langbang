@@ -45,7 +45,6 @@ public struct AuthOnboardingFlowConfiguration: Equatable, Sendable {
             .starterPlan,
             .freeTrial,
             .paywall,
-            .notifications,
             .streak
         ],
         skipTargets: [:]

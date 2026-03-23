@@ -13,15 +13,24 @@ public struct StyledSecureField: View {
     public let placeholder: String
     @Binding public var text: String
     public var textContentType: UITextContentType? = .password
+    public var isFocused: SwiftUI.FocusState<Bool>.Binding?
+    public var submitLabel: SubmitLabel = .done
+    public var onSubmit: (() -> Void)? = nil
     
     public init(
         placeholder: String,
         text: Binding<String>,
-        textContentType: UITextContentType? = .password
+        textContentType: UITextContentType? = .password,
+        isFocused: SwiftUI.FocusState<Bool>.Binding? = nil,
+        submitLabel: SubmitLabel = .done,
+        onSubmit: (() -> Void)? = nil
     ) {
         self.placeholder = placeholder
         self._text = text
         self.textContentType = textContentType
+        self.isFocused = isFocused
+        self.submitLabel = submitLabel
+        self.onSubmit = onSubmit
     }
     
     public var body: some View {
@@ -33,6 +42,7 @@ public struct StyledSecureField: View {
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled(true)
         .textContentType(textContentType)
+        .submitLabel(submitLabel)
         .foregroundStyle(.white)
         .padding()
         .frame(maxWidth: .infinity)
@@ -41,6 +51,22 @@ public struct StyledSecureField: View {
         .overlay {
             RoundedRectangle(cornerRadius: InputTokens.cornerRadius, style: .continuous)
                 .stroke(InputTokens.borderColor, lineWidth: 1)
+        }
+        .modifier(SecureInputFocusModifier(isFocused: isFocused))
+        .onSubmit {
+            onSubmit?()
+        }
+    }
+}
+
+private struct SecureInputFocusModifier: ViewModifier {
+    var isFocused: SwiftUI.FocusState<Bool>.Binding?
+
+    func body(content: Content) -> some View {
+        if let isFocused {
+            content.focused(isFocused)
+        } else {
+            content
         }
     }
 }

@@ -14,6 +14,8 @@ struct HabitsMainScreen: View {
     @State var reflectionsRoute: HabitReflectionsRoute?
     @State var showPaywall: Bool = false
     @State var showStreakDetail: Bool = false
+    @State private var completionConfettiHabitId: UUID?
+    @State private var completionConfettiTrigger: Int = 0
     private let shouldLoadOnAppear: Bool
     private let completionPillTabBarGap: CGFloat = 14
     private let widgetSheetShownKeyPrefix = "widget_setup_sheet_presented"
@@ -72,12 +74,16 @@ struct HabitsMainScreen: View {
 
         ZStack {
             HabitsMainView(
+                now: now,
                 titlePrefix: titleParts.prefix,
                 titleSuffix: titleParts.suffix,
                 streakCount: vm.loginStreak,
                 showStreakDetail: $showStreakDetail,
+                cardRewardProgress: vm.mainCardRewardProgress,
                 activeRows: sections.activeRows,
                 completedRows: sections.completedRows,
+                confettiHabitId: completionConfettiHabitId,
+                confettiTriggerToken: completionConfettiTrigger,
                 onMenuTap: { showListView = true },
                 onAddTap: { handleAddHabitTap() },
                 onRowTap: { row in
@@ -90,6 +96,10 @@ struct HabitsMainScreen: View {
                 onActionTap: { row in
                     guard let item = itemsById[row.id] else { return }
                     vm.handleMainAction(for: item)
+                    triggerCompletionConfettiIfNeeded(
+                        habitId: item.id,
+                        wasCompletedBeforeAction: item.completed
+                    )
                 }
             )
             .refreshable { vm.refresh() }
@@ -167,8 +177,34 @@ struct HabitsMainScreen: View {
         reflectionsRoute = HabitReflectionsRoute(item: item, date: date)
     }
 
+    private func triggerCompletionConfettiIfNeeded(
+        habitId: UUID,
+        wasCompletedBeforeAction: Bool
+    ) {
+        guard !accessibilityReduceMotion else { return }
+        guard !wasCompletedBeforeAction else { return }
+        guard vm.mainItemsById[habitId]?.completed == true else { return }
+        completionConfettiHabitId = habitId
+        completionConfettiTrigger += 1
+    }
+
     var streakCountForSheet: Int {
         vm.loginStreak
+    }
+
+    var rewardRevealQuoteBinding: Binding<RewardQuote?> {
+        Binding(
+            get: { vm.mainRewardRevealQuote },
+            set: { newValue in
+                if newValue == nil {
+                    vm.dismissMainRewardReveal()
+                }
+            }
+        )
+    }
+
+    func handleRewardRevealCollected() {
+        vm.collectMainRewardReveal()
     }
 
     private func presentWidgetSetupIfNeeded() {
@@ -198,11 +234,27 @@ struct HabitsMainScreen: View {
         .preferredColorScheme(.dark)
 }
 
+#Preview("Main Home + Reward Reveal") {
+    let factory = MockAppContainer()
+    let vm = HabitsMainScreen.makePreviewViewModel(
+        factory: factory,
+        includeCelebration: false,
+        rewardProgressValue: 20
+    )
+    vm.presentMainRewardRevealForPreview()
+
+    return NavigationStack {
+        HabitsMainScreen(factory: factory, viewModel: vm, shouldLoadOnAppear: false)
+    }
+    .preferredColorScheme(.dark)
+}
+
 private extension HabitsMainScreen {
     @MainActor
     static func makePreviewViewModel(
         factory: PresentationDependencyFactory,
-        includeCelebration: Bool = true
+        includeCelebration: Bool = true,
+        rewardProgressValue: Int = 10
     ) -> HabitsViewModel {
         let vm = factory.habits.makeHabitsViewModel()
         let nowItems = previewNowItems()
@@ -227,6 +279,7 @@ private extension HabitsMainScreen {
         if includeCelebration, let firstActiveHabit = activeItems.first {
             vm.mainCompletionCelebration = previewCelebration(habitId: firstActiveHabit.id)
         }
+        vm.setMainCardRewardProgressForPreview(currentValue: rewardProgressValue)
 
         return vm
     }
@@ -235,7 +288,7 @@ private extension HabitsMainScreen {
         .init(
             id: UUID(),
             habitId: habitId,
-            icon: "🔥",
+            icon: "\u{1F525}",
             title: "3 days straight!",
             subtitle: "Tap to reflect",
             showsReflectionCTA: true

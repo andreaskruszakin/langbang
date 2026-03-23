@@ -21,6 +21,7 @@ final class HabitFactory: HabitViewModelFactory {
     private let insightService: HabitInsightGenerating
     private let insightsService: HabitInsightsServiceProtocol
     private let momentumSeedStore: HabitMomentumSeedStoreProtocol
+    private let rewardCardRepository: RewardCardRepositoryProtocol
     private let healthLinkRepository: HabitHealthLinkRepositoryProtocol
     private let healthDataService: HabitHealthDataServiceProtocol
     
@@ -44,6 +45,7 @@ final class HabitFactory: HabitViewModelFactory {
         insightService: HabitInsightGenerating,
         insightsService: HabitInsightsServiceProtocol,
         momentumSeedStore: HabitMomentumSeedStoreProtocol,
+        rewardCardRepository: RewardCardRepositoryProtocol,
         healthLinkRepository: HabitHealthLinkRepositoryProtocol,
         healthDataService: HabitHealthDataServiceProtocol
     ) {
@@ -66,6 +68,7 @@ final class HabitFactory: HabitViewModelFactory {
         self.insightService = insightService
         self.insightsService = insightsService
         self.momentumSeedStore = momentumSeedStore
+        self.rewardCardRepository = rewardCardRepository
         self.healthLinkRepository = healthLinkRepository
         self.healthDataService = healthDataService
     }
@@ -81,6 +84,7 @@ final class HabitFactory: HabitViewModelFactory {
             soundService: soundService,
             analyticsService: analyticsService,
             reflectionAvailabilityProvider: reflectionAvailabilityProvider,
+            rewardCardRepository: rewardCardRepository,
             healthLinkRepository: healthLinkRepository,
             healthDataService: healthDataService
         )

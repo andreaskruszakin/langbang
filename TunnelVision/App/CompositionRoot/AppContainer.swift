@@ -22,8 +22,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         authStore: _authStore,
         persistence: UserDefaultsAuthPersistence(),
         profileStatusProvider: profileService,
-        visionProvider: visionService,
-        starterHabitMutationService: habitMutationService
+        visionProvider: visionService
     )
     private lazy var _giftCardOfferManager = GiftCardOfferManager(
         persistence: UserDefaultsGiftCardOfferPersistence(),
@@ -130,11 +129,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     }()
 
     lazy var analyticsService: AnalyticsServiceProtocol? = {
-        guard let apiKey = config.amplitudeAPIKey, !apiKey.isEmpty else { return nil }
-        return AmplitudeAnalyticsService(
-            apiKey: apiKey,
-            useEUDataRegion: config.amplitudeUseEUDataRegion
-        )
+        nil
     }()
 
     lazy var scheduleBlockingStore: ScheduleBlockingStore = {
@@ -552,6 +547,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             insightService: habitInsightService,
             insightsService: habitInsightsService,
             momentumSeedStore: habitMomentumSeedStore,
+            rewardCardRepository: repositoryRegistry.rewardCardRepository,
             healthLinkRepository: repositoryRegistry.habitHealthLinkRepository,
             healthDataService: habitHealthDataService
         )
@@ -573,7 +569,8 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             habitQueryService: habitQueryService,
             contactsService: contactsService,
             authStore: authStore,
-            insightsService: habitInsightsService
+            insightsService: habitInsightsService,
+            rewardCardRepository: repositoryRegistry.rewardCardRepository
         )
     }()
 

@@ -44,7 +44,7 @@ struct HabitReflectionDesignView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
-                .padding(.bottom, 28)
+                .padding(.bottom, isDraftEditorFocused() ? typingScrollBottomInset : 28)
             }
             .scrollIndicators(.hidden)
         }
@@ -123,6 +123,10 @@ struct HabitReflectionDesignView: View {
 
     var draftFocusBinding: SwiftUI.FocusState<InputFocusField?>.Binding {
         $focusedField
+    }
+
+    var typingScrollBottomInset: CGFloat {
+        220
     }
 
     private var isRunningInPreview: Bool {

@@ -151,6 +151,9 @@ struct TunnelVisionApp: App {
             .onReceive(habitChangePublisher) { _ in
                 syncSchedulesIfNeeded()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .returnToWelcomeAfterAuthReset)) { _ in
+                resetToWelcomeAfterAuthReset()
+            }
             .onReceive(habitWidgetUpdatePublisher) { _ in
                 Task { @MainActor in
                     await appDependencies.habitWidgetSnapshotWriter.refreshToday()
@@ -197,6 +200,15 @@ struct TunnelVisionApp: App {
             print("🔐 [AppAuthState] → .needsOnboarding")
         }
         #endif
+    }
+
+    /// Explicitly resets the app shell to the welcome screen after a user
+    /// logs out or deletes their account. This avoids routing races where
+    /// the auth container briefly wins before onboarding storage updates land.
+    private func resetToWelcomeAfterAuthReset() {
+        hasCompletedOnboarding = false
+        authManager.reset()
+        appAuthState = .needsOnboarding
     }
     
     // MARK: - Splash Timer

@@ -29,7 +29,7 @@ public final class HabitMutationService: HabitMutationServiceProtocol {
             throw DomainError.notAuthenticated
         }
 
-        // Rule: Every habit must have a vision. If none provided, resolve or create "Better Me".
+        // Rule: Every habit must have a vision. If none provided, resolve or create the default vision.
         let sanitizedDraft = try await resolvedDraftWithVision(from: draft, userId: userId)
         let habitId = forcedId ?? UUID()
 

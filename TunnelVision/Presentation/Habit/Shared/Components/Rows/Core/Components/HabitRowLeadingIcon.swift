@@ -10,12 +10,17 @@ struct HabitRowLeadingIcon: View {
     }
 
     var body: some View {
-        Text(emoji)
+        Text(verbatim: resolvedEmoji)
             .font(.system(size: HabitRowTokens.emojiSize))
             .frame(width: 28, height: 28, alignment: .center)
             .lineLimit(1)
             .fixedSize()
             .opacity(opacity)
             .accessibilityHidden(true)
+    }
+
+    private var resolvedEmoji: String {
+        let trimmed = emoji.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "🔥" : trimmed
     }
 }

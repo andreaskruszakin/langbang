@@ -1204,7 +1204,7 @@ private enum NewHabitDiscoveryCatalog {
         .item(.diet, "Have a protein shake"),
         .item(.diet, "No processed snacks"),
         .item(.diet, "No sugary drinks"),
-        .item(.diet, "Pause 10 minutes before eating seconds"),
+        .item(.diet, "Pause 10 minutes before having seconds"),
         .item(.diet, "Plan tomorrow's meals"),
         .item(.diet, "Read all food labels"),
         .item(.diet, "Refill water bottle 4x"),

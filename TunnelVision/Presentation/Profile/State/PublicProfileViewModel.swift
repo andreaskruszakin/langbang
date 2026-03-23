@@ -130,7 +130,9 @@ final class PublicProfileViewModel {
             self.avatarURL = profile.profileImageUrl
             self.showHabitsOnPublicProfile = profile.showHabitsOnPublicProfile
             self.isPremium = profile.isPremium
-            if let loginStreak = profile.stats.loginStreak {
+            if let dayStreak = profile.stats.dayStreak {
+                self.streakDays = dayStreak
+            } else if let loginStreak = profile.stats.loginStreak {
                 self.streakDays = loginStreak
             }
             if let habitsDone = profile.stats.habitsDone {
@@ -163,7 +165,11 @@ final class PublicProfileViewModel {
 
     private func fetchMetrics() async throws {
         let profile = try await profileService.fetchProfile(id: userId)
-        self.streakDays = profile?.stats.loginStreak ?? 0
+        do {
+            self.streakDays = try await habitStats.dayStreak(for: userId, asOf: Date())
+        } catch {
+            self.streakDays = profile?.stats.dayStreak ?? profile?.stats.loginStreak ?? 0
+        }
 
         let isViewingOwnProfile = authStore.session?.userId == userId
         if isViewingOwnProfile {

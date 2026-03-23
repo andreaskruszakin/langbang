@@ -7,6 +7,7 @@ struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
     private let factory: PresentationDependencyFactory
     let subscriptionManager: SubscriptionManagerProtocol
+    private let allowsScheduleAppBlockingWithoutPremium: Bool
     @State private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var showSchedulePicker: Bool = false
@@ -27,17 +28,19 @@ struct HabitCreationView: View {
     
     /// Optional delete action - when provided, shows a "Delete Habit" button at the bottom (for edit mode)
     var onDeleteRequest: (() -> Void)?
-    var onSaved: (() -> Void)?
+    var onSaved: ((HabitDraft) -> Void)?
 
     init(
         factory: PresentationDependencyFactory,
         draft: HabitDraft? = nil,
         autoFocusName: Bool = false,
+        allowsScheduleAppBlockingWithoutPremium: Bool = false,
         onDeleteRequest: (() -> Void)? = nil,
-        onSaved: (() -> Void)? = nil
+        onSaved: ((HabitDraft) -> Void)? = nil
     ) {
         self.factory = factory
         self.subscriptionManager = factory.system.subscriptionManager
+        self.allowsScheduleAppBlockingWithoutPremium = allowsScheduleAppBlockingWithoutPremium
         let initialDraft = draft ?? HabitDraft(selectedDays: Set(1...7))
         _viewModel = State(initialValue: factory.habits.makeHabitCreationViewModel(initial: initialDraft))
         _frequencyPerWeekSelection = State(initialValue: min(6, max(1, initialDraft.frequencyPerWeekTarget ?? 3)))
@@ -89,7 +92,7 @@ struct HabitCreationView: View {
                 ) {
                     Task {
                         if await viewModel.save() {
-                            onSaved?()
+                            onSaved?(viewModel.draft)
                             dismiss()
                         }
                     }
@@ -228,12 +231,14 @@ struct HabitCreationView: View {
                 showHelperIcon: false
             )
             
-            // Block Apps row - only for Schedule and Timer habits (not Track)
-            // Schedule habits require premium for app blocking; timer habits always have access
+            // Block Apps row - only for Schedule and Timer habits (not Track).
+            // Schedule habits normally require premium, but onboarding can explicitly bypass that gate.
             if draft.wrappedValue.type == .schedule || draft.wrappedValue.type == .timer {
                 BlockAppsPickerRow(
                     onTap: {
-                        if draft.wrappedValue.type == .schedule && !subscriptionManager.canUseScheduleAppBlocking {
+                        if draft.wrappedValue.type == .schedule &&
+                            !subscriptionManager.canUseScheduleAppBlocking &&
+                            !allowsScheduleAppBlockingWithoutPremium {
                             showPaywall = true
                         } else {
                             showAppBlockingPicker = true

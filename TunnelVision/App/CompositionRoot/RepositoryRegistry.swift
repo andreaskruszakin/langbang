@@ -44,6 +44,11 @@ public final class RepositoryRegistry {
     public lazy var habitHealthLinkRepository: HabitHealthLinkRepositoryProtocol = {
         RemoteHabitHealthLinkRepository(client: client)
     }()
+    public lazy var rewardCardRepository: RewardCardRepositoryProtocol = {
+        let remote = RemoteRewardCardRepository(client: client)
+        let local = LocalRewardCardRepository()
+        return SyncingRewardCardRepository(local: local, remote: remote)
+    }()
     public lazy var referralRepository: ReferralRepositoryProtocol = {
         RemoteReferralRepository(client: client)
     }()

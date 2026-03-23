@@ -124,7 +124,7 @@ enum SleepDuration: String, CaseIterable, Identifiable {
 
 // MARK: - Q5: Priority Focus Area
 
-enum FocusArea: String, CaseIterable, Identifiable {
+enum FocusArea: String, CaseIterable, Identifiable, Sendable {
     case exercise
     case health
     case sleep

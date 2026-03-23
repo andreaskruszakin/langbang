@@ -17,6 +17,8 @@ public struct StyledTextField: View {
     public var autocapitalization: TextInputAutocapitalization = .never
     public var textContentType: UITextContentType? = nil
     public var isFocused: SwiftUI.FocusState<Bool>.Binding?
+    public var submitLabel: SubmitLabel = .done
+    public var onSubmit: (() -> Void)? = nil
     
     public init(
         placeholder: String,
@@ -24,7 +26,9 @@ public struct StyledTextField: View {
         keyboardType: UIKeyboardType = .default,
         autocapitalization: TextInputAutocapitalization = .never,
         textContentType: UITextContentType? = nil,
-        isFocused: SwiftUI.FocusState<Bool>.Binding? = nil
+        isFocused: SwiftUI.FocusState<Bool>.Binding? = nil,
+        submitLabel: SubmitLabel = .done,
+        onSubmit: (() -> Void)? = nil
     ) {
         self.placeholder = placeholder
         self._text = text
@@ -32,6 +36,8 @@ public struct StyledTextField: View {
         self.autocapitalization = autocapitalization
         self.textContentType = textContentType
         self.isFocused = isFocused
+        self.submitLabel = submitLabel
+        self.onSubmit = onSubmit
     }
     
     public var body: some View {
@@ -44,6 +50,7 @@ public struct StyledTextField: View {
         .textInputAutocapitalization(autocapitalization)
         .autocorrectionDisabled(true)
         .textContentType(textContentType)
+        .submitLabel(submitLabel)
         .foregroundStyle(.white)
         .padding()
         .frame(maxWidth: .infinity)
@@ -54,6 +61,9 @@ public struct StyledTextField: View {
                 .stroke(InputTokens.borderColor, lineWidth: 1)
         }
         .modifier(InputFocusModifier(isFocused: isFocused))
+        .onSubmit {
+            onSubmit?()
+        }
     }
 }
 

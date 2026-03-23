@@ -15,6 +15,9 @@ struct ChipData: Equatable {
 final class AuthGravityChipsScene: SKScene {
 
     let chipData: [ChipData]
+    private let groundHeightRatio: CGFloat
+    private let spawnHeightRatio: CGFloat
+    private let spawnTopInset: CGFloat
     private let baseGravity: CGFloat = 9.8
     private let minDownwardGravity: CGFloat = 0.35
     private let horizontalTiltStrength: CGFloat = 1.7
@@ -33,13 +36,31 @@ final class AuthGravityChipsScene: SKScene {
     /// Currently selected chip ID
     private var selectedChipId: String?
     
-    convenience init(chips: [(String, String)]) {
+    convenience init(
+        chips: [(String, String)],
+        groundHeightRatio: CGFloat = 0.12,
+        spawnHeightRatio: CGFloat = 0.78,
+        spawnTopInset: CGFloat = 36
+    ) {
         let data = chips.map { ChipData(emoji: $0.0, name: $0.1) }
-        self.init(chipData: data)
+        self.init(
+            chipData: data,
+            groundHeightRatio: groundHeightRatio,
+            spawnHeightRatio: spawnHeightRatio,
+            spawnTopInset: spawnTopInset
+        )
     }
 
-    init(chipData: [ChipData]) {
+    init(
+        chipData: [ChipData],
+        groundHeightRatio: CGFloat = 0.12,
+        spawnHeightRatio: CGFloat = 0.78,
+        spawnTopInset: CGFloat = 36
+    ) {
         self.chipData = chipData
+        self.groundHeightRatio = groundHeightRatio
+        self.spawnHeightRatio = spawnHeightRatio
+        self.spawnTopInset = spawnTopInset
         super.init(size: .zero)
         scaleMode = .resizeFill
         backgroundColor = .clear
@@ -205,7 +226,7 @@ final class AuthGravityChipsScene: SKScene {
         container.name = boundaryNodeName
 
         let ground = SKNode()
-        ground.position = CGPoint(x: size.width / 2, y: size.height * 0.12)
+        ground.position = CGPoint(x: size.width / 2, y: size.height * groundHeightRatio)
         ground.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: size.width * 2, height: 40))
         ground.physicsBody?.isDynamic = false
         ground.physicsBody?.friction = 1.0
@@ -250,9 +271,9 @@ final class AuthGravityChipsScene: SKScene {
         // Keep spawn positions inside the ceiling boundary so chips are always visible, including previews.
         let minX: CGFloat = 60
         let maxX: CGFloat = max(minX + 1, size.width - 60)
-        let baseY = size.height * 0.78
+        let baseY = size.height * spawnHeightRatio
         let stepY: CGFloat = 30
-        let maxSpawnY = size.height - 36
+        let maxSpawnY = size.height - spawnTopInset
 
         for (index, chip) in chipData.enumerated() {
             let node = makeChipNode(chip: chip)

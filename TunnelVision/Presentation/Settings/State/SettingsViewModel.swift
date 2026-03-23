@@ -226,14 +226,14 @@ final class SettingsViewModel {
     }
 
     // MARK: - Sign Out
-    func signOut(completion: @escaping () -> Void) {
+    func signOut(completion: @escaping (Bool) -> Void) {
         Task {
             do {
                 try await authSignOutProvider.signOut()
-                completion()
+                completion(true)
             } catch {
                 self.errorMessage = error.localizedDescription
-                completion()
+                completion(false)
             }
         }
     }

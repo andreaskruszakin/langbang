@@ -7,7 +7,7 @@ struct AuthUsernameInputView: View {
     @Bindable var viewModel: AuthViewModel
     @SwiftUI.FocusState private var fieldFocused: Bool
 
-    init(viewModel: AuthViewModel) {
+    init(viewModel: AuthViewModel, progress: CGFloat? = nil) {
         self.viewModel = viewModel
     }
 

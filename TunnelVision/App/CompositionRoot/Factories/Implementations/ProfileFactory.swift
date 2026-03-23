@@ -7,6 +7,7 @@ final class ProfileFactory: ProfileViewModelFactory {
     private let contactsService: ContactsServiceProtocol
     private let authStore: AuthStoreProtocol
     private let insightsService: HabitInsightsServiceProtocol
+    private let rewardCardRepository: RewardCardRepositoryProtocol
     
     // ProfileViewModelFactory required properties
     var profileManagerService: ProfileManagerProtocol { userFacade.profile.manager }
@@ -18,13 +19,15 @@ final class ProfileFactory: ProfileViewModelFactory {
         habitQueryService: HabitQueryServiceProtocol,
         contactsService: ContactsServiceProtocol,
         authStore: AuthStoreProtocol,
-        insightsService: HabitInsightsServiceProtocol
+        insightsService: HabitInsightsServiceProtocol,
+        rewardCardRepository: RewardCardRepositoryProtocol
     ) {
         self.userFacade = userFacade
         self.habitQueryService = habitQueryService
         self.contactsService = contactsService
         self.authStore = authStore
         self.insightsService = insightsService
+        self.rewardCardRepository = rewardCardRepository
     }
     
     func makeProfileViewModel() -> ProfileViewModel {
@@ -80,7 +83,9 @@ final class ProfileFactory: ProfileViewModelFactory {
         StreakDetailViewModel(
             streakCount: streakCount,
             queryService: habitQueryService,
-            loginStreakService: userFacade.loginStreak
+            loginStreakService: userFacade.loginStreak,
+            sessionProvider: authStore,
+            rewardCardRepository: rewardCardRepository
         )
     }
 }

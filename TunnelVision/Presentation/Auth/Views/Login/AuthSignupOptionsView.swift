@@ -3,35 +3,39 @@ import Observation
 
 /// Initial sign-up screen with email/password and Apple sign-in options.
 struct AuthSignupOptionsView: View {
-   @Environment(\.dismiss) private var dismiss
-   @Environment(AuthFlowManager.self) private var authManager
    @Bindable var viewModel: AuthViewModel
    @State private var showSignIn: Bool = false
+   @SwiftUI.FocusState private var isEmailFocused: Bool
+   @SwiftUI.FocusState private var isPasswordFocused: Bool
+   private let progress: CGFloat?
+   private let onBack: (() -> Void)?
 
-   init(viewModel: AuthViewModel) {
+   private var isEmbeddedInOnboarding: Bool {
+       progress != nil
+   }
+
+   init(viewModel: AuthViewModel, progress: CGFloat? = nil, onBack: (() -> Void)? = nil) {
        self.viewModel = viewModel
+       self.progress = progress
+       self.onBack = onBack
    }
 
    var body: some View {
-       NavigationStack {
-           ScrollView {
-               VStack(spacing: 40) {
-                   CenteredHeader(
-                       showAppTitle: false,
-                       headline: "Let's create your account",
-                       subtitle: "Join visionaries who make habits milestones"
-                   )
-
-                   formSection
-               }
-               .padding(.horizontal, AuthStyles.horizontalPadding)
-               .padding(.top, 16)
-               .frame(maxWidth: .infinity, alignment: .top)
+       ZStack(alignment: .top) {
+           if isEmbeddedInOnboarding {
+               embeddedSignupContent
+           } else {
+               standaloneSignupContent
            }
-           .scrollDisabled(true)
-           .authBackground()
-           .navigationTitle("TUNNELVISION")
-           .navigationBarTitleDisplayMode(.inline)
+
+           if let progress {
+               OnboardingQuestionTopBar(
+                   progress: progress,
+                   showsBackButton: onBack != nil,
+                   onBack: { onBack?() }
+               )
+               .padding(.horizontal, 14)
+           }
        }
        .alert("Couldn't Sign Up", isPresented: .init(
            get: { viewModel.errorMessage != nil },
@@ -48,6 +52,63 @@ struct AuthSignupOptionsView: View {
        }
    }
 
+   private var embeddedSignupContent: some View {
+       ScrollView {
+           VStack(spacing: 40) {
+               CenteredHeader(
+                   showAppTitle: false,
+                   headline: "Let's create your account",
+                   subtitle: "Join visionaries who make habits milestones"
+               )
+
+               formSection
+
+               Spacer(minLength: 0)
+           }
+           .padding(.horizontal, AuthStyles.horizontalPadding)
+           .padding(.top, 108)
+           .frame(maxWidth: .infinity, alignment: .top)
+       }
+       .scrollIndicators(.hidden)
+       .scrollDismissesKeyboard(.immediately)
+       .contentShape(Rectangle())
+       .onTapGesture {
+           isEmailFocused = false
+           isPasswordFocused = false
+       }
+       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+       .authBackground()
+   }
+
+   private var standaloneSignupContent: some View {
+       NavigationStack {
+           ScrollView {
+               VStack(spacing: 40) {
+                   CenteredHeader(
+                       showAppTitle: false,
+                       headline: "Let's create your account",
+                       subtitle: "Join visionaries who make habits milestones"
+                   )
+
+                   formSection
+               }
+               .padding(.horizontal, AuthStyles.horizontalPadding)
+               .padding(.top, 16)
+               .frame(maxWidth: .infinity, alignment: .top)
+           }
+           .scrollIndicators(.hidden)
+           .scrollDismissesKeyboard(.immediately)
+           .contentShape(Rectangle())
+           .onTapGesture {
+               isEmailFocused = false
+               isPasswordFocused = false
+           }
+           .authBackground()
+           .navigationTitle("TUNNELVISION")
+           .navigationBarTitleDisplayMode(.inline)
+       }
+   }
+
    // MARK: - Form Section
 
    private var formSection: some View {
@@ -58,13 +119,26 @@ struct AuthSignupOptionsView: View {
                        placeholder: "Your Email",
                        text: $viewModel.email,
                        keyboardType: .emailAddress,
-                       textContentType: .username
+                       textContentType: .emailAddress,
+                       isFocused: $isEmailFocused,
+                       submitLabel: .next,
+                       onSubmit: {
+                           isEmailFocused = false
+                           isPasswordFocused = true
+                       }
                    )
 
                    StyledSecureField(
                        placeholder: "Your Password",
                        text: $viewModel.password,
-                       textContentType: .newPassword
+                       textContentType: .newPassword,
+                       isFocused: $isPasswordFocused,
+                       submitLabel: .go,
+                       onSubmit: {
+                           if viewModel.canCreateAccount {
+                               viewModel.createAccount()
+                           }
+                       }
                    )
                }
 
@@ -92,6 +166,15 @@ struct AuthSignupOptionsView: View {
                    Text("Already have an account?")
                        .font(AuthStyles.bodyFont)
                        .foregroundStyle(.gray)
+               }
+           }
+       }
+       .toolbar {
+           ToolbarItemGroup(placement: .keyboard) {
+               Spacer()
+               Button("Done") {
+                   isEmailFocused = false
+                   isPasswordFocused = false
                }
            }
        }

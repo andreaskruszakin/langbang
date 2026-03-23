@@ -58,6 +58,7 @@ extension HabitsViewModel {
         let progress = HabitProgress.reps(done: next, total: normalizedTotal)
         applyOptimisticProgressUpdate(habitId: item.id, progress: progress, completed: next >= normalizedTotal)
         if crossedToCompleted {
+            registerMainCardRewardCompletion(habitId: item.id, completionDate: actionDate)
             #if DEBUG
             print("✅ [ReviewPrompt] HabitsMain track crossed to complete. Calling giftCardManager.onHabitCompleted() habitId=\(item.id)")
             #endif

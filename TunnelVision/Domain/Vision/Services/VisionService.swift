@@ -22,8 +22,8 @@ private actor DefaultVisionCache {
 // MARK: - Defaults + Protocol
 
 public struct VisionDefaults {
-    public static let name = "Better Me"
-    public static let emoji = "⛰️"
+    public static let name = "Best Version"
+    public static let emoji = "✨"
 }
 
 public protocol DefaultVisionProviding: Sendable {
@@ -129,7 +129,7 @@ public final class VisionService: VisionServiceProtocol {
     
     // MARK: - Default Vision Group
     
-    /// Returns the per-user default vision group ("Better Me"), creating it if needed.
+    /// Returns the per-user default vision group ("Best Version"), creating it if needed.
     /// Also migrates legacy "Foundation" groups to the new name.
     public func ensureDefaultVisionGroup() async throws -> VisionGroup {
         guard let uid = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
@@ -243,5 +243,4 @@ extension VisionService: VisionManaging {
         try await visionRepository.deleteVisionGroup(id: id)
     }
 }
-
 

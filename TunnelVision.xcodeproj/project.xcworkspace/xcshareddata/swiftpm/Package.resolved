@@ -1,31 +1,13 @@
 {
-  "originHash" : "149a9eda73ac7f960d100c032ca621ffc1335b9c8db978de79f2f6c906a01c03",
+  "originHash" : "10ac65869dd38c20c88c6010d9227118d22c6530f8dd42f516b4df31c8db186a",
   "pins" : [
     {
-      "identity" : "amplitude-swift",
+      "identity" : "confettiswiftui",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/amplitude/Amplitude-Swift",
+      "location" : "https://github.com/simibac/ConfettiSwiftUI.git",
       "state" : {
-        "branch" : "main",
-        "revision" : "71d444730e9400d03df5b8240635a199e7e31bb5"
-      }
-    },
-    {
-      "identity" : "amplitudecore-swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/amplitude/AmplitudeCore-Swift.git",
-      "state" : {
-        "revision" : "b84eda8fcacb034d161f8dd565f39c7df006b7c6",
-        "version" : "1.4.1"
-      }
-    },
-    {
-      "identity" : "analytics-connector-ios",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/amplitude/analytics-connector-ios.git",
-      "state" : {
-        "revision" : "4adbfe85486e6dcdcdca5fa9362097ffe5ec712b",
-        "version" : "1.3.1"
+        "revision" : "9ae5bc2ce2149980884d4612321c3a266d6bf82c",
+        "version" : "3.0.0"
       }
     },
     {

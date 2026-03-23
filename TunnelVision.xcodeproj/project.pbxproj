@@ -17,10 +17,10 @@
 		2F64FC772EE8855A009E4B55 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC762EE8855A009E4B55 /* ManagedSettings.framework */; };
 		2F64FC792EE8855A009E4B55 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F64FC782EE8855A009E4B55 /* ManagedSettingsUI.framework */; };
 		2F64FC812EE8855A009E4B55 /* TunnelVisionShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2F64FC752EE8855A009E4B55 /* TunnelVisionShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2F72D095352CBC58E8FE23ED /* ConfettiSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 2F5C1F64D50C8E7D466AADA1 /* ConfettiSwiftUI */; };
 		2FA01F882F348AFD007FC520 /* FluidGradient in Frameworks */ = {isa = PBXBuildFile; productRef = 2FA01F872F348AFD007FC520 /* FluidGradient */; };
 		2FA8A4B02F45A4310071E629 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 2FA8A4AF2F45A4310071E629 /* RevenueCat */; };
 		2FA8A4B22F45A4310071E629 /* RevenueCatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 2FA8A4B12F45A4310071E629 /* RevenueCatUI */; };
-		2FD8D61C2F3A6AD400999B8A /* AmplitudeSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 2FD8D61B2F3A6AD400999B8A /* AmplitudeSwift */; };
 		2FF6B4512E478CA7001FE196 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 2FF6B4502E478CA7001FE196 /* Supabase */; };
 /* End PBXBuildFile section */
 
@@ -237,7 +237,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				2FD8D61C2F3A6AD400999B8A /* AmplitudeSwift in Frameworks */,
+				2F72D095352CBC58E8FE23ED /* ConfettiSwiftUI in Frameworks */,
 				2FA8A4B02F45A4310071E629 /* RevenueCat in Frameworks */,
 				2FA01F882F348AFD007FC520 /* FluidGradient in Frameworks */,
 				2FA8A4B22F45A4310071E629 /* RevenueCatUI in Frameworks */,
@@ -403,8 +403,8 @@
 			packageProductDependencies = (
 				2FF6B4502E478CA7001FE196 /* Supabase */,
 				2F08391B2E9D33C000288155 /* RiveRuntime */,
+				2F5C1F64D50C8E7D466AADA1 /* ConfettiSwiftUI */,
 				2FA01F872F348AFD007FC520 /* FluidGradient */,
-				2FD8D61B2F3A6AD400999B8A /* AmplitudeSwift */,
 				2FA8A4AF2F45A4310071E629 /* RevenueCat */,
 				2FA8A4B12F45A4310071E629 /* RevenueCatUI */,
 			);
@@ -502,8 +502,8 @@
 			packageReferences = (
 				2FF6B44F2E478CA7001FE196 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				2F08391A2E9D33C000288155 /* XCRemoteSwiftPackageReference "rive-ios" */,
+				2F31533E255021ABC0E3E209 /* XCRemoteSwiftPackageReference "ConfettiSwiftUI" */,
 				2FA01F862F348AFD007FC520 /* XCRemoteSwiftPackageReference "FluidGradient" */,
-				2FD8D61A2F3A6AD400999B8A /* XCRemoteSwiftPackageReference "Amplitude-Swift" */,
 				2FA8A4AE2F45A4310071E629 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -659,7 +659,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.4;
+				MARKETING_VERSION = 1.3.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -691,7 +691,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.4;
+				MARKETING_VERSION = 1.3.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -721,7 +721,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.4;
+				MARKETING_VERSION = 1.3.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionMonitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -751,7 +751,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.4;
+				MARKETING_VERSION = 1.3.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionMonitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -781,7 +781,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.4;
+				MARKETING_VERSION = 1.3.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionShield;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -811,7 +811,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.4;
+				MARKETING_VERSION = 1.3.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision.TunnelVisionShield;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -977,7 +977,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.4;
+				MARKETING_VERSION = 1.3.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1020,7 +1020,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.4;
+				MARKETING_VERSION = 1.3.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.davidpukha.TunnelVision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1182,6 +1182,14 @@
 				minimumVersion = 6.12.0;
 			};
 		};
+		2F31533E255021ABC0E3E209 /* XCRemoteSwiftPackageReference "ConfettiSwiftUI" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/simibac/ConfettiSwiftUI.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.0.0;
+			};
+		};
 		2FA01F862F348AFD007FC520 /* XCRemoteSwiftPackageReference "FluidGradient" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/Cindori/FluidGradient.git";
@@ -1196,14 +1204,6 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 5.0.0;
-			};
-		};
-		2FD8D61A2F3A6AD400999B8A /* XCRemoteSwiftPackageReference "Amplitude-Swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/amplitude/Amplitude-Swift";
-			requirement = {
-				branch = main;
-				kind = branch;
 			};
 		};
 		2FF6B44F2E478CA7001FE196 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
@@ -1222,6 +1222,11 @@
 			package = 2F08391A2E9D33C000288155 /* XCRemoteSwiftPackageReference "rive-ios" */;
 			productName = RiveRuntime;
 		};
+		2F5C1F64D50C8E7D466AADA1 /* ConfettiSwiftUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2F31533E255021ABC0E3E209 /* XCRemoteSwiftPackageReference "ConfettiSwiftUI" */;
+			productName = ConfettiSwiftUI;
+		};
 		2FA01F872F348AFD007FC520 /* FluidGradient */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 2FA01F862F348AFD007FC520 /* XCRemoteSwiftPackageReference "FluidGradient" */;
@@ -1236,11 +1241,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 2FA8A4AE2F45A4310071E629 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
 			productName = RevenueCatUI;
-		};
-		2FD8D61B2F3A6AD400999B8A /* AmplitudeSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 2FD8D61A2F3A6AD400999B8A /* XCRemoteSwiftPackageReference "Amplitude-Swift" */;
-			productName = AmplitudeSwift;
 		};
 		2FF6B4502E478CA7001FE196 /* Supabase */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -14,7 +14,7 @@ struct HabitCompletionPillView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(celebration.icon)
+            Text(verbatim: celebration.icon)
                 .font(.system(size: 26))
 
             VStack(alignment: .leading, spacing: 2) {

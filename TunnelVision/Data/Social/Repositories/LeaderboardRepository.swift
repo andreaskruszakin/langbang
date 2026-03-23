@@ -10,20 +10,21 @@ final class LocalLeaderboardRepository {
         self.store = CacheStore<[LeaderboardEntry]>(namespace: "leaderboard-cache", registry: registry)
     }
     
-    func fetchCached(metric: LeaderboardMetric) async -> CacheResult<[LeaderboardEntry]> {
-        let key = cacheKey(for: metric)
+    func fetchCached(userId: UUID, metric: LeaderboardMetric) async -> CacheResult<[LeaderboardEntry]> {
+        let key = cacheKey(for: userId, metric: metric)
         return await store.get(key, policy: policy)
     }
     
-    func save(_ entries: [LeaderboardEntry], metric: LeaderboardMetric) async {
-        let key = cacheKey(for: metric)
+    func save(_ entries: [LeaderboardEntry], userId: UUID, metric: LeaderboardMetric) async {
+        let key = cacheKey(for: userId, metric: metric)
         await store.set(entries, for: key)
     }
     
-    private func cacheKey(for metric: LeaderboardMetric) -> String {
+    private func cacheKey(for userId: UUID, metric: LeaderboardMetric) -> String {
+        let userPrefix = userId.uuidString.lowercased()
         switch metric {
-        case .streaks: return "leaderboard_streaks"
-        case .habitsDone: return "leaderboard_habits_done"
+        case .streaks: return "leaderboard_\(userPrefix)_streaks"
+        case .habitsDone: return "leaderboard_\(userPrefix)_habits_done"
         }
     }
 }
@@ -39,24 +40,18 @@ final class SyncingLeaderboardRepository: LeaderboardServiceProtocol {
     }
     
     func fetchLeaderboard(for userId: UUID, metric: LeaderboardMetric) async throws -> [LeaderboardEntry] {
-        // Implement Offline-First for Leaderboard
-        let cachedResult = await local.fetchCached(metric: metric)
-        
-        switch cachedResult {
-        case .hit(let entries):
-            return entries
-        case .stale(let entries):
-            // Return stale, but refresh in background
-            Task {
-                if let fresh = try? await remote.fetchLeaderboard(for: userId, metric: metric) {
-                    await local.save(fresh, metric: metric)
-                }
-            }
-            return entries
-        case .miss:
+        do {
             let fresh = try await remote.fetchLeaderboard(for: userId, metric: metric)
-            await local.save(fresh, metric: metric)
+            await local.save(fresh, userId: userId, metric: metric)
             return fresh
+        } catch {
+            let cachedResult = await local.fetchCached(userId: userId, metric: metric)
+            switch cachedResult {
+            case .hit(let entries), .stale(let entries):
+                return entries
+            case .miss:
+                throw error
+            }
         }
     }
 }

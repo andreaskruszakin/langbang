@@ -38,6 +38,12 @@ struct StreakDetailSheet: View {
                     
                     // Calendar
                     StreakCalendarView(viewModel: viewModel)
+
+                    // Reward quote collection
+                    StreakRewardCollectionSection(
+                        items: viewModel.rewardCollectionItems,
+                        isLoading: viewModel.isCollectionLoading
+                    )
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 20)
