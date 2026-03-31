@@ -1,6 +1,5 @@
 import SwiftUI
 import Observation
-import RevenueCat
 
 /// Auth-only post-offer paywall shown after the one-time-offer pitch.
 /// Uses direct product purchase for the intro annual SKU to avoid package ambiguity.
@@ -11,11 +10,7 @@ struct AuthOneTimeOfferPaywallView: View {
 
     @MainActor
     init(factory: PresentationDependencyFactory) {
-        _viewModel = State(initialValue: AuthOneTimeOfferPaywallViewModel(
-            subscriptionManager: factory.system.subscriptionManager,
-            subscriptionStatusProvider: factory.system.subscriptionStatusProvider,
-            analyticsService: factory.system.analyticsService
-        ))
+        _viewModel = State(initialValue: factory.paywall.makeAuthOneTimeOfferPaywallViewModel())
     }
 
     var body: some View {
@@ -59,18 +54,10 @@ struct AuthOneTimeOfferPaywallView: View {
         .preferredColorScheme(.dark)
         .interactiveDismissDisabled(viewModel.isPurchasing)
         .onAppear {
-            Purchases.shared.attribution.setAttributes([
-                "last_custom_paywall_context": "auth_one_time_offer",
-                "custom_paywall_visible": "true"
-            ])
-            viewModel.trackPaywallViewed()
-            viewModel.loadProductsIfNeeded()
+            viewModel.handlePaywallPresented()
         }
         .onDisappear {
-            Purchases.shared.attribution.setAttributes([
-                "custom_paywall_visible": "false"
-            ])
-            viewModel.trackPaywallClosed()
+            viewModel.handlePaywallDismissed()
         }
         .onChange(of: viewModel.purchaseSuccess) { _, success in
             if success {

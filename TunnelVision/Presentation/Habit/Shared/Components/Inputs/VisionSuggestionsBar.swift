@@ -76,7 +76,7 @@ struct VisionSuggestionsBar: View {
     }
     
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
                     suggestionChip(suggestion)
@@ -92,6 +92,7 @@ struct VisionSuggestionsBar: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 4)
         }
+        .scrollIndicators(.hidden, axes: .horizontal)
         .onAppear {
             isVisible = true
         }

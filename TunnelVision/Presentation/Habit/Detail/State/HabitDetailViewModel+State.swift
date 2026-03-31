@@ -188,7 +188,4 @@ extension HabitDetailViewModel {
         #endif
     }
     
-    private func clearBreakStateFromDefaults() {
-        shieldRepository.removeBreakState(habitId: habitId)
-    }
 }

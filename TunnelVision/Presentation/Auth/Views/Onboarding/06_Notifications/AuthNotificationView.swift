@@ -3,11 +3,11 @@ import SwiftUI
 /// Final onboarding step: Request notification permission.
 struct AuthNotificationView: View {
     @Environment(AuthFlowManager.self) private var authManager
-    private let factory: PresentationDependencyFactory
+    @State private var authViewModel: AuthViewModel
     @State private var animateNotification: Bool = false
     
     init(factory: PresentationDependencyFactory) {
-        self.factory = factory
+        _authViewModel = State(initialValue: factory.auth.makeAuthViewModel())
     }
     
     var body: some View {
@@ -159,13 +159,7 @@ struct AuthNotificationView: View {
     }
 
     private func requestNotificationPermission() {
-        Task { @MainActor in
-            let granted = await factory.system.notificationAuthorizationService.requestAuthorization(options: [.alert, .sound, .badge])
-            if granted {
-                factory.system.remoteNotificationRegistrar.registerForRemoteNotifications()
-            }
-            authManager.continueOnboarding()
-        }
+        authViewModel.requestNotificationPermissionAndContinueOnboarding()
     }
 }
 

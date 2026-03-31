@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Combine
 import Observation
 
 @MainActor
@@ -33,6 +34,9 @@ final class ProfileViewModel {
     private let insightsService: HabitInsightsServiceProtocol
     private let friendsService: FriendsServiceProtocol
     private let referralService: ReferralServiceProtocol
+    private let subscriptionManager: SubscriptionManagerProtocol
+    private let habitEventsBus: HabitEventsBusType
+    private var cancellables = Set<AnyCancellable>()
     init(
         authStore: AuthStoreProtocol,
         profileService: ProfileServiceProtocol,
@@ -40,7 +44,9 @@ final class ProfileViewModel {
         loginStreakService: AuthLoginStreakServiceProtocol,
         insightsService: HabitInsightsServiceProtocol,
         friendsService: FriendsServiceProtocol,
-        referralService: ReferralServiceProtocol
+        referralService: ReferralServiceProtocol,
+        subscriptionManager: SubscriptionManagerProtocol,
+        habitEventsBus: HabitEventsBusType
     ) {
         self.authStore = authStore
         self.profileService = profileService
@@ -49,7 +55,10 @@ final class ProfileViewModel {
         self.insightsService = insightsService
         self.friendsService = friendsService
         self.referralService = referralService
+        self.subscriptionManager = subscriptionManager
+        self.habitEventsBus = habitEventsBus
         bindProfileUpdates()
+        bindHabitEvents()
     }
 
     func onAppear() {
@@ -60,6 +69,10 @@ final class ProfileViewModel {
 
     var pendingSocialRequestsCount: Int {
         pendingFriendRequestsCount + pendingBuddyInvitesCount
+    }
+
+    var isPremium: Bool {
+        subscriptionManager.isPremium
     }
 
     private func loadAll(force: Bool = false) async {
@@ -169,6 +182,29 @@ final class ProfileViewModel {
                 self.bindProfileUpdates()
             }
         }
+    }
+
+    private func bindHabitEvents() {
+        habitEventsBus.events
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] event in
+                guard let self else { return }
+                switch event {
+                case .created,
+                     .updated(_),
+                     .deleted(_),
+                     .autoCompleted,
+                     .visionUpdated(_):
+                    self.refresh()
+                case .started(_),
+                     .skipped(_),
+                     .undone(_),
+                     .progressUpdated(habitId: _, progress: _, completed: _),
+                     .breakStateChanged(_):
+                    break
+                }
+            }
+            .store(in: &cancellables)
     }
 
     @MainActor

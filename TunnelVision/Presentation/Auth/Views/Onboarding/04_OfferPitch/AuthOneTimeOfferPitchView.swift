@@ -17,11 +17,7 @@ struct AuthOneTimeOfferPitchView: View {
 
     @MainActor
     init(factory: PresentationDependencyFactory) {
-        _viewModel = State(initialValue: AuthOneTimeOfferPaywallViewModel(
-            subscriptionManager: factory.system.subscriptionManager,
-            subscriptionStatusProvider: factory.system.subscriptionStatusProvider,
-            analyticsService: factory.system.analyticsService
-        ))
+        _viewModel = State(initialValue: factory.paywall.makeAuthOneTimeOfferPaywallViewModel())
     }
 
     var body: some View {

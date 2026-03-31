@@ -26,8 +26,7 @@ extension HabitDetailViewModel {
         // Stop app blocking during break
         blockingCoordinator.stopBlocking(habitId: habitId)
         
-        // Notify list view to update
-        NotificationCenter.default.post(name: .habitBreakStateChanged, object: habitId)
+        habitEventsBus.send(.breakStateChanged(habitId))
         
         #if DEBUG
         print("⏸️ [HabitDetailVM] Break started for \(title) - \(clampedMinutes) min until \(endTime)")
@@ -52,8 +51,7 @@ extension HabitDetailViewModel {
             }
         }
         
-        // Notify list view to update
-        NotificationCenter.default.post(name: .habitBreakStateChanged, object: habitId)
+        habitEventsBus.send(.breakStateChanged(habitId))
         
         #if DEBUG
         print("▶️ [HabitDetailVM] Break ended, resuming \(title)")
@@ -113,8 +111,7 @@ extension HabitDetailViewModel {
         // Optimistic UI update - reset to inactive state
         applyOptimisticReset()
         
-        // Notify HabitsViewModel immediately for optimistic update
-        NotificationCenter.default.post(name: .habitUndone, object: habitId)
+        habitEventsBus.send(.undone(habitId))
         
         Task {
             do {
@@ -130,7 +127,7 @@ extension HabitDetailViewModel {
                 print("❌ [HabitDetailVM] Reset failed: \(error.localizedDescription)")
                 #endif
                 errorMessage = error.localizedDescription
-                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+                habitEventsBus.send(.updated(habitId))
             }
             isMutating = false
         }

@@ -271,16 +271,6 @@ extension HabitsViewModel {
         }
     }
     
-    /// Get the scheduled start time for a schedule habit based on recurrence data.
-    /// Returns nil if unable to determine.
-    private func getScheduledStartTime(for habit: HabitInstance) -> Date? {
-        // For schedule habits, the startAt in the instance represents the scheduled start
-        // when the habit hasn't been manually started yet. We need to check schedule metadata.
-        // This is a simplified check - the actual schedule times are in the database.
-        // For now, return nil and let the view model handle precise scheduling.
-        return nil
-    }
-    
     /// Optimistic update for track habit progress.
     /// Updates progress value in-place without moving the item.
     func applyOptimisticProgressUpdate(habitId: UUID, progress: HabitProgress, completed: Bool) {

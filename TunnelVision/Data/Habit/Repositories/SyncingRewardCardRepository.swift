@@ -23,22 +23,30 @@ final class SyncingRewardCardRepository: RewardCardRepositoryProtocol, @unchecke
         )
     }
 
+    func cachedUnlockedQuotes(userId: UUID) -> [UnlockedRewardQuote] {
+        local.fetchUnlockedQuotes(userId: userId)
+    }
+
     func fetchState(userId: UUID) async throws -> RewardCardState? {
-        let cachedState = cachedState(for: userId)
-        let localState = resolvePreferredState(
-            local: cachedState,
+        let cachedLocalState = cachedState(for: userId)
+        let initialLocalState = resolvePreferredState(
+            local: cachedLocalState,
             remote: local.fetchState(userId: userId)
         )
 
         do {
             let remoteState = try await remote.fetchState(userId: userId)
-            let resolvedState = resolvePreferredState(local: localState, remote: remoteState)
+            let latestLocalState = resolvePreferredState(
+                local: cachedState(for: userId),
+                remote: local.fetchState(userId: userId)
+            )
+            let resolvedState = resolvePreferredState(local: latestLocalState, remote: remoteState)
 
             guard let resolvedState else { return nil }
 
             cacheResolvedState(resolvedState, for: userId)
 
-            if localState != resolvedState {
+            if latestLocalState != resolvedState {
                 local.saveState(resolvedState, userId: userId)
             }
 
@@ -48,21 +56,14 @@ final class SyncingRewardCardRepository: RewardCardRepositoryProtocol, @unchecke
 
             return resolvedState
         } catch {
-            return localState
+            return initialLocalState
         }
     }
 
     func saveState(_ state: RewardCardState, for userId: UUID) async throws {
         cacheResolvedState(state, for: userId)
         local.saveState(state, userId: userId)
-
-        do {
-            try await remote.saveState(state, userId: userId)
-        } catch {
-            #if DEBUG
-            print("⚠️ [SyncingRewardCardRepository] Failed to sync reward state: \(error)")
-            #endif
-        }
+        try await remote.saveState(state, userId: userId)
     }
 
     func fetchUnlockedQuotes(userId: UUID) async throws -> [UnlockedRewardQuote] {
@@ -93,23 +94,12 @@ final class SyncingRewardCardRepository: RewardCardRepositoryProtocol, @unchecke
     }
 
     func cacheUnlockedQuote(_ quote: RewardQuote, unlockedAt: Date, for userId: UUID) {
-        var existing = local.fetchUnlockedQuotes(userId: userId)
-        if existing.contains(where: { $0.id == quote.id }) == false {
-            existing.insert(UnlockedRewardQuote(quote: quote, unlockedAt: unlockedAt), at: 0)
-            local.saveUnlockedQuotes(existing, userId: userId)
-        }
+        local.cacheUnlockedQuote(quote, unlockedAt: unlockedAt, userId: userId)
     }
 
     func unlockQuote(_ quote: RewardQuote, unlockedAt: Date, for userId: UUID) async throws {
         cacheUnlockedQuote(quote, unlockedAt: unlockedAt, for: userId)
-
-        do {
-            try await remote.unlockQuote(quote, unlockedAt: unlockedAt, userId: userId)
-        } catch {
-            #if DEBUG
-            print("⚠️ [SyncingRewardCardRepository] Failed to sync unlocked reward quote: \(error)")
-            #endif
-        }
+        try await remote.unlockQuote(quote, unlockedAt: unlockedAt, userId: userId)
     }
 
     private func resolvePreferredState(

@@ -2,6 +2,7 @@ import Foundation
 
 @MainActor
 protocol HabitViewModelFactory {
+    var rewardCardPersistenceService: RewardCardPersistenceServiceProtocol { get }
     func makeHabitsViewModel() -> HabitsViewModel
     func makeHabitReflectionDesignViewModel() -> HabitReflectionDesignViewModel
     func makeHabitReflectionDesignViewModel(habit: HabitInstance) -> HabitReflectionDesignViewModel
@@ -13,6 +14,7 @@ protocol HabitViewModelFactory {
     func makeHabitDetailViewModel(item: HabitInstance, date: Date) -> HabitDetailViewModel
     func makeHabitCreationViewModel(initial: HabitDraft?) -> HabitCreationViewModel
     func makeHabitCreationViewModel(habitId: UUID) async throws -> HabitCreationViewModel
+    func makeHabitAppPickerViewModel() -> HabitAppPickerViewModel
     func deleteHabit(id: UUID) async throws
     func fetchHabitKind(id: UUID) async throws -> HabitDetailViewModel.HabitKind
     func loadHabitDraft(id: UUID) async throws -> HabitDraft

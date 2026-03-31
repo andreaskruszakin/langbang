@@ -5,7 +5,7 @@ struct ScreenTimePermissionView: View {
     var onComplete: () -> Void
     var onSkip: (() -> Void)?
     var selectedVision: String? = nil
-    let authorizationService: ScreenTimeAuthorizationServiceProtocol
+    let requestAuthorization: () async -> Void
     
     @State private var isRequesting = false
     
@@ -99,7 +99,7 @@ struct ScreenTimePermissionView: View {
     @ViewBuilder
     private var ctaButton: some View {
         if #available(iOS 26.0, *) {
-            Button(action: requestAuthorization) {
+            Button(action: performAuthorizationRequest) {
                 HStack(spacing: 8) {
                     if isRequesting {
                         ProgressView()
@@ -117,7 +117,7 @@ struct ScreenTimePermissionView: View {
             .tint(.white)
             .disabled(isRequesting)
         } else {
-            Button(action: requestAuthorization) {
+            Button(action: performAuthorizationRequest) {
                 HStack(spacing: 8) {
                     if isRequesting {
                         ProgressView()
@@ -143,22 +143,14 @@ struct ScreenTimePermissionView: View {
     
     // MARK: - Actions
     
-    private func requestAuthorization() {
+    private func performAuthorizationRequest() {
         isRequesting = true
         
         Task {
-            do {
-                try await authorizationService.requestAuthorization()
-                await MainActor.run {
-                    isRequesting = false
-                    onComplete()
-                }
-            } catch {
-                // User denied or error - still proceed
-                await MainActor.run {
-                    isRequesting = false
-                    onComplete()
-                }
+            await requestAuthorization()
+            await MainActor.run {
+                isRequesting = false
+                onComplete()
             }
         }
     }
@@ -168,13 +160,7 @@ struct ScreenTimePermissionView: View {
     ScreenTimePermissionView(
         onComplete: {},
         onSkip: {},
-        authorizationService: PreviewScreenTimeAuthorizationService()
+        requestAuthorization: {}
     )
         .preferredColorScheme(.dark)
-}
-
-private struct PreviewScreenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol {
-    var authorizationStatus: ScreenTimeAuthorizationStatus { .notDetermined }
-
-    func requestAuthorization() async throws {}
 }

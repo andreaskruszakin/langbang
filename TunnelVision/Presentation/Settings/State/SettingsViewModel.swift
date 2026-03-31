@@ -7,6 +7,14 @@ import Observation
 @MainActor
 @Observable
 final class SettingsViewModel {
+    enum SupportDestination {
+        case rateApp
+        case suggestImprovements
+        case contactUs
+        case termsOfService
+        case privacyPolicy
+    }
+
     // Inputs
     private let authStore: any AuthStoreProtocol
     private let profileManager: any ProfileManagerProtocol
@@ -15,6 +23,10 @@ final class SettingsViewModel {
     private let urlOpener: URLOpeningProtocol
     private let imageCache: ImageCaching
     private let soundPreferences: SoundPreferencesProtocol
+    private let subscriptionManager: SubscriptionManagerProtocol
+    private let subscriptionStatusProvider: SubscriptionStatusProviding
+    private let subscriptionStorefront: SubscriptionStorefrontProtocol
+    private let authResetSignal: AuthResetSignaling
     @ObservationIgnored private var photoUploadTask: Task<Void, Never>?
     @ObservationIgnored private var activePhotoUploadID: UUID?
 
@@ -30,6 +42,9 @@ final class SettingsViewModel {
     var isPhotosPickerPresented: Bool = false
     var isDeletingAccount: Bool = false
     var errorMessage: String?
+    var isPremium: Bool { subscriptionManager.isPremium }
+    var premiumStatusStorefront: SubscriptionStorefrontProtocol { subscriptionStorefront }
+    var notificationSettingsService: NotificationAuthorizationProviding { notificationAuthorizationService }
 
     init(
         authStore: any AuthStoreProtocol,
@@ -38,7 +53,11 @@ final class SettingsViewModel {
         notificationAuthorizationService: NotificationAuthorizationProviding,
         urlOpener: URLOpeningProtocol,
         imageCache: ImageCaching,
-        soundPreferences: SoundPreferencesProtocol
+        soundPreferences: SoundPreferencesProtocol,
+        subscriptionManager: SubscriptionManagerProtocol,
+        subscriptionStatusProvider: SubscriptionStatusProviding,
+        subscriptionStorefront: SubscriptionStorefrontProtocol,
+        authResetSignal: AuthResetSignaling
     ) {
         self.authStore = authStore
         self.profileManager = profileManager
@@ -47,6 +66,10 @@ final class SettingsViewModel {
         self.urlOpener = urlOpener
         self.imageCache = imageCache
         self.soundPreferences = soundPreferences
+        self.subscriptionManager = subscriptionManager
+        self.subscriptionStatusProvider = subscriptionStatusProvider
+        self.subscriptionStorefront = subscriptionStorefront
+        self.authResetSignal = authResetSignal
         self.soundEffectsEnabled = soundPreferences.isSoundEffectsEnabled()
         bindProfile()
     }
@@ -200,6 +223,25 @@ final class SettingsViewModel {
         }
     }
 
+    func open(_ destination: SupportDestination) {
+        let urlString: String
+        switch destination {
+        case .rateApp:
+            urlString = AppShareHelper.appStoreOpenURL
+        case .suggestImprovements:
+            urlString = "https://tunnelvision.userjot.com"
+        case .contactUs:
+            urlString = "mailto:wwwwedddd@icloud.com"
+        case .termsOfService:
+            urlString = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
+        case .privacyPolicy:
+            urlString = "https://tunnelvision-one.notion.site/privacy"
+        }
+
+        guard let url = URL(string: urlString) else { return }
+        urlOpener.open(url)
+    }
+
     // MARK: - Sound Effects
     func syncSoundEffectsState() {
         soundEffectsEnabled = soundPreferences.isSoundEffectsEnabled()
@@ -230,6 +272,7 @@ final class SettingsViewModel {
         Task {
             do {
                 try await authSignOutProvider.signOut()
+                authResetSignal.requestReset()
                 completion(true)
             } catch {
                 self.errorMessage = error.localizedDescription
@@ -248,11 +291,29 @@ final class SettingsViewModel {
             do {
                 try await authSignOutProvider.deleteAccount()
                 self.isDeletingAccount = false
+                self.authResetSignal.requestReset()
                 completion(true)
             } catch {
                 self.isDeletingAccount = false
                 self.errorMessage = error.localizedDescription
                 completion(false)
+            }
+        }
+    }
+
+    func syncSubscriptionStateAfterPaywall() {
+        Task { @MainActor in
+            do {
+                let customerState = try await subscriptionStorefront.refreshCustomerState()
+                if let entitlementID = customerState.activeEntitlementID {
+                    subscriptionStatusProvider.setActive(entitlementId: entitlementID)
+                } else {
+                    subscriptionStatusProvider.setInactive()
+                }
+
+                await subscriptionManager.syncPremiumStatusToDatabase()
+            } catch {
+                errorMessage = error.localizedDescription
             }
         }
     }

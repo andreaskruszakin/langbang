@@ -1,5 +1,4 @@
 import SwiftUI
-import RevenueCat
 import Observation
 
 // MARK: - Gift Card Offer Sheet
@@ -8,6 +7,7 @@ struct GiftCardOfferSheet: View {
     @Environment(GiftCardOfferManager.self) private var giftCardManager
     private let subscriptionManager: SubscriptionManagerProtocol
     private let subscriptionStatusProvider: SubscriptionStatusProviding
+    private let subscriptionStorefront: SubscriptionStorefrontProtocol
     let offerType: GiftCardOfferType
     var onDismiss: () -> Void = {}
     
@@ -20,16 +20,19 @@ struct GiftCardOfferSheet: View {
         offerType: GiftCardOfferType = .earlyMember,
         subscriptionManager: SubscriptionManagerProtocol,
         subscriptionStatusProvider: SubscriptionStatusProviding,
+        subscriptionStorefront: SubscriptionStorefrontProtocol,
         onDismiss: @escaping () -> Void = {}
     ) {
         self.offerType = offerType
         self.subscriptionManager = subscriptionManager
         self.subscriptionStatusProvider = subscriptionStatusProvider
+        self.subscriptionStorefront = subscriptionStorefront
         self.onDismiss = onDismiss
         _viewModel = State(
             initialValue: GiftCardOfferViewModel(
                 subscriptionManager: subscriptionManager,
-                subscriptionStatusProvider: subscriptionStatusProvider
+                subscriptionStatusProvider: subscriptionStatusProvider,
+                subscriptionStorefront: subscriptionStorefront
             )
         )
     }
@@ -150,16 +153,10 @@ struct GiftCardOfferSheet: View {
             .shadow(color: .black.opacity(0.5), radius: 30, x: 0, y: 10)
         }
         .onAppear {
-            Purchases.shared.attribution.setAttributes([
-                "last_offer_type": offerType.badge,
-                "gift_card_offer_visible": "true"
-            ])
-            viewModel.loadProduct()
+            viewModel.handleOfferPresented(type: offerType.badge)
         }
         .onDisappear {
-            Purchases.shared.attribution.setAttributes([
-                "gift_card_offer_visible": "false"
-            ])
+            viewModel.handleOfferDismissed()
         }
         .onChange(of: viewModel.purchaseSuccess) { _, success in
             if success {
@@ -272,28 +269,46 @@ struct GiftCardOfferSheet: View {
 final class GiftCardOfferViewModel {
     private let subscriptionManager: SubscriptionManagerProtocol
     private let subscriptionStatusProvider: SubscriptionStatusProviding
+    private let subscriptionStorefront: SubscriptionStorefrontProtocol
     var isLoading = false
     var isPurchasing = false
     var errorMessage: String?
     var purchaseSuccess = false
-    private(set) var product: StoreProduct?
+    private(set) var product: SubscriptionProductInfo?
+    private(set) var regularYearlyProduct: SubscriptionProductInfo?
     
     /// Get the introductory offer price if available
     var introOfferPrice: String? {
-        product?.introductoryDiscount?.localizedPriceString
+        product?.introOffer?.localizedPrice
     }
     
     /// Get the regular yearly price
     var regularPrice: String? {
-        product?.localizedPriceString
+        regularYearlyProduct?.localizedPrice
     }
     
     init(
         subscriptionManager: SubscriptionManagerProtocol,
-        subscriptionStatusProvider: SubscriptionStatusProviding
+        subscriptionStatusProvider: SubscriptionStatusProviding,
+        subscriptionStorefront: SubscriptionStorefrontProtocol
     ) {
         self.subscriptionManager = subscriptionManager
         self.subscriptionStatusProvider = subscriptionStatusProvider
+        self.subscriptionStorefront = subscriptionStorefront
+    }
+
+    func handleOfferPresented(type: String) {
+        subscriptionStorefront.setAttributionAttributes([
+            "last_offer_type": type,
+            "gift_card_offer_visible": "true"
+        ])
+        loadProduct()
+    }
+
+    func handleOfferDismissed() {
+        subscriptionStorefront.setAttributionAttributes([
+            "gift_card_offer_visible": "false"
+        ])
     }
 
     func loadProduct() {
@@ -301,14 +316,17 @@ final class GiftCardOfferViewModel {
         isLoading = true
         
         Task {
-            let products = await Purchases.shared.products([PaywallProductIds.yearlyIntro])
-            product = products.first
+            let products = await subscriptionStorefront.fetchProducts(
+                ids: [PaywallProductIds.yearlyIntro, PaywallProductIds.yearly]
+            )
+            product = products.first(where: { $0.id == PaywallProductIds.yearlyIntro })
+            regularYearlyProduct = products.first(where: { $0.id == PaywallProductIds.yearly })
             
             #if DEBUG
             if let product = product {
-                print("[GiftCardVM] Loaded product: \(product.productIdentifier)")
-                if let intro = product.introductoryDiscount {
-                    print("[GiftCardVM] Intro offer: \(intro.localizedPriceString) - \(intro.paymentMode)")
+                print("[GiftCardVM] Loaded product: \(product.id)")
+                if let intro = product.introOffer {
+                    print("[GiftCardVM] Intro offer: \(intro.localizedPrice) - \(intro.paymentMode)")
                 }
             }
             #endif
@@ -317,6 +335,7 @@ final class GiftCardOfferViewModel {
     }
     
     func purchase() {
+        guard !isPurchasing else { return }
         guard let product = product else {
             errorMessage = "Product not loaded. Please try again."
             return
@@ -327,9 +346,9 @@ final class GiftCardOfferViewModel {
         
         Task {
             do {
-                let (_, customerInfo, userCancelled) = try await Purchases.shared.purchase(product: product)
+                let result = try await subscriptionStorefront.purchase(productID: product.id)
 
-                if userCancelled {
+                if result.userCancelled {
                     #if DEBUG
                     print("[GiftCardVM] User cancelled")
                     #endif
@@ -339,7 +358,7 @@ final class GiftCardOfferViewModel {
 
                 purchaseSuccess = true
 
-                if let entitlementID = RevenueCatEntitlementResolver.activeEntitlementID(in: customerInfo) {
+                if let entitlementID = result.customerState.activeEntitlementID {
                     subscriptionStatusProvider.setActive(entitlementId: entitlementID)
                 } else {
                     subscriptionStatusProvider.setInactive()
@@ -370,7 +389,8 @@ final class GiftCardOfferViewModel {
     return GiftCardOfferSheet(
         offerType: .earlyMember,
         subscriptionManager: factory.system.subscriptionManager,
-        subscriptionStatusProvider: factory.system.subscriptionStatusProvider
+        subscriptionStatusProvider: factory.system.subscriptionStatusProvider,
+        subscriptionStorefront: factory.system.subscriptionStorefront
     )
         .withAppContainer(factory)
 }
@@ -380,7 +400,8 @@ final class GiftCardOfferViewModel {
     return GiftCardOfferSheet(
         offerType: .limitedOffer,
         subscriptionManager: factory.system.subscriptionManager,
-        subscriptionStatusProvider: factory.system.subscriptionStatusProvider
+        subscriptionStatusProvider: factory.system.subscriptionStatusProvider,
+        subscriptionStorefront: factory.system.subscriptionStorefront
     )
         .withAppContainer(factory)
 }

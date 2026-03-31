@@ -3,7 +3,6 @@ import Observation
 
 /// View shown when user opens a password reset link and we have a recovery session.
 struct AuthResetPasswordView: View {
-    @Environment(AuthFlowManager.self) private var authManager
     @Bindable var viewModel: AuthViewModel
     
     init(viewModel: AuthViewModel) {

@@ -7,15 +7,18 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
     private let friendRepository: FriendRepositoryProtocol
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
+    private let nowProvider: @Sendable () -> Date
 
     public init(
         friendRepository: FriendRepositoryProtocol,
         profileRepository: ProfileRepositoryProtocol,
-        habitRepository: HabitRepositoryProtocol
+        habitRepository: HabitRepositoryProtocol,
+        nowProvider: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.friendRepository = friendRepository
         self.profileRepository = profileRepository
         self.habitRepository = habitRepository
+        self.nowProvider = nowProvider
     }
 
     public func fetchLeaderboard(for currentUserId: UUID, metric: LeaderboardMetric) async throws -> [LeaderboardEntry] {
@@ -40,7 +43,8 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
         if allUserIds.isEmpty { return [] }
 
         // 2) Calculate current week bounds (Monday to Sunday)
-        let (weekStart, weekEnd) = Self.currentWeekBounds()
+        let now = nowProvider()
+        let (weekStart, weekEnd) = Self.currentWeekBounds(now: now)
         
         #if DEBUG
         print("🏆 [Leaderboard] Fetching profiles & habits for \(allUserIds.count) users, week=\(weekStart)-\(weekEnd)")
@@ -49,7 +53,7 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
         // 3) Fetch profiles, weekly habit completions, and live streaks in parallel.
         async let habitsTask = self.habitRepository.fetchWeeklyHabitProgress(userIds: allUserIds, startKey: weekStart, endKey: weekEnd)
         async let profilesTask = self.profileRepository.fetchProfiles(ids: allUserIds)
-        async let streaksTask = self.fetchDayStreaks(currentUserId: currentUserId, friendIds: friendIds)
+        async let streaksTask = self.fetchDayStreaks(currentUserId: currentUserId, friendIds: friendIds, today: now)
 
         let (habitRows, profiles, streaksByUser) = try await (habitsTask, profilesTask, streaksTask)
         
@@ -107,8 +111,7 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
         return assignRanks(sorted)
     }
 
-    private func fetchDayStreaks(currentUserId: UUID, friendIds: [UUID]) async throws -> [UUID: Int] {
-        let today = Date()
+    private func fetchDayStreaks(currentUserId: UUID, friendIds: [UUID], today: Date) async throws -> [UUID: Int] {
         let todayKey = DomainDateUtils.dayKey(for: today)
         var streaksByUser: [UUID: Int] = [:]
         streaksByUser.reserveCapacity(friendIds.count + 1)
@@ -170,16 +173,15 @@ public final class LeaderboardService: LeaderboardServiceProtocol {
     
     /// Returns the current week's Monday and Sunday as ISO date strings (yyyy-MM-dd).
     /// Uses UTC for consistent aggregation.
-    private static func currentWeekBounds() -> (start: String, end: String) {
+    private static func currentWeekBounds(now: Date) -> (start: String, end: String) {
         var cal = Calendar(identifier: .iso8601)
         cal.firstWeekday = 2 // Monday
         cal.timeZone = TimeZone(identifier: "UTC")!
-        
-        let today = Date()
+
         // Get Monday of current week
-        guard let weekInterval = cal.dateInterval(of: .weekOfYear, for: today) else {
+        guard let weekInterval = cal.dateInterval(of: .weekOfYear, for: now) else {
             // Fallback: return today's date for both
-            let todayStr = DomainDateUtils.dayKey(for: today)
+            let todayStr = DomainDateUtils.dayKey(for: now)
             return (todayStr, todayStr)
         }
         

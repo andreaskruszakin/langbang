@@ -43,6 +43,9 @@ final class VisionPickerViewModel {
     let userId: UUID?
 
     private let service: any VisionServiceProtocol
+    private let subscriptionManager: SubscriptionManagerProtocol
+    private let keyboardDismisser: KeyboardDismissingProtocol
+    private let habitEventsBus: HabitEventsBusType
     private let defaultEmoji: String
     private var originalName: String
     private var originalEmoji: String
@@ -68,7 +71,10 @@ final class VisionPickerViewModel {
         initialEmoji: String,
         initialColorHex: String?,
         userId: UUID?,
-        service: any VisionServiceProtocol
+        service: any VisionServiceProtocol,
+        subscriptionManager: SubscriptionManagerProtocol,
+        keyboardDismisser: KeyboardDismissingProtocol,
+        habitEventsBus: HabitEventsBusType = HabitEventsBus()
     ) {
         self.mode = mode
         self.name = initialName
@@ -86,6 +92,9 @@ final class VisionPickerViewModel {
         }
         self.userId = userId
         self.service = service
+        self.subscriptionManager = subscriptionManager
+        self.keyboardDismisser = keyboardDismisser
+        self.habitEventsBus = habitEventsBus
         self.defaultEmoji = initialEmoji
     }
 
@@ -95,6 +104,14 @@ final class VisionPickerViewModel {
         emoji = defaultEmoji
         visionColor = .green
         mode = .create
+    }
+
+    func canCreateVision(currentCount: Int) -> Bool {
+        subscriptionManager.canCreateVision(currentCount: currentCount)
+    }
+
+    func dismissKeyboard() {
+        keyboardDismisser.dismissKeyboard()
     }
 
     // MARK: - Delete
@@ -109,6 +126,8 @@ final class VisionPickerViewModel {
         defer { isDeleting = false }
         do {
             try await service.deleteVision(id: id)
+            habitEventsBus.send(.updated(nil))
+            habitEventsBus.send(.visionUpdated(id))
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -153,11 +172,7 @@ final class VisionPickerViewModel {
                 )
                 selectedVision = VisionGroup(id: visionId, name: trimmedName, emoji: emoji, colorHex: currentColorHex)
             }
-            NotificationCenter.default.post(
-                name: .visionUpdated,
-                object: nil,
-                userInfo: ["visionId": visionId]
-            )
+            habitEventsBus.send(.visionUpdated(visionId))
             // Screen Time integration removed – in the future we may attach
             // app-blocking rules here again.
         } catch {

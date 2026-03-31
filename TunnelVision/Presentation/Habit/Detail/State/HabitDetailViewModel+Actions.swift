@@ -88,7 +88,9 @@ extension HabitDetailViewModel {
             progress: progress,
             completed: true
         )
-        NotificationCenter.default.post(name: .habitProgressUpdated, object: payload)
+        habitEventsBus.send(
+            .progressUpdated(habitId: payload.habitId, progress: payload.progress, completed: payload.completed)
+        )
     }
     
     private var completionProgress: HabitProgress? {
@@ -217,7 +219,7 @@ extension HabitDetailViewModel {
                 // which incorrectly assumes "updated = completed". The list view will update
                 // via realtime or when navigating back. Posting .habitStarted instead for
                 // proper list handling.
-                NotificationCenter.default.post(name: .habitStarted, object: habitId)
+                habitEventsBus.send(.started(habitId))
                 // Don't reload progress after start - optimistic state is authoritative
                 // Reloading would fetch stale server data and reset our fresh start state
                 await refreshStreakCount()
@@ -254,7 +256,7 @@ extension HabitDetailViewModel {
                 await refreshHabitStats()
                 await refreshInsightCards()
                 refreshInsightIfNeeded(reason: .completion)
-                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+                habitEventsBus.send(.updated(habitId))
                 
                 // Track completion milestones for review prompt logic.
                 #if DEBUG
@@ -298,7 +300,7 @@ extension HabitDetailViewModel {
             shieldRepository.markAsReset(habitId: habitId, dayKey: dayKey)
         }
         
-        NotificationCenter.default.post(name: .habitUndone, object: habitId)
+        habitEventsBus.send(.undone(habitId))
         
         Task {
             do {
@@ -319,11 +321,11 @@ extension HabitDetailViewModel {
                 conflictBanner = "Updated elsewhere. Showing latest."
                 await loadProgressSnapshot()
                 restore(snapshot)
-                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+                habitEventsBus.send(.updated(habitId))
             } catch {
                 restore(snapshot)
                 errorMessage = error.localizedDescription
-                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+                habitEventsBus.send(.updated(habitId))
             }
             isMutating = false
         }
@@ -344,7 +346,7 @@ extension HabitDetailViewModel {
 
         isSkipped = true
         isCompleted = false
-        NotificationCenter.default.post(name: .habitSkipped, object: habitId)
+        habitEventsBus.send(.skipped(habitId))
 
         Task { @MainActor in
             do {
@@ -371,7 +373,7 @@ extension HabitDetailViewModel {
         habitFacade.data.disableState.disable(habitId: habitId, untilDayKey: untilDayKey)
 
         if isSkipped {
-            NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+            habitEventsBus.send(.updated(habitId))
         } else {
             skip()
         }
@@ -383,7 +385,7 @@ extension HabitDetailViewModel {
         habitFacade.data.disableState.disableIndefinitely(habitId: habitId)
 
         if isSkipped {
-            NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+            habitEventsBus.send(.updated(habitId))
         } else {
             skip()
         }

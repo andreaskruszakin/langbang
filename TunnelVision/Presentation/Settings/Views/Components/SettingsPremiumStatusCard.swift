@@ -1,10 +1,13 @@
 import SwiftUI
-import RevenueCat
 import Observation
 
 /// Premium status card showing subscription plan and expiration date
 struct SettingsPremiumStatusCard: View {
-    @State private var viewModel = PremiumStatusViewModel()
+    @State private var viewModel: PremiumStatusViewModel
+
+    init(subscriptionStorefront: SubscriptionStorefrontProtocol) {
+        _viewModel = State(initialValue: PremiumStatusViewModel(subscriptionStorefront: subscriptionStorefront))
+    }
     
     var body: some View {
         HStack {
@@ -52,6 +55,11 @@ struct SettingsPremiumStatusCard: View {
 final class PremiumStatusViewModel {
     var planName: String = "Premium"
     var expirationText: String?
+    private let subscriptionStorefront: SubscriptionStorefrontProtocol
+
+    init(subscriptionStorefront: SubscriptionStorefrontProtocol) {
+        self.subscriptionStorefront = subscriptionStorefront
+    }
     
     func loadSubscriptionInfo() {
         Task {
@@ -61,8 +69,8 @@ final class PremiumStatusViewModel {
     
     private func fetchSubscriptionDetails() async {
         do {
-            let customerInfo = try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent)
-            applyCustomerInfo(customerInfo)
+            let customerState = try await subscriptionStorefront.refreshCustomerState()
+            applyCustomerState(customerState)
         } catch {
             #if DEBUG
             print("[PremiumStatus] Failed to fetch customer info: \(error.localizedDescription)")
@@ -70,8 +78,8 @@ final class PremiumStatusViewModel {
         }
     }
 
-    private func applyCustomerInfo(_ customerInfo: CustomerInfo) {
-        let activeSubscriptions = customerInfo.activeSubscriptions
+    private func applyCustomerState(_ customerState: SubscriptionCustomerState) {
+        let activeSubscriptions = customerState.activeProductIDs
 
         if activeSubscriptions.contains(PaywallProductIds.yearly)
             || activeSubscriptions.contains(PaywallProductIds.yearlyIntro) {
@@ -82,8 +90,7 @@ final class PremiumStatusViewModel {
             planName = "Premium"
         }
 
-        if let entitlementID = RevenueCatEntitlementResolver.activeEntitlementID(in: customerInfo),
-           let expirationDate = customerInfo.expirationDate(forEntitlement: entitlementID) {
+        if let expirationDate = customerState.expirationDate {
             expirationText = "Until \(expirationDate.toMonthDayString())"
         } else {
             expirationText = nil
@@ -94,6 +101,6 @@ final class PremiumStatusViewModel {
 #Preview {
     ZStack {
         AppBackground()
-        SettingsPremiumStatusCard()
+        SettingsPremiumStatusCard(subscriptionStorefront: MockAppContainer().system.subscriptionStorefront)
     }
 }

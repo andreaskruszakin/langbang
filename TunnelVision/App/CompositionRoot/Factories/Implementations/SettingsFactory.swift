@@ -9,6 +9,10 @@ final class SettingsFactory: SettingsViewModelFactory {
     private let urlOpener: URLOpeningProtocol
     private let imageCache: ImageCaching
     private let soundPreferences: SoundPreferencesProtocol
+    private let subscriptionManager: SubscriptionManagerProtocol
+    private let subscriptionStatusProvider: SubscriptionStatusProviding
+    private let subscriptionStorefront: SubscriptionStorefrontProtocol
+    private let authResetSignal: AuthResetSignaling
     
     init(
         authStore: AuthStoreProtocol,
@@ -17,7 +21,11 @@ final class SettingsFactory: SettingsViewModelFactory {
         notificationAuthorizationService: NotificationAuthorizationProviding,
         urlOpener: URLOpeningProtocol,
         imageCache: ImageCaching,
-        soundPreferences: SoundPreferencesProtocol
+        soundPreferences: SoundPreferencesProtocol,
+        subscriptionManager: SubscriptionManagerProtocol,
+        subscriptionStatusProvider: SubscriptionStatusProviding,
+        subscriptionStorefront: SubscriptionStorefrontProtocol,
+        authResetSignal: AuthResetSignaling
     ) {
         self.authStore = authStore
         self.profileManager = profileManager
@@ -26,6 +34,10 @@ final class SettingsFactory: SettingsViewModelFactory {
         self.urlOpener = urlOpener
         self.imageCache = imageCache
         self.soundPreferences = soundPreferences
+        self.subscriptionManager = subscriptionManager
+        self.subscriptionStatusProvider = subscriptionStatusProvider
+        self.subscriptionStorefront = subscriptionStorefront
+        self.authResetSignal = authResetSignal
     }
     
     func makeSettingsViewModel() -> SettingsViewModel {
@@ -36,7 +48,11 @@ final class SettingsFactory: SettingsViewModelFactory {
             notificationAuthorizationService: notificationAuthorizationService,
             urlOpener: urlOpener,
             imageCache: imageCache,
-            soundPreferences: soundPreferences
+            soundPreferences: soundPreferences,
+            subscriptionManager: subscriptionManager,
+            subscriptionStatusProvider: subscriptionStatusProvider,
+            subscriptionStorefront: subscriptionStorefront,
+            authResetSignal: authResetSignal
         )
     }
 }

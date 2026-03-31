@@ -18,7 +18,6 @@ struct HabitsMainScreen: View {
     @State private var completionConfettiTrigger: Int = 0
     private let shouldLoadOnAppear: Bool
     private let completionPillTabBarGap: CGFloat = 14
-    private let widgetSheetShownKeyPrefix = "widget_setup_sheet_presented"
 
     @MainActor
     init(factory: PresentationDependencyFactory) {
@@ -208,14 +207,7 @@ struct HabitsMainScreen: View {
     }
 
     private func presentWidgetSetupIfNeeded() {
-        guard factory.system.authStore.isAuthenticated else { return }
-        guard let userId = factory.system.authStore.session?.userId else { return }
-
-        let storageKey = "\(widgetSheetShownKeyPrefix).\(userId.uuidString)"
-        guard UserDefaults.standard.bool(forKey: storageKey) == false else { return }
-
-        // Mark on presentation to guarantee one-time behavior for this user.
-        UserDefaults.standard.set(true, forKey: storageKey)
+        guard vm.consumeWidgetSetupPresentationRequest() else { return }
         showWidgetSetupSheet = true
     }
 }

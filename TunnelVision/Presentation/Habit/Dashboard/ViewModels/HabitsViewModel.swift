@@ -190,10 +190,11 @@ final class HabitsViewModel {
     let dayKeyProvider: DayKeyProviderType
     let reloadScheduler: HabitReloadSchedulerType
     let reminderScheduler: ReminderScheduler
+    let widgetSetupPresentationStore: WidgetSetupPresentationStoreType
     let soundService: SoundServiceProtocol
     let analyticsService: AnalyticsServiceProtocol?
     let reflectionAvailabilityProvider: AIModelAvailabilityProviding
-    let rewardCardRepository: RewardCardRepositoryProtocol
+    let rewardCardPersistenceService: RewardCardPersistenceServiceProtocol
     let healthLinkRepository: HabitHealthLinkRepositoryProtocol
     let healthDataService: HabitHealthDataServiceProtocol
     
@@ -201,7 +202,8 @@ final class HabitsViewModel {
     internal let _progressStore: DayProgressStore
     var progressStore: any DayProgressStoreProtocol { _progressStore }
     
-    internal let sessionProvider: any AuthSessionProviding
+    let authStore: AuthStoreProtocol
+    internal var sessionProvider: any AuthSessionProviding { authStore }
     
     // MARK: - Private State
     
@@ -213,7 +215,7 @@ final class HabitsViewModel {
     private var snapshotCache: [String: DaySnapshot] = [:]
     private var mainCompletionDismissTask: Task<Void, Never>?
     private var lastMainCompletionTitle: String?
-    private var unlockedRewardQuoteIDs: Set<String> = []
+    var unlockedRewardQuoteIDs: Set<String> = []
     private var isRunningPreview: Bool {
         ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
     }
@@ -251,9 +253,9 @@ final class HabitsViewModel {
     private static let regularCelebrationIcons: [String] = ["✅", "✨", "⚡️", "🔥"]
     private static let rareCelebrationIcon = "🌟"
     private static let rareCelebrationProbability = 0.12
-    private static let mainCardRewardIncrement = 5
-    private static let mainCardRewardGoal = 20
-    private static let mainCardRewardCooldown: TimeInterval = 8 * 60 * 60
+    static let mainCardRewardIncrement = 5
+    static let mainCardRewardGoal = 20
+    static let mainCardRewardCooldown: TimeInterval = 8 * 60 * 60
     private let snapshotDefaults = UserDefaults.standard
     private let snapshotMaxAge: TimeInterval = 60 * 60 * 48
     private let mainCompletionAutoDismissNanoseconds: UInt64 = 4_000_000_000
@@ -277,29 +279,30 @@ final class HabitsViewModel {
         systemServices: SystemServicesBundleProtocol,
         giftCardManager: GiftCardOfferManaging,
         subscriptionManager: SubscriptionManagerProtocol,
-        sessionProvider: any AuthSessionProviding,
+        authStore: AuthStoreProtocol,
         progressStore: (any DayProgressStoreProtocol)? = nil,
         soundService: SoundServiceProtocol,
         analyticsService: AnalyticsServiceProtocol? = nil,
         reflectionAvailabilityProvider: AIModelAvailabilityProviding,
-        rewardCardRepository: RewardCardRepositoryProtocol,
+        rewardCardPersistenceService: RewardCardPersistenceServiceProtocol,
         healthLinkRepository: HabitHealthLinkRepositoryProtocol,
         healthDataService: HabitHealthDataServiceProtocol,
         eventsBus: HabitEventsBusType = HabitEventsBus(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider(),
         reloadScheduler: HabitReloadSchedulerType = HabitReloadScheduler(),
-        reminderScheduler: ReminderScheduler = LocalReminderScheduler()
+        reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
+        widgetSetupPresentationStore: WidgetSetupPresentationStoreType = UserDefaultsWidgetSetupPresentationStore()
     ) {
         self.habitFacade = habitFacade
         self.systemServices = systemServices
         self.giftCardManager = giftCardManager
         self.subscriptionManager = subscriptionManager
-        self.sessionProvider = sessionProvider
+        self.authStore = authStore
         self._progressStore = (progressStore as? DayProgressStore) ?? DayProgressStore()
         self.soundService = soundService
         self.analyticsService = analyticsService
         self.reflectionAvailabilityProvider = reflectionAvailabilityProvider
-        self.rewardCardRepository = rewardCardRepository
+        self.rewardCardPersistenceService = rewardCardPersistenceService
         self.healthLinkRepository = healthLinkRepository
         self.healthDataService = healthDataService
 
@@ -307,19 +310,25 @@ final class HabitsViewModel {
         self.dayKeyProvider = dayKeyProvider
         self.reloadScheduler = reloadScheduler
         self.reminderScheduler = reminderScheduler
+        self.widgetSetupPresentationStore = widgetSetupPresentationStore
         seedRewardCardProgressFromCacheIfAvailable()
+        bindRewardCardPersistenceToAuthState()
 
         // MARK: - Event Wiring
 
-        // Refresh list when habits are created, updated, or deleted
+        // Refresh list and secondary UI when feature events arrive.
         self.eventsBus.events
             .receive(on: DispatchQueue.main)
             .sink { [weak self] event in
                 guard let self else { return }
                 Task { @MainActor in
-                    self.hasNoHabits = false
                     switch event {
+                    case .created, .deleted:
+                        self.hasNoHabits = false
+                        await self.queryService.clearCaches()
+                        await self.load(force: true)
                     case .updated(let habitId):
+                        self.hasNoHabits = false
                         // Habit metadata was updated (name, emoji, schedule, etc.)
                         // Do NOT call applyOptimisticToggle - that's for completion toggling only!
                         // Instead, invalidate cache and reload to get fresh habit data
@@ -331,22 +340,26 @@ final class HabitsViewModel {
                         }
                         #endif
                     case .skipped(let habitId):
+                        self.hasNoHabits = false
                         // Apply optimistic skip immediately for instant UI feedback
                         if let id = habitId {
                             self.applyOptimisticSkip(habitId: id)
                         }
                     case .undone(let habitId):
+                        self.hasNoHabits = false
                         // Apply optimistic undo immediately - move from completed/skipped back to now
                         if let id = habitId {
                             self.applyOptimisticUndo(habitId: id)
                         }
                     case .started(let habitId):
+                        self.hasNoHabits = false
                         // Started means habit was started (e.g., from detail view)
                         // Move from upcoming to now, but do NOT complete
                         if let id = habitId {
                             self.applyOptimisticStart(habitId: id)
                         }
                     case .progressUpdated(let habitId, let progress, let completed):
+                        self.hasNoHabits = false
                         #if DEBUG
                         print("📩 [HabitsVM] Received progressUpdated: \(habitId), progress=\(progress)")
                         #endif
@@ -355,40 +368,19 @@ final class HabitsViewModel {
                         // Only invalidate cache - don't trigger full reload to avoid flicker
                         // The optimistic update is already applied and server is already synced
                         // Skip enqueueMutationReload() - progress is already updated optimistically
-                    case .created, .deleted:
-                        // For create/delete, do a full reload
+                    case .autoCompleted:
+                        #if DEBUG
+                        print("📩 [HabitsVM] Received autoCompleted - refreshing")
+                        #endif
                         await self.queryService.clearCaches()
                         await self.load(force: true)
+                        await self.refreshDayStreak(asOf: self.selectedDate)
+                    case .breakStateChanged:
+                        await self.queryService.clearCaches()
+                        await self.load(force: true)
+                    case .visionUpdated:
+                        await self.refreshVisionColors()
                     }
-                }
-            }
-            .store(in: &cancellables)
-        
-        // MARK: - Notification Wiring
-
-        // Listen for auto-completed habits (when app becomes active)
-        NotificationCenter.default.publisher(for: .habitsAutoCompleted)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                guard let self else { return }
-                #if DEBUG
-                print("📩 [HabitsVM] Received habitsAutoCompleted - refreshing")
-                #endif
-                Task { @MainActor in
-                    // Force reload to pick up auto-completed habits
-                    await self.queryService.clearCaches()
-                    await self.load(force: true)
-                    await self.refreshDayStreak(asOf: self.selectedDate)
-                }
-            }
-            .store(in: &cancellables)
-
-        NotificationCenter.default.publisher(for: .visionUpdated)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                guard let self else { return }
-                Task { @MainActor in
-                    await self.refreshVisionColors()
                 }
             }
             .store(in: &cancellables)
@@ -416,7 +408,7 @@ final class HabitsViewModel {
         await loadRewardCardPersistence()
 
         // 1) Show cached streak immediately (sync, non-blocking)
-        if let cachedStreak = (sessionProvider as? any AuthStoreProtocol)?.userProfile?.stats.loginStreak {
+        if let cachedStreak = authStore.userProfile?.stats.loginStreak {
             loginStreak = cachedStreak
         }
 
@@ -436,10 +428,12 @@ final class HabitsViewModel {
             _ = await (flushTask, dayStreakTask, loginStreakTask)
         }
 
-        if sessionProvider.getCurrentSession() == nil {
-            try? await Task.sleep(nanoseconds: 750_000_000)
-            await loadRewardCardPersistence()
-        }
+    }
+
+    func consumeWidgetSetupPresentationRequest() -> Bool {
+        guard authStore.isAuthenticated else { return false }
+        guard let userId = authStore.session?.userId else { return false }
+        return widgetSetupPresentationStore.consumePresentationRequest(for: userId)
     }
 
     private func flushPendingIfNeeded() async {
@@ -447,58 +441,6 @@ final class HabitsViewModel {
         // This method kept for future use if needed
     }
 
-    func setMainCardRewardProgressForPreview(
-        currentValue: Int,
-        goalValue: Int? = nil,
-        cooldownUntil: Date? = nil
-    ) {
-        let resolvedGoalValue = goalValue ?? Self.mainCardRewardGoal
-        mainCardRewardProgress = MainCardRewardProgress(
-            currentValue: max(0, currentValue),
-            goalValue: max(1, resolvedGoalValue),
-            cooldownUntil: cooldownUntil
-        )
-    }
-
-    func presentMainRewardRevealForPreview() {
-        mainCardRewardProgress = MainCardRewardProgress(
-            currentValue: Self.mainCardRewardGoal,
-            goalValue: Self.mainCardRewardGoal,
-            cooldownUntil: nil
-        )
-        mainRewardRevealQuote = RewardQuoteLibrary.nextQuote(excluding: unlockedRewardQuoteIDs)
-            ?? RewardQuoteLibrary.random()
-    }
-
-    func collectMainRewardReveal() {
-        guard let quote = mainRewardRevealQuote else { return }
-
-        let now = Date()
-        mainCardRewardProgress = MainCardRewardProgress(
-            currentValue: 0,
-            goalValue: Self.mainCardRewardGoal,
-            cooldownUntil: now.addingTimeInterval(Self.mainCardRewardCooldown)
-        )
-        unlockedRewardQuoteIDs.insert(quote.id)
-        mainRewardRevealQuote = nil
-        cacheRewardCardStateIfPossible()
-        cacheUnlockedRewardQuoteIfPossible(quote, unlockedAt: now)
-
-        Task {
-            guard let userId = rewardPersistenceUserId else { return }
-            try? await rewardCardRepository.unlockQuote(quote, unlockedAt: now, for: userId)
-            await persistRewardCardState()
-        }
-    }
-
-    func dismissMainRewardReveal() {
-        mainRewardRevealQuote = nil
-        cacheRewardCardStateIfPossible()
-        Task {
-            await persistRewardCardState()
-        }
-    }
-    
     /// ✅ Silent background refresh without showing loading state.
     /// Updates data if there are actual changes, otherwise keeps UI stable.
     private func silentRefresh() async {
@@ -795,7 +737,7 @@ final class HabitsViewModel {
         await queryService.clearCaches()
         
         // 5. Notify other parts of the app
-        NotificationCenter.default.post(name: .habitDeleted, object: habitId)
+        eventsBus.send(.deleted(habitId))
         
         // 6. Reload the list (will use fresh recurrence data without deleted habit)
         await load(force: true)
@@ -934,179 +876,6 @@ final class HabitsViewModel {
         case .regularCompletion:
             return randomRegularCompletionMessage()
         }
-    }
-
-    func registerMainCardRewardCompletion(habitId: UUID, completionDate: Date) {
-        guard Calendar.current.isDateInToday(completionDate) else { return }
-
-        let now = Date()
-        normalizeMainCardRewardProgress(asOf: now)
-        guard mainRewardRevealQuote == nil else { return }
-        guard !mainCardRewardProgress.isOnCooldown(asOf: now) else { return }
-
-        let nextValue: Int
-        if shouldFastTrackFirstRewardUnlock {
-            nextValue = mainCardRewardProgress.goalValue
-        } else {
-            nextValue = mainCardRewardProgress.currentValue + Self.mainCardRewardIncrement
-        }
-        let reachedGoal = nextValue >= mainCardRewardProgress.goalValue
-
-        mainCardRewardProgress = MainCardRewardProgress(
-            currentValue: reachedGoal ? mainCardRewardProgress.goalValue : nextValue,
-            goalValue: mainCardRewardProgress.goalValue,
-            cooldownUntil: nil
-        )
-        if reachedGoal {
-            if let nextQuote = RewardQuoteLibrary.nextQuote(excluding: unlockedRewardQuoteIDs) {
-                mainRewardRevealQuote = nextQuote
-            } else {
-                mainCardRewardProgress = MainCardRewardProgress(
-                    currentValue: 0,
-                    goalValue: mainCardRewardProgress.goalValue,
-                    cooldownUntil: now.addingTimeInterval(Self.mainCardRewardCooldown)
-                )
-            }
-        }
-        cacheRewardCardStateIfPossible()
-        Task {
-            await persistRewardCardState()
-        }
-    }
-
-    private var shouldFastTrackFirstRewardUnlock: Bool {
-        guard mainCardRewardProgress.currentValue == 0 else { return false }
-        guard mainCardRewardProgress.cooldownUntil == nil else { return false }
-        guard mainRewardRevealQuote == nil else { return false }
-        guard pendingRewardQuoteID == nil else { return false }
-        return unlockedRewardQuoteIDs.isEmpty
-    }
-
-    private func normalizeMainCardRewardProgress(asOf date: Date) {
-        guard let cooldownUntil = mainCardRewardProgress.cooldownUntil else { return }
-        guard cooldownUntil <= date else { return }
-
-        mainCardRewardProgress = MainCardRewardProgress(
-            currentValue: 0,
-            goalValue: mainCardRewardProgress.goalValue,
-            cooldownUntil: nil
-        )
-        cacheRewardCardStateIfPossible()
-        Task {
-            await persistRewardCardState()
-        }
-    }
-
-    private func restorePendingMainRewardRevealIfNeeded() {
-        guard mainRewardRevealQuote == nil else { return }
-        guard mainCardRewardProgress.cooldownUntil == nil else { return }
-        guard mainCardRewardProgress.currentValue >= mainCardRewardProgress.goalValue else { return }
-        if let pendingQuoteID = pendingRewardQuoteID {
-            mainRewardRevealQuote = RewardQuoteLibrary.quote(id: pendingQuoteID)
-        } else {
-            mainRewardRevealQuote = RewardQuoteLibrary.nextQuote(excluding: unlockedRewardQuoteIDs)
-        }
-    }
-
-    private var pendingRewardQuoteID: String? {
-        mainRewardRevealQuote?.id
-    }
-
-    private func loadRewardCardPersistence() async {
-        let goal = Self.mainCardRewardGoal
-        guard let userId = rewardPersistenceUserId else { return }
-
-        do {
-            let unlocks = try await rewardCardRepository.fetchUnlockedQuotes(userId: userId)
-            unlockedRewardQuoteIDs = Set(unlocks.map(\.id))
-        } catch {
-            #if DEBUG
-            print("⚠️ [HabitsVM] Failed to load unlocked reward quotes: \(error)")
-            #endif
-        }
-
-        do {
-            let state = try await rewardCardRepository.fetchState(userId: userId)
-            if let state {
-                mainCardRewardProgress = MainCardRewardProgress(
-                    currentValue: min(max(0, state.progressValue), goal),
-                    goalValue: goal,
-                    cooldownUntil: state.cooldownUntil
-                )
-
-                if let pendingQuoteID = state.pendingQuoteID,
-                   state.cooldownUntil == nil,
-                   state.progressValue >= goal {
-                    mainRewardRevealQuote = RewardQuoteLibrary.quote(id: pendingQuoteID)
-                }
-            } else {
-                mainCardRewardProgress = MainCardRewardProgress(
-                    currentValue: 0,
-                    goalValue: goal,
-                    cooldownUntil: nil
-                )
-            }
-
-            normalizeMainCardRewardProgress(asOf: Date())
-            restorePendingMainRewardRevealIfNeeded()
-        } catch {
-            #if DEBUG
-            print("⚠️ [HabitsVM] Failed to load reward card persistence: \(error)")
-            #endif
-        }
-    }
-
-    private var rewardPersistenceUserId: UUID? {
-        sessionProvider.getCurrentSession()?.userId ?? AuthSessionManager.lastAuthenticatedUserId()
-    }
-
-    private func seedRewardCardProgressFromCacheIfAvailable() {
-        let goal = Self.mainCardRewardGoal
-        guard let userId = rewardPersistenceUserId else { return }
-        guard let state = rewardCardRepository.cachedState(userId: userId) else { return }
-
-        mainCardRewardProgress = MainCardRewardProgress(
-            currentValue: min(max(0, state.progressValue), goal),
-            goalValue: goal,
-            cooldownUntil: state.cooldownUntil
-        )
-    }
-
-    private func persistRewardCardState() async {
-        guard let userId = rewardPersistenceUserId else { return }
-
-        let state = RewardCardState(
-            progressValue: mainCardRewardProgress.currentValue,
-            cooldownUntil: mainCardRewardProgress.cooldownUntil,
-            pendingQuoteID: pendingRewardQuoteID,
-            updatedAt: Date()
-        )
-
-        do {
-            try await rewardCardRepository.saveState(state, for: userId)
-        } catch {
-            #if DEBUG
-            print("⚠️ [HabitsVM] Failed to persist reward card state: \(error)")
-            #endif
-        }
-    }
-
-    private func cacheRewardCardStateIfPossible() {
-        guard let userId = rewardPersistenceUserId else { return }
-
-        let state = RewardCardState(
-            progressValue: mainCardRewardProgress.currentValue,
-            cooldownUntil: mainCardRewardProgress.cooldownUntil,
-            pendingQuoteID: pendingRewardQuoteID,
-            updatedAt: Date()
-        )
-
-        rewardCardRepository.cacheState(state, for: userId)
-    }
-
-    private func cacheUnlockedRewardQuoteIfPossible(_ quote: RewardQuote, unlockedAt: Date) {
-        guard let userId = rewardPersistenceUserId else { return }
-        rewardCardRepository.cacheUnlockedQuote(quote, unlockedAt: unlockedAt, for: userId)
     }
 
     private func randomRegularCompletionMessage() -> (icon: String, title: String) {
@@ -1502,7 +1271,6 @@ extension Notification.Name {
     static let habitProgressUpdated = Notification.Name("habitProgressUpdated")
     static let habitDeleted = Notification.Name("habitDeleted")
     static let habitsAutoCompleted = Notification.Name("habitsAutoCompleted")
-    static let habitBreakStateChanged = Notification.Name("habitBreakStateChanged")
 }
 
 /// Payload for progress update notifications

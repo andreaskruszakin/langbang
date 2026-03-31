@@ -13,6 +13,8 @@ public final class SystemScreenTimeAuthorizationService: ScreenTimeAuthorization
             return .denied
         case .approved:
             return .approved
+        case .approvedWithDataAccess:
+            return .approved
         @unknown default:
             return .notDetermined
         }

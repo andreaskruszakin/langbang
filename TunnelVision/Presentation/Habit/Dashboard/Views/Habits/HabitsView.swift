@@ -36,26 +36,14 @@ struct HabitsView: View {
 
     var body: some View {
         GeometryReader { outerGeo in
-            if #available(iOS 17.0, *) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        offlineStatusBanner
-                        calendarSection
-                        dayPagerSection(geometry: outerGeo)
-                    }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    calendarSection
+                    dayPagerSection(geometry: outerGeo)
                 }
-                .scrollIndicators(.hidden, axes: .vertical)
-                .refreshable { vm.refresh() }
-            } else {
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        offlineStatusBanner
-                        calendarSection
-                        dayPagerSection(geometry: outerGeo)
-                    }
-                }
-                .refreshable { vm.refresh() }
             }
+            .scrollIndicators(.hidden, axes: .vertical)
+            .refreshable { vm.refresh() }
         }
         .onAppear { initializeScrollPosition() }
         .navigationBarBackButtonHidden(true)
@@ -87,63 +75,6 @@ struct HabitsView: View {
                     )
     }
 
-    // MARK: - Offline Banner
-
-    var pendingMutationCount: Int {
-        0 // TODO: Connect to OfflineMutationManager monitor if needed
-    }
-
-    var isOffline: Bool {
-        false // Will be handled by global banner if necessary
-    }
-
-    @ViewBuilder
-    private var offlineStatusBanner: some View {
-        if isOffline || pendingMutationCount > 0 {
-            HStack(spacing: 10) {
-                Image(systemName: isOffline ? "wifi.slash" : "arrow.triangle.2.circlepath")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.gray)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(isOffline ? "Offline" : "Syncing changes")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
-                    Text(offlineDetailText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 0)
-
-                if pendingMutationCount > 0 {
-                    Text("\(pendingMutationCount)")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule()
-                                .fill(Color.white.opacity(0.12))
-                        )
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .glassCard(cornerRadius: 14, tint: Color(red: 0.47, green: 0.47, blue: 0.5).opacity(0.16))
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
-        }
-    }
-
-    private var offlineDetailText: String {
-        if isOffline {
-            return pendingMutationCount > 0 ? "Changes will sync when you're back online." : "You can keep working offline."
-        }
-        return "Queued changes will sync shortly."
-    }
-    
     // MARK: - Day Pager Section
     
     private func dayPagerSection(geometry outerGeo: GeometryProxy) -> some View {
@@ -153,43 +84,23 @@ struct HabitsView: View {
             300
         )
         
-        if #available(iOS 17.0, *) {
-            return ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    ForEach(pageableDates, id: \.self) { date in
-                        dayContent(for: date)
-                            .frame(width: outerGeo.size.width, alignment: .top)
-                            .frame(minHeight: minContentHeight)
-                            .contentShape(Rectangle())
-                            .id(date)
-                    }
+        return ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(pageableDates, id: \.self) { date in
+                    dayContent(for: date)
+                        .frame(width: outerGeo.size.width, alignment: .top)
+                        .frame(minHeight: minContentHeight)
+                        .contentShape(Rectangle())
+                        .id(date)
                 }
-                .scrollTargetLayout()
             }
-            .scrollIndicators(.hidden, axes: .horizontal)
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $currentPageDate)
-            .onChange(of: currentPageDate) { _, newDate in
-                handlePageChange(newDate)
-            }
-        } else {
-            return ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) {
-                    ForEach(pageableDates, id: \.self) { date in
-                        dayContent(for: date)
-                            .frame(width: outerGeo.size.width, alignment: .top)
-                            .frame(minHeight: minContentHeight)
-                            .contentShape(Rectangle())
-                            .id(date)
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $currentPageDate)
-            .onChange(of: currentPageDate) { _, newDate in
-                handlePageChange(newDate)
-            }
+            .scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden, axes: .horizontal)
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $currentPageDate)
+        .onChange(of: currentPageDate) { _, newDate in
+            handlePageChange(newDate)
         }
     }
     

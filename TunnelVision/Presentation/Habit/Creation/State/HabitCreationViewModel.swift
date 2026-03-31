@@ -33,6 +33,9 @@ final class HabitCreationViewModel {
     private let analyticsService: AnalyticsServiceProtocol?
     private let healthLinkRepository: HabitHealthLinkRepositoryProtocol
     private let healthDataService: HabitHealthDataServiceProtocol
+    private let subscriptionManager: SubscriptionManagerProtocol
+    private let keyboardDismisser: KeyboardDismissingProtocol
+    private let habitEventsBus: HabitEventsBusType
 
     /// True when editing an existing habit (vs creating new)
     var isEditing: Bool { draft.isEditing }
@@ -43,7 +46,10 @@ final class HabitCreationViewModel {
         analyticsService: AnalyticsServiceProtocol? = nil,
         healthLinkRepository: HabitHealthLinkRepositoryProtocol,
         healthDataService: HabitHealthDataServiceProtocol,
+        subscriptionManager: SubscriptionManagerProtocol,
+        keyboardDismisser: KeyboardDismissingProtocol,
         reminderScheduler: ReminderScheduler = LocalReminderScheduler(),
+        habitEventsBus: HabitEventsBusType = HabitEventsBus(),
         initial: HabitDraft = HabitDraft()
     ) {
         self.habitMutationService = habitFacade.actions.mutation
@@ -54,6 +60,9 @@ final class HabitCreationViewModel {
         self.blockConfigService = habitFacade.blockConfigService
         self.healthLinkRepository = healthLinkRepository
         self.healthDataService = healthDataService
+        self.subscriptionManager = subscriptionManager
+        self.keyboardDismisser = keyboardDismisser
+        self.habitEventsBus = habitEventsBus
         self.draft = initial
         self.visionEmojiLocal = initial.visionEmoji
         self.visionIdLocal = initial.visionId
@@ -148,6 +157,14 @@ final class HabitCreationViewModel {
         !appSelection.applicationTokens.isEmpty || !appSelection.categoryTokens.isEmpty
     }
 
+    func shouldPresentScheduleBlockingPaywall(
+        allowsScheduleAppBlockingWithoutPremium: Bool
+    ) -> Bool {
+        guard draft.type == .schedule else { return false }
+        guard !allowsScheduleAppBlockingWithoutPremium else { return false }
+        return !subscriptionManager.canUseScheduleAppBlocking
+    }
+
     var visionEmoji: String? {
         get { visionEmojiLocal }
         set { visionEmojiLocal = newValue }
@@ -212,6 +229,14 @@ final class HabitCreationViewModel {
             print("[HabitCreationVM] Failed to load vision color: \(error)")
             #endif
         }
+    }
+
+    func dismissKeyboard() {
+        keyboardDismisser.dismissKeyboard()
+    }
+
+    func selectAllKeyboardText() {
+        keyboardDismisser.selectAll()
     }
     
     /// True when current draft differs from the original snapshot (ignores transient id)
@@ -280,7 +305,7 @@ final class HabitCreationViewModel {
                     let payloads = FamilyActivityUtils.encodeSelection(appSelection, for: habitId)
                     try await blockConfigService.replaceBlocks(for: habitId, payloads: payloads)
                 }
-                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+                habitEventsBus.send(.updated(habitId))
                 return true
             } catch {
                 self.errorMessage = error.localizedDescription
@@ -309,13 +334,12 @@ final class HabitCreationViewModel {
                 // UPDATE existing habit
                 let updated = try await habitMutationService.updateHabit(id: existingId, from: draft)
                 habitId = updated.id
-                // Post notification so lists refresh
-                NotificationCenter.default.post(name: .habitUpdated, object: habitId)
+                habitEventsBus.send(.updated(habitId))
             } else {
                 // CREATE new habit
                 let created = try await habitMutationService.createHabit(from: draft)
                 habitId = created.id
-                NotificationCenter.default.post(name: .habitCreated, object: habitId)
+                habitEventsBus.send(.created)
 
                 let effectiveScheduleDays = draft.frequencyPerWeekTarget != nil ? Set(1...7) : draft.selectedDays
                 var properties: [String: Any] = [

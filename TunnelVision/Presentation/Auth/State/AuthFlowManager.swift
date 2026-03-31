@@ -32,7 +32,7 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
             guard let userId = authStore.session?.userId ?? lastUserId else { return }
 
             if let step = persistedOnboardingStep(for: currentState) {
-                persistence.setPendingOnboardingStep(step, userId: userId)
+                persistence.setPendingOnboardingStepRawValue(step.rawValue, userId: userId)
             }
         }
     }
@@ -49,6 +49,7 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
     private let visionProvider: OnboardingVisionProviding
     private let onboardingConfiguration: AuthOnboardingFlowConfiguration
     private var lastUserId: UUID?
+    @ObservationIgnored private var profileCheckTask: Task<Void, Never>?
     
     private var wasProfileComplete: Bool {
         guard let userId = authStore.session?.userId ?? lastUserId else { return false }
@@ -60,6 +61,7 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
         persistence: AuthPersistenceProtocol,
         profileStatusProvider: ProfileStatusProviding,
         visionProvider: OnboardingVisionProviding,
+        initialLastUserId: UUID? = nil,
         onboardingConfiguration: AuthOnboardingFlowConfiguration = .default
     ) {
         self.authStore = authStore
@@ -67,7 +69,7 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
         self.profileStatusProvider = profileStatusProvider
         self.visionProvider = visionProvider
         self.onboardingConfiguration = onboardingConfiguration
-        self.lastUserId = AuthSessionManager.lastAuthenticatedUserId()
+        self.lastUserId = initialLastUserId
         
         migrateLegacyProfileFlag()
         
@@ -121,29 +123,41 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
             return
         }
 
-        Task {
+        profileCheckTask?.cancel()
+        profileCheckTask = Task { [weak self] in
+            guard let self else { return }
             do {
                 let status = try await profileStatusProvider.profileStatus(for: userId)
+                guard !Task.isCancelled,
+                      authStore.session?.userId == userId else {
+                    return
+                }
                 switch status {
                 case .needsInfo:
                     persistence.setProfileComplete(false, userId: userId)
-                    if let resumedStep = persistence.pendingOnboardingStep(userId: userId) {
-                        self.applyOnboardingTransition(normalizedOnboardingStep(resumedStep))
+                    if let resumedStep = persistedOnboardingStep(userId: userId) {
+                        applyOnboardingTransition(normalizedOnboardingStep(resumedStep))
                     } else {
-                        self.beginOnboardingFlow()
+                        beginOnboardingFlow()
                     }
                 case .complete:
-                    self.currentState = .complete
+                    currentState = .complete
                 }
+            } catch is CancellationError {
+                return
             } catch {
+                guard !Task.isCancelled,
+                      authStore.session?.userId == userId else {
+                    return
+                }
                 // Offline fallback: use persisted state
                 if wasProfileComplete {
-                    self.currentState = .complete
+                    currentState = .complete
                 } else {
-                    if let resumedStep = persistence.pendingOnboardingStep(userId: userId) {
-                        self.applyOnboardingTransition(normalizedOnboardingStep(resumedStep))
+                    if let resumedStep = persistedOnboardingStep(userId: userId) {
+                        applyOnboardingTransition(normalizedOnboardingStep(resumedStep))
                     } else {
-                        self.beginOnboardingFlow()
+                        beginOnboardingFlow()
                     }
                 }
             }
@@ -235,6 +249,8 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
     }
 
     public func reset() {
+        profileCheckTask?.cancel()
+        profileCheckTask = nil
         currentState = .login
         sessionData = OnboardingSessionData()
         lastUserId = nil
@@ -280,6 +296,14 @@ public final class AuthFlowManager: AuthFlowManagerProtocol {
             return .streak
         }
 
+        return step
+    }
+
+    private func persistedOnboardingStep(userId: UUID) -> AuthOnboardingStep? {
+        guard let rawValue = persistence.pendingOnboardingStepRawValue(userId: userId),
+              let step = AuthOnboardingStep(rawValue: rawValue) else {
+            return nil
+        }
         return step
     }
 

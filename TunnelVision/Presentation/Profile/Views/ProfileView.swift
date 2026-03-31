@@ -57,7 +57,7 @@ struct ProfileView: View {
                         )
                     }
 
-                    if !factory.system.subscriptionManager.isPremium {
+                    if !vm.isPremium {
                         if #available(iOS 26.0, *) {
                             ToolbarItem(placement: .topBarTrailing) {
                                 Button {
@@ -127,13 +127,6 @@ struct ProfileView: View {
         }
         .onAppear { vm.onAppear() }
         .preferredColorScheme(.dark)
-        // Listen for habit updates to refresh the list
-        .onReceive(NotificationCenter.default.publisher(for: .habitUpdated)) { _ in
-            vm.refresh()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .habitCreated)) { _ in
-            vm.refresh()
-        }
         .sheet(item: $editRoute) { route in
             NavigationStack {
                 HabitCreationView(
@@ -192,7 +185,7 @@ struct ProfileView: View {
                         avatarURL: vm.avatarURL,
                         isNameLoaded: vm.isNameLoaded,
                         percentileRank: vm.percentileRank,
-                        isPremium: factory.system.subscriptionManager.isPremium
+                        isPremium: vm.isPremium
                     )
 
                     GlassButton(title: "Share Profile", systemImage: "square.and.arrow.up.fill", action: shareProfile)
@@ -260,7 +253,7 @@ struct ProfileView: View {
                             )
                             HabitInsightsSection(
                                 display: vm.overallInsightsDisplay,
-                                isPremium: factory.system.subscriptionManager.isPremium,
+                                isPremium: vm.isPremium,
                                 onUpgradeTap: { showFreePlanSheet = true }
                             )
                         }
@@ -335,7 +328,6 @@ struct ProfileView: View {
                 try await factory.habits.deleteHabit(id: item.id)
                 
                 await MainActor.run {
-                    NotificationCenter.default.post(name: .habitDeleted, object: item.id)
                     NotificationsManager.cancelForHabit(identifier: item.id.uuidString)
                     isDeleting = false
                     // Refresh to update the list
@@ -358,7 +350,6 @@ struct ProfileView: View {
                 try await factory.habits.deleteHabit(id: id)
                 
                 await MainActor.run {
-                    NotificationCenter.default.post(name: .habitDeleted, object: id)
                     NotificationsManager.cancelForHabit(identifier: id.uuidString)
                     editRoute = nil  // Dismiss the edit sheet
                     isDeleting = false

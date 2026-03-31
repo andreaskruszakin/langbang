@@ -95,7 +95,7 @@ struct HabitDetailView: View {
 
                             HabitInsightsSection(
                                 display: vm.insightsDisplay,
-                                isPremium: factory.system.subscriptionManager.isPremium,
+                                isPremium: vm.isPremium,
                                 onUpgradeTap: { showFreePlanSheet = true }
                             )
                         }
@@ -195,7 +195,7 @@ struct HabitDetailView: View {
         }
         .sheet(isPresented: $showFreePlanSheet) {
             FreePlanSheetView(
-                memberSinceDate: factory.system.authStore.userProfile?.createdAt ?? Date(),
+                memberSinceDate: vm.memberSinceDate,
                 onTryForFree: {
                     showFreePlanSheet = false
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {

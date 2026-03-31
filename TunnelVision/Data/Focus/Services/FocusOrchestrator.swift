@@ -15,6 +15,7 @@ public final class FocusOrchestrator: FocusServiceProtocol {
     public var authorizationStatus: FocusAuthorizationStatus {
         switch AuthorizationCenter.shared.authorizationStatus {
         case .approved: return .approved
+        case .approvedWithDataAccess: return .approved
         case .denied: return .denied
         case .notDetermined: return .notDetermined
         @unknown default: return .notDetermined

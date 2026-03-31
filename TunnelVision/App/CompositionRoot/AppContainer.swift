@@ -22,7 +22,8 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         authStore: _authStore,
         persistence: UserDefaultsAuthPersistence(),
         profileStatusProvider: profileService,
-        visionProvider: visionService
+        visionProvider: visionService,
+        initialLastUserId: AuthSessionManager.lastAuthenticatedUserId()
     )
     private lazy var _giftCardOfferManager = GiftCardOfferManager(
         persistence: UserDefaultsGiftCardOfferPersistence(),
@@ -144,8 +145,20 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         DayProgressStore()
     }()
 
+    lazy var habitEventsBus: HabitEventsBusType = {
+        HabitEventsBus()
+    }()
+
+    lazy var authResetSignal: AuthResetSignaling = {
+        AuthResetSignal()
+    }()
+
     lazy var subscriptionStatusProvider: SubscriptionStatusProviding = {
         RevenueCatSubscriptionStatusProvider()
+    }()
+
+    lazy var subscriptionStorefront: SubscriptionStorefrontProtocol = {
+        RevenueCatSubscriptionStorefront(subscriptionStatusProvider: subscriptionStatusProvider)
     }()
 
     lazy var revenueCatCustomerInfoDelegate: RevenueCatCustomerInfoDelegate = {
@@ -162,6 +175,13 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             offlineMutationManager: offlineMutationManager
         )
     }()
+
+    lazy var rewardCardPersistenceService: RewardCardPersistenceServiceProtocol = {
+        RewardCardPersistenceService(
+            repository: repositoryRegistry.rewardCardRepository,
+            sessionProvider: authStore
+        )
+    }()
     
     // MARK: - Feature Services
     
@@ -175,6 +195,10 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
 
     lazy var habitMomentumSeedStore: HabitMomentumSeedStoreProtocol = {
         UserDefaultsHabitMomentumSeedStore()
+    }()
+
+    lazy var widgetSetupPresentationStore: WidgetSetupPresentationStoreType = {
+        UserDefaultsWidgetSetupPresentationStore()
     }()
 
     lazy var hapticService: HapticServiceProtocol = {
@@ -534,6 +558,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             subscriptionManager: subscriptionManager,
             analyticsService: analyticsService,
             authStore: authStore,
+            keyboardDismisser: keyboardDismisser,
             progressStore: progressStore,
             soundService: soundService,
             reflectionRepository: repositoryRegistry.habitReflectionRepository,
@@ -547,9 +572,11 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             insightService: habitInsightService,
             insightsService: habitInsightsService,
             momentumSeedStore: habitMomentumSeedStore,
-            rewardCardRepository: repositoryRegistry.rewardCardRepository,
+            rewardCardPersistenceService: rewardCardPersistenceService,
             healthLinkRepository: repositoryRegistry.habitHealthLinkRepository,
-            healthDataService: habitHealthDataService
+            healthDataService: habitHealthDataService,
+            habitEventsBus: habitEventsBus,
+            widgetSetupPresentationStore: widgetSetupPresentationStore
         )
     }()
 
@@ -559,7 +586,12 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             authFlowManager: authFlowManager,
             profileManager: profileManager,
             keyboardDismisser: keyboardDismisser,
-            contactsService: contactsService
+            authStore: authStore,
+            contactsService: contactsService,
+            urlOpener: urlOpener,
+            notificationAuthorizationService: notificationAuthorizationService,
+            remoteNotificationRegistrar: remoteNotificationRegistrar,
+            screenTimeAuthorizationService: screenTimeAuthorizationService
         )
     }()
 
@@ -570,7 +602,9 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             contactsService: contactsService,
             authStore: authStore,
             insightsService: habitInsightsService,
-            rewardCardRepository: repositoryRegistry.rewardCardRepository
+            rewardCardRepository: repositoryRegistry.rewardCardRepository,
+            subscriptionManager: subscriptionManager,
+            habitEventsBus: habitEventsBus
         )
     }()
 
@@ -582,7 +616,11 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             notificationAuthorizationService: notificationAuthorizationService,
             urlOpener: urlOpener,
             imageCache: imageCache,
-            soundPreferences: soundPreferences
+            soundPreferences: soundPreferences,
+            subscriptionManager: subscriptionManager,
+            subscriptionStatusProvider: subscriptionStatusProvider,
+            subscriptionStorefront: subscriptionStorefront,
+            authResetSignal: authResetSignal
         )
     }()
 
@@ -590,12 +628,18 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         PaywallFactory(
             subscriptionManager: subscriptionManager,
             subscriptionStatusProvider: subscriptionStatusProvider,
+            subscriptionStorefront: subscriptionStorefront,
             analyticsService: analyticsService
         )
     }()
 
     lazy var visions: VisionViewModelFactory = {
-        VisionFactory(visionFacade: visionFacade)
+        VisionFactory(
+            visionFacade: visionFacade,
+            subscriptionManager: subscriptionManager,
+            keyboardDismisser: keyboardDismisser,
+            habitEventsBus: habitEventsBus
+        )
     }()
 
     var system: SystemServicesFactory { self }

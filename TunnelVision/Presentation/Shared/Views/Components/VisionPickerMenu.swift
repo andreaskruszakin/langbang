@@ -6,6 +6,7 @@ struct VisionPickerMenu: View {
     @Binding var selectedVision: VisionGroup?
     var placeholderText: String = "Switch"
     var onSelectVision: ((VisionGroup) -> Void)?
+    var canCreateNewVision: ((Int) -> Bool)?
     var onCreateNewVision: () -> Void
     var onShowPaywall: (() -> Void)?
 
@@ -73,7 +74,7 @@ private extension VisionPickerMenu {
     /// Handles "New Vision" tap with paywall gating.
     func handleNewVisionTap() {
         let currentCount = visions.count
-        if factory.system.subscriptionManager.canCreateVision(currentCount: currentCount) {
+        if canCreateNewVision?(currentCount) ?? true {
             onCreateNewVision()
         } else {
             onShowPaywall?()
@@ -166,6 +167,7 @@ private struct VisionPickerMenuPreview: View {
             selectedVision: $selected,
             placeholderText: "Switch",
             onSelectVision: { _ in },
+            canCreateNewVision: { _ in true },
             onCreateNewVision: {}
         )
         .padding()

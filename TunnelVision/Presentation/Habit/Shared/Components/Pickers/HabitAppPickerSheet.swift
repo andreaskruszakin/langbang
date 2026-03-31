@@ -1,19 +1,51 @@
 import SwiftUI
 import FamilyControls
 
+@MainActor
+@Observable
+final class HabitAppPickerViewModel {
+    var isAuthorized = false
+    var isRequestingAuth = false
+    var authError: String?
+
+    private let authorizationService: ScreenTimeAuthorizationServiceProtocol
+
+    init(authorizationService: ScreenTimeAuthorizationServiceProtocol) {
+        self.authorizationService = authorizationService
+    }
+
+    func checkAuthorization() async {
+        isAuthorized = authorizationService.authorizationStatus == .approved
+    }
+
+    func requestAuthorization() async {
+        isRequestingAuth = true
+        authError = nil
+
+        do {
+            try await authorizationService.requestAuthorization()
+            isAuthorized = authorizationService.authorizationStatus == .approved
+            if !isAuthorized {
+                authError = "Screen Time access was denied. Please enable it in Settings > Screen Time."
+            }
+        } catch {
+            authError = error.localizedDescription
+        }
+
+        isRequestingAuth = false
+    }
+}
+
 /// Sheet for selecting apps to block for a specific habit.
 /// Shows a list of selected apps with option to add/remove via FamilyActivityPicker.
 struct HabitAppPickerSheet: View {
     @Binding var selection: FamilyActivitySelection
     let habitName: String
     let habitId: UUID?
-    let factory: PresentationDependencyFactory
     let onSave: () -> Void
     
     @Environment(\.dismiss) private var dismiss
-    @State private var isAuthorized = false
-    @State private var isRequestingAuth = false
-    @State private var authError: String?
+    @State private var viewModel: HabitAppPickerViewModel
     @State private var showSystemPicker = false
     
     private let maxApps = 50
@@ -39,9 +71,9 @@ struct HabitAppPickerSheet: View {
     ) {
         self._selection = selection
         self.habitName = habitName
-        self.factory = factory
         self.habitId = habitId
         self.onSave = onSave
+        _viewModel = State(initialValue: factory.habits.makeHabitAppPickerViewModel())
     }
     
     // MARK: - Body
@@ -56,7 +88,7 @@ struct HabitAppPickerSheet: View {
         }
         .preferredColorScheme(.dark)
         .tint(.white)
-        .task { await checkAuthorization() }
+        .task { await viewModel.checkAuthorization() }
         .familyActivityPicker(isPresented: $showSystemPicker, selection: $selection)
     }
     
@@ -64,16 +96,16 @@ struct HabitAppPickerSheet: View {
     
     @ViewBuilder
     private var content: some View {
-        if isRequestingAuth {
+        if viewModel.isRequestingAuth {
             LoadingView(message: "Requesting permission...")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let error = authError {
-            ScreenTimeAuthDeniedView(urlOpener: factory.system.urlOpener, errorMessage: error)
-        } else if isAuthorized {
+        } else if let error = viewModel.authError {
+            ScreenTimeAuthDeniedView(errorMessage: error)
+        } else if viewModel.isAuthorized {
             authorizedContent
         } else {
             ScreenTimeAuthRequiredView(onRequestAuth: {
-                Task { await requestAuthorization() }
+                Task { await viewModel.requestAuthorization() }
             })
         }
     }
@@ -162,31 +194,6 @@ struct HabitAppPickerSheet: View {
                     .fontWeight(.semibold)
             }
         }
-    }
-    
-    // MARK: - Authorization
-    
-    private func checkAuthorization() async {
-        let status = factory.system.screenTimeAuthorizationService.authorizationStatus
-        isAuthorized = status == .approved
-    }
-    
-    private func requestAuthorization() async {
-        isRequestingAuth = true
-        authError = nil
-        
-        do {
-            try await factory.system.screenTimeAuthorizationService.requestAuthorization()
-            let status = factory.system.screenTimeAuthorizationService.authorizationStatus
-            isAuthorized = status == .approved
-            if !isAuthorized {
-                authError = "Screen Time access was denied. Please enable it in Settings > Screen Time."
-            }
-        } catch {
-            authError = error.localizedDescription
-        }
-        
-        isRequestingAuth = false
     }
 }
 

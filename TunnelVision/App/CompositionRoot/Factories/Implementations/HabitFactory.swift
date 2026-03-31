@@ -8,6 +8,7 @@ final class HabitFactory: HabitViewModelFactory {
     private let subscriptionManager: SubscriptionManagerProtocol
     private let analyticsService: AnalyticsServiceProtocol?
     private let authStore: AuthStoreProtocol
+    private let keyboardDismisser: KeyboardDismissingProtocol
     private let progressStore: any DayProgressStoreProtocol
     private let soundService: SoundServiceProtocol
     private let reflectionRepository: HabitReflectionRepositoryProtocol
@@ -21,9 +22,11 @@ final class HabitFactory: HabitViewModelFactory {
     private let insightService: HabitInsightGenerating
     private let insightsService: HabitInsightsServiceProtocol
     private let momentumSeedStore: HabitMomentumSeedStoreProtocol
-    private let rewardCardRepository: RewardCardRepositoryProtocol
+    let rewardCardPersistenceService: RewardCardPersistenceServiceProtocol
     private let healthLinkRepository: HabitHealthLinkRepositoryProtocol
     private let healthDataService: HabitHealthDataServiceProtocol
+    private let habitEventsBus: HabitEventsBusType
+    private let widgetSetupPresentationStore: WidgetSetupPresentationStoreType
     
     init(
         habitFacade: HabitFacadeProtocol,
@@ -32,6 +35,7 @@ final class HabitFactory: HabitViewModelFactory {
         subscriptionManager: SubscriptionManagerProtocol,
         analyticsService: AnalyticsServiceProtocol?,
         authStore: AuthStoreProtocol,
+        keyboardDismisser: KeyboardDismissingProtocol,
         progressStore: any DayProgressStoreProtocol,
         soundService: SoundServiceProtocol,
         reflectionRepository: HabitReflectionRepositoryProtocol,
@@ -45,9 +49,11 @@ final class HabitFactory: HabitViewModelFactory {
         insightService: HabitInsightGenerating,
         insightsService: HabitInsightsServiceProtocol,
         momentumSeedStore: HabitMomentumSeedStoreProtocol,
-        rewardCardRepository: RewardCardRepositoryProtocol,
+        rewardCardPersistenceService: RewardCardPersistenceServiceProtocol,
         healthLinkRepository: HabitHealthLinkRepositoryProtocol,
-        healthDataService: HabitHealthDataServiceProtocol
+        healthDataService: HabitHealthDataServiceProtocol,
+        habitEventsBus: HabitEventsBusType,
+        widgetSetupPresentationStore: WidgetSetupPresentationStoreType
     ) {
         self.habitFacade = habitFacade
         self.systemServices = systemServices
@@ -55,6 +61,7 @@ final class HabitFactory: HabitViewModelFactory {
         self.subscriptionManager = subscriptionManager
         self.analyticsService = analyticsService
         self.authStore = authStore
+        self.keyboardDismisser = keyboardDismisser
         self.progressStore = progressStore
         self.soundService = soundService
         self.reflectionRepository = reflectionRepository
@@ -68,9 +75,11 @@ final class HabitFactory: HabitViewModelFactory {
         self.insightService = insightService
         self.insightsService = insightsService
         self.momentumSeedStore = momentumSeedStore
-        self.rewardCardRepository = rewardCardRepository
+        self.rewardCardPersistenceService = rewardCardPersistenceService
         self.healthLinkRepository = healthLinkRepository
         self.healthDataService = healthDataService
+        self.habitEventsBus = habitEventsBus
+        self.widgetSetupPresentationStore = widgetSetupPresentationStore
     }
     
     func makeHabitsViewModel() -> HabitsViewModel {
@@ -79,14 +88,16 @@ final class HabitFactory: HabitViewModelFactory {
             systemServices: systemServices,
             giftCardManager: giftCardOfferManager,
             subscriptionManager: subscriptionManager,
-            sessionProvider: authStore,
+            authStore: authStore,
             progressStore: progressStore,
             soundService: soundService,
             analyticsService: analyticsService,
             reflectionAvailabilityProvider: reflectionAvailabilityProvider,
-            rewardCardRepository: rewardCardRepository,
+            rewardCardPersistenceService: rewardCardPersistenceService,
             healthLinkRepository: healthLinkRepository,
-            healthDataService: healthDataService
+            healthDataService: healthDataService,
+            eventsBus: habitEventsBus,
+            widgetSetupPresentationStore: widgetSetupPresentationStore
         )
     }
 
@@ -162,7 +173,10 @@ final class HabitFactory: HabitViewModelFactory {
             insightsService: insightsService,
             momentumSeedStore: momentumSeedStore,
             healthLinkRepository: healthLinkRepository,
-            healthDataService: healthDataService
+            healthDataService: healthDataService,
+            subscriptionManager: subscriptionManager,
+            authStore: authStore,
+            habitEventsBus: habitEventsBus
         )
     }
     
@@ -188,7 +202,10 @@ final class HabitFactory: HabitViewModelFactory {
             insightsService: insightsService,
             momentumSeedStore: momentumSeedStore,
             healthLinkRepository: healthLinkRepository,
-            healthDataService: healthDataService
+            healthDataService: healthDataService,
+            subscriptionManager: subscriptionManager,
+            authStore: authStore,
+            habitEventsBus: habitEventsBus
         )
     }
     
@@ -198,6 +215,9 @@ final class HabitFactory: HabitViewModelFactory {
             analyticsService: analyticsService,
             healthLinkRepository: healthLinkRepository,
             healthDataService: healthDataService,
+            subscriptionManager: subscriptionManager,
+            keyboardDismisser: keyboardDismisser,
+            habitEventsBus: habitEventsBus,
             initial: initial ?? HabitDraft()
         )
     }
@@ -207,8 +227,15 @@ final class HabitFactory: HabitViewModelFactory {
         return makeHabitCreationViewModel(initial: draft)
     }
 
+    func makeHabitAppPickerViewModel() -> HabitAppPickerViewModel {
+        HabitAppPickerViewModel(
+            authorizationService: systemServices.screenTimeAuthorizationService
+        )
+    }
+
     func deleteHabit(id: UUID) async throws {
         try await habitFacade.actions.mutation.deleteHabit(id: id)
+        habitEventsBus.send(.deleted(id))
     }
 
     func fetchHabitKind(id: UUID) async throws -> HabitDetailViewModel.HabitKind {

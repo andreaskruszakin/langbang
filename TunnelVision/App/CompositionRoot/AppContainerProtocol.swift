@@ -10,6 +10,7 @@ protocol AppInfrastructureContainer {
     var giftCardOfferManager: GiftCardOfferManaging { get }
     var deepLinkManager: DeepLinkManaging { get }
     var subscriptionStatusProvider: SubscriptionStatusProviding { get }
+    var subscriptionStorefront: SubscriptionStorefrontProtocol { get }
     
     // Infrastructure & Services
     var authCoordinator: AuthCoordinating { get }
@@ -25,6 +26,8 @@ protocol AppInfrastructureContainer {
     var pushNotificationService: PushNotificationServiceProtocol { get }
     var systemServicesBundle: SystemServicesBundleProtocol { get }
     var progressStore: any DayProgressStoreProtocol { get }
+    var habitEventsBus: HabitEventsBusType { get }
+    var authResetSignal: AuthResetSignaling { get }
 }
 
 @MainActor
@@ -53,12 +56,6 @@ extension EnvironmentValues {
         get {
             if let deps = self[AppContainerKey.self] {
                 return deps
-            }
-            if let fallback = AppContainerRegistry.shared {
-                #if DEBUG
-                print("⚠️ AppContainer missing from environment; using registry fallback.")
-                #endif
-                return fallback
             }
             fatalError("AppContainer must be injected via .withAppContainer(_:).")
         }

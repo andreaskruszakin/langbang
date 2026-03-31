@@ -35,16 +35,16 @@ extension HabitDetailViewModel {
             currentInstance = instance
         }
         
-        // Notify HabitsView for optimistic UI
-        let progressPayload = HabitProgressUpdatePayloadNotification( // Was HabitProgressUpdatePayload
-            habitId: habitId,
-            progress: .reps(done: clampedValue, total: total),
-            completed: isComplete
-        )
         #if DEBUG
-        print("📤 [HabitDetailVM] Posting habitProgressUpdated: \(habitId), \(clampedValue)/\(total)")
+        print("📤 [HabitDetailVM] Sending progressUpdated: \(habitId), \(clampedValue)/\(total)")
         #endif
-        NotificationCenter.default.post(name: .habitProgressUpdated, object: progressPayload)
+        habitEventsBus.send(
+            .progressUpdated(
+                habitId: habitId,
+                progress: .reps(done: clampedValue, total: total),
+                completed: isComplete
+            )
+        )
         
         // Persist to backend
         isMutating = true

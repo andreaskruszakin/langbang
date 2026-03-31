@@ -53,13 +53,6 @@ struct HabitRowNowView: View {
                 updateBreakState(now: now)
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .habitBreakStateChanged)) { notification in
-            // Update break state when notification received for this habit
-            guard let habitId = notification.object as? UUID, habitId == item.id else { return }
-            if !isPastDay {
-                updateBreakState(now: now)
-            }
-        }
     }
 
     // Extracted row content so we can attach overlays to the same layout bounds

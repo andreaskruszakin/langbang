@@ -68,9 +68,24 @@ final class AuthFlowManagerTests: XCTestCase {
             authFlowManager.currentState = .complete
             authStore.signOut()
         }
-        try await Task.sleep(nanoseconds: 200_000_000)
-        let state = await MainActor.run { authFlowManager.currentState }
-        XCTAssertEqual(state, .login)
+        try await assertEventuallyMainActorState(.login)
+    }
+
+    @MainActor
+    private func assertEventuallyMainActorState(
+        _ expected: AuthState,
+        timeoutNanoseconds: UInt64 = 1_000_000_000
+    ) async throws {
+        let deadline = ContinuousClock.now.advanced(by: .nanoseconds(Int64(timeoutNanoseconds)))
+        while ContinuousClock.now < deadline {
+            if authFlowManager.currentState == expected {
+                return
+            }
+
+            await Task.yield()
+        }
+
+        XCTAssertEqual(authFlowManager.currentState, expected)
     }
 }
 
@@ -86,6 +101,9 @@ private struct MockAuthPersistence: AuthPersistenceProtocol {
     func isProfileComplete(userId: UUID) -> Bool { false }
     func setProfileComplete(_ complete: Bool, userId: UUID) {}
     func clearProfileComplete(userId: UUID) {}
+    func pendingOnboardingStepRawValue(userId: UUID) -> String? { nil }
+    func setPendingOnboardingStepRawValue(_ stepRawValue: String?, userId: UUID) {}
+    func clearPendingOnboardingStep(userId: UUID) {}
     func wasLegacyProfileComplete() -> Bool { false }
     func clearLegacyProfileComplete() {}
 }

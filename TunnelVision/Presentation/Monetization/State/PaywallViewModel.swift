@@ -1,23 +1,5 @@
 import SwiftUI
 import Observation
-import RevenueCat
-
-typealias RCPackage = RevenueCat.Package
-typealias RCStoreProduct = RevenueCat.StoreProduct
-
-// MARK: - Product IDs
-
-enum PaywallProductIds {
-    static let yearly = "com.davidpukha.TunnelVision.premium.annual"
-    static let monthly = "com.davidpukha.TunnelVision.premium.monthly"
-    /// Yearly product with introductory offer.
-    static let yearlyIntro = "com.davidpukha.TunnelVision.premium.annual.intro"
-}
-
-enum RevenueCatPackageIds {
-    static let yearly = "yearly"
-    static let monthly = "monthly"
-}
 
 // MARK: - Pricing Fallback Text
 
@@ -41,12 +23,13 @@ final class PaywallViewModel {
     var purchaseSuccess: Bool = false
     var hasActiveSubscription: Bool = false
 
-    private(set) var yearlyPackage: RCPackage?
-    private(set) var monthlyPackage: RCPackage?
-    private(set) var currentOffering: Offering?
+    private(set) var yearlyProduct: SubscriptionProductInfo?
+    private(set) var monthlyProduct: SubscriptionProductInfo?
+    private(set) var currentOffering: SubscriptionOfferingInfo?
 
     private let subscriptionManager: SubscriptionManagerProtocol
     private let subscriptionStatusProvider: SubscriptionStatusProviding
+    private let subscriptionStorefront: SubscriptionStorefrontProtocol
     private let analyticsService: AnalyticsServiceProtocol?
     private var paywallContext: String = "unknown"
 
@@ -57,11 +40,11 @@ final class PaywallViewModel {
     }
 
     var productsLoaded: Bool {
-        yearlyPackage != nil || monthlyPackage != nil
+        yearlyProduct != nil || monthlyProduct != nil
     }
 
     var canPurchaseSelectedPlan: Bool {
-        !hasActiveSubscription && selectedPackage != nil
+        !hasActiveSubscription && selectedProduct != nil
     }
 
     // MARK: - Init
@@ -69,10 +52,12 @@ final class PaywallViewModel {
     init(
         subscriptionManager: SubscriptionManagerProtocol,
         subscriptionStatusProvider: SubscriptionStatusProviding,
+        subscriptionStorefront: SubscriptionStorefrontProtocol,
         analyticsService: AnalyticsServiceProtocol?
     ) {
         self.subscriptionManager = subscriptionManager
         self.subscriptionStatusProvider = subscriptionStatusProvider
+        self.subscriptionStorefront = subscriptionStorefront
         self.analyticsService = analyticsService
     }
 
@@ -83,6 +68,22 @@ final class PaywallViewModel {
 
     func trackPaywallClosed() {
         analyticsService?.logEvent("paywall_closed", parameters: eventProperties())
+    }
+
+    func handlePaywallPresented(context: String) {
+        subscriptionStorefront.setAttributionAttributes([
+            "last_custom_paywall_context": context,
+            "custom_paywall_visible": "true"
+        ])
+        trackPaywallViewed(context: context)
+        loadProductsIfNeeded()
+    }
+
+    func handlePaywallDismissed() {
+        subscriptionStorefront.setAttributionAttributes([
+            "custom_paywall_visible": "false"
+        ])
+        trackPaywallClosed()
     }
 
     /// Call this when the paywall view appears.
@@ -101,30 +102,29 @@ final class PaywallViewModel {
         errorMessage = nil
 
         do {
-            let offerings = try await Purchases.shared.offerings()
-            let offering = offerings.current ?? offerings.all.values.first
+            let offering = try await subscriptionStorefront.currentOffering()
 
             guard let offering else {
-                yearlyPackage = nil
-                monthlyPackage = nil
+                yearlyProduct = nil
+                monthlyProduct = nil
                 errorMessage = PaywallPricingFallback.loadErrorMessage
                 isLoading = false
                 return
             }
 
             currentOffering = offering
-            resolvePackages(from: offering)
+            yearlyProduct = offering.yearlyProduct
+            monthlyProduct = offering.monthlyProduct
 
-            if selectedPackage == nil, monthlyPackage != nil {
+            if selectedProduct == nil, monthlyProduct != nil {
                 selectedPlan = .monthly
             }
 
             #if DEBUG
             print("[PaywallVM] Offering: \(offering.identifier)")
-            print("[PaywallVM] Available packages: \(offering.availablePackages.map(\.identifier))")
             #endif
 
-            if yearlyPackage == nil && monthlyPackage == nil {
+            if yearlyProduct == nil && monthlyProduct == nil {
                 errorMessage = PaywallPricingFallback.loadErrorMessage
             }
         } catch {
@@ -140,32 +140,35 @@ final class PaywallViewModel {
     // MARK: - Purchase
 
     func purchase() async {
+        if isPurchasing {
+            return
+        }
+
         if hasActiveSubscription || isPremium {
             errorMessage = "You already have an active subscription."
             return
         }
 
-        guard let package = selectedPackage else {
+        guard let product = selectedProduct else {
             errorMessage = PaywallPricingFallback.loadErrorMessage
             return
         }
 
-        let product = package.storeProduct
         isPurchasing = true
         errorMessage = nil
         analyticsService?.logEvent("paywall_purchase_started", parameters: eventProperties(product: product))
 
         do {
-            let (_, customerInfo, userCancelled) = try await Purchases.shared.purchase(package: package)
+            let result = try await subscriptionStorefront.purchase(productID: product.id)
 
-            if userCancelled {
+            if result.userCancelled {
                 analyticsService?.logEvent("paywall_purchase_cancelled", parameters: eventProperties(product: product))
                 isPurchasing = false
                 return
             }
 
             purchaseSuccess = true
-            let hasActiveEntitlement = applyCustomerInfo(customerInfo)
+            let hasActiveEntitlement = applyCustomerState(result.customerState)
 
             if hasActiveEntitlement {
                 await syncPremiumStatusToDatabase()
@@ -174,7 +177,7 @@ final class PaywallViewModel {
             analyticsService?.logEvent("paywall_purchase_succeeded", parameters: eventProperties(product: product))
             analyticsService?.logEvent("subscription_activated", parameters: eventProperties(product: product))
 
-            if product.introductoryDiscount?.paymentMode == .freeTrial {
+            if product.introOffer?.paymentMode == .freeTrial {
                 analyticsService?.logEvent("trial_started", parameters: eventProperties(product: product))
             }
         } catch {
@@ -202,13 +205,14 @@ final class PaywallViewModel {
     }
 
     private func restore() async {
+        guard !isLoading else { return }
         isLoading = true
         errorMessage = nil
         analyticsService?.logEvent("paywall_restore_started", parameters: eventProperties())
 
         do {
-            let customerInfo = try await Purchases.shared.restorePurchases()
-            let restored = applyCustomerInfo(customerInfo)
+            let customerState = try await subscriptionStorefront.restorePurchases()
+            let restored = applyCustomerState(customerState)
 
             if restored {
                 purchaseSuccess = true
@@ -243,8 +247,8 @@ final class PaywallViewModel {
     @discardableResult
     private func refreshActiveSubscriptionStatus() async -> Bool {
         do {
-            let customerInfo = try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent)
-            return applyCustomerInfo(customerInfo)
+            let customerState = try await subscriptionStorefront.refreshCustomerState()
+            return applyCustomerState(customerState)
         } catch {
             #if DEBUG
             print("[PaywallVM] Failed to refresh customer info: \(error.localizedDescription)")
@@ -254,8 +258,8 @@ final class PaywallViewModel {
     }
 
     @discardableResult
-    private func applyCustomerInfo(_ customerInfo: CustomerInfo) -> Bool {
-        guard let entitlementID = RevenueCatEntitlementResolver.activeEntitlementID(in: customerInfo) else {
+    private func applyCustomerState(_ customerState: SubscriptionCustomerState) -> Bool {
+        guard let entitlementID = customerState.activeEntitlementID else {
             hasActiveSubscription = false
             subscriptionStatusProvider.setInactive()
             return false
@@ -270,29 +274,13 @@ final class PaywallViewModel {
         await subscriptionManager.syncPremiumStatusToDatabase()
     }
 
-    private func resolvePackages(from offering: Offering) {
-        yearlyPackage =
-            offering.annual
-            ?? offering.package(identifier: RevenueCatPackageIds.yearly)
-            ?? offering.availablePackages.first(where: { $0.storeProduct.productIdentifier == PaywallProductIds.yearly })
-
-        monthlyPackage =
-            offering.monthly
-            ?? offering.package(identifier: RevenueCatPackageIds.monthly)
-            ?? offering.availablePackages.first(where: { $0.storeProduct.productIdentifier == PaywallProductIds.monthly })
-    }
-
-    private var selectedPackage: RCPackage? {
+    private var selectedProduct: SubscriptionProductInfo? {
         switch selectedPlan {
         case .yearly:
-            return yearlyPackage
+            return yearlyProduct
         case .monthly:
-            return monthlyPackage
+            return monthlyProduct
         }
-    }
-
-    private var selectedProduct: RCStoreProduct? {
-        selectedPackage?.storeProduct
     }
 
     // MARK: - Pricing Plan
@@ -318,7 +306,7 @@ final class PaywallViewModel {
 }
 
 private extension PaywallViewModel {
-    func eventProperties(product: RCStoreProduct? = nil, extra: [String: Any]? = nil) -> [String: Any] {
+    func eventProperties(product: SubscriptionProductInfo? = nil, extra: [String: Any]? = nil) -> [String: Any] {
         var properties: [String: Any] = [
             "context": paywallContext,
             "selected_plan": selectedPlan.title.lowercased(),
@@ -326,11 +314,11 @@ private extension PaywallViewModel {
         ]
 
         if let product {
-            properties["product_id"] = product.productIdentifier
+            properties["product_id"] = product.id
             properties["price"] = NSDecimalNumber(decimal: product.price).doubleValue
             properties["currency"] = product.currencyCode ?? "unknown"
-            properties["display_price"] = product.localizedPriceString
-            properties["has_intro_offer"] = product.introductoryDiscount != nil
+            properties["display_price"] = product.localizedPrice
+            properties["has_intro_offer"] = product.introOffer != nil
         }
 
         extra?.forEach { key, value in
@@ -348,37 +336,37 @@ extension PaywallViewModel {
     func displayPrice(for plan: PricingPlan) -> String {
         switch plan {
         case .yearly:
-            return yearlyPackage?.storeProduct.localizedPriceString ?? PaywallPricingFallback.unavailable
+            return yearlyProduct?.localizedPrice ?? PaywallPricingFallback.unavailable
         case .monthly:
-            return monthlyPackage?.storeProduct.localizedPriceString ?? PaywallPricingFallback.unavailable
+            return monthlyProduct?.localizedPrice ?? PaywallPricingFallback.unavailable
         }
     }
 
     func pricePerMonth(for plan: PricingPlan) -> String {
         switch plan {
         case .yearly:
-            if let product = yearlyPackage?.storeProduct {
+            if let product = yearlyProduct {
                 let monthly = product.price / 12
-                return formatPrice(monthly, using: product.priceFormatter)
+                return formatPrice(monthly, currencyCode: product.currencyCode)
             }
             return PaywallPricingFallback.unavailable
         case .monthly:
-            return monthlyPackage?.storeProduct.localizedPriceString ?? PaywallPricingFallback.unavailable
+            return monthlyProduct?.localizedPrice ?? PaywallPricingFallback.unavailable
         }
     }
 
     func pricePerDay(for plan: PricingPlan) -> String {
         switch plan {
         case .yearly:
-            if let product = yearlyPackage?.storeProduct {
+            if let product = yearlyProduct {
                 let daily = product.price / 365
-                return formatPrice(daily, using: product.priceFormatter)
+                return formatPrice(daily, currencyCode: product.currencyCode)
             }
             return PaywallPricingFallback.unavailable
         case .monthly:
-            if let product = monthlyPackage?.storeProduct {
+            if let product = monthlyProduct {
                 let daily = product.price / 30
-                return formatPrice(daily, using: product.priceFormatter)
+                return formatPrice(daily, currencyCode: product.currencyCode)
             }
             return PaywallPricingFallback.unavailable
         }
@@ -394,71 +382,71 @@ extension PaywallViewModel {
     func periodText(for plan: PricingPlan) -> String {
         switch plan {
         case .yearly:
-            if let product = yearlyPackage?.storeProduct {
-                return "\(product.localizedPriceString)/year"
+            if let product = yearlyProduct {
+                return "\(product.localizedPrice)/year"
             }
             return "\(PaywallPricingFallback.unavailable)/year"
         case .monthly:
-            if let product = monthlyPackage?.storeProduct {
-                return "\(product.localizedPriceString)/month"
+            if let product = monthlyProduct {
+                return "\(product.localizedPrice)/month"
             }
             return "\(PaywallPricingFallback.unavailable)/month"
         }
     }
 
     func hasFreeTrial(for plan: PricingPlan) -> Bool {
-        guard let offer = product(for: plan)?.introductoryDiscount else { return false }
+        guard let offer = product(for: plan)?.introOffer else { return false }
         return offer.paymentMode == .freeTrial
     }
 
     func trialLabel(for plan: PricingPlan) -> String? {
-        guard let offer = product(for: plan)?.introductoryDiscount else { return nil }
+        guard let offer = product(for: plan)?.introOffer else { return nil }
 
         switch offer.paymentMode {
         case .freeTrial:
-            return "\(durationText(for: offer.subscriptionPeriod)) free"
+            return "\(durationText(for: offer.period)) free"
         case .payAsYouGo, .payUpFront:
-            return "Intro: \(offer.localizedPriceString)"
-        @unknown default:
+            return "Intro: \(offer.localizedPrice)"
+        case .unknown:
             return "Intro offer"
         }
     }
 
     func billingDisclosureText(for plan: PricingPlan) -> String {
         let recurringPrice = periodText(for: plan)
-        guard let offer = product(for: plan)?.introductoryDiscount else {
+        guard let offer = product(for: plan)?.introOffer else {
             return "Subscription auto-renews at \(recurringPrice) unless canceled at least 24 hours before the end of the current period."
         }
 
         switch offer.paymentMode {
         case .freeTrial:
-            let trialDuration = durationText(for: offer.subscriptionPeriod)
+            let trialDuration = durationText(for: offer.period)
             return "Free for \(trialDuration), then \(recurringPrice). Subscription auto-renews unless canceled at least 24 hours before the end of the trial."
         case .payAsYouGo, .payUpFront:
             return "Introductory offer applies first, then \(recurringPrice). Subscription auto-renews unless canceled at least 24 hours before the end of the current period."
-        @unknown default:
+        case .unknown:
             return "Subscription auto-renews at \(recurringPrice) unless canceled at least 24 hours before the end of the current period."
         }
     }
 
-    private func formatPrice(_ amount: Decimal, using formatter: NumberFormatter?) -> String {
-        guard let formatter else {
-            return NSDecimalNumber(decimal: amount).stringValue
-        }
-
+    private func formatPrice(_ amount: Decimal, currencyCode: String?) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.locale = .current
+        formatter.currencyCode = currencyCode
         return formatter.string(from: amount as NSDecimalNumber) ?? NSDecimalNumber(decimal: amount).stringValue
     }
 
-    private func product(for plan: PricingPlan) -> RCStoreProduct? {
+    private func product(for plan: PricingPlan) -> SubscriptionProductInfo? {
         switch plan {
         case .yearly:
-            return yearlyPackage?.storeProduct
+            return yearlyProduct
         case .monthly:
-            return monthlyPackage?.storeProduct
+            return monthlyProduct
         }
     }
 
-    private func durationText(for period: SubscriptionPeriod) -> String {
+    private func durationText(for period: SubscriptionPeriodInfo) -> String {
         let unit: String
         switch period.unit {
         case .day:
@@ -469,7 +457,7 @@ extension PaywallViewModel {
             unit = period.value == 1 ? "month" : "months"
         case .year:
             unit = period.value == 1 ? "year" : "years"
-        @unknown default:
+        case .unknown:
             unit = "period"
         }
 

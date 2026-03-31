@@ -3,7 +3,6 @@ import Observation
 
 /// Login screen with identical layout to AuthWelcomeView but login-specific text and actions.
 struct AuthLoginView: View {
-   @Environment(AuthFlowManager.self) private var authManager
    @Bindable var viewModel: AuthViewModel
    @State private var showEmailSignIn = false
    

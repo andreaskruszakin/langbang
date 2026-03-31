@@ -82,17 +82,11 @@ struct HabitRowActionButton: View {
 
     @ViewBuilder
     private var symbolView: some View {
-        if #available(iOS 17.0, *) {
-            Image(systemName: style.symbolName)
-                .font(.system(size: symbolSize, weight: .heavy))
-                .foregroundStyle(.white)
-                .symbolEffect(.bounce, value: animateBounce)
-                .contentTransition(.symbolEffect(.replace))
-        } else {
-            Image(systemName: style.symbolName)
-                .font(.system(size: symbolSize, weight: .heavy))
-                .foregroundStyle(.white)
-        }
+        Image(systemName: style.symbolName)
+            .font(.system(size: symbolSize, weight: .heavy))
+            .foregroundStyle(.white)
+            .symbolEffect(.bounce, value: animateBounce)
+            .contentTransition(.symbolEffect(.replace))
     }
 
     private func performAction() {

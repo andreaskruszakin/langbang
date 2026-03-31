@@ -8,6 +8,8 @@ final class ProfileFactory: ProfileViewModelFactory {
     private let authStore: AuthStoreProtocol
     private let insightsService: HabitInsightsServiceProtocol
     private let rewardCardRepository: RewardCardRepositoryProtocol
+    private let subscriptionManager: SubscriptionManagerProtocol
+    private let habitEventsBus: HabitEventsBusType
     
     // ProfileViewModelFactory required properties
     var profileManagerService: ProfileManagerProtocol { userFacade.profile.manager }
@@ -20,7 +22,9 @@ final class ProfileFactory: ProfileViewModelFactory {
         contactsService: ContactsServiceProtocol,
         authStore: AuthStoreProtocol,
         insightsService: HabitInsightsServiceProtocol,
-        rewardCardRepository: RewardCardRepositoryProtocol
+        rewardCardRepository: RewardCardRepositoryProtocol,
+        subscriptionManager: SubscriptionManagerProtocol,
+        habitEventsBus: HabitEventsBusType
     ) {
         self.userFacade = userFacade
         self.habitQueryService = habitQueryService
@@ -28,6 +32,8 @@ final class ProfileFactory: ProfileViewModelFactory {
         self.authStore = authStore
         self.insightsService = insightsService
         self.rewardCardRepository = rewardCardRepository
+        self.subscriptionManager = subscriptionManager
+        self.habitEventsBus = habitEventsBus
     }
     
     func makeProfileViewModel() -> ProfileViewModel {
@@ -38,7 +44,9 @@ final class ProfileFactory: ProfileViewModelFactory {
             loginStreakService: userFacade.loginStreak,
             insightsService: insightsService,
             friendsService: userFacade.social.friends,
-            referralService: userFacade.social.referral
+            referralService: userFacade.social.referral,
+            subscriptionManager: subscriptionManager,
+            habitEventsBus: habitEventsBus
         )
     }
     
@@ -75,6 +83,7 @@ final class ProfileFactory: ProfileViewModelFactory {
             habitStats: userFacade.habitStats,
             avatarStore: userFacade.social.avatarStore,
             dashboardService: userFacade.profile.dashboardService,
+            subscriptionManager: subscriptionManager,
             prefill: prefill
         )
     }

@@ -89,11 +89,11 @@ struct EditHabitSheet: View {
         HabitCreationView(
             factory: factory,
             draft: draft,
-            onDeleteRequest: { showDeleteConfirm = true }
+            onDeleteRequest: { showDeleteConfirm = true },
+            onSaved: { _ in
+                onSaved()
+            }
         )
-        .onReceive(NotificationCenter.default.publisher(for: .habitUpdated)) { _ in
-            onSaved()
-        }
     }
     
     private var errorView: some View {
@@ -175,7 +175,6 @@ struct EditHabitSheet: View {
                 // For now, I'll add deleteHabit to HabitViewModelFactory.
                 try await factory.habits.deleteHabit(id: habitId)
                 await MainActor.run {
-                    NotificationCenter.default.post(name: .habitDeleted, object: habitId)
                     NotificationsManager.cancelForHabit(identifier: habitId.uuidString)
                     onDeleted()
                 }

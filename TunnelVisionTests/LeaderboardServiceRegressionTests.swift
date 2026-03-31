@@ -3,16 +3,6 @@ import XCTest
 
 @MainActor
 final class LeaderboardServiceRegressionTests: XCTestCase {
-    override func setUp() {
-        super.setUp()
-        removeLeaderboardCacheFile()
-    }
-
-    override func tearDown() {
-        removeLeaderboardCacheFile()
-        super.tearDown()
-    }
-
     func testLeaderboardUsesLiveDayStreakInsteadOfCachedLoginStreak() async throws {
         let currentUserId = UUID()
         let friendUserId = UUID()
@@ -56,7 +46,8 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
         let service = LeaderboardService(
             friendRepository: friendRepository,
             profileRepository: profileRepository,
-            habitRepository: habitRepository
+            habitRepository: habitRepository,
+            nowProvider: { today }
         )
 
         let entries = try await service.fetchLeaderboard(for: currentUserId, metric: .streaks)
@@ -104,7 +95,8 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
         let service = LeaderboardService(
             friendRepository: friendRepository,
             profileRepository: profileRepository,
-            habitRepository: habitRepository
+            habitRepository: habitRepository,
+            nowProvider: { today }
         )
 
         let entries = try await service.fetchLeaderboard(for: currentUserId, metric: .streaks)
@@ -118,7 +110,11 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
         let oldEntry = LeaderboardEntry(id: userId, username: "me", avatarURL: nil, streaks: 3, habitsDone: 4)
         let newEntry = LeaderboardEntry(id: userId, username: "me", avatarURL: nil, streaks: 9, habitsDone: 10)
         let remote = QueueLeaderboardService(results: [.success([oldEntry]), .success([newEntry])])
-        let repository = SyncingLeaderboardRepository(remote: remote, cacheRegistry: CacheRegistry())
+        let repository = SyncingLeaderboardRepository(
+            remote: remote,
+            cacheRegistry: CacheRegistry(),
+            cacheNamespace: "leaderboard-cache-\(UUID().uuidString.lowercased())"
+        )
 
         let first = try await repository.fetchLeaderboard(for: userId, metric: .streaks)
         let second = try await repository.fetchLeaderboard(for: userId, metric: .streaks)
@@ -133,7 +129,11 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
         let userB = UUID()
         let cachedEntry = LeaderboardEntry(id: userA, username: "userA", avatarURL: nil, streaks: 7, habitsDone: 11)
         let remote = QueueLeaderboardService(results: [.success([cachedEntry]), .failure(DummyError.network)])
-        let repository = SyncingLeaderboardRepository(remote: remote, cacheRegistry: CacheRegistry())
+        let repository = SyncingLeaderboardRepository(
+            remote: remote,
+            cacheRegistry: CacheRegistry(),
+            cacheNamespace: "leaderboard-cache-\(UUID().uuidString.lowercased())"
+        )
 
         _ = try? await repository.fetchLeaderboard(for: userA, metric: .streaks)
 
@@ -144,15 +144,6 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
             XCTAssertTrue(error is DummyError)
         }
     }
-
-    private func removeLeaderboardCacheFile() {
-        let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("leaderboard-cache.json")
-        if let url {
-            try? FileManager.default.removeItem(at: url)
-        }
-    }
-
     private func makeUser(id: UUID, username: String, loginStreak: Int) -> AppUser {
         AppUser(
             id: id,

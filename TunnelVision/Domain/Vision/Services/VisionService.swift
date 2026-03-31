@@ -232,15 +232,10 @@ extension VisionService: VisionManaging {
                 fromOldVisionId: id,
                 toNewVisionId: fallbackVision.id
             )
-            
-            if migratedCount > 0 {
-                await MainActor.run {
-                    NotificationCenter.default.post(name: .habitUpdated, object: nil)
-                }
-            }
+
+            _ = migratedCount
         }
         
         try await visionRepository.deleteVisionGroup(id: id)
     }
 }
-

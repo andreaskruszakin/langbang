@@ -154,14 +154,7 @@ final class ProfileService: ProfileServiceProtocol {
             return .needsInfo
         }
 
-        guard user.isProfileComplete else {
-            return .needsInfo
-        }
-
-        // Full onboarding completion requires at least one created habit.
-        // This prevents cold-launch skips after account creation only.
-        let habits = try await habitRepository.fetchHabits(userId: id)
-        return habits.isEmpty ? .needsInfo : .complete
+        return user.isProfileComplete ? .complete : .needsInfo
     }
 
     // MARK: - Private Helpers

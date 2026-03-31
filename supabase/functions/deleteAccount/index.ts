@@ -116,6 +116,20 @@ async function removeNonCascadeRows(userId: string): Promise<void> {
   }
 }
 
+async function deleteAuthUser(userId: string): Promise<void> {
+  let { error: deleteUserError } = await admin.auth.admin.deleteUser(userId);
+
+  // If storage ownership blocks deletion, clean known app paths and retry once.
+  if (deleteUserError?.message?.toLowerCase().includes("owner")) {
+    await removeKnownStorageObjects(userId);
+    ({ error: deleteUserError } = await admin.auth.admin.deleteUser(userId));
+  }
+
+  if (deleteUserError) {
+    throw new Error(`Failed to delete auth user: ${deleteUserError.message}`);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "DELETE" && req.method !== "POST") {
     return json({ error: "Method not allowed" }, 405);
@@ -142,24 +156,30 @@ Deno.serve(async (req) => {
   }
 
   try {
-    await removeNonCascadeRows(user.id);
+    await deleteAuthUser(user.id);
 
-    let { error: deleteUserError } = await admin.auth.admin.deleteUser(user.id);
-
-    // If storage ownership blocks deletion, clean known app paths and retry once.
-    if (deleteUserError?.message?.toLowerCase().includes("owner")) {
+    try {
+      await removeNonCascadeRows(user.id);
       await removeKnownStorageObjects(user.id);
-      ({ error: deleteUserError } = await admin.auth.admin.deleteUser(user.id));
-    }
+    } catch (cleanupError) {
+      const cleanupMessage =
+        cleanupError instanceof Error ? cleanupError.message : "Unknown cleanup error";
+      console.error("deleteAccount cleanup failed after auth deletion", {
+        userId: user.id,
+        message: cleanupMessage,
+      });
 
-    if (deleteUserError) {
-      throw new Error(`Failed to delete auth user: ${deleteUserError.message}`);
+      return json({
+        success: true,
+        message: "Account deleted",
+        cleanupPending: true,
+      });
     }
 
     return json({ success: true, message: "Account deleted" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown account deletion error";
     console.error("deleteAccount failed", { userId: user.id, message });
-    return json({ success: false, error: message }, 500);
+    return json({ success: false, error: "Account deletion failed. Please try again." }, 500);
   }
 });

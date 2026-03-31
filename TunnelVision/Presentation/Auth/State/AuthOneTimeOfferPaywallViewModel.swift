@@ -1,17 +1,9 @@
 import Foundation
 import Observation
-import RevenueCat
-import StoreKit
 
 @MainActor
 @Observable
 final class AuthOneTimeOfferPaywallViewModel {
-    enum IntroEligibility: Equatable {
-        case eligible
-        case ineligible
-        case unknown
-    }
-
     enum PricingPlan: CaseIterable {
         case monthly
         case yearly
@@ -42,13 +34,14 @@ final class AuthOneTimeOfferPaywallViewModel {
     var hasActiveSubscription = false
     var selectedPlan: PricingPlan = .yearly
 
-    private(set) var offerProduct: StoreProduct?
-    private(set) var fallbackYearlyProduct: StoreProduct?
-    private(set) var monthlyProduct: StoreProduct?
-    private(set) var introEligibility: IntroEligibility = .unknown
+    private(set) var offerProduct: SubscriptionProductInfo?
+    private(set) var fallbackYearlyProduct: SubscriptionProductInfo?
+    private(set) var monthlyProduct: SubscriptionProductInfo?
+    private(set) var introEligibility: SubscriptionIntroEligibility = .unknown
 
     private let subscriptionManager: SubscriptionManagerProtocol
     private let subscriptionStatusProvider: SubscriptionStatusProviding
+    private let subscriptionStorefront: SubscriptionStorefrontProtocol
     private let analyticsService: AnalyticsServiceProtocol?
 
     private let context = "auth_one_time_offer"
@@ -56,14 +49,16 @@ final class AuthOneTimeOfferPaywallViewModel {
     init(
         subscriptionManager: SubscriptionManagerProtocol,
         subscriptionStatusProvider: SubscriptionStatusProviding,
+        subscriptionStorefront: SubscriptionStorefrontProtocol,
         analyticsService: AnalyticsServiceProtocol?
     ) {
         self.subscriptionManager = subscriptionManager
         self.subscriptionStatusProvider = subscriptionStatusProvider
+        self.subscriptionStorefront = subscriptionStorefront
         self.analyticsService = analyticsService
     }
 
-    var displayProduct: StoreProduct? {
+    var displayProduct: SubscriptionProductInfo? {
         // One-time-offer paywall should always prioritize the dedicated intro SKU
         // and only fall back to regular yearly if intro is unavailable.
         offerProduct ?? fallbackYearlyProduct
@@ -78,52 +73,52 @@ final class AuthOneTimeOfferPaywallViewModel {
     }
     
     var hasConfiguredFreeTrial: Bool {
-        guard let offer = fallbackYearlyProduct?.introductoryDiscount else { return false }
+        guard let offer = displayProduct?.introOffer else { return false }
         return offer.paymentMode == .freeTrial
     }
 
     var trialDurationText: String? {
-        guard let offer = fallbackYearlyProduct?.introductoryDiscount,
+        guard let offer = displayProduct?.introOffer,
               offer.paymentMode == .freeTrial else {
             return nil
         }
-        return durationText(for: offer.subscriptionPeriod)
+        return durationText(for: offer.period)
     }
 
     var yearlyPriceText: String {
-        fallbackYearlyProduct?.localizedPriceString ?? PaywallPricingFallback.unavailable
+        displayProduct?.localizedPrice ?? PaywallPricingFallback.unavailable
     }
 
     var trialPriceText: String {
-        if let offer = offerProduct?.introductoryDiscount,
+        if let offer = offerProduct?.introOffer,
            offer.paymentMode == .freeTrial {
-            return offer.localizedPriceString
+            return offer.localizedPrice
         }
 
         return yearlyPriceText
     }
 
     var yearlyPricePerMonthText: String {
-        guard let product = fallbackYearlyProduct else {
+        guard let product = displayProduct else {
             return PaywallPricingFallback.unavailable
         }
 
         let monthlyPrice = product.price / 12
-        return formatPrice(monthlyPrice, using: product.priceFormatter)
+        return formatPrice(monthlyPrice, currencyCode: product.currencyCode)
     }
 
     var originalYearlyPriceText: String? {
         guard let regular = fallbackYearlyProduct else { return nil }
 
-        if let introOffer = offerProduct?.introductoryDiscount {
+        if let introOffer = offerProduct?.introOffer {
             let regularValue = NSDecimalNumber(decimal: regular.price).doubleValue
             let introValue = NSDecimalNumber(decimal: introOffer.price).doubleValue
             guard regularValue > introValue else { return nil }
-            return regular.localizedPriceString
+            return regular.localizedPrice
         }
 
         if let offer = offerProduct, regular.price > offer.price {
-            return regular.localizedPriceString
+            return regular.localizedPrice
         }
 
         return nil
@@ -135,7 +130,7 @@ final class AuthOneTimeOfferPaywallViewModel {
         let regularValue = NSDecimalNumber(decimal: regular.price).doubleValue
         guard regularValue > 0 else { return nil }
 
-        if let introOffer = offerProduct?.introductoryDiscount {
+        if let introOffer = offerProduct?.introOffer {
             let introValue = NSDecimalNumber(decimal: introOffer.price).doubleValue
             guard regularValue > introValue else { return nil }
             let savingsPercent = Int(((regularValue - introValue) / regularValue * 100).rounded())
@@ -154,9 +149,9 @@ final class AuthOneTimeOfferPaywallViewModel {
 
     var trialEndDateText: String? {
         guard shouldPresentFreeTrialMessaging,
-              let offer = fallbackYearlyProduct?.introductoryDiscount,
+              let offer = displayProduct?.introOffer,
               offer.paymentMode == .freeTrial,
-              let endDate = trialEndDate(from: offer.subscriptionPeriod) else {
+              let endDate = trialEndDate(from: offer.period) else {
             return nil
         }
 
@@ -229,6 +224,22 @@ final class AuthOneTimeOfferPaywallViewModel {
         analyticsService?.logEvent("paywall_closed", parameters: eventProperties())
     }
 
+    func handlePaywallPresented() {
+        subscriptionStorefront.setAttributionAttributes([
+            "last_custom_paywall_context": context,
+            "custom_paywall_visible": "true"
+        ])
+        trackPaywallViewed()
+        loadProductsIfNeeded()
+    }
+
+    func handlePaywallDismissed() {
+        subscriptionStorefront.setAttributionAttributes([
+            "custom_paywall_visible": "false"
+        ])
+        trackPaywallClosed()
+    }
+
     func loadProductsIfNeeded() {
         guard !productsLoaded && !isLoading else { return }
         Task {
@@ -238,10 +249,12 @@ final class AuthOneTimeOfferPaywallViewModel {
     }
 
     func purchase() {
+        guard !isPurchasing else { return }
         Task { await purchaseTask(product: selectedPaywallProduct) }
     }
 
     func restorePurchases() {
+        guard !isLoading else { return }
         Task { await restoreTask() }
     }
 
@@ -250,11 +263,11 @@ final class AuthOneTimeOfferPaywallViewModel {
         errorMessage = nil
 
         let ids = [PaywallProductIds.yearlyIntro, PaywallProductIds.yearly, PaywallProductIds.monthly]
-        let products = await Purchases.shared.products(ids)
+        let products = await subscriptionStorefront.fetchProducts(ids: ids)
 
-        offerProduct = products.first(where: { $0.productIdentifier == PaywallProductIds.yearlyIntro })
-        fallbackYearlyProduct = products.first(where: { $0.productIdentifier == PaywallProductIds.yearly })
-        monthlyProduct = products.first(where: { $0.productIdentifier == PaywallProductIds.monthly })
+        offerProduct = products.first(where: { $0.id == PaywallProductIds.yearlyIntro })
+        fallbackYearlyProduct = products.first(where: { $0.id == PaywallProductIds.yearly })
+        monthlyProduct = products.first(where: { $0.id == PaywallProductIds.monthly })
 
         if displayProduct == nil && monthlyProduct == nil {
             errorMessage = PaywallPricingFallback.loadErrorMessage
@@ -272,7 +285,7 @@ final class AuthOneTimeOfferPaywallViewModel {
         analyticsService?.logEvent("paywall_plan_selected", parameters: eventProperties())
     }
 
-    private func purchaseTask(product selectedProduct: StoreProduct?) async {
+    private func purchaseTask(product selectedProduct: SubscriptionProductInfo?) async {
         if hasActiveSubscription || subscriptionStatusProvider.isActive {
             purchaseSuccess = true
             return
@@ -288,16 +301,16 @@ final class AuthOneTimeOfferPaywallViewModel {
         analyticsService?.logEvent("paywall_purchase_started", parameters: eventProperties(product: product))
 
         do {
-            let (_, customerInfo, userCancelled) = try await Purchases.shared.purchase(product: product)
+            let result = try await subscriptionStorefront.purchase(productID: product.id)
 
-            if userCancelled {
+            if result.userCancelled {
                 analyticsService?.logEvent("paywall_purchase_cancelled", parameters: eventProperties(product: product))
                 isPurchasing = false
                 return
             }
 
             purchaseSuccess = true
-            let hasActiveEntitlement = applyCustomerInfo(customerInfo)
+            let hasActiveEntitlement = applyCustomerState(result.customerState)
 
             if hasActiveEntitlement {
                 await subscriptionManager.syncPremiumStatusToDatabase()
@@ -326,8 +339,8 @@ final class AuthOneTimeOfferPaywallViewModel {
         analyticsService?.logEvent("paywall_restore_started", parameters: eventProperties())
 
         do {
-            let customerInfo = try await Purchases.shared.restorePurchases()
-            let restored = applyCustomerInfo(customerInfo)
+            let customerState = try await subscriptionStorefront.restorePurchases()
+            let restored = applyCustomerState(customerState)
 
             if restored {
                 purchaseSuccess = true
@@ -351,16 +364,16 @@ final class AuthOneTimeOfferPaywallViewModel {
     @discardableResult
     private func refreshActiveSubscriptionStatus() async -> Bool {
         do {
-            let customerInfo = try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent)
-            return applyCustomerInfo(customerInfo)
+            let customerState = try await subscriptionStorefront.refreshCustomerState()
+            return applyCustomerState(customerState)
         } catch {
             return subscriptionStatusProvider.isActive
         }
     }
 
     @discardableResult
-    private func applyCustomerInfo(_ customerInfo: CustomerInfo) -> Bool {
-        guard let entitlementID = RevenueCatEntitlementResolver.activeEntitlementID(in: customerInfo) else {
+    private func applyCustomerState(_ customerState: SubscriptionCustomerState) -> Bool {
+        guard let entitlementID = customerState.activeEntitlementID else {
             hasActiveSubscription = false
             subscriptionStatusProvider.setInactive()
             return false
@@ -373,27 +386,15 @@ final class AuthOneTimeOfferPaywallViewModel {
 
     private func refreshIntroEligibility() async {
         guard hasConfiguredFreeTrial,
-              let productId = fallbackYearlyProduct?.productIdentifier else {
+              let productId = displayProduct?.id else {
             introEligibility = .ineligible
             return
         }
 
-        do {
-            let products = try await Product.products(for: [productId])
-            guard let product = products.first,
-                  let subscription = product.subscription else {
-                introEligibility = .unknown
-                return
-            }
-
-            let eligible = await subscription.isEligibleForIntroOffer
-            introEligibility = eligible ? .eligible : .ineligible
-        } catch {
-            introEligibility = .unknown
-        }
+        introEligibility = await subscriptionStorefront.introEligibility(for: productId)
     }
 
-    private func durationText(for period: RevenueCat.SubscriptionPeriod) -> String {
+    private func durationText(for period: SubscriptionPeriodInfo) -> String {
         let unit: String
         let value: Int
         switch period.unit {
@@ -409,7 +410,7 @@ final class AuthOneTimeOfferPaywallViewModel {
         case .year:
             value = period.value
             unit = period.value == 1 ? "year" : "years"
-        @unknown default:
+        case .unknown:
             value = period.value
             unit = "period"
         }
@@ -417,7 +418,7 @@ final class AuthOneTimeOfferPaywallViewModel {
         return "\(value) \(unit)"
     }
 
-    private func trialEndDate(from period: RevenueCat.SubscriptionPeriod) -> Date? {
+    private func trialEndDate(from period: SubscriptionPeriodInfo) -> Date? {
         let component: Calendar.Component
         switch period.unit {
         case .day:
@@ -428,40 +429,40 @@ final class AuthOneTimeOfferPaywallViewModel {
             component = .month
         case .year:
             component = .year
-        @unknown default:
+        case .unknown:
             return nil
         }
 
         return Calendar.current.date(byAdding: component, value: period.value, to: Date.now)
     }
 
-    private func formatPrice(_ amount: Decimal, using formatter: NumberFormatter?) -> String {
-        guard let formatter else {
-            return NSDecimalNumber(decimal: amount).stringValue
-        }
-
+    private func formatPrice(_ amount: Decimal, currencyCode: String?) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.locale = .current
+        formatter.currencyCode = currencyCode
         return formatter.string(from: amount as NSDecimalNumber) ?? NSDecimalNumber(decimal: amount).stringValue
     }
 
-    private var selectedPaywallProduct: StoreProduct? {
+    private var selectedPaywallProduct: SubscriptionProductInfo? {
         switch selectedPlan {
         case .monthly:
             return monthlyProduct
         case .yearly:
-            return fallbackYearlyProduct
+            return displayProduct
         }
     }
 }
 
 private extension AuthOneTimeOfferPaywallViewModel {
     func eventProperties(
-        product: StoreProduct? = nil,
+        product: SubscriptionProductInfo? = nil,
         extra: [String: Any]? = nil
     ) -> [String: Any] {
-        let selectedProductId = product?.productIdentifier
-            ?? selectedPaywallProduct?.productIdentifier
-            ?? offerProduct?.productIdentifier
-            ?? fallbackYearlyProduct?.productIdentifier
+        let selectedProductId = product?.id
+            ?? selectedPaywallProduct?.id
+            ?? offerProduct?.id
+            ?? fallbackYearlyProduct?.id
             ?? PaywallProductIds.yearly
         let selectedPlan: String
         switch selectedProductId {
@@ -480,11 +481,11 @@ private extension AuthOneTimeOfferPaywallViewModel {
         ]
 
         if let product {
-            properties["product_id"] = product.productIdentifier
+            properties["product_id"] = product.id
             properties["price"] = NSDecimalNumber(decimal: product.price).doubleValue
             properties["currency"] = product.currencyCode ?? "unknown"
-            properties["display_price"] = product.localizedPriceString
-            properties["has_intro_offer"] = product.introductoryDiscount != nil
+            properties["display_price"] = product.localizedPrice
+            properties["has_intro_offer"] = product.introOffer != nil
         }
 
         extra?.forEach { key, value in
@@ -499,26 +500,26 @@ extension AuthOneTimeOfferPaywallViewModel {
     func displayPrice(for plan: PricingPlan) -> String {
         switch plan {
         case .monthly:
-            return monthlyProduct?.localizedPriceString ?? PaywallPricingFallback.unavailable
+            return monthlyProduct?.localizedPrice ?? PaywallPricingFallback.unavailable
         case .yearly:
-            return fallbackYearlyProduct?.localizedPriceString ?? PaywallPricingFallback.unavailable
+            return displayProduct?.localizedPrice ?? PaywallPricingFallback.unavailable
         }
     }
 
     func pricePerMonth(for plan: PricingPlan) -> String {
         switch plan {
         case .monthly:
-            return monthlyProduct?.localizedPriceString ?? PaywallPricingFallback.unavailable
+            return monthlyProduct?.localizedPrice ?? PaywallPricingFallback.unavailable
         case .yearly:
-            guard let product = fallbackYearlyProduct else {
+            guard let product = displayProduct else {
                 return PaywallPricingFallback.unavailable
             }
-            return formatPrice(product.price / 12, using: product.priceFormatter)
+            return formatPrice(product.price / 12, currencyCode: product.currencyCode)
         }
     }
 
     func hasFreeTrial(for plan: PricingPlan) -> Bool {
-        guard let offer = product(for: plan)?.introductoryDiscount else { return false }
+        guard let offer = product(for: plan)?.introOffer else { return false }
         return offer.paymentMode == .freeTrial
     }
 
@@ -527,17 +528,17 @@ extension AuthOneTimeOfferPaywallViewModel {
             ? "\(displayPrice(for: .yearly)) per year (\(pricePerMonth(for: .yearly))/mo)"
             : "\(displayPrice(for: .monthly))/month"
 
-        guard let offer = product(for: plan)?.introductoryDiscount else {
+        guard let offer = product(for: plan)?.introOffer else {
             return recurringPrice
         }
 
         switch offer.paymentMode {
         case .freeTrial:
-            let trialDuration = durationText(for: offer.subscriptionPeriod)
+            let trialDuration = durationText(for: offer.period)
             return "\(trialDuration) free, then \(recurringPrice)"
         case .payAsYouGo, .payUpFront:
             return "Intro offer, then \(recurringPrice)"
-        @unknown default:
+        case .unknown:
             return recurringPrice
         }
     }
@@ -558,20 +559,20 @@ extension AuthOneTimeOfferPaywallViewModel {
     }
 
     private func trialDurationText(for plan: PricingPlan) -> String? {
-        guard let offer = product(for: plan)?.introductoryDiscount,
+        guard let offer = product(for: plan)?.introOffer,
               offer.paymentMode == .freeTrial else {
             return nil
         }
 
-        return durationText(for: offer.subscriptionPeriod)
+        return durationText(for: offer.period)
     }
 
-    private func product(for plan: PricingPlan) -> StoreProduct? {
+    private func product(for plan: PricingPlan) -> SubscriptionProductInfo? {
         switch plan {
         case .monthly:
             return monthlyProduct
         case .yearly:
-            return fallbackYearlyProduct
+            return displayProduct
         }
     }
 }

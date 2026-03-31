@@ -13,9 +13,14 @@ final class AuthAddFriendsViewModel {
     
     // Dependencies
     private let contactsService: ContactsServiceProtocol
+    private let urlOpener: URLOpeningProtocol
     
-    init(contactsService: ContactsServiceProtocol) {
+    init(
+        contactsService: ContactsServiceProtocol,
+        urlOpener: URLOpeningProtocol
+    ) {
         self.contactsService = contactsService
+        self.urlOpener = urlOpener
     }
     
     // Filtered contacts based on search
@@ -24,9 +29,14 @@ final class AuthAddFriendsViewModel {
             return contacts
         } else {
             return contacts.filter { contact in
-                return contact.name.localizedCaseInsensitiveContains(searchText)
+                contact.name.localizedStandardContains(searchText)
             }
         }
+    }
+
+    func openSettings() {
+        guard let settingsURL = URL(string: UIApplication.openSettingsURLString) else { return }
+        urlOpener.open(settingsURL)
     }
     
     func requestContacts() {

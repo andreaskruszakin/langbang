@@ -3,11 +3,10 @@ import Observation
 
 /// Profile creation step 2: Username input.
 struct AuthUsernameInputView: View {
-    @Environment(AuthFlowManager.self) private var authManager
     @Bindable var viewModel: AuthViewModel
     @SwiftUI.FocusState private var fieldFocused: Bool
 
-    init(viewModel: AuthViewModel, progress: CGFloat? = nil) {
+    init(viewModel: AuthViewModel) {
         self.viewModel = viewModel
     }
 

@@ -36,10 +36,7 @@ struct AuthFlowContainerView: View {
         case .passwordReset:
             AuthResetPasswordView(viewModel: authViewModel)
         case .profileUsername:
-            AuthUsernameInputView(
-                viewModel: authViewModel,
-                progress: UnifiedOnboardingProgress.username
-            )
+            AuthUsernameInputView(viewModel: authViewModel)
         case .profileStarterPlan:
             onboardingScreenWithBackToolbar {
                 AuthStarterPlanView()
@@ -63,7 +60,9 @@ struct AuthFlowContainerView: View {
                     authManager.skipOnboardingStep()
                 },
                 selectedVision: authManager.sessionData.selectedVision,
-                authorizationService: factory.system.screenTimeAuthorizationService
+                requestAuthorization: {
+                    await authViewModel.requestScreenTimePermission()
+                }
             )
         case .profileOfferPitch:
             AuthOneTimeOfferPitchView(factory: factory)
@@ -73,9 +72,7 @@ struct AuthFlowContainerView: View {
             AuthStreakStartView()
         case .complete:
             Color.clear.onAppear {
-                if !factory.system.authStore.isAuthenticated {
-                    authManager.reset()
-                }
+                authViewModel.resetIfUnauthenticatedAfterCompletion()
             }
         }
     }

@@ -27,7 +27,7 @@ struct HabitsMainView: View {
     // MARK: - Body
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
+        ScrollView {
             LazyVStack(spacing: 16) {
                 HabitUnlockProgressRow(
                     progress: cardRewardProgress,

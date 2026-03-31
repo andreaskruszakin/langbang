@@ -6,7 +6,6 @@ import Observation
 struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
     private let factory: PresentationDependencyFactory
-    let subscriptionManager: SubscriptionManagerProtocol
     private let allowsScheduleAppBlockingWithoutPremium: Bool
     @State private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
@@ -39,7 +38,6 @@ struct HabitCreationView: View {
         onSaved: ((HabitDraft) -> Void)? = nil
     ) {
         self.factory = factory
-        self.subscriptionManager = factory.system.subscriptionManager
         self.allowsScheduleAppBlockingWithoutPremium = allowsScheduleAppBlockingWithoutPremium
         let initialDraft = draft ?? HabitDraft(selectedDays: Set(1...7))
         _viewModel = State(initialValue: factory.habits.makeHabitCreationViewModel(initial: initialDraft))
@@ -236,9 +234,9 @@ struct HabitCreationView: View {
             if draft.wrappedValue.type == .schedule || draft.wrappedValue.type == .timer {
                 BlockAppsPickerRow(
                     onTap: {
-                        if draft.wrappedValue.type == .schedule &&
-                            !subscriptionManager.canUseScheduleAppBlocking &&
-                            !allowsScheduleAppBlockingWithoutPremium {
+                        if viewModel.shouldPresentScheduleBlockingPaywall(
+                            allowsScheduleAppBlockingWithoutPremium: allowsScheduleAppBlockingWithoutPremium
+                        ) {
                             showPaywall = true
                         } else {
                             showAppBlockingPicker = true
@@ -277,7 +275,7 @@ struct HabitCreationView: View {
         case .schedule: ScheduleEditorView(draft: draft)
         case .track:
             TrackEditorView(
-                keyboardDismisser: factory.system.keyboardDismisser,
+                onSelectAll: viewModel.selectAllKeyboardText,
                 draft: draft,
                 onHealthSyncToggle: { enabled in
                     await viewModel.setHealthSyncEnabled(enabled)
@@ -328,7 +326,7 @@ struct HabitCreationView: View {
     }
 
     private func dismissKeyboard() {
-        factory.system.keyboardDismisser.dismissKeyboard()
+        viewModel.dismissKeyboard()
     }
 
     private func scheduleSummary(for draft: HabitDraft) -> String {

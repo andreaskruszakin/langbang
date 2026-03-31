@@ -28,6 +28,11 @@ final class AuthViewModel {
     private let authFlowManager: AuthFlowManagerProtocol
     private let profileManager: ProfileManagerProtocol
     private let keyboardDismisser: KeyboardDismissingProtocol
+    private let authStore: AuthStoreProtocol
+    private let notificationAuthorizationService: NotificationAuthorizationProviding
+    private let remoteNotificationRegistrar: RemoteNotificationRegisteringProtocol
+    private let screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol
+    private var didAttemptInitialNotificationPrompt = false
 
     // MARK: - Init
 
@@ -35,12 +40,20 @@ final class AuthViewModel {
         authManager: AuthManagerProtocol,
         authFlowManager: AuthFlowManagerProtocol,
         profileManager: ProfileManagerProtocol,
-        keyboardDismisser: KeyboardDismissingProtocol
+        keyboardDismisser: KeyboardDismissingProtocol,
+        authStore: AuthStoreProtocol,
+        notificationAuthorizationService: NotificationAuthorizationProviding,
+        remoteNotificationRegistrar: RemoteNotificationRegisteringProtocol,
+        screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol
     ) {
         self.authManager = authManager
         self.authFlowManager = authFlowManager
         self.profileManager = profileManager
         self.keyboardDismisser = keyboardDismisser
+        self.authStore = authStore
+        self.notificationAuthorizationService = notificationAuthorizationService
+        self.remoteNotificationRegistrar = remoteNotificationRegistrar
+        self.screenTimeAuthorizationService = screenTimeAuthorizationService
     }
     
     // MARK: - Validation Delegates
@@ -175,6 +188,41 @@ final class AuthViewModel {
 
     func captureOnboardingAnswerProfile(_ profile: OnboardingAnswerProfile) {
         authFlowManager.sessionData.answerProfile = profile
+    }
+
+    func requestInitialNotificationPermissionIfNeeded() async {
+        guard !didAttemptInitialNotificationPrompt else { return }
+        didAttemptInitialNotificationPrompt = true
+
+        let status = await notificationAuthorizationService.authorizationStatus()
+        guard status == .notDetermined else { return }
+
+        try? await Task.sleep(for: .milliseconds(700))
+        await requestNotificationPermission()
+    }
+
+    func requestNotificationPermission() async {
+        let granted = await notificationAuthorizationService.requestAuthorization(options: [.alert, .sound, .badge])
+        if granted {
+            remoteNotificationRegistrar.registerForRemoteNotifications()
+        }
+    }
+
+    func requestNotificationPermissionAndContinueOnboarding() {
+        Task {
+            await requestNotificationPermission()
+            authFlowManager.continueOnboarding()
+        }
+    }
+
+    func requestScreenTimePermission() async {
+        try? await screenTimeAuthorizationService.requestAuthorization()
+    }
+
+    func resetIfUnauthenticatedAfterCompletion() {
+        if !authStore.isAuthenticated {
+            authFlowManager.reset()
+        }
     }
     
     /// Clear all form fields and errors

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct TrackEditorView: View {
-    let keyboardDismisser: KeyboardDismissingProtocol
+    let onSelectAll: () -> Void
     @Binding var draft: HabitDraft
     var onHealthSyncToggle: ((Bool) async -> Void)? = nil
     @State private var useCustomUnit: Bool = false
@@ -150,7 +150,7 @@ struct TrackEditorView: View {
     
     /// Selects all text in the currently focused text field.
     private func selectAllText() {
-        keyboardDismisser.selectAll()
+        onSelectAll()
     }
 
     private var selectedHealthUnitDisplay: String {

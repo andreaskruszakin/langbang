@@ -63,7 +63,6 @@ struct TunnelVisionApp: App {
     init() {
         let config = LiveConfig()
         let deps = AppContainer(config: config)
-        AppContainerRegistry.shared = deps
         
         _appDependencies = State(initialValue: deps)
         _authManager = State(initialValue: deps.observableAuthFlowManager)
@@ -151,7 +150,7 @@ struct TunnelVisionApp: App {
             .onReceive(habitChangePublisher) { _ in
                 syncSchedulesIfNeeded()
             }
-            .onReceive(NotificationCenter.default.publisher(for: .returnToWelcomeAfterAuthReset)) { _ in
+            .onReceive(appDependencies.authResetSignal.resetRequests.receive(on: DispatchQueue.main)) { _ in
                 resetToWelcomeAfterAuthReset()
             }
             .onReceive(habitWidgetUpdatePublisher) { _ in
@@ -356,7 +355,7 @@ struct TunnelVisionApp: App {
             await appDependencies.timerRecoveryCoordinator.reconcileActiveTimerBlocks()
             
             await MainActor.run {
-                NotificationCenter.default.post(name: .habitsAutoCompleted, object: nil)
+                appDependencies.habitEventsBus.send(.autoCompleted)
             }
         }
     }
@@ -391,27 +390,44 @@ struct TunnelVisionApp: App {
     
     // MARK: - Habit Changes
     
-    private var habitChangePublisher: AnyPublisher<Notification, Never> {
-        NotificationCenter.default.publisher(for: .habitCreated)
-            .merge(with: NotificationCenter.default.publisher(for: .habitUpdated))
-            .merge(with: NotificationCenter.default.publisher(for: .habitDeleted))
+    private var habitChangePublisher: AnyPublisher<Void, Never> {
+        appDependencies.habitEventsBus.events
+            .compactMap { event -> Void? in
+                switch event {
+                case .created, .updated(_), .deleted(_):
+                    return ()
+                case .started(_),
+                     .skipped(_),
+                     .undone(_),
+                     .progressUpdated(habitId: _, progress: _, completed: _),
+                     .autoCompleted,
+                     .breakStateChanged(_),
+                     .visionUpdated(_):
+                    return nil
+                }
+            }
             .eraseToAnyPublisher()
     }
 
-    private var habitWidgetUpdatePublisher: AnyPublisher<Notification, Never> {
-        let center = NotificationCenter.default
-        let publishers: [AnyPublisher<Notification, Never>] = [
-            center.publisher(for: .habitCreated).eraseToAnyPublisher(),
-            center.publisher(for: .habitUpdated).eraseToAnyPublisher(),
-            center.publisher(for: .habitDeleted).eraseToAnyPublisher(),
-            center.publisher(for: .habitStarted).eraseToAnyPublisher(),
-            center.publisher(for: .habitSkipped).eraseToAnyPublisher(),
-            center.publisher(for: .habitUndone).eraseToAnyPublisher(),
-            center.publisher(for: .habitProgressUpdated).eraseToAnyPublisher(),
-            center.publisher(for: .habitsAutoCompleted).eraseToAnyPublisher(),
-            center.publisher(for: .habitBreakStateChanged).eraseToAnyPublisher()
-        ]
-        return Publishers.MergeMany(publishers).eraseToAnyPublisher()
+    private var habitWidgetUpdatePublisher: AnyPublisher<Void, Never> {
+        appDependencies.habitEventsBus.events
+            .compactMap { event -> Void? in
+                switch event {
+                case .created,
+                     .updated(_),
+                     .deleted(_),
+                     .started(_),
+                     .skipped(_),
+                     .undone(_),
+                     .progressUpdated(habitId: _, progress: _, completed: _),
+                     .autoCompleted,
+                     .breakStateChanged(_):
+                    return ()
+                case .visionUpdated(_):
+                    return nil
+                }
+            }
+            .eraseToAnyPublisher()
     }
     
     private func syncSchedulesIfNeeded() {

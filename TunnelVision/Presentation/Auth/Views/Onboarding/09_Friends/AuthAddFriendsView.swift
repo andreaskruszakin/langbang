@@ -4,10 +4,8 @@ import Observation
 struct AuthAddFriendsView: View {
     @Environment(AuthFlowManager.self) private var authManager
     @State private var vm: AuthAddFriendsViewModel
-    private let factory: PresentationDependencyFactory
     
     init(factory: PresentationDependencyFactory, mockContacts: [ContactItem] = []) {
-        self.factory = factory
         let viewModel = factory.auth.makeOnboardingAddFriendsViewModel()
         if !mockContacts.isEmpty {
             viewModel.contacts = mockContacts
@@ -63,9 +61,7 @@ struct AuthAddFriendsView: View {
                             .padding(.horizontal, 32)
                         
                         Button("Open Settings") {
-                            if let url = URL(string: UIApplication.openSettingsURLString) {
-                                factory.system.urlOpener.open(url)
-                            }
+                            openSettings()
                         }
                     }
                     Spacer()
@@ -122,6 +118,10 @@ struct AuthAddFriendsView: View {
         if let rootVC = KeyWindowProvider.keyWindow()?.rootViewController {
             rootVC.present(activityVC, animated: true)
         }
+    }
+
+    private func openSettings() {
+        vm.openSettings()
     }
 }
 

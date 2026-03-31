@@ -24,35 +24,44 @@ enum HabitEvent {
     case undone(UUID?)   // habitId if available - for undo completed/skipped
     case progressUpdated(habitId: UUID, progress: HabitProgress, completed: Bool)
     case deleted(UUID?)
+    case autoCompleted
+    case breakStateChanged(UUID?)
+    case visionUpdated(UUID?)
 }
 
 protocol HabitEventsBusType {
     var events: AnyPublisher<HabitEvent, Never> { get }
+    func send(_ event: HabitEvent)
 }
 
 final class HabitEventsBus: HabitEventsBusType {
+    private let subject = PassthroughSubject<HabitEvent, Never>()
     let events: AnyPublisher<HabitEvent, Never>
 
-    init(center: NotificationCenter = .default) {
-        let created = center.publisher(for: .habitCreated).map { _ in HabitEvent.created }
-        let updated = center.publisher(for: .habitUpdated)
-            .map { note in HabitEvent.updated(note.object as? UUID) }
-        let started = center.publisher(for: .habitStarted)
-            .map { note in HabitEvent.started(note.object as? UUID) }
-        let skipped = center.publisher(for: .habitSkipped)
-            .map { note in HabitEvent.skipped(note.object as? UUID) }
-        let undone = center.publisher(for: .habitUndone)
-            .map { note in HabitEvent.undone(note.object as? UUID) }
-        let progressUpdated = center.publisher(for: .habitProgressUpdated)
-            .compactMap { note -> HabitEvent? in
-                guard let payload = note.object as? HabitProgressUpdatePayloadNotification else { return nil } // Was HabitProgressUpdatePayload
-                return HabitEvent.progressUpdated(habitId: payload.habitId, progress: payload.progress, completed: payload.completed)
-            }
-        let deleted = center.publisher(for: .habitDeleted)
-            .map { note in HabitEvent.deleted(note.object as? UUID) }
-        let merge1 = Publishers.Merge4(created, updated, started, skipped)
-        let merge2 = Publishers.Merge3(undone, progressUpdated, deleted)
-        events = Publishers.Merge(merge1, merge2).eraseToAnyPublisher()
+    init() {
+        events = subject.eraseToAnyPublisher()
+    }
+
+    func send(_ event: HabitEvent) {
+        subject.send(event)
+    }
+}
+
+protocol AuthResetSignaling {
+    var resetRequests: AnyPublisher<Void, Never> { get }
+    func requestReset()
+}
+
+final class AuthResetSignal: AuthResetSignaling {
+    private let subject = PassthroughSubject<Void, Never>()
+    let resetRequests: AnyPublisher<Void, Never>
+
+    init() {
+        resetRequests = subject.eraseToAnyPublisher()
+    }
+
+    func requestReset() {
+        subject.send(())
     }
 }
 
@@ -71,6 +80,35 @@ final class HabitReloadScheduler: HabitReloadSchedulerType {
             try? await Task.sleep(nanoseconds: 150_000_000)
             await load()
         }
+    }
+}
+
+// MARK: - Widget setup presentation
+
+protocol WidgetSetupPresentationStoreType {
+    func consumePresentationRequest(for userId: UUID) -> Bool
+}
+
+final class UserDefaultsWidgetSetupPresentationStore: WidgetSetupPresentationStoreType {
+    private let defaults: UserDefaults
+    private let keyPrefix: String
+
+    init(
+        defaults: UserDefaults = .standard,
+        keyPrefix: String = "widget_setup_sheet_presented"
+    ) {
+        self.defaults = defaults
+        self.keyPrefix = keyPrefix
+    }
+
+    func consumePresentationRequest(for userId: UUID) -> Bool {
+        let storageKey = "\(keyPrefix).\(userId.uuidString)"
+        guard defaults.bool(forKey: storageKey) == false else {
+            return false
+        }
+
+        defaults.set(true, forKey: storageKey)
+        return true
     }
 }
 

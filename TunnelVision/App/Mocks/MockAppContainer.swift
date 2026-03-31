@@ -39,6 +39,8 @@ final class MockAppContainer: AppContainerProtocol, SystemServicesFactory {
     var pushNotificationService: PushNotificationServiceProtocol { live.pushNotificationService }
     var systemServicesBundle: SystemServicesBundleProtocol { live.systemServicesBundle }
     var progressStore: any DayProgressStoreProtocol { live.progressStore }
+    var habitEventsBus: HabitEventsBusType { live.habitEventsBus }
+    var authResetSignal: AuthResetSignaling { live.authResetSignal }
 
     // MARK: - SystemServicesFactory
 
@@ -56,6 +58,7 @@ final class MockAppContainer: AppContainerProtocol, SystemServicesFactory {
     var deepLinkManager: DeepLinkManaging { live.deepLinkManager }
     var shieldRepository: ShieldRepositoryProtocol { live.shieldRepository }
     var subscriptionStatusProvider: SubscriptionStatusProviding { live.subscriptionStatusProvider }
+    var subscriptionStorefront: SubscriptionStorefrontProtocol { live.subscriptionStorefront }
 
     // MARK: - Additional dependencies used in UI
 

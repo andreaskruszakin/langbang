@@ -6,8 +6,8 @@ final class LocalLeaderboardRepository {
     private let store: CacheStore<[LeaderboardEntry]>
     private let policy = CachePolicy(ttl: 60 * 5, staleWhileRevalidate: 60 * 60 * 12)
     
-    init(registry: CacheRegistry) {
-        self.store = CacheStore<[LeaderboardEntry]>(namespace: "leaderboard-cache", registry: registry)
+    init(registry: CacheRegistry, namespace: String = "leaderboard-cache") {
+        self.store = CacheStore<[LeaderboardEntry]>(namespace: namespace, registry: registry)
     }
     
     func fetchCached(userId: UUID, metric: LeaderboardMetric) async -> CacheResult<[LeaderboardEntry]> {
@@ -34,9 +34,13 @@ final class SyncingLeaderboardRepository: LeaderboardServiceProtocol {
     private let remote: LeaderboardServiceProtocol
     private let local: LocalLeaderboardRepository
     
-    init(remote: LeaderboardServiceProtocol, cacheRegistry: CacheRegistry) {
+    init(
+        remote: LeaderboardServiceProtocol,
+        cacheRegistry: CacheRegistry,
+        cacheNamespace: String = "leaderboard-cache"
+    ) {
         self.remote = remote
-        self.local = LocalLeaderboardRepository(registry: cacheRegistry)
+        self.local = LocalLeaderboardRepository(registry: cacheRegistry, namespace: cacheNamespace)
     }
     
     func fetchLeaderboard(for userId: UUID, metric: LeaderboardMetric) async throws -> [LeaderboardEntry] {

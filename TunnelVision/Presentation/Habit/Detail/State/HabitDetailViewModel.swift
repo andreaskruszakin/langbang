@@ -60,6 +60,9 @@ final class HabitDetailViewModel {
     let momentumSeedStore: HabitMomentumSeedStoreProtocol
     let healthLinkRepository: HabitHealthLinkRepositoryProtocol
     let healthDataService: HabitHealthDataServiceProtocol
+    let habitEventsBus: HabitEventsBusType
+    private let subscriptionManager: SubscriptionManagerProtocol
+    private let authStore: AuthStoreProtocol
     
     // Convenience accessors using refactored facade
     var feedService: HabitFeedRepositoryProtocol { habitFacade.data.feed }
@@ -211,6 +214,14 @@ final class HabitDetailViewModel {
         RecurrenceLabelFormatter.label(for: recurrenceDays)
     }
 
+    var isPremium: Bool {
+        subscriptionManager.isPremium
+    }
+
+    var memberSinceDate: Date {
+        authStore.userProfile?.createdAt ?? Date()
+    }
+
     private var isActiveCarryover: Bool {
         guard kind == .schedule || kind == .timer else { return false }
         let instance = currentInstance ?? initialData?.instance
@@ -256,6 +267,9 @@ final class HabitDetailViewModel {
         momentumSeedStore: HabitMomentumSeedStoreProtocol,
         healthLinkRepository: HabitHealthLinkRepositoryProtocol,
         healthDataService: HabitHealthDataServiceProtocol,
+        subscriptionManager: SubscriptionManagerProtocol,
+        authStore: AuthStoreProtocol,
+        habitEventsBus: HabitEventsBusType = HabitEventsBus(),
         ticker: HabitTickerType = HabitTicker(),
         dayKeyProvider: DayKeyProviderType = DayKeyProvider()
     ) {
@@ -272,6 +286,9 @@ final class HabitDetailViewModel {
         self.momentumSeedStore = momentumSeedStore
         self.healthLinkRepository = healthLinkRepository
         self.healthDataService = healthDataService
+        self.subscriptionManager = subscriptionManager
+        self.authStore = authStore
+        self.habitEventsBus = habitEventsBus
         self.ticker = ticker
         self.dayKeyProvider = dayKeyProvider
         self.shouldLoadMeta = initialData == nil

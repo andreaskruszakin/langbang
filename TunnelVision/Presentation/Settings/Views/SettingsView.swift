@@ -1,6 +1,5 @@
 import SwiftUI
 import PhotosUI
-import RevenueCat
 import RevenueCatUI
 import Observation
 
@@ -44,11 +43,11 @@ struct SettingsView: View {
         ZStack {
             DSColors.surfaceSecondary.ignoresSafeArea()
             VStack(spacing: 0) {
-                ScrollView(showsIndicators: false) {
+                ScrollView {
                     VStack(spacing: 0) {
                         // Premium Status or Upgrade Banner
-                        if factory.system.subscriptionManager.isPremium {
-                            SettingsPremiumStatusCard()
+                        if vm.isPremium {
+                            SettingsPremiumStatusCard(subscriptionStorefront: vm.premiumStatusStorefront)
                                 .padding(.top, 16)
                         } else {
                             SettingsUpgradeBanner(
@@ -71,7 +70,7 @@ struct SettingsView: View {
                         .padding(.top, 24)
 
                         NotificationsToggleRow(
-                            notificationAuthorizationService: factory.system.notificationAuthorizationService,
+                            notificationAuthorizationService: vm.notificationSettingsService,
                             isOn: $vm.notificationsEnabled,
                             onOpenSettings: { vm.openSystemSettings() }
                         )
@@ -89,7 +88,7 @@ struct SettingsView: View {
                         )
                         .padding(.top, 16)
 
-                        if !factory.system.subscriptionManager.isPremium {
+                        if !vm.isPremium {
                             SettingsSection(title: "SUBSCRIPTION") {
                                 VStack(spacing: 1) {
                                     ListRow(icon: "bolt.fill", title: "View Subscription Plans") {
@@ -108,9 +107,7 @@ struct SettingsView: View {
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "star", title: "Rate TUNNELVISION") {
-                                    if let url = URL(string: AppShareHelper.appStoreOpenURL) {
-                                        factory.system.urlOpener.open(url)
-                                    }
+                                    vm.open(.rateApp)
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "info.circle", title: "About", value: appVersion) {}
@@ -122,27 +119,19 @@ struct SettingsView: View {
                         SettingsSection(title: "SUPPORT") {
                             VStack(spacing: 1) {
                                 ListRow(icon: "lightbulb", title: "Suggest Improvements") {
-                                    if let url = URL(string: "https://tunnelvision.userjot.com") {
-                                        factory.system.urlOpener.open(url)
-                                    }
+                                    vm.open(.suggestImprovements)
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "envelope", title: "Contact Us") {
-                                    if let url = URL(string: "mailto:wwwwedddd@icloud.com") {
-                                        factory.system.urlOpener.open(url)
-                                    }
+                                    vm.open(.contactUs)
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "doc.text", title: "Terms of Service") {
-                                    if let url = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
-                                        factory.system.urlOpener.open(url)
-                                    }
+                                    vm.open(.termsOfService)
                                 }
                                 StyledDivider(.subtle, padding: 20)
                                 ListRow(icon: "hand.raised", title: "Privacy Policy") {
-                                    if let url = URL(string: "https://tunnelvision-one.notion.site/privacy") {
-                                        factory.system.urlOpener.open(url)
-                                    }
+                                    vm.open(.privacyPolicy)
                                 }
                             }
                         }
@@ -179,6 +168,7 @@ struct SettingsView: View {
                         Spacer(minLength: 60)
                     }
                 }
+                .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
             }
         }
@@ -209,10 +199,7 @@ struct SettingsView: View {
                     title: Text("Log Out"),
                     message: Text("Are you sure you want to log out?"),
                     primaryButton: .destructive(Text("Log Out")) {
-                        vm.signOut { success in
-                            guard success else { return }
-                            NotificationCenter.default.post(name: .returnToWelcomeAfterAuthReset, object: nil)
-                        }
+                        vm.signOut { _ in }
                     },
                     secondaryButton: .cancel()
                 )
@@ -221,10 +208,7 @@ struct SettingsView: View {
                     title: Text("Delete Account?"),
                     message: Text("This action permanently deletes your account and cannot be undone."),
                     primaryButton: .destructive(Text("Delete Account")) {
-                        vm.deleteAccount { success in
-                            guard success else { return }
-                            NotificationCenter.default.post(name: .returnToWelcomeAfterAuthReset, object: nil)
-                        }
+                        vm.deleteAccount { _ in }
                     },
                     secondaryButton: .cancel()
                 )
@@ -241,12 +225,12 @@ struct SettingsView: View {
         .onAppear { vm.onAppear() }
         .sheet(isPresented: $showRevenueCatPaywall) {
             RevenueCatUI.PaywallView(displayCloseButton: true)
-                .onPurchaseCompleted { (customerInfo: CustomerInfo) in
-                    applyRevenueCatCustomerInfo(customerInfo)
+                .onPurchaseCompleted { _ in
+                    vm.syncSubscriptionStateAfterPaywall()
                     showRevenueCatPaywall = false
                 }
-                .onRestoreCompleted { (customerInfo: CustomerInfo) in
-                    applyRevenueCatCustomerInfo(customerInfo)
+                .onRestoreCompleted { _ in
+                    vm.syncSubscriptionStateAfterPaywall()
                     showRevenueCatPaywall = false
                 }
                 .onRequestedDismissal {
@@ -260,18 +244,6 @@ struct SettingsView: View {
                 }
         }
         .navigationBarHidden(true)
-    }
-
-    private func applyRevenueCatCustomerInfo(_ customerInfo: CustomerInfo) {
-        if let entitlementID = RevenueCatEntitlementResolver.activeEntitlementID(in: customerInfo) {
-            factory.system.subscriptionStatusProvider.setActive(entitlementId: entitlementID)
-        } else {
-            factory.system.subscriptionStatusProvider.setInactive()
-        }
-
-        Task { @MainActor in
-            await factory.system.subscriptionManager.syncPremiumStatusToDatabase()
-        }
     }
 }
 

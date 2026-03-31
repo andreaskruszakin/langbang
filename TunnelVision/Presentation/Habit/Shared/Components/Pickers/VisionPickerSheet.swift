@@ -212,6 +212,9 @@ struct VisionPickerSheet: View {
                 selectedVision: $viewModel.selectedVision,
                 placeholderText: "Switch",
                 onSelectVision: { _ in },
+                canCreateNewVision: { currentCount in
+                    viewModel.canCreateVision(currentCount: currentCount)
+                },
                 onCreateNewVision: { viewModel.beginCreateNewVision() },
                 onShowPaywall: { showPaywall = true }
             )
@@ -315,7 +318,7 @@ struct VisionPickerSheet: View {
     }
     
     private func dismissKeyboard() {
-        factory.system.keyboardDismisser.dismissKeyboard()
+        viewModel.dismissKeyboard()
     }
     
     private func loadFallbackVision() async {

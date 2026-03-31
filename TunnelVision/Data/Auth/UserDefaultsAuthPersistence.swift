@@ -21,20 +21,17 @@ public final class UserDefaultsAuthPersistence: AuthPersistenceProtocol, @unchec
         defaults.removeObject(forKey: profileCompletionKey(for: userId))
     }
 
-    public func pendingOnboardingStep(userId: UUID) -> AuthOnboardingStep? {
-        guard let rawValue = defaults.string(forKey: onboardingStepStorageKey(for: userId)) else {
-            return nil
-        }
-        return AuthOnboardingStep(rawValue: rawValue)
+    public func pendingOnboardingStepRawValue(userId: UUID) -> String? {
+        defaults.string(forKey: onboardingStepStorageKey(for: userId))
     }
 
-    public func setPendingOnboardingStep(_ step: AuthOnboardingStep?, userId: UUID) {
+    public func setPendingOnboardingStepRawValue(_ stepRawValue: String?, userId: UUID) {
         let key = onboardingStepStorageKey(for: userId)
-        guard let step else {
+        guard let stepRawValue else {
             defaults.removeObject(forKey: key)
             return
         }
-        defaults.set(step.rawValue, forKey: key)
+        defaults.set(stepRawValue, forKey: key)
     }
 
     public func clearPendingOnboardingStep(userId: UUID) {

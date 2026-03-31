@@ -15,6 +15,7 @@ final class LocalRewardCardRepository: @unchecked Sendable {
     private let defaults: UserDefaults
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
+    private let unlockedQuotesLock = NSLock()
 
     // MARK: - Init
 
@@ -49,7 +50,7 @@ final class LocalRewardCardRepository: @unchecked Sendable {
             progressValue: progressValue,
             cooldownUntil: cooldownUntil,
             pendingQuoteID: pendingQuoteID,
-            updatedAt: updatedAt ?? Date()
+            updatedAt: updatedAt ?? .distantPast
         )
     }
 
@@ -102,6 +103,12 @@ final class LocalRewardCardRepository: @unchecked Sendable {
     }
 
     func saveUnlockedQuotes(_ quotes: [UnlockedRewardQuote], userId: UUID) {
+        unlockedQuotesLock.lock()
+        defer { unlockedQuotesLock.unlock() }
+        saveUnlockedQuotesLocked(quotes, userId: userId)
+    }
+
+    private func saveUnlockedQuotesLocked(_ quotes: [UnlockedRewardQuote], userId: UUID) {
         let userKey = userId.uuidString.lowercased()
         let snapshotKey = Self.unlockSnapshotsKeyPrefix + userKey
         let legacyKey = Self.unlockedQuoteIDsKeyPrefix + userKey
@@ -126,6 +133,19 @@ final class LocalRewardCardRepository: @unchecked Sendable {
             defaults.set(data, forKey: snapshotKey)
         }
         defaults.set(uniqueQuotes.map(\.id).sorted(), forKey: legacyKey)
+    }
+
+    func cacheUnlockedQuote(_ quote: RewardQuote, unlockedAt: Date, userId: UUID) {
+        unlockedQuotesLock.lock()
+        defer { unlockedQuotesLock.unlock() }
+
+        let existing = fetchUnlockedQuotes(userId: userId)
+        guard existing.contains(where: { $0.id == quote.id }) == false else { return }
+
+        saveUnlockedQuotesLocked(
+            [UnlockedRewardQuote(quote: quote, unlockedAt: unlockedAt)] + existing,
+            userId: userId
+        )
     }
 }
 

@@ -241,7 +241,7 @@ extension HabitDetailViewModel {
             }
 
             errorMessage = nil
-            NotificationCenter.default.post(name: .habitDeleted, object: habitId)
+            habitEventsBus.send(.deleted(habitId))
         } catch {
             errorMessage = "Couldn’t leave buddy habit. Please try again."
         }

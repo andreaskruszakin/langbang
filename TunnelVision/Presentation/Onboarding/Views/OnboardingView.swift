@@ -2,7 +2,6 @@ import SwiftUI
 
 /// Primary onboarding hero screen inspired by the latest figma reference.
 struct OnboardingView: View {
-    private let factory: PresentationDependencyFactory
     var onboardingCompleted: () -> Void
     
     enum OnboardingModalPage {
@@ -18,12 +17,10 @@ struct OnboardingView: View {
     @State private var didMarkOnboardingCompleted = false
     @State private var primaryTapFeedbackTrigger = false
     @State private var secondaryTapFeedbackTrigger = false
-    @State private var didAttemptInitialNotificationPrompt = false
     
     private let headingGray = Color.gray
 
     init(factory: PresentationDependencyFactory, onboardingCompleted: @escaping () -> Void) {
-        self.factory = factory
         self.onboardingCompleted = onboardingCompleted
         _authViewModel = State(initialValue: factory.auth.makeAuthViewModel())
     }
@@ -67,7 +64,7 @@ struct OnboardingView: View {
             .padding(.horizontal, 16)
         }
         .task {
-            await requestInitialNotificationPermissionIfNeeded()
+            await authViewModel.requestInitialNotificationPermissionIfNeeded()
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) {
@@ -188,23 +185,6 @@ struct OnboardingView: View {
         guard !didMarkOnboardingCompleted else { return }
         didMarkOnboardingCompleted = true
         onboardingCompleted()
-    }
-
-    private func requestInitialNotificationPermissionIfNeeded() async {
-        guard !didAttemptInitialNotificationPrompt else { return }
-        didAttemptInitialNotificationPrompt = true
-
-        let status = await factory.system.notificationAuthorizationService.authorizationStatus()
-        guard status == .notDetermined else { return }
-
-        try? await Task.sleep(for: .milliseconds(700))
-
-        let granted = await factory.system.notificationAuthorizationService.requestAuthorization(
-            options: [.alert, .sound, .badge]
-        )
-        if granted {
-            factory.system.remoteNotificationRegistrar.registerForRemoteNotifications()
-        }
     }
 }
 

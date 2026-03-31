@@ -62,10 +62,6 @@ struct DisableHabitSheet: View {
         .preferredColorScheme(.dark)
     }
 
-    private func dayLabel(for day: Int) -> String {
-        day == 1 ? "1 day" : "\(day) days"
-    }
-
     private var primaryButtonTitle: String {
         selectedDays == 1 ? "Disable for 1 day" : "Disable for \(selectedDays) days"
     }

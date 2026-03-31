@@ -138,6 +138,7 @@ struct MainTabView: View {
                     offerType: offerType,
                     subscriptionManager: factory.system.subscriptionManager,
                     subscriptionStatusProvider: factory.system.subscriptionStatusProvider,
+                    subscriptionStorefront: factory.system.subscriptionStorefront,
                     onDismiss: {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                             showGiftCardOffer = nil

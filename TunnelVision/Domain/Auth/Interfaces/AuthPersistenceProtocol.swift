@@ -5,8 +5,8 @@ public protocol AuthPersistenceProtocol: Sendable {
     func setProfileComplete(_ complete: Bool, userId: UUID)
     func clearProfileComplete(userId: UUID)
 
-    func pendingOnboardingStep(userId: UUID) -> AuthOnboardingStep?
-    func setPendingOnboardingStep(_ step: AuthOnboardingStep?, userId: UUID)
+    func pendingOnboardingStepRawValue(userId: UUID) -> String?
+    func setPendingOnboardingStepRawValue(_ stepRawValue: String?, userId: UUID)
     func clearPendingOnboardingStep(userId: UUID)
     
     // For migration/legacy support

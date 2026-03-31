@@ -33,6 +33,7 @@ final class PublicProfileViewModel {
     private let habitStats: HabitStatsServiceProtocol
     private let avatarStore: AvatarStoreProtocol
     private let dashboardService: ProfileDashboardServiceProtocol
+    private let subscriptionManager: SubscriptionManagerProtocol
 
     init(
         userId: UUID,
@@ -42,6 +43,7 @@ final class PublicProfileViewModel {
         habitStats: HabitStatsServiceProtocol,
         avatarStore: AvatarStoreProtocol,
         dashboardService: ProfileDashboardServiceProtocol,
+        subscriptionManager: SubscriptionManagerProtocol,
         prefill: PublicProfilePrefill? = nil
     ) {
         self.userId = userId
@@ -51,6 +53,7 @@ final class PublicProfileViewModel {
         self.habitStats = habitStats
         self.avatarStore = avatarStore
         self.dashboardService = dashboardService
+        self.subscriptionManager = subscriptionManager
         applyPrefill(prefill)
         prefillFromAvatarCache()
     }
@@ -67,11 +70,9 @@ final class PublicProfileViewModel {
         if isLoading && !force { return }
         isLoading = true
         defer { isLoading = false }
-        
-        async let profileTask: () = loadProfile()
-        async let metricsTask: () = loadMetrics()
-        
-        _ = await (profileTask, metricsTask)
+
+        let profile = await loadProfile()
+        await loadMetrics(profile: profile)
         
         if showHabitsOnPublicProfile {
             await loadSetupGroups()
@@ -118,10 +119,11 @@ final class PublicProfileViewModel {
         }
     }
 
-    private func loadProfile() async {
+    @discardableResult
+    private func loadProfile() async -> AppUser? {
         do {
             guard let profile = try await profileService.fetchProfile(id: userId) else {
-                return
+                return nil
             }
             let username = profile.username.trimmed
             let displayName = profile.displayName.trimmed
@@ -148,23 +150,24 @@ final class PublicProfileViewModel {
                 username: username,
                 displayName: displayName
             )
+            return profile
         } catch is CancellationError {
-            return
+            return nil
         } catch {
             self.errorMessage = error.localizedDescription
+            return nil
         }
     }
 
-    private func loadMetrics() async {
+    private func loadMetrics(profile: AppUser?) async {
         do {
-            try await fetchMetrics()
+            try await fetchMetrics(profile: profile)
         } catch {
             guard !isBenignCancellation(error) else { return }
         }
     }
 
-    private func fetchMetrics() async throws {
-        let profile = try await profileService.fetchProfile(id: userId)
+    private func fetchMetrics(profile: AppUser?) async throws {
         let isViewingOwnProfile = authStore.session?.userId == userId
 
         do {
@@ -263,6 +266,11 @@ final class PublicProfileViewModel {
         }
         
         return draft
+    }
+
+    func canCopyHabitToCurrentAccount() async -> Bool {
+        let currentHabitCount = await subscriptionManager.fetchHabitCount()
+        return subscriptionManager.canCreateHabit(currentCount: currentHabitCount)
     }
     
     func checkFriendshipStatus() async {

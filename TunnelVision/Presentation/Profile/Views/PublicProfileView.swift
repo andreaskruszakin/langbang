@@ -189,10 +189,7 @@ struct PublicProfileView: View {
         isLoadingCopy = true
         
         Task {
-            // Check habit limit before allowing copy
-            let habitCount = await factory.system.subscriptionManager.fetchHabitCount()
-            
-            guard factory.system.subscriptionManager.canCreateHabit(currentCount: habitCount) else {
+            guard await vm.canCopyHabitToCurrentAccount() else {
                 await MainActor.run {
                     isLoadingCopy = false
                     showPaywall = true

@@ -107,15 +107,35 @@ function isPremiumActiveNow(event: RevenueCatEvent, nowMs: number): boolean {
   return true;
 }
 
-async function updatePremiumFlag(userId: string, isPremium: boolean): Promise<void> {
-  const { error } = await admin
-    .from("user_profiles")
-    .update({ is_premium: isPremium })
-    .eq("id", userId);
+function eventOccurredAtMs(event: RevenueCatEvent, nowMs: number): number {
+  const timestamps = [event.expiration_at_ms, event.purchased_at_ms]
+    .filter((value): value is number => typeof value === "number" && value > 0);
+
+  if (timestamps.length > 0) {
+    return Math.max(...timestamps);
+  }
+
+  return nowMs;
+}
+
+async function applyPremiumFlag(
+  userId: string,
+  isPremium: boolean,
+  event: RevenueCatEvent,
+  nowMs: number,
+): Promise<boolean> {
+  const { data, error } = await admin.rpc("apply_revenuecat_premium_status", {
+    p_user_id: userId,
+    p_is_premium: isPremium,
+    p_event_id: event.id ?? null,
+    p_event_at_ms: eventOccurredAtMs(event, nowMs),
+  });
 
   if (error) {
     throw new Error(error.message);
   }
+
+  return Boolean(data);
 }
 
 function extractUuidList(values: string[] | null | undefined): string[] {
@@ -155,6 +175,8 @@ Deno.serve(async (req) => {
     return json({ error: "Missing event payload" }, 400);
   }
 
+  const nowMs = Date.now();
+
   if (event.type === "TEST") {
     return json({ received: true, test: true });
   }
@@ -167,8 +189,8 @@ Deno.serve(async (req) => {
 
     try {
       await Promise.all([
-        ...fromIds.map((id) => updatePremiumFlag(id, false)),
-        ...toIds.map((id) => updatePremiumFlag(id, true)),
+        ...fromIds.map((id) => applyPremiumFlag(id, false, event, nowMs)),
+        ...toIds.map((id) => applyPremiumFlag(id, true, event, nowMs)),
       ]);
     } catch (error) {
       const message = error instanceof Error ? error.message : "unknown";
@@ -205,9 +227,19 @@ Deno.serve(async (req) => {
     });
   }
 
-  const premiumActive = isPremiumActiveNow(event, Date.now());
+  const premiumActive = isPremiumActiveNow(event, nowMs);
   try {
-    await updatePremiumFlag(userId, premiumActive);
+    const applied = await applyPremiumFlag(userId, premiumActive, event, nowMs);
+    if (!applied) {
+      return json({
+        received: true,
+        ignored: true,
+        reason: "stale_or_duplicate_event",
+        user_id: userId,
+        event_type: event.type ?? null,
+        event_id: event.id ?? null,
+      });
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown";
     console.error("[revenuecatWebhook] Failed to update user profile", {
