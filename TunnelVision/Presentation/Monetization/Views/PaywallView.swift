@@ -109,7 +109,7 @@ struct PaywallView: View {
                 .ignoresSafeArea(edges: .bottom)
             }
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button(action: { viewModel.restorePurchases() }) {
                         if viewModel.isLoading {
                             InlineLoadingView(tint: .gray)
@@ -122,12 +122,11 @@ struct PaywallView: View {
                     .disabled(viewModel.isLoading || viewModel.isPurchasing)
                 }
                 
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: { dismiss() }) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.gray)
-                    }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Close", systemImage: "xmark", action: { dismiss() })
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.gray)
+                        .labelStyle(.iconOnly)
                     .disabled(viewModel.isPurchasing)
                 }
             }
@@ -145,21 +144,18 @@ struct PaywallView: View {
 
 // MARK: - Preview
 
-struct PaywallView_Previews: PreviewProvider {
-    static var previews: some View {
-        let factory = MockAppContainer()
-        Group {
-            PaywallView(context: .habitLimit, factory: factory)
-                .previewDisplayName("Habit Limit")
-            
-            PaywallView(context: .scheduleAppBlocking, factory: factory)
-                .previewDisplayName("Schedule App Blocking")
+#Preview("Habit Limit") {
+    PaywallView(context: .habitLimit, factory: MockAppContainer())
+}
 
-            PaywallView(context: .habitReflections, factory: factory)
-                .previewDisplayName("Habit Reflections")
-            
-            PaywallView(context: .generic, factory: factory)
-                .previewDisplayName("Generic")
-        }
-    }
+#Preview("Schedule App Blocking") {
+    PaywallView(context: .scheduleAppBlocking, factory: MockAppContainer())
+}
+
+#Preview("Habit Reflections") {
+    PaywallView(context: .habitReflections, factory: MockAppContainer())
+}
+
+#Preview("Generic") {
+    PaywallView(context: .generic, factory: MockAppContainer())
 }

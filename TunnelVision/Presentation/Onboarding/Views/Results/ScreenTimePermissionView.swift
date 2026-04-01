@@ -148,10 +148,8 @@ struct ScreenTimePermissionView: View {
         
         Task {
             await requestAuthorization()
-            await MainActor.run {
-                isRequesting = false
-                onComplete()
-            }
+            isRequesting = false
+            onComplete()
         }
     }
 }

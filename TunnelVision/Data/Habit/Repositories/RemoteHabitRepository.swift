@@ -97,6 +97,11 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
         }
     }
 
+    public func fetchCachedHabitCount(userId: UUID) async -> Int? {
+        _ = userId
+        return nil
+    }
+
     public func createHabit(_ item: Habit) async throws -> Habit {
         let insert = PublicSchema.HabitsInsert(
             createdAt: nil,
@@ -798,7 +803,7 @@ public final class RemoteHabitRepository: HabitRepositoryProtocol {
 
         let update = HabitBuddyInviteUpdate(
             status: HabitBuddyInviteStatus.declined.rawValue,
-            responded_at: AppFormatters.iso8601.string(from: Date())
+            responded_at: AppFormatters.iso8601.string(from: Date.now)
         )
 
         do {

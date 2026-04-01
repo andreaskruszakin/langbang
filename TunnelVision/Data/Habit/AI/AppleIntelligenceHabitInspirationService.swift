@@ -138,7 +138,7 @@ final class AppleIntelligenceHabitInspirationService: HabitInspirationStreaming,
         for index in suggestions.indices {
             if Task.isCancelled { return }
             continuation.yield(Array(suggestions.prefix(index + 1)))
-            try await Task.sleep(nanoseconds: 220_000_000)
+            try await Task.sleep(for: .milliseconds(220))
         }
     }
 }

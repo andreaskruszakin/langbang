@@ -70,7 +70,8 @@ struct GrowthCurveView: View {
                     }
                     
                     // Trigger the bounce slightly after it appears so it's visible
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(1.5))
                         sparkleTrigger += 1
                     }
                 }

@@ -16,7 +16,7 @@ public struct AuthOnboardingWeekDay: Identifiable, Sendable {
 
 public enum AuthOnboardingHelper {
     /// Generates a 7-day week for onboarding display.
-    public static func generateOnboardingWeek(relativeTo today: Date = Date(), calendar: Calendar = .current) -> [AuthOnboardingWeekDay] {
+    public static func generateOnboardingWeek(relativeTo today: Date = Date.now, calendar: Calendar = .current) -> [AuthOnboardingWeekDay] {
         let weekday = calendar.component(.weekday, from: today)
         let daysToMonday = (weekday == 1) ? 6 : (weekday - 2)
         guard let startOfWeek = calendar.date(byAdding: .day, value: -daysToMonday, to: today) else { return [] }

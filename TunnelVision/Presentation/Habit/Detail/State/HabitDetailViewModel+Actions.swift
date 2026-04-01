@@ -54,9 +54,9 @@ extension HabitDetailViewModel {
         if var instance = currentInstance {
             instance.hasBeenStarted = true
             if kind == .schedule {
-                if instance.startAt == nil { instance.startAt = Date() }
+                if instance.startAt == nil { instance.startAt = Date.now }
             } else {
-                instance.startAt = Date()
+                instance.startAt = Date.now
             }
             // Reset progress to full remaining time for timer habits
             if case .time(let total, _) = instance.progress {

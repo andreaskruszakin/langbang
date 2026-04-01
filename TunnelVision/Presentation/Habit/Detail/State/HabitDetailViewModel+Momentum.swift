@@ -312,7 +312,7 @@ extension HabitDetailViewModel {
     private func shouldAnimateCachedMomentumIncrease(completedDayKeys: Set<String>) -> Bool {
         let calendar = momentumCalendar
         let selectedDay = calendar.startOfDay(for: date)
-        let today = calendar.startOfDay(for: Date())
+        let today = calendar.startOfDay(for: Date.now)
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return false }
         guard calendar.isDate(selectedDay, inSameDayAs: today) || calendar.isDate(selectedDay, inSameDayAs: yesterday) else {
             return false
@@ -327,7 +327,7 @@ extension HabitDetailViewModel {
         skippedDayKeys: Set<String>
     ) -> Bool {
         let calendar = momentumCalendar
-        let today = calendar.startOfDay(for: Date())
+        let today = calendar.startOfDay(for: Date.now)
         let selectedDay = calendar.startOfDay(for: date)
         guard calendar.isDate(selectedDay, inSameDayAs: today) else { return false }
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return false }

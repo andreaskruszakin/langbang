@@ -37,7 +37,7 @@ struct AuthOneTimeOfferPaywallView: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button(action: { viewModel.restorePurchases() }) {
                         if viewModel.isLoading {
                             InlineLoadingView(tint: .gray)

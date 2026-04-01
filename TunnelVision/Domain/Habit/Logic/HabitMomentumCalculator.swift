@@ -11,7 +11,7 @@ public enum HabitMomentumCalculator {
         scheduledDays: Set<Int>,
         completedDays: Set<String>,
         skippedDays: Set<String>,
-        today: Date = Date(),
+        today: Date = Date.now,
         calendar: Calendar = {
             var cal = Calendar(identifier: .gregorian)
             cal.locale = Locale(identifier: "en_US_POSIX")

@@ -26,12 +26,13 @@ final class StreakBannerViewModel {
     // MARK: - Persistence
     
     private let lastShownKey = "streak_banner_last_shown_daykey"
-    private let autoDismissDurationNanoseconds: UInt64 = 7_000_000_000
+    private let autoDismissDuration: Duration = .seconds(7)
     private static let milestoneThresholds: Set<Int> = [3, 7, 14, 30, 60, 90, 180, 365]
     
     // MARK: - Lifecycle
     
     private var dismissTask: Task<Void, Never>?
+    private var recordAppOpenTask: Task<Void, Never>?
     
     init(
         loginStreakService: AuthLoginStreakServiceProtocol,
@@ -48,7 +49,7 @@ final class StreakBannerViewModel {
     func handleAppOpen() {
         guard authStore.isAuthenticated else { return }
         
-        let todayKey = Date().toDayKey()
+        let todayKey = Date.now.toDayKey()
         let userKeySuffix = authStore.session?.userId.uuidString ?? "anonymous"
         let storageKey = "\(lastShownKey).\(userKeySuffix)"
         if UserDefaults.standard.string(forKey: storageKey) == todayKey {
@@ -66,17 +67,19 @@ final class StreakBannerViewModel {
             return
         }
         
-        Task.detached { [loginStreakService] in
+        recordAppOpenTask?.cancel()
+        recordAppOpenTask = Task { [weak self, loginStreakService] in
+            guard let self else { return }
+            defer { self.recordAppOpenTask = nil }
             do {
                 let newStreak = try await loginStreakService.recordAppOpen()
-                await MainActor.run {
-                    self.presentIfNeeded(
-                        todayKey: todayKey,
-                        newStreak: newStreak,
-                        previousStreak: max(newStreak - 1, 0),
-                        storageKey: storageKey
-                    )
-                }
+                guard !Task.isCancelled else { return }
+                self.presentIfNeeded(
+                    todayKey: todayKey,
+                    newStreak: newStreak,
+                    previousStreak: max(newStreak - 1, 0),
+                    storageKey: storageKey
+                )
             } catch {
                 #if DEBUG
                 print("⚠️ [StreakBanner] Failed to record app open: \(error)")
@@ -145,15 +148,13 @@ final class StreakBannerViewModel {
     
     private func scheduleDismiss() {
         dismissTask?.cancel()
-        let dismissDelay = autoDismissDurationNanoseconds
+        let dismissDelay = autoDismissDuration
         dismissTask = Task { [weak self, dismissDelay] in
-            try? await Task.sleep(nanoseconds: dismissDelay)
-            await MainActor.run {
-                withAnimation(.spring(response: 0.55, dampingFraction: 0.85)) {
-                    self?.isPresented = false
-                }
-                self?.dismissTask = nil
+            try? await Task.sleep(for: dismissDelay)
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.85)) {
+                self?.isPresented = false
             }
+            self?.dismissTask = nil
         }
     }
 }

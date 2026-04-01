@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class LeaderboardServiceRegressionTests: XCTestCase {
-    func testLeaderboardUsesLiveDayStreakInsteadOfCachedLoginStreak() async throws {
+    func testLeaderboardUsesProfileDayStreakInsteadOfRecomputingFromHabitProgress() async throws {
         let currentUserId = UUID()
         let friendUserId = UUID()
         let today = Date()
@@ -21,8 +21,8 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
         )
         let profileRepository = MockProfileRepository(
             profiles: [
-                makeUser(id: currentUserId, username: "me", loginStreak: 99),
-                makeUser(id: friendUserId, username: "friend", loginStreak: 2)
+                makeUser(id: currentUserId, username: "me", dayStreak: 99, loginStreak: 9),
+                makeUser(id: friendUserId, username: "friend", dayStreak: 2, loginStreak: 1)
             ]
         )
         let habitRepository = MockHabitRepository(
@@ -52,12 +52,13 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
 
         let entries = try await service.fetchLeaderboard(for: currentUserId, metric: .streaks)
 
-        XCTAssertEqual(entries.first?.id, friendUserId)
-        XCTAssertEqual(entries.first?.streaks, 5)
-        XCTAssertNotEqual(entries.first?.streaks, 2)
+        XCTAssertEqual(entries.first?.id, currentUserId)
+        XCTAssertEqual(entries.first?.streaks, 99)
+        XCTAssertEqual(entries.last?.id, friendUserId)
+        XCTAssertEqual(entries.last?.streaks, 2)
     }
 
-    func testLeaderboardReadsFriendStreaksFromPublicProgressRows() async throws {
+    func testLeaderboardFallsBackToLoginStreakWhenDayStreakMissing() async throws {
         let currentUserId = UUID()
         let friendUserId = UUID()
         let today = Date()
@@ -76,7 +77,7 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
         let profileRepository = MockProfileRepository(
             profiles: [
                 makeUser(id: currentUserId, username: "me", loginStreak: 8),
-                makeUser(id: friendUserId, username: "marco", loginStreak: 0)
+                makeUser(id: friendUserId, username: "marco", loginStreak: 5)
             ]
         )
         let habitRepository = MockHabitRepository(
@@ -101,8 +102,61 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
 
         let entries = try await service.fetchLeaderboard(for: currentUserId, metric: .streaks)
 
+        let me = try XCTUnwrap(entries.first(where: { $0.id == currentUserId }))
+        XCTAssertEqual(me.streaks, 8)
+
         let marco = try XCTUnwrap(entries.first(where: { $0.id == friendUserId }))
         XCTAssertEqual(marco.streaks, 5)
+    }
+
+    func testLeaderboardStreakRankingIgnoresHabitCompletionRowsWhenProfileStatsExist() async throws {
+        let currentUserId = UUID()
+        let friendUserId = UUID()
+        let today = Date()
+
+        let friendRepository = MockFriendRepository(
+            friends: [
+                Friend(
+                    id: UUID(),
+                    requesterId: currentUserId,
+                    addresseeId: friendUserId,
+                    status: .accepted,
+                    createdAt: today
+                )
+            ]
+        )
+        let profileRepository = MockProfileRepository(
+            profiles: [
+                makeUser(id: currentUserId, username: "me", dayStreak: 4, loginStreak: 4),
+                makeUser(id: friendUserId, username: "marco", dayStreak: 1, loginStreak: 1)
+            ]
+        )
+        let habitRepository = MockHabitRepository(
+            completionsByUser: [currentUserId: []],
+            weeklyProgressRows: [
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 0, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 1, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 2, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 3, relativeTo: today)),
+                HabitWeeklyProgress(userId: friendUserId, habitId: UUID(), dayKey: dayKey(daysAgo: 4, relativeTo: today))
+            ]
+        )
+
+        let service = LeaderboardService(
+            friendRepository: friendRepository,
+            profileRepository: profileRepository,
+            habitRepository: habitRepository,
+            nowProvider: { today }
+        )
+
+        let entries = try await service.fetchLeaderboard(for: currentUserId, metric: .streaks)
+
+        let me = try XCTUnwrap(entries.first(where: { $0.id == currentUserId }))
+        let friend = try XCTUnwrap(entries.first(where: { $0.id == friendUserId }))
+
+        XCTAssertEqual(me.streaks, 4)
+        XCTAssertEqual(friend.streaks, 1)
+        XCTAssertEqual(entries.first?.id, currentUserId)
     }
 
     func testSyncingLeaderboardRepositoryPrefersFreshRemoteEvenWithWarmCache() async throws {
@@ -144,7 +198,7 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
             XCTAssertTrue(error is DummyError)
         }
     }
-    private func makeUser(id: UUID, username: String, loginStreak: Int) -> AppUser {
+    private func makeUser(id: UUID, username: String, dayStreak: Int? = nil, loginStreak: Int) -> AppUser {
         AppUser(
             id: id,
             username: username,
@@ -156,7 +210,7 @@ final class LeaderboardServiceRegressionTests: XCTestCase {
             updatedAt: .distantPast,
             isPremium: false,
             showHabitsOnPublicProfile: true,
-            stats: UserStats(loginStreak: loginStreak)
+            stats: UserStats(dayStreak: dayStreak, loginStreak: loginStreak)
         )
     }
 

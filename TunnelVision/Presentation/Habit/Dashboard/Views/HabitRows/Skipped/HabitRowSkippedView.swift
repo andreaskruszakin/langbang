@@ -28,7 +28,7 @@ struct HabitRowSkippedView: View {
 
     // MARK: - Header
     private var headerLine: some View {
-        let dayKey = Date().tv_dayKey()
+        let dayKey = Date.now.tv_dayKey()
         let wasReset = shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
         return HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
             item: item,
@@ -42,7 +42,7 @@ struct HabitRowSkippedView: View {
 
 #Preview("Skipped Variants") {
     let factory = MockAppContainer()
-    let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Gym", emoji: "🏋️‍♂️", type: .schedule, startAt: Date(), endAt: Date().addingTimeInterval(7200), progress: .reps(done: 0, total: 1), completed: false, skipped: true, friends: [])
+    let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Gym", emoji: "🏋️‍♂️", type: .schedule, startAt: Date.now, endAt: Date.now.addingTimeInterval(7200), progress: .reps(done: 0, total: 1), completed: false, skipped: true, friends: [])
     let track = HabitInstance(id: UUID(), visionGroupId: nil, name: "Read", emoji: "📚", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 30), completed: false, skipped: true, friends: [])
 
     ZStack {

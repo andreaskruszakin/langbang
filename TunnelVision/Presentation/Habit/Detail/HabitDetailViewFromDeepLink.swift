@@ -20,7 +20,7 @@ struct HabitDetailViewFromDeepLink: View {
             if isLoading {
                 loadingView
             } else if let habitKind {
-                HabitDetailView(factory: factory, habitId: habitId, kind: habitKind, date: Date())
+                HabitDetailView(factory: factory, habitId: habitId, kind: habitKind, date: Date.now)
             } else if let error {
                 errorView(error)
             } else {

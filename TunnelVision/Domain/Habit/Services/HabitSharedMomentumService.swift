@@ -11,7 +11,7 @@ public final class HabitSharedMomentumService: Sendable {
         habitId: UUID,
         weekFromDayKey: String,
         weekToDayKey: String,
-        today: Date = Date()
+        today: Date = Date.now
     ) async throws -> HabitSharedMomentumSnapshot {
         let habit = try await habitRepository.fetchHabit(id: habitId)
         return try await loadSnapshot(
@@ -26,7 +26,7 @@ public final class HabitSharedMomentumService: Sendable {
         habit: Habit,
         weekFromDayKey: String,
         weekToDayKey: String,
-        today: Date = Date()
+        today: Date = Date.now
     ) async throws -> HabitSharedMomentumSnapshot {
         let scheduledDays = resolvedScheduledDays(for: habit)
         let historyFromDayKey = DomainDateUtils.dayKey(for: habit.createdAt)

@@ -14,7 +14,7 @@ public struct UserReport: Identifiable, Codable, Equatable, Sendable {
         reportedUserId: UUID,
         reason: String,
         details: String?,
-        createdAt: Date = Date()
+        createdAt: Date = Date.now
     ) {
         self.id = id
         self.reporterId = reporterId

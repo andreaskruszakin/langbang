@@ -46,7 +46,7 @@ final class LocalVisionRepository: @unchecked Sendable {
                 row.colorHex = group.colorHex
                 row.createdAt = group.createdAt
             }
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 
@@ -59,7 +59,7 @@ final class LocalVisionRepository: @unchecked Sendable {
             if let row = try? context.fetch(request).first {
                 context.delete(row)
             }
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 
@@ -70,7 +70,7 @@ final class LocalVisionRepository: @unchecked Sendable {
             name: row.name,
             emoji: row.emoji,
             colorHex: row.colorHex,
-            createdAt: row.createdAt ?? Date()
+            createdAt: row.createdAt ?? Date.now
         )
     }
 }

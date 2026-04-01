@@ -73,7 +73,7 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
         if let habitIdString = identifier.split(separator: "-").first,
            let habitId = UUID(uuidString: String(habitIdString)) {
             // Post notification to navigate to the habit
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 NotificationCenter.default.post(
                     name: .openHabitFromNotification,
                     object: habitId

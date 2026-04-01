@@ -156,7 +156,7 @@ final class HabitReflectionsListViewModel {
     private func monthGroupingKey(for date: Date) -> String {
         let calendar = Date.tv_calendar
         let year = calendar.component(.year, from: date)
-        let currentYear = calendar.component(.year, from: Date())
+        let currentYear = calendar.component(.year, from: Date.now)
 
         if year == currentYear {
             return date.formatted(Date.FormatStyle().month(.wide))

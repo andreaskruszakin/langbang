@@ -77,7 +77,7 @@ final class HabitReloadScheduler: HabitReloadSchedulerType {
     func enqueueMutationReload(_ load: @escaping @MainActor () async -> Void) {
         mutationReload?.cancel()
         mutationReload = Task {
-            try? await Task.sleep(nanoseconds: 150_000_000)
+            try? await Task.sleep(for: .milliseconds(150))
             await load()
         }
     }

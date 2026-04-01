@@ -99,7 +99,7 @@ public final class VisionService: VisionServiceProtocol {
             name: name,
             emoji: emoji,
             colorHex: colorHex,
-            createdAt: Date()
+            createdAt: Date.now
         )
         
         return try await visionRepository.createVisionGroup(newGroup)

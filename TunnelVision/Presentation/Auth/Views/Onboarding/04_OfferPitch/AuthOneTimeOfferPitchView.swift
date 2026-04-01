@@ -51,13 +51,12 @@ struct AuthOneTimeOfferPitchView: View {
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                (
-                    Text("We want you to ").foregroundStyle(.white)
-                    + Text("try Tunneivision for free").foregroundStyle(freeTrialHighlight)
-                )
-                .font(.title.weight(.bold))
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                let step0part1 = Text("We want you to ").foregroundStyle(.white)
+                let step0part2 = Text("try Tunneivision for free").foregroundStyle(freeTrialHighlight)
+                Text("\(step0part1)\(step0part2)")
+                    .font(.title.weight(.bold))
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .overlay(alignment: .topTrailing) {
                 OneTimeOfferSocialProofCard()
@@ -73,14 +72,13 @@ struct AuthOneTimeOfferPitchView: View {
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                (
-                    Text("We'll send a reminder ").foregroundStyle(.white)
-                    + Text("2 days before").foregroundStyle(freeTrialHighlight)
-                    + Text(" your free trial ends").foregroundStyle(.white)
-                )
-                .font(.title.weight(.bold))
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                let step1part1 = Text("We'll send a reminder ").foregroundStyle(.white)
+                let step1part2 = Text("2 days before").foregroundStyle(freeTrialHighlight)
+                let step1part3 = Text(" your free trial ends").foregroundStyle(.white)
+                Text("\(step1part1)\(step1part2)\(step1part3)")
+                    .font(.title.weight(.bold))
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 24)
         case 2:
@@ -379,15 +377,14 @@ private struct OneTimeOfferSocialProofCard: View {
                 .font(.title3.weight(.bold))
                 .foregroundStyle(.white)
 
-            (
-                Text("★★★★★")
-                    .foregroundStyle(.white)
-                + Text("  \(review.metadata)")
-                    .foregroundStyle(.white.opacity(0.58))
-            )
-            .font(.headline.weight(.semibold))
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            let starsPart = Text("★★★★★")
+                .foregroundStyle(.white)
+            let metadataPart = Text("  \(review.metadata)")
+                .foregroundStyle(.white.opacity(0.58))
+            Text("\(starsPart)\(metadataPart)")
+                .font(.headline.weight(.semibold))
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(review.body)
                 .font(.title3.weight(.semibold))
@@ -435,7 +432,8 @@ private struct OneTimeOfferSocialProofCard: View {
             ? .spring(response: 0.6, dampingFraction: 0.82)
             : .easeInOut(duration: 0.24)
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(delay))
             withAnimation(animation) {
                 isVisible = shouldShow
             }

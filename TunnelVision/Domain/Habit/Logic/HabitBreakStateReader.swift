@@ -13,7 +13,7 @@ public struct HabitBreakStateReader {
     
     /// Check if a habit is currently on break and return the start time if so.
     /// Returns nil if break has expired or started on a different day.
-    public func breakStartTime(habitId: UUID, for date: Date = Date()) -> Date? {
+    public func breakStartTime(habitId: UUID, for date: Date = Date.now) -> Date? {
         guard let state = shieldRepository.getBreakState(habitId: habitId),
               let startTime = state.startTime else {
             return nil
@@ -23,7 +23,7 @@ public struct HabitBreakStateReader {
         let calendar = Calendar.current
         if calendar.isDate(startTime, inSameDayAs: date) {
             if let endTime = breakEndTime(habitId: habitId, state: state),
-               Date() >= endTime {
+               Date.now >= endTime {
                 // Break expired
                 return nil
             }
@@ -34,7 +34,7 @@ public struct HabitBreakStateReader {
 
     /// Remaining break time in seconds (counts down to 0).
     /// Returns nil if no active break.
-    public func breakRemainingSeconds(habitId: UUID, now: Date = Date()) -> TimeInterval? {
+    public func breakRemainingSeconds(habitId: UUID, now: Date = Date.now) -> TimeInterval? {
         guard let state = shieldRepository.getBreakState(habitId: habitId),
               let _ = breakStartTime(habitId: habitId, for: now),
               let endTime = breakEndTime(habitId: habitId, state: state) else {
@@ -58,7 +58,7 @@ public struct HabitBreakStateReader {
     }
     
     /// Get remaining break time in seconds (nil if no end time or expired)
-    public func remainingBreakTime(habitId: UUID, now: Date = Date()) -> TimeInterval? {
+    public func remainingBreakTime(habitId: UUID, now: Date = Date.now) -> TimeInterval? {
         guard let endTime = breakEndTime(habitId: habitId) else { return nil }
         let remaining = endTime.timeIntervalSince(now)
         return remaining > 0 ? remaining : nil
@@ -66,7 +66,7 @@ public struct HabitBreakStateReader {
     
     /// Calculate break duration from start time (elapsed)
     public func breakDuration(from startTime: Date) -> TimeInterval {
-        Date().timeIntervalSince(startTime)
+        Date.now.timeIntervalSince(startTime)
     }
     
     // MARK: - Formatters

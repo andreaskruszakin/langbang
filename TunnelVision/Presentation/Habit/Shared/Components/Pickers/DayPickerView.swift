@@ -48,6 +48,7 @@ struct DayPickerView: View {
         .onTapGesture {
             onSelect()
         }
+        .accessibilityAddTraits(.isButton)
         .animation(.snappy(duration: 0.28, extraBounce: 0.02), value: isSelected)
     }
 

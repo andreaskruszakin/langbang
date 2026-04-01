@@ -84,13 +84,13 @@ struct AITextRevealView: View {
             return
         }
 
-        let delayNanoseconds = UInt64(max(0.0, wordDelay) * 1_000_000_000)
+        let delayDuration = Duration.seconds(max(0.0, wordDelay))
 
         for index in 1...words.count {
             guard !Task.isCancelled else { return }
 
-            if delayNanoseconds > 0 {
-                try? await Task.sleep(nanoseconds: delayNanoseconds)
+            if wordDelay > 0 {
+                try? await Task.sleep(for: delayDuration)
                 guard !Task.isCancelled else { return }
             }
 

@@ -117,8 +117,16 @@ struct HabitRowCard<Title: View, Subtitle: View, Trailing: View, BackgroundOverl
         content
             .background(
                 RoundedRectangle(cornerRadius: HabitRowTokens.cornerRadius, style: .continuous)
-                    .fill(RowTokens.backgroundLight)
-                    .blur(radius: 2)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                RowTokens.backgroundLight.opacity(0.96),
+                                RowTokens.backgroundLight.opacity(0.82)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: HabitRowTokens.cornerRadius, style: .continuous)

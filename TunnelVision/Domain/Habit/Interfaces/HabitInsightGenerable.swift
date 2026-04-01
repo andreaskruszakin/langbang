@@ -12,7 +12,7 @@ public struct HabitInsightGenerable: Equatable, Sendable {
 
 @available(iOS 26.0, *)
 public extension HabitInsight {
-    init(generable: HabitInsightGenerable, dayKey: String, createdAt: Date = Date()) {
+    init(generable: HabitInsightGenerable, dayKey: String, createdAt: Date = Date.now) {
         self.init(text: generable.body, dayKey: dayKey, createdAt: createdAt)
     }
 }

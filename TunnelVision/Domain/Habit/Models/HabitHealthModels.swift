@@ -57,8 +57,8 @@ public struct HabitHealthLink: Identifiable, Equatable, Sendable {
         metric: HabitHealthMetric,
         source: String = "apple_health",
         isActive: Bool = true,
-        createdAt: Date = Date(),
-        updatedAt: Date = Date()
+        createdAt: Date = Date.now,
+        updatedAt: Date = Date.now
     ) {
         self.habitId = habitId
         self.userId = userId

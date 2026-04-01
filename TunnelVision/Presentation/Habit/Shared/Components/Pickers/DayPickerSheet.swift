@@ -27,7 +27,7 @@ struct DayPickerSheet: View {
                     Image(systemName: "repeat")
                         .font(.system(size: 20.0, weight: .semibold))
                         .frame(width: 24.0, height: 24.0)
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                     VStack(alignment: .leading, spacing: 4.0) {
                         Text("Repeat")
                             .font(.system(.headline, weight: .semibold))
@@ -47,11 +47,12 @@ struct DayPickerSheet: View {
                         VStack(spacing: 16.0) {
                             Text(dayLetters[index])
                                 .font(.system(.callout, weight: .semibold))
-                                .foregroundColor(selected.contains(index + 1) ? .white : Color(.quaternaryLabel))
+                                .foregroundStyle(selected.contains(index + 1) ? .white : Color(.quaternaryLabel))
                             RoundedRectangle(cornerRadius: 4.0, style: .circular)
                                 .fill(selected.contains(index + 1) ? Color.white : dayBoxDefault)
                                 .frame(width: 41.0, height: 31.0, alignment: .center)
                                 .onTapGesture { toggle(index + 1) }
+                                .accessibilityAddTraits(.isButton)
                         }
                     }
                 }

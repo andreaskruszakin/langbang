@@ -113,7 +113,8 @@ struct ProfileView: View {
                 onTryForFree: {
                     showFreePlanSheet = false
                     // Small delay to allow sheet dismissal animation
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(0.3))
                         showPaywall = true
                     }
                 }
@@ -234,6 +235,7 @@ struct ProfileView: View {
                                                 .onTapGesture {
                                                     openEdit(for: item)
                                                 }
+                                                .accessibilityAddTraits(.isButton)
                                                 .contextMenu {
                                                     habitContextMenu(for: item)
                                                 }
@@ -327,17 +329,13 @@ struct ProfileView: View {
             do {
                 try await factory.habits.deleteHabit(id: item.id)
                 
-                await MainActor.run {
-                    NotificationsManager.cancelForHabit(identifier: item.id.uuidString)
-                    isDeleting = false
-                    // Refresh to update the list
-                    vm.refresh()
-                }
+                NotificationsManager.cancelForHabit(identifier: item.id.uuidString)
+                isDeleting = false
+                // Refresh to update the list
+                vm.refresh()
             } catch {
-                await MainActor.run {
-                    isDeleting = false
-                    vm.errorMessage = error.localizedDescription
-                }
+                isDeleting = false
+                vm.errorMessage = error.localizedDescription
             }
         }
     }
@@ -349,17 +347,13 @@ struct ProfileView: View {
             do {
                 try await factory.habits.deleteHabit(id: id)
                 
-                await MainActor.run {
-                    NotificationsManager.cancelForHabit(identifier: id.uuidString)
-                    editRoute = nil  // Dismiss the edit sheet
-                    isDeleting = false
-                    vm.refresh()
-                }
+                NotificationsManager.cancelForHabit(identifier: id.uuidString)
+                editRoute = nil  // Dismiss the edit sheet
+                isDeleting = false
+                vm.refresh()
             } catch {
-                await MainActor.run {
-                    isDeleting = false
-                    vm.errorMessage = error.localizedDescription
-                }
+                isDeleting = false
+                vm.errorMessage = error.localizedDescription
             }
         }
     }
@@ -430,6 +424,7 @@ private struct ReferralInsightsPromoCard: View {
         .onTapGesture {
             onOpenReferral()
         }
+        .accessibilityAddTraits(.isButton)
     }
 }
 

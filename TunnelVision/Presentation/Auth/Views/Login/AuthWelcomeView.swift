@@ -105,12 +105,13 @@ struct AuthWelcomeView: View {
             }
             showLogin = true
         } label: {
-            (Text("Already have an account? ")
+            let part1 = Text("Already have an account? ")
                 .foregroundStyle(Color(white: 0.5))
-                .fontWeight(.medium) +
-             Text("Sign in")
+                .fontWeight(.medium)
+            let part2 = Text("Sign in")
                 .foregroundStyle(.white)
-                .fontWeight(.semibold))
+                .fontWeight(.semibold)
+            Text("\(part1)\(part2)")
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.system(size: 14))

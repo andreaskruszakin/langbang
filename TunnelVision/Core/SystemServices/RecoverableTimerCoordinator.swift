@@ -77,7 +77,7 @@ public final class RecoverableTimerCoordinator: RecoverableTimerCoordinatorProto
         print("💾 [RecoverableTimerCoordinator] Recovering \(validTimers.count) timer(s) from local persistence")
         #endif
         
-        let now = Date()
+        let now = Date.now
         var recoveredCount = 0
         
         for timer in validTimers {
@@ -128,7 +128,7 @@ public final class RecoverableTimerCoordinator: RecoverableTimerCoordinatorProto
         guard let blockingCoordinator = blockingCoordinator else { return }
         
         // Calculate today's day_key to filter only current occurrences
-        let todayKey = Date().tv_dayKey(timeZone: nil)
+        let todayKey = Date.now.tv_dayKey(timeZone: nil)
         
         do {
             async let habitsTask = habitRepository.fetchHabits(userId: userId)
@@ -149,7 +149,7 @@ public final class RecoverableTimerCoordinator: RecoverableTimerCoordinatorProto
             
             guard !activePairs.isEmpty else { return }
             
-            let now = Date()
+            let now = Date.now
             var reconciledCount = 0
             var firstReconciledHabit: (id: UUID, name: String, emoji: String)? = nil
             

@@ -61,7 +61,10 @@ extension View {
     // MARK: - Individual Sheets
     
     private func habitSelectionSheet(view: HabitsView) -> some View {
-        HabitSelectionView(factory: view.factory)
+        HabitSelectionView(
+            factory: view.factory,
+            currentHabitCount: view.viewModel.currentKnownHabitCount
+        )
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }

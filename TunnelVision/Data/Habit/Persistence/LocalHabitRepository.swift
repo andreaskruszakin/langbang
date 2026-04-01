@@ -56,6 +56,15 @@ final class LocalHabitRepository: @unchecked Sendable {
         }
     }
 
+    func fetchHabitCount(userId: UUID) async -> Int {
+        let context = store.newBackgroundContext()
+        return await context.perform {
+            let request = NSFetchRequest<HabitLocal>(entityName: "HabitLocal")
+            request.predicate = NSPredicate(format: "userId == %@ AND isSoftDeleted == NO", userId as CVarArg)
+            return (try? context.count(for: request)) ?? 0
+        }
+    }
+
     func upsertHabit(_ habit: Habit) async {
         await upsertHabits([habit])
     }
@@ -88,7 +97,7 @@ final class LocalHabitRepository: @unchecked Sendable {
                 row.isSoftDeleted = false
                 row.payloadJSON = try? encoder.encode(habit)
             }
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 
@@ -100,7 +109,7 @@ final class LocalHabitRepository: @unchecked Sendable {
             request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
             if let row = try? context.fetch(request).first {
                 row.isSoftDeleted = true
-                row.deletedAt = Date()
+                row.deletedAt = Date.now
             }
 
             let occurrenceRequest = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
@@ -109,7 +118,7 @@ final class LocalHabitRepository: @unchecked Sendable {
             for occurrence in occurrences {
                 occurrence.isSoftDeleted = true
             }
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 
@@ -212,7 +221,7 @@ final class LocalHabitRepository: @unchecked Sendable {
                     self.upsertProgress(progress, occurrenceId: occurrence.id, in: context)
                 }
             }
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 
@@ -225,7 +234,7 @@ final class LocalHabitRepository: @unchecked Sendable {
             if let row = try? context.fetch(request).first {
                 row.isSoftDeleted = true
             }
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 
@@ -256,7 +265,7 @@ final class LocalHabitRepository: @unchecked Sendable {
         let context = store.newBackgroundContext()
         await context.perform {
             self.upsertProgress(progress, occurrenceId: occurrenceId, in: context)
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 
@@ -269,7 +278,7 @@ final class LocalHabitRepository: @unchecked Sendable {
             if let row = try? context.fetch(request).first {
                 context.delete(row)
             }
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 
@@ -282,7 +291,7 @@ final class LocalHabitRepository: @unchecked Sendable {
             for row in rows {
                 context.delete(row)
             }
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 
@@ -308,7 +317,7 @@ final class LocalHabitRepository: @unchecked Sendable {
             dayKey: row.dayKey,
             startAt: row.startAt,
             endAt: row.endAt,
-            updatedAt: row.updatedAt ?? Date(),
+            updatedAt: row.updatedAt ?? Date.now,
             progress: progress
         )
     }
@@ -330,7 +339,7 @@ final class LocalHabitRepository: @unchecked Sendable {
             completed: row.completed,
             completedAt: row.completedAt,
             isSkipped: row.isSkipped,
-            updatedAt: row.updatedAt ?? Date()
+            updatedAt: row.updatedAt ?? Date.now
         )
     }
 

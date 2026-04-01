@@ -45,7 +45,7 @@ public final class PersistedTimerRepository: PersistedTimerRepositoryProtocol {
     }
     
     public func getValidActiveTimers() -> [PersistedTimer] {
-        let now = Date()
+        let now = Date.now
         return getActiveTimers().filter { timer in
             let endAt = timer.startAt.addingTimeInterval(TimeInterval(timer.durationSeconds))
             return endAt > now

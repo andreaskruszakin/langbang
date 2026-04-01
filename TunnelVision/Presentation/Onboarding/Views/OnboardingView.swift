@@ -112,7 +112,8 @@ struct OnboardingView: View {
         .sheet(isPresented: $showLoginSheet) {
             AuthLoginView(viewModel: authViewModel, onSwitchToSignUp: {
                 showLoginSheet = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(0.3))
                     onboardingModalPage = .loginOptions
                 }
             })

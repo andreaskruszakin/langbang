@@ -12,10 +12,11 @@ struct HabitMomentumView: View {
     @State private var displayedMomentumCount: Int = 0
     @State private var displayedTone: HabitMomentumDisplay.Tone = .active
     @State private var animationTask: Task<Void, Never>?
+    @State private var hasRunInitialPresentationAnimation = false
 
     init(display: HabitMomentumDisplay) {
         self.display = display
-        _displayedMomentumCount = State(initialValue: display.initialMomentumCount)
+        _displayedMomentumCount = State(initialValue: 0)
         _displayedTone = State(initialValue: display.initialTone)
     }
 
@@ -54,13 +55,18 @@ struct HabitMomentumView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Momentum \(display.momentumCount). \(display.completionsCount) completions total.")
         .onAppear {
-            runMomentumAnimation()
+            runInitialPresentationAnimation()
         }
         .onChange(of: display.animationState) { _, _ in
-            runMomentumAnimation()
+            if hasRunInitialPresentationAnimation {
+                runMomentumAnimation()
+            } else {
+                runInitialPresentationAnimation()
+            }
         }
         .onDisappear {
             animationTask?.cancel()
+            hasRunInitialPresentationAnimation = false
         }
     }
 
@@ -239,6 +245,27 @@ struct HabitMomentumView: View {
 
     // MARK: - Animation
 
+    private func runInitialPresentationAnimation() {
+        animationTask?.cancel()
+        hasRunInitialPresentationAnimation = true
+        displayedMomentumCount = 0
+        displayedTone = display.tone
+
+        let targetMomentumCount = display.momentumCount
+        guard targetMomentumCount > 0 else { return }
+
+        animationTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(360))
+            guard !Task.isCancelled else { return }
+
+            var transaction = Transaction(animation: .spring(response: 0.5, dampingFraction: 0.84))
+            transaction.disablesAnimations = false
+            withTransaction(transaction) {
+                displayedMomentumCount = targetMomentumCount
+            }
+        }
+    }
+
     private func runMomentumAnimation() {
         animationTask?.cancel()
         displayedMomentumCount = display.initialMomentumCount
@@ -252,7 +279,7 @@ struct HabitMomentumView: View {
         let targetTone = display.tone
 
         animationTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: animationLeadDelay)
+            try? await Task.sleep(for: animationLeadDelay)
             guard !Task.isCancelled else { return }
 
             withAnimation(momentumToneAnimation) {
@@ -265,14 +292,14 @@ struct HabitMomentumView: View {
         }
     }
 
-    private var animationLeadDelay: UInt64 {
+    private var animationLeadDelay: Duration {
         switch display.animationStyle {
         case .steady:
-            return 0
+            return .zero
         case .increase, .decrease:
             // Let the detail sheet finish its initial no-animation phase
             // so the baseline value is visible before the count transition.
-            return 320_000_000
+            return .milliseconds(320)
         }
     }
 

@@ -56,6 +56,9 @@ final class SubscriptionManager: SubscriptionManagerProtocol {
     /// Fetch total habit count for the current user.
     func fetchHabitCount() async -> Int {
         guard let userId = authStore.session?.userId else { return 0 }
+        if let cachedCount = await habitRepository.fetchCachedHabitCount(userId: userId) {
+            return cachedCount
+        }
         do {
             let habits = try await habitRepository.fetchHabits(userId: userId)
             return habits.count

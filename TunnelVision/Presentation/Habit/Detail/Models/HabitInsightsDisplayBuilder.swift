@@ -78,7 +78,7 @@ struct HabitInsightsDisplayBuilder {
 
         let latestIndex = max(summary.weeklyRates.count - 1, 0)
         let latestRate = summary.weeklyRates[latestIndex]
-        let percentText = String(format: "%.1f%%", latestRate * 100)
+        let percentText = (latestRate * 100).formatted(.number.precision(.fractionLength(1))) + "%"
 
         let summaryText = fiveWeekSummary(rates: summary.weeklyRates, scope: scope)
 

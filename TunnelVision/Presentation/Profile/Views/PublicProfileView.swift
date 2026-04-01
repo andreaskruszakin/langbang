@@ -81,6 +81,7 @@ struct PublicProfileView: View {
                             .foregroundStyle(.white)
                             .frame(width: 32, height: 32)
                     }
+                    .accessibilityLabel("More Options")
                 }
             }
             .sheet(item: $copyHabitRoute) { route in
@@ -137,9 +138,7 @@ struct PublicProfileView: View {
                 print("❌ [PublicProfileView] Failed to remove friend: \(error)")
                 #endif
             }
-            await MainActor.run {
-                isPerformingAction = false
-            }
+            isPerformingAction = false
         }
     }
     
@@ -150,17 +149,13 @@ struct PublicProfileView: View {
         Task {
             do {
                 try await vm.blockUser()
-                await MainActor.run {
-                    dismiss() // Leave the profile after blocking
-                }
+                dismiss() // Leave the profile after blocking
             } catch {
                 #if DEBUG
                 print("❌ [PublicProfileView] Failed to block user: \(error)")
                 #endif
             }
-            await MainActor.run {
-                isPerformingAction = false
-            }
+            isPerformingAction = false
         }
     }
     
@@ -176,10 +171,8 @@ struct PublicProfileView: View {
                 print("❌ [PublicProfileView] Failed to report user: \(error)")
                 #endif
             }
-            await MainActor.run {
-                isPerformingAction = false
-                showReportSheet = false
-            }
+            isPerformingAction = false
+            showReportSheet = false
         }
     }
     
@@ -190,26 +183,20 @@ struct PublicProfileView: View {
         
         Task {
             guard await vm.canCopyHabitToCurrentAccount() else {
-                await MainActor.run {
-                    isLoadingCopy = false
-                    showPaywall = true
-                }
+                isLoadingCopy = false
+                showPaywall = true
                 return
             }
             
             do {
                 let draft = try await vm.loadHabitForCopy(habitId: item.id)
-                await MainActor.run {
-                    copyHabitRoute = HabitCopyRoute(id: item.id, draft: draft)
-                }
+                copyHabitRoute = HabitCopyRoute(id: item.id, draft: draft)
             } catch {
                 #if DEBUG
                 print("❌ [PublicProfileView] Failed to load habit for copy: \(error.localizedDescription)")
                 #endif
             }
-            await MainActor.run {
             isLoadingCopy = false
-            }
         }
     }
 

@@ -37,7 +37,7 @@ public final class HabitSystemEngine: HabitSystemEngineProtocol, Sendable {
             }
             
             let allHabits = try await habitRepository.fetchHabits(userId: userId)
-            let today = Date()
+            let today = Date.now
             
             for habit in allHabits where habit.habitType == .schedule {
                 let tz = TimeZone(identifier: habit.timezone) ?? .current
@@ -84,7 +84,7 @@ public final class HabitSystemEngine: HabitSystemEngineProtocol, Sendable {
     
     private func completeHabit(habitId: UUID, date: Date) async throws {
         let dayKey = DomainDateUtils.dayKey(for: date)
-        let now = Date()
+        let now = Date.now
         
         let existingOccurrences = try await habitRepository.fetchHabitOccurrences(habitId: habitId, dayKey: dayKey)
         guard let existing = existingOccurrences.first else { return }

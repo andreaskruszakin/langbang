@@ -106,7 +106,7 @@ extension HabitDetailViewModel {
             guard let self else { return }
             while !Task.isCancelled {
                 await self.refreshBuddyProgressSnapshot()
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                try? await Task.sleep(for: .seconds(5))
             }
         }
     }

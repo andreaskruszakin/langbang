@@ -146,7 +146,8 @@ final class ReorderHabitsViewModel {
                 isSettling = true
                 currentDragMidY = frame.midY
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(0.18))
                 self.draggingId = nil
                 self.isSettling = false
                 self.dragStartMidY = 0

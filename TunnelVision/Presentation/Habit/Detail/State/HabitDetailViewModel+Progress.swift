@@ -97,7 +97,7 @@ extension HabitDetailViewModel {
         } else {
             resolvedStartAt = nil
         }
-        let now = Date()
+        let now = Date.now
         let plannedDuration = scheduledEnd.timeIntervalSince(scheduledStart)
         let dayKey = date.tv_dayKey()
         
@@ -173,7 +173,7 @@ extension HabitDetailViewModel {
         
         let actualRemaining: TimeInterval
         if data.isStarted, let startAt = data.startAt {
-            let elapsed = Date().timeIntervalSince(startAt)
+            let elapsed = Date.now.timeIntervalSince(startAt)
             actualRemaining = max(0, data.total - elapsed)
         } else {
             actualRemaining = data.total
@@ -248,7 +248,7 @@ extension HabitDetailViewModel {
         if let fromTime = scheduleFromTime, !fromTime.isEmpty,
            let toTime = scheduleToTime, !toTime.isEmpty,
            let scheduledStart = makeDate(from: fromTime) {
-            var end = makeDate(from: toTime) ?? Date()
+            var end = makeDate(from: toTime) ?? Date.now
             
             // Handle overnight schedules
             if end <= scheduledStart {
@@ -375,7 +375,7 @@ extension HabitDetailViewModel {
         }
         
         let cal = Calendar.current
-        let now = Date()
+        let now = Date.now
         let dayComponents = cal.dateComponents([.year, .month, .day], from: date)
         let parts = fromTime.split(separator: ":")
         

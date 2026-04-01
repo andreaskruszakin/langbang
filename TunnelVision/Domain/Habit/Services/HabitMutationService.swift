@@ -153,8 +153,8 @@ public final class HabitMutationService: HabitMutationServiceProtocol {
     }
     
     private func ensureOccurrencesForCurrentWeek() async {
-        let start = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date()))
-            ?? DomainDateUtils.midnightUTC(for: Date())
+        let start = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date.now))
+            ?? DomainDateUtils.midnightUTC(for: Date.now)
         let end = calendar.date(byAdding: .day, value: 6, to: start) ?? start
         _ = try? await habitRepository.ensureOccurrences(startDate: start, endDate: end)
     }

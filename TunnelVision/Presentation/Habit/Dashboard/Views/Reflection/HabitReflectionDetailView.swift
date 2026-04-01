@@ -158,8 +158,8 @@ struct HabitReflectionDetailView: View {
                     question: "How did the goal go?",
                     headline: "I struggled with focus",
                     note: "I had too many context switches.",
-                    createdAt: Date(),
-                    updatedAt: Date(),
+                    createdAt: Date.now,
+                    updatedAt: Date.now,
                     messageCount: 2
                 ),
                 habitName: "Work Session",
@@ -193,8 +193,8 @@ private struct PreviewHabitReflectionRepository: HabitReflectionRepositoryProtoc
             question: "How did the goal go?",
             headline: "I struggled with focus",
             note: "",
-            createdAt: Date(),
-            updatedAt: Date(),
+            createdAt: Date.now,
+            updatedAt: Date.now,
             messages: [
                 HabitReflectionMessage(
                     id: UUID(),
@@ -202,7 +202,7 @@ private struct PreviewHabitReflectionRepository: HabitReflectionRepositoryProtoc
                     role: .coach,
                     text: "You named the challenge clearly. What is the smallest start ritual you can repeat tomorrow?",
                     orderIndex: 0,
-                    createdAt: Date()
+                    createdAt: Date.now
                 ),
                 HabitReflectionMessage(
                     id: UUID(),
@@ -210,7 +210,7 @@ private struct PreviewHabitReflectionRepository: HabitReflectionRepositoryProtoc
                     role: .user,
                     text: "I can open the task list and do one 5-minute step.",
                     orderIndex: 1,
-                    createdAt: Date()
+                    createdAt: Date.now
                 )
             ]
         )
@@ -224,8 +224,8 @@ private struct PreviewHabitReflectionRepository: HabitReflectionRepositoryProtoc
             question: request.question,
             headline: request.headline,
             note: request.note,
-            createdAt: Date(),
-            updatedAt: Date(),
+            createdAt: Date.now,
+            updatedAt: Date.now,
             messageCount: request.messages.count
         )
     }

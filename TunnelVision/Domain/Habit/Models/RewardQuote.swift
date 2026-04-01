@@ -70,7 +70,7 @@ public struct RewardCardState: Equatable, Sendable {
         progressValue: Int,
         cooldownUntil: Date?,
         pendingQuoteID: String?,
-        updatedAt: Date = Date()
+        updatedAt: Date = Date.now
     ) {
         self.progressValue = progressValue
         self.cooldownUntil = cooldownUntil

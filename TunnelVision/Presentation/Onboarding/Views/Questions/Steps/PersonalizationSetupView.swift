@@ -124,15 +124,15 @@ struct PersonalizationSetupView: View {
         guard !didStartProcessing else { return }
         didStartProcessing = true
 
-        let delays: [UInt64] = [800_000_000, 900_000_000, 850_000_000]
+        let delays: [Duration] = [.milliseconds(800), .milliseconds(900), .milliseconds(850)]
         for (index, delay) in delays.enumerated() {
-            try? await Task.sleep(nanoseconds: delay)
+            try? await Task.sleep(for: delay)
             withAnimation(.easeInOut(duration: 0.25)) {
                 completedCount = index + 1
             }
         }
 
-        try? await Task.sleep(nanoseconds: 450_000_000)
+        try? await Task.sleep(for: .milliseconds(450))
         guard !didAutoAdvance else { return }
         didAutoAdvance = true
         withAnimation(.easeInOut(duration: 0.25)) {

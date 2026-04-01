@@ -42,6 +42,7 @@ struct HabitsMainView: View {
                         onActionPressDown: { onActionPressDown(row.row) },
                         onActionTap: { onActionTap(row.row) }
                     )
+                    .equatable()
                     .captureHabitRowFrame(id: row.id)
                     .transition(.scale(scale: 0.95, anchor: .center).combined(with: .opacity))
                     .zIndex(Double(1000 - index))
@@ -60,7 +61,7 @@ struct HabitsMainView: View {
                                     onActionPressDown: { onActionPressDown(row.row) },
                                     onActionTap: { onActionTap(row.row) }
                                 )
-                                .captureHabitRowFrame(id: row.id)
+                                .equatable()
                                 .transition(.scale(scale: 0.95, anchor: .center).combined(with: .opacity))
                                 .zIndex(Double(index))
                             }
@@ -108,7 +109,7 @@ struct HabitsMainView: View {
             .allowsHitTesting(false)
         }
         .onPreferenceChange(HabitRowFramePreferenceKey.self) { frames in
-            rowFrames.merge(frames) { _, new in new }
+            rowFrames = frames
         }
         .onChange(of: confettiTriggerToken) { _, _ in
             guard let targetId = confettiHabitId else { return }
@@ -131,10 +132,9 @@ struct HabitsMainView: View {
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            Button(action: onMenuTap) {
-                Image(systemName: "list.bullet.indent")
-                    .font(.system(size: 16, weight: .semibold))
-            }
+            Button("Menu", systemImage: "list.bullet.indent", action: onMenuTap)
+                .font(.system(size: 16, weight: .semibold))
+                .labelStyle(.iconOnly)
         }
         ToolbarItem(placement: .principal) {
             HStack(spacing: 4) {
@@ -156,10 +156,9 @@ struct HabitsMainView: View {
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            Button(action: onAddTap) {
-                Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .semibold))
-            }
+            Button("Add Habit", systemImage: "plus", action: onAddTap)
+                .font(.system(size: 16, weight: .semibold))
+                .labelStyle(.iconOnly)
         }
     }
 }
@@ -210,7 +209,7 @@ private struct HabitsTopFluidLight: View {
     }
 }
 
-private struct HabitsMainRowView: View {
+private struct HabitsMainRowView: View, Equatable {
     let display: HabitsViewModel.HabitsMainRowDisplay
     let onTap: () -> Void
     let onActionPressDown: () -> Void
@@ -218,6 +217,10 @@ private struct HabitsMainRowView: View {
 
     @State private var isPressed = false
     @State private var completedLongPressFeedbackTrigger = false
+
+    static func == (lhs: HabitsMainRowView, rhs: HabitsMainRowView) -> Bool {
+        lhs.display == rhs.display
+    }
 
     var body: some View {
         Group {
@@ -263,6 +266,7 @@ private struct HabitsMainRowView: View {
         .onTapGesture {
             onTap() // Always trigger tap
         }
+        .accessibilityAddTraits(.isButton)
         .onLongPressGesture(minimumDuration: 0.01, maximumDistance: 12, pressing: { pressing in
             if display.row.isCompleted {
                 isPressed = pressing
@@ -526,7 +530,7 @@ private struct HabitsMainViewPreview: View {
                 visionColorHexById: [:]
             )
             HabitsMainView(
-                now: Date(),
+                now: Date.now,
                 titlePrefix: "Today",
                 titleSuffix: ", 20 Jan",
                 streakCount: 37,

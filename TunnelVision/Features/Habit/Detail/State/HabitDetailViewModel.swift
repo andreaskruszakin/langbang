@@ -122,7 +122,7 @@ final class HabitDetailViewModel {
             return String(format: "%d:%02d", m, s)
         }
         
-        let remaining = max(0, endTime.timeIntervalSince(Date()))
+        let remaining = max(0, endTime.timeIntervalSince(Date.now))
         let minutes = Int(remaining) / 60
         let seconds = Int(remaining) % 60
         return String(format: "%d:%02d", minutes, seconds)
@@ -133,7 +133,7 @@ final class HabitDetailViewModel {
         guard let startTime = breakStartTime, let endTime = breakEndTime else { return 0 }
         let total = endTime.timeIntervalSince(startTime)
         guard total > 0 else { return 1 }
-        let elapsed = Date().timeIntervalSince(startTime)
+        let elapsed = Date.now.timeIntervalSince(startTime)
         return min(1.0, elapsed / total)
     }
     
@@ -154,12 +154,12 @@ final class HabitDetailViewModel {
     // MARK: - Computed Properties
     
     var isFutureDay: Bool {
-        Date.tv_calendar.compare(date, to: Date(), toGranularity: .day) == .orderedDescending
+        Date.tv_calendar.compare(date, to: Date.now, toGranularity: .day) == .orderedDescending
     }
     
     var isPastDay: Bool {
         if isActiveCarryover { return false }
-        return Date.tv_calendar.compare(date, to: Date(), toGranularity: .day) == .orderedAscending
+        return Date.tv_calendar.compare(date, to: Date.now, toGranularity: .day) == .orderedAscending
     }
     
     /// True if this is a past day's habit that was not completed (review state)
@@ -179,7 +179,7 @@ final class HabitDetailViewModel {
         guard kind == .schedule || kind == .timer else { return false }
         let instance = currentInstance ?? initialData?.instance
         guard let instance, instance.hasBeenStarted else { return false }
-        let now = Date()
+        let now = Date.now
         switch kind {
         case .schedule:
             if let endAt = instance.endAt { return endAt > now }
@@ -269,7 +269,7 @@ final class HabitDetailViewModel {
     private func startTicking() {
         ticker.start(interval: .seconds(1)) { [weak self] in
             guard let self else { return }
-            self.updateCountdown(now: Date())
+            self.updateCountdown(now: Date.now)
             self.updateBreakDuration()
         }
     }

@@ -67,16 +67,18 @@ public struct WordFadeInView: View {
     private func startAnimation() {
         for i in 1...words.count {
             let delay = startDelay + Double(i) * wordDelay
-            
+
             // Fade and blur animation (faster)
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
                 withAnimation(.easeInOut(duration: 0.8)) {
                     visibleWordCount = i
                 }
             }
-            
+
             // Offset animation (slower)
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
                 withAnimation(.easeInOut(duration: 0.9)) {
                     offsetWordCount = i
                 }

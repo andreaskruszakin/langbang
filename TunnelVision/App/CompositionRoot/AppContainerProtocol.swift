@@ -52,12 +52,9 @@ private struct AppContainerKey: EnvironmentKey {
 
 extension EnvironmentValues {
     @MainActor
-    var appDependencies: PresentationDependencyFactory {
+    var appDependencies: PresentationDependencyFactory? {
         get {
-            if let deps = self[AppContainerKey.self] {
-                return deps
-            }
-            fatalError("AppContainer must be injected via .withAppContainer(_:).")
+            self[AppContainerKey.self]
         }
         set {
             self[AppContainerKey.self] = newValue
@@ -71,7 +68,7 @@ extension View {
     /// Injects app dependencies into the environment.
     @MainActor
     func withAppContainer(_ dependencies: AppContainerProtocol) -> some View {
-        let view = self.environment(\.appDependencies, dependencies as PresentationDependencyFactory)
+        let view = self.environment(\.appDependencies, Optional(dependencies as PresentationDependencyFactory))
             .environment(dependencies.observableAuthStore)
             .environment(dependencies.observableAuthFlowManager)
             .environment(dependencies.avatarStore)

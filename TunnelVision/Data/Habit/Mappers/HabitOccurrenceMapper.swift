@@ -69,7 +69,7 @@ enum HabitOccurrenceMapper {
             dayKey: row.dayKey,
             startAt: row.startAt,
             endAt: row.endAt,
-            updatedAt: row.updatedAt ?? Date(),
+            updatedAt: row.updatedAt ?? Date.now,
             progress: progress
         )
     }

@@ -8,7 +8,7 @@ public struct HabitCarryoverLogic {
         startAt: Date?,
         endAt: Date?,
         progress: HabitProgress,
-        now: Date = Date()
+        now: Date = Date.now
     ) -> Bool {
         guard type == .schedule || type == .timer else { return false }
         guard hasBeenStarted else { return false }

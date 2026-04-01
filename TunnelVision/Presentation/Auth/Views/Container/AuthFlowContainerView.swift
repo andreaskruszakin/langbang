@@ -84,7 +84,7 @@ struct AuthFlowContainerView: View {
             content()
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .navigationBarLeading) {
+                    ToolbarItem(placement: .topBarLeading) {
                         Button(action: { authManager.goBackOnboarding() }) {
                             Image(systemName: "chevron.left")
                                 .font(.headline.weight(.semibold))

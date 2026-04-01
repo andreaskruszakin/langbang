@@ -36,7 +36,7 @@ extension HabitsViewModel {
         if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
             // Check if this is a past day - if so, complete directly (no intermediate active state)
             let isPastDay = !Calendar.current.isDateInToday(selectedDate) &&
-                            selectedDate < Calendar.current.startOfDay(for: Date())
+                            selectedDate < Calendar.current.startOfDay(for: Date.now)
             
             var habit = upcomingItems.remove(at: idx)
             
@@ -62,7 +62,7 @@ extension HabitsViewModel {
     /// Optimistic update for starting a habit (play button).
     /// Moves from upcoming to the bottom of now list.
     func applyOptimisticStart(habitId: UUID, updateProgressStore: Bool = true) {
-        let now = Date()
+        let now = Date.now
         if let idx = upcomingItems.firstIndex(where: { $0.id == habitId }) {
             var habit = upcomingItems.remove(at: idx)
             // Mark as started
@@ -171,7 +171,7 @@ extension HabitsViewModel {
             listItems: orderedAll,
             activeItems: orderedAll.filter { activeIds.contains($0.id) }
         )
-        refreshMainRowSections(now: Date(), force: true)
+        refreshMainRowSections(now: Date.now, force: true)
     }
     
     /// Optimistic update for skipping a habit.
@@ -430,7 +430,7 @@ extension HabitsViewModel {
 
         // Auto-start blocking for schedule habits that are in "now" (active window)
         autoStartBlockingForActiveSchedules(bundle.now)
-        refreshMainRowSections(now: Date(), force: true)
+        refreshMainRowSections(now: Date.now, force: true)
     }
 
     /// Orders items using the saved habit order when available.

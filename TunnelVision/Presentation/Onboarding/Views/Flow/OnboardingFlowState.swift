@@ -25,7 +25,7 @@ enum OnboardingFlowStep: Int, CaseIterable {
 struct OnboardingFlowAnswers {
     var dayStartTime: Date = {
         let components = DateComponents(hour: 9, minute: 0)
-        return Calendar.current.date(from: components) ?? Date()
+        return Calendar.current.date(from: components) ?? Date.now
     }()
     var energyWindow: EnergyWindow?
     var routineSatisfaction: RoutineSatisfaction?

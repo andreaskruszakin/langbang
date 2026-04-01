@@ -2,7 +2,6 @@ import Foundation
 
 // MARK: - Repository Protocol
 
-@MainActor
 public protocol HabitFeedRepositoryProtocol: Sendable {
     func loadDay(date: Date) async throws -> HabitDayBundle
     func loadDayWithProgress(date: Date) async throws -> (HabitDayBundle, [DayProgress])

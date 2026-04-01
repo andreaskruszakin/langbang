@@ -9,7 +9,7 @@ public struct AvatarRecord: Equatable {
     public var displayName: String?
     public var updatedAt: Date
 
-    public init(userId: String, profileImageURL: String? = nil, username: String? = nil, displayName: String? = nil, updatedAt: Date = Date()) {
+    public init(userId: String, profileImageURL: String? = nil, username: String? = nil, displayName: String? = nil, updatedAt: Date = Date.now) {
         self.userId = userId
         self.profileImageURL = profileImageURL
         self.username = username
@@ -52,14 +52,37 @@ public final class AvatarStore: AvatarStoreProtocol {
     }
 
     public func upsert(_ record: AvatarRecord) {
-        let key = record.userId.lowercased()
-        let merged = record.merging(with: records[key])
-        if records[key] != merged {
-            records[key] = merged
-            #if DEBUG
-            print("[AvatarStore] upsert userId=\(key) url=\(merged.profileImageURL ?? "nil")")
-            #endif
+        upsert(records: [record])
+    }
+
+    public func upsert(records newRecords: [AvatarRecord]) {
+        guard !newRecords.isEmpty else { return }
+
+        var updatedRecords = records
+        var changedKeys: [String] = []
+
+        for record in newRecords {
+            let key = record.userId.lowercased()
+            let normalized = AvatarRecord(
+                userId: key,
+                profileImageURL: record.profileImageURL,
+                username: record.username,
+                displayName: record.displayName,
+                updatedAt: record.updatedAt
+            )
+            let merged = normalized.merging(with: updatedRecords[key])
+            if updatedRecords[key] != merged {
+                updatedRecords[key] = merged
+                changedKeys.append(key)
+            }
         }
+
+        guard !changedKeys.isEmpty else { return }
+
+        records = updatedRecords
+        #if DEBUG
+        print("[AvatarStore] batch upsert changed=\(changedKeys.count)")
+        #endif
     }
 
     /// Updates avatar data for a user. When `url` is provided (non-nil), it always replaces the existing URL.
@@ -81,15 +104,10 @@ public final class AvatarStore: AvatarStoreProtocol {
             profileImageURL: finalURL,
             username: username ?? existing?.username,
             displayName: displayName ?? existing?.displayName,
-            updatedAt: Date()
+            updatedAt: Date.now
         )
         
-        if records[key] != record {
-            records[key] = record
-            #if DEBUG
-            print("[AvatarStore] upsert userId=\(key) url=\(record.profileImageURL ?? "nil")")
-            #endif
-        }
+        upsert(records: [record])
     }
 
     public func remove(userId: String) {
@@ -137,4 +155,3 @@ final class AvatarObserver {
         }
     }
 }
-

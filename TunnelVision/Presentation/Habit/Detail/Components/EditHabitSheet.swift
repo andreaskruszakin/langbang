@@ -129,10 +129,8 @@ struct EditHabitSheet: View {
     private func loadHabitData() async {
         do {
             let habitDraft = try await factory.habits.loadHabitDraft(id: habitId)
-            await MainActor.run {
-                self.draft = habitDraft
-                isLoading = false
-            }
+            self.draft = habitDraft
+            isLoading = false
         } catch {
             #if DEBUG
             print("❌ [EditHabitSheet] Failed to load habit: \(error.localizedDescription)")
@@ -157,10 +155,8 @@ struct EditHabitSheet: View {
             selectedDays: recurrenceDays,
             reminderOn: false
         )
-        await MainActor.run {
-            self.draft = fallbackDraft
-            isLoading = false
-        }
+        self.draft = fallbackDraft
+        isLoading = false
     }
 
     // MARK: - Actions
@@ -174,15 +170,11 @@ struct EditHabitSheet: View {
                 // we should have a factory method for deletion or use the facade via a protocol.
                 // For now, I'll add deleteHabit to HabitViewModelFactory.
                 try await factory.habits.deleteHabit(id: habitId)
-                await MainActor.run {
-                    NotificationsManager.cancelForHabit(identifier: habitId.uuidString)
-                    onDeleted()
-                }
+                NotificationsManager.cancelForHabit(identifier: habitId.uuidString)
+                onDeleted()
             } catch {
-                await MainActor.run {
-                    isDeleting = false
-                    deleteError = error.localizedDescription
-                }
+                isDeleting = false
+                deleteError = error.localizedDescription
             }
         }
     }

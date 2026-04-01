@@ -69,7 +69,7 @@ final class AppleIntelligenceHabitInsightService: HabitInsightGenerating {
         let trimmed = generated.body.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.isEmpty == false else { return nil }
 
-        let insight = HabitInsight(generable: generated, dayKey: context.dayKey, createdAt: Date())
+        let insight = HabitInsight(generable: generated, dayKey: context.dayKey, createdAt: Date.now)
         saveCachedInsight(insight, habitId: context.habitId, dayKey: context.dayKey)
         return insight
     }

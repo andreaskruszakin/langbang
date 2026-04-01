@@ -154,6 +154,7 @@ struct RewardCardRevealView: View {
             .onTapGesture {
                 handleTap()
             }
+            .accessibilityAddTraits(.isButton)
         }
         .frame(width: Metrics.cardWidth + 50, height: Metrics.cardHeight + 50)
     }
@@ -378,13 +379,15 @@ struct RewardCardRevealView: View {
             cardScale = 0.74
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.20) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.20))
             withAnimation(.easeOut(duration: 0.16)) {
                 intermediateFlashOpacity = 0
             }
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.35))
             withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
                 cardScale = 0.82
             }
@@ -404,13 +407,15 @@ struct RewardCardRevealView: View {
             cardScale = 1.14
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.92) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.92))
             withAnimation(.easeOut(duration: 0.75)) {
                 revealWhiteFlashOpacity = 0
             }
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.0))
             spinCount = Metrics.totalSpins + 1
             isSpinning = false
 
@@ -419,22 +424,19 @@ struct RewardCardRevealView: View {
                 cardScale = 1.0
             }
 
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.10) {
-                withAnimation(.easeOut(duration: 0.22)) {
-                    showBurst = true
-                }
+            try? await Task.sleep(for: .seconds(0.10))
+            withAnimation(.easeOut(duration: 0.22)) {
+                showBurst = true
             }
 
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
-                withAnimation(.easeOut(duration: 0.30)) {
-                    showBurst = false
-                }
+            try? await Task.sleep(for: .seconds(1.0))
+            withAnimation(.easeOut(duration: 0.30)) {
+                showBurst = false
             }
 
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                withAnimation(.spring(response: 0.42, dampingFraction: 0.84)) {
-                    showCollect = true
-                }
+            try? await Task.sleep(for: .seconds(0.1))
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.84)) {
+                showCollect = true
             }
         }
     }

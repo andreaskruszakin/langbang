@@ -25,7 +25,7 @@ final class ProfileViewModel {
     /// Bucketed percentile rank (1, 5, 10, 25, 50) or nil if bottom 50%
     var percentileRank: Int?
     /// User's account creation date (for "member since" display)
-    var memberSinceDate: Date = Date()
+    var memberSinceDate: Date = Date.now
 
     private let authStore: AuthStoreProtocol
     private let profileService: ProfileServiceProtocol
@@ -93,14 +93,12 @@ final class ProfileViewModel {
 
     private func loadProfile() async {
         if let p = authStore.userProfile {
-            await MainActor.run { apply(profile: p) }
+            apply(profile: p)
         }
         guard let uid = authStore.session?.userId else { return }
         do {
             let p = try await profileService.fetchProfile(id: uid)
-            await MainActor.run {
-                if let p { apply(profile: p) }
-            }
+            if let p { apply(profile: p) }
         } catch {
             self.errorMessage = error.localizedDescription
         }
@@ -112,7 +110,7 @@ final class ProfileViewModel {
             return
         }
         do {
-            let todayKey = Date().tv_dayKey()
+            let todayKey = Date.now.tv_dayKey()
             let summaries = try await dashboardService.fetchVisionSummaries(userId: uid, dayKey: todayKey)
             self.visions = summaries
         } catch {
@@ -186,22 +184,23 @@ final class ProfileViewModel {
 
     private func bindHabitEvents() {
         habitEventsBus.events
-            .receive(on: DispatchQueue.main)
             .sink { [weak self] event in
-                guard let self else { return }
-                switch event {
-                case .created,
-                     .updated(_),
-                     .deleted(_),
-                     .autoCompleted,
-                     .visionUpdated(_):
-                    self.refresh()
-                case .started(_),
-                     .skipped(_),
-                     .undone(_),
-                     .progressUpdated(habitId: _, progress: _, completed: _),
-                     .breakStateChanged(_):
-                    break
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    switch event {
+                    case .created,
+                         .updated(_),
+                         .deleted(_),
+                         .autoCompleted,
+                         .visionUpdated(_):
+                        self.refresh()
+                    case .started(_),
+                         .skipped(_),
+                         .undone(_),
+                         .progressUpdated(habitId: _, progress: _, completed: _),
+                         .breakStateChanged(_):
+                        break
+                    }
                 }
             }
             .store(in: &cancellables)
@@ -264,8 +263,8 @@ final class ProfileViewModel {
         }
 
         do {
-            async let summaryTask = insightsService.loadInsights(userId: uid, asOf: Date())
-            async let topHabitsTask = insightsService.loadTopHabits(userId: uid, asOf: Date(), limit: 3)
+            async let summaryTask = insightsService.loadInsights(userId: uid, asOf: Date.now)
+            async let topHabitsTask = insightsService.loadTopHabits(userId: uid, asOf: Date.now, limit: 3)
 
             let (summary, topHabits) = try await (summaryTask, topHabitsTask)
             let display = HabitInsightsDisplayBuilder.makeDisplay(summary: summary, scope: .overall)

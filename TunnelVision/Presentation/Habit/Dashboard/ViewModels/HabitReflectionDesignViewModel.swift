@@ -287,7 +287,7 @@ final class HabitReflectionDesignViewModel {
         thinkingTask?.cancel()
         thinkingTask = Task { [weak self] in
             guard let self else { return }
-            try? await Task.sleep(nanoseconds: 650_000_000)
+            try? await Task.sleep(for: .milliseconds(650))
             guard !Task.isCancelled else { return }
             let reply = await self.generateFollowUp(for: userText, mode: mode)
             guard !Task.isCancelled else { return }
@@ -340,12 +340,12 @@ final class HabitReflectionDesignViewModel {
             .filter { !$0.text.isEmpty }
 
         guard let reflectionRepository else {
-            finalizeLocalSave(headline: normalizedHeadline, timestampDate: Date())
+            finalizeLocalSave(headline: normalizedHeadline, timestampDate: Date.now)
             return true
         }
 
         guard let habitId else {
-            finalizeLocalSave(headline: normalizedHeadline, timestampDate: Date())
+            finalizeLocalSave(headline: normalizedHeadline, timestampDate: Date.now)
             return true
         }
 
@@ -406,7 +406,7 @@ final class HabitReflectionDesignViewModel {
 
     private func ensureTimestamp() {
         if timestampText == nil {
-            timestampText = Self.timestamp(from: Date())
+            timestampText = Self.timestamp(from: Date.now)
         }
     }
 

@@ -6,6 +6,7 @@ struct StreakDetailSheet: View {
     @State private var viewModel: StreakDetailViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showShareSheet = false
+    @State private var flameAnimation = RiveViewModel(fileName: "flame_animationff")
     
     /// Golden streak color matching the app's design
     private let streakColor = Color(red: 1.0, green: 0.84, blue: 0.0)
@@ -21,9 +22,6 @@ struct StreakDetailSheet: View {
             endPoint: .bottom
         )
     }
-    
-    /// Rive flame animation
-    private let flameAnimation = RiveViewModel(fileName: "flame_animationff")
     
     init(streakCount: Int, factory: PresentationDependencyFactory) {
         _viewModel = State(initialValue: factory.profile.makeStreakDetailViewModel(streakCount: streakCount))
@@ -67,6 +65,9 @@ struct StreakDetailSheet: View {
         .sheet(isPresented: $showShareSheet) {
             shareSheet
         }
+        .task {
+            await viewModel.loadIfNeeded()
+        }
     }
     
     // MARK: - Streak Header
@@ -78,6 +79,11 @@ struct StreakDetailSheet: View {
                 flameAnimation.view()
                     .frame(width: 80, height: 100)
                     .allowsHitTesting(false)
+                    .onAppear {
+                        // This asset is visually useful, but running the live Rive animation
+                        // inside the sheet spikes CPU on the habit screen path.
+                        flameAnimation.stop()
+                    }
                 
                 Text("\(viewModel.streakCount)")
                     .font(.system(size: 40, weight: .black))

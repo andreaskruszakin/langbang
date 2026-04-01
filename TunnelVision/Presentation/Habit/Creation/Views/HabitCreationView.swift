@@ -82,12 +82,7 @@ struct HabitCreationView: View {
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                ActionButton(
-                    title: viewModel.isSaving ? "Saving…" : "Save",
-                    style: .blue,
-                    isLoading: viewModel.isSaving,
-                    isDisabled: !viewModel.isValidForSave
-                ) {
+                Button(viewModel.isSaving ? "Saving…" : "Save") {
                     Task {
                         if await viewModel.save() {
                             onSaved?(viewModel.draft)
@@ -95,9 +90,11 @@ struct HabitCreationView: View {
                         }
                     }
                 }
-                .opacity(viewModel.isValidForSave && !viewModel.isSaving ? 1.0 : 0.5)
+                .font(.body.weight(.semibold))
+                .disabled(viewModel.isSaving || !viewModel.isValidForSave)
             }
         }
+        .tint(.blue)
         .toolbarBackground(.visible, for: .navigationBar)
         .task {
             viewModel.sanitizeTemplateEmojiForNewDraft()
@@ -175,22 +172,27 @@ struct HabitCreationView: View {
         }
         // Block system swipe when dirty; use our own drag interceptor instead
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
-        // Drag-to-dismiss interceptor (grabber area). Down drag opens dialog when dirty, dismisses when clean.
+        // Keep the custom drag-dismiss gesture limited to the grabber area so
+        // toolbar controls remain tappable.
         .overlay(alignment: .top) {
-            Color.clear
-                .frame(height: 36)
-                .contentShape(Rectangle())
-                .highPriorityGesture(
-                    DragGesture(minimumDistance: 8)
-                        .onEnded { value in
-                            guard value.translation.height > 12 else { return }
-                            if viewModel.hasUnsavedChanges {
-                                showDiscardDialog = true
-                            } else {
-                                dismiss()
+            HStack {
+                Spacer(minLength: 0)
+                Color.clear
+                    .frame(width: 132, height: 36)
+                    .contentShape(Rectangle())
+                    .highPriorityGesture(
+                        DragGesture(minimumDistance: 8)
+                            .onEnded { value in
+                                guard value.translation.height > 12 else { return }
+                                if viewModel.hasUnsavedChanges {
+                                    showDiscardDialog = true
+                                } else {
+                                    dismiss()
+                                }
                             }
-                        }
-                )
+                    )
+                Spacer(minLength: 0)
+            }
         }
     }
 
@@ -318,7 +320,7 @@ struct HabitCreationView: View {
         .onAppear {
             // Auto-focus the name field only when requested (e.g., new habit creation)
             guard autoFocusName else { return }
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 isNameFocused = true
             }
         }

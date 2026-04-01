@@ -7,13 +7,17 @@ struct NewHabitDiscoverySheet: View {
 
     @Environment(\.dismiss) private var dismiss
     private let factory: PresentationDependencyFactory
+    private let currentHabitCount: Int?
     @State private var viewModel: NewHabitDiscoveryViewModel
     @State private var presentedDraft: HabitDraft?
+    @State private var showPaywall = false
+    @State private var isResolvingSelection = false
 
     // MARK: - Init
 
-    init(factory: PresentationDependencyFactory) {
+    init(factory: PresentationDependencyFactory, currentHabitCount: Int? = nil) {
         self.factory = factory
+        self.currentHabitCount = currentHabitCount
         _viewModel = State(initialValue: factory.habits.makeNewHabitDiscoveryViewModel())
     }
 
@@ -56,6 +60,14 @@ struct NewHabitDiscoverySheet: View {
                 .safeAreaPadding(.horizontal, DiscoveryMetrics.horizontalPadding)
                 .safeAreaPadding(.top, 12)
                 .safeAreaPadding(.bottom, 36)
+
+                if isResolvingSelection {
+                    Color.black.opacity(0.2)
+                        .ignoresSafeArea()
+                    ProgressView()
+                        .tint(.white)
+                        .controlSize(.large)
+                }
             }
             .navigationTitle("New Habit")
             .navigationBarTitleDisplayMode(.inline)
@@ -83,6 +95,9 @@ struct NewHabitDiscoverySheet: View {
             .presentationDetents([.fraction(1.0)])
             .presentationDragIndicator(.visible)
             .ignoresSafeArea(.container, edges: .top)
+        }
+        .fullScreenCover(isPresented: $showPaywall) {
+            PaywallView(context: .habitLimit, factory: factory)
         }
     }
 
@@ -137,7 +152,7 @@ struct NewHabitDiscoverySheet: View {
                     metrics: option.metrics,
                     accentColor: option.accentColor,
                     onAdd: {
-                        presentedDraft = viewModel.makeDraft(for: option)
+                        attemptPresent(viewModel.makeDraft(for: option))
                     }
                 )
             }
@@ -154,7 +169,7 @@ struct NewHabitDiscoverySheet: View {
                     metrics: viewModel.displayMetrics(for: suggestion),
                     accentColor: suggestion.category.accentColor,
                     onAdd: {
-                        presentedDraft = viewModel.makeDraft(for: suggestion)
+                        attemptPresent(viewModel.makeDraft(for: suggestion))
                     }
                 )
             }
@@ -174,7 +189,7 @@ struct NewHabitDiscoverySheet: View {
                     gradientColors: popularPalette(for: index).gradient,
                     showsCategoryLabel: false,
                     onAdd: {
-                        presentedDraft = viewModel.makeDraft(for: suggestion)
+                        attemptPresent(viewModel.makeDraft(for: suggestion))
                     }
                 )
             }
@@ -195,7 +210,7 @@ struct NewHabitDiscoverySheet: View {
                         gradientColors: popularPalette(for: index).gradient,
                         showsCategoryLabel: false,
                         onAdd: {
-                            presentedDraft = viewModel.makeDraft(for: suggestion)
+                            attemptPresent(viewModel.makeDraft(for: suggestion))
                         }
                     )
                 }
@@ -216,7 +231,7 @@ struct NewHabitDiscoverySheet: View {
                         metrics: viewModel.displayMetrics(for: suggestion),
                         accentColor: suggestion.category.accentColor,
                         onAdd: {
-                            presentedDraft = viewModel.makeDraft(for: suggestion)
+                            attemptPresent(viewModel.makeDraft(for: suggestion))
                         }
                     )
                 }
@@ -237,7 +252,7 @@ struct NewHabitDiscoverySheet: View {
                 .foregroundStyle(.white.opacity(0.58))
 
             Button {
-                presentedDraft = viewModel.makeCustomDraft()
+                attemptPresent(viewModel.makeCustomDraft())
             } label: {
                 Text("Create custom habit")
                     .font(.headline)
@@ -276,6 +291,33 @@ struct NewHabitDiscoverySheet: View {
         ]
 
         return palettes[index % palettes.count]
+    }
+
+    private func attemptPresent(_ draft: HabitDraft) {
+        let subscriptionManager = factory.system.subscriptionManager
+
+        if let currentHabitCount {
+            if subscriptionManager.canCreateHabit(currentCount: currentHabitCount) {
+                presentedDraft = draft
+            } else {
+                showPaywall = true
+            }
+            return
+        }
+
+        guard !isResolvingSelection else { return }
+        isResolvingSelection = true
+
+        Task { @MainActor in
+            let habitCount = await subscriptionManager.fetchHabitCount()
+            isResolvingSelection = false
+
+            if subscriptionManager.canCreateHabit(currentCount: habitCount) {
+                presentedDraft = draft
+            } else {
+                showPaywall = true
+            }
+        }
     }
 }
 

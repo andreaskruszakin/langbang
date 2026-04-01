@@ -45,12 +45,11 @@ struct GiftCardOfferSheet: View {
                 // Close button
                 HStack {
                     Spacer()
-                    Button(action: handleDismiss) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.7))
-                            .padding(8)
-                    }
+                    Button("Close", systemImage: "xmark", action: handleDismiss)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .padding(8)
+                        .labelStyle(.iconOnly)
                     .disabled(viewModel.isPurchasing)
                 }
                 .padding(.trailing, 12)
@@ -163,7 +162,10 @@ struct GiftCardOfferSheet: View {
                 onDismiss()
             }
         }
-        .alert("Error", isPresented: .constant(viewModel.errorMessage != nil)) {
+        .alert("Error", isPresented: Binding(
+            get: { viewModel.errorMessage != nil },
+            set: { if !$0 { viewModel.errorMessage = nil } }
+        )) {
             Button("OK") { viewModel.errorMessage = nil }
         } message: {
             Text(viewModel.errorMessage ?? "")
@@ -276,6 +278,8 @@ final class GiftCardOfferViewModel {
     var purchaseSuccess = false
     private(set) var product: SubscriptionProductInfo?
     private(set) var regularYearlyProduct: SubscriptionProductInfo?
+    private var loadProductTask: Task<Void, Never>?
+    private var purchaseTask: Task<Void, Never>?
     
     /// Get the introductory offer price if available
     var introOfferPrice: String? {
@@ -306,6 +310,7 @@ final class GiftCardOfferViewModel {
     }
 
     func handleOfferDismissed() {
+        loadProductTask?.cancel()
         subscriptionStorefront.setAttributionAttributes([
             "gift_card_offer_visible": "false"
         ])
@@ -315,22 +320,29 @@ final class GiftCardOfferViewModel {
         guard product == nil && !isLoading else { return }
         isLoading = true
         
-        Task {
+        loadProductTask?.cancel()
+        loadProductTask = Task { [weak self] in
+            guard let self else { return }
+            defer { self.loadProductTask = nil }
             let products = await subscriptionStorefront.fetchProducts(
                 ids: [PaywallProductIds.yearlyIntro, PaywallProductIds.yearly]
             )
-            product = products.first(where: { $0.id == PaywallProductIds.yearlyIntro })
-            regularYearlyProduct = products.first(where: { $0.id == PaywallProductIds.yearly })
+            guard !Task.isCancelled else {
+                self.isLoading = false
+                return
+            }
+            self.product = products.first(where: { $0.id == PaywallProductIds.yearlyIntro })
+            self.regularYearlyProduct = products.first(where: { $0.id == PaywallProductIds.yearly })
             
             #if DEBUG
-            if let product = product {
+            if let product = self.product {
                 print("[GiftCardVM] Loaded product: \(product.id)")
                 if let intro = product.introOffer {
                     print("[GiftCardVM] Intro offer: \(intro.localizedPrice) - \(intro.paymentMode)")
                 }
             }
             #endif
-            isLoading = false
+            self.isLoading = false
         }
     }
     
@@ -344,40 +356,48 @@ final class GiftCardOfferViewModel {
         isPurchasing = true
         errorMessage = nil
         
-        Task {
+        purchaseTask?.cancel()
+        purchaseTask = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                self.isPurchasing = false
+                self.purchaseTask = nil
+            }
             do {
-                let result = try await subscriptionStorefront.purchase(productID: product.id)
+                let result = try await self.subscriptionStorefront.purchase(productID: product.id)
 
                 if result.userCancelled {
                     #if DEBUG
                     print("[GiftCardVM] User cancelled")
                     #endif
-                    isPurchasing = false
+                    self.isPurchasing = false
                     return
                 }
 
-                purchaseSuccess = true
+                self.purchaseSuccess = true
 
                 if let entitlementID = result.customerState.activeEntitlementID {
-                    subscriptionStatusProvider.setActive(entitlementId: entitlementID)
+                    self.subscriptionStatusProvider.setActive(entitlementId: entitlementID)
                 } else {
-                    subscriptionStatusProvider.setInactive()
+                    self.subscriptionStatusProvider.setInactive()
                 }
 
                 // Sync premium status to database so other users can see the PRO badge.
-                await subscriptionManager.syncPremiumStatusToDatabase()
+                await self.subscriptionManager.syncPremiumStatusToDatabase()
 
                 #if DEBUG
                 print("[GiftCardVM] Purchase successful with intro offer!")
                 #endif
+            } catch is CancellationError {
+                #if DEBUG
+                print("[GiftCardVM] Purchase cancelled")
+                #endif
             } catch {
-                errorMessage = "Purchase failed: \(error.localizedDescription)"
+                self.errorMessage = "Purchase failed: \(error.localizedDescription)"
                 #if DEBUG
                 print("[GiftCardVM] Purchase failed: \(error.localizedDescription)")
                 #endif
             }
-            
-            isPurchasing = false
         }
     }
 }

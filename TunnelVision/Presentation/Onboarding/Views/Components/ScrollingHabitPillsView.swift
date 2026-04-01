@@ -5,7 +5,7 @@ struct ScrollingHabitPillsView: View {
     
     private let scrollSpeed: CGFloat = 0.5
     
-    private let habitRows: [[HabitPill]] = [
+    private static let habitRows: [[HabitPill]] = [
         [
             HabitPill(title: "🧘 Meditate"),
             HabitPill(title: "🤥 Don't lie"),
@@ -69,6 +69,8 @@ struct ScrollingHabitPillsView: View {
         }
         .clipped()
     }
+
+    private var habitRows: [[HabitPill]] { Self.habitRows }
     
     private var edgeFadeMask: some View {
         VStack(spacing: 0) {
@@ -92,7 +94,7 @@ private struct InfiniteScrollRow: View {
     enum Direction { case left, right }
     
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var startDate = Date()
+    @State private var startDate = Date.now
     
     private var rowWidth: CGFloat {
         let pillWidth: CGFloat = 130
@@ -102,38 +104,51 @@ private struct InfiniteScrollRow: View {
     }
     
     var body: some View {
-        TimelineView(.animation) { timeline in
-            let elapsed = timeline.date.timeIntervalSince(startDate)
-            let pointsPerSecond: CGFloat = reduceMotion ? 0 : speed * 30
-            let travel = CGFloat(elapsed) * pointsPerSecond
-            let cycle = max(rowWidth, 1)
-            let shift = travel.truncatingRemainder(dividingBy: cycle)
-            let directionMultiplier: CGFloat = direction == .left ? -1 : 1
-            let offset = directionMultiplier * shift + initialOffset
-
-            HStack(spacing: 10) {
-                // Triple the content for seamless infinite scrolling
-                ForEach(0..<3, id: \.self) { _ in
-                    ForEach(pills) { pill in
-                        HabitPillView(pill: pill)
-                    }
+        Group {
+            if reduceMotion {
+                scrollingRow(offset: initialOffset)
+            } else {
+                TimelineView(.periodic(from: .now, by: 1.0 / 24.0)) { timeline in
+                    let elapsed = timeline.date.timeIntervalSince(startDate)
+                    let pointsPerSecond: CGFloat = speed * 30
+                    let travel = CGFloat(elapsed) * pointsPerSecond
+                    let cycle = max(rowWidth, 1)
+                    let shift = travel.truncatingRemainder(dividingBy: cycle)
+                    let directionMultiplier: CGFloat = direction == .left ? -1 : 1
+                    let offset = directionMultiplier * shift + initialOffset
+                    scrollingRow(offset: offset)
                 }
             }
-            .offset(x: offset)
         }
         .frame(height: 44)
         .clipped()
         .onAppear {
-            startDate = Date()
+            startDate = Date.now
         }
+    }
+
+    private func scrollingRow(offset: CGFloat) -> some View {
+        HStack(spacing: 10) {
+            ForEach(0..<3, id: \.self) { _ in
+                ForEach(pills) { pill in
+                    HabitPillView(pill: pill)
+                }
+            }
+        }
+        .offset(x: offset)
     }
 }
 
 // MARK: - Model
 
 struct HabitPill: Identifiable {
-    let id = UUID()
+    let id: String
     let title: String
+
+    init(title: String) {
+        self.id = title
+        self.title = title
+    }
 }
 
 // MARK: - Pill View

@@ -12,7 +12,7 @@ enum NotificationCopyBank {
         lastCompletedDaysAgo: Int?
     ) -> NotificationVariant {
         // Priority 1: Fresh Start
-        if FreshStartDetector.isFreshStartDate() {
+        if FreshStartDetector.isFreshStartDate(Date.now) {
             return .freshStart
         }
         

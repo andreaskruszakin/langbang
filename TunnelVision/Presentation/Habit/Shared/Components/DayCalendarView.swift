@@ -12,7 +12,7 @@ struct DayCalendarView: View {
 
     // Pre-compute week starts once
     private var weekStarts: [Date] {
-        let thisWeekStart = Self.monday(of: Date())
+        let thisWeekStart = Self.monday(of: Date.now)
         return (-weeksBefore...weeksAfter).compactMap {
             Date.tv_calendar.date(byAdding: .day, value: $0 * 7, to: thisWeekStart)
         }
@@ -55,7 +55,7 @@ struct DayCalendarView: View {
                 guard let newWeek else { return }
                 let currentWeekStart = Self.monday(of: selectedDate)
                 if currentWeekStart != newWeek {
-                    let today = Date()
+                    let today = Date.now
                     let todayWeekStart = Self.monday(of: today)
                     if newWeek == todayWeekStart {
                         // Current week: snap to today
@@ -175,6 +175,7 @@ private struct DayCellView: View, Equatable {
                 selectedDate = day
             }
         }
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -183,9 +184,9 @@ private struct DayCellView: View, Equatable {
 #Preview {
     let store = DayProgressStore()
     store.update(progresses: [
-        DayProgress(dayKey: Date().tv_dayKey(), total: 3, completed: 2),
-        DayProgress(dayKey: Date.tv_calendar.date(byAdding: .day, value: 1, to: Date())?.tv_dayKey() ?? "", total: 4, completed: 1)
+        DayProgress(dayKey: Date.now.tv_dayKey(), total: 3, completed: 2),
+        DayProgress(dayKey: Date.tv_calendar.date(byAdding: .day, value: 1, to: Date.now)?.tv_dayKey() ?? "", total: 4, completed: 1)
     ])
-    return DayCalendarView(selectedDate: .constant(Date()), progressStore: store)
+    return DayCalendarView(selectedDate: .constant(Date.now), progressStore: store)
         .preferredColorScheme(.dark)
 }

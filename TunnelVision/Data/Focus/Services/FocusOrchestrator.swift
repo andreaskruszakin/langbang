@@ -35,6 +35,8 @@ public final class FocusOrchestrator: FocusServiceProtocol {
     
     private let shieldEffector = ShieldEffector()
     private let persistenceEffector = PersistenceEffector()
+    private var tickTask: Task<Void, Never>?
+    private var effectsTask: Task<Void, Never>?
     
     public init() {
         // Try to rehydrate state on init
@@ -48,11 +50,12 @@ public final class FocusOrchestrator: FocusServiceProtocol {
     // MARK: - Timer
     
     private func setupTickTimer() {
-        Task { @MainActor [weak self] in
+        tickTask?.cancel()
+        tickTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                try? await Task.sleep(for: .seconds(1))
                 guard let self = self else { break }
-                self.send(.tick(now: Date()))
+                self.send(.tick(now: Date.now))
             }
         }
     }
@@ -72,23 +75,34 @@ public final class FocusOrchestrator: FocusServiceProtocol {
     // MARK: - Private Helpers
     
     private func execute(_ effects: [FocusEffect]) {
+        guard !effects.isEmpty else { return }
+
+        let previousEffectsTask = effectsTask
+        effectsTask = Task { [weak self, effects] in
+            _ = await previousEffectsTask?.result
+            guard let self else { return }
+            await self.runEffects(effects)
+        }
+    }
+
+    private func runEffects(_ effects: [FocusEffect]) async {
         for effect in effects {
             switch effect {
             case .applyShields(let sessions):
-                Task { await shieldEffector.applyShields(for: sessions) }
-                
+                await shieldEffector.applyShields(for: sessions)
+
             case .clearShields:
-                Task { await shieldEffector.clearShields() }
-                
+                await shieldEffector.clearShields()
+
             case .saveState(let state):
                 persistenceEffector.save(state: state)
-                
+
             case .scheduleNotification(let session):
                 // TODO: Implement NotificationEffector
                 #if DEBUG
                 print("🔔 [FocusOrchestrator] Should schedule notification for \(session.name)")
                 #endif
-                
+
             case .cancelNotification(let id):
                 // TODO: Implement NotificationEffector
                 #if DEBUG

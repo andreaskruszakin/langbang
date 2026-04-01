@@ -38,6 +38,10 @@ final class StreakDetailViewModel {
     private let loginStreakService: AuthLoginStreakServiceProtocol
     private let sessionProvider: any AuthSessionProviding
     private let rewardCardRepository: RewardCardRepositoryProtocol
+    private var hasLoadedInitialData = false
+    private var activityLoadTask: Task<Void, Never>?
+    private var rewardCollectionTask: Task<Void, Never>?
+    private var streakRecalculationTask: Task<Void, Never>?
     
     // Uses centralized AppFormatters.dayKey instead of local formatter
     
@@ -51,12 +55,17 @@ final class StreakDetailViewModel {
         rewardCardRepository: RewardCardRepositoryProtocol
     ) {
         self.streakCount = streakCount
-        self.currentMonth = Date()
+        self.currentMonth = Date.now
         self.queryService = queryService
         self.loginStreakService = loginStreakService
         self.sessionProvider = sessionProvider
         self.rewardCardRepository = rewardCardRepository
         self.currentStreakDays = CalendarLogic.calculateCurrentStreakDays(streakCount: streakCount)
+    }
+
+    func loadIfNeeded() async {
+        guard !hasLoadedInitialData else { return }
+        hasLoadedInitialData = true
         loadActivityDays()
         recalculateStreakIfNeeded()
         loadRewardCollection()
@@ -64,17 +73,17 @@ final class StreakDetailViewModel {
     
     /// Recalculates streak from habit completion history to fix incorrect counts.
     private func recalculateStreakIfNeeded() {
-        Task {
+        streakRecalculationTask?.cancel()
+        streakRecalculationTask = Task {
             do {
                 let correctedStreak = try await loginStreakService.recalculateStreak()
-                await MainActor.run {
-                    if correctedStreak != self.streakCount {
-                        #if DEBUG
-                        print("🔄 [StreakDetailVM] Streak corrected: \(self.streakCount) → \(correctedStreak)")
-                        #endif
-                        self.streakCount = correctedStreak
-                        self.currentStreakDays = CalendarLogic.calculateCurrentStreakDays(streakCount: correctedStreak)
-                    }
+                guard !Task.isCancelled else { return }
+                if correctedStreak != self.streakCount {
+                    #if DEBUG
+                    print("🔄 [StreakDetailVM] Streak corrected: \(self.streakCount) → \(correctedStreak)")
+                    #endif
+                    self.streakCount = correctedStreak
+                    self.currentStreakDays = CalendarLogic.calculateCurrentStreakDays(streakCount: correctedStreak)
                 }
             } catch {
                 #if DEBUG
@@ -117,9 +126,10 @@ final class StreakDetailViewModel {
             return
         }
 
+        rewardCollectionTask?.cancel()
         isCollectionLoading = true
 
-        Task {
+        rewardCollectionTask = Task {
             do {
                 let items = try await rewardCardRepository.fetchUnlockedQuotes(userId: userId)
                     .sorted { lhs, rhs in
@@ -131,17 +141,15 @@ final class StreakDetailViewModel {
                         return leftDate > rightDate
                     }
 
-                await MainActor.run {
-                    self.rewardCollectionItems = items
-                    self.isCollectionLoading = false
-                }
+                guard !Task.isCancelled else { return }
+                self.rewardCollectionItems = items
+                self.isCollectionLoading = false
             } catch {
+                guard !Task.isCancelled else { return }
                 #if DEBUG
                 print("⚠️ [StreakDetailVM] Failed to load reward collection: \(error)")
                 #endif
-                await MainActor.run {
-                    self.isCollectionLoading = false
-                }
+                self.isCollectionLoading = false
             }
         }
     }
@@ -150,28 +158,27 @@ final class StreakDetailViewModel {
     
     /// Load all activity days (days with completed habits) from the database
     private func loadActivityDays() {
+        activityLoadTask?.cancel()
         isLoading = true
         
-        Task {
+        activityLoadTask = Task {
             do {
                 let days = try await fetchAllActivityDays()
-                await MainActor.run {
-                    // Merge with current streak days
-                    self.activityDays = days.union(self.currentStreakDays)
-                    self.isLoading = false
-                }
+                guard !Task.isCancelled else { return }
+                // Merge with current streak days
+                self.activityDays = days.union(self.currentStreakDays)
+                self.isLoading = false
             } catch {
+                guard !Task.isCancelled else { return }
                 #if DEBUG
                 print("⚠️ [StreakDetailVM] Failed to load activity days: \(error)")
                 #endif
-                await MainActor.run {
-                    // Keep last known activity days if available; otherwise fallback to current streak days.
-                    let fallback = self.activityDays.isEmpty
-                        ? self.currentStreakDays
-                        : self.activityDays.union(self.currentStreakDays)
-                    self.activityDays = fallback
-                    self.isLoading = false
-                }
+                // Keep last known activity days if available; otherwise fallback to current streak days.
+                let fallback = self.activityDays.isEmpty
+                    ? self.currentStreakDays
+                    : self.activityDays.union(self.currentStreakDays)
+                self.activityDays = fallback
+                self.isLoading = false
             }
         }
     }
@@ -180,7 +187,7 @@ final class StreakDetailViewModel {
     private func fetchAllActivityDays() async throws -> Set<String> {
         // Get date range: 6 months ago to today
         let calendar = Calendar.current
-        let today = Date()
+        let today = Date.now
         guard let sixMonthsAgo = calendar.date(byAdding: .month, value: -6, to: today) else {
             return []
         }

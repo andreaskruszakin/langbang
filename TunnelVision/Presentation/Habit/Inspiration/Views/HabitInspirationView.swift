@@ -183,7 +183,8 @@ struct HabitInspirationView: View {
         let count = max(viewModel.suggestions.count, 4)
         for i in 0..<count {
             let delay = Double(i) * 0.4 + 0.5 // Slower, more deliberate "generation"
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
                 withAnimation(.easeOut(duration: 0.5)) {
                     if visiblePlaceholderCards == i {
                         visiblePlaceholderCards = i + 1
@@ -220,6 +221,7 @@ struct HabitInspirationView: View {
             let draft = viewModel.makeDraft(for: suggestion)
             onSelectHabit?(draft)
         }
+        .accessibilityAddTraits(.isButton)
     }
 
     // MARK: - Prompt Bar
@@ -278,7 +280,7 @@ struct HabitInspirationView: View {
         let speed: Float = 0.03
         loadingTask = Task { @MainActor in
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 10_000_000)
+                try? await Task.sleep(for: .milliseconds(10))
                 maskTimer += speed
             }
         }

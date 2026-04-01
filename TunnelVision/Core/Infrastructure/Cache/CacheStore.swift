@@ -106,7 +106,7 @@ final actor CacheStore<Value: Codable & Sendable>: CacheIdentifying, CacheCleara
         guard let entry = memory[key] else {
             return .miss
         }
-        let age = Date().timeIntervalSince(entry.cachedAt)
+        let age = Date.now.timeIntervalSince(entry.cachedAt)
         
         if age <= policy.ttl {
             return .hit(entry.value)
@@ -136,7 +136,7 @@ final actor CacheStore<Value: Codable & Sendable>: CacheIdentifying, CacheCleara
         if let existing = memory[key] {
             removeEntry(forKey: key, entry: existing, saveAfter: false)
         }
-        let entry = CacheEntry(cachedAt: Date(), value: value, tags: tags)
+        let entry = CacheEntry(cachedAt: Date.now, value: value, tags: tags)
         memory[key] = entry
         for tag in tags {
             tagIndex[tag, default: []].insert(key)

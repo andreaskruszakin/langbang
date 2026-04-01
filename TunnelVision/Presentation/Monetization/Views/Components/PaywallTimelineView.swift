@@ -166,27 +166,24 @@ private struct TimelineText: View {
 
 // MARK: - Preview
 
-struct PaywallTimelineView_Previews: PreviewProvider {
-    static var previews: some View {
-        Group {
-            ZStack {
-                Color.black.edgesIgnoringSafeArea(.all)
-                PaywallTimelineView(context: .habitLimit)
-            }
-            .previewDisplayName("Habit Limit")
-            
-            ZStack {
-                Color.black.edgesIgnoringSafeArea(.all)
-                PaywallTimelineView(context: .scheduleAppBlocking)
-            }
-            .previewDisplayName("Schedule App Blocking")
-            
-        ZStack {
-            Color.black.edgesIgnoringSafeArea(.all)
-                PaywallTimelineView(context: .generic)
-            }
-            .previewDisplayName("Generic")
-        }
+#Preview("Habit Limit") {
+    ZStack {
+        Color.black.edgesIgnoringSafeArea(.all)
+        PaywallTimelineView(context: .habitLimit)
+    }
+}
+
+#Preview("Schedule App Blocking") {
+    ZStack {
+        Color.black.edgesIgnoringSafeArea(.all)
+        PaywallTimelineView(context: .scheduleAppBlocking)
+    }
+}
+
+#Preview("Generic") {
+    ZStack {
+        Color.black.edgesIgnoringSafeArea(.all)
+        PaywallTimelineView(context: .generic)
     }
 }
 

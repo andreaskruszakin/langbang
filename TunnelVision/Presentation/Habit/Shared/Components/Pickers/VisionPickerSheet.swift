@@ -120,7 +120,7 @@ struct VisionPickerSheet: View {
         .onAppear {
             // Auto-focus the vision name only when it's empty (creating a new vision)
             if viewModel.name.trimmed.isEmpty {
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     nameFieldFocus = true
                 }
             }
@@ -165,22 +165,27 @@ struct VisionPickerSheet: View {
         .fullScreenCover(isPresented: $showPaywall) {
             PaywallView(context: .visionLimit, factory: factory)
         }
-        // Drag-to-dismiss interceptor (grabber area)
+        // Keep the custom drag-dismiss gesture limited to the grabber area so
+        // it doesn't steal taps from toolbar items like the "Switch" menu.
         .overlay(alignment: .top) {
-            Color.clear
-                .frame(height: 36)
-                .contentShape(Rectangle())
-                .highPriorityGesture(
-                    DragGesture(minimumDistance: 8)
-                        .onEnded { value in
-                            guard value.translation.height > 12 else { return }
-                            if viewModel.hasUnsavedChanges {
-                                showDiscardDialog = true
-                            } else {
-                                dismiss()
+            HStack {
+                Spacer(minLength: 0)
+                Color.clear
+                    .frame(width: 132, height: 36)
+                    .contentShape(Rectangle())
+                    .highPriorityGesture(
+                        DragGesture(minimumDistance: 8)
+                            .onEnded { value in
+                                guard value.translation.height > 12 else { return }
+                                if viewModel.hasUnsavedChanges {
+                                    showDiscardDialog = true
+                                } else {
+                                    dismiss()
+                                }
                             }
-                        }
-                )
+                    )
+                Spacer(minLength: 0)
+            }
         }
     }
     
@@ -338,14 +343,12 @@ struct VisionPickerSheet: View {
             // Subtract 1 for the current habit being edited
             let otherCount = max(0, totalInVision - 1)
 
-            await MainActor.run {
-                self.fallbackVision = (
-                    id: fallbackVisionGroup.id,
-                    name: fallbackVisionGroup.name,
-                    emoji: fallbackVisionGroup.emoji ?? VisionDefaults.emoji
-                )
-                self.otherHabitsInVisionCount = otherCount
-            }
+            self.fallbackVision = (
+                id: fallbackVisionGroup.id,
+                name: fallbackVisionGroup.name,
+                emoji: fallbackVisionGroup.emoji ?? VisionDefaults.emoji
+            )
+            self.otherHabitsInVisionCount = otherCount
         } catch {
             #if DEBUG
             print("⚠️ [VisionPickerSheet] Failed to load fallback vision: \(error)")

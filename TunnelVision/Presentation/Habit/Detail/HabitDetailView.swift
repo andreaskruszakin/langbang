@@ -31,7 +31,7 @@ struct HabitDetailView: View {
         factory: PresentationDependencyFactory,
         habitId: UUID,
         kind: HabitDetailViewModel.HabitKind,
-        date: Date = Date()
+        date: Date = Date.now
     ) {
         self.factory = factory
         _vm = State(initialValue: factory.habits.makeHabitDetailViewModel(habitId: habitId, kind: kind, date: date))
@@ -39,7 +39,7 @@ struct HabitDetailView: View {
     
     /// Initialize with cached HabitInstance for instant loading
     @MainActor
-    init(factory: PresentationDependencyFactory, item: HabitInstance, date: Date = Date()) {
+    init(factory: PresentationDependencyFactory, item: HabitInstance, date: Date = Date.now) {
         self.factory = factory
         _vm = State(initialValue: factory.habits.makeHabitDetailViewModel(item: item, date: date))
     }
@@ -115,7 +115,10 @@ struct HabitDetailView: View {
             .onAppear {
                 vm.onAppear()
                 vm.checkBreakExpiration() // Auto-resume if break expired while away
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { hasAppearedOnce = true }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(0.25))
+                    hasAppearedOnce = true
+                }
             }
             .onDisappear { vm.onDisappear() }
             .safeAreaInset(edge: .bottom) { bottomActions }
@@ -198,7 +201,8 @@ struct HabitDetailView: View {
                 memberSinceDate: vm.memberSinceDate,
                 onTryForFree: {
                     showFreePlanSheet = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(0.3))
                         showPaywall = true
                     }
                 }
@@ -371,10 +375,9 @@ struct HabitDetailView: View {
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            Button { dismiss() } label: {
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 12, weight: .bold))
-            }
+            Button("Dismiss", systemImage: "chevron.down", action: { dismiss() })
+                .font(.system(size: 12, weight: .bold))
+                .labelStyle(.iconOnly)
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             if vm.canShowOwnerManagementActions {
@@ -453,7 +456,7 @@ private struct HabitHealthSummaryCard: View {
         .onAppear {
             animatedProgress = 0
             hasAnimatedIn = false
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 withAnimation(.easeOut(duration: 0.8)) {
                     animatedProgress = clampedProgress
                 }

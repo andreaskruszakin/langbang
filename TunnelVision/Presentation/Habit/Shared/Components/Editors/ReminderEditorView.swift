@@ -6,7 +6,7 @@ struct ReminderEditorView: View {
     @Binding var reminderOn: Bool
     @Binding var reminderAt: DateComponents?
 
-    @State private var selectedTime: Date = Date()
+    @State private var selectedTime: Date = Date.now
 
     var body: some View {
         VStack(spacing: 0) {
@@ -68,7 +68,7 @@ struct ReminderEditorView: View {
               let hour = comps.hour,
               let minute = comps.minute else {
             // Default to 9:00 AM
-            var defaultComps = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+            var defaultComps = Calendar.current.dateComponents([.year, .month, .day], from: Date.now)
             defaultComps.hour = 9
             defaultComps.minute = 0
             if let date = Calendar.current.date(from: defaultComps) {
@@ -77,7 +77,7 @@ struct ReminderEditorView: View {
             }
             return
         }
-        var compsWithDate = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        var compsWithDate = Calendar.current.dateComponents([.year, .month, .day], from: Date.now)
         compsWithDate.hour = hour
         compsWithDate.minute = minute
         if let date = Calendar.current.date(from: compsWithDate) {

@@ -65,8 +65,25 @@ public struct GlassButton: View {
         }
         )
         .disabled(isDisabled)
-        .background(.regularMaterial)
+        .background(
+            Capsule(style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.12),
+                            Color.white.opacity(0.06)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+        )
         .clipShape(Capsule())
+        .contentShape(Capsule())
     }
     
     // MARK: - Shared Content

@@ -85,12 +85,13 @@ struct AuthLoginView: View {
        Button {
            onSwitchToSignUp?()
        } label: {
-           (Text("Don't have an account? ")
+           let part1 = Text("Don't have an account? ")
                .foregroundStyle(Color(white: 0.5))
-               .fontWeight(.medium) +
-            Text("Sign up")
+               .fontWeight(.medium)
+           let part2 = Text("Sign up")
                .foregroundStyle(.white)
-               .fontWeight(.semibold))
+               .fontWeight(.semibold)
+           Text("\(part1)\(part2)")
                .frame(maxWidth: .infinity, alignment: .leading)
        }
        .font(.system(size: 14))

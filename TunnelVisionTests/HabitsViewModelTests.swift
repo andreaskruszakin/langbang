@@ -22,13 +22,13 @@ final class HabitsViewModelTests: XCTestCase {
         let other = Date.tv_calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
         vm.onChangeDay(other)
         // Allow async load to run
-        try? await Task.sleep(nanoseconds: 200_000_000)
+        try? await Task.sleep(for: .milliseconds(200))
         let midRatio = vm.progressStore.fraction(for: todayKey)
         XCTAssertGreaterThanOrEqual(midRatio, 0)
         XCTAssertLessThanOrEqual(midRatio, 1)
         // Switch back to today
         vm.onChangeDay(Date())
-        try? await Task.sleep(nanoseconds: 200_000_000)
+        try? await Task.sleep(for: .milliseconds(200))
         let finalRatio = vm.progressStore.fraction(for: todayKey)
         XCTAssertEqual(finalRatio, initialRatio, accuracy: 0.0001)
     }

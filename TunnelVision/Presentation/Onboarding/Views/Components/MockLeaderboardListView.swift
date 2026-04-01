@@ -72,7 +72,9 @@ struct MockLeaderboardListView: View {
     
     private func animateRows() {
         for i in 1...4 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.12) {
+            let delay = Double(i) * 0.12
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
                 withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
                     animatedRows = i
                 }

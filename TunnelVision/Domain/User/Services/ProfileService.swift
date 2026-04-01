@@ -91,8 +91,8 @@ final class ProfileService: ProfileServiceProtocol {
                 email: email,
                 phoneNumber: nil,
                 profileImageUrl: nil,
-                createdAt: Date(),
-                updatedAt: Date(),
+                createdAt: Date.now,
+                updatedAt: Date.now,
                 isPremium: false,
                 showHabitsOnPublicProfile: true,
                 stats: UserStats()

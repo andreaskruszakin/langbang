@@ -28,7 +28,7 @@ extension HabitsViewModel {
     func collectMainRewardReveal() {
         guard let quote = mainRewardRevealQuote else { return }
 
-        let now = Date()
+        let now = Date.now
         applyRewardCardState(
             RewardCardProgressLogic.stateAfterCollect(
                 cooldown: Self.mainCardRewardCooldown,
@@ -57,7 +57,7 @@ extension HabitsViewModel {
     func registerMainCardRewardCompletion(habitId _: UUID, completionDate: Date) {
         guard Calendar.current.isDateInToday(completionDate) else { return }
 
-        let now = Date()
+        let now = Date.now
         let normalizedState = RewardCardProgressLogic.normalizedState(
             currentRewardCardState(updatedAt: now),
             asOf: now,
@@ -117,13 +117,13 @@ extension HabitsViewModel {
 
     private func persistRewardCardState() async {
         await rewardCardPersistenceService.persistCurrentUserRewardCardState(
-            currentRewardCardState(updatedAt: Date())
+            currentRewardCardState(updatedAt: Date.now)
         )
     }
 
     private func cacheRewardCardStateIfPossible() {
         rewardCardPersistenceService.cacheCurrentUserRewardCardState(
-            currentRewardCardState(updatedAt: Date())
+            currentRewardCardState(updatedAt: Date.now)
         )
     }
 
@@ -142,10 +142,10 @@ extension HabitsViewModel {
 
     private func applyRewardCardSnapshot(_ snapshot: RewardCardCurrentUserSnapshot) {
         unlockedRewardQuoteIDs = Set(snapshot.unlockedQuotes.map(\.id))
-        let baseState = snapshot.state ?? RewardCardProgressLogic.resetState(at: Date())
+        let baseState = snapshot.state ?? RewardCardProgressLogic.resetState(at: Date.now)
         let normalizedState = RewardCardProgressLogic.normalizedState(
             baseState,
-            asOf: Date(),
+            asOf: Date.now,
             goalValue: Self.mainCardRewardGoal
         )
         applyRewardCardState(normalizedState)
@@ -159,7 +159,7 @@ extension HabitsViewModel {
     private func resetRewardCardPersistenceState() {
         unlockedRewardQuoteIDs = []
         mainRewardRevealQuote = nil
-        applyRewardCardState(RewardCardProgressLogic.resetState(at: Date()))
+        applyRewardCardState(RewardCardProgressLogic.resetState(at: Date.now))
     }
 
     private func normalizeMainCardRewardProgress(asOf date: Date) {

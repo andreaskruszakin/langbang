@@ -245,7 +245,7 @@ extension PostCompletionViewModel {
     }
 
     private func debouncedReload() async {
-        try? await Task.sleep(nanoseconds: 150_000_000)
+        try? await Task.sleep(for: .milliseconds(150))
         await fetchHabits()
     }
 }

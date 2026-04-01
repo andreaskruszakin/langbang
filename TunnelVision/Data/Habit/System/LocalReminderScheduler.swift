@@ -69,7 +69,7 @@ struct LocalReminderScheduler: ReminderScheduler {
     }
     
     func snooze(id: UUID, minutes: Int) async {
-        let now = Date()
+        let now = Date.now
         guard let fire = Calendar.current.date(byAdding: .minute, value: minutes, to: now) else { return }
         let comps = Calendar.current.dateComponents([.hour, .minute], from: fire)
         

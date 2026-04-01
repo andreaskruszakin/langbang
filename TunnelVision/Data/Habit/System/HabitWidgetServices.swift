@@ -37,7 +37,7 @@ final class HabitWidgetSnapshotWriter: HabitWidgetSnapshotWriting {
             return
         }
 
-        let snapshot = await makeSnapshot(for: Date())
+        let snapshot = await makeSnapshot(for: Date.now)
         HabitWidgetStorage.saveSnapshot(snapshot)
         WidgetCenter.shared.reloadTimelines(ofKind: HabitWidgetConstants.kind)
     }
@@ -53,7 +53,7 @@ final class HabitWidgetSnapshotWriter: HabitWidgetSnapshotWriting {
     }
 
     private func mapSnapshot(from bundle: HabitDayBundle) async -> HabitWidgetSnapshot {
-        let nowDate = Date()
+        let nowDate = Date.now
         let dayKey = bundle.dateKey
         let isDisabled: (HabitInstance) -> Bool = { habit in
             self.disableState.isDisabled(habitId: habit.id, dayKey: dayKey)
@@ -119,7 +119,7 @@ final class HabitWidgetSnapshotWriter: HabitWidgetSnapshotWriting {
         let completedCount = allItems.filter { $0.isCompleted }.count
 
         return HabitWidgetSnapshot(
-            generatedAt: Date(),
+            generatedAt: Date.now,
             dayKey: bundle.dateKey,
             totalCount: allItems.count,
             completedCount: completedCount,
@@ -291,7 +291,7 @@ final class HabitWidgetActionProcessor: HabitWidgetActionProcessing {
 
         for action in actions {
             guard let habitId = UUID(uuidString: action.habitId) else { continue }
-            let actionDate = action.dayKey.dayKeyToDate() ?? Date()
+            let actionDate = action.dayKey.dayKeyToDate() ?? Date.now
 
             do {
                 switch action.type {

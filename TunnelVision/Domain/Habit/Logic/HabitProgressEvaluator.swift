@@ -207,7 +207,7 @@ public struct HabitProgressEvaluator: Sendable {
             
             // Auto-start the occurrence if we're within the schedule window
             if isViewingToday && !input.completed && input.startAt == nil {
-                let now = Date()
+                let now = Date.now
                 if now >= scheduledStartDate && now < scheduledEndDate {
                     autoStartRequest = .init(habitId: input.habitId, dayKey: input.dayKey, startAt: scheduledStartDate)
                 }
@@ -215,7 +215,7 @@ public struct HabitProgressEvaluator: Sendable {
             
             // Total duration: from actual start to effective end
             let total = effectiveEndDate.timeIntervalSince(actualStartDate)
-            let now = Date()
+            let now = Date.now
             let remaining: TimeInterval
             if now < actualStartDate { remaining = total }
             else if now >= effectiveEndDate { remaining = 0 }

@@ -18,9 +18,6 @@ extension View {
             .fullScreenCover(item: view.rewardRevealQuoteBinding) { quote in
                 rewardRevealSheet(view: view, quote: quote)
             }
-            .fullScreenCover(isPresented: view.$showPaywall) {
-                PaywallView(context: .habitLimit, factory: view.factory)
-            }
             .sheet(isPresented: view.$showStreakDetail) {
                 StreakDetailSheet(streakCount: view.streakCountForSheet, factory: view.factory)
             }
@@ -37,7 +34,10 @@ extension View {
     }
     
     private func habitSelectionSheet(view: HabitsMainScreen) -> some View {
-        NewHabitDiscoverySheet(factory: view.factory)
+        NewHabitDiscoverySheet(
+            factory: view.factory,
+            currentHabitCount: view.currentKnownHabitCountForSelection
+        )
             .presentationDetents([.fraction(1.0)])
             .presentationDragIndicator(.hidden)
             .ignoresSafeArea(.container, edges: .top)

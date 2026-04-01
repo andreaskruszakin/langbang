@@ -103,22 +103,21 @@ struct TunnelVisionApp: App {
                 }
             }
             .appSpinnerStyle()
-            .environment(\.appDependencies, appDependencies)
+            .environment(\.appDependencies, Optional(appDependencies as PresentationDependencyFactory))
             .environment(appDependencies.observableAuthStore)
             .environment(appDependencies.avatarStore)
             .environment(appDependencies.imageCache as? ImageCache ?? ImageCache())
             .environment(authManager)
             .environment(appDependencies.observableGiftCardOfferManager)
             .environment(appDependencies.observableDeepLinkManager)
+            .task {
+                await refreshWidgetArtifacts()
+            }
             .onAppear {
                 startMinSplashTimer()
                 updateAppAuthState(forceInitialized: authStore.isInitialized)
                 if authStore.isAuthenticated && authStore.isInitialized {
                     reconcileTimerBlockingIfAuthenticated()
-                }
-                Task { @MainActor in
-                    await appDependencies.habitWidgetActionProcessor.processPendingActions()
-                    await appDependencies.habitWidgetSnapshotWriter.refreshToday()
                 }
             }
             .onChange(of: authStore.isInitialized) { _, isInitialized in
@@ -150,7 +149,7 @@ struct TunnelVisionApp: App {
             .onReceive(habitChangePublisher) { _ in
                 syncSchedulesIfNeeded()
             }
-            .onReceive(appDependencies.authResetSignal.resetRequests.receive(on: DispatchQueue.main)) { _ in
+            .onReceive(appDependencies.authResetSignal.resetRequests) { _ in
                 resetToWelcomeAfterAuthReset()
             }
             .onReceive(habitWidgetUpdatePublisher) { _ in
@@ -201,20 +200,21 @@ struct TunnelVisionApp: App {
         #endif
     }
 
-    /// Explicitly resets the app shell to the welcome screen after a user
-    /// logs out or deletes their account. This avoids routing races where
-    /// the auth container briefly wins before onboarding storage updates land.
+    /// Explicitly resets auth flow state after a logout or account deletion
+    /// without discarding the app-level onboarding completion flag.
+    /// This keeps returning users on the login shell instead of replaying
+    /// first-launch onboarding.
     private func resetToWelcomeAfterAuthReset() {
-        hasCompletedOnboarding = false
         authManager.reset()
-        appAuthState = .needsOnboarding
+        appAuthState = hasCompletedOnboarding ? .unauthenticated : .needsOnboarding
     }
     
     // MARK: - Splash Timer
     
     /// ✅ Minimum splash duration (prevents jarring flash)
     private func startMinSplashTimer() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.2))
             minSplashDurationPassed = true
             #if DEBUG
             print("⏱️ [Splash] Minimum duration passed")
@@ -296,7 +296,7 @@ struct TunnelVisionApp: App {
     // MARK: - Deferred Setup
     
     private func performDeferredSetup() {
-        DispatchQueue.global(qos: .utility).async {
+        Task.detached(priority: .utility) {
             performOneTimeCacheClear()
         }
         
@@ -354,9 +354,7 @@ struct TunnelVisionApp: App {
             await appDependencies.habitSystemEngine.performMaintenance()
             await appDependencies.timerRecoveryCoordinator.reconcileActiveTimerBlocks()
             
-            await MainActor.run {
-                appDependencies.habitEventsBus.send(.autoCompleted)
-            }
+            appDependencies.habitEventsBus.send(.autoCompleted)
         }
     }
     
@@ -434,6 +432,11 @@ struct TunnelVisionApp: App {
         Task { @MainActor in
             await appDependencies.scheduleBlockingService.refreshSchedules()
         }
+    }
+
+    private func refreshWidgetArtifacts() async {
+        await appDependencies.habitWidgetActionProcessor.processPendingActions()
+        await appDependencies.habitWidgetSnapshotWriter.refreshToday()
     }
     
     // MARK: - Deep Links

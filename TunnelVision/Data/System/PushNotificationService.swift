@@ -24,7 +24,7 @@ public final class PushNotificationService: PushNotificationServiceProtocol {
                     let updated_at: String
                 }
 
-                let now = Date().toISO8601()
+                let now = Date.now.toISO8601()
                 let payload = DeviceTokenPayload(
                     user_id: userId.uuidString,
                     token: token,
@@ -61,7 +61,7 @@ public final class PushNotificationService: PushNotificationServiceProtocol {
                     let updated_at: String
                 }
 
-                let now = Date().toISO8601()
+                let now = Date.now.toISO8601()
                 let payload = WidgetTokenPayload(
                     user_id: userId.uuidString,
                     token: token,

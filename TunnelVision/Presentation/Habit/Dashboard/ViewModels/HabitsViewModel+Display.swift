@@ -94,7 +94,7 @@ extension HabitsViewModel {
     /// Used by the View to render pageable day content.
     var pageableDates: [Date] {
         let cal = Date.tv_calendar
-        let today = Date()
+        let today = Date.now
         let currentWeekMonday = Self.monday(of: today)
         guard let lastWeekMonday = cal.date(byAdding: .day, value: -7, to: currentWeekMonday) else {
             return []

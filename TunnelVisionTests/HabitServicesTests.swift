@@ -388,8 +388,8 @@ final class DoubleTapGuardTests: XCTestCase {
         }
         
         // Wait for tasks to settle
-        try? await Task.sleep(nanoseconds: 100_000_000)
-        
+        try? await Task.sleep(for: .milliseconds(100))
+
         // Only 1 call should have gone through due to guard
         XCTAssertEqual(countingService.completeCallCount, 1)
     }
@@ -400,15 +400,15 @@ final class DoubleTapGuardTests: XCTestCase {
             queryService: MockHabitQueryService2(),
             occurrenceService: countingService
         )
-        
+
         let habitId = UUID()
-        
+
         // Rapid-fire 3 start calls
         for _ in 0..<3 {
             vm.start(habitId: habitId)
         }
-        
-        try? await Task.sleep(nanoseconds: 100_000_000)
+
+        try? await Task.sleep(for: .milliseconds(100))
         
         XCTAssertEqual(countingService.startCallCount, 1)
     }

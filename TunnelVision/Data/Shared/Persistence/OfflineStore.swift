@@ -40,6 +40,18 @@ public final class OfflineStore {
         return context
     }
 
+    func save(_ context: NSManagedObjectContext, source: StaticString) {
+        guard context.hasChanges else { return }
+
+        do {
+            try context.save()
+        } catch {
+            #if DEBUG
+            print("❌ [OfflineStore] Save failed in \(source): \(error.localizedDescription)")
+            #endif
+        }
+    }
+
     private static func defaultStoreURL() -> URL {
         let fileManager = FileManager.default
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? fileManager.temporaryDirectory

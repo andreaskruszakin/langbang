@@ -107,10 +107,8 @@ private extension VisionPickerMenu {
 
     func reloadVisions() async {
         if isLoading { return }
-        await MainActor.run {
-            isLoading = true
-            errorMessage = nil
-        }
+        isLoading = true
+        errorMessage = nil
 
         do {
             // Ensure the per-user default "Better Me" group exists so it
@@ -118,31 +116,25 @@ private extension VisionPickerMenu {
             _ = try await factory.visions.visionService.ensureDefaultVisionGroup()
             let groups = try await factory.visions.visionService.listMine()
             let trimmed = deduplicate(groups)
-            await MainActor.run {
-                visions = trimmed
-                #if DEBUG
-                print("[VisionPickerMenu] Loaded \(trimmed.count) visions:")
-                trimmed.forEach { v in
-                    print("  • \(v.id) name='\(v.name)' emoji='\(v.emoji ?? "nil")'")
-                }
-                #endif
-                if let selectedVision {
-                    if let match = trimmed.first(where: { $0.id == selectedVision.id }) {
-                        self.selectedVision = match
-                    } else {
-                        self.selectedVision = nil
-                    }
+            visions = trimmed
+            #if DEBUG
+            print("[VisionPickerMenu] Loaded \(trimmed.count) visions:")
+            trimmed.forEach { v in
+                print("  • \(v.id) name='\(v.name)' emoji='\(v.emoji ?? "nil")'")
+            }
+            #endif
+            if let selectedVision {
+                if let match = trimmed.first(where: { $0.id == selectedVision.id }) {
+                    self.selectedVision = match
+                } else {
+                    self.selectedVision = nil
                 }
             }
         } catch {
-            await MainActor.run {
-                errorMessage = "Retry"
-            }
+            errorMessage = "Retry"
         }
 
-        await MainActor.run {
-            isLoading = false
-        }
+        isLoading = false
     }
 
     func deduplicate(_ groups: [VisionGroup]) -> [VisionGroup] {

@@ -90,15 +90,14 @@ final class LeaderboardViewModel {
             print("🏆 [LeaderboardVM] Received \(result.count) entries")
             #endif
             
-            // Side effect: update avatar store
-            result.forEach { entry in
-                avatarStore.upsert(
+            avatarStore.upsert(records: result.map { entry in
+                AvatarRecord(
                     userId: entry.id.uuidString,
-                    url: entry.avatarURL?.absoluteString,
+                    profileImageURL: entry.avatarURL?.absoluteString,
                     username: entry.username,
                     displayName: entry.username
                 )
-            }
+            })
             
             entries = result
             isStale = false

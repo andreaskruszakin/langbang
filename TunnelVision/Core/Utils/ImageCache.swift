@@ -118,7 +118,9 @@ public final class ImageCache: ImageCaching {
             }.resume()
         }
         attemptDownload(url, attempt: 1, triedJPEG: false) { image in
-            DispatchQueue.main.async { completion(image) }
+            Task { @MainActor in
+                completion(image)
+            }
         }
     }
     

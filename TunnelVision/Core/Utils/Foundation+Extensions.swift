@@ -73,7 +73,7 @@ public extension JSONDecoder.DateDecodingStrategy {
                 if let iso = formatter as? ISO8601DateFormatter, let d = iso.date(from: dateString) { return d }
                 if let df = formatter as? DateFormatter, let d = df.date(from: dateString) { return d }
             }
-            return Date()
+            return Date.now
         } 
     }
 }

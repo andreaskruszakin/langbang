@@ -369,9 +369,7 @@ final class HabitDetailViewModel {
             guard let self else { return }
             let groups = try? await habitFacade.visionService.listMine()
             let match = groups?.first { $0.id == visionGroupId }
-            await MainActor.run {
-                self.visionColorHex = match?.colorHex
-            }
+            self.visionColorHex = match?.colorHex
         }
     }
     

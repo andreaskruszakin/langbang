@@ -133,6 +133,7 @@ struct StreakBannerView: View {
                 .onTapGesture {
                     viewModel.dismiss()
                 }
+                .accessibilityAddTraits(.isButton)
             }
         }
         .ignoresSafeArea(edges: .top)
@@ -230,7 +231,8 @@ struct StreakBannerView: View {
             animatedCount = viewModel.streakCount
         }
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.24) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.24))
             withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
                 showStamp = true
             }

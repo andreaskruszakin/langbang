@@ -57,7 +57,7 @@ final class HabitInspirationViewModelTests: XCTestCase {
         vm.prompt = "sleep"
         vm.submitPrompt()
 
-        try? await Task.sleep(nanoseconds: 200_000_000)
+        try? await Task.sleep(for: .milliseconds(200))
 
         XCTAssertEqual(vm.phase, .results)
         XCTAssertEqual(vm.suggestions.first?.title, "Evening walk")

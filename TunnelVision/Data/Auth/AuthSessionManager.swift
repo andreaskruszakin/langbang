@@ -67,7 +67,7 @@ final class AuthSessionManager: AuthManagerProtocol {
         Task {
             // Give the listener a reasonable window to find a session
             // If it takes longer than 2s, we continue (likely offline or no session)
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            try? await Task.sleep(for: .seconds(2))
             
             if store.isLoading {
                 store.markInitialized()
@@ -410,7 +410,7 @@ final class AuthSessionManager: AuthManagerProtocol {
                     return
                 } catch {
                     lastError = error.localizedDescription
-                    try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    try? await Task.sleep(for: .seconds(delay))
                 }
             }
             completion(false, lastError)

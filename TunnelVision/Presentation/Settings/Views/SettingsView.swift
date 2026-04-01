@@ -5,24 +5,13 @@ import Observation
 
 // MARK: - Settings Container View
 struct SettingsView: View {
-    private enum ActiveAlert: Identifiable {
-        case signOut
-        case deleteAccount
-        case error(String)
-        
-        var id: String {
-            switch self {
-            case .signOut: return "signOut"
-            case .deleteAccount: return "deleteAccount"
-            case .error(let message): return "error_\(message)"
-            }
-        }
-    }
-    
     private let factory: PresentationDependencyFactory
     @State private var vm: SettingsViewModel
     @State private var selectedPhotoItem: PhotosPickerItem?
-    @State private var activeAlert: ActiveAlert?
+    @State private var showSignOutAlert = false
+    @State private var showDeleteAccountAlert = false
+    @State private var showErrorAlert = false
+    @State private var errorAlertMessage = ""
     @State private var showUsernameSheet = false
     @State private var showRevenueCatPaywall = false
     
@@ -142,7 +131,7 @@ struct SettingsView: View {
                             style: .destructive,
                             isDisabled: vm.isDeletingAccount
                         ) {
-                            activeAlert = .signOut
+                            showSignOutAlert = true
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 40)
@@ -153,7 +142,7 @@ struct SettingsView: View {
                             isLoading: vm.isDeletingAccount,
                             isDisabled: vm.isDeletingAccount
                         ) {
-                            activeAlert = .deleteAccount
+                            showDeleteAccountAlert = true
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 12)
@@ -189,38 +178,32 @@ struct SettingsView: View {
         }
         .onChange(of: vm.errorMessage) { _, message in
             if let message, !message.isEmpty {
-                activeAlert = .error(message)
+                errorAlertMessage = message
+                showErrorAlert = true
             }
         }
-        .alert(item: $activeAlert) { alert in
-            switch alert {
-            case .signOut:
-                return Alert(
-                    title: Text("Log Out"),
-                    message: Text("Are you sure you want to log out?"),
-                    primaryButton: .destructive(Text("Log Out")) {
-                        vm.signOut { _ in }
-                    },
-                    secondaryButton: .cancel()
-                )
-            case .deleteAccount:
-                return Alert(
-                    title: Text("Delete Account?"),
-                    message: Text("This action permanently deletes your account and cannot be undone."),
-                    primaryButton: .destructive(Text("Delete Account")) {
-                        vm.deleteAccount { _ in }
-                    },
-                    secondaryButton: .cancel()
-                )
-            case .error(let message):
-                return Alert(
-                    title: Text("Something Went Wrong"),
-                    message: Text(message),
-                    dismissButton: .default(Text("OK")) {
-                        vm.errorMessage = nil
-                    }
-                )
+        .alert("Log Out", isPresented: $showSignOutAlert) {
+            Button("Log Out", role: .destructive) {
+                vm.signOut { _ in }
             }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Are you sure you want to log out?")
+        }
+        .alert("Delete Account?", isPresented: $showDeleteAccountAlert) {
+            Button("Delete Account", role: .destructive) {
+                vm.deleteAccount { _ in }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This action permanently deletes your account and cannot be undone.")
+        }
+        .alert("Something Went Wrong", isPresented: $showErrorAlert) {
+            Button("OK") {
+                vm.errorMessage = nil
+            }
+        } message: {
+            Text(errorAlertMessage)
         }
         .onAppear { vm.onAppear() }
         .sheet(isPresented: $showRevenueCatPaywall) {
@@ -243,7 +226,7 @@ struct SettingsView: View {
                     vm.errorMessage = error.localizedDescription
                 }
         }
-        .navigationBarHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
 

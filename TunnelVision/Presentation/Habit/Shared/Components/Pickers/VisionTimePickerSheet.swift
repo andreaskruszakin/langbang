@@ -49,6 +49,7 @@ struct VisionTimePickerSheet: View {
                     pickSpecific = false
                     dismiss()
                 }
+                .accessibilityAddTraits(.isButton)
 
                 // Specific time
                 card(selected: pickSpecific) {
@@ -78,6 +79,7 @@ struct VisionTimePickerSheet: View {
                     }
                 }
                 .onTapGesture { pickSpecific = true }
+                .accessibilityAddTraits(.isButton)
             }
             .padding(.horizontal, 8)
 
@@ -119,5 +121,5 @@ struct VisionTimePickerSheet: View {
 }
 
 #Preview {
-    VisionTimePickerSheet(pickSpecific: .constant(true), date: .constant(Date()))
+    VisionTimePickerSheet(pickSpecific: .constant(true), date: .constant(Date.now))
 }

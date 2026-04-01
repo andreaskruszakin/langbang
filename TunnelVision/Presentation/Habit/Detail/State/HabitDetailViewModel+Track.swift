@@ -53,7 +53,7 @@ extension HabitDetailViewModel {
                 try await feedService.setTrackProgress(habitId: habitId, date: date, ratio: ratio, ifUnchangedSince: nil)
                 
                 // Small delay for backend propagation
-                try? await Task.sleep(nanoseconds: 200_000_000)
+                try? await Task.sleep(for: .milliseconds(200))
                 
                 await loadProgressSnapshot()
                 await refreshHabitStats()
@@ -287,7 +287,7 @@ extension HabitDetailViewModel {
         skippedDayKeys: Set<String>
     ) -> Bool {
         let calendar = momentumAnimationCalendar
-        let today = calendar.startOfDay(for: Date())
+        let today = calendar.startOfDay(for: Date.now)
         let selectedDay = calendar.startOfDay(for: date)
 
         guard calendar.isDate(selectedDay, inSameDayAs: today) else { return false }
@@ -306,7 +306,7 @@ extension HabitDetailViewModel {
     }
 
     private func isRecentMomentumAnimationDay(_ selectedDay: Date, calendar: Calendar) -> Bool {
-        let today = calendar.startOfDay(for: Date())
+        let today = calendar.startOfDay(for: Date.now)
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return false }
 
         return calendar.isDate(selectedDay, inSameDayAs: today)

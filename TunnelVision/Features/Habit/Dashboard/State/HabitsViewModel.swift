@@ -11,7 +11,7 @@ final class HabitsViewModel {
     
     // MARK: - Published State
 
-    var selectedDate: Date = Date()
+    var selectedDate: Date = Date.now
     var nowItems: [HabitInstance] = []
     var upcomingItems: [HabitInstance] = []
     var completedItems: [HabitInstance] = []
@@ -182,7 +182,6 @@ final class HabitsViewModel {
 
         // Refresh list when habits are created, updated, or deleted
         self.eventsBus.events
-            .receive(on: DispatchQueue.main)
             .sink { [weak self] event in
                 guard let self else { return }
                 Task { @MainActor in
@@ -237,7 +236,6 @@ final class HabitsViewModel {
 
         // Listen for auto-completed habits (when app becomes active)
         NotificationCenter.default.publisher(for: .habitsAutoCompleted)
-            .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 guard let self else { return }
                 #if DEBUG
@@ -317,26 +315,24 @@ final class HabitsViewModel {
                 return
             }
             
-            await MainActor.run {
-                // ✅ Only update if data actually changed (prevents unnecessary re-renders)
-                let hasChanges = bundle.now.count != nowItems.count ||
-                               bundle.completed.count != completedItems.count ||
-                               bundle.upcoming.count != upcomingItems.count ||
-                               bundle.skipped.count != skippedItems.count
-                
-                if hasChanges {
-                    #if DEBUG
-                    print("📊 [HabitsVM] silentRefresh: Changes detected, updating display")
-                    #endif
-                    apply(bundle: bundle, dayProgress: progress)
-                } else {
-                    #if DEBUG
-                    print("✓ [HabitsVM] silentRefresh: No changes, keeping current display")
-                    #endif
-                }
-                let totalHabits = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
-                hasNoHabits = totalHabits == 0
+            // ✅ Only update if data actually changed (prevents unnecessary re-renders)
+            let hasChanges = bundle.now.count != nowItems.count ||
+                           bundle.completed.count != completedItems.count ||
+                           bundle.upcoming.count != upcomingItems.count ||
+                           bundle.skipped.count != skippedItems.count
+            
+            if hasChanges {
+                #if DEBUG
+                print("📊 [HabitsVM] silentRefresh: Changes detected, updating display")
+                #endif
+                apply(bundle: bundle, dayProgress: progress)
+            } else {
+                #if DEBUG
+                print("✓ [HabitsVM] silentRefresh: No changes, keeping current display")
+                #endif
             }
+            let totalHabits = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
+            hasNoHabits = totalHabits == 0
         } catch {
             // Silent failure - don't surface errors for background refresh
             #if DEBUG
@@ -378,7 +374,7 @@ final class HabitsViewModel {
         Task {
             // Add minimum delay so pull-to-refresh spinner is visible
             async let loadTask: () = load(force: true)
-            async let minDelay: () = { try? await Task.sleep(nanoseconds: 400_000_000) }() // 400ms minimum
+            async let minDelay: () = { try? await Task.sleep(for: .milliseconds(400)) }() // 400ms minimum
             _ = await (loadTask, minDelay)
         }
     }
@@ -440,7 +436,7 @@ final class HabitsViewModel {
         
         // Check if this is a past day - use direct complete (no intermediate "now" state)
         let isPastDay = !Calendar.current.isDateInToday(targetDate) &&
-                        targetDate < Calendar.current.startOfDay(for: Date())
+                        targetDate < Calendar.current.startOfDay(for: Date.now)
         
         // Optimistic: move directly to completed
         // For past days, always use applyOptimisticComplete to avoid intermediate active state

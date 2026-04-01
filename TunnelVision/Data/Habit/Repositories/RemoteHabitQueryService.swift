@@ -2,7 +2,6 @@ import Foundation
 
 /// Implementation of `HabitQueryServiceProtocol` that coordinates between
 /// the feed repository and the main habit repository.
-@MainActor
 public final class RemoteHabitQueryService: HabitQueryServiceProtocol {
     private let feed: HabitFeedRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
@@ -62,7 +61,7 @@ public final class RemoteHabitQueryService: HabitQueryServiceProtocol {
     
     public func totalCompletedDays() async -> Int {
         guard let userId = sessionProvider.getCurrentSession()?.userId else { return 0 }
-        let completions = (try? await habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: Date().tv_dayKey())) ?? []
+        let completions = (try? await habitRepository.fetchHabitCompletions(userId: userId, upToDayKey: Date.now.tv_dayKey())) ?? []
         return Set(completions.map { $0.dayKey }).count
     }
     

@@ -28,6 +28,7 @@ struct ProfileHeaderCard: View {
                     .padding(.vertical, 16)
                     .padding(.horizontal, 20)
                 }
+                .accessibilityLabel("Profile Photo")
 
                 StyledDivider(.subtle, padding: 20)
 

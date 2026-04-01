@@ -25,15 +25,16 @@ struct SettingsUpgradeBanner: View {
                         .font(.title2.weight(.bold))
                         .foregroundStyle(.white)
                     
-                    (Text("Enter flow with ")
-                        .foregroundStyle(.white.opacity(0.8)) +
-                     Text(Image(systemName: "bolt.fill"))
-                        .foregroundStyle(.white) +
-                     Text(" Premium")
+                    let bannerPart1 = Text("Enter flow with ")
+                        .foregroundStyle(.white.opacity(0.8))
+                    let bannerPart2 = Text(Image(systemName: "bolt.fill"))
+                        .foregroundStyle(.white)
+                    let bannerPart3 = Text(" Premium")
                         .fontWeight(.semibold)
-                        .foregroundStyle(.white))
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(.white)
+                    Text("\(bannerPart1)\(bannerPart2)\(bannerPart3)")
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 
                 // CTA Button

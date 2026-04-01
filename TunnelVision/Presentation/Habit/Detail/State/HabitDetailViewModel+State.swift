@@ -146,7 +146,7 @@ extension HabitDetailViewModel {
     func restoreBreakState() {
         guard let state = shieldRepository.getBreakState(habitId: habitId) else { return }
         
-        let startTime = state.startTime ?? Date() // Fallback if missing
+        let startTime = state.startTime ?? Date.now // Fallback if missing
         let cal = Calendar.current
         
         // Only restore if break started today
@@ -164,7 +164,7 @@ extension HabitDetailViewModel {
         }()
         
         // Check if break has expired
-        if let end = endTime, Date() >= end {
+        if let end = endTime, Date.now >= end {
             // Break is over - auto-resume
             shieldRepository.removeBreakState(habitId: habitId)
             #if DEBUG
@@ -178,7 +178,7 @@ extension HabitDetailViewModel {
         breakEndTime = endTime
         breakDurationMinutes = normalizedMinutes
         isPaused = true
-        breakDuration = Date().timeIntervalSince(startTime)
+        breakDuration = Date.now.timeIntervalSince(startTime)
         
         // Stop blocking since we're on break
         blockingCoordinator.stopBlocking(habitId: habitId)

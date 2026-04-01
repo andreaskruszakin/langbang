@@ -19,7 +19,7 @@ public final class AuthLoginStreakService: AuthLoginStreakServiceProtocol {
     @discardableResult
     public func recordAppOpen() async throws -> Int {
         guard let userId = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
-        let today = DomainDateUtils.dayKey(for: Date())
+        let today = DomainDateUtils.dayKey(for: Date.now)
         let profile = try await profileRepository.fetchProfile(id: userId)
         
         if profile.stats.lastLoginDate == today {
@@ -46,8 +46,8 @@ public final class AuthLoginStreakService: AuthLoginStreakServiceProtocol {
     @discardableResult
     public func recalculateStreak() async throws -> Int {
         guard let userId = sessionProvider.getCurrentSession()?.userId else { throw DomainError.notAuthenticated }
-        let today = DomainDateUtils.dayKey(for: Date())
-        guard let sixMonthsAgo = Calendar.current.date(byAdding: .month, value: -6, to: Date()) else { return 1 }
+        let today = DomainDateUtils.dayKey(for: Date.now)
+        guard let sixMonthsAgo = Calendar.current.date(byAdding: .month, value: -6, to: Date.now) else { return 1 }
         
         let completedDates = await fetchCompletedHabitDates(
             userId: userId,

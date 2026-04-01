@@ -12,10 +12,10 @@ struct HabitsMainScreen: View {
     @State var showHabitSelection: Bool = false
     @State var detailRoute: HabitDetailRoute?
     @State var reflectionsRoute: HabitReflectionsRoute?
-    @State var showPaywall: Bool = false
     @State var showStreakDetail: Bool = false
     @State private var completionConfettiHabitId: UUID?
     @State private var completionConfettiTrigger: Int = 0
+    @State private var pausedTimelineNow: Date?
     private let shouldLoadOnAppear: Bool
     private let completionPillTabBarGap: CGFloat = 14
 
@@ -36,11 +36,11 @@ struct HabitsMainScreen: View {
     var body: some View {
         Group {
             if needsTimerTick {
-                TimelineView(.periodic(from: Date(), by: 1.0)) { context in
-                    content(now: context.date)
+                TimelineView(.periodic(from: Date.now, by: timelineInterval)) { context in
+                    content(now: pausedTimelineNow ?? context.date)
                 }
             } else {
-                content(now: Date())
+                content(now: Date.now)
             }
         }
         .navigationDestination(isPresented: $showListView) {
@@ -49,6 +49,7 @@ struct HabitsMainScreen: View {
         .habitsMainSheets(view: self)
         .task {
             guard shouldLoadOnAppear else { return }
+            await Task.yield()
             await vm.onAppear()
         }
         .onAppear {
@@ -59,10 +60,17 @@ struct HabitsMainScreen: View {
             vm.syncSelectedDateToTodayIfNeeded()
             presentWidgetSetupIfNeeded()
         }
+        .onChange(of: showStreakDetail) { _, isPresented in
+            pausedTimelineNow = isPresented ? Date.now : nil
+        }
     }
 
     private var needsTimerTick: Bool {
-        vm.mainNeedsTimerTick
+        !vm.isLoading && vm.mainNeedsTimerTick
+    }
+
+    private var timelineInterval: TimeInterval {
+        showStreakDetail ? 60.0 : 1.0
     }
 
     @ViewBuilder
@@ -157,14 +165,7 @@ struct HabitsMainScreen: View {
     }
 
     private func handleAddHabitTap() {
-        Task {
-            switch await vm.addHabitGate() {
-            case .selection:
-                showHabitSelection = true
-            case .paywall:
-                showPaywall = true
-            }
-        }
+        showHabitSelection = true
     }
 
     private func openReflections(from celebration: HabitsViewModel.MainCompletionCelebration) {
@@ -189,6 +190,10 @@ struct HabitsMainScreen: View {
 
     var streakCountForSheet: Int {
         vm.loginStreak
+    }
+
+    var currentKnownHabitCountForSelection: Int? {
+        vm.currentKnownHabitCount
     }
 
     var rewardRevealQuoteBinding: Binding<RewardQuote?> {
@@ -255,7 +260,7 @@ private extension HabitsMainScreen {
         let activeItems = nowItems + upcomingItems
         let listItems = activeItems + completedItems
 
-        vm.selectedDate = Date()
+        vm.selectedDate = Date.now
         vm.nowItems = nowItems
         vm.upcomingItems = upcomingItems
         vm.completedItems = completedItems
@@ -266,7 +271,7 @@ private extension HabitsMainScreen {
         vm.isLoading = false
         vm.error = nil
         vm.setOrderedCaches(listItems: listItems, activeItems: activeItems)
-        vm.refreshMainRowSections(now: Date(), force: true)
+        vm.refreshMainRowSections(now: Date.now, force: true)
 
         if includeCelebration, let firstActiveHabit = activeItems.first {
             vm.mainCompletionCelebration = previewCelebration(habitId: firstActiveHabit.id)

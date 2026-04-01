@@ -170,14 +170,14 @@ final class FriendsViewModel {
             do {
                 let pairs = try await friendsService.fetchPendingRequestsWithDetails()
                 pendingRequests = pairs
-                pairs.forEach { _, user in
-                    avatarStore.upsert(
+                avatarStore.upsert(records: pairs.map { _, user in
+                    AvatarRecord(
                         userId: user.id,
-                        url: user.profileImageUrl,
+                        profileImageURL: user.profileImageUrl,
                         username: user.username,
                         displayName: user.displayName
                     )
-                }
+                })
             } catch {
                 alertMessage = error.localizedDescription
             }
@@ -191,14 +191,14 @@ final class FriendsViewModel {
             do {
                 let invites = try await friendsService.fetchPendingBuddyInvites()
                 pendingBuddyInvites = invites
-                invites.forEach { invite in
-                    avatarStore.upsert(
+                avatarStore.upsert(records: invites.map { invite in
+                    AvatarRecord(
                         userId: invite.inviterUserId.uuidString.lowercased(),
-                        url: invite.inviterAvatarURL?.absoluteString,
+                        profileImageURL: invite.inviterAvatarURL?.absoluteString,
                         username: invite.inviterUsername,
                         displayName: invite.inviterDisplayName
                     )
-                }
+                })
             } catch {
                 alertMessage = error.localizedDescription
             }
@@ -217,14 +217,14 @@ final class FriendsViewModel {
                     return lhs.localizedCaseInsensitiveCompare(rhs) == .orderedAscending
                 }
                 friends = list
-                list.forEach { friend in
-                    avatarStore.upsert(
+                avatarStore.upsert(records: list.map { friend in
+                    AvatarRecord(
                         userId: friend.id,
-                        url: friend.profileImageUrl,
+                        profileImageURL: friend.profileImageUrl,
                         username: friend.username,
                         displayName: friend.displayName
                     )
-                }
+                })
             } catch {
                 alertMessage = error.localizedDescription
             }
@@ -238,7 +238,7 @@ final class FriendsViewModel {
 
         // Avoid permission prompts and Contacts access in Xcode previews
         if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 self.isLoadingContacts = false
                 self.contacts = []
             }

@@ -56,7 +56,7 @@ final class HabitsViewModel {
     
     // MARK: - Published State
 
-    var selectedDate: Date = Date()
+    var selectedDate: Date = Date.now
     var nowItems: [HabitInstance] = []
     var upcomingItems: [HabitInstance] = []
     var completedItems: [HabitInstance] = []
@@ -91,6 +91,11 @@ final class HabitsViewModel {
         orderedListItems
     }
 
+    var currentKnownHabitCount: Int? {
+        guard hasLoadedOnce else { return nil }
+        return Set(orderedListItems.map(\.id)).count
+    }
+
     /// Active (not completed/skipped) items ordered by the saved habit order.
     var orderedActiveItems: [HabitInstance] {
         orderedActiveItemsCache
@@ -115,7 +120,7 @@ final class HabitsViewModel {
 
     /// Whether the main view needs a timer tick.
     var mainNeedsTimerTick: Bool {
-        if mainCardRewardProgress.isOnCooldown(asOf: Date()) {
+        if mainCardRewardProgress.isOnCooldown(asOf: Date.now) {
             return true
         }
 
@@ -258,8 +263,8 @@ final class HabitsViewModel {
     static let mainCardRewardCooldown: TimeInterval = 8 * 60 * 60
     private let snapshotDefaults = UserDefaults.standard
     private let snapshotMaxAge: TimeInterval = 60 * 60 * 48
-    private let mainCompletionAutoDismissNanoseconds: UInt64 = 4_000_000_000
-    private let previewCompletionPillDelayNanoseconds: UInt64 = 120_000_000
+    private let mainCompletionAutoDismissDuration: Duration = .seconds(4)
+    private let previewCompletionPillDelay: Duration = .milliseconds(120)
 
     // Convenience accessors mapping to the new facade structure
     internal var data: HabitDataFacade { habitFacade.data }
@@ -318,7 +323,6 @@ final class HabitsViewModel {
 
         // Refresh list and secondary UI when feature events arrive.
         self.eventsBus.events
-            .receive(on: DispatchQueue.main)
             .sink { [weak self] event in
                 guard let self else { return }
                 Task { @MainActor in
@@ -461,27 +465,25 @@ final class HabitsViewModel {
                 return
             }
             
-            await MainActor.run {
-                // ✅ Only update if data actually changed (prevents unnecessary re-renders)
-                let hasChanges = bundle.now.count != nowItems.count ||
-                               bundle.completed.count != completedItems.count ||
-                               bundle.upcoming.count != upcomingItems.count ||
-                               bundle.skipped.count != skippedItems.count
-                
-                if hasChanges {
-                    #if DEBUG
-                    print("📊 [HabitsVM] silentRefresh: Changes detected, updating display")
-                    #endif
-                    apply(bundle: bundle, dayProgress: progress)
-                } else {
-                    #if DEBUG
-                    print("✓ [HabitsVM] silentRefresh: No changes, keeping current display")
-                    #endif
-                }
-                saveSnapshot(bundle: bundle, progress: progress, dayKey: key)
-                let totalHabits = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
-                hasNoHabits = totalHabits == 0
+            // ✅ Only update if data actually changed (prevents unnecessary re-renders)
+            let hasChanges = bundle.now.count != nowItems.count ||
+                           bundle.completed.count != completedItems.count ||
+                           bundle.upcoming.count != upcomingItems.count ||
+                           bundle.skipped.count != skippedItems.count
+
+            if hasChanges {
+                #if DEBUG
+                print("📊 [HabitsVM] silentRefresh: Changes detected, updating display")
+                #endif
+                apply(bundle: bundle, dayProgress: progress)
+            } else {
+                #if DEBUG
+                print("✓ [HabitsVM] silentRefresh: No changes, keeping current display")
+                #endif
             }
+            saveSnapshot(bundle: bundle, progress: progress, dayKey: key)
+            let totalHabits = bundle.now.count + bundle.upcoming.count + bundle.completed.count + bundle.skipped.count
+            hasNoHabits = totalHabits == 0
         } catch {
             // Silent failure - don't surface errors for background refresh
             #if DEBUG
@@ -526,7 +528,7 @@ final class HabitsViewModel {
         Task {
             // Add minimum delay so pull-to-refresh spinner is visible
             async let loadTask: () = load(force: true)
-            async let minDelay: () = { try? await Task.sleep(nanoseconds: 400_000_000) }() // 400ms minimum
+            async let minDelay: () = { try? await Task.sleep(for: .milliseconds(400)) }() // 400ms minimum
             _ = await (loadTask, minDelay)
         }
     }
@@ -534,7 +536,7 @@ final class HabitsViewModel {
     /// Keeps the dashboard anchored to today's date when the app returns
     /// from background after crossing midnight.
     func syncSelectedDateToTodayIfNeeded() {
-        let today = Date()
+        let today = Date.now
         let todayKey = dayKeyProvider.dayKey(for: today, timeZone: nil)
         let selectedKey = dayKeyProvider.dayKey(for: selectedDate, timeZone: nil)
         guard selectedKey != todayKey else { return }
@@ -615,7 +617,7 @@ final class HabitsViewModel {
         
         // Check if this is a past day - use direct complete (no intermediate "now" state)
         let isPastDay = !Calendar.current.isDateInToday(targetDate) &&
-                        targetDate < Calendar.current.startOfDay(for: Date())
+                        targetDate < Calendar.current.startOfDay(for: Date.now)
         
         // Optimistic: move directly to completed
         // For past days, always use applyOptimisticComplete to avoid intermediate active state
@@ -631,17 +633,15 @@ final class HabitsViewModel {
 
         if isRunningPreview {
             if source == .mainQuickAction, !isPastDay {
-                let delay = previewCompletionPillDelayNanoseconds
+                let delay = previewCompletionPillDelay
                 Task { [weak self] in
-                    try? await Task.sleep(nanoseconds: delay)
-                    await MainActor.run {
-                        self?.presentMainCompletionCelebrationIfNeeded(
-                            habitId: habitId,
-                            completionDate: targetDate,
-                            previousDayStreak: previousDayStreak,
-                            isFirstCompletionToday: isFirstCompletionToday
-                        )
-                    }
+                    try? await Task.sleep(for: delay)
+                    self?.presentMainCompletionCelebrationIfNeeded(
+                        habitId: habitId,
+                        completionDate: targetDate,
+                        previousDayStreak: previousDayStreak,
+                        isFirstCompletionToday: isFirstCompletionToday
+                    )
                 }
             }
             mutatingHabits.remove(habitId)
@@ -764,17 +764,15 @@ final class HabitsViewModel {
 
         if isRunningPreview {
             if let trackCompletionContext {
-                let delay = previewCompletionPillDelayNanoseconds
+                let delay = previewCompletionPillDelay
                 Task { [weak self] in
-                    try? await Task.sleep(nanoseconds: delay)
-                    await MainActor.run {
-                        self?.presentMainCompletionCelebrationIfNeeded(
-                            habitId: habitId,
-                            completionDate: targetDate,
-                            previousDayStreak: trackCompletionContext.previousDayStreak,
-                            isFirstCompletionToday: trackCompletionContext.isFirstCompletionToday
-                        )
-                    }
+                    try? await Task.sleep(for: delay)
+                    self?.presentMainCompletionCelebrationIfNeeded(
+                        habitId: habitId,
+                        completionDate: targetDate,
+                        previousDayStreak: trackCompletionContext.previousDayStreak,
+                        isFirstCompletionToday: trackCompletionContext.isFirstCompletionToday
+                    )
                 }
             }
             mutatingHabits.remove(habitId)
@@ -914,15 +912,13 @@ final class HabitsViewModel {
 
     private func scheduleMainCompletionCelebrationDismiss() {
         mainCompletionDismissTask?.cancel()
-        let dismissDelay = mainCompletionAutoDismissNanoseconds
+        let dismissDelay = mainCompletionAutoDismissDuration
         mainCompletionDismissTask = Task { [weak self, dismissDelay] in
-            try? await Task.sleep(nanoseconds: dismissDelay)
-            await MainActor.run {
-                withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
-                    self?.mainCompletionCelebration = nil
-                }
-                self?.mainCompletionDismissTask = nil
+            try? await Task.sleep(for: dismissDelay)
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+                self?.mainCompletionCelebration = nil
             }
+            self?.mainCompletionDismissTask = nil
         }
     }
 
@@ -1219,7 +1215,7 @@ private extension HabitsViewModel {
         let primaryKey = snapshotKey(for: dayKey)
         for key in snapshotCandidateKeys(for: dayKey) {
             if let cached = snapshotCache[key] {
-                if Date().timeIntervalSince(cached.savedAt) <= snapshotMaxAge {
+                if Date.now.timeIntervalSince(cached.savedAt) <= snapshotMaxAge {
                     if key != primaryKey {
                         snapshotCache[primaryKey] = cached
                     }
@@ -1231,7 +1227,7 @@ private extension HabitsViewModel {
                   let snapshot = try? JSONDecoder().decode(DaySnapshot.self, from: data) else {
                 continue
             }
-            if Date().timeIntervalSince(snapshot.savedAt) > snapshotMaxAge {
+            if Date.now.timeIntervalSince(snapshot.savedAt) > snapshotMaxAge {
                 snapshotDefaults.removeObject(forKey: key)
                 continue
             }
@@ -1253,7 +1249,7 @@ private extension HabitsViewModel {
             bundle: bundle,
             progress: progress,
             linkedHealthHabitIds: healthLinkedHabitIds,
-            savedAt: Date()
+            savedAt: Date.now
         )
         snapshotCache[key] = snapshot
         if let data = try? JSONEncoder().encode(snapshot) {

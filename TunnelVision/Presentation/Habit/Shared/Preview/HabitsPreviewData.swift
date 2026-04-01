@@ -8,7 +8,7 @@ struct HabitsPreviewEmpty: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 DayCalendarView(
-                    selectedDate: .constant(Date()),
+                    selectedDate: .constant(Date.now),
                     progressStore: DayProgressStore()
                 )
                 HabitsEmptyView { }
@@ -44,7 +44,7 @@ struct HabitsPreviewPopulated: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 DayCalendarView(
-                    selectedDate: .constant(Date()),
+                    selectedDate: .constant(Date.now),
                     progressStore: DayProgressStore()
                 )
                 HabitsListSection(
@@ -54,7 +54,7 @@ struct HabitsPreviewPopulated: View {
                             subtitleText: HabitRowDetailsFormatter.listSubtitleText(
                                 item: item,
                                 showRecurrenceLabel: true,
-                                dayKey: Date().tv_dayKey(),
+                                dayKey: Date.now.tv_dayKey(),
                                 wasResetToday: false
                             ),
                             titleColor: (item.completed || item.skipped) ? .gray : .white,
@@ -124,8 +124,8 @@ enum PreviewHabitData {
             name: "Morning Meditation",
             emoji: "\u{1F9D8}",
             type: .timer,
-            startAt: Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: Date()),
-            endAt: Calendar.current.date(bySettingHour: 7, minute: 15, second: 0, of: Date()),
+            startAt: Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: Date.now),
+            endAt: Calendar.current.date(bySettingHour: 7, minute: 15, second: 0, of: Date.now),
             progress: .time(total: 900, remaining: 300),
             completed: false,
             friends: [],
@@ -156,8 +156,8 @@ enum PreviewHabitData {
             name: "Deep Work Session",
             emoji: "\u{1F4BB}",
             type: .schedule,
-            startAt: Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: Date()),
-            endAt: Calendar.current.date(bySettingHour: 16, minute: 0, second: 0, of: Date()),
+            startAt: Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: Date.now),
+            endAt: Calendar.current.date(bySettingHour: 16, minute: 0, second: 0, of: Date.now),
             progress: .time(total: 7200, remaining: 7200),
             completed: false,
             friends: [],
@@ -170,8 +170,8 @@ enum PreviewHabitData {
             name: "Evening Workout",
             emoji: "\u{1F3CB}\u{FE0F}",
             type: .timer,
-            startAt: Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: Date()),
-            endAt: Calendar.current.date(bySettingHour: 19, minute: 0, second: 0, of: Date()),
+            startAt: Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: Date.now),
+            endAt: Calendar.current.date(bySettingHour: 19, minute: 0, second: 0, of: Date.now),
             progress: .time(total: 3600, remaining: 3600),
             completed: false,
             friends: [],
@@ -187,8 +187,8 @@ enum PreviewHabitData {
             name: "Morning Stretch",
             emoji: "\u{1F305}",
             type: .schedule,
-            startAt: Calendar.current.date(bySettingHour: 6, minute: 30, second: 0, of: Date()),
-            endAt: Calendar.current.date(bySettingHour: 6, minute: 45, second: 0, of: Date()),
+            startAt: Calendar.current.date(bySettingHour: 6, minute: 30, second: 0, of: Date.now),
+            endAt: Calendar.current.date(bySettingHour: 6, minute: 45, second: 0, of: Date.now),
             progress: .time(total: 900, remaining: 0),
             completed: true,
             friends: [],

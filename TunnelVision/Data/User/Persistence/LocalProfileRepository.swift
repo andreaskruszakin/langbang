@@ -40,7 +40,7 @@ final class LocalProfileRepository: @unchecked Sendable {
             row.updatedAt = profile.updatedAt
             row.payloadJSON = try? self.encoder.encode(profile)
             
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 

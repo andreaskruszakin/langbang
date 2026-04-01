@@ -231,13 +231,15 @@ struct TrackEditorView: View {
                 .foregroundStyle(.white)
                 .focused($amountFocused)
                 .onTapGesture {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(0.1))
                         selectAllText()
                     }
                 }
                 .onChange(of: amountFocused) { _, focused in
                     if focused {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .seconds(0.1))
                             selectAllText()
                         }
                     }
@@ -298,7 +300,8 @@ struct TrackEditorView: View {
                                 customUnitText = ""
                                 draft.goalUnit = ""
                             }
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .seconds(0.25))
                                 customUnitFocused = true
                             }
                         }

@@ -322,6 +322,8 @@ final class AuthOneTimeOfferPaywallViewModel {
             if shouldPresentFreeTrialMessaging {
                 analyticsService?.logEvent("trial_started", parameters: eventProperties(product: product))
             }
+        } catch is CancellationError {
+            analyticsService?.logEvent("paywall_purchase_cancelled", parameters: eventProperties(product: product))
         } catch {
             errorMessage = "Purchase failed: \(error.localizedDescription)"
             analyticsService?.logEvent(

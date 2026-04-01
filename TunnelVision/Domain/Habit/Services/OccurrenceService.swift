@@ -32,9 +32,9 @@ public final class OccurrenceService: OccurrenceServiceProtocol {
                     id: existing.id,
                     habitId: existing.habitId,
                     dayKey: existing.dayKey,
-                    startAt: Date(),
+                    startAt: Date.now,
                     endAt: existing.endAt,
-                    updatedAt: Date(),
+                    updatedAt: Date.now,
                     progress: existing.progress
                 )
                 _ = try await habitRepository.updateHabitOccurrence(updated)
@@ -52,7 +52,7 @@ public final class OccurrenceService: OccurrenceServiceProtocol {
         }
 
         let dayKey = DomainDateUtils.dayKey(for: date)
-        let now = Date()
+        let now = Date.now
 
         // Shared habits can be completed by buddy participants; only owners can mutate occurrence timing rows.
         if let habit = try? await habitRepository.fetchHabit(id: habitId), habit.userId == viewerId {

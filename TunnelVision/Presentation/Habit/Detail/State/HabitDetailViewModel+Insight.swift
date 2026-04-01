@@ -19,7 +19,7 @@ extension HabitDetailViewModel {
             return
         }
 
-        let dayKey = dayKeyProvider.dayKey(for: Date(), timeZone: nil)
+        let dayKey = dayKeyProvider.dayKey(for: Date.now, timeZone: nil)
         var forceRefresh = shouldForceInsightRefresh(for: reason)
 
         if let insight, insight.dayKey == dayKey, needsInsightCopyRefresh(insight) {
@@ -38,9 +38,7 @@ extension HabitDetailViewModel {
             let policy: HabitInsightRefreshPolicy = forceRefresh ? .forceRefresh : .useCache
             do {
                 if let generated = try await self.insightGenerator.insight(for: context, policy: policy) {
-                    await MainActor.run {
-                        self.applyInsight(generated)
-                    }
+                    self.applyInsight(generated)
                 }
             } catch {
                 // Silent fail: insights are optional

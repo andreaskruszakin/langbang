@@ -97,16 +97,16 @@ private struct HabitUnlockProgressRowPreview: View {
                     goalValue: 20,
                     cooldownUntil: nil
                 ),
-                now: Date()
+                now: Date.now
             )
 
             HabitUnlockProgressRow(
                 progress: .init(
                     currentValue: 0,
                     goalValue: 20,
-                    cooldownUntil: Date().addingTimeInterval(7 * 60 * 60 + 8 * 60 + 3)
+                    cooldownUntil: Date.now.addingTimeInterval(7 * 60 * 60 + 8 * 60 + 3)
                 ),
-                now: Date()
+                now: Date.now
             )
 
             Button("Pulse Preview") {

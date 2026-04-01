@@ -231,13 +231,15 @@ struct HabitActionsSheet: View {
     
     private func dismissThen(_ work: @escaping () -> Void) {
         dismiss()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.35))
             work()
         }
     }
-    
+
     private func dismissAfterDelay() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.35))
             dismiss()
         }
     }
@@ -305,7 +307,7 @@ private struct HabitActionRow: View {
     HabitActionsSheet(
         factory: factory,
         item: item,
-        date: Date(),
+        date: Date.now,
         onOpenDetail: {},
         onOpenReflections: {},
         onEdit: {},

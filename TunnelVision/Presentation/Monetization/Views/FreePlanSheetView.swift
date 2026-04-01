@@ -194,7 +194,7 @@ private struct FreePlanFeatureRow: View {
 
 #Preview {
     FreePlanSheetView(
-        memberSinceDate: Date(),
+        memberSinceDate: Date.now,
         onTryForFree: {}
     )
     .preferredColorScheme(.dark)

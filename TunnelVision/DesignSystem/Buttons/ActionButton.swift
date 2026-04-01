@@ -117,7 +117,7 @@ public struct ActionButton: View {
             Button(action: performAction) {
             Text(title)
                 .font(.subheadline.weight(.medium))
-                .foregroundColor(effectiveForeground)
+                .foregroundStyle(effectiveForeground)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
         }

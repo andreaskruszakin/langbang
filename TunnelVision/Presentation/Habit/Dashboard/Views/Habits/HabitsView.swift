@@ -132,17 +132,9 @@ struct HabitsView: View {
     
     // MARK: - Paywall Gated Actions
     
-    /// Handles add habit tap with paywall check. Accessible to extensions.
+    /// Opens habit discovery immediately; premium gating happens after selection.
     func handleAddHabitTap() {
-        Task {
-            switch await vm.addHabitGate() {
-            case .selection:
-                showHabitSelection = true
-            case .paywall:
-                paywallContext = .habitLimit
-                showPaywall = true
-            }
-        }
+        showHabitSelection = true
     }
     
     // MARK: - Event Handlers
@@ -160,7 +152,8 @@ struct HabitsView: View {
             currentPageDate = newDate.tv_midnightUTC()
         }
         vm.onChangeDay(newDate)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.4))
             isScrollingProgrammatically = false
         }
     }

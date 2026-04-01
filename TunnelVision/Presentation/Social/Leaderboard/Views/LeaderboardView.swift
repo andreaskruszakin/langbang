@@ -51,7 +51,7 @@ struct LeaderboardView: View {
         var cal = Calendar(identifier: .iso8601)
         cal.firstWeekday = 2 // Monday
         
-        let today = Date()
+        let today = Date.now
         guard let weekInterval = cal.dateInterval(of: .weekOfYear, for: today),
               let nextMonday = cal.date(byAdding: .day, value: 7, to: weekInterval.start) else {
             return "Monday"

@@ -54,6 +54,7 @@ struct HabitCompletionPillView: View {
         .onTapGesture {
             onTap?()
         }
+        .accessibilityAddTraits(.isButton)
         .gesture(swipeToDismissGesture)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)

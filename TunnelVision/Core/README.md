@@ -61,6 +61,6 @@ supabase gen types --lang=swift --project-id YOUR_PROJECT_ID > \
 5. Register in `RepositoryRegistry`.
 
 ## Related Docs
-- `CLAUDE.md` — project-wide conventions
+- `agents.md` — project-wide conventions for AI agents
 - `Docs/Architecture.md` — architectural guardrails
 - `Docs/DatabaseTables.md` — tables referenced in code

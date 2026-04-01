@@ -8,6 +8,7 @@ public protocol HabitRepositoryProtocol: Sendable {
     func fetchHabits(ids: [UUID]) async throws -> [Habit]
     func fetchHabits(userId: UUID) async throws -> [Habit]
     func fetchHabits(userId: UUID, forceRefresh: Bool) async throws -> [Habit]
+    func fetchCachedHabitCount(userId: UUID) async -> Int?
     func createHabit(_ item: Habit) async throws -> Habit
     func deleteHabit(id: UUID) async throws
 

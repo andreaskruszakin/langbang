@@ -5,7 +5,7 @@ struct ReminderTimePickerSheet: View {
 
     let kind: FieldKind
     @Binding var components: DateComponents?
-    @State private var date: Date = Date()
+    @State private var date: Date = Date.now
     @State private var contentHeight: CGFloat = 360
     @Environment(\.dismiss) private var dismiss
     private let calendar = Calendar.current
@@ -68,7 +68,7 @@ struct ReminderTimePickerSheet: View {
             return
         }
 
-        date = calendar.date(from: DateComponents(hour: 9, minute: 0)) ?? Date()
+        date = calendar.date(from: DateComponents(hour: 9, minute: 0)) ?? Date.now
     }
 
     private func clamp(_ height: CGFloat) -> CGFloat {

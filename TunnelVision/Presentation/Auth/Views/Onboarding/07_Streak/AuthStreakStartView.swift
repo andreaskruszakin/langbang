@@ -22,7 +22,7 @@ struct AuthStreakStartView: View {
     private let flameAnimation = RiveViewModel(fileName: "flame_animationff")
     
     /// Current date for calendar
-    private let today = Date()
+    private let today = Date.now
     private let calendar = Calendar.current
     
     /// Animation state for streak number
@@ -86,14 +86,16 @@ struct AuthStreakStartView: View {
             }
             
             // 2. Count 0 -> 1 (Slightly delayed to sync with flame rise)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(0.4))
                 withAnimation(.spring(response: 0.6, dampingFraction: 0.7)) {
                     streakCount = 1
                 }
             }
-            
+
             // 3. The Stamp (Calendar Checkmark)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(0.8))
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
                     showCheckmark = true
                 }

@@ -18,7 +18,7 @@ struct HabitWidgetSnapshot: Codable, Equatable {
 
     static func empty(dayKey: String) -> HabitWidgetSnapshot {
         HabitWidgetSnapshot(
-            generatedAt: Date(),
+            generatedAt: Date.now,
             dayKey: dayKey,
             totalCount: 0,
             completedCount: 0,

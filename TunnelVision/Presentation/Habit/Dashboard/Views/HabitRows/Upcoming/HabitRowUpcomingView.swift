@@ -37,6 +37,7 @@ struct HabitRowUpcomingView: View {
             }
         )
         .onTapGesture { onOpenDetail?() }
+        .accessibilityAddTraits(.isButton)
         .layoutPriority(1) // Ensure main card takes available space
         .frame(minHeight: 72) // Ensure stable minimum height on cold launch
         // Ensure proper rendering for context menu preview (prevents clipping)
@@ -112,7 +113,7 @@ extension HabitRowUpcomingView {
         .init(id: UUID(), name: "Dan", avatarURL: URL(string: "https://picsum.photos/seed/dan/64")),
         .init(id: UUID(), name: "Eli", avatarURL: URL(string: "https://picsum.photos/seed/eli/64"))
     ]
-    let now = Date()
+    let now = Date.now
     let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditation", emoji: "🧘", type: .schedule, startAt: now.addingTimeInterval(60*60*2), endAt: now.addingTimeInterval(60*60*3), progress: .reps(done: 0, total: 1), completed: false, friends: friends5)
     let track = HabitInstance(id: UUID(), visionGroupId: nil, name: "Reading Pages", emoji: "📚", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 0, total: 30), completed: false, friends: friends5)
     let timer = HabitInstance(id: UUID(), visionGroupId: nil, name: "Work Focus", emoji: "💻", type: .timer, startAt: now.addingTimeInterval(60*30), endAt: nil, progress: .time(total: 5400, remaining: 5400), completed: false, friends: Array(friends5.prefix(2)))

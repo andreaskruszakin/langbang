@@ -29,7 +29,7 @@ struct HabitProgressCard: View {
     @State var isDragging: Bool = false
     @State var didInteract: Bool = false
     @State var hasAppearedOnce: Bool = false
-    @State var currentTime: Date = Date()
+    @State var currentTime: Date = Date.now
     @State var timerCountdown: TimeInterval = 0
     @State var sliderSelectionFeedbackTrigger: Int = 0
     @State var sliderCommitFeedbackTrigger: Bool = false
@@ -127,11 +127,9 @@ struct HabitProgressCard: View {
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
-                await MainActor.run {
-                    currentTime = Date()
-                    if case .timer(let isStarted, _, _, _, _) = kind, isStarted, timerCountdown > 0 {
-                        timerCountdown = max(0, timerCountdown - 1)
-                    }
+                currentTime = Date.now
+                if case .timer(let isStarted, _, _, _, _) = kind, isStarted, timerCountdown > 0 {
+                    timerCountdown = max(0, timerCountdown - 1)
                 }
             }
         }
@@ -157,7 +155,8 @@ struct HabitProgressCard: View {
             }
         }
         .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(0.1))
                 hasAppearedOnce = true
             }
         }

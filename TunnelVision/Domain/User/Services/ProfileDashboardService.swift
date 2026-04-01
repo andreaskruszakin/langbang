@@ -157,7 +157,7 @@ final class ProfileDashboardService: ProfileDashboardServiceProtocol {
     }
 
     func fetchPublicHabitCompletionCount(userId: UUID) async throws -> Int {
-        let endKey = DomainDateUtils.dayKey(for: Date())
+        let endKey = DomainDateUtils.dayKey(for: Date.now)
         let rows = try await habitRepository.fetchWeeklyHabitProgress(
             userIds: [userId],
             startKey: "1970-01-01",

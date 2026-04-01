@@ -31,7 +31,7 @@ public final class OfflineMutationManager: @unchecked Sendable {
             mutation.id = UUID()
             mutation.type = type
             mutation.entityId = entityId
-            mutation.createdAt = Date()
+            mutation.createdAt = Date.now
             mutation.retryCount = 0
             mutation.status = "pending"
             
@@ -41,7 +41,7 @@ public final class OfflineMutationManager: @unchecked Sendable {
                 mutation.payloadJSON = try? encoder.encode(payload)
             }
             
-            try? context.save()
+            self.store.save(context, source: #function)
             #if DEBUG
             print("📦 [OfflineMutation] Enqueued \(type) for \(entityId?.uuidString ?? "none")")
             #endif
@@ -69,7 +69,7 @@ public final class OfflineMutationManager: @unchecked Sendable {
             request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
             if let row = try? context.fetch(request).first {
                 context.delete(row)
-                try? context.save()
+                self.store.save(context, source: #function)
             }
         }
     }
@@ -86,7 +86,7 @@ public final class OfflineMutationManager: @unchecked Sendable {
                 if row.retryCount >= 10 {
                     row.status = "failed"
                 }
-                try? context.save()
+                self.store.save(context, source: #function)
             }
         }
     }
@@ -105,7 +105,7 @@ public final class OfflineMutationManager: @unchecked Sendable {
             self.type = row.type
             self.entityId = row.entityId
             self.payloadJSON = row.payloadJSON
-            self.createdAt = row.createdAt ?? Date()
+            self.createdAt = row.createdAt ?? Date.now
         }
     }
     

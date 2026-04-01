@@ -167,7 +167,7 @@ struct MainTabView: View {
         guard !isRunningPreview else { return }
         Task { @MainActor in
             // Avoid triggering right on the tap frame; request after UX settles.
-            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            try? await Task.sleep(for: .seconds(1.2))
             guard giftCardManager.shouldRequestReview else { return }
             #if DEBUG
             print("🕒 [ReviewPrompt] Attempting native review request after delay")

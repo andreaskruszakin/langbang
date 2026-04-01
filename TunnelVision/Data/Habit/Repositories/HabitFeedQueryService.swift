@@ -1,6 +1,5 @@
 import Foundation
 
-@MainActor
 public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
@@ -103,7 +102,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
                 habits: habits,
                 buddiesByHabit: buddiesByHabit,
                 recurrenceData: recurrenceData,
-                now: Date()
+                now: Date.now
             )
         }
 
@@ -178,8 +177,14 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
         let start = weekWindow.startOfWeek
         let end = weekWindow.endOfWeek
 
-        Task.detached(priority: .utility) {
-            _ = try? await repository.ensureOccurrences(startDate: start, endDate: end)
+        Task(priority: .utility) {
+            do {
+                _ = try await repository.ensureOccurrences(startDate: start, endDate: end)
+            } catch {
+                #if DEBUG
+                print("⚠️ [HabitFeedQueryService] Failed to backfill occurrences: \(error)")
+                #endif
+            }
         }
     }
 
@@ -624,7 +629,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
         let inProgress = instances.filter { !$0.completed && !$0.skipped }
 
         if isToday {
-            let now = Date()
+            let now = Date.now
             let active = inProgress.filter { instance in
                 switch instance.type {
                 case .track:
@@ -639,7 +644,7 @@ public final class HabitFeedQueryService: HabitFeedQueryServiceProtocol {
             return (active, upcoming, completed, skipped)
         }
 
-        let now = Date()
+        let now = Date.now
         let carryover = inProgress.filter { isActiveCarryover($0, now: now) }
         if carryover.isEmpty {
             return ([], inProgress, completed, skipped)

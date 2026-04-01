@@ -102,6 +102,20 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
         return try await fetchHabits(userId: userId)
     }
 
+    func fetchCachedHabitCount(userId: UUID) async -> Int? {
+        let cachedCount = await local.fetchHabitCount(userId: userId)
+        if cachedCount > 0 {
+            return cachedCount
+        }
+
+        let syncKey = "habits_list_\(userId.uuidString.lowercased())"
+        if await syncTracker.hasSuccessfulSync(key: syncKey) {
+            return 0
+        }
+
+        return nil
+    }
+
     func createHabit(_ item: Habit) async throws -> Habit {
         let created = try await remote.createHabit(item)
         await local.upsertHabit(created)
@@ -431,7 +445,7 @@ final class SyncingHabitRepository: HabitRepositoryProtocol {
         // Keep local cache in sync to avoid UI snapping back on reload.
         if let occurrenceId = await local.fetchHabitOccurrenceId(habitId: habitId, dayKey: dayKey) {
             let existing = await local.fetchHabitProgress(occurrenceId: occurrenceId).first
-            let now = Date()
+            let now = Date.now
             let progressUnit = ProgressUnit(rawValue: unit) ?? .reps
             let progress = HabitOccurrence.ProgressData(
                 id: existing?.id ?? UUID(),

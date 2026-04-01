@@ -6,9 +6,9 @@ struct ProfileTabIcon: View {
     let userId: String?
     let fallbackURL: String?
     let size: AvatarSize
+    private let placeholderImage: UIImage
 
     @State private var image: UIImage?
-    @State private var iconToken = UUID()
     @State private var observer: ProfileTabAvatarObserver?
     
     @Environment(AvatarStore.self) private var avatarStore
@@ -18,15 +18,15 @@ struct ProfileTabIcon: View {
         self.userId = userId
         self.fallbackURL = fallbackURL
         self.size = size
+        self.placeholderImage = Self.makePlaceholder(size: size)
         _observer = State(initialValue: nil)
     }
 
     var body: some View {
-        Image(uiImage: image ?? placeholder)
+        Image(uiImage: image ?? placeholderImage)
             .resizable()
             .renderingMode(.original)
             .frame(width: CGFloat(size.rawValue), height: CGFloat(size.rawValue))
-            .id(iconToken)
             .onAppear {
                 if observer == nil {
                     observer = ProfileTabAvatarObserver(userId: userId, fallbackURL: fallbackURL, store: avatarStore)
@@ -43,22 +43,13 @@ struct ProfileTabIcon: View {
             }
     }
 
-    private var placeholder: UIImage {
-        circularImage(
-            from: UIGraphicsImageRenderer(size: CGSize(width: CGFloat(size.rawValue), height: CGFloat(size.rawValue))).image { context in
-                context.cgContext.setFillColor(UIColor.white.cgColor)
-                context.cgContext.fillEllipse(in: CGRect(origin: .zero, size: CGSize(width: CGFloat(size.rawValue), height: CGFloat(size.rawValue))))
-            }
-        )
-    }
-
     @MainActor
     private func loadImage() async {
         guard let rawURL = observer?.url ?? fallbackURL, !rawURL.isEmpty else {
 #if DEBUG
             print("[ProfileTabIcon] url=nil using placeholder")
 #endif
-            image = placeholder
+            image = placeholderImage
             return
         }
         let transformed = SupabaseImageURL.avatar(rawURL, size: size)
@@ -71,9 +62,8 @@ struct ProfileTabIcon: View {
 #if DEBUG
         print("[ProfileTabIcon] load result=\(loaded == nil ? "nil" : "success")")
 #endif
-        let finalImage = circularImage(from: loaded ?? placeholder).withRenderingMode(.alwaysOriginal)
+        let finalImage = circularImage(from: loaded ?? placeholderImage).withRenderingMode(.alwaysOriginal)
         image = finalImage
-        iconToken = UUID()
     }
 
     private func circularImage(from source: UIImage) -> UIImage {
@@ -84,6 +74,16 @@ struct ProfileTabIcon: View {
             UIBezierPath(ovalIn: rect).addClip()
             source.draw(in: rect)
         }
+    }
+
+    private static func makePlaceholder(size: AvatarSize) -> UIImage {
+        let dimension = CGFloat(size.rawValue)
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: dimension, height: dimension))
+        let base = renderer.image { context in
+            context.cgContext.setFillColor(UIColor.white.cgColor)
+            context.cgContext.fillEllipse(in: CGRect(origin: .zero, size: CGSize(width: dimension, height: dimension)))
+        }
+        return base
     }
 }
 

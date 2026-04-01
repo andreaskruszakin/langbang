@@ -105,7 +105,7 @@ public extension String {
     }
     
     func iso8601ToDateOrNow() -> Date {
-        iso8601ToDate() ?? Date()
+        iso8601ToDate() ?? Date.now
     }
     
     func isYesterday(relativeTo referenceKey: String) -> Bool {

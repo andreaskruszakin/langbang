@@ -42,7 +42,7 @@ struct AuthPaywallView: View {
                 .ignoresSafeArea(edges: .bottom)
             }
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button(action: { viewModel.restorePurchases() }) {
                         if viewModel.isLoading {
                             InlineLoadingView(tint: .gray)
@@ -55,7 +55,7 @@ struct AuthPaywallView: View {
                     .disabled(viewModel.isLoading || viewModel.isPurchasing)
                 }
                 
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(action: {
                         authManager.skipOnboardingStep()
                     }) {

@@ -99,7 +99,8 @@ struct VisionSuggestionsBar: View {
         .onChange(of: query) {
             // Re-animate when query changes (filtering)
             isVisible = false
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(0.05))
                 isVisible = true
             }
         }

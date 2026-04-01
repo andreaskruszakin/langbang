@@ -146,8 +146,8 @@ final class ProfileManager: ProfileManagerProtocol {
                 email: "",
                 phoneNumber: nil,
                 profileImageUrl: url,
-                createdAt: Date(),
-                updatedAt: Date(),
+                createdAt: Date.now,
+                updatedAt: Date.now,
                 isPremium: false,
                 showHabitsOnPublicProfile: true,
                 stats: UserStats(activeVisions: 0, identities: 0)

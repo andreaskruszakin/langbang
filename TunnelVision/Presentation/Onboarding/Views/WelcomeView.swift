@@ -65,14 +65,12 @@ struct WelcomeView: View {
         }
         // ✅ Fallback: absolute timeout to prevent infinite hang
         .task {
-            try? await Task.sleep(nanoseconds: UInt64(maxWaitTime * 1_000_000_000))
+            try? await Task.sleep(for: .seconds(maxWaitTime))
             if !hasStartedAnimation {
                 #if DEBUG
                 print("⚠️ [Splash] Failsafe timeout reached, forcing animation")
                 #endif
-                await MainActor.run {
-                    tryStartAnimation()
-                }
+                tryStartAnimation()
             }
         }
         .onAppear {
@@ -115,14 +113,16 @@ struct WelcomeView: View {
         
         // Fade out the entire overlay
         let fadeDelay = animationDuration * fadeStartPercent
-        DispatchQueue.main.asyncAfter(deadline: .now() + fadeDelay) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(fadeDelay))
             withAnimation(.easeOut(duration: animationDuration * 0.5)) {
                 overlayOpacity = 0
             }
         }
-        
+
         // Notify completion
-        DispatchQueue.main.asyncAfter(deadline: .now() + animationDuration) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(animationDuration))
             #if DEBUG
             print("🎬 [Splash] Animation complete")
             #endif

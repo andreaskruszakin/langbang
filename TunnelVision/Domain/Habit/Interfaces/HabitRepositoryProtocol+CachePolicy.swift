@@ -9,6 +9,11 @@ public extension HabitRepositoryProtocol {
         try await fetchHabits(userId: userId)
     }
 
+    func fetchCachedHabitCount(userId: UUID) async -> Int? {
+        _ = userId
+        return nil
+    }
+
     func fetchHabitBuddies(habitIds: [UUID]) async throws -> [UUID: HabitFriend] {
         _ = habitIds
         return [:]

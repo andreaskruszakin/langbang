@@ -119,11 +119,9 @@ private struct ReviewCard: View {
 
 // MARK: - Preview
 
-struct PaywallSocialProofView_Previews: PreviewProvider {
-    static var previews: some View {
-        ZStack {
-            AppBackground()
-            PaywallSocialProofView()
-        }
+#Preview {
+    ZStack {
+        AppBackground()
+        PaywallSocialProofView()
     }
 }

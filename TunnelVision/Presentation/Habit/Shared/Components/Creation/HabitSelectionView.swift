@@ -2,22 +2,37 @@ import SwiftUI
 
 struct HabitSelectionView: View {
     let factory: PresentationDependencyFactory
+    let currentHabitCount: Int?
     var onSelect: ((HabitType) -> Void)?
     @State private var presentedType: HabitType?
     @State private var presentedSuggestionDraft: HabitDraft?
+    @State private var showPaywall = false
+    @State private var isResolvingSelection = false
 
     init(
         factory: PresentationDependencyFactory,
+        currentHabitCount: Int? = nil,
         onSelect: ((HabitType) -> Void)? = nil
     ) {
         self.factory = factory
+        self.currentHabitCount = currentHabitCount
         self.onSelect = onSelect
     }
 
     var body: some View {
         NavigationStack {
-            ScrollView { content }
-                .navigationBarTitleDisplayMode(.inline)
+            ZStack {
+                ScrollView { content }
+                    .navigationBarTitleDisplayMode(.inline)
+
+                if isResolvingSelection {
+                    Color.black.opacity(0.2)
+                        .ignoresSafeArea()
+                    ProgressView()
+                        .tint(.white)
+                        .controlSize(.large)
+                }
+            }
         }
         .sheet(isPresented: Binding(
             get: { presentedType != nil },
@@ -35,6 +50,9 @@ struct HabitSelectionView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
+        .fullScreenCover(isPresented: $showPaywall) {
+            PaywallView(context: .habitLimit, factory: factory)
+        }
     }
 
     private var content: some View {
@@ -51,7 +69,8 @@ struct HabitSelectionView: View {
                     title: "Health Sync Habit",
                     subtitle: "e.g. Walk 5,000 steps from Apple Health"
                 ) {
-                    presentedSuggestionDraft = HabitDraft(
+                    attemptPresent(
+                        HabitDraft(
                         name: "",
                         emoji: "🚶",
                         type: .track,
@@ -61,6 +80,7 @@ struct HabitSelectionView: View {
                         goalUnit: "steps",
                         healthSync: HabitHealthSyncDraft(metric: .stepCount, isEnabled: true)
                     )
+                    )
                 }
             }
 
@@ -68,7 +88,7 @@ struct HabitSelectionView: View {
                 .font(.system(.footnote, weight: .medium))
                 .foregroundStyle(.gray)
             SuggestionsCatalogView { draft in
-                presentedSuggestionDraft = draft
+                attemptPresent(draft)
             }
         }
         .padding(.horizontal, 16)
@@ -121,11 +141,67 @@ struct HabitSelectionView: View {
         .onTapGesture {
             tap()
         }
+        .accessibilityAddTraits(.isButton)
     }
 
     private func select(_ type: HabitType) {
-        onSelect?(type)
-        presentedType = type
+        attemptPresent(type)
+    }
+
+    private func attemptPresent(_ type: HabitType) {
+        let subscriptionManager = factory.system.subscriptionManager
+
+        if let currentHabitCount {
+            if subscriptionManager.canCreateHabit(currentCount: currentHabitCount) {
+                onSelect?(type)
+                presentedType = type
+            } else {
+                showPaywall = true
+            }
+            return
+        }
+
+        guard !isResolvingSelection else { return }
+        isResolvingSelection = true
+
+        Task { @MainActor in
+            let habitCount = await subscriptionManager.fetchHabitCount()
+            isResolvingSelection = false
+
+            if subscriptionManager.canCreateHabit(currentCount: habitCount) {
+                onSelect?(type)
+                presentedType = type
+            } else {
+                showPaywall = true
+            }
+        }
+    }
+
+    private func attemptPresent(_ draft: HabitDraft) {
+        let subscriptionManager = factory.system.subscriptionManager
+
+        if let currentHabitCount {
+            if subscriptionManager.canCreateHabit(currentCount: currentHabitCount) {
+                presentedSuggestionDraft = draft
+            } else {
+                showPaywall = true
+            }
+            return
+        }
+
+        guard !isResolvingSelection else { return }
+        isResolvingSelection = true
+
+        Task { @MainActor in
+            let habitCount = await subscriptionManager.fetchHabitCount()
+            isResolvingSelection = false
+
+            if subscriptionManager.canCreateHabit(currentCount: habitCount) {
+                presentedSuggestionDraft = draft
+            } else {
+                showPaywall = true
+            }
+        }
     }
 
     @ViewBuilder

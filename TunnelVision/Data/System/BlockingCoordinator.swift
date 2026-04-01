@@ -44,7 +44,7 @@ public final class BlockingCoordinator: BlockingCoordinatorProtocol {
             name: "Habit", // Fallback metadata
             emoji: "🔒",
             type: duration != nil ? .timer : .schedule,
-            expiry: duration.map { Date().addingTimeInterval($0) },
+            expiry: duration.map { Date.now.addingTimeInterval($0) },
             appTokens: appTokens,
             categoryTokens: categoryTokens
         )
@@ -115,7 +115,7 @@ public final class BlockingCoordinator: BlockingCoordinatorProtocol {
             name: instance.name,
             emoji: instance.emoji,
             type: instance.type == .timer ? .timer : .schedule,
-            expiry: duration.map { Date().addingTimeInterval($0) },
+            expiry: duration.map { Date.now.addingTimeInterval($0) },
             visionGroupId: instance.visionGroupId,
             appTokens: appTokens,
             categoryTokens: categoryTokens

@@ -45,7 +45,7 @@ extension VisionGroup {
             name: name,
             emoji: emoji,
             colorHex: colorHex,
-            createdAt: Date()
+            createdAt: Date.now
         )
     }
 }

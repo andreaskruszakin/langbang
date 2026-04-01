@@ -102,7 +102,8 @@ struct AuthNotificationView: View {
         }
         .onAppear {
             // Delay slightly to let the view settle, then animate in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(0.5))
                 animateNotification = true
             }
         }

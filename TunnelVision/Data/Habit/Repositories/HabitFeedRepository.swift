@@ -4,7 +4,6 @@ import Foundation
 
 /// Unified entry point that conforms to `HabitFeedRepositoryProtocol`.
 /// Delegates to focused services: query, mutation, recurrence, auto-start, etag.
-@MainActor
 public final class HabitFeedRepository: HabitFeedRepositoryProtocol {
 
     private let queryService: HabitFeedQueryServiceProtocol
@@ -41,7 +40,7 @@ public final class HabitFeedRepository: HabitFeedRepositoryProtocol {
 
     public func complete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws -> HabitCompletionRecord {
         let completion = try await occurrenceService.complete(habitId: habitId, date: date, ifUnchangedSince: ifUnchangedSince)
-        return HabitCompletionRecord(id: UUID(), habitId: habitId, dateKey: completion.dayKey, completedAt: Date())
+        return HabitCompletionRecord(id: UUID(), habitId: habitId, dateKey: completion.dayKey, completedAt: Date.now)
     }
 
     public func uncomplete(habitId: UUID, date: Date, ifUnchangedSince: Date? = nil) async throws {

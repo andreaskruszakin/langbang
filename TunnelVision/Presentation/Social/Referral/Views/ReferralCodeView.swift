@@ -173,7 +173,7 @@ struct ReferralCodeView: View {
 
         // Revert back to code after 2.5 seconds
         Task {
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            try? await Task.sleep(for: .seconds(2.5))
             showCopied = false
             animationTrigger = UUID()
         }
@@ -345,7 +345,7 @@ struct ReferralCodeView: View {
     @MainActor
     private func animateReferralCodeReveal() async {
         isReferralCodeRevealed = false
-        try? await Task.sleep(nanoseconds: 350_000_000)
+        try? await Task.sleep(for: .milliseconds(350))
         isReferralCodeRevealed = true
     }
 
@@ -438,7 +438,8 @@ private struct SlotMachineCharacterView: View {
         }
 
         // After old scrolls out, bring new one in from top
-        DispatchQueue.main.asyncAfter(deadline: .now() + staggerDelay + 0.15) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(staggerDelay + 0.15))
             displayedCharacter = newCharacter
             offset = -60
             opacity = 0

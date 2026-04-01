@@ -270,8 +270,8 @@ struct HabitsSkippedSection: View {
         name: "Meditate",
         emoji: "🧘",
         type: .schedule,
-        startAt: Date().addingTimeInterval(3600),
-        endAt: Date().addingTimeInterval(7200),
+        startAt: Date.now.addingTimeInterval(3600),
+        endAt: Date.now.addingTimeInterval(7200),
         progress: .time(total: 3600, remaining: 3600),
         completed: false,
         friends: []
@@ -282,14 +282,14 @@ struct HabitsSkippedSection: View {
         name: "Read",
         emoji: "📚",
         type: .schedule,
-        startAt: Date().addingTimeInterval(-7200),
-        endAt: Date().addingTimeInterval(-3600),
+        startAt: Date.now.addingTimeInterval(-7200),
+        endAt: Date.now.addingTimeInterval(-3600),
         progress: .reps(done: 1, total: 1),
         completed: true,
         friends: []
     )
     ScrollView {
-        let nowTick = Date()
+        let nowTick = Date.now
         HabitsInProgressSection(
             items: [now, upcoming],
             nowIds: [now.id],

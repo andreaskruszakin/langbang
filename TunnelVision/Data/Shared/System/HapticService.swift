@@ -4,7 +4,7 @@ public final class HapticService: HapticServiceProtocol {
     public init() {}
     
     public func impact(_ style: HapticStyle) {
-        DispatchQueue.main.async {
+        Task { @MainActor in
             switch style {
             case .light:
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()

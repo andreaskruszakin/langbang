@@ -34,7 +34,7 @@ final class LocalFriendRepository: @unchecked Sendable {
                 row.createdAt = friend.createdAt
                 row.ownerId = ownerId
             }
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 
@@ -47,7 +47,7 @@ final class LocalFriendRepository: @unchecked Sendable {
             if let row = try? context.fetch(request).first {
                 context.delete(row)
             }
-            try? context.save()
+            self.store.save(context, source: #function)
         }
     }
 
@@ -57,7 +57,7 @@ final class LocalFriendRepository: @unchecked Sendable {
             requesterId: row.requesterId,
             addresseeId: row.addresseeId,
             status: FriendStatus(rawValue: row.status) ?? .pending,
-            createdAt: row.createdAt ?? Date()
+            createdAt: row.createdAt ?? Date.now
         )
     }
 }

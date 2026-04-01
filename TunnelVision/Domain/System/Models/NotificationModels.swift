@@ -4,7 +4,7 @@ import Foundation
 
 /// Detects "fresh start" dates (Mondays, 1st of month) for motivational copy
 struct FreshStartDetector {
-    static func isFreshStartDate(_ date: Date = Date()) -> Bool {
+    static func isFreshStartDate(_ date: Date = Date.now) -> Bool {
         let calendar = Calendar.current
         let components = calendar.dateComponents([.weekday, .day], from: date)
         
@@ -13,11 +13,11 @@ struct FreshStartDetector {
     }
     
     static func getFreshStartCopy(habitName: String, emoji: String?) -> (title: String, body: String)? {
-        guard isFreshStartDate() else { return nil }
+        guard isFreshStartDate(Date.now) else { return nil }
         
         let calendar = Calendar.current
-        let isMonday = calendar.component(.weekday, from: Date()) == 2
-        let isFirstOfMonth = calendar.component(.day, from: Date()) == 1
+        let isMonday = calendar.component(.weekday, from: Date.now) == 2
+        let isFirstOfMonth = calendar.component(.day, from: Date.now) == 1
         let emojiPrefix = emoji.map { "\($0) " } ?? ""
         
         if isFirstOfMonth {
@@ -99,4 +99,3 @@ struct NotificationCopyTemplate {
         return (title, body)
     }
 }
-

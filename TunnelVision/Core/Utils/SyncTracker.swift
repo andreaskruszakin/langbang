@@ -10,7 +10,7 @@ public final actor SyncTracker {
     
     public func startSync(key: String, force: Bool = false) -> Bool {
         if activeSyncs.contains(key) { return false }
-        if !force, let lastSync = lastSyncTimes[key], Date().timeIntervalSince(lastSync) < defaultTTL {
+        if !force, let lastSync = lastSyncTimes[key], Date.now.timeIntervalSince(lastSync) < defaultTTL {
             return false
         }
         activeSyncs.insert(key)
@@ -19,7 +19,11 @@ public final actor SyncTracker {
     
     public func endSync(key: String, success: Bool = true) {
         activeSyncs.remove(key)
-        if success { lastSyncTimes[key] = Date() }
+        if success { lastSyncTimes[key] = Date.now }
+    }
+
+    public func hasSuccessfulSync(key: String) -> Bool {
+        lastSyncTimes[key] != nil
     }
     
     public func reset() {

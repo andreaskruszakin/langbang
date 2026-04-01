@@ -62,7 +62,7 @@ final class HabitReflectionDesignViewModelTests: XCTestCase {
 
         vm.goDeeper(using: .blocker)
 
-        try? await Task.sleep(nanoseconds: 1_000_000_000)
+        try? await Task.sleep(for: .seconds(1))
 
         XCTAssertEqual(vm.layout, .conversation)
         XCTAssertTrue(vm.draftText.isEmpty)

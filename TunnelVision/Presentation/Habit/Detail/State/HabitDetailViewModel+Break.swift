@@ -14,7 +14,7 @@ extension HabitDetailViewModel {
         guard !isPaused else { return }
         
         let clampedMinutes = max(1, min(minutes, 15))
-        let now = Date()
+        let now = Date.now
         let endTime = now.addingTimeInterval(TimeInterval(clampedMinutes * 60))
         
         isPaused = true
@@ -63,10 +63,10 @@ extension HabitDetailViewModel {
     /// Update break duration and check for auto-resume (called from ticker)
     func updateBreakDuration() {
         guard isPaused, let startTime = breakStartTime else { return }
-        breakDuration = Date().timeIntervalSince(startTime)
+        breakDuration = Date.now.timeIntervalSince(startTime)
         
         // Check if break has expired → auto-resume
-        if let endTime = breakEndTime, Date() >= endTime {
+        if let endTime = breakEndTime, Date.now >= endTime {
             #if DEBUG
             print("⏰ [HabitDetailVM] Break expired, auto-resuming \(title)")
             #endif
@@ -76,7 +76,7 @@ extension HabitDetailViewModel {
     
     /// Check if break has expired (call on appear)
     func checkBreakExpiration() {
-        guard isPaused, let endTime = breakEndTime, Date() >= endTime else { return }
+        guard isPaused, let endTime = breakEndTime, Date.now >= endTime else { return }
         #if DEBUG
         print("⏰ [HabitDetailVM] Break expired on appear, auto-resuming \(title)")
         #endif
@@ -199,7 +199,7 @@ extension HabitDetailViewModel {
     private func updateCountdownAfterReset() {
         switch kind {
         case .schedule:
-            scheduleCountdown(now: Date(), fromTime: scheduleFromTime, toTime: scheduleToTime)
+            scheduleCountdown(now: Date.now, fromTime: scheduleFromTime, toTime: scheduleToTime)
         case .timer:
             countdownText = "Ready"
             isActive = false

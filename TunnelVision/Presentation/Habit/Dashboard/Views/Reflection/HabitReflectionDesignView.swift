@@ -104,7 +104,7 @@ struct HabitReflectionDesignView: View {
     }
 
     func focusDraftEditor() {
-        DispatchQueue.main.async {
+        Task { @MainActor in
             focusedField = .draft
         }
     }

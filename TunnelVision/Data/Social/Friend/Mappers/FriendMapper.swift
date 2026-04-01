@@ -15,7 +15,7 @@ enum FriendMapper {
             requesterId: dto.requesterId,
             addresseeId: dto.addresseeId,
             status: FriendStatus(rawValue: dto.status.rawValue) ?? .pending,
-            createdAt: dto.createdAt.flatMap { $0.iso8601ToDateOrNow() } ?? Date()
+            createdAt: dto.createdAt.flatMap { $0.iso8601ToDateOrNow() } ?? Date.now
         )
     }
 }

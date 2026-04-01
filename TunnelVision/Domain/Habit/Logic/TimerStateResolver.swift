@@ -100,7 +100,7 @@ public struct TimerStateResolver {
         }
         
         // 5. Schedule habits are active during their time window
-        if isScheduleWindowActive(ctx, now: Date()) {
+        if isScheduleWindowActive(ctx, now: Date.now) {
             return .running(startedAt: ctx.serverStartAt!, endsAt: ctx.serverEndAt)
         }
 

@@ -104,7 +104,7 @@ public final class ScheduleBlockingStore {
     }
     
     /// Checks if a schedule is currently active (within its time window)
-    public func isScheduleActive(_ schedule: ScheduledBlock, at date: Date = Date()) -> Bool {
+    public func isScheduleActive(_ schedule: ScheduledBlock, at date: Date = Date.now) -> Bool {
         let calendar = Calendar.current
         let components = calendar.dateComponents([.hour, .minute, .weekday], from: date)
         
@@ -132,7 +132,7 @@ public final class ScheduleBlockingStore {
     }
     
     /// Gets all currently active schedules
-    public func getActiveSchedules(at date: Date = Date()) -> [ScheduledBlock] {
+    public func getActiveSchedules(at date: Date = Date.now) -> [ScheduledBlock] {
         getSchedules().filter { isScheduleActive($0, at: date) }
     }
 }

@@ -29,7 +29,7 @@ struct HabitRowCompletedView: View {
 
     // MARK: - Header
     private var headerLine: some View {
-        let dayKey = Date().tv_dayKey()
+        let dayKey = Date.now.tv_dayKey()
         let wasReset = shieldRepository.wasResetToday(habitId: item.id, dayKey: dayKey)
         return HabitRowSubtitle(parts: HabitRowDetailsFormatter.subtitleParts(
             item: item,
@@ -51,7 +51,7 @@ struct HabitRowCompletedView: View {
         .init(id: UUID(), name: "Dan", avatarURL: URL(string: "https://picsum.photos/seed/dan/64")),
         .init(id: UUID(), name: "Eli", avatarURL: URL(string: "https://picsum.photos/seed/eli/64"))
     ]
-    let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Gym", emoji: "🏋️‍♂️", type: .schedule, startAt: Date(), endAt: Date().addingTimeInterval(7200), progress: .reps(done: 1, total: 1), completed: true, friends: friends5)
+    let sched = HabitInstance(id: UUID(), visionGroupId: nil, name: "Gym", emoji: "🏋️‍♂️", type: .schedule, startAt: Date.now, endAt: Date.now.addingTimeInterval(7200), progress: .reps(done: 1, total: 1), completed: true, friends: friends5)
     let track = HabitInstance(id: UUID(), visionGroupId: nil, name: "Read", emoji: "📚", type: .track, startAt: nil, endAt: nil, progress: .reps(done: 30, total: 30), completed: true, friends: friends5)
     let timer = HabitInstance(id: UUID(), visionGroupId: nil, name: "Work", emoji: "💻", type: .timer, startAt: nil, endAt: nil, progress: .time(total: 5400, remaining: 0), completed: true, friends: Array(friends5.prefix(2)))
     let noFriends = HabitInstance(id: UUID(), visionGroupId: nil, name: "Meditate", emoji: "🧘", type: .timer, startAt: nil, endAt: nil, progress: .time(total: 1800, remaining: 0), completed: true, friends: [])

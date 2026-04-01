@@ -172,7 +172,7 @@ final class PublicProfileViewModel {
 
         do {
             if isViewingOwnProfile {
-                self.streakDays = try await habitStats.dayStreak(for: userId, asOf: Date())
+                self.streakDays = try await habitStats.dayStreak(for: userId, asOf: Date.now)
             } else {
                 self.streakDays = profile?.stats.dayStreak ?? profile?.stats.loginStreak ?? 0
             }

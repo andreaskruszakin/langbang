@@ -5,7 +5,7 @@ public enum HabitSharedMomentumCalculator {
         createdAt: Date,
         scheduledDays: Set<Int>,
         dayProgress: [HabitBuddyDayProgress],
-        today: Date = Date(),
+        today: Date = Date.now,
         calendar: Calendar = {
             var cal = Calendar(identifier: .gregorian)
             cal.locale = Locale(identifier: "en_US_POSIX")

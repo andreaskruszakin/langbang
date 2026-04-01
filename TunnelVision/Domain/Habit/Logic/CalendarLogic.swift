@@ -21,7 +21,7 @@ public struct CalendarLogic {
         let mondayBasedWeekday = firstWeekday == 1 ? 7 : firstWeekday - 1
         
         var allDays: [CalendarDay] = []
-        let today = Date()
+        let today = Date.now
         let todayKey = DomainDateUtils.dayKey(for: today)
         
         // Add empty days for padding (before first day of month)
@@ -85,7 +85,7 @@ public struct CalendarLogic {
     public static func calculateCurrentStreakDays(streakCount: Int) -> Set<String> {
         var days = Set<String>()
         let calendar = Calendar.current
-        let today = Date()
+        let today = Date.now
         
         for i in 0..<streakCount {
             if let date = calendar.date(byAdding: .day, value: -i, to: today) {

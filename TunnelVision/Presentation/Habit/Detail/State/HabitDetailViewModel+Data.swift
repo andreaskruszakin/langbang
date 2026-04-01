@@ -16,7 +16,7 @@ extension HabitDetailViewModel {
             await self.loadDetailData()
             await self.loadProgressSnapshot()
             self.updateSummaryText()
-            self.refreshProgressUI(now: Date())
+            self.refreshProgressUI(now: Date.now)
         }
     }
     
@@ -35,7 +35,7 @@ extension HabitDetailViewModel {
             await self.loadDetailData()
             await self.loadProgressSnapshot()
             self.updateSummaryText()
-            self.refreshProgressUI(now: Date())
+            self.refreshProgressUI(now: Date.now)
             self.isLoading = false
         }
     }
@@ -183,7 +183,7 @@ extension HabitDetailViewModel {
                     self.progressFraction = 1.0
                 } else {
                     applyProgressFromInstance(instance)
-                    self.refreshProgressUI(now: Date())
+                    self.refreshProgressUI(now: Date.now)
                 }
             }
             
@@ -193,9 +193,7 @@ extension HabitDetailViewModel {
                 Task { [weak self] in
                     guard let self else { return }
                     if let rec = try? await dataService.loadRecurrenceDays(habitId: habitId) {
-                        await MainActor.run {
-                            self.recurrenceDays = rec
-                        }
+                        self.recurrenceDays = rec
                     }
                 }
             }

@@ -71,7 +71,7 @@ struct BuddyUpRequestCell: View {
                 inviterAvatarURL: nil,
                 inviterIsPremium: false,
                 status: .pending,
-                createdAt: Date()
+                createdAt: Date.now
             ),
             onAccept: {},
             onDecline: {},

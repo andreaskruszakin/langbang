@@ -80,7 +80,7 @@ final class SyncingRewardCardRepository: RewardCardRepositoryProtocol, @unchecke
                 for item in localQuotes {
                     try? await remote.unlockQuote(
                         item.quote,
-                        unlockedAt: item.unlockedAt ?? Date(),
+                        unlockedAt: item.unlockedAt ?? Date.now,
                         userId: userId
                     )
                 }

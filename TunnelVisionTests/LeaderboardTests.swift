@@ -26,7 +26,7 @@ final class LeaderboardTests: XCTestCase {
         XCTAssertEqual(avatarStore.record(for: userId.uuidString.lowercased())?.username, "me")
     }
 
-    func testLeaderboardServiceUsesComputedDayStreakForStreakMetric() async throws {
+    func testLeaderboardServiceUsesProfileBackedStreakForStreakMetric() async throws {
         let currentUserId = UUID()
         let friendId = UUID()
         let friendRepository = MockFriendRepository(
@@ -45,12 +45,14 @@ final class LeaderboardTests: XCTestCase {
                 currentUserId: makeUser(
                     id: currentUserId,
                     username: "me",
-                    loginStreak: 30
+                    dayStreak: 30,
+                    loginStreak: 7
                 ),
                 friendId: makeUser(
                     id: friendId,
                     username: "friend",
-                    loginStreak: 8
+                    dayStreak: 8,
+                    loginStreak: 4
                 )
             ]
         )
@@ -68,10 +70,10 @@ final class LeaderboardTests: XCTestCase {
 
         let entries = try await service.fetchLeaderboard(for: currentUserId, metric: .streaks)
 
-        XCTAssertEqual(entries.first?.id, friendId)
-        XCTAssertEqual(entries.first?.streaks, 12)
-        XCTAssertEqual(entries.last?.id, currentUserId)
-        XCTAssertEqual(entries.last?.streaks, 7)
+        XCTAssertEqual(entries.first?.id, currentUserId)
+        XCTAssertEqual(entries.first?.streaks, 30)
+        XCTAssertEqual(entries.last?.id, friendId)
+        XCTAssertEqual(entries.last?.streaks, 8)
     }
 
     func testRepositoryPrefersFreshRemoteOverCachedHit() async throws {
@@ -326,7 +328,7 @@ private final class SequencedLeaderboardRemote: LeaderboardServiceProtocol {
     }
 }
 
-private func makeUser(id: UUID, username: String, loginStreak: Int? = nil) -> AppUser {
+private func makeUser(id: UUID, username: String, dayStreak: Int? = nil, loginStreak: Int? = nil) -> AppUser {
     AppUser(
         id: id,
         username: username,
@@ -338,7 +340,7 @@ private func makeUser(id: UUID, username: String, loginStreak: Int? = nil) -> Ap
         updatedAt: Date(),
         isPremium: false,
         showHabitsOnPublicProfile: true,
-        stats: UserStats(loginStreak: loginStreak)
+        stats: UserStats(dayStreak: dayStreak, loginStreak: loginStreak)
     )
 }
 

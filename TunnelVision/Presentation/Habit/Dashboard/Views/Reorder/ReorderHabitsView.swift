@@ -149,13 +149,11 @@ struct ReorderHabitsView: View {
             }
         }
         ToolbarItem(placement: .confirmationAction) {
-            ActionButton(
-                title: "Done",
-                style: .blue,
-                isDisabled: !viewModel.hasChanges
-            ) {
+            Button("Done") {
                 handleDone()
             }
+            .font(.body.weight(.semibold))
+            .disabled(!viewModel.hasChanges)
         }
     }
 }
