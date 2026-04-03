@@ -91,14 +91,6 @@ async function removeNonCascadeRows(userId: string): Promise<void> {
     throw new Error(`Failed to delete friends: ${friendsError.message}`);
   }
 
-  const { error: postsError } = await admin
-    .from("posts")
-    .delete()
-    .eq("user_id", userId);
-  if (postsError) {
-    throw new Error(`Failed to delete posts: ${postsError.message}`);
-  }
-
   const { error: habitsError } = await admin
     .from("habits")
     .delete()
