@@ -8,6 +8,7 @@ protocol PresentationDependencyFactory: AnyObject {
     var settings: SettingsViewModelFactory { get }
     var paywall: PaywallViewModelFactory { get }
     var visions: VisionViewModelFactory { get }
+    var limits: LimitsViewModelFactory { get }
     var system: SystemServicesFactory { get }
     
     var userFacade: UserFacadeProtocol { get }

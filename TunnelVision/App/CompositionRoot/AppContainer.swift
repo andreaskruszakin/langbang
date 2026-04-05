@@ -528,6 +528,15 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
         )
     }()
 
+    lazy var limitsBlockingService: LimitsBlockingService = {
+        LimitsBlockingService(
+            limitsRepository: repositoryRegistry.limitsRepository,
+            focusOrchestrator: focusOrchestrator,
+            scheduleBlockingStore: scheduleBlockingStore,
+            sessionProvider: authStore
+        )
+    }()
+
     lazy var screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol = {
         SystemScreenTimeAuthorizationService()
     }()
@@ -640,6 +649,20 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
             keyboardDismisser: keyboardDismisser,
             habitEventsBus: habitEventsBus
         )
+    }()
+
+    lazy var limitsService: LimitsServiceProtocol = {
+        LimitsService(
+            limitsRepository: repositoryRegistry.limitsRepository,
+            unlockRequestRepository: repositoryRegistry.unlockRequestRepository,
+            profileRepository: repositoryRegistry.profileRepository,
+            habitRepository: repositoryRegistry.habitRepository,
+            sessionProvider: authStore
+        )
+    }()
+
+    lazy var limits: LimitsViewModelFactory = {
+        LimitsFactory(limitsService: limitsService, blockingService: limitsBlockingService)
     }()
 
     var system: SystemServicesFactory { self }

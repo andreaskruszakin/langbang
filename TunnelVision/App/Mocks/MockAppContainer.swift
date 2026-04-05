@@ -32,6 +32,7 @@ final class MockAppContainer: AppContainerProtocol, SystemServicesFactory {
     var settings: SettingsViewModelFactory { live.settings }
     var paywall: PaywallViewModelFactory { live.paywall }
     var visions: VisionViewModelFactory { live.visions }
+    var limits: LimitsViewModelFactory { live.limits }
     var system: SystemServicesFactory { self }
 
     var userFacade: UserFacadeProtocol { live.userFacade }
@@ -80,4 +81,5 @@ final class MockAppContainer: AppContainerProtocol, SystemServicesFactory {
     var habitSystemEngine: HabitSystemEngineProtocol { live.habitSystemEngine }
     var loginStreakService: AuthLoginStreakServiceProtocol { live.loginStreakService }
     var blockingCoordinator: BlockingCoordinatorProtocol { live.blockingCoordinator }
+    var limitsBlockingService: LimitsBlockingService { live.limitsBlockingService }
 }

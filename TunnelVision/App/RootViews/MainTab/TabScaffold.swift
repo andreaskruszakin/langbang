@@ -24,6 +24,10 @@ struct MainTabScaffold<ProfileIcon: View>: View {
                 .tabItem { Label("Habits", systemImage: "rectangle.stack.fill") }
                 .tag(MainTab.habits.rawValue)
 
+            NavigationStack { LimitsView(viewModel: factory.limits.makeLimitsViewModel(), factory: factory) }
+                .tabItem { Label("Limits", systemImage: "hourglass") }
+                .tag(MainTab.limits.rawValue)
+
             NavigationStack { LeaderboardView(factory: factory) }
                 .tabItem { Label(crewLabel, systemImage: "trophy.fill") }
                 .tag(MainTab.leaderboard.rawValue)

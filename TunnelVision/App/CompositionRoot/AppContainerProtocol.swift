@@ -23,6 +23,7 @@ protocol AppInfrastructureContainer {
     var loginStreakService: AuthLoginStreakServiceProtocol { get }
     var shieldRepository: ShieldRepositoryProtocol { get }
     var blockingCoordinator: BlockingCoordinatorProtocol { get }
+    var limitsBlockingService: LimitsBlockingService { get }
     var pushNotificationService: PushNotificationServiceProtocol { get }
     var systemServicesBundle: SystemServicesBundleProtocol { get }
     var progressStore: any DayProgressStoreProtocol { get }

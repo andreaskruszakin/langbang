@@ -54,7 +54,13 @@ public final class RepositoryRegistry {
     }()
     
     public lazy var habitDisableStateRepository: HabitDisableStateProtocol = LocalHabitDisableStateRepository(userDefaults: .standard)
-    
+
+    public lazy var limitsRepository: LimitsRepositoryProtocol = {
+        RemoteLimitsRepository(client: client)
+    }()
+    public lazy var unlockRequestRepository: UnlockRequestRepositoryProtocol = {
+        RemoteUnlockRequestRepository(client: client)
+    }()
 
     // MARK: - Init
     

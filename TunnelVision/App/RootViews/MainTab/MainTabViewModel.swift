@@ -4,8 +4,9 @@ import Observation
 enum MainTab: Int, CaseIterable {
     case home = 0
     case habits = 1
-    case leaderboard = 2
-    case profile = 3
+    case limits = 2
+    case leaderboard = 3
+    case profile = 4
 }
 
 @MainActor

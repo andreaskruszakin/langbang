@@ -1,0 +1,19 @@
+import Foundation
+
+public protocol LimitsRepositoryProtocol: Sendable {
+    // MARK: - Daily Limits
+    func fetchDailyLimits(userId: UUID) async throws -> [DailyLimit]
+    func createDailyLimit(userId: UUID, appName: String, appBundleId: String?, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> DailyLimit
+    func deleteDailyLimit(id: UUID) async throws
+
+    // MARK: - Focus Schedules
+    func fetchFocusSchedules(userId: UUID) async throws -> [FocusSchedule]
+    func createFocusSchedule(userId: UUID, name: String, emoji: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int, activeDays: Set<Weekday>, blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String])]) async throws -> FocusSchedule
+    func updateFocusScheduleActive(id: UUID, isActive: Bool) async throws
+    func deleteFocusSchedule(id: UUID) async throws
+
+    // MARK: - Always Blocked Apps
+    func fetchAlwaysBlockedApps(userId: UUID) async throws -> [BlockedAppInfo]
+    func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo
+    func removeAlwaysBlockedApp(id: UUID) async throws
+}

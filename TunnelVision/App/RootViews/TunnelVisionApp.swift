@@ -383,9 +383,10 @@ struct TunnelVisionApp: App {
         
         Task { @MainActor in
             await appDependencies.scheduleBlockingService.refreshSchedules()
+            await appDependencies.limitsBlockingService.refreshBlocking()
         }
     }
-    
+
     // MARK: - Habit Changes
     
     private var habitChangePublisher: AnyPublisher<Void, Never> {
