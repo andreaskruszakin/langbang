@@ -12,8 +12,11 @@ public protocol LimitsRepositoryProtocol: Sendable {
     func updateFocusScheduleActive(id: UUID, isActive: Bool) async throws
     func deleteFocusSchedule(id: UUID) async throws
 
+    // MARK: - Public Habit Completion (for unlock request review)
+    func fetchPublicHabitCompletions(userId: UUID, dayKey: String) async throws -> [(habitId: UUID, completed: Bool)]
+
     // MARK: - Always Blocked Apps
     func fetchAlwaysBlockedApps(userId: UUID) async throws -> [BlockedAppInfo]
-    func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo
+    func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo
     func removeAlwaysBlockedApp(id: UUID) async throws
 }

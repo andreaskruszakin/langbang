@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import FamilyControls
 
 // MARK: - ViewModel
 
@@ -48,6 +49,8 @@ final class LimitsViewModel {
         error = nil
 
         do {
+            await blockingService?.processApprovedRequests()
+
             async let limitsResult = service.fetchAllLimits()
             async let requestsResult = service.fetchRequests()
 
@@ -55,10 +58,10 @@ final class LimitsViewModel {
             dailyLimits = limits.dailyLimits
             focusSchedules = limits.focusSchedules
             alwaysBlockedApps = limits.alwaysBlocked
-            incomingRequests = requests.incoming
-            outgoingRequests = requests.outgoing
+            incomingRequests = filterActiveRequests(requests.incoming)
+            outgoingRequests = filterActiveRequests(requests.outgoing)
         } catch {
-            self.error = error.localizedDescription
+            applyPresentationError(error)
         }
 
         isLoading = false
@@ -68,29 +71,54 @@ final class LimitsViewModel {
         Task { await loadData() }
     }
 
+    func request(id: UUID) -> UnlockRequest? {
+        incomingRequests.first(where: { $0.id == id })
+            ?? outgoingRequests.first(where: { $0.id == id })
+    }
+
     // MARK: - Request Actions
 
-    func approveRequest(_ request: UnlockRequest, responseMessage: String?) {
-        guard let service else { return }
+    @discardableResult
+    func approveRequest(_ request: UnlockRequest, responseMessage: String?) async -> Bool {
+        guard let service else { return false }
         optimisticUpdateStatus(request, to: .approved)
-        Task {
-            do {
-                try await service.approveRequest(id: request.id, responseMessage: responseMessage)
-            } catch {
-                await loadData()
-            }
+        do {
+            let outcome = try await service.approveRequest(id: request.id, responseMessage: responseMessage)
+            applyRequestOutcome(outcome)
+            return true
+        } catch {
+            await loadData()
+            applyPresentationError(error)
+            return false
         }
     }
 
-    func denyRequest(_ request: UnlockRequest, responseMessage: String?) {
-        guard let service else { return }
+    @discardableResult
+    func denyRequest(_ request: UnlockRequest, responseMessage: String?) async -> Bool {
+        guard let service else { return false }
         optimisticUpdateStatus(request, to: .denied)
-        Task {
-            do {
-                try await service.denyRequest(id: request.id, responseMessage: responseMessage)
-            } catch {
-                await loadData()
-            }
+        do {
+            let outcome = try await service.denyRequest(id: request.id, responseMessage: responseMessage)
+            applyRequestOutcome(outcome)
+            return true
+        } catch {
+            await loadData()
+            applyPresentationError(error)
+            return false
+        }
+    }
+
+    @discardableResult
+    func cancelRequest(_ request: UnlockRequest) async -> Bool {
+        guard let service else { return false }
+        outgoingRequests.removeAll { $0.id == request.id }
+        do {
+            try await service.cancelRequest(id: request.id)
+            return true
+        } catch {
+            await loadData()
+            applyPresentationError(error)
+            return false
         }
     }
 
@@ -108,7 +136,30 @@ final class LimitsViewModel {
                 dailyLimits.append(limit)
                 await blockingService?.refreshBlocking()
             } catch {
-                self.error = error.localizedDescription
+                applyPresentationError(error)
+            }
+        }
+    }
+
+    func replaceDailyLimit(_ existing: DailyLimit, appName: String, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String] = [], categoryTokens: [String] = []) {
+        guard let service else { return }
+        Task {
+            do {
+                try await service.deleteDailyLimit(id: existing.id)
+                let limit = try await service.createDailyLimit(
+                    appName: appName,
+                    appBundleId: nil,
+                    minutesPerDay: minutesPerDay,
+                    activeDays: activeDays,
+                    appTokens: appTokens,
+                    categoryTokens: categoryTokens
+                )
+                dailyLimits.removeAll { $0.id == existing.id }
+                dailyLimits.append(limit)
+                await blockingService?.refreshBlocking()
+            } catch {
+                applyPresentationError(error)
+                await loadData()
             }
         }
     }
@@ -143,7 +194,42 @@ final class LimitsViewModel {
                 focusSchedules.append(schedule)
                 blockingService?.activateFocusSchedule(schedule)
             } catch {
-                self.error = error.localizedDescription
+                applyPresentationError(error)
+            }
+        }
+    }
+
+    func replaceFocusSchedule(
+        _ existing: FocusSchedule,
+        name: String,
+        emoji: String,
+        startHour: Int,
+        startMinute: Int,
+        endHour: Int,
+        endMinute: Int,
+        activeDays: Set<Weekday>,
+        blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String])]
+    ) {
+        guard let service else { return }
+        Task {
+            do {
+                try await service.deleteFocusSchedule(id: existing.id)
+                let schedule = try await service.createFocusSchedule(
+                    name: name,
+                    emoji: emoji,
+                    startHour: startHour,
+                    startMinute: startMinute,
+                    endHour: endHour,
+                    endMinute: endMinute,
+                    activeDays: activeDays,
+                    blockedApps: blockedApps
+                )
+                focusSchedules.removeAll { $0.id == existing.id }
+                focusSchedules.append(schedule)
+                await blockingService?.refreshBlocking()
+            } catch {
+                applyPresentationError(error)
+                await loadData()
             }
         }
     }
@@ -161,15 +247,86 @@ final class LimitsViewModel {
         }
     }
 
-    func addAlwaysBlockedApp(appName: String, appTokens: [String] = [], categoryTokens: [String] = []) {
+    func addAlwaysBlockedApp(appName: String, activeDays: Set<Weekday> = Set(Weekday.allCases), appTokens: [String] = [], categoryTokens: [String] = []) {
         guard let service else { return }
         Task {
             do {
-                let app = try await service.addAlwaysBlockedApp(appName: appName, appBundleId: nil, appTokens: appTokens, categoryTokens: categoryTokens)
+                let app = try await service.addAlwaysBlockedApp(
+                    appName: appName,
+                    appBundleId: nil,
+                    activeDays: activeDays,
+                    appTokens: appTokens,
+                    categoryTokens: categoryTokens
+                )
                 alwaysBlockedApps.append(app)
                 blockingService?.activateAlwaysBlocked(app)
             } catch {
-                self.error = error.localizedDescription
+                applyPresentationError(error)
+            }
+        }
+    }
+
+    func addAlwaysBlocked(selection: FamilyActivitySelection, activeDays: Set<Weekday> = Set(Weekday.allCases)) {
+        let encoder = JSONEncoder()
+
+        for token in selection.applicationTokens {
+            guard let encoded = try? encoder.encode(token).base64EncodedString() else { continue }
+            addAlwaysBlockedApp(
+                appName: "Blocked App",
+                activeDays: activeDays,
+                appTokens: [encoded],
+                categoryTokens: []
+            )
+        }
+
+        for token in selection.categoryTokens {
+            guard let encoded = try? encoder.encode(token).base64EncodedString() else { continue }
+            addAlwaysBlockedApp(
+                appName: "Blocked Category",
+                activeDays: activeDays,
+                appTokens: [],
+                categoryTokens: [encoded]
+            )
+        }
+    }
+
+    func replaceAlwaysBlockedApp(_ existing: BlockedAppInfo, with selection: FamilyActivitySelection, activeDays: Set<Weekday>) {
+        guard let service else { return }
+        Task {
+            do {
+                try await service.removeAlwaysBlockedApp(id: existing.id)
+                alwaysBlockedApps.removeAll { $0.id == existing.id }
+
+                let encoder = JSONEncoder()
+
+                for token in selection.applicationTokens {
+                    guard let encoded = try? encoder.encode(token).base64EncodedString() else { continue }
+                    let app = try await service.addAlwaysBlockedApp(
+                        appName: "Blocked App",
+                        appBundleId: nil,
+                        activeDays: activeDays,
+                        appTokens: [encoded],
+                        categoryTokens: []
+                    )
+                    alwaysBlockedApps.append(app)
+                }
+
+                for token in selection.categoryTokens {
+                    guard let encoded = try? encoder.encode(token).base64EncodedString() else { continue }
+                    let app = try await service.addAlwaysBlockedApp(
+                        appName: "Blocked Category",
+                        appBundleId: nil,
+                        activeDays: activeDays,
+                        appTokens: [],
+                        categoryTokens: [encoded]
+                    )
+                    alwaysBlockedApps.append(app)
+                }
+
+                await blockingService?.refreshBlocking()
+            } catch {
+                applyPresentationError(error)
+                await loadData()
             }
         }
     }
@@ -189,19 +346,47 @@ final class LimitsViewModel {
 
     // MARK: - Send Request
 
-    func sendUnlockRequest(to approverId: UUID, timeMinutes: Int, plea: String) {
-        guard let service else { return }
-        Task {
-            do {
-                try await service.sendUnlockRequest(to: approverId, timeMinutes: timeMinutes, plea: plea)
-                await loadData()
-            } catch {
-                self.error = error.localizedDescription
-            }
+    @discardableResult
+    func sendUnlockRequest(
+        to approverId: UUID,
+        requestedApplicationToken: String? = nil,
+        requestedCategoryToken: String? = nil,
+        timeMinutes: Int,
+        plea: String
+    ) async -> Bool {
+        guard let service else { return false }
+        do {
+            let outcome = try await service.sendUnlockRequest(
+                to: approverId,
+                requestedApplicationToken: requestedApplicationToken,
+                requestedCategoryToken: requestedCategoryToken,
+                timeMinutes: timeMinutes,
+                plea: plea
+            )
+            await loadData()
+            applyRequestOutcome(outcome)
+            return true
+        } catch {
+            applyPresentationError(error)
+            return false
         }
     }
 
     // MARK: - Private
+
+    /// Detects newly approved outgoing requests and grants temporary access for each.
+    /// Filters out resolved requests whose access window has expired.
+    /// Pending requests are always shown. Approved/denied requests stay visible
+    /// while their access window is active (from approval time), then disappear.
+    private func filterActiveRequests(_ requests: [UnlockRequest]) -> [UnlockRequest] {
+        let now = Date.now
+        return requests.filter { request in
+            guard request.status != .pending else { return true }
+            guard let approvedAt = request.approvedAt else { return true }
+            let accessExpiry = approvedAt.addingTimeInterval(TimeInterval(request.timeRequested * 60))
+            return accessExpiry > now
+        }
+    }
 
     private func optimisticUpdateStatus(_ request: UnlockRequest, to status: UnlockRequest.Status) {
         if let index = incomingRequests.firstIndex(where: { $0.id == request.id }) {
@@ -209,6 +394,27 @@ final class LimitsViewModel {
         }
         if let index = outgoingRequests.firstIndex(where: { $0.id == request.id }) {
             outgoingRequests[index].status = status
+        }
+    }
+
+    private func applyRequestOutcome(_ outcome: RequestActionOutcome) {
+        switch outcome {
+        case .success:
+            return
+        case .successWithWarning(let message):
+            error = message
+        }
+    }
+
+    private func applyPresentationError(_ error: Error) {
+        let domainError = error.asDomainError
+        switch domainError {
+        case .canceled:
+            return
+        case .unknown:
+            self.error = "Couldn't load requests right now. Please try again."
+        default:
+            self.error = domainError.localizedDescription
         }
     }
 }
@@ -222,9 +428,12 @@ extension LimitsViewModel {
         vm.incomingRequests = [
             UnlockRequest(
                 id: UUID(),
+                senderId: UUID().uuidString,
                 senderName: "David",
                 senderUsername: "@pukhadavid",
                 senderAvatarURL: nil,
+                requestedApplicationToken: nil,
+                requestedCategoryToken: nil,
                 timeRequested: 5,
                 plea: "Plssss allow me",
                 date: .now,
@@ -240,9 +449,12 @@ extension LimitsViewModel {
             ),
             UnlockRequest(
                 id: UUID(),
+                senderId: UUID().uuidString,
                 senderName: "Sarah",
                 senderUsername: "@sarahfit",
                 senderAvatarURL: nil,
+                requestedApplicationToken: nil,
+                requestedCategoryToken: nil,
                 timeRequested: 15,
                 plea: "I need to check one thing!",
                 date: .now.addingTimeInterval(-300),
@@ -256,7 +468,23 @@ extension LimitsViewModel {
             ),
         ]
 
-        vm.outgoingRequests = []
+        vm.outgoingRequests = [
+            UnlockRequest(
+                id: UUID(),
+                senderId: UUID().uuidString,
+                senderName: "Marco",
+                senderUsername: "@marco",
+                senderAvatarURL: nil,
+                requestedApplicationToken: nil,
+                requestedCategoryToken: nil,
+                timeRequested: 10,
+                plea: "Yo",
+                date: .now,
+                direction: .outgoing,
+                status: .pending,
+                senderHabits: []
+            )
+        ]
 
         vm.dailyLimits = [
             DailyLimit(id: UUID(), appName: "Instagram", appIconName: nil, minutesPerDay: 30, activeDays: Set(Weekday.allCases)),
@@ -296,6 +524,16 @@ extension LimitsViewModel {
             BlockedAppInfo(id: UUID(), appName: "Snapchat", appIconName: nil),
         ]
 
+        return vm
+    }
+
+    static func emptyPreview() -> LimitsViewModel {
+        let vm = LimitsViewModel()
+        vm.outgoingRequests = []
+        vm.incomingRequests = []
+        vm.dailyLimits = []
+        vm.focusSchedules = []
+        vm.alwaysBlockedApps = []
         return vm
     }
 }

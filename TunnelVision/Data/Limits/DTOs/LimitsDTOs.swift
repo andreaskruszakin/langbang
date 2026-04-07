@@ -153,6 +153,7 @@ struct AlwaysBlockedAppSelectDTO: Codable, Sendable {
     let userId: UUID
     let appName: String
     let appBundleId: String?
+    let activeDays: [Int]
     let appTokens: [String]
     let categoryTokens: [String]
     let createdAt: String
@@ -162,6 +163,7 @@ struct AlwaysBlockedAppSelectDTO: Codable, Sendable {
         case userId = "user_id"
         case appName = "app_name"
         case appBundleId = "app_bundle_id"
+        case activeDays = "active_days"
         case appTokens = "app_tokens"
         case categoryTokens = "category_tokens"
         case createdAt = "created_at"
@@ -172,6 +174,7 @@ struct AlwaysBlockedAppInsertDTO: Codable, Sendable {
     let userId: UUID
     let appName: String
     let appBundleId: String?
+    let activeDays: [Int]
     let appTokens: [String]
     let categoryTokens: [String]
 
@@ -179,6 +182,7 @@ struct AlwaysBlockedAppInsertDTO: Codable, Sendable {
         case userId = "user_id"
         case appName = "app_name"
         case appBundleId = "app_bundle_id"
+        case activeDays = "active_days"
         case appTokens = "app_tokens"
         case categoryTokens = "category_tokens"
     }
@@ -190,6 +194,8 @@ struct UnlockRequestSelectDTO: Codable, Sendable {
     let id: UUID
     let requesterId: UUID
     let approverId: UUID
+    let requestedApplicationToken: String?
+    let requestedCategoryToken: String?
     let timeRequestedMinutes: Int
     let pleaMessage: String
     let responseMessage: String?
@@ -201,6 +207,8 @@ struct UnlockRequestSelectDTO: Codable, Sendable {
         case id
         case requesterId = "requester_id"
         case approverId = "approver_id"
+        case requestedApplicationToken = "requested_application_token"
+        case requestedCategoryToken = "requested_category_token"
         case timeRequestedMinutes = "time_requested_minutes"
         case pleaMessage = "plea_message"
         case responseMessage = "response_message"
@@ -213,12 +221,16 @@ struct UnlockRequestSelectDTO: Codable, Sendable {
 struct UnlockRequestInsertDTO: Codable, Sendable {
     let requesterId: UUID
     let approverId: UUID
+    let requestedApplicationToken: String?
+    let requestedCategoryToken: String?
     let timeRequestedMinutes: Int
     let pleaMessage: String
 
     enum CodingKeys: String, CodingKey {
         case requesterId = "requester_id"
         case approverId = "approver_id"
+        case requestedApplicationToken = "requested_application_token"
+        case requestedCategoryToken = "requested_category_token"
         case timeRequestedMinutes = "time_requested_minutes"
         case pleaMessage = "plea_message"
     }

@@ -1,5 +1,4 @@
 import SwiftUI
-import FamilyControls
 
 struct EditLimitsView: View {
     let viewModel: LimitsViewModel
@@ -7,8 +6,19 @@ struct EditLimitsView: View {
 
     @State private var showAddDailyLimit = false
     @State private var showAddFocusSchedule = false
-    @State private var showBlockedAppPicker = false
-    @State private var blockedAppSelection = FamilyActivitySelection()
+    @State private var focusSchedulePresetName: String?
+    @State private var editingDailyLimit: DailyLimit?
+    @State private var editingFocusSchedule: FocusSchedule?
+
+    private let horizontalCardInset: CGFloat = 8
+
+    private var hasDailyLimits: Bool {
+        !viewModel.dailyLimits.isEmpty
+    }
+
+    private var hasFocusSchedules: Bool {
+        !viewModel.focusSchedules.isEmpty
+    }
 
     init(viewModel: LimitsViewModel, factory: PresentationDependencyFactory? = nil) {
         self.viewModel = viewModel
@@ -21,27 +31,35 @@ struct EditLimitsView: View {
             VStack(alignment: .leading, spacing: DSSpacing.sectionSpacing) {
                 dailyLimitsSection
                 focusSchedulesSection
-                alwaysBlockedSection
             }
-            .padding(.horizontal, DSSpacing.screenPadding)
+            .padding(.horizontal, horizontalCardInset)
             .padding(.top, 12)
             .padding(.bottom, 24)
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: viewModel.dailyLimits.map(\.id))
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: viewModel.focusSchedules.map(\.id))
-            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: viewModel.alwaysBlockedApps.map(\.id))
         }
         .scrollIndicators(.hidden)
         .navigationTitle("Limits")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showAddDailyLimit) {
             AddDailyLimitSheet(viewModel: viewModel, factory: factory)
         }
-        .sheet(isPresented: $showAddFocusSchedule) {
-            AddFocusScheduleSheet(viewModel: viewModel)
+        .sheet(isPresented: $showAddFocusSchedule, onDismiss: {
+            focusSchedulePresetName = nil
+        }) {
+            AddFocusScheduleSheet(
+                viewModel: viewModel,
+                initialCategoryName: focusSchedulePresetName
+            )
         }
-        .familyActivityPicker(isPresented: $showBlockedAppPicker, selection: $blockedAppSelection)
-        .onChange(of: blockedAppSelection) { _, newSelection in
-            addBlockedAppsFromSelection(newSelection)
+        .sheet(item: $editingDailyLimit) { limit in
+            AddDailyLimitSheet(viewModel: viewModel, factory: factory, existingLimit: limit)
+        }
+        .sheet(item: $editingFocusSchedule) { schedule in
+            AddFocusScheduleSheet(viewModel: viewModel, existingSchedule: schedule)
+        }
+        .background(alignment: .top) {
+            LimitsTopFluidLight()
         }
         .appBackground()
     }
@@ -49,22 +67,16 @@ struct EditLimitsView: View {
     // MARK: - Daily Limits
 
     private var dailyLimitsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            LimitsSectionHeader(title: "Daily Limits", subtitle: "Set your first daily limit.") {
-                showAddDailyLimit = true
-            }
-
-            if viewModel.dailyLimits.isEmpty {
-                limitsIdeasCard
+        LimitsGroupCard(
+            title: "App Limits",
+            subtitle: hasDailyLimits ? nil : "Limit or block specific apps.",
+            showsDivider: hasDailyLimits,
+            onAdd: presentAddDailyLimit
+        ) {
+            if hasDailyLimits {
+                dailyLimitsList
             } else {
-                VStack(spacing: 1) {
-                    ForEach(viewModel.dailyLimits) { limit in
-                        DailyLimitRow(limit: limit) {
-                            viewModel.deleteDailyLimit(limit)
-                        }
-                    }
-                }
-                .clipShape(.rect(cornerRadius: CardTokens.cornerRadius))
+                limitsIdeasContent
             }
         }
     }
@@ -72,147 +84,127 @@ struct EditLimitsView: View {
     // MARK: - Focus Schedules
 
     private var focusSchedulesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            LimitsSectionHeader(title: "Focus Schedules", subtitle: "Block apps during set hours.") {
-                showAddFocusSchedule = true
-            }
-
-            if viewModel.focusSchedules.isEmpty {
-                focusIdeasCard
+        LimitsGroupCard(
+            title: "Focus Schedules",
+            subtitle: hasFocusSchedules ? nil : "Block apps during set hours.",
+            showsDivider: hasFocusSchedules,
+            onAdd: { presentAddFocusSchedule() }
+        ) {
+            if hasFocusSchedules {
+                focusSchedulesList
             } else {
-                VStack(spacing: 8) {
-                    ForEach(viewModel.focusSchedules) { schedule in
-                        FocusScheduleRow(schedule: schedule) {
-                            viewModel.deleteFocusSchedule(schedule)
-                        }
-                    }
-                }
+                focusIdeasContent
             }
         }
-    }
-
-    // MARK: - Always Blocked
-
-    private var alwaysBlockedSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            LimitsSectionHeader(title: "Always Blocked", subtitle: "These apps are permanently blocked.") {
-                showBlockedAppPicker = true
-            }
-
-            if viewModel.alwaysBlockedApps.isEmpty {
-                VStack(spacing: 12) {
-                    Image(systemName: "nosign")
-                        .font(.system(size: 28))
-                        .foregroundStyle(DSColors.textTertiary)
-
-                    Text("No blocked apps yet")
-                        .font(DSTypography.bodySmall)
-                        .foregroundStyle(DSColors.textSecondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 24)
-                .glassCard()
-            } else {
-                VStack(spacing: 1) {
-                    ForEach(viewModel.alwaysBlockedApps) { app in
-                        BlockedAppRow(app: app) {
-                            viewModel.removeAlwaysBlockedApp(app)
-                        }
-                    }
-                }
-                .clipShape(.rect(cornerRadius: CardTokens.cornerRadius))
-            }
-        }
-    }
-
-    // MARK: - Always Blocked Selection Handler
-
-    private func addBlockedAppsFromSelection(_ selection: FamilyActivitySelection) {
-        let encoder = JSONEncoder()
-
-        for token in selection.applicationTokens {
-            guard let encoded = try? encoder.encode(token).base64EncodedString() else { continue }
-            viewModel.addAlwaysBlockedApp(
-                appName: "Blocked App",
-                appTokens: [encoded],
-                categoryTokens: []
-            )
-        }
-
-        for token in selection.categoryTokens {
-            guard let encoded = try? encoder.encode(token).base64EncodedString() else { continue }
-            viewModel.addAlwaysBlockedApp(
-                appName: "Blocked Category",
-                appTokens: [],
-                categoryTokens: [encoded]
-            )
-        }
-
-        // Reset selection for next use
-        blockedAppSelection = FamilyActivitySelection()
     }
 
     // MARK: - Ideas Cards
 
-    private var limitsIdeasCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private var dailyLimitsList: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(viewModel.dailyLimits.enumerated()), id: \.element.id) { index, limit in
+                DailyLimitRow(limit: limit, style: .grouped, onTap: {
+                    editingDailyLimit = limit
+                }) {
+                    viewModel.deleteDailyLimit(limit)
+                }
+
+                if index < viewModel.dailyLimits.count - 1 {
+                    Divider()
+                        .overlay(DSColors.divider.opacity(0.35))
+                }
+            }
+        }
+    }
+
+    private var focusSchedulesList: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(viewModel.focusSchedules.enumerated()), id: \.element.id) { index, schedule in
+                FocusScheduleRow(schedule: schedule, style: .grouped, onTap: {
+                    editingFocusSchedule = schedule
+                }) {
+                    viewModel.deleteFocusSchedule(schedule)
+                }
+
+                if index < viewModel.focusSchedules.count - 1 {
+                    Divider()
+                        .overlay(DSColors.divider.opacity(0.35))
+                }
+            }
+        }
+    }
+
+    private var limitsIdeasContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Ideas to get started")
                 .font(DSTypography.caption)
                 .foregroundStyle(DSColors.textSecondary)
                 .padding(.leading, 4)
 
-            ActionCard(
-                emoji: "\u{1F9E0}",
+            LimitsSuggestionRow(
+                systemImage: "brain",
                 title: "End Brain Rot",
                 subtitle: "30 min per day",
-                action: { showAddDailyLimit = true }
+                action: presentAddDailyLimit
             )
 
-            ActionCard(
-                emoji: "\u{1F3AE}",
+            LimitsSuggestionRow(
+                systemImage: "gamecontroller.fill",
                 title: "Gaming Detox",
                 subtitle: "45 min per day",
-                action: { showAddDailyLimit = true }
+                action: presentAddDailyLimit
             )
 
-            ActionCard(
-                emoji: "\u{26A1}",
+            LimitsSuggestionRow(
+                systemImage: "bolt.fill",
                 title: "Productivity Boost",
                 subtitle: "10 min per day",
-                action: { showAddDailyLimit = true }
+                action: presentAddDailyLimit
             )
         }
     }
 
-    private var focusIdeasCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private var focusIdeasContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Ideas to get started")
                 .font(DSTypography.caption)
                 .foregroundStyle(DSColors.textSecondary)
                 .padding(.leading, 4)
 
-            ActionCard(
-                emoji: "\u{1F4BB}",
+            LimitsSuggestionRow(
+                systemImage: "briefcase.fill",
                 title: "Deep Work",
                 subtitle: "09:00 - 17:00",
-                action: { showAddFocusSchedule = true }
+                action: { presentAddFocusSchedule("Deep Focus") }
             )
 
-            ActionCard(
-                emoji: "\u{1F319}",
+            LimitsSuggestionRow(
+                systemImage: "moon.stars.fill",
                 title: "Wind Down",
                 subtitle: "22:00 - 06:00",
-                action: { showAddFocusSchedule = true }
+                action: { presentAddFocusSchedule("Nighttime") }
             )
 
-            ActionCard(
-                emoji: "\u{1F305}",
+            LimitsSuggestionRow(
+                systemImage: "sunrise.fill",
                 title: "Happy Morning",
                 subtitle: "06:00 - 09:00",
-                action: { showAddFocusSchedule = true }
+                action: { presentAddFocusSchedule("Wellness") }
             )
         }
     }
+
+    // MARK: - Actions
+
+    private func presentAddDailyLimit() {
+        showAddDailyLimit = true
+    }
+
+    private func presentAddFocusSchedule(_ presetName: String? = nil) {
+        focusSchedulePresetName = presetName
+        showAddFocusSchedule = true
+    }
+
 }
 
 // MARK: - Previews
@@ -228,7 +220,7 @@ struct EditLimitsView: View {
 #Preview("Edit Limits - Empty") {
     let factory = MockAppContainer()
     NavigationStack {
-        EditLimitsView(viewModel: .preview(), factory: factory)
+        EditLimitsView(viewModel: .emptyPreview(), factory: factory)
     }
     .preferredColorScheme(.dark)
 }

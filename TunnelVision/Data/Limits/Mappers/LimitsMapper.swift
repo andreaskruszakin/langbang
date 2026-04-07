@@ -36,6 +36,7 @@ enum LimitsMapper {
             id: dto.id,
             appName: dto.appName,
             appIconName: nil,
+            activeDays: Set(Weekday.allCases),
             appTokens: dto.appTokens,
             categoryTokens: dto.categoryTokens
         )
@@ -48,6 +49,7 @@ enum LimitsMapper {
             id: dto.id,
             appName: dto.appName,
             appIconName: nil,
+            activeDays: Set(dto.activeDays.compactMap { Weekday(rawValue: $0) }),
             appTokens: dto.appTokens,
             categoryTokens: dto.categoryTokens
         )
@@ -60,11 +62,14 @@ enum LimitsMapper {
             id: dto.id,
             requesterId: dto.requesterId,
             approverId: dto.approverId,
+            requestedApplicationToken: dto.requestedApplicationToken,
+            requestedCategoryToken: dto.requestedCategoryToken,
             timeRequestedMinutes: dto.timeRequestedMinutes,
             pleaMessage: dto.pleaMessage,
             responseMessage: dto.responseMessage,
             status: dto.status,
-            createdAt: dto.createdAt.iso8601ToDateOrNow()
+            createdAt: dto.createdAt.iso8601ToDateOrNow(),
+            updatedAt: dto.updatedAt.iso8601ToDateOrNow()
         )
     }
 }

@@ -1,4 +1,6 @@
 import SwiftUI
+import FamilyControls
+import ManagedSettings
 
 struct RequestDetailView: View {
     let request: UnlockRequest
@@ -15,7 +17,32 @@ struct RequestDetailView: View {
         request.senderHabits.count
     }
 
+    private var isOutgoing: Bool {
+        request.direction == .outgoing
+    }
+
     var body: some View {
+        Group {
+            if isOutgoing {
+                outgoingContent
+            } else {
+                incomingContent
+            }
+        }
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
+        .toolbar {
+            if isOutgoing {
+                ToolbarItem(placement: .principal) {
+                    outgoingToolbarTitle
+                }
+            }
+        }
+        .appBackground()
+    }
+
+    private var incomingContent: some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -29,44 +56,75 @@ struct RequestDetailView: View {
             }
             .scrollIndicators(.hidden)
 
-            if request.direction == .incoming && request.status == .pending {
+            if request.status == .pending {
                 actionButtons
             }
         }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .appBackground()
     }
 
-    // MARK: - Profile Header
+    private var outgoingContent: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    outgoingSummaryCard
+                    recipientsSection
+                }
+                .padding(.horizontal, DSSpacing.screenPadding)
+                .padding(.top, 24)
+                .padding(.bottom, 24)
+            }
+            .scrollIndicators(.hidden)
+
+            if request.status == .pending {
+                cancelRequestButton
+            }
+        }
+    }
+
+    private var outgoingToolbarTitle: some View {
+        HStack(spacing: 10) {
+            Text("Request for")
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(DSColors.textPrimary)
+
+            if applicationToken != nil || categoryToken != nil {
+                requestedAppIcon(size: 28, cornerRadius: 7)
+            }
+        }
+    }
+
+    // MARK: - Incoming Header
 
     private var profileHeader: some View {
         HStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(Color.blue)
-                    .frame(width: AvatarSize.l.rawValue, height: AvatarSize.l.rawValue)
-
-                Image(systemName: "person.fill")
-                    .font(.system(size: 28, weight: .medium))
-                    .foregroundStyle(.white)
-            }
+            AvatarView(
+                userId: request.senderId,
+                fallbackURL: request.senderAvatarURL,
+                size: .l,
+                border: .double(),
+                accessibilityLabel: request.senderName
+            )
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(request.senderName)
                     .font(.system(.title2, weight: .semibold))
                     .foregroundStyle(.white)
 
-                Text(request.senderUsername)
-                    .font(.system(.subheadline, weight: .regular))
-                    .foregroundStyle(.gray)
+                HStack(spacing: 6) {
+                    Image(systemName: detailStatusIcon)
+                        .font(.caption.weight(.semibold))
+
+                    Text(detailStatusText)
+                        .font(.subheadline)
+                }
+                .foregroundStyle(DSColors.textSecondary)
             }
 
             Spacer()
         }
     }
 
-    // MARK: - Request Info
+    // MARK: - Incoming Request Info
 
     private var requestInfoCard: some View {
         VStack(spacing: 0) {
@@ -96,7 +154,7 @@ struct RequestDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(CardTokens.padding)
 
-            if request.direction == .incoming && request.status == .pending {
+            if request.status == .pending {
                 StyledDivider()
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -116,21 +174,128 @@ struct RequestDetailView: View {
         .glassCard()
     }
 
+    // MARK: - Outgoing Summary
+
+    private var outgoingSummaryCard: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Outgoing Request")
+                        .font(.system(.title2, weight: .semibold))
+                        .foregroundStyle(DSColors.textPrimary)
+
+                    Text("Time Requested: \(request.timeRequested) min")
+                        .font(.system(.title3, weight: .regular))
+                        .foregroundStyle(DSColors.textSecondary)
+                }
+
+                Spacer(minLength: 12)
+
+                Text(relativeTime)
+                    .font(.system(.title3, weight: .regular))
+                    .foregroundStyle(DSColors.textSecondary)
+            }
+            .padding(CardTokens.padding)
+
+            StyledDivider()
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Plea")
+                    .font(.system(.title3, weight: .regular))
+                    .foregroundStyle(DSColors.textSecondary)
+
+                Text(request.plea)
+                    .font(.system(.title2, weight: .regular))
+                    .foregroundStyle(DSColors.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(CardTokens.padding)
+        }
+        .glassCard()
+    }
+
+    private var recipientsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Recipients")
+                .font(.system(size: 20, weight: .regular))
+                .foregroundStyle(DSColors.textSecondary)
+
+            VStack(spacing: 0) {
+                HStack(spacing: 16) {
+                    Text(request.senderName)
+                        .font(.system(.title2, weight: .regular))
+                        .foregroundStyle(DSColors.textPrimary)
+
+                    Spacer()
+
+                    Text(recipientStatusText)
+                        .font(.system(.title2, weight: .regular))
+                        .foregroundStyle(recipientStatusColor)
+                }
+                .padding(CardTokens.padding)
+
+                if let responseMessage = request.responseMessage,
+                   !responseMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    StyledDivider()
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Their response")
+                            .font(DSTypography.caption)
+                            .foregroundStyle(DSColors.textSecondary)
+
+                        Text(responseMessage)
+                            .font(.system(size: 16, weight: .regular))
+                            .foregroundStyle(DSColors.textPrimary)
+                            .italic()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(CardTokens.padding)
+                }
+            }
+            .glassCard()
+        }
+    }
+
+    private var cancelRequestButton: some View {
+        ActionButton(
+            title: "Cancel Request",
+            icon: "xmark",
+            style: .primary,
+            tintColor: .red,
+            foregroundColor: .white
+        ) {
+            Task { @MainActor in
+                let didCancel = await viewModel.cancelRequest(request)
+                if didCancel {
+                    dismiss()
+                }
+            }
+        }
+        .padding(.horizontal, DSSpacing.screenPadding)
+        .padding(.vertical, 16)
+    }
+
     // MARK: - Today's Habits
 
     @ViewBuilder
     private var todaysHabitsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Today's Habits")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.white)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Their progress today")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(.white)
 
-                Spacer()
+                    Spacer()
 
-                Text("\(completedCount)/\(totalCount)")
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(.gray)
+                    Text("\(completedCount)/\(totalCount)")
+                        .font(.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(.gray)
+                }
+
+                Text("Check if they've earned their screen time")
+                    .font(DSTypography.caption)
+                    .foregroundStyle(DSColors.textSecondary)
             }
 
             if request.senderHabits.isEmpty {
@@ -157,22 +322,131 @@ struct RequestDetailView: View {
         .padding(.top, 12)
     }
 
-    // MARK: - Action Buttons
+    // MARK: - Incoming Action Buttons
+
+    @State private var isActioning = false
 
     private var actionButtons: some View {
         HStack(spacing: 12) {
-            ActionButton(title: "Approve", style: .primary, tintColor: .green) {
-                viewModel.approveRequest(request, responseMessage: response.isEmpty ? nil : response)
-                dismiss()
+            ActionButton(
+                title: "Deny",
+                icon: "xmark",
+                style: .primary,
+                isDisabled: isActioning,
+                tintColor: .red.opacity(0.82),
+                foregroundColor: .white
+            ) {
+                guard !isActioning else { return }
+                isActioning = true
+                Task { @MainActor in
+                    let didDeny = await viewModel.denyRequest(request, responseMessage: response.isEmpty ? nil : response)
+                    isActioning = false
+                    if didDeny {
+                        dismiss()
+                    }
+                }
             }
 
-            ActionButton(title: "Deny", style: .primary, tintColor: .red, foregroundColor: .white) {
-                viewModel.denyRequest(request, responseMessage: response.isEmpty ? nil : response)
-                dismiss()
+            ActionButton(
+                title: "Approve",
+                icon: "checkmark",
+                style: .primary,
+                isDisabled: isActioning,
+                tintColor: .green.opacity(0.76),
+                foregroundColor: .white
+            ) {
+                guard !isActioning else { return }
+                isActioning = true
+                Task { @MainActor in
+                    let didApprove = await viewModel.approveRequest(request, responseMessage: response.isEmpty ? nil : response)
+                    isActioning = false
+                    if didApprove {
+                        dismiss()
+                    }
+                }
             }
         }
         .padding(.horizontal, DSSpacing.screenPadding)
         .padding(.vertical, 16)
+    }
+
+    private var detailStatusText: String {
+        switch request.status {
+        case .pending:
+            return "Begging"
+        case .approved:
+            return "Approved"
+        case .denied:
+            return "Denied"
+        }
+    }
+
+    private var detailStatusIcon: String {
+        switch request.status {
+        case .pending:
+            return "bubble.left.and.bubble.right.fill"
+        case .approved:
+            return "checkmark.circle.fill"
+        case .denied:
+            return "xmark.circle.fill"
+        }
+    }
+
+    private var relativeTime: String {
+        let interval = Date.now.timeIntervalSince(request.date)
+        if interval < 60 { return "now" }
+        let minutes = Int(interval / 60)
+        if minutes < 60 { return "\(minutes)m ago" }
+        let hours = minutes / 60
+        if hours < 24 { return "\(hours)h ago" }
+        return "\(hours / 24)d ago"
+    }
+
+    private var recipientStatusText: String {
+        switch request.status {
+        case .pending:
+            return "Pending"
+        case .approved:
+            return "Approved"
+        case .denied:
+            return "Denied"
+        }
+    }
+
+    private var recipientStatusColor: Color {
+        switch request.status {
+        case .pending:
+            return .orange
+        case .approved:
+            return .green
+        case .denied:
+            return .red
+        }
+    }
+
+    @ViewBuilder
+    private func requestedAppIcon(size: CGFloat, cornerRadius: CGFloat) -> some View {
+        if let token = applicationToken {
+            Label(token)
+                .labelStyle(.iconOnly)
+                .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        } else if let token = categoryToken {
+            Label(token)
+                .labelStyle(.iconOnly)
+                .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        }
+    }
+
+    private var applicationToken: ApplicationToken? {
+        guard let base64 = request.requestedApplicationToken else { return nil }
+        return FamilyActivityUtils.decodeAppTokens(from: [base64]).first
+    }
+
+    private var categoryToken: ActivityCategoryToken? {
+        guard let base64 = request.requestedCategoryToken else { return nil }
+        return FamilyActivityUtils.decodeCategoryTokens(from: [base64]).first
     }
 }
 
@@ -188,9 +462,9 @@ private struct SenderHabitRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(habit.name)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(habit.isCompleted ? .white : .white.opacity(0.5))
-                    .strikethrough(habit.isCompleted, color: .white.opacity(0.4))
+                    .strikethrough(habit.isCompleted)
 
                 Text(habit.subtitle)
                     .font(DSTypography.caption)
@@ -225,21 +499,27 @@ private struct SenderHabitRow: View {
 // MARK: - Previews
 
 #Preview("Request Detail - Incoming") {
+    let factory = MockAppContainer()
     NavigationStack {
         RequestDetailView(
             request: LimitsViewModel.preview().incomingRequests[0],
             viewModel: .preview()
         )
     }
+    .environment(factory.avatarStore)
+    .environment(factory.imageCache as? ImageCache ?? ImageCache())
     .preferredColorScheme(.dark)
 }
 
-#Preview("Request Detail - Sarah") {
+#Preview("Request Detail - Outgoing") {
+    let factory = MockAppContainer()
     NavigationStack {
         RequestDetailView(
-            request: LimitsViewModel.preview().incomingRequests[1],
+            request: LimitsViewModel.preview().outgoingRequests[0],
             viewModel: .preview()
         )
     }
+    .environment(factory.avatarStore)
+    .environment(factory.imageCache as? ImageCache ?? ImageCache())
     .preferredColorScheme(.dark)
 }

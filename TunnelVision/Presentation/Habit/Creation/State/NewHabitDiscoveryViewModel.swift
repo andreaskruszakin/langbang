@@ -99,7 +99,6 @@ struct NewHabitAutofillOption: Identifiable {
     enum Template: String {
         case track
         case timer
-        case schedule
     }
 
     let id: String
@@ -119,6 +118,9 @@ final class NewHabitDiscoveryViewModel {
     var selectedCategory: NewHabitDiscoveryCategory = .popular
 
     private let catalog = NewHabitDiscoveryCatalog.suggestions
+    private var discoverableCatalog: [NewHabitDiscoverySuggestion] {
+        catalog.filter { inferredType(for: $0) != .schedule }
+    }
 
     var categories: [NewHabitDiscoveryCategory] {
         NewHabitDiscoveryCategory.allCases
@@ -136,7 +138,6 @@ final class NewHabitDiscoveryViewModel {
         return [
             buildAutofillOption(template: .track, query: query),
             buildAutofillOption(template: .timer, query: query),
-            buildAutofillOption(template: .schedule, query: query)
         ]
     }
 
@@ -147,7 +148,7 @@ final class NewHabitDiscoveryViewModel {
         guard query.count >= 2 else { return [] }
         let excludedTitles = Set(smartAutofillOptionTitles(for: trimmedSearchText).map(normalizedSuggestionTitle(_:)))
 
-        let ranked = catalog
+        let ranked = discoverableCatalog
             .map { suggestion -> (NewHabitDiscoverySuggestion, Int) in
                 (suggestion, similarityScore(for: suggestion, query: query))
             }
@@ -200,7 +201,7 @@ final class NewHabitDiscoveryViewModel {
     }
 
     var filteredPopularSuggestions: [NewHabitDiscoverySuggestion] {
-        let popular = catalog.filter { $0.category == .popular }
+        let popular = discoverableCatalog.filter { $0.category == .popular }
         guard !trimmedSearchText.isEmpty else { return popular }
         return popular.filter { $0.matches(trimmedSearchText) }
     }
@@ -308,7 +309,7 @@ final class NewHabitDiscoveryViewModel {
     }
 
     private var filteredSuggestions: [NewHabitDiscoverySuggestion] {
-        let scoped = catalog.filter { $0.category == selectedCategory }
+        let scoped = discoverableCatalog.filter { $0.category == selectedCategory }
         guard !trimmedSearchText.isEmpty else { return scoped }
         return scoped.filter { $0.matches(trimmedSearchText) }
     }
@@ -377,19 +378,6 @@ final class NewHabitDiscoveryViewModel {
             durationSeconds = inferredDuration(fromQuery: query)
             scheduleRangeMetricText = nil
             accentColor = Color(red: 0.96, green: 0.76, blue: 0.39)
-        case .schedule:
-            title = scheduleAutofillTitle(for: query, screenBlocking: shouldSuggestScreenBlocking)
-            subtitle = "Keep this habit inside a fixed daily time window."
-            type = .schedule
-            let window = inferredScheduleWindow(fromQuery: query, screenBlocking: shouldSuggestScreenBlocking)
-            fromTime = window.start
-            toTime = window.end
-            goalEnabled = false
-            goalValue = nil
-            goalUnit = nil
-            durationSeconds = nil
-            scheduleRangeMetricText = "\(formattedTime(window.start)) – \(formattedTime(window.end))"
-            accentColor = Color(red: 0.36, green: 0.52, blue: 0.92)
         }
 
         var metrics: [NewHabitDiscoveryMetric] = []
@@ -440,8 +428,7 @@ final class NewHabitDiscoveryViewModel {
     private func smartAutofillOptionTitles(for query: String) -> [String] {
         [
             trackAutofillTitle(for: query),
-            timerAutofillTitle(for: query),
-            scheduleAutofillTitle(for: query, screenBlocking: queryNeedsScreenBlocking(query))
+            timerAutofillTitle(for: query)
         ]
     }
 
@@ -455,18 +442,6 @@ final class NewHabitDiscoveryViewModel {
             return displayHabitTitle(query)
         }
         return "\(displayHabitTitle(query)) for 10 minutes"
-    }
-
-    private func scheduleAutofillTitle(for query: String, screenBlocking: Bool) -> String {
-        let normalized = normalizedSuggestionTitle(query)
-        if hasScheduleCue(in: normalized) {
-            return displayHabitTitle(query)
-        }
-        if screenBlocking {
-            let raw = removeNegativePrefix(from: displayHabitTitle(query))
-            return "No \(raw) after 9:00 pm"
-        }
-        return "\(displayHabitTitle(query)) after 7:00 pm"
     }
 
     private func queryNeedsScreenBlocking(_ query: String) -> Bool {
@@ -499,42 +474,6 @@ final class NewHabitDiscoveryViewModel {
             return max(1, number ?? 10) * 60
         }
         return 10 * 60
-    }
-
-    private func inferredScheduleWindow(fromQuery query: String, screenBlocking: Bool) -> (start: DateComponents, end: DateComponents) {
-        let normalized = normalizedSuggestionTitle(query)
-        let parsedTimes = extractedClockTimes(from: normalized)
-
-        if normalized.contains("between"), parsedTimes.count >= 2 {
-            return (parsedTimes[0], parsedTimes[1])
-        }
-        if normalized.contains("before") || normalized.contains("by") {
-            if let first = parsedTimes.first {
-                return (DateComponents(hour: 6, minute: 0), first)
-            }
-            if normalized.contains("noon") {
-                return (DateComponents(hour: 6, minute: 0), DateComponents(hour: 12, minute: 0))
-            }
-        }
-        if normalized.contains("after"), let first = parsedTimes.first {
-            return (first, DateComponents(hour: 23, minute: 0))
-        }
-        if normalized.contains("morning") {
-            return (DateComponents(hour: 6, minute: 0), DateComponents(hour: 12, minute: 0))
-        }
-        if normalized.contains("afternoon") {
-            return (DateComponents(hour: 12, minute: 0), DateComponents(hour: 17, minute: 0))
-        }
-        if normalized.contains("evening") {
-            return (DateComponents(hour: 18, minute: 0), DateComponents(hour: 23, minute: 0))
-        }
-        if normalized.contains("night") || normalized.contains("before bed") {
-            return (DateComponents(hour: 20, minute: 0), DateComponents(hour: 23, minute: 0))
-        }
-        if screenBlocking {
-            return (DateComponents(hour: 21, minute: 0), DateComponents(hour: 23, minute: 0))
-        }
-        return (DateComponents(hour: 19, minute: 0), DateComponents(hour: 23, minute: 0))
     }
 
     private func similarityScore(for suggestion: NewHabitDiscoverySuggestion, query: String) -> Int {

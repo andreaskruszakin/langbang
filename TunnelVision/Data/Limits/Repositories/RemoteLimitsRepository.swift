@@ -26,6 +26,36 @@ public final class RemoteLimitsRepository: LimitsRepositoryProtocol {
         }
     }
 
+    // MARK: - Public Habit Completion
+
+    public func fetchPublicHabitCompletions(userId: UUID, dayKey: String) async throws -> [(habitId: UUID, completed: Bool)] {
+        struct CompletionRow: Decodable {
+            let habitId: UUID
+            let completed: Bool?
+
+            enum CodingKeys: String, CodingKey {
+                case habitId = "habit_id"
+                case completed
+            }
+        }
+
+        do {
+            DBCallCounter.increment()
+            let rows: [CompletionRow] = try await client
+                .from("v_habit_occurrences_progress")
+                .select("habit_id, completed")
+                .eq("user_id", value: userId.uuidString.lowercased())
+                .eq("day_key", value: dayKey)
+                .execute()
+                .value
+            return rows.map { ($0.habitId, $0.completed ?? false) }
+        } catch {
+            throw error.asDomainError
+        }
+    }
+
+    // MARK: - Daily Limits CRUD
+
     public func createDailyLimit(userId: UUID, appName: String, appBundleId: String?, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> DailyLimit {
         let insert = DailyLimitInsertDTO(
             userId: userId,
@@ -191,8 +221,15 @@ public final class RemoteLimitsRepository: LimitsRepositoryProtocol {
         }
     }
 
-    public func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo {
-        let insert = AlwaysBlockedAppInsertDTO(userId: userId, appName: appName, appBundleId: appBundleId, appTokens: appTokens, categoryTokens: categoryTokens)
+    public func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo {
+        let insert = AlwaysBlockedAppInsertDTO(
+            userId: userId,
+            appName: appName,
+            appBundleId: appBundleId,
+            activeDays: activeDays.map(\.rawValue).sorted(),
+            appTokens: appTokens,
+            categoryTokens: categoryTokens
+        )
         do {
             DBCallCounter.increment()
             let dto: AlwaysBlockedAppSelectDTO = try await client

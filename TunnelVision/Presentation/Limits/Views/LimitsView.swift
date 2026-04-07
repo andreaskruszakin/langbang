@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LimitsView: View {
+    @Environment(DeepLinkManager.self) private var deepLinkManager
     @State private var vm: LimitsViewModel
     @State private var selectedRequest: UnlockRequest?
     @State private var showEditLimits = false
@@ -43,13 +44,37 @@ struct LimitsView: View {
         .navigationDestination(item: $selectedRequest) { request in
             RequestDetailView(request: request, viewModel: vm)
         }
-        .sheet(isPresented: $showSendRequest) {
+        .sheet(isPresented: $showSendRequest, onDismiss: {
+            deepLinkManager.clearUnlockRequestComposerRoute()
+        }) {
             if let factory {
-                SendUnlockRequestSheet(viewModel: vm, factory: factory)
+                SendUnlockRequestSheet(
+                    viewModel: vm,
+                    factory: factory,
+                    route: deepLinkManager.activeUnlockRequestComposerRoute
+                )
+            }
+        }
+        .onChange(of: deepLinkManager.activeUnlockRequestComposerRoute, initial: true) { _, route in
+            guard route != nil else { return }
+            showSendRequest = true
+        }
+        .onChange(of: deepLinkManager.activeUnlockRequestDetailRoute, initial: true) { _, route in
+            guard let route else { return }
+            Task { @MainActor in
+                await vm.loadData()
+                selectedRequest = vm.request(id: route.requestId)
+                deepLinkManager.clearUnlockRequestDetailRoute()
             }
         }
         .task { await vm.loadData() }
         .refreshable { await vm.loadData() }
+        .onReceive(NotificationCenter.default.publisher(for: .limitsDataDidChange)) { _ in
+            vm.refresh()
+        }
+        .background(alignment: .top) {
+            LimitsTopFluidLight()
+        }
         .appBackground()
     }
 
@@ -151,15 +176,23 @@ struct LimitsView: View {
 // MARK: - Previews
 
 #Preview("Limits - With Requests") {
+    let factory = MockAppContainer()
     NavigationStack {
-        LimitsView(viewModel: .preview())
+        LimitsView(viewModel: .preview(), factory: factory)
     }
+    .environment(DeepLinkManager())
+    .environment(factory.avatarStore)
+    .environment(factory.imageCache as? ImageCache ?? ImageCache())
     .preferredColorScheme(.dark)
 }
 
 #Preview("Limits - Empty") {
+    let factory = MockAppContainer()
     NavigationStack {
-        LimitsView(viewModel: .preview())
+        LimitsView(viewModel: .preview(), factory: factory)
     }
+    .environment(DeepLinkManager())
+    .environment(factory.avatarStore)
+    .environment(factory.imageCache as? ImageCache ?? ImageCache())
     .preferredColorScheme(.dark)
 }

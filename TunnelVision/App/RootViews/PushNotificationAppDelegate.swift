@@ -5,6 +5,15 @@ import UIKit
 
 /// Bridges SwiftUI `App` lifecycle with UIKit push notification APIs.
 final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    private enum UserInfoKeys {
+        static let deepLink = "deepLink"
+        static let type = "type"
+        static let status = "unlock_request_status"
+        static let requestId = "unlock_request_id"
+    }
+
+    private static let unlockRequestNotificationType = "unlock_request"
+
     @MainActor
     weak var dependencies: AppContainerProtocol?
 
@@ -48,6 +57,29 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
         #endif
     }
 
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable : Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        guard isUnlockRequestNotification(userInfo) else {
+            completionHandler(.noData)
+            return
+        }
+
+        guard shouldProcessApprovedRequest(from: userInfo) else {
+            completionHandler(.noData)
+            return
+        }
+
+        Task { @MainActor in
+            await dependencies?.limitsBlockingService.refreshBlocking()
+            await dependencies?.limitsBlockingService.processApprovedRequests()
+            NotificationCenter.default.post(name: .limitsDataDidChange, object: nil)
+            completionHandler(.newData)
+        }
+    }
+
     // MARK: - UNUserNotificationCenterDelegate
 
     /// Show notifications even when app is in foreground
@@ -58,6 +90,22 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
     ) {
         // Show banner, sound, and badge even when app is open
         completionHandler([.banner, .sound, .badge])
+
+        let userInfo = notification.request.content.userInfo
+
+        guard isUnlockRequestNotification(userInfo) else {
+            return
+        }
+
+        guard shouldProcessApprovedRequest(from: userInfo) else {
+            return
+        }
+
+        Task { @MainActor in
+            await dependencies?.limitsBlockingService.refreshBlocking()
+            await dependencies?.limitsBlockingService.processApprovedRequests()
+            NotificationCenter.default.post(name: .limitsDataDidChange, object: nil)
+        }
     }
 
     /// Handle notification tap
@@ -66,7 +114,43 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let identifier = response.notification.request.identifier
+        let request = response.notification.request
+        let identifier = request.identifier
+        let userInfo = request.content.userInfo
+
+        if shouldProcessApprovedRequest(from: userInfo) {
+            Task { @MainActor in
+                await dependencies?.limitsBlockingService.refreshBlocking()
+                await dependencies?.limitsBlockingService.processApprovedRequests()
+                NotificationCenter.default.post(name: .limitsDataDidChange, object: nil)
+            }
+        }
+
+        if let deepLink = userInfo[UserInfoKeys.deepLink] as? String,
+           let url = URL(string: deepLink) {
+            Task { @MainActor in
+                let handled = dependencies?.deepLinkManager.handleURL(url) ?? false
+                if handled == false {
+                    let defaults = UserDefaults(suiteName: "group.com.davidpukha.TunnelVision")
+                    defaults?.set(deepLink, forKey: "pendingDeepLink")
+                    defaults?.synchronize()
+                }
+            }
+            completionHandler()
+            return
+        }
+
+        if let requestIdValue = userInfo[UserInfoKeys.requestId] as? String,
+           let requestId = UUID(uuidString: requestIdValue) {
+            Task { @MainActor in
+                let deepLink = "tunnelvision://limits/request?id=\(requestId.uuidString.lowercased())"
+                if let url = URL(string: deepLink) {
+                    _ = dependencies?.deepLinkManager.handleURL(url)
+                }
+            }
+            completionHandler()
+            return
+        }
 
         // Local habit reminders have format: "habitId-dayNumber"
         // Extract habit ID if this is a habit reminder
@@ -86,6 +170,15 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
 
         completionHandler()
     }
+
+    private func isUnlockRequestNotification(_ userInfo: [AnyHashable: Any]) -> Bool {
+        userInfo[UserInfoKeys.type] as? String == Self.unlockRequestNotificationType
+    }
+
+    private func shouldProcessApprovedRequest(from userInfo: [AnyHashable: Any]) -> Bool {
+        isUnlockRequestNotification(userInfo)
+            && userInfo[UserInfoKeys.status] as? String == "approved"
+    }
 }
 
 // MARK: - Notification Names
@@ -93,4 +186,6 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
 extension Notification.Name {
     /// Posted when user taps a habit reminder notification. Object is the habit UUID.
     static let openHabitFromNotification = Notification.Name("openHabitFromNotification")
+    /// Posted when limits-related data may have changed (e.g. push notification arrived).
+    static let limitsDataDidChange = Notification.Name("limitsDataDidChange")
 }

@@ -4,20 +4,38 @@ import FamilyControls
 struct AddDailyLimitSheet: View {
     let viewModel: LimitsViewModel
     let factory: PresentationDependencyFactory
+    let existingLimit: DailyLimit?
     @Environment(\.dismiss) private var dismiss
 
     @State private var appSelection = FamilyActivitySelection()
     @State private var showAppPicker = false
     @State private var selectedMinutes: Int = 30
     @State private var activeDays: Set<Weekday> = Set(Weekday.allCases)
+    @State private var contentHeight: CGFloat = 360
 
-    private let minuteOptions = [1, 5, 10, 15, 30, 45, 60, 90]
+    private let minuteOptions = [0, 1, 5, 10, 15, 30, 45, 60, 90]
+
+    init(
+        viewModel: LimitsViewModel,
+        factory: PresentationDependencyFactory,
+        existingLimit: DailyLimit? = nil
+    ) {
+        self.viewModel = viewModel
+        self.factory = factory
+        self.existingLimit = existingLimit
+        _appSelection = State(initialValue: Self.makeSelection(
+            appTokens: existingLimit?.appTokens ?? [],
+            categoryTokens: existingLimit?.categoryTokens ?? []
+        ))
+        _selectedMinutes = State(initialValue: existingLimit?.minutesPerDay ?? 30)
+        _activeDays = State(initialValue: existingLimit?.activeDays ?? Set(Weekday.allCases))
+    }
 
     private var selectedAppCount: Int {
         appSelection.applicationTokens.count + appSelection.categoryTokens.count
     }
 
-    private var appLabel: String {
+    private var selectionSummaryLabel: String {
         if selectedAppCount == 0 { return "Select Apps" }
         if selectedAppCount == 1 { return "1 app" }
         return "\(selectedAppCount) apps"
@@ -25,31 +43,32 @@ struct AddDailyLimitSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text("Set an App Limit")
-                .font(DSTypography.title3)
-                .foregroundStyle(DSColors.textPrimary)
+            SheetHeader(
+                title: existingLimit == nil ? "Set an App Limit" : "Edit App Limit",
+                isCentered: true,
+                titleFont: .title3.weight(.semibold),
+                topPadding: 20
+            )
 
-            sentenceBuilder
+            VStack(alignment: .leading, spacing: 20) {
+                sentenceBuilder
+                dayPicker
+                primaryActionButton
 
-            if selectedAppCount > 0 {
-                SelectedAppsList(selection: appSelection)
-                    .id(selectionIdentifier)
+                if let existingLimit {
+                    deleteButton(for: existingLimit)
+                }
             }
-
-            dayPicker
-            Spacer()
-            setLimitButton
         }
-        .padding(.horizontal, DSSpacing.screenPadding)
-        .padding(.top, 24)
-        .padding(.bottom, 16)
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .preferredColorScheme(.dark)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 20)
+        .limitsCompactSheet(contentHeight: $contentHeight, minHeight: 330, maxHeight: 500)
         .familyActivityPicker(isPresented: $showAppPicker, selection: $appSelection)
     }
 
     // MARK: - Sentence Builder
+
+    private var isAlwaysBlocked: Bool { selectedMinutes == 0 }
 
     private var sentenceBuilder: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -77,19 +96,7 @@ struct AddDailyLimitSheet: View {
 
     private var appPickerButton: some View {
         Button { showAppPicker = true } label: {
-            HStack(spacing: 6) {
-                Text(appLabel)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.6))
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay { Capsule().stroke(Color.white.opacity(0.18)) }
+            LimitsSelectionPill(selection: appSelection)
         }
         .buttonStyle(.plain)
     }
@@ -97,13 +104,13 @@ struct AddDailyLimitSheet: View {
     private var minutesPickerButton: some View {
         Menu {
             ForEach(minuteOptions, id: \.self) { minutes in
-                Button("\(minutes) min") {
+                Button(minuteLabel(for: minutes)) {
                     selectedMinutes = minutes
                 }
             }
         } label: {
             HStack(spacing: 4) {
-                Text("\(selectedMinutes) min")
+                Text(minuteLabel(for: selectedMinutes))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
 
@@ -111,11 +118,15 @@ struct AddDailyLimitSheet: View {
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.white.opacity(0.6))
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay { Capsule().stroke(Color.white.opacity(0.18)) }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(Color.white.opacity(0.08), in: Capsule())
+            .overlay { Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1) }
         }
+    }
+
+    private func minuteLabel(for minutes: Int) -> String {
+        minutes == 0 ? "0 min" : "\(minutes) min"
     }
 
     // MARK: - Day Picker
@@ -132,26 +143,60 @@ struct AddDailyLimitSheet: View {
 
     // MARK: - Set Limit Button
 
-    private var setLimitButton: some View {
-        ActionButton(title: "Set App Limit", style: .primary, isDisabled: selectedAppCount == 0) {
+    private var primaryActionButton: some View {
+        ActionButton(
+            title: isAlwaysBlocked
+                ? (existingLimit == nil ? "Block Apps" : "Update Block")
+                : (existingLimit == nil ? "Set App Limit" : "Update Limit"),
+            style: .primary,
+            isDisabled: selectedAppCount == 0
+        ) {
             let appTokens = appSelection.applicationTokens.compactMap { try? JSONEncoder().encode($0).base64EncodedString() }
             let categoryTokens = appSelection.categoryTokens.compactMap { try? JSONEncoder().encode($0).base64EncodedString() }
-            viewModel.createDailyLimit(
-                appName: appLabel,
-                minutesPerDay: selectedMinutes,
-                activeDays: activeDays,
-                appTokens: appTokens,
-                categoryTokens: categoryTokens
-            )
+            if let existingLimit {
+                viewModel.replaceDailyLimit(
+                    existingLimit,
+                    appName: selectionSummaryLabel,
+                    minutesPerDay: selectedMinutes,
+                    activeDays: activeDays,
+                    appTokens: appTokens,
+                    categoryTokens: categoryTokens
+                )
+            } else {
+                viewModel.createDailyLimit(
+                    appName: selectionSummaryLabel,
+                    minutesPerDay: selectedMinutes,
+                    activeDays: activeDays,
+                    appTokens: appTokens,
+                    categoryTokens: categoryTokens
+                )
+            }
             dismiss()
         }
     }
 
-    private var selectionIdentifier: Int {
-        var hasher = Hasher()
-        hasher.combine(appSelection.applicationTokens)
-        hasher.combine(appSelection.categoryTokens)
-        return hasher.finalize()
+    private func deleteButton(for limit: DailyLimit) -> some View {
+        HStack {
+            Spacer()
+
+            ActionButton(
+                title: "Delete Limit",
+                style: .tertiary,
+                foregroundColor: .red
+            ) {
+                viewModel.deleteDailyLimit(limit)
+                dismiss()
+            }
+
+            Spacer()
+        }
+    }
+
+    private static func makeSelection(appTokens: [String], categoryTokens: [String]) -> FamilyActivitySelection {
+        var selection = FamilyActivitySelection()
+        selection.applicationTokens = FamilyActivityUtils.decodeAppTokens(from: appTokens)
+        selection.categoryTokens = FamilyActivityUtils.decodeCategoryTokens(from: categoryTokens)
+        return selection
     }
 }
 

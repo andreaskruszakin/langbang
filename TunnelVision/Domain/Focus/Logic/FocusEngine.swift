@@ -12,7 +12,7 @@ public struct FocusEngine {
             
         case (let currentState, .syncSchedules(let newSchedules)):
             var sessions = currentState.activeSessions
-            // Remove all existing schedule sessions
+            // Remove only habit-managed schedule sessions. Keep limits-based sessions intact.
             sessions.removeAll { $0.type == .schedule }
             // Add new ones
             sessions.append(contentsOf: newSchedules)
@@ -23,6 +23,33 @@ public struct FocusEngine {
                 let newState = FocusState.active(sessions: sessions)
                 return (newState, [.saveState(newState), .applyShields(sessions: sessions)])
             }
+
+        case (let currentState, .syncLimits(let newLimits)):
+            var sessions = currentState.activeSessions
+            sessions.removeAll {
+                $0.type == .limit
+                    || $0.type == .limitSchedule
+                    || $0.type == .limitThreshold
+                    || $0.type == .exemption
+            }
+            sessions.append(contentsOf: newLimits)
+
+            if sessions.isEmpty {
+                return (.idle, [.saveState(.idle), .clearShields])
+            } else {
+                let newState = FocusState.active(sessions: sessions)
+                return (newState, [.saveState(newState), .applyShields(sessions: sessions)])
+            }
+
+        // MARK: - Temporary Access Exemptions
+
+        case (let currentState, .grantAccess(let exemption)):
+            // Add an exemption session — ShieldEffector will subtract these tokens from the union.
+            var sessions = currentState.activeSessions
+            sessions.removeAll { $0.id == exemption.id }
+            sessions.append(exemption)
+            let newState = FocusState.active(sessions: sessions)
+            return (newState, [.saveState(newState), .applyShields(sessions: sessions)])
 
         case (.idle, .start(let session)):
             let newState = FocusState.active(sessions: [session])

@@ -66,9 +66,16 @@ final class LimitsService: LimitsServiceProtocol {
         try await limitsRepository.deleteFocusSchedule(id: id)
     }
 
-    func addAlwaysBlockedApp(appName: String, appBundleId: String?, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo {
+    func addAlwaysBlockedApp(appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo {
         let userId = try requireUserId()
-        return try await limitsRepository.addAlwaysBlockedApp(userId: userId, appName: appName, appBundleId: appBundleId, appTokens: appTokens, categoryTokens: categoryTokens)
+        return try await limitsRepository.addAlwaysBlockedApp(
+            userId: userId,
+            appName: appName,
+            appBundleId: appBundleId,
+            activeDays: activeDays,
+            appTokens: appTokens,
+            categoryTokens: categoryTokens
+        )
     }
 
     func removeAlwaysBlockedApp(id: UUID) async throws {
@@ -109,20 +116,67 @@ final class LimitsService: LimitsServiceProtocol {
         return (incoming: incomingRequests, outgoing: outgoingRequests)
     }
 
-    func sendUnlockRequest(to approverId: UUID, timeMinutes: Int, plea: String) async throws {
+    func sendUnlockRequest(
+        to approverId: UUID,
+        requestedApplicationToken: String?,
+        requestedCategoryToken: String?,
+        timeMinutes: Int,
+        plea: String
+    ) async throws -> RequestActionOutcome {
         let userId = try requireUserId()
-        _ = try await unlockRequestRepository.createUnlockRequest(
-            requesterId: userId, approverId: approverId,
-            timeMinutes: timeMinutes, plea: plea
+        let row = try await unlockRequestRepository.createUnlockRequest(
+            requesterId: userId,
+            approverId: approverId,
+            requestedApplicationToken: requestedApplicationToken,
+            requestedCategoryToken: requestedCategoryToken,
+            timeMinutes: timeMinutes,
+            plea: plea
         )
+        do {
+            let delivery = try await unlockRequestRepository.sendNotification(requestId: row.id)
+            if delivery.delivered {
+                return .success
+            }
+            return .successWithWarning(
+                delivery.message ?? "Request sent, but the notification may be delayed."
+            )
+        } catch {
+            return .successWithWarning("Request sent, but the notification may be delayed.")
+        }
     }
 
-    func approveRequest(id: UUID, responseMessage: String?) async throws {
+    func cancelRequest(id: UUID) async throws {
+        try await unlockRequestRepository.deleteRequest(id: id)
+    }
+
+    func approveRequest(id: UUID, responseMessage: String?) async throws -> RequestActionOutcome {
         try await unlockRequestRepository.respondToRequest(id: id, status: "approved", responseMessage: responseMessage)
+        do {
+            let delivery = try await unlockRequestRepository.sendNotification(requestId: id)
+            if delivery.delivered {
+                return .success
+            }
+            return .successWithWarning(
+                delivery.message ?? "Request approved, but the notification may be delayed."
+            )
+        } catch {
+            return .successWithWarning("Request approved, but the notification may be delayed.")
+        }
     }
 
-    func denyRequest(id: UUID, responseMessage: String?) async throws {
+    func denyRequest(id: UUID, responseMessage: String?) async throws -> RequestActionOutcome {
         try await unlockRequestRepository.respondToRequest(id: id, status: "denied", responseMessage: responseMessage)
+        do {
+            let delivery = try await unlockRequestRepository.sendNotification(requestId: id)
+            if delivery.delivered {
+                return .success
+            }
+            return .successWithWarning(
+                delivery.message ?? "Request denied, but the notification may be delayed."
+            )
+        } catch {
+            return .successWithWarning("Request denied, but the notification may be delayed.")
+        }
     }
 
     // MARK: - Private
@@ -161,12 +215,17 @@ final class LimitsService: LimitsServiceProtocol {
 
             let request = UnlockRequest(
                 id: row.id,
+                senderId: senderId.uuidString.lowercased(),
                 senderName: profile?.displayName ?? profile?.username ?? "Unknown",
                 senderUsername: profile.map { "@\($0.username)" } ?? "",
                 senderAvatarURL: profile?.profileImageUrl,
+                requestedApplicationToken: row.requestedApplicationToken,
+                requestedCategoryToken: row.requestedCategoryToken,
                 timeRequested: row.timeRequestedMinutes,
                 plea: row.pleaMessage,
+                responseMessage: row.responseMessage,
                 date: row.createdAt,
+                approvedAt: row.status != "pending" ? row.updatedAt : nil,
                 direction: direction,
                 status: UnlockRequest.Status(rawValue: row.status) ?? .pending,
                 senderHabits: senderHabits
@@ -180,15 +239,22 @@ final class LimitsService: LimitsServiceProtocol {
     private func fetchSenderHabits(userId: UUID, dayKey: String) async -> [SenderHabit] {
         do {
             let habits = try await habitRepository.fetchHabits(userId: userId)
-            let occurrences = try await habitRepository.fetchHabitOccurrences(
-                userId: userId, fromDayKey: dayKey, toDayKey: dayKey
-            )
-            let completedHabitIds = Set(
-                occurrences.filter { $0.progress?.completed == true }.map(\.habitId)
+            // Use the non-actor view via limitsRepository to get public habit completions
+            // (the actor view filters by auth.uid() and returns empty for other users)
+            let completions = try await limitsRepository.fetchPublicHabitCompletions(
+                userId: userId, dayKey: dayKey
             )
 
-            return habits.map { habit in
-                SenderHabit(
+            // Only habits that have an occurrence for today are "today's habits"
+            let todayHabitIds = Set(completions.map(\.habitId))
+            let completedHabitIds = Set(
+                completions.filter(\.completed).map(\.habitId)
+            )
+            let habitsById = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, $0) })
+
+            return todayHabitIds.compactMap { habitId in
+                guard let habit = habitsById[habitId] else { return nil }
+                return SenderHabit(
                     id: habit.id,
                     emoji: habit.emoji,
                     name: habit.title,

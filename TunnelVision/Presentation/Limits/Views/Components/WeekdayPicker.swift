@@ -4,7 +4,7 @@ struct WeekdayPicker: View {
     @Binding var activeDays: Set<Weekday>
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             ForEach(Weekday.allCases, id: \.rawValue) { day in
                 WeekdayToggle(
                     day: day,
@@ -32,9 +32,9 @@ private struct WeekdayToggle: View {
     var body: some View {
         Button(action: onToggle) {
             Text(day.shortLabel)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(isSelected ? .black : .white)
-                .frame(width: 36, height: 36)
+                .frame(width: 38, height: 38)
                 .background(
                     Circle()
                         .fill(isSelected ? Color.white : Color.white.opacity(0.1))
@@ -44,6 +44,8 @@ private struct WeekdayToggle: View {
                         .stroke(Color.white.opacity(isSelected ? 0 : 0.2), lineWidth: 1)
                 }
         }
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
         .buttonStyle(.plain)
         .accessibilityLabel(day.fullLabel)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

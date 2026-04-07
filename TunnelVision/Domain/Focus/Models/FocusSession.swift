@@ -6,6 +6,11 @@ public struct FocusSession: Equatable, Identifiable, Sendable, Codable {
     public enum SessionType: String, Sendable, Codable {
         case timer
         case schedule
+        case limit
+        case limitSchedule
+        case limitThreshold
+        /// A temporary exemption that lifts shields for specific tokens until expiry.
+        case exemption
     }
 
     /// The unique identifier (usually the Habit ID)

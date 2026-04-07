@@ -53,6 +53,10 @@ public extension Error {
                 break
             }
         }
+
+        if self is CancellationError {
+            return .canceled
+        }
         
         let errorString = "\(self)"
         
@@ -64,7 +68,22 @@ public extension Error {
         // Handle Network Errors
         let nsError = self as NSError
         if nsError.domain == NSURLErrorDomain {
-            return .networkError
+            switch nsError.code {
+            case NSURLErrorCancelled:
+                return .canceled
+            case NSURLErrorNotConnectedToInternet,
+                 NSURLErrorNetworkConnectionLost,
+                 NSURLErrorTimedOut,
+                 NSURLErrorCannotFindHost,
+                 NSURLErrorCannotConnectToHost,
+                 NSURLErrorDNSLookupFailed,
+                 NSURLErrorInternationalRoamingOff,
+                 NSURLErrorDataNotAllowed,
+                 NSURLErrorSecureConnectionFailed:
+                return .networkError
+            default:
+                return .unknown(self.localizedDescription)
+            }
         }
 
         // Handle common Supabase/Database error patterns

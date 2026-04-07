@@ -6,11 +6,8 @@ import UIKit
 class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     
     private static let appGroupId = "group.com.davidpukha.TunnelVision"
-    private static let activeHabitNameKey = "activeHabitName"
-    private static let activeHabitEmojiKey = "activeHabitEmoji"
-    private static let shieldBackground = UIColor(red: 22/255, green: 22/255, blue: 23/255, alpha: 1.0)
-    private static let subtitleGray = UIColor(red: 168/255, green: 168/255, blue: 173/255, alpha: 1.0)
-    private static let primaryText = UIColor(red: 28/255, green: 28/255, blue: 30/255, alpha: 1.0)
+    private static let shieldBackground = UIColor.black
+    private static let primaryText = UIColor(red: 18/255, green: 18/255, blue: 18/255, alpha: 1.0)
     
     override func configuration(shielding application: Application) -> ShieldConfiguration {
         buildConfiguration(for: application.localizedDisplayName)
@@ -29,38 +26,65 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     }
 
     private func buildConfiguration(for itemName: String?) -> ShieldConfiguration {
-        let defaults = UserDefaults(suiteName: Self.appGroupId)
-        let habitName = defaults?.string(forKey: Self.activeHabitNameKey) ?? "Focus"
-        let habitEmoji = defaults?.string(forKey: Self.activeHabitEmojiKey) ?? "🎯"
         let targetName = itemName?.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        let contextLine: String
-        if let targetName, !targetName.isEmpty {
-            contextLine = "\(habitEmoji) \(habitName) is blocking \(targetName) right now."
-        } else {
-            contextLine = "\(habitEmoji) \(habitName) is protecting your focus right now."
-        }
-
-        let subtitleText = """
-        "Once your brain has become accustomed to on-demand distraction, it's not ready for deep work."
-
-        —Cal Newport, Deep Work
-
-        \(contextLine)
-        """
+        let subtitleText = makeSubtitle(for: targetName)
         
         return ShieldConfiguration(
             backgroundBlurStyle: nil,
             backgroundColor: Self.shieldBackground,
-            icon: UIImage(named: "logo", in: Bundle(for: ShieldConfigurationExtension.self), compatibleWith: nil) ?? UIImage(systemName: "lock.shield.fill"),
-            title: ShieldConfiguration.Label(text: "Protect your focus", color: .white),
+            icon: Self.eyesIcon(),
+            title: ShieldConfiguration.Label(text: "Time’s Up!", color: .white),
             subtitle: ShieldConfiguration.Label(
                 text: subtitleText,
-                color: Self.subtitleGray
+                color: .white
             ),
-            primaryButtonLabel: ShieldConfiguration.Label(text: "Build your habit", color: Self.primaryText),
+            primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: Self.primaryText),
             primaryButtonBackgroundColor: .white,
-            secondaryButtonLabel: nil
+            secondaryButtonLabel: ShieldConfiguration.Label(text: "Ask a Friend", color: .white)
         )
+    }
+
+    private func makeSubtitle(for targetName: String?) -> String {
+        if let targetName, !targetName.isEmpty {
+            return """
+            You reached your daily limit for \(targetName).
+
+            Ask a friend for more time.
+
+            ✦
+
+            Tap the notification ⬆️
+            Don't see it? Turn off 'Do Not Disturb' and make sure notifications are enabled.
+            """
+        }
+
+        return """
+        You reached your daily limit.
+
+        Ask a friend for more time.
+
+        ✦
+
+        Tap the notification ⬆️
+        Don't see it? Turn off 'Do Not Disturb' and make sure notifications are enabled.
+        """
+    }
+
+    private static func eyesIcon() -> UIImage? {
+        let size = CGSize(width: 132, height: 64)
+        let renderer = UIGraphicsImageRenderer(size: size)
+
+        return renderer.image { _ in
+            let text = "👀" as NSString
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 62)
+            ]
+            let textSize = text.size(withAttributes: attributes)
+            let origin = CGPoint(
+                x: (size.width - textSize.width) / 2,
+                y: (size.height - textSize.height) / 2
+            )
+            text.draw(at: origin, withAttributes: attributes)
+        }
     }
 }

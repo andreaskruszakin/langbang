@@ -60,35 +60,22 @@ struct AuthFocusAreaHabitSuggestionDraftFactory {
             draft.healthSync = nil
             draft.durationSeconds = inferredTimerDuration(for: suggestion.title)
         case .schedule:
+            // Schedule habits are deprecated; fall through to track defaults
             draft.goalEnabled = false
             draft.goalValue = nil
             draft.goalUnit = nil
             draft.healthSync = nil
             draft.durationSeconds = nil
-            let window = inferredScheduleWindow(for: suggestion)
-            draft.fromTime = window.start
-            draft.toTime = window.end
+            draft.fromTime = nil
+            draft.toTime = nil
         }
     }
 
     private func desiredHabitType(for suggestion: AuthFocusAreaHabitSuggestion) -> HabitType {
         let title = suggestion.title.lowercased()
 
-        if suggestion.metrics.contains(where: { $0.kind == .timeRange || $0.kind == .screenTimeBlock }) {
-            return .schedule
-        }
-
         if hasExplicitDurationCue(in: title) {
             return .timer
-        }
-
-        let scheduleKeywords = [
-            "before", "after", "outside", "out of", "another room", "family time", "digital sabbath",
-            "screen time block", "phone away", "finish last meal", "sleep with phone", "put phone away",
-            "wake up by", "delay first nicotine use"
-        ]
-        if scheduleKeywords.contains(where: title.contains) {
-            return .schedule
         }
 
         return .track

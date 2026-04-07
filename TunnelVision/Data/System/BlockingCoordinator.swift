@@ -34,6 +34,8 @@ public final class BlockingCoordinator: BlockingCoordinatorProtocol {
         payloads: [HabitBlockPayload],
         duration: TimeInterval? = nil
     ) async -> Bool {
+        // Habit-level blocking is timer-only. Schedule-based blocking is owned by Limits.
+        guard let duration else { return false }
         activeHabitBlocks.insert(habitId)
         
         let appTokens = FamilyActivityUtils.decodeAppTokens(from: payloads)
@@ -43,8 +45,8 @@ public final class BlockingCoordinator: BlockingCoordinatorProtocol {
             id: habitId,
             name: "Habit", // Fallback metadata
             emoji: "🔒",
-            type: duration != nil ? .timer : .schedule,
-            expiry: duration.map { Date.now.addingTimeInterval($0) },
+            type: .timer,
+            expiry: Date.now.addingTimeInterval(duration),
             appTokens: appTokens,
             categoryTokens: categoryTokens
         )
@@ -54,6 +56,7 @@ public final class BlockingCoordinator: BlockingCoordinatorProtocol {
     }
     
     public func startBlocking(instance: HabitInstance) async -> Bool {
+        guard instance.type == .timer else { return false }
         do {
             let payloads = try await blockConfigService.fetchBlocks(for: instance.id)
             guard !payloads.isEmpty else { return false }
@@ -104,6 +107,7 @@ public final class BlockingCoordinator: BlockingCoordinatorProtocol {
         payloads: [HabitBlockPayload],
         duration: TimeInterval? = nil
     ) async -> Bool {
+        guard instance.type == .timer else { return false }
         activeHabitBlocks.insert(instance.id)
         shieldRepository.setActiveHabit(id: instance.id, name: instance.name, emoji: instance.emoji)
         
@@ -114,7 +118,7 @@ public final class BlockingCoordinator: BlockingCoordinatorProtocol {
             id: instance.id,
             name: instance.name,
             emoji: instance.emoji,
-            type: instance.type == .timer ? .timer : .schedule,
+            type: .timer,
             expiry: duration.map { Date.now.addingTimeInterval($0) },
             visionGroupId: instance.visionGroupId,
             appTokens: appTokens,

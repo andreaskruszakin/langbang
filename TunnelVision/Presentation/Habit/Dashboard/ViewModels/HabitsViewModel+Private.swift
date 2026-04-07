@@ -428,7 +428,8 @@ extension HabitsViewModel {
 #endif
         isStale = false
 
-        // Auto-start blocking for schedule habits that are in "now" (active window)
+        // Schedule-based app blocking is owned by Limits, not habits. Keep live activities
+        // in sync, but do not start habit-originated blocking from the dashboard.
         autoStartBlockingForActiveSchedules(bundle.now)
         refreshMainRowSections(now: Date.now, force: true)
     }
@@ -480,11 +481,8 @@ extension HabitsViewModel {
     
     // MARK: - Auto Blocking
 
-    /// Auto-starts app blocking for schedule habits that are currently in their active window.
+    /// Keeps live activities aligned for active schedule habits without starting blocking.
     private func autoStartBlockingForActiveSchedules(_ nowHabits: [HabitInstance]) {
-        // Only process schedule habits that are not completed.
-        // Note: Don't filter by visionGroupId here — the blocking service has fallback
-        // logic to fetch visionGroupId from DB if it's nil in memory.
         let breakReader = HabitBreakStateReader(shieldRepository: systemServices.shieldRepository)
         let scheduleHabits = nowHabits.filter {
             $0.type == .schedule &&
@@ -492,19 +490,6 @@ extension HabitsViewModel {
             breakReader.breakStartTime(habitId: $0.id) == nil
         }
         guard !scheduleHabits.isEmpty else { return }
-        
-        #if DEBUG
-        print("🔒 [HabitsViewModel] Auto-starting blocking for \(scheduleHabits.count) schedule habit(s)")
-        for h in scheduleHabits {
-            print("   → \(h.name) (visionGroupId: \(h.visionGroupId?.uuidString ?? "nil"))")
-        }
-        #endif
-        
-        Task {
-            for habit in scheduleHabits {
-                _ = await actions.blocking.startBlocking(instance: habit)
-            }
-        }
 
         if let candidate = scheduleHabits.max(by: { ($0.startAt ?? .distantPast) < ($1.startAt ?? .distantPast) }) {
             Task { await systemServices.liveActivityService.startOrUpdate(for: candidate) }

@@ -531,6 +531,7 @@ final class AppContainer: AppContainerProtocol, SystemServicesFactory {
     lazy var limitsBlockingService: LimitsBlockingService = {
         LimitsBlockingService(
             limitsRepository: repositoryRegistry.limitsRepository,
+            unlockRequestRepository: repositoryRegistry.unlockRequestRepository,
             focusOrchestrator: focusOrchestrator,
             scheduleBlockingStore: scheduleBlockingStore,
             sessionProvider: authStore

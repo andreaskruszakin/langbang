@@ -91,4 +91,28 @@ final class NewHabitDiscoveryViewModelTests: XCTestCase {
 
         XCTAssertFalse(["✅", "⏱️", "🗓️"].contains(draft.emoji ?? ""))
     }
+
+    @MainActor
+    func testDiscoverySuggestionsDoNotExposeScheduleHabits() {
+        let vm = NewHabitDiscoveryViewModel()
+
+        var surfacedSuggestions = vm.filteredPopularSuggestions
+
+        for category in vm.categories where category != .popular {
+            vm.selectedCategory = category
+            surfacedSuggestions.append(contentsOf: vm.featuredSuggestions)
+            surfacedSuggestions.append(contentsOf: vm.rowSuggestions)
+        }
+
+        XCTAssertFalse(surfacedSuggestions.isEmpty)
+
+        for suggestion in surfacedSuggestions {
+            let draft = vm.makeDraft(for: suggestion)
+            XCTAssertNotEqual(
+                draft.type,
+                .schedule,
+                "Discovery surfaced schedule suggestion: \(suggestion.title)"
+            )
+        }
+    }
 }

@@ -2,11 +2,10 @@ import SwiftUI
 import FamilyControls
 import Observation
 
-/// Container for creating a habit with segmented editors (Schedule/Track/Timer).
+/// Container for creating a habit with segmented editors (Track/Timer).
 struct HabitCreationView: View {
     @Environment(\.dismiss) private var dismiss
     private let factory: PresentationDependencyFactory
-    private let allowsScheduleAppBlockingWithoutPremium: Bool
     @State private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var showSchedulePicker: Bool = false
@@ -33,12 +32,10 @@ struct HabitCreationView: View {
         factory: PresentationDependencyFactory,
         draft: HabitDraft? = nil,
         autoFocusName: Bool = false,
-        allowsScheduleAppBlockingWithoutPremium: Bool = false,
         onDeleteRequest: (() -> Void)? = nil,
         onSaved: ((HabitDraft) -> Void)? = nil
     ) {
         self.factory = factory
-        self.allowsScheduleAppBlockingWithoutPremium = allowsScheduleAppBlockingWithoutPremium
         let initialDraft = draft ?? HabitDraft(selectedDays: Set(1...7))
         _viewModel = State(initialValue: factory.habits.makeHabitCreationViewModel(initial: initialDraft))
         _frequencyPerWeekSelection = State(initialValue: min(6, max(1, initialDraft.frequencyPerWeekTarget ?? 3)))
@@ -168,7 +165,7 @@ struct HabitCreationView: View {
             )
         }
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .scheduleAppBlocking, factory: factory)
+            PaywallView(context: .habitLimit, factory: factory)
         }
         // Block system swipe when dirty; use our own drag interceptor instead
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
@@ -231,22 +228,15 @@ struct HabitCreationView: View {
                 showHelperIcon: false
             )
             
-            // Block Apps row - only for Schedule and Timer habits (not Track).
-            // Schedule habits normally require premium, but onboarding can explicitly bypass that gate.
-            if draft.wrappedValue.type == .schedule || draft.wrappedValue.type == .timer {
+            // Block Apps row - only for Timer habits.
+            if draft.wrappedValue.type == .timer {
                 BlockAppsPickerRow(
                     onTap: {
-                        if viewModel.shouldPresentScheduleBlockingPaywall(
-                            allowsScheduleAppBlockingWithoutPremium: allowsScheduleAppBlockingWithoutPremium
-                        ) {
-                            showPaywall = true
-                        } else {
-                            showAppBlockingPicker = true
-                        }
+                        showAppBlockingPicker = true
                     },
                     selectedAppCount: viewModel.selectedAppCount,
                     isLoading: viewModel.isLoadingBlocks
-            )
+                )
             }
             
             // Delete button (only shown in edit mode)
@@ -274,7 +264,7 @@ struct HabitCreationView: View {
         draft: Binding<HabitDraft>
     ) -> some View {
         switch type {
-        case .schedule: ScheduleEditorView(draft: draft)
+        case .schedule: EmptyView()
         case .track:
             TrackEditorView(
                 onSelectAll: viewModel.selectAllKeyboardText,

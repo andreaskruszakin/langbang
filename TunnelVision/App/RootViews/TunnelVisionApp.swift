@@ -71,9 +71,6 @@ struct TunnelVisionApp: App {
         pushDelegate.dependencies = deps
         #endif
         
-        // Initialize focus coordinator
-        deps.focusOrchestrator.send(.rehydrate(.idle))
-        
         // ✅ Run app setup
         let setup = AppSetup(container: deps, config: config)
         setup.bootstrap()
@@ -126,6 +123,13 @@ struct TunnelVisionApp: App {
                 #endif
                 if isInitialized {
                     updateAppAuthState(forceInitialized: true)
+                    if authStore.isAuthenticated {
+                        Task { @MainActor in
+                            await appDependencies.scheduleBlockingService.refreshSchedules()
+                            await appDependencies.limitsBlockingService.refreshBlocking()
+                            await appDependencies.limitsBlockingService.processApprovedRequests()
+                        }
+                    }
                 }
             }
             .onChange(of: authStore.isAuthenticated) { _, isAuthenticated in
@@ -317,8 +321,10 @@ struct TunnelVisionApp: App {
             
             Task { @MainActor in
                 await appDependencies.scheduleBlockingService.refreshSchedules()
+                await appDependencies.limitsBlockingService.refreshBlocking()
+                await appDependencies.limitsBlockingService.processApprovedRequests()
             }
-            
+
             // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
             // ✅ And reconcile timer blocking (critical for cold launch)
             reconcileTimerBlockingIfAuthenticated()
@@ -384,6 +390,7 @@ struct TunnelVisionApp: App {
         Task { @MainActor in
             await appDependencies.scheduleBlockingService.refreshSchedules()
             await appDependencies.limitsBlockingService.refreshBlocking()
+            await appDependencies.limitsBlockingService.processApprovedRequests()
         }
     }
 

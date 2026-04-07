@@ -55,13 +55,11 @@ struct MainTabView: View {
         )
         .environment(profileRouter)
         .sheet(item: $profileRouter.activeRoute) { route in
-            NavigationStack {
-                PublicProfileView(
-                    userId: route.userId,
-                    prefill: route.prefill,
-                    factory: factory
-                )
-            }
+            PublicProfileView(
+                userId: route.userId,
+                prefill: route.prefill,
+                factory: factory
+            )
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
@@ -73,6 +71,14 @@ struct MainTabView: View {
         .onChange(of: deepLinkManager.activeFriendInviteRoute, initial: true) { _, route in
             guard route != nil else { return }
             viewModel.selectedTab = MainTab.leaderboard.rawValue
+        }
+        .onChange(of: deepLinkManager.activeUnlockRequestComposerRoute, initial: true) { _, route in
+            guard route != nil else { return }
+            viewModel.selectedTab = MainTab.limits.rawValue
+        }
+        .onChange(of: deepLinkManager.activeUnlockRequestDetailRoute, initial: true) { _, route in
+            guard route != nil else { return }
+            viewModel.selectedTab = MainTab.limits.rawValue
         }
         .onAppear {
             // Check for pending deep links from shield extension
@@ -99,6 +105,7 @@ struct MainTabView: View {
         .onChange(of: scenePhase) { _, newPhase in
             guard !isRunningPreview else { return }
             guard newPhase == .active else { return }
+            deepLinkManager.checkPendingShieldDeepLink()
             if giftCardManager.shouldRequestReview {
                 presentNativeReviewPrompt()
             }

@@ -66,4 +66,53 @@ final class FocusEngineTests: XCTestCase {
         XCTAssertEqual(resumedState, activeState)
         XCTAssertTrue(resumedEffects.contains(.applyShields(sessions: [session])))
     }
+
+    func testSyncLimitsPreservesSchedulesAndReplacesExemptions() {
+        let schedule = FocusSession(id: UUID(), name: "Schedule", emoji: "📅", type: .schedule)
+        let staleExemption = FocusSession(id: UUID(), name: "Exemption", emoji: "🔓", type: .exemption)
+        let limit = FocusSession(id: UUID(), name: "Limit", emoji: "🚫", type: .limit)
+
+        let initialState = FocusState.active(sessions: [schedule, staleExemption])
+        let (newState, effects) = FocusEngine.reduce(state: initialState, event: .syncLimits([limit]))
+
+        XCTAssertEqual(newState, .active(sessions: [schedule, limit]))
+        XCTAssertTrue(effects.contains(.applyShields(sessions: [schedule, limit])))
+    }
+
+    func testSyncLimitsReplacesExistingLimitScheduleSessions() {
+        let limitSchedule = FocusSession(id: UUID(), name: "Windowed Limit", emoji: "🔒", type: .limitSchedule)
+        let permanentLimit = FocusSession(id: UUID(), name: "Permanent Limit", emoji: "🚫", type: .limit)
+        let thresholdLimit = FocusSession(id: UUID(), name: "Threshold Limit", emoji: "⏳", type: .limitThreshold)
+        let newPermanentLimit = FocusSession(id: UUID(), name: "Updated Permanent Limit", emoji: "🚫", type: .limit)
+
+        let initialState = FocusState.active(sessions: [limitSchedule, permanentLimit, thresholdLimit])
+        let (newState, effects) = FocusEngine.reduce(state: initialState, event: .syncLimits([newPermanentLimit]))
+
+        XCTAssertEqual(newState, .active(sessions: [newPermanentLimit]))
+        XCTAssertTrue(effects.contains(.applyShields(sessions: [newPermanentLimit])))
+    }
+
+    func testSyncSchedulesPreservesLimitsAndExemptions() {
+        let schedule = FocusSession(id: UUID(), name: "Schedule", emoji: "📅", type: .schedule)
+        let exemption = FocusSession(id: UUID(), name: "Exemption", emoji: "🔓", type: .exemption)
+        let limit = FocusSession(id: UUID(), name: "Limit", emoji: "🚫", type: .limit)
+
+        let initialState = FocusState.active(sessions: [limit, exemption])
+        let (newState, effects) = FocusEngine.reduce(state: initialState, event: .syncSchedules([schedule]))
+
+        XCTAssertEqual(newState, .active(sessions: [limit, exemption, schedule]))
+        XCTAssertTrue(effects.contains(.applyShields(sessions: [limit, exemption, schedule])))
+    }
+
+    func testGrantAccessReplacesExistingExemptionWithSameID() {
+        let requestId = UUID()
+        let existing = FocusSession(id: requestId, name: "Temporary Access", emoji: "🔓", type: .exemption, expiry: Date().addingTimeInterval(60))
+        let replacement = FocusSession(id: requestId, name: "Temporary Access", emoji: "🔓", type: .exemption, expiry: Date().addingTimeInterval(120))
+
+        let initialState = FocusState.active(sessions: [existing])
+        let (newState, effects) = FocusEngine.reduce(state: initialState, event: .grantAccess(replacement))
+
+        XCTAssertEqual(newState, .active(sessions: [replacement]))
+        XCTAssertTrue(effects.contains(.applyShields(sessions: [replacement])))
+    }
 }

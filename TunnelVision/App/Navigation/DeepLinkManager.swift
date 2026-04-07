@@ -24,8 +24,26 @@ final class DeepLinkManager: DeepLinkManaging {
         let referralCode: String
     }
 
+    struct UnlockRequestComposerRoute: Identifiable, Equatable {
+        let id = UUID()
+        let applicationTokenBase64: String?
+        let categoryTokenBase64: String?
+
+        init(applicationTokenBase64: String? = nil, categoryTokenBase64: String? = nil) {
+            self.applicationTokenBase64 = applicationTokenBase64
+            self.categoryTokenBase64 = categoryTokenBase64
+        }
+    }
+
+    struct UnlockRequestDetailRoute: Identifiable, Equatable {
+        let id = UUID()
+        let requestId: UUID
+    }
+
     var activeHabitRoute: HabitRoute?
     var activeFriendInviteRoute: FriendInviteRoute?
+    var activeUnlockRequestComposerRoute: UnlockRequestComposerRoute?
+    var activeUnlockRequestDetailRoute: UnlockRequestDetailRoute?
     
     #if canImport(UIKit)
     private let haptics = UIImpactFeedbackGenerator(style: .light)
@@ -59,6 +77,8 @@ final class DeepLinkManager: DeepLinkManaging {
             return handleHabitLink(url)
         case "habits":
             return true
+        case "limits":
+            return handleLimitsLink(url)
         case "invite-friend", "invite":
             return handleSchemeReferralInviteLink(url)
         case "auth-callback":
@@ -106,6 +126,14 @@ final class DeepLinkManager: DeepLinkManaging {
     func clearFriendInviteRoute() {
         activeFriendInviteRoute = nil
     }
+
+    func clearUnlockRequestComposerRoute() {
+        activeUnlockRequestComposerRoute = nil
+    }
+
+    func clearUnlockRequestDetailRoute() {
+        activeUnlockRequestDetailRoute = nil
+    }
     
     // MARK: - Private
     
@@ -121,6 +149,39 @@ final class DeepLinkManager: DeepLinkManaging {
         
         // No habit ID in URL - try to use the active blocking habit
         presentActiveHabit()
+        return true
+    }
+
+    private func handleLimitsLink(_ url: URL) -> Bool {
+        let pathComponents = url.pathComponents.filter { $0 != "/" }
+
+        if pathComponents.first == "request-time" {
+            let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            let applicationTokenBase64 = components?.queryItems?
+                .first(where: { $0.name == "applicationToken" })?
+                .value
+            let categoryTokenBase64 = components?.queryItems?
+                .first(where: { $0.name == "categoryToken" })?
+                .value
+
+            activeUnlockRequestComposerRoute = UnlockRequestComposerRoute(
+                applicationTokenBase64: applicationTokenBase64,
+                categoryTokenBase64: categoryTokenBase64
+            )
+            return true
+        }
+
+        if pathComponents.first == "request" {
+            let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            if let requestIdValue = components?.queryItems?
+                .first(where: { $0.name == "id" })?
+                .value,
+               let requestId = UUID(uuidString: requestIdValue) {
+                activeUnlockRequestDetailRoute = UnlockRequestDetailRoute(requestId: requestId)
+            }
+            return true
+        }
+
         return true
     }
 

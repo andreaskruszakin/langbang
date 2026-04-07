@@ -1,7 +1,21 @@
 {
   "permissions": {
     "allow": [
-      "Bash(xcodebuild build:*)"
+      "Bash(xcodebuild build:*)",
+      "Bash(ls /Users/davidpukha/Developer/TunnelVision/*.xcodeproj)",
+      "Bash(ls /Users/davidpukha/Developer/TunnelVision/*.xcworkspace)",
+      "mcp__supabase__list_tables",
+      "mcp__supabase__list_migrations",
+      "Bash(grep -E \"\\\\.\\(swift\\)$\")",
+      "mcp__supabase__apply_migration",
+      "Bash(git add:*)",
+      "Bash(grep -n \"struct HabitInstance\\\\|startAt\\\\|endAt\" /Users/davidpukha/Developer/TunnelVision/TunnelVision/Domain/Habit/Models/*.swift)",
+      "Bash(find /Users/davidpukha/Developer/TunnelVision -name \"*Test*.swift\" -type f -exec grep -l \"schedule\\\\|HabitType\" {} \\\\;)",
+      "mcp__supabase__execute_sql",
+      "mcp__supabase__get_logs",
+      "mcp__supabase__deploy_edge_function",
+      "Bash(git status:*)",
+      "Bash(git commit -m ':*)"
     ]
   }
 }

@@ -41,29 +41,37 @@ public final class ScheduleBlockingService: ScheduleBlockingServiceProtocol {
     
     /// Syncs all scheduled habits to DeviceActivityCenter and notifies Orchestrator.
     public func refreshSchedules() async {
-        do {
-            let schedules = try await buildSchedulesFromHabits()
-            
-            // Save to shared store for monitor extension
-            store.saveSchedules(schedules)
-            
-            // Register with DeviceActivityCenter
-            await registerDeviceActivities(schedules)
-            
-            // Sync active sessions with Orchestrator
-            let activeSchedules = store.getActiveSchedules()
-            await syncActiveSessions(activeSchedules)
-            
-            // Schedule daily start-time notifications
-            await scheduleNotifications(for: schedules)
-        } catch {
+        let previousHabitScheduleIds = Set(
+            store
+                .getSchedules()
+                .filter { $0.source == .habit }
+                .map(\.id)
+        )
+        let limitSchedules = store.getSchedules().filter { $0.source == .limit }
+
+        // Limits is the only source of schedule-based app blocking. Keep limit schedules
+        // in the shared store and aggressively clear any legacy habit schedules.
+        store.saveSchedules(limitSchedules)
+
+        if !previousHabitScheduleIds.isEmpty {
+            let activityNames = previousHabitScheduleIds.map { DeviceActivityName("habit_\($0.uuidString)") }
+            center.stopMonitoring(activityNames)
         }
+
+        await cancelAllScheduleNotifications()
+        focusOrchestrator.send(.syncSchedules([]))
     }
     
     /// Clears all registered schedules
     public func clearAllSchedules() {
-        center.stopMonitoring()
-        store.clearAll()
+        let habitSchedules = store.getSchedules().filter { $0.source == .habit }
+        let habitActivityNames = habitSchedules.map { DeviceActivityName("habit_\($0.id.uuidString)") }
+        if !habitActivityNames.isEmpty {
+            center.stopMonitoring(habitActivityNames)
+        }
+        let limitSchedules = store.getSchedules().filter { $0.source == .limit }
+        store.saveSchedules(limitSchedules)
+        Task { await cancelAllScheduleNotifications() }
         // Notify orchestrator that schedules are gone
         focusOrchestrator.send(.syncSchedules([]))
     }
@@ -72,10 +80,21 @@ public final class ScheduleBlockingService: ScheduleBlockingServiceProtocol {
     public func removeSchedule(habitId: UUID) {
         let activityName = DeviceActivityName("habit_\(habitId.uuidString)")
         center.stopMonitoring([activityName])
-        store.removeSchedule(habitId: habitId)
+        var schedules = store.getSchedules()
+        schedules.removeAll { $0.id == habitId && $0.source == .habit }
+        store.saveSchedules(schedules)
+        notificationCenter.removePendingNotificationRequests(withIdentifiers: [
+            "schedule_\(habitId.uuidString)_1",
+            "schedule_\(habitId.uuidString)_2",
+            "schedule_\(habitId.uuidString)_3",
+            "schedule_\(habitId.uuidString)_4",
+            "schedule_\(habitId.uuidString)_5",
+            "schedule_\(habitId.uuidString)_6",
+            "schedule_\(habitId.uuidString)_7"
+        ])
         
         // Refresh orchestrator state
-        let activeSchedules = store.getActiveSchedules()
+        let activeSchedules = store.getActiveSchedules().filter { $0.source == .habit }
         Task { await syncActiveSessions(activeSchedules) }
     }
     
@@ -130,14 +149,24 @@ public final class ScheduleBlockingService: ScheduleBlockingServiceProtocol {
                 endMinute: schedule.toTime.minute,
                 recurrenceDays: habit.recurrence.days,
                 appTokens: appTokens,
-                categoryTokens: categoryTokens
+                categoryTokens: categoryTokens,
+                source: .habit
             )
         }
     }
     
-    private func registerDeviceActivities(_ schedules: [ScheduleBlockingStore.ScheduledBlock]) async {
+    private func registerDeviceActivities(
+        _ schedules: [ScheduleBlockingStore.ScheduledBlock],
+        previousHabitScheduleIds: Set<UUID>
+    ) async {
         guard AuthorizationCenter.shared.authorizationStatus == .approved else { return }
-        center.stopMonitoring()
+
+        let currentHabitScheduleIds = Set(schedules.map(\.id))
+        let idsToStop = previousHabitScheduleIds.union(currentHabitScheduleIds)
+        if !idsToStop.isEmpty {
+            let activityNames = idsToStop.map { DeviceActivityName("habit_\($0.uuidString)") }
+            center.stopMonitoring(activityNames)
+        }
         
         for schedule in schedules {
             let activityName = DeviceActivityName("habit_\(schedule.id.uuidString)")

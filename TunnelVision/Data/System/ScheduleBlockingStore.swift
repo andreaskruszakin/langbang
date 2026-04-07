@@ -13,6 +13,11 @@ public final class ScheduleBlockingStore {
     
     /// Represents a scheduled habit blocking window
     public struct ScheduledBlock: Codable, Equatable, Identifiable {
+        public enum Source: String, Codable, Equatable {
+            case habit
+            case limit
+        }
+
         public let id: UUID // habitId
         public let habitName: String
         public let habitEmoji: String
@@ -28,8 +33,9 @@ public final class ScheduleBlockingStore {
         /// Encoded app/category tokens as base64 strings
         public let appTokens: [String]
         public let categoryTokens: [String]
+        public let source: Source
 
-        public init(id: UUID, habitName: String, habitEmoji: String, visionGroupId: UUID?, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int, recurrenceDays: Set<Int>, appTokens: [String], categoryTokens: [String]) {
+        public init(id: UUID, habitName: String, habitEmoji: String, visionGroupId: UUID?, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int, recurrenceDays: Set<Int>, appTokens: [String], categoryTokens: [String], source: Source = .habit) {
             self.id = id
             self.habitName = habitName
             self.habitEmoji = habitEmoji
@@ -41,6 +47,38 @@ public final class ScheduleBlockingStore {
             self.recurrenceDays = recurrenceDays
             self.appTokens = appTokens
             self.categoryTokens = categoryTokens
+            self.source = source
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case habitName
+            case habitEmoji
+            case visionGroupId
+            case startHour
+            case startMinute
+            case endHour
+            case endMinute
+            case recurrenceDays
+            case appTokens
+            case categoryTokens
+            case source
+        }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(UUID.self, forKey: .id)
+            habitName = try container.decode(String.self, forKey: .habitName)
+            habitEmoji = try container.decode(String.self, forKey: .habitEmoji)
+            visionGroupId = try container.decodeIfPresent(UUID.self, forKey: .visionGroupId)
+            startHour = try container.decode(Int.self, forKey: .startHour)
+            startMinute = try container.decode(Int.self, forKey: .startMinute)
+            endHour = try container.decode(Int.self, forKey: .endHour)
+            endMinute = try container.decode(Int.self, forKey: .endMinute)
+            recurrenceDays = try container.decode(Set<Int>.self, forKey: .recurrenceDays)
+            appTokens = try container.decodeIfPresent([String].self, forKey: .appTokens) ?? []
+            categoryTokens = try container.decodeIfPresent([String].self, forKey: .categoryTokens) ?? []
+            source = try container.decodeIfPresent(Source.self, forKey: .source) ?? .habit
         }
     }
     

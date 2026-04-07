@@ -5,6 +5,9 @@ public enum FocusEvent: Sendable {
     case start(FocusSession)
     case stop(id: UUID)
     case syncSchedules([FocusSession])
+    case syncLimits([FocusSession])
+    /// Temporarily exempts specific tokens from shields until the session expires.
+    case grantAccess(FocusSession)
     case pause
     case resume
     case tick(now: Date)

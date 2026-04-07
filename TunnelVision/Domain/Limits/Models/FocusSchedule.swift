@@ -4,15 +4,24 @@ public struct BlockedAppInfo: Identifiable, Equatable, Hashable, Sendable {
     public let id: UUID
     public let appName: String
     public let appIconName: String?
+    public let activeDays: Set<Weekday>
     /// Base64-encoded FamilyControls application tokens
     public let appTokens: [String]
     /// Base64-encoded FamilyControls category tokens
     public let categoryTokens: [String]
 
-    public init(id: UUID, appName: String, appIconName: String?, appTokens: [String] = [], categoryTokens: [String] = []) {
+    public init(
+        id: UUID,
+        appName: String,
+        appIconName: String?,
+        activeDays: Set<Weekday> = Set(Weekday.allCases),
+        appTokens: [String] = [],
+        categoryTokens: [String] = []
+    ) {
         self.id = id
         self.appName = appName
         self.appIconName = appIconName
+        self.activeDays = activeDays
         self.appTokens = appTokens
         self.categoryTokens = categoryTokens
     }

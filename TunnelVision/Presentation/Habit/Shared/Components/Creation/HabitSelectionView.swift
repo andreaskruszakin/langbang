@@ -63,7 +63,6 @@ struct HabitSelectionView: View {
             VStack(alignment: .leading, spacing: 8) {
                 row(system: "chart.bar.fill", title: "Tracking Habit", subtitle: "e.g. Take vitamins daily") { select(.track) }
                 row(system: "play.fill", title: "Timer Habit", subtitle: "e.g. Workout Session 30 minutes") { select(.timer) }
-                row(system: "calendar.badge.clock", title: "Schedule Habit", subtitle: "e.g. Block socials 9 AM to 12 PM") { select(.schedule) }
                 row(
                     system: "heart.fill",
                     title: "Health Sync Habit",
