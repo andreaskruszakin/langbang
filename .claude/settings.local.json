@@ -15,7 +15,9 @@
       "mcp__supabase__get_logs",
       "mcp__supabase__deploy_edge_function",
       "Bash(git status:*)",
-      "Bash(git commit -m ':*)"
+      "Bash(git commit -m ':*)",
+      "Bash(asc --version)",
+      "Bash(asc version:*)"
     ]
   }
 }
