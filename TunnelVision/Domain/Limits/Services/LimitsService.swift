@@ -6,19 +6,22 @@ final class LimitsService: LimitsServiceProtocol {
     private let profileRepository: ProfileRepositoryProtocol
     private let habitRepository: HabitRepositoryProtocol
     private let sessionProvider: AuthSessionProviding
+    private let nowProvider: @Sendable () -> Date
 
     init(
         limitsRepository: LimitsRepositoryProtocol,
         unlockRequestRepository: UnlockRequestRepositoryProtocol,
         profileRepository: ProfileRepositoryProtocol,
         habitRepository: HabitRepositoryProtocol,
-        sessionProvider: AuthSessionProviding
+        sessionProvider: AuthSessionProviding,
+        nowProvider: @escaping @Sendable () -> Date = { Date.now }
     ) {
         self.limitsRepository = limitsRepository
         self.unlockRequestRepository = unlockRequestRepository
         self.profileRepository = profileRepository
         self.habitRepository = habitRepository
         self.sessionProvider = sessionProvider
+        self.nowProvider = nowProvider
     }
 
     // MARK: - Limits
@@ -102,15 +105,13 @@ final class LimitsService: LimitsServiceProtocol {
         let profiles = try await profileRepository.fetchProfiles(ids: Array(allSenderIds))
         let profilesById = Dictionary(uniqueKeysWithValues: profiles.map { ($0.id, $0) })
 
-        let todayKey = Self.todayDayKey()
-
         let incomingRequests = await enrichRequests(
             incoming, direction: .incoming,
-            senderKeyPath: \.requesterId, profilesById: profilesById, dayKey: todayKey
+            senderKeyPath: \.requesterId, profilesById: profilesById
         )
         let outgoingRequests = await enrichRequests(
             outgoing, direction: .outgoing,
-            senderKeyPath: \.approverId, profilesById: profilesById, dayKey: todayKey
+            senderKeyPath: \.approverId, profilesById: profilesById
         )
 
         return (incoming: incomingRequests, outgoing: outgoingRequests)
@@ -188,19 +189,11 @@ final class LimitsService: LimitsServiceProtocol {
         return userId
     }
 
-    private static func todayDayKey() -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.timeZone = .current
-        return formatter.string(from: Date.now)
-    }
-
     private func enrichRequests(
         _ rows: [UnlockRequestRow],
         direction: UnlockRequest.Direction,
         senderKeyPath: KeyPath<UnlockRequestRow, UUID>,
-        profilesById: [UUID: AppUser],
-        dayKey: String
+        profilesById: [UUID: AppUser]
     ) async -> [UnlockRequest] {
         var results: [UnlockRequest] = []
 
@@ -210,7 +203,7 @@ final class LimitsService: LimitsServiceProtocol {
 
             var senderHabits: [SenderHabit] = []
             if direction == .incoming {
-                senderHabits = await fetchSenderHabits(userId: senderId, dayKey: dayKey)
+                senderHabits = await fetchSenderHabits(userId: senderId)
             }
 
             let request = UnlockRequest(
@@ -236,30 +229,46 @@ final class LimitsService: LimitsServiceProtocol {
         return results
     }
 
-    private func fetchSenderHabits(userId: UUID, dayKey: String) async -> [SenderHabit] {
+    private func fetchSenderHabits(userId: UUID) async -> [SenderHabit] {
         do {
             let habits = try await habitRepository.fetchHabits(userId: userId)
-            // Use the non-actor view via limitsRepository to get public habit completions
-            // (the actor view filters by auth.uid() and returns empty for other users)
-            let completions = try await limitsRepository.fetchPublicHabitCompletions(
-                userId: userId, dayKey: dayKey
+            guard !habits.isEmpty else { return [] }
+
+            let now = nowProvider()
+            let dayContextByHabitId = Dictionary(
+                uniqueKeysWithValues: habits.map { habit in
+                    let timeZone = TimeZone(identifier: habit.timezone) ?? .current
+                    let dayKey = DomainDateUtils.dayKey(for: now, timeZone: timeZone)
+                    return (habit.id, (timeZone: timeZone, dayKey: dayKey))
+                }
             )
 
-            // Only habits that have an occurrence for today are "today's habits"
-            let todayHabitIds = Set(completions.map(\.habitId))
-            let completedHabitIds = Set(
-                completions.filter(\.completed).map(\.habitId)
-            )
-            let habitsById = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, $0) })
+            var completionStatusByDayKey: [String: [UUID: Bool]] = [:]
+            for dayKey in Set(dayContextByHabitId.values.map(\.dayKey)) {
+                let completions = try await limitsRepository.fetchPublicHabitCompletions(
+                    userId: userId, dayKey: dayKey
+                )
 
-            return todayHabitIds.compactMap { habitId in
-                guard let habit = habitsById[habitId] else { return nil }
+                var completionStatus: [UUID: Bool] = [:]
+                for completion in completions {
+                    completionStatus[completion.habitId] = (completionStatus[completion.habitId] ?? false) || completion.completed
+                }
+                completionStatusByDayKey[dayKey] = completionStatus
+            }
+
+            return habits.compactMap { habit in
+                guard let context = dayContextByHabitId[habit.id],
+                      let localDate = DomainDateUtils.date(fromDayKey: context.dayKey, timeZone: context.timeZone),
+                      habit.isScheduled(on: localDate) else {
+                    return nil
+                }
+
                 return SenderHabit(
                     id: habit.id,
                     emoji: habit.emoji,
                     name: habit.title,
                     subtitle: habit.habitType.rawValue.capitalized,
-                    isCompleted: completedHabitIds.contains(habit.id)
+                    isCompleted: completionStatusByDayKey[context.dayKey]?[habit.id] ?? false
                 )
             }
         } catch {
