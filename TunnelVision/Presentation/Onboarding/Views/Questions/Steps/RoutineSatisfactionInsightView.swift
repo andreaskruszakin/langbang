@@ -214,7 +214,7 @@ private struct RoutineInsightSocialProofCard: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
-        .frame(width: 260, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .fill(.white.opacity(0.1))
