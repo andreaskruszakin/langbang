@@ -111,9 +111,8 @@ private extension VisionPickerMenu {
         errorMessage = nil
 
         do {
-            // Ensure the per-user default "Better Me" group exists so it
-            // always appears as an option in the picker.
-            _ = try await factory.visions.visionService.ensureDefaultVisionGroup()
+            // List whatever the user has. Don't auto-create a default group —
+            // visions are opt-in now.
             let groups = try await factory.visions.visionService.listMine()
             let trimmed = deduplicate(groups)
             visions = trimmed

@@ -66,6 +66,7 @@ final class ProfileDashboardService: ProfileDashboardServiceProtocol {
         let orderedGroups = groups.filter { seenGroupIds.insert($0.id).inserted }
         let groupsById = Dictionary(orderedGroups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var groupedItems: [UUID: [ProfileSetupItem]] = [:]
+        var ungrouped: [ProfileSetupItem] = []
         var seenHabitIds = Set<UUID>()
 
         for habit in habits {
@@ -80,10 +81,12 @@ final class ProfileDashboardService: ProfileDashboardServiceProtocol {
             )
             if let groupId = habit.visionGroupId, groupsById[groupId] != nil {
                 groupedItems[groupId, default: []].append(item)
+            } else {
+                ungrouped.append(item)
             }
         }
 
-        return orderedGroups.map { group in
+        var result: [ProfileSetupGroup] = orderedGroups.map { group in
             ProfileSetupGroup(
                 id: group.id,
                 title: group.name.orDefault("Vision"),
@@ -91,6 +94,19 @@ final class ProfileDashboardService: ProfileDashboardServiceProtocol {
                 items: groupedItems[group.id] ?? []
             )
         }.filter { !$0.items.isEmpty }
+
+        if !ungrouped.isEmpty {
+            result.append(
+                ProfileSetupGroup(
+                    id: UUID(),
+                    title: "My habits",
+                    emoji: nil,
+                    items: ungrouped
+                )
+            )
+        }
+
+        return result
     }
 
     func fetchPublicSetupGroups(userId: UUID, viewerId: UUID?) async throws -> [ProfileSetupGroup] {

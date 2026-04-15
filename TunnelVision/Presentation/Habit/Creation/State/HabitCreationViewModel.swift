@@ -74,21 +74,23 @@ final class HabitCreationViewModel {
     
     // MARK: - Vision Pre-population
     
-    /// Loads the last used vision (or default "Better Me") when creating a new habit.
-    /// Call this on view appear for new habit creation only.
+    /// Pre-fills the habit draft with the user's most recently used vision, *only if*
+    /// they already have at least one vision. We no longer auto-create a default
+    /// "Best Version" group — users without a vision get a nil visionId and can
+    /// opt in later from the habit detail screen.
     func loadDefaultVisionIfNeeded() async {
-        // Skip if editing, already has a vision, or already loaded
         guard !isEditing,
               visionIdLocal == nil,
               !didLoadDefaultVision else { return }
-        
+
         didLoadDefaultVision = true
         isLoadingVision = true
         defer { isLoadingVision = false }
-        
+
         do {
-            let vision = try await visionService.fetchLastUsedVision()
-            // Only update if still no vision (user might have picked one while loading)
+            let existing = try await visionService.listMine()
+            let mostRecent = existing.sorted { $0.createdAt > $1.createdAt }.first
+            guard let vision = mostRecent else { return }
             if visionIdLocal == nil {
                 visionIdLocal = vision.id
                 visionEmojiLocal = vision.emoji
@@ -99,7 +101,7 @@ final class HabitCreationViewModel {
             }
         } catch {
             #if DEBUG
-            print("[HabitCreationVM] Failed to load default vision: \(error)")
+            print("[HabitCreationVM] Failed to load user visions: \(error)")
             #endif
         }
     }

@@ -67,12 +67,10 @@ public final class HabitMutationService: HabitMutationServiceProtocol {
     // MARK: - Helpers (Private)
     
     private func resolvedDraftWithVision(from draft: HabitDraft, userId: UUID) async throws -> HabitDraft {
-        var result = draft.ensuringDefaultEmoji()
-        if result.visionId == nil {
-            let defaultVision = try await defaultVisionProvider.ensureDefaultVisionGroup()
-            result.visionId = defaultVision.id
-        }
-        return result
+        // Habits may exist without a vision. Users opt into visions explicitly via
+        // the vision picker — we no longer auto-seed a default "Best Version" group
+        // on first save.
+        return draft.ensuringDefaultEmoji()
     }
 
     private func upsertAuxiliaryRows(for habitId: UUID, with draft: HabitDraft) async throws {
