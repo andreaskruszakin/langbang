@@ -51,7 +51,7 @@ struct NewHabitDiscoverySheet: View {
                     if isOnboardingMode {
                         FluidAuroraBackground()
                     } else {
-                        Color.black
+                        Color(red: 0.07, green: 0.07, blue: 0.07)
                             .ignoresSafeArea()
                     }
                 }

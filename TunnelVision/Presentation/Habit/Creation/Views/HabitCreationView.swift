@@ -52,7 +52,7 @@ struct HabitCreationView: View {
             bodyContent(viewModel: viewModel, draft: $viewModel.draft)
         }
         .scrollDismissesKeyboard(.immediately)
-        .background(DSColors.surfaceElevated)
+        .background(Color(red: 0.07, green: 0.07, blue: 0.07))
         .preferredColorScheme(.dark)
         // Remove title completely
         .navigationTitle("")
@@ -150,7 +150,7 @@ struct HabitCreationView: View {
             }
             .presentationDetents([.height(360), .medium])
             .presentationDragIndicator(.visible)
-            .presentationBackground(DSColors.surfaceElevated)
+            .presentationBackground(Color(red: 0.07, green: 0.07, blue: 0.07))
         }
         .fullScreenCover(isPresented: $showPaywall) {
             AuthPaywallView(factory: factory)
@@ -368,7 +368,7 @@ private struct SchedulePickerSheet: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(DSColors.surfaceElevated)
+        .background(Color(red: 0.07, green: 0.07, blue: 0.07))
         .navigationTitle("Schedule")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -533,7 +533,7 @@ private struct HabitCreationSegmentedPreview: View {
                 )
                 .id(previewType)
             }
-            .background(DSColors.surfaceElevated)
+            .background(Color(red: 0.07, green: 0.07, blue: 0.07))
         }
     }
 
