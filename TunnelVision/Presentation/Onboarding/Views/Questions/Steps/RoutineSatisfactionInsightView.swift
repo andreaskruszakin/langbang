@@ -183,7 +183,7 @@ private struct RoutineInsightSocialProofCard: View {
     }
 
     private func visibleYOffset(for index: Int) -> CGFloat {
-        index == 0 ? -1 : 410
+        index == 0 ? -90 : 410
     }
 
     private func hiddenYOffset(for index: Int) -> CGFloat {
@@ -214,7 +214,7 @@ private struct RoutineInsightSocialProofCard: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(width: 260, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .fill(.white.opacity(0.1))

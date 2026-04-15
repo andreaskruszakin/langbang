@@ -291,14 +291,14 @@ private struct OneTimeOfferSocialProofCard: View {
     @State private var isVisible = false
     private let reviews: [SocialProofReview] = [
         .init(
-            title: "Finally ",
-            metadata: "Dec 20 • Cheybug22",
-            body: "keeps me off instagram fr. finally stopped the doomscrolling, my friends hold the keys to my limits now and it sticks"
+            title: "Good app",
+            metadata: "Sep 7 • wareagle64",
+            body: "In 90 days I shipped 3 projects. The streak system works."
         ),
         .init(
             title: "Actually works",
             metadata: "Sep 12 • focuspilot21",
-            body: "Daily limits I can’t just disable on a whim. My habits stuck for the first time ever."
+            body: "Tunnelvision made it way easier to block distractions during work sessions. I finally keep my focus streak going every day."
         )
     ]
 
@@ -362,7 +362,7 @@ private struct OneTimeOfferSocialProofCard: View {
 
     private func visibleYOffset(for index: Int) -> CGFloat {
         switch index {
-        case 0: return -90
+        case 0: return 12
         default: return 356
         }
     }
@@ -395,7 +395,7 @@ private struct OneTimeOfferSocialProofCard: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
-        .frame(width: 260, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .fill(.white.opacity(0.1))
