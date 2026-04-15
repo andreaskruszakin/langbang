@@ -79,20 +79,13 @@ struct HabitCreationView: View {
                     }
                 }
             }
-            ToolbarItem(placement: .confirmationAction) {
-                Button(viewModel.isSaving ? "Saving…" : "Save") {
-                    Task {
-                        if await viewModel.save() {
-                            onSaved?(viewModel.draft)
-                            dismiss()
-                        }
-                    }
-                }
-                .font(.body.weight(.semibold))
-                .disabled(viewModel.isSaving || !viewModel.isValidForSave)
-            }
         }
         .tint(.blue)
+        .safeAreaInset(edge: .bottom) {
+            createButton(viewModel: viewModel)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 12)
+        }
         .toolbarBackground(.visible, for: .navigationBar)
         .task {
             viewModel.sanitizeTemplateEmojiForNewDraft()
@@ -177,6 +170,25 @@ struct HabitCreationView: View {
                             }
                     )
                 Spacer(minLength: 0)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func createButton(viewModel: HabitCreationViewModel) -> some View {
+        ActionButton(
+            title: viewModel.isSaving ? "Saving…" : (viewModel.isEditing ? "Save" : "Create"),
+            style: .primary,
+            isLoading: viewModel.isSaving,
+            isDisabled: !viewModel.isValidForSave,
+            tintColor: .white,
+            foregroundColor: .black
+        ) {
+            Task {
+                if await viewModel.save() {
+                    onSaved?(viewModel.draft)
+                    dismiss()
+                }
             }
         }
     }
