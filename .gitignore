@@ -22,3 +22,27 @@ Docs/.DS_Store
 .gemini/
 .agents/
 GEMINI.md
+
+# Third-party AI tool scratch dirs — do not commit
+.codebuddy/
+.commandcode/
+.continue/
+.crush/
+.factory/
+.goose/
+.kilocode/
+.kiro/
+.mcpjam/
+.mux/
+.neovate/
+.openhands/
+.pi/
+.qoder/
+.qwen/
+.roo/
+.trae/
+.windsurf/
+.zencoder/
+skills/
+skills-lock.json
+.claude/skills/
