@@ -80,13 +80,14 @@ struct HabitCreationView: View {
                 }
             }
         }
-        .tint(.blue)
+        .tint(.white)
         .safeAreaInset(edge: .bottom) {
             createButton(viewModel: viewModel)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)
         }
         .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
         .task {
             viewModel.sanitizeTemplateEmojiForNewDraft()
             // Pre-populate with last used vision when creating new habit
