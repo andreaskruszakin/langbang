@@ -1,5 +1,31 @@
 import Foundation
 
+// MARK: - Q0: Age Range
+
+enum AgeRange: String, CaseIterable, Identifiable, Sendable {
+    case under18 = "under_18"
+    case eighteenToTwentyFour = "18_24"
+    case twentyFiveToThirtyFour = "25_34"
+    case thirtyFiveToFortyFour = "35_44"
+    case fortyFiveToFiftyFour = "45_54"
+    case fiftyFivePlus = "55_plus"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .under18: return "Under 18"
+        case .eighteenToTwentyFour: return "18–24"
+        case .twentyFiveToThirtyFour: return "25–34"
+        case .thirtyFiveToFortyFour: return "35–44"
+        case .fortyFiveToFiftyFour: return "45–54"
+        case .fiftyFivePlus: return "55+"
+        }
+    }
+
+    var iconName: String? { nil }
+}
+
 // MARK: - Q1: Day Start Energy
 
 enum EnergyWindow: String, CaseIterable, Identifiable {
@@ -58,7 +84,133 @@ enum RoutineSatisfaction: Int, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Q3: What Gets In The Way
+// MARK: - Q3: Daily Screen Time
+
+enum ScreenTimeRange: String, CaseIterable, Identifiable, Sendable {
+    case underOneHour = "under_one_hour"
+    case oneToThreeHours = "one_to_three_hours"
+    case threeToFourHours = "three_to_four_hours"
+    case fourToFiveHours = "four_to_five_hours"
+    case fiveToSevenHours = "five_to_seven_hours"
+    case moreThanSevenHours = "more_than_seven_hours"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .underOneHour: return "Under 1 hour"
+        case .oneToThreeHours: return "1–3 hours"
+        case .threeToFourHours: return "3–4 hours"
+        case .fourToFiveHours: return "4–5 hours"
+        case .fiveToSevenHours: return "5–7 hours"
+        case .moreThanSevenHours: return "More than 7 hours"
+        }
+    }
+
+    var iconName: String? { nil }
+
+    var personalizationTitle: String {
+        switch self {
+        case .underOneHour: return "low screen time"
+        case .oneToThreeHours: return "light screen time"
+        case .threeToFourHours: return "moderate screen time"
+        case .fourToFiveHours: return "higher screen time"
+        case .fiveToSevenHours: return "heavy screen time"
+        case .moreThanSevenHours: return "very heavy screen time"
+        }
+    }
+}
+
+// MARK: - Q4: Habit To Change
+
+enum HabitChangeOption: String, CaseIterable, Identifiable, Sendable, Hashable {
+    case usingPhoneDuringMeals = "using_phone_during_meals"
+    case notStickingToGoals = "not_sticking_to_goals"
+    case feelingAnxiousOrStressed = "feeling_anxious_or_stressed"
+    case usingPhoneWhileDriving = "using_phone_while_driving"
+    case mindlessScrolling = "mindless_scrolling"
+    case constantlyCheckingPhone = "constantly_checking_phone"
+    case scrollingFirstThingInMorning = "scrolling_first_thing_in_morning"
+    case usingPhoneInBed = "using_phone_in_bed"
+    case interruptingMyWork = "interrupting_my_work"
+    case ignoringPeopleAroundYou = "ignoring_people_around_you"
+    case feelingBadAfterUsingPhone = "feeling_bad_after_using_phone"
+    case other = "other"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .usingPhoneDuringMeals: return "Using phone during meals"
+        case .notStickingToGoals: return "Not sticking to my goals"
+        case .feelingAnxiousOrStressed: return "Feeling anxious or stressed"
+        case .usingPhoneWhileDriving: return "Using the phone while driving"
+        case .mindlessScrolling: return "Mindless scrolling"
+        case .constantlyCheckingPhone: return "Constantly checking on my phone"
+        case .scrollingFirstThingInMorning: return "Scrolling first thing in morning"
+        case .usingPhoneInBed: return "Using my phone in bed"
+        case .interruptingMyWork: return "Interrupting my work"
+        case .ignoringPeopleAroundYou: return "Ignoring people around you"
+        case .feelingBadAfterUsingPhone: return "Feeling bad after using my phone"
+        case .other: return "Other..."
+        }
+    }
+
+    var iconName: String {
+        switch self {
+        case .usingPhoneDuringMeals: return "fork.knife"
+        case .notStickingToGoals: return "flag.circle"
+        case .feelingAnxiousOrStressed: return "figure.mind.and.body"
+        case .usingPhoneWhileDriving: return "steeringwheel"
+        case .mindlessScrolling: return "arrow.up.and.down.circle"
+        case .constantlyCheckingPhone: return "iphone.radiowaves.left.and.right"
+        case .scrollingFirstThingInMorning: return "sunrise"
+        case .usingPhoneInBed: return "bed.double"
+        case .interruptingMyWork: return "desktopcomputer"
+        case .ignoringPeopleAroundYou: return "person.2"
+        case .feelingBadAfterUsingPhone: return "exclamationmark.bubble"
+        case .other: return "ellipsis.circle"
+        }
+    }
+
+    var mappedFocusAreas: Set<FocusArea> {
+        switch self {
+        case .usingPhoneDuringMeals:
+            return [.health, .dailyLife]
+        case .notStickingToGoals:
+            return [.dailyLife]
+        case .feelingAnxiousOrStressed:
+            return [.learning, .sleep]
+        case .usingPhoneWhileDriving:
+            return [.dailyLife]
+        case .mindlessScrolling:
+            return [.focus]
+        case .constantlyCheckingPhone:
+            return [.focus]
+        case .scrollingFirstThingInMorning:
+            return [.focus, .dailyLife]
+        case .usingPhoneInBed:
+            return [.sleep]
+        case .interruptingMyWork:
+            return [.focus]
+        case .ignoringPeopleAroundYou:
+            return [.dailyLife]
+        case .feelingBadAfterUsingPhone:
+            return [.learning, .dailyLife]
+        case .other:
+            return [.focus]
+        }
+    }
+
+    static func derivedFocusAreas(from selections: Set<HabitChangeOption>) -> Set<FocusArea> {
+        let mapped = selections.reduce(into: Set<FocusArea>()) { partialResult, option in
+            partialResult.formUnion(option.mappedFocusAreas)
+        }
+        return mapped.isEmpty ? [.focus] : mapped
+    }
+}
+
+// MARK: - Legacy Q3: What Gets In The Way
 
 enum BlockerType: String, CaseIterable, Identifiable {
     case lowEnergy = "low_energy"

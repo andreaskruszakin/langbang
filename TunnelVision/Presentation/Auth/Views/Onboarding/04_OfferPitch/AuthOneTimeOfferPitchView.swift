@@ -291,14 +291,14 @@ private struct OneTimeOfferSocialProofCard: View {
     @State private var isVisible = false
     private let reviews: [SocialProofReview] = [
         .init(
-            title: "Good app",
-            metadata: "Sep 7 • wareagle64",
-            body: "In 90 days I shipped 3 projects. The streak system works."
+            title: "Finally ",
+            metadata: "Dec 20 • Cheybug22",
+            body: "keeps me off instagram fr. finally stopped the doomscrolling, my friends hold the keys to my limits now and it sticks"
         ),
         .init(
             title: "Actually works",
             metadata: "Sep 12 • focuspilot21",
-            body: "Tunnelvision made it way easier to block distractions during work sessions. I finally keep my focus streak going every day."
+            body: "Daily limits I can’t just disable on a whim. My habits stuck for the first time ever."
         )
     ]
 

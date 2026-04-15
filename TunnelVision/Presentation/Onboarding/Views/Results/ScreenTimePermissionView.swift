@@ -1,101 +1,105 @@
 import SwiftUI
+import UIKit
 
-/// Screen Time permission request screen - shown after stacking results.
+/// Screen Time permission request screen shown before sign up.
 struct ScreenTimePermissionView: View {
     var onComplete: () -> Void
-    var onSkip: (() -> Void)?
-    var selectedVision: String? = nil
-    let requestAuthorization: () async -> Void
-    
+    let requestAuthorization: () async -> Bool
+
     @State private var isRequesting = false
-    
-    private var bodyText: String {
-        if let vision = selectedVision {
-            return "To block distractions when you work on \(vision) habits, TunnelVision needs Screen Time access."
-        } else {
-            return "To block distractions during sessions, TunnelVision needs Screen Time access."
-        }
-    }
-    
+    @State private var showPermissionAlert = false
+    private let isRunningPreview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            AppBackground()
-            
+        ZStack {
+            FluidAuroraBackground()
+
             VStack(spacing: 0) {
-                // Main content
-                VStack(spacing: 12) {
-                    // Headline
-                    Text("Allow Screen Time Access")
+                Spacer(minLength: 36)
+
+                heroVisual
+                    .padding(.top, 28)
+
+                Spacer(minLength: 36)
+
+                VStack(spacing: 28) {
+                    Text("Allow Tunnelvision to access screen time and block apps")
                         .font(.title.weight(.bold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 80)
-                    
-                    // Body text
-                    Text(bodyText)
-                        .font(.body)
-                        .foregroundStyle(.gray)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
-                    
-                    Spacer()
-                    
-                    permissionInfoCard
-                        .padding(.horizontal, 24)
-                    
-                    Spacer()
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
                 }
-                
-                // Bottom section
-                VStack(spacing: 16) {
-                    // Privacy assurance
-                    Text("You can change this later in Settings.")
-                        .font(.footnote)
-                        .foregroundStyle(.gray)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
-                    
-                    // Continue button
+                .padding(.horizontal, 28)
+
+                Spacer()
+
+                VStack(spacing: 18) {
+                    privacyRow
+                        .padding(.horizontal, 28)
+
                     ctaButton
                         .padding(.horizontal, 24)
                 }
                 .padding(.bottom, 40)
             }
-            
-            // Skip button
-            ActionButton(title: "Skip", style: .tertiary) {
-                onSkip?() ?? onComplete()
+        }
+        .alert("Screen Time Permission Required", isPresented: $showPermissionAlert) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
             }
-            .padding(.top, 16)
-            .padding(.trailing, 8)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("TunnelVision needs Screen Time access to block apps and apply the limits you set.")
         }
     }
-    
-    // MARK: - Permission Info Card
 
-    private var permissionInfoCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("We only use Screen Time to block apps you choose.", systemImage: "checkmark.circle.fill")
-            Label("Apple handles the system permission prompt.", systemImage: "checkmark.circle.fill")
-            Label("If you skip now, you can enable it later.", systemImage: "checkmark.circle.fill")
+    private var heroVisual: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(Color(white: 0.24))
+                .frame(width: 102, height: 102)
+                .overlay {
+                    Image(systemName: "hourglass")
+                        .font(.system(size: 64, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.9))
+                }
+                .offset(x: -22, y: 22)
+
+            Image("Icon-iOS-Default-1024x1024")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 102, height: 102)
+                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .shadow(color: .black.opacity(0.24), radius: 18, x: 0, y: 10)
+                .rotationEffect(.degrees(-8))
+                .offset(x: 40, y: -24)
         }
-        .font(.footnote)
-        .foregroundStyle(.gray)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.white.opacity(0.06))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.white.opacity(0.1), lineWidth: 1)
-        )
+        .frame(maxWidth: .infinity)
+        .frame(height: 150)
     }
-    
-    // MARK: - CTA Button
-    
+
+    private var privacyRow: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: "checkmark.shield.fill")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(Color.white.opacity(0.28))
+                .frame(width: 22, height: 22)
+                .padding(.top, 2)
+
+            Text("Apple secures your data so it stays private and never leaves your phone.")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.86))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     @ViewBuilder
     private var ctaButton: some View {
         if #available(iOS 26.0, *) {
@@ -106,12 +110,13 @@ struct ScreenTimePermissionView: View {
                             .progressViewStyle(CircularProgressViewStyle(tint: .black))
                             .scaleEffect(0.8)
                     }
+
                     Text("Continue")
                         .font(.headline.weight(.semibold))
                         .foregroundStyle(.black)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
+                .padding(.vertical, 11)
             }
             .buttonStyle(.glassProminent)
             .tint(.white)
@@ -124,11 +129,12 @@ struct ScreenTimePermissionView: View {
                             .progressViewStyle(CircularProgressViewStyle(tint: .black))
                             .scaleEffect(0.8)
                     }
+
                     Text("Continue")
                         .font(.headline.weight(.semibold))
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
+                .padding(.vertical, 11)
                 .foregroundStyle(.black)
                 .background(
                     Capsule(style: .continuous)
@@ -140,16 +146,25 @@ struct ScreenTimePermissionView: View {
             .disabled(isRequesting)
         }
     }
-    
-    // MARK: - Actions
-    
+
     private func performAuthorizationRequest() {
-        isRequesting = true
-        
-        Task {
-            await requestAuthorization()
-            isRequesting = false
+        if isRunningPreview {
             onComplete()
+            return
+        }
+
+        isRequesting = true
+
+        Task {
+            let granted = await requestAuthorization()
+            await MainActor.run {
+                isRequesting = false
+                if granted {
+                    onComplete()
+                } else {
+                    showPermissionAlert = true
+                }
+            }
         }
     }
 }
@@ -157,8 +172,7 @@ struct ScreenTimePermissionView: View {
 #Preview {
     ScreenTimePermissionView(
         onComplete: {},
-        onSkip: {},
-        requestAuthorization: {}
+        requestAuthorization: { true }
     )
-        .preferredColorScheme(.dark)
+    .preferredColorScheme(.dark)
 }

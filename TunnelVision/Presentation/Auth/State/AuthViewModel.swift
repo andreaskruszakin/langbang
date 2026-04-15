@@ -32,7 +32,7 @@ final class AuthViewModel {
     private let notificationAuthorizationService: NotificationAuthorizationProviding
     private let remoteNotificationRegistrar: RemoteNotificationRegisteringProtocol
     private let screenTimeAuthorizationService: ScreenTimeAuthorizationServiceProtocol
-    private var didAttemptInitialNotificationPrompt = false
+    private let isRunningPreview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
 
     // MARK: - Init
 
@@ -163,6 +163,13 @@ final class AuthViewModel {
             errorMessage = "Please enter a username."
             return
         }
+
+        if isRunningPreview {
+            errorMessage = nil
+            authFlowManager.sessionData.username = trimmedUsername
+            authFlowManager.continueOnboarding()
+            return
+        }
         
         isLoading = true
         errorMessage = nil
@@ -190,17 +197,6 @@ final class AuthViewModel {
         authFlowManager.sessionData.answerProfile = profile
     }
 
-    func requestInitialNotificationPermissionIfNeeded() async {
-        guard !didAttemptInitialNotificationPrompt else { return }
-        didAttemptInitialNotificationPrompt = true
-
-        let status = await notificationAuthorizationService.authorizationStatus()
-        guard status == .notDetermined else { return }
-
-        try? await Task.sleep(for: .milliseconds(700))
-        await requestNotificationPermission()
-    }
-
     func requestNotificationPermission() async {
         let granted = await notificationAuthorizationService.requestAuthorization(options: [.alert, .sound, .badge])
         if granted {
@@ -215,8 +211,14 @@ final class AuthViewModel {
         }
     }
 
-    func requestScreenTimePermission() async {
-        try? await screenTimeAuthorizationService.requestAuthorization()
+    func requestScreenTimePermission() async -> Bool {
+        do {
+            try await screenTimeAuthorizationService.requestAuthorization()
+        } catch {
+            return screenTimeAuthorizationService.authorizationStatus == .approved
+        }
+
+        return screenTimeAuthorizationService.authorizationStatus == .approved
     }
 
     func resetIfUnauthenticatedAfterCompletion() {

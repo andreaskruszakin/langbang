@@ -139,14 +139,7 @@ struct PaywallPricingView: View {
     
     /// Dynamic CTA button title based on trial availability
     private var ctaButtonTitle: String {
-        if viewModel.hasActiveSubscription {
-            return "Manage Subscription"
-        }
-        if !viewModel.productsLoaded {
-            return "Start Free Trial"
-        }
-
-        return viewModel.hasFreeTrial(for: selectedPlan) ? "Start Free Trial" : "Subscribe"
+        viewModel.ctaTitle(for: selectedPlan)
     }
 
     private var headerTitle: String {

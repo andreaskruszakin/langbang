@@ -5,15 +5,20 @@ struct ProfileStatsStrip: View {
     let streakDays: Int
     let habitsDone: Int
     let factory: PresentationDependencyFactory
+    var isOwnProfile: Bool = true
     @State private var animate = false
     @State private var showStreakDetail = false
 
     var body: some View {
         HStack(spacing: 0) {
-            Button(action: { showStreakDetail = true }) {
+            if isOwnProfile {
+                Button(action: { showStreakDetail = true }) {
+                    statCard(number: streakDays, title: "DAY STREAK", color: Color(red: 1.0, green: 0.99572, blue: 0.27205))
+                }
+                .buttonStyle(.plain)
+            } else {
                 statCard(number: streakDays, title: "DAY STREAK", color: Color(red: 1.0, green: 0.99572, blue: 0.27205))
             }
-            .buttonStyle(.plain)
             
             StyledDivider()
             

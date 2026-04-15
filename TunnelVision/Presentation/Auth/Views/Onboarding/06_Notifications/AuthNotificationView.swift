@@ -5,9 +5,15 @@ struct AuthNotificationView: View {
     @Environment(AuthFlowManager.self) private var authManager
     @State private var authViewModel: AuthViewModel
     @State private var animateNotification: Bool = false
+    private let onContinueOverride: (() -> Void)?
     
-    init(factory: PresentationDependencyFactory) {
-        _authViewModel = State(initialValue: factory.auth.makeAuthViewModel())
+    init(
+        factory: PresentationDependencyFactory,
+        viewModel: AuthViewModel? = nil,
+        onContinue: (() -> Void)? = nil
+    ) {
+        _authViewModel = State(initialValue: viewModel ?? factory.auth.makeAuthViewModel())
+        self.onContinueOverride = onContinue
     }
     
     var body: some View {
@@ -68,33 +74,20 @@ struct AuthNotificationView: View {
                 
                 // Bottom Content
                 VStack(spacing: 32) {
-                    VStack(spacing: 12) {
-                        Text("Notifications make you 3.2x more consistent")
-                            .font(.title.bold())
-                            .foregroundStyle(.white)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity)
-                        
-                        Text("We use notifications to support your habits when they tend to work best, based on your own patterns.")
-                            .font(.body)
-                            .foregroundStyle(.gray)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity)
-                    }
+                    Text("Notifications needed for\nunblocking apps")
+                        .font(.title.bold())
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
                     
                     // Group the buttons with tighter spacing
                     VStack(spacing: 12) {
                         ActionButton(
-                            title: "Enable Notifications",
+                            title: "Continue",
                             action: requestNotificationPermission
                         )
                         .padding(.horizontal, 24)
-
-                        ActionButton(title: "Not Now", style: .tertiary) {
-                            authManager.skipOnboardingStep()
-                        }
                     }
                 }
                 .padding(.bottom, 12)
@@ -119,7 +112,7 @@ struct AuthNotificationView: View {
             
             VStack(alignment: .leading, spacing: 1) {
                 HStack {
-                    Text("Time for Meditate")
+                    Text("Friend Controls")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
                     
@@ -130,10 +123,10 @@ struct AuthNotificationView: View {
                         .foregroundStyle(.white.opacity(0.5))
                 }
                 
-                Text("Notification")
+                Text("Alex is requesting 30 minutes: \"I yearn for the scroll\"")
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.7))
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
         }
         .padding(12)
@@ -160,7 +153,16 @@ struct AuthNotificationView: View {
     }
 
     private func requestNotificationPermission() {
-        authViewModel.requestNotificationPermissionAndContinueOnboarding()
+        if let onContinueOverride {
+            Task {
+                await MainActor.run {
+                    onContinueOverride()
+                }
+                await authViewModel.requestNotificationPermission()
+            }
+        } else {
+            authViewModel.requestNotificationPermissionAndContinueOnboarding()
+        }
     }
 }
 

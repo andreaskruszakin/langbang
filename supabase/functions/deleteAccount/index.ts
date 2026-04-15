@@ -26,6 +26,26 @@ type StorageListRow = {
   name: string;
 };
 
+type CleanupErrorLike = {
+  message?: string | null;
+} | null;
+
+function isMissingRelationError(error: CleanupErrorLike): boolean {
+  const message = error?.message?.toLowerCase();
+  if (!message) return false;
+
+  return (
+    message.includes("could not find the table") ||
+    message.includes("schema cache") ||
+    (message.includes("relation") && message.includes("does not exist"))
+  );
+}
+
+function throwIfCleanupFailed(operation: string, error: CleanupErrorLike): void {
+  if (!error || isMissingRelationError(error)) return;
+  throw new Error(`${operation}: ${error.message}`);
+}
+
 async function removeObjectPaths(bucketId: string, paths: string[]): Promise<void> {
   if (paths.length === 0) return;
 
@@ -87,25 +107,19 @@ async function removeNonCascadeRows(userId: string): Promise<void> {
     .from("friends")
     .delete()
     .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
-  if (friendsError) {
-    throw new Error(`Failed to delete friends: ${friendsError.message}`);
-  }
+  throwIfCleanupFailed("Failed to delete friends", friendsError);
 
   const { error: habitsError } = await admin
     .from("habits")
     .delete()
     .eq("user_id", userId);
-  if (habitsError) {
-    throw new Error(`Failed to delete habits: ${habitsError.message}`);
-  }
+  throwIfCleanupFailed("Failed to delete habits", habitsError);
 
   const { error: inventoryError } = await admin
     .from("offer_code_inventory")
     .update({ assigned_user_id: null, assigned_at: null })
     .eq("assigned_user_id", userId);
-  if (inventoryError) {
-    throw new Error(`Failed to clear assigned offer codes: ${inventoryError.message}`);
-  }
+  throwIfCleanupFailed("Failed to clear assigned offer codes", inventoryError);
 }
 
 async function deleteAuthUser(userId: string): Promise<void> {
@@ -148,10 +162,10 @@ Deno.serve(async (req) => {
   }
 
   try {
+    await removeNonCascadeRows(user.id);
     await deleteAuthUser(user.id);
 
     try {
-      await removeNonCascadeRows(user.id);
       await removeKnownStorageObjects(user.id);
     } catch (cleanupError) {
       const cleanupMessage =

@@ -2,26 +2,27 @@ import SwiftUI
 
 /// Primary onboarding hero screen inspired by the latest figma reference.
 struct OnboardingView: View {
-    var onboardingCompleted: () -> Void
+    private let factory: PresentationDependencyFactory
     
     enum OnboardingModalPage {
         case questions
+        case notifications
+        case screenTime
         case loginOptions
     }
     
     @State private var onboardingModalPage: OnboardingModalPage?
     @State private var showLoginSheet = false
     @State private var authViewModel: AuthViewModel
-    @State private var questionStep: OnboardingFlowStep = .dayStart
+    @State private var questionStep: OnboardingFlowStep = .age
     @State private var questionAnswers = OnboardingFlowAnswers()
-    @State private var didMarkOnboardingCompleted = false
     @State private var primaryTapFeedbackTrigger = false
     @State private var secondaryTapFeedbackTrigger = false
     
     private let headingGray = Color.gray
 
-    init(factory: PresentationDependencyFactory, onboardingCompleted: @escaping () -> Void) {
-        self.onboardingCompleted = onboardingCompleted
+    init(factory: PresentationDependencyFactory) {
+        self.factory = factory
         _authViewModel = State(initialValue: factory.auth.makeAuthViewModel())
     }
     
@@ -42,7 +43,7 @@ struct OnboardingView: View {
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.leading)
                     
-                    Text("Build habits, compete with friends, and block distractions. All in one place.")
+                    Text("Build daily habits, block distracting apps, and let friends hold you accountable.")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(headingGray)
                         .multilineTextAlignment(.leading)
@@ -62,9 +63,6 @@ struct OnboardingView: View {
                 Spacer()
             }
             .padding(.horizontal, 16)
-        }
-        .task {
-            await authViewModel.requestInitialNotificationPermissionIfNeeded()
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) {
@@ -90,11 +88,27 @@ struct OnboardingView: View {
                             answers: $questionAnswers,
                             onComplete: { answerProfile in
                                 authViewModel.captureOnboardingAnswerProfile(answerProfile)
-                                markOnboardingCompletedIfNeeded()
-                                onboardingModalPage = .loginOptions
+                                onboardingModalPage = .notifications
                             },
                             onExit: {
                                 onboardingModalPage = nil
+                            }
+                        )
+                    case .notifications:
+                        AuthNotificationView(
+                            factory: factory,
+                            viewModel: authViewModel,
+                            onContinue: {
+                                onboardingModalPage = .screenTime
+                            }
+                        )
+                    case .screenTime:
+                        ScreenTimePermissionView(
+                            onComplete: {
+                                onboardingModalPage = .loginOptions
+                            },
+                            requestAuthorization: {
+                                await authViewModel.requestScreenTimePermission()
                             }
                         )
                     case .loginOptions:
@@ -102,7 +116,7 @@ struct OnboardingView: View {
                             viewModel: authViewModel,
                             progress: UnifiedOnboardingProgress.signup,
                             onBack: {
-                                onboardingModalPage = .questions
+                                onboardingModalPage = .screenTime
                             }
                         )
                     }
@@ -128,7 +142,7 @@ struct OnboardingView: View {
             .font(.headline.weight(.semibold))
             .foregroundStyle(.black)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
             .multilineTextAlignment(.center)
         
         return Group {
@@ -181,16 +195,10 @@ struct OnboardingView: View {
         primaryTapFeedbackTrigger.toggle()
         onboardingModalPage = .questions
     }
-
-    private func markOnboardingCompletedIfNeeded() {
-        guard !didMarkOnboardingCompleted else { return }
-        didMarkOnboardingCompleted = true
-        onboardingCompleted()
-    }
 }
 
 #Preview {
     let factory = MockAppContainer()
-    OnboardingView(factory: factory, onboardingCompleted: {})
+    OnboardingView(factory: factory)
         .withAppContainer(factory)
 }

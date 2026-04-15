@@ -36,7 +36,10 @@ final class RevenueCatSubscriptionStorefront: SubscriptionStorefrontProtocol {
         let yearly =
             offering.annual
             ?? offering.package(identifier: RevenueCatPackageIds.yearly)
-            ?? offering.availablePackages.first(where: { $0.storeProduct.productIdentifier == PaywallProductIds.yearly })
+            ?? offering.availablePackages.first(where: {
+                $0.storeProduct.productIdentifier == PaywallProductIds.yearly
+                    || $0.storeProduct.productIdentifier == PaywallProductIds.yearlyIntro
+            })
         let monthly =
             offering.monthly
             ?? offering.package(identifier: RevenueCatPackageIds.monthly)

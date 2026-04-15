@@ -163,7 +163,7 @@ struct VisionPickerSheet: View {
         // Block system swipe when dirty
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .visionLimit, factory: factory)
+            AuthPaywallView(factory: factory)
         }
         // Keep the custom drag-dismiss gesture limited to the grabber area so
         // it doesn't steal taps from toolbar items like the "Switch" menu.

@@ -12,15 +12,13 @@ struct AuthUsernameInputView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 40) {
-                CenteredHeader(
-                    headline: "What should we call you?",
-                    subtitle: "Choose a unique username for the community."
-                )
+            VStack(alignment: .leading, spacing: 40) {
+                header
 
                 formSection
             }
             .padding(.horizontal, AuthStyles.horizontalPadding)
+            .padding(.top, 56)
             .frame(maxWidth: .infinity, alignment: .top)
         }
         .scrollDisabled(true)
@@ -33,6 +31,24 @@ struct AuthUsernameInputView: View {
             if viewModel.username.isEmpty {
                 viewModel.username = AuthConstants.defaultUsernamePrefix + String(Int.random(in: 1000...9999))
             }
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("What should we call you?")
+                .font(.system(.title, weight: .semibold))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text("Choose a unique username for the community.")
+                .font(DSTypography.body)
+                .foregroundStyle(.gray)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

@@ -206,25 +206,8 @@ struct SettingsView: View {
             Text(errorAlertMessage)
         }
         .onAppear { vm.onAppear() }
-        .sheet(isPresented: $showRevenueCatPaywall) {
-            RevenueCatUI.PaywallView(displayCloseButton: true)
-                .onPurchaseCompleted { _ in
-                    vm.syncSubscriptionStateAfterPaywall()
-                    showRevenueCatPaywall = false
-                }
-                .onRestoreCompleted { _ in
-                    vm.syncSubscriptionStateAfterPaywall()
-                    showRevenueCatPaywall = false
-                }
-                .onRequestedDismissal {
-                    showRevenueCatPaywall = false
-                }
-                .onPurchaseFailure { error in
-                    vm.errorMessage = error.localizedDescription
-                }
-                .onRestoreFailure { error in
-                    vm.errorMessage = error.localizedDescription
-                }
+        .fullScreenCover(isPresented: $showRevenueCatPaywall) {
+            AuthPaywallView(factory: factory)
         }
         .toolbar(.hidden, for: .navigationBar)
     }

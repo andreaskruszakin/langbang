@@ -3,6 +3,7 @@ import FamilyControls
 
 struct AddAlwaysBlockedSheet: View {
     let viewModel: LimitsViewModel
+    let factory: PresentationDependencyFactory
     let existingApp: BlockedAppInfo?
     @Environment(\.dismiss) private var dismiss
 
@@ -10,13 +11,16 @@ struct AddAlwaysBlockedSheet: View {
     @State private var showAppPicker = false
     @State private var activeDays: Set<Weekday> = Set(Weekday.allCases)
     @State private var contentHeight: CGFloat = 360
+    @State private var showAuthDeniedAlert = false
+    @State private var isCheckingAuth = false
 
     private var selectedAppCount: Int {
         appSelection.applicationTokens.count + appSelection.categoryTokens.count
     }
 
-    init(viewModel: LimitsViewModel, existingApp: BlockedAppInfo? = nil) {
+    init(viewModel: LimitsViewModel, factory: PresentationDependencyFactory, existingApp: BlockedAppInfo? = nil) {
         self.viewModel = viewModel
+        self.factory = factory
         self.existingApp = existingApp
         _appSelection = State(initialValue: Self.makeSelection(from: existingApp))
         _activeDays = State(initialValue: existingApp?.activeDays ?? Set(Weekday.allCases))
@@ -68,10 +72,48 @@ struct AddAlwaysBlockedSheet: View {
     }
 
     private var appPickerButton: some View {
-        Button { showAppPicker = true } label: {
-            LimitsSelectionPill(selection: appSelection)
+        Button { Task { await openAppPickerWithAuthCheck() } } label: {
+            if isCheckingAuth {
+                ProgressView()
+                    .tint(.white)
+                    .frame(height: 44)
+            } else {
+                LimitsSelectionPill(selection: appSelection)
+            }
         }
         .buttonStyle(.plain)
+        .disabled(isCheckingAuth)
+        .alert("Screen Time Permission Required", isPresented: $showAuthDeniedAlert) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("To block apps, TunnelVision needs Screen Time access. Please enable it in Settings.")
+        }
+    }
+
+    private func openAppPickerWithAuthCheck() async {
+        let authService = factory.system.screenTimeAuthorizationService
+        let status = authService.authorizationStatus
+        if status == .approved {
+            showAppPicker = true
+            return
+        }
+        isCheckingAuth = true
+        do {
+            try await authService.requestAuthorization()
+            if authService.authorizationStatus == .approved {
+                showAppPicker = true
+            } else {
+                showAuthDeniedAlert = true
+            }
+        } catch {
+            showAuthDeniedAlert = true
+        }
+        isCheckingAuth = false
     }
 
     private var blockButton: some View {
@@ -115,6 +157,6 @@ struct AddAlwaysBlockedSheet: View {
 }
 
 #Preview("Add Always Blocked") {
-    AddAlwaysBlockedSheet(viewModel: .preview())
+    AddAlwaysBlockedSheet(viewModel: .preview(), factory: MockAppContainer())
         .preferredColorScheme(.dark)
 }

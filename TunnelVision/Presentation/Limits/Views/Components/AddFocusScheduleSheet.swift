@@ -29,6 +29,7 @@ private struct FocusScheduleCategory: Equatable {
 
 struct AddFocusScheduleSheet: View {
     let viewModel: LimitsViewModel
+    let factory: PresentationDependencyFactory
     let existingSchedule: FocusSchedule?
     let initialCategoryName: String?
     @Environment(\.dismiss) private var dismiss
@@ -40,6 +41,8 @@ struct AddFocusScheduleSheet: View {
     @State private var endTime = Calendar.current.date(from: DateComponents(hour: 17, minute: 0)) ?? .now
     @State private var activeDays: Set<Weekday> = Set(Weekday.allCases)
     @State private var contentHeight: CGFloat = 400
+    @State private var showAuthDeniedAlert = false
+    @State private var isCheckingAuth = false
 
     private var selectedAppCount: Int {
         appSelection.applicationTokens.count + appSelection.categoryTokens.count
@@ -59,10 +62,12 @@ struct AddFocusScheduleSheet: View {
 
     init(
         viewModel: LimitsViewModel,
+        factory: PresentationDependencyFactory,
         existingSchedule: FocusSchedule? = nil,
         initialCategoryName: String? = nil
     ) {
         self.viewModel = viewModel
+        self.factory = factory
         self.existingSchedule = existingSchedule
         self.initialCategoryName = initialCategoryName
         _scheduleName = State(initialValue: existingSchedule?.name ?? initialCategoryName ?? "Social Media")
@@ -150,21 +155,39 @@ struct AddFocusScheduleSheet: View {
                 .font(DSTypography.body)
                 .foregroundStyle(DSColors.textSecondary)
 
-            Button { showAppPicker = true } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: selectedAppCount > 0 ? "checkmark.circle.fill" : "plus")
-                        .font(.system(size: 12, weight: .bold))
+            Button { Task { await openAppPickerWithAuthCheck() } } label: {
+                if isCheckingAuth {
+                    ProgressView()
+                        .tint(.white)
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, 14)
+                } else {
+                    HStack(spacing: 6) {
+                        Image(systemName: selectedAppCount > 0 ? "checkmark.circle.fill" : "plus")
+                            .font(.system(size: 12, weight: .bold))
 
-                    Text(selectedAppCount > 0 ? "\(selectedAppCount) apps" : "Add apps")
-                        .font(.subheadline.weight(.semibold))
+                        Text(selectedAppCount > 0 ? "\(selectedAppCount) apps" : "Add apps")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(Color.white.opacity(0.08), in: Capsule())
+                    .overlay { Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1) }
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 44)
-                .background(Color.white.opacity(0.08), in: Capsule())
-                .overlay { Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1) }
             }
             .buttonStyle(.plain)
+            .disabled(isCheckingAuth)
+            .alert("Screen Time Permission Required", isPresented: $showAuthDeniedAlert) {
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("To block apps, TunnelVision needs Screen Time access. Please enable it in Settings.")
+            }
 
             Spacer(minLength: 8)
 
@@ -174,6 +197,27 @@ struct AddFocusScheduleSheet: View {
                     .foregroundStyle(DSColors.textSecondary)
             }
         }
+    }
+
+    private func openAppPickerWithAuthCheck() async {
+        let authService = factory.system.screenTimeAuthorizationService
+        let status = authService.authorizationStatus
+        if status == .approved {
+            showAppPicker = true
+            return
+        }
+        isCheckingAuth = true
+        do {
+            try await authService.requestAuthorization()
+            if authService.authorizationStatus == .approved {
+                showAppPicker = true
+            } else {
+                showAuthDeniedAlert = true
+            }
+        } catch {
+            showAuthDeniedAlert = true
+        }
+        isCheckingAuth = false
     }
 
     // MARK: - Time Range
@@ -364,5 +408,5 @@ struct AddFocusScheduleSheet: View {
 // MARK: - Previews
 
 #Preview("Add Focus Schedule") {
-    AddFocusScheduleSheet(viewModel: .preview())
+    AddFocusScheduleSheet(viewModel: .preview(), factory: MockAppContainer())
 }

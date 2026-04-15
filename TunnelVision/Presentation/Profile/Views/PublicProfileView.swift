@@ -39,7 +39,7 @@ struct PublicProfileView: View {
                             isPremium: vm.isPremium
                         )
 
-                        ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone, factory: factory)
+                        ProfileStatsStrip(streakDays: vm.streakDays, habitsDone: vm.habitsDone, factory: factory, isOwnProfile: false)
 
                         // Show setup content or placeholder based on privacy setting
                         if vm.showHabitsOnPublicProfile {
@@ -92,7 +92,7 @@ struct PublicProfileView: View {
                 .presentationDragIndicator(.visible)
             }
             .fullScreenCover(isPresented: $showPaywall) {
-                PaywallView(context: .habitLimit, factory: factory)
+                AuthPaywallView(factory: factory)
             }
             // MARK: - Confirmation Dialogs
             .confirmationDialog("Remove Friend", isPresented: $showRemoveFriendConfirm, titleVisibility: .visible) {

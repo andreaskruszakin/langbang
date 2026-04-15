@@ -1,5 +1,4 @@
 import SwiftUI
-import FamilyControls
 import Observation
 
 /// Container for creating a habit with segmented editors (Track/Timer).
@@ -9,7 +8,6 @@ struct HabitCreationView: View {
     @State private var viewModel: HabitCreationViewModel
     @State private var showVisionPicker: Bool = false
     @State private var showSchedulePicker: Bool = false
-    @State private var showAppBlockingPicker: Bool = false
     @State private var showPaywall: Bool = false
     @State private var isEmojiFirstResponder = false
     @State private var frequencyPerWeekSelection: Int = 3
@@ -102,10 +100,6 @@ struct HabitCreationView: View {
                 await viewModel.loadExistingBlocks()
             }
         }
-        .task(id: showAppBlockingPicker) {
-            guard showAppBlockingPicker, viewModel.isEditing, !viewModel.hasAppBlockingChanges else { return }
-            await viewModel.loadExistingBlocks()
-        }
         .alert("Error", isPresented: .constant(viewModel.errorMessage != nil)) {
             Button("OK") { viewModel.errorMessage = nil }
         } message: {
@@ -155,17 +149,8 @@ struct HabitCreationView: View {
             .presentationDragIndicator(.visible)
             .presentationBackground(DSColors.surfaceElevated)
         }
-        .sheet(isPresented: $showAppBlockingPicker) {
-            HabitAppPickerSheet(
-                selection: $viewModel.appSelection,
-                habitName: viewModel.draft.name.isEmpty ? "this habit" : viewModel.draft.name,
-                factory: factory,
-                habitId: viewModel.draft.existingHabitId,
-                onSave: { /* Selection is already bound */ }
-            )
-        }
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .habitLimit, factory: factory)
+            AuthPaywallView(factory: factory)
         }
         // Block system swipe when dirty; use our own drag interceptor instead
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
@@ -227,17 +212,6 @@ struct HabitCreationView: View {
                 helperText: "Groups habits under a common goal",
                 showHelperIcon: false
             )
-            
-            // Block Apps row - only for Timer habits.
-            if draft.wrappedValue.type == .timer {
-                BlockAppsPickerRow(
-                    onTap: {
-                        showAppBlockingPicker = true
-                    },
-                    selectedAppCount: viewModel.selectedAppCount,
-                    isLoading: viewModel.isLoadingBlocks
-                )
-            }
             
             // Delete button (only shown in edit mode)
             if let onDelete = onDeleteRequest {

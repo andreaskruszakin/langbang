@@ -104,7 +104,7 @@ final class AuthOneTimeOfferPaywallViewModel {
         }
 
         let monthlyPrice = product.price / 12
-        return formatPrice(monthlyPrice, currencyCode: product.currencyCode)
+        return formatPrice(roundDownToTenCents(monthlyPrice), currencyCode: product.currencyCode)
     }
 
     var originalYearlyPriceText: String? {
@@ -438,6 +438,13 @@ final class AuthOneTimeOfferPaywallViewModel {
         return Calendar.current.date(byAdding: component, value: period.value, to: Date.now)
     }
 
+    private func roundDownToTenCents(_ amount: Decimal) -> Decimal {
+        var value = amount * 10
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &value, 0, .down)
+        return rounded / 10
+    }
+
     private func formatPrice(_ amount: Decimal, currencyCode: String?) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
@@ -516,7 +523,7 @@ extension AuthOneTimeOfferPaywallViewModel {
             guard let product = displayProduct else {
                 return PaywallPricingFallback.unavailable
             }
-            return formatPrice(product.price / 12, currencyCode: product.currencyCode)
+            return formatPrice(roundDownToTenCents(product.price / 12), currencyCode: product.currencyCode)
         }
     }
 

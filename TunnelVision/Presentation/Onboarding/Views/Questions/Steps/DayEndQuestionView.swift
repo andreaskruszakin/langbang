@@ -11,10 +11,10 @@ struct DayEndQuestionView: View {
             Text(title)
                 .font(.title.weight(.semibold))
                 .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(.leading)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             DatePicker(
                 "",

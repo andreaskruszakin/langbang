@@ -5,6 +5,8 @@ public enum AuthOnboardingStep: String, CaseIterable, Equatable, Sendable {
     case username
     case goals
     case starterPlan
+    case appLimits
+    case foundersFeedback
     case freeTrial
     case notifications
     // Optional/post-onboarding steps (not in default flow)
@@ -41,8 +43,10 @@ public struct AuthOnboardingFlowConfiguration: Equatable, Sendable {
     public static let `default` = AuthOnboardingFlowConfiguration(
         orderedSteps: [
             .username,
-            .goals,
             .starterPlan,
+            .appLimits,
+            .foundersFeedback,
+            .friends,
             .freeTrial,
             .paywall,
             .streak
@@ -83,6 +87,10 @@ extension AuthState {
             self = .profileUsername
         case .starterPlan:
             self = .profileStarterPlan
+        case .appLimits:
+            self = .profileAppLimits
+        case .foundersFeedback:
+            self = .profileFoundersFeedback
         case .notifications:
             self = .profileNotifications
         case .widget:
@@ -112,6 +120,10 @@ extension AuthState {
             return .username
         case .profileStarterPlan:
             return .starterPlan
+        case .profileAppLimits:
+            return .appLimits
+        case .profileFoundersFeedback:
+            return .foundersFeedback
         case .profileNotifications:
             return .notifications
         case .profileWidget:

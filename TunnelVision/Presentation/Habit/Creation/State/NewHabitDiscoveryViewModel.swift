@@ -114,6 +114,21 @@ struct NewHabitAutofillOption: Identifiable {
 @MainActor
 @Observable
 final class NewHabitDiscoveryViewModel {
+    private static let editorialQuoteTitles: Set<String> = [
+        "Do 60 minutes of deep work",
+        "Workout 15 minutes",
+        "Walk 5 000 steps",
+        "Meditate for 5 minutes",
+        "Read 20 minutes",
+        "Eat a high protein breakfast",
+        "Make your bed",
+        "Stretch for 5 minutes",
+        "Drink 8 glasses of water",
+        "Journal for 5 minutes",
+        "Get sunlight first thing",
+        "Take a cold shower for 1 minute",
+    ]
+
     var searchText: String = ""
     var selectedCategory: NewHabitDiscoveryCategory = .popular
 
@@ -191,19 +206,13 @@ final class NewHabitDiscoveryViewModel {
     }
 
     var featuredSuggestions: [NewHabitDiscoverySuggestion] {
-        let suggestionsWithQuotes = filteredSuggestions.filter(\.hasQuote)
+        let suggestionsWithQuotes = filteredSuggestions.filter { shouldShowEditorialQuote(for: $0) }
         return suggestionsWithQuotes
     }
 
     var rowSuggestions: [NewHabitDiscoverySuggestion] {
         let featuredIDs = Set(featuredSuggestions.map(\.id))
         return filteredSuggestions.filter { !featuredIDs.contains($0.id) }
-    }
-
-    var filteredPopularSuggestions: [NewHabitDiscoverySuggestion] {
-        let popular = discoverableCatalog.filter { $0.category == .popular }
-        guard !trimmedSearchText.isEmpty else { return popular }
-        return popular.filter { $0.matches(trimmedSearchText) }
     }
 
     var hasAnyResults: Bool {
@@ -302,6 +311,10 @@ final class NewHabitDiscoveryViewModel {
         }
 
         return metrics
+    }
+
+    func shouldShowEditorialQuote(for suggestion: NewHabitDiscoverySuggestion) -> Bool {
+        suggestion.hasQuote && Self.editorialQuoteTitles.contains(suggestion.title)
     }
 
     private var trimmedSearchText: String {
@@ -1068,32 +1081,20 @@ private enum NewHabitDiscoveryCatalog {
         .item(.popular, "Do 60 minutes of deep work", quote: "The key to developing a deep work habit is to move beyond good intentions and add routines and rituals to your working life.", author: "Cal Newport"),
         .item(.popular, "Workout 15 minutes", quote: "My rule is to break one sweat a day.", author: "Matthew McConaughey"),
         .item(.popular, "Meditate for 5 minutes", quote: "If you ask me my three keys to a successful life, it is transcendental meditation, lift weights, and drink espresso.", author: "Jerry Seinfeld"),
-        .item(.popular, "Write one page", quote: "I write every day of the year, including Christmas and my birthday.", author: "Stephen King"),
-        .item(.popular, "Box Breathing", quote: "I practice box breathing in the morning, before a workout, while standing in line. It helps me slow down my breathing rate and deepen my concentration.", author: "Mark Divine"),
         .item(.popular, "Read 20 minutes", quote: "I just read and read and read. That's how knowledge works. It builds up, like compound interest.", author: "Warren Buffett"),
         .item(.popular, "Walk 5 000 steps", quote: "Walking is misunderstood, underrated. Nothing, nothing substitutes for it. Walking deprivation is similar to sleep deprivation.", author: "Nassim Nicholas Taleb"),
-        .item(.popular, "Hug your partner for 20 seconds", quote: "A 20-second hug releases oxytocin, lowers cortisol, and reduces stress.", author: "John Gottman"),
-        .item(.popular, "Yoga for 10 minutes", quote: "Yoga helps to strengthen and stretch my hips and lower back as well as avoid injuries.", author: "Novak Djokovic"),
-        .item(.popular, "Sleep with phone out of bedroom", quote: "I declare an end to my day by removing my phone from my bedroom and putting it in a phone charging bed.", author: "Arianna Huffington"),
         .item(.popular, "Eat a high protein breakfast", quote: "I kick off my day with a slab of cod, two eggs and two cups of oatmeal.", author: "Dwayne \"The Rock\" Johnson"),
-        .item(.popular, "No food after 6pm", quote: "Build this one life habit: Final food 4 hours before sleep. Never ever break it. It will change your life.", author: "Bryan Johnson"),
-        .item(.popular, "Do one hard thing", quote: "Do something that sucks every day. When you overcome that suck, now you're powerful.", author: "David Goggins"),
-        .item(.popular, "Write 3 things you're grateful for", quote: "I also keep a journal and write down three things I'm grateful for almost every day.", author: "Brené Brown"),
         .item(.popular, "Make your bed", quote: "No matter how sh*tty your day is, you can make your bed.", author: "Admiral William McRaven"),
-        .item(.popular, "Get 8 hours of sleep", quote: "I get eight hours of sleep. I prioritize it. I think better; I have more energy. My mood is better. As a senior executive, you get paid to make a small number of high-quality decisions.", author: "Jeff Bezos"),
         .item(.popular, "Stretch for 5 minutes", quote: "You can ask any of my best friends growing up: before I went to sleep I would stretch, and as soon as I would wake up I would stretch.", author: "LeBron James"),
         .item(.popular, "Drink 8 glasses of water", quote: "Drinking at least a gallon of water a day... that is one thing that I make sure that I always do.", author: "Serena Williams"),
         .item(.popular, "Journal for 5 minutes", quote: "Journaling helps me trap my monkey mind on paper so it's not setting my agenda for the day.", author: "Tim Ferriss"),
         .item(.popular, "Get sunlight first thing", quote: "Getting sunlight in your eyes first thing in the morning is absolutely vital to mental and physical health.", author: "Andrew Huberman"),
-        .item(.popular, "Swim", quote: "Generally I try to swim a mile every day, because I like the feeling and it gets me into my body.", author: "Meryl Streep"),
         .item(.popular, "Take a cold shower for 1 minute", quote: "Every morning, I wake up and plunge into a 57-degree Fahrenheit pool of water.", author: "Tony Robbins"),
-        .item(.popular, "Hydrate before coffee", quote: "I wake up and drink 20 ounces of water with electrolytes.", author: "Tom Brady"),
 
         .item(.exerciseMovement, "Workout 15 minutes", quote: "My rule is to break one sweat a day.", author: "Matthew McConaughey"),
         .item(.exerciseMovement, "Walk 5 000 steps", quote: "Walking is misunderstood, underrated. Nothing, nothing substitutes for it. Walking deprivation is similar to sleep deprivation.", author: "Nassim Nicholas Taleb"),
-        .item(.exerciseMovement, "Yoga for 10 minutes", quote: "Yoga helps to strengthen and stretch my hips and lower back as well as avoid injuries.", author: "Novak Djokovic"),
+        .item(.exerciseMovement, "Yoga for 10 minutes"),
         .item(.exerciseMovement, "Stretch for 5 minutes", quote: "You can ask any of my best friends growing up: before I went to sleep I would stretch, and as soon as I would wake up I would stretch.", author: "LeBron James"),
-        .item(.exerciseMovement, "Swim", quote: "Generally I try to swim a mile every day, because I like the feeling and it gets me into my body.", author: "Meryl Streep"),
         .item(.exerciseMovement, "Take a cold shower for 1 minute", quote: "Every morning, I wake up and plunge into a 57-degree Fahrenheit pool of water.", author: "Tony Robbins"),
         .item(.exerciseMovement, "1 minute plank before coffee"),
         .item(.exerciseMovement, "50 body weight squats"),
@@ -1124,14 +1125,13 @@ private enum NewHabitDiscoveryCatalog {
         .item(.focusAndScreentime, "Keep phone in another room during meals"),
         .item(.focusAndScreentime, "No social media after 7pm"),
         .item(.focusAndScreentime, "Screen Time Block"),
-        .item(.focusAndScreentime, "Sleep with phone outside bedroom"),
         .item(.focusAndScreentime, "Work with phone outside room"),
         .item(.focusAndScreentime, "Write down today's top priority"),
 
         .item(.diet, "Eat a high protein breakfast", quote: "I kick off my day with a slab of cod, two eggs and two cups of oatmeal.", author: "Dwayne \"The Rock\" Johnson"),
-        .item(.diet, "No food after 6pm", quote: "Build this one life habit: Final food 4 hours before sleep. Never ever break it. It will change your life.", author: "Bryan Johnson"),
+        .item(.diet, "No food after 6pm"),
         .item(.diet, "Drink 8 glasses of water", quote: "Drinking at least a gallon of water a day... that is one thing that I make sure that I always do.", author: "Serena Williams"),
-        .item(.diet, "Hydrate before coffee", quote: "I wake up and drink 20 ounces of water with electrolytes.", author: "Tom Brady"),
+        .item(.diet, "Hydrate before coffee"),
         .item(.diet, "Add Greek yogurt snack"),
         .item(.diet, "Choose water over soda"),
         .item(.diet, "Cook dinner"),
@@ -1155,8 +1155,7 @@ private enum NewHabitDiscoveryCatalog {
         .item(.diet, "Track calories at dinner"),
         .item(.diet, "Urge surf one sugar craving"),
 
-        .item(.sleep, "Sleep with phone out of bedroom", quote: "I declare an end to my day by removing my phone from my bedroom and putting it in a phone charging bed.", author: "Arianna Huffington"),
-        .item(.sleep, "Get 8 hours of sleep", quote: "I get eight hours of sleep. I prioritize it. I think better; I have more energy. My mood is better. As a senior executive, you get paid to make a small number of high-quality decisions.", author: "Jeff Bezos"),
+        .item(.sleep, "Get 8 hours of sleep"),
         .item(.sleep, "Finish last meal 3 hours before bed"),
         .item(.sleep, "Get in bed by 10pm"),
         .item(.sleep, "No alcohol within 4 hours of bed"),
@@ -1171,7 +1170,6 @@ private enum NewHabitDiscoveryCatalog {
         .item(.sleep, "Wear a sleep mask"),
         .item(.sleep, "Write tomorrow's top task before bed"),
 
-        .item(.relationships, "Hug your partner for 20 seconds", quote: "A 20-second hug releases oxytocin, lowers cortisol, and reduces stress.", author: "John Gottman"),
         .item(.relationships, "Call your parents"),
         .item(.relationships, "Give your partner a heartfelt compliment"),
         .item(.relationships, "Make conversation with a stranger"),
@@ -1181,7 +1179,7 @@ private enum NewHabitDiscoveryCatalog {
         .item(.relationships, "Write a handwritten thank-you note"),
 
         .item(.learningAndSkills, "Read 20 minutes", quote: "I just read and read and read. That's how knowledge works. It builds up, like compound interest.", author: "Warren Buffett"),
-        .item(.learningAndSkills, "Write one page", quote: "I write every day of the year, including Christmas and my birthday.", author: "Stephen King"),
+        .item(.learningAndSkills, "Write one page"),
         .item(.learningAndSkills, "Read for 10 minutes"),
         .item(.learningAndSkills, "Add one fact to spaced-repetition deck"),
         .item(.learningAndSkills, "Complete one language-app lesson"),
@@ -1193,7 +1191,6 @@ private enum NewHabitDiscoveryCatalog {
         .item(.learningAndSkills, "Teach someone a fact you learned today"),
 
         .item(.mindfulness, "Meditate for 5 minutes", quote: "If you ask me my three keys to a successful life, it is transcendental meditation, lift weights, and drink espresso.", author: "Jerry Seinfeld"),
-        .item(.mindfulness, "Box Breathing", quote: "I practice box breathing in the morning, before a workout, while standing in line. It helps me slow down my breathing rate and deepen my concentration.", author: "Mark Divine"),
         .item(.mindfulness, "Journal for 5 minutes", quote: "Journaling helps me trap my monkey mind on paper so it's not setting my agenda for the day.", author: "Tim Ferriss"),
         .item(.mindfulness, "Get sunlight first thing", quote: "Getting sunlight in your eyes first thing in the morning is absolutely vital to mental and physical health.", author: "Andrew Huberman"),
         .item(.mindfulness, "4-7-8 breathing"),
@@ -1221,8 +1218,8 @@ private enum NewHabitDiscoveryCatalog {
         .item(.addictiveBehaviors, "Urge surf one nicotine craving"),
         .item(.addictiveBehaviors, "Urge surf one porn craving"),
 
-        .item(.others, "Write 3 things you're grateful for", quote: "I also keep a journal and write down three things I'm grateful for almost every day.", author: "Brené Brown"),
-        .item(.others, "Do one hard thing", quote: "Do something that sucks every day. When you overcome that suck, now you're powerful.", author: "David Goggins"),
+        .item(.others, "Write 3 things you're grateful for"),
+        .item(.others, "Do one hard thing"),
         .item(.others, "Make your bed", quote: "No matter how sh*tty your day is, you can make your bed.", author: "Admiral William McRaven"),
         .item(.others, "Clean for 5 minutes"),
         .item(.others, "Do the laundry"),

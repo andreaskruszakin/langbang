@@ -8,16 +8,35 @@ struct NewHabitDiscoverySheet: View {
     @Environment(\.dismiss) private var dismiss
     private let factory: PresentationDependencyFactory
     private let currentHabitCount: Int?
+    private let presentationStyle: NewHabitDiscoveryPresentationStyle
+    private let dismissAfterSave: Bool
+    private let onSavedHabit: (() -> Void)?
+    private let onSkip: (() -> Void)?
     @State private var viewModel: NewHabitDiscoveryViewModel
     @State private var presentedDraft: HabitDraft?
     @State private var showPaywall = false
     @State private var isResolvingSelection = false
 
+    private var isOnboardingMode: Bool {
+        presentationStyle == .onboarding
+    }
+
     // MARK: - Init
 
-    init(factory: PresentationDependencyFactory, currentHabitCount: Int? = nil) {
+    init(
+        factory: PresentationDependencyFactory,
+        currentHabitCount: Int? = nil,
+        presentationStyle: NewHabitDiscoveryPresentationStyle = .sheet,
+        dismissAfterSave: Bool = true,
+        onSavedHabit: (() -> Void)? = nil,
+        onSkip: (() -> Void)? = nil
+    ) {
         self.factory = factory
         self.currentHabitCount = currentHabitCount
+        self.presentationStyle = presentationStyle
+        self.dismissAfterSave = dismissAfterSave
+        self.onSavedHabit = onSavedHabit
+        self.onSkip = onSkip
         _viewModel = State(initialValue: factory.habits.makeNewHabitDiscoveryViewModel())
     }
 
@@ -28,11 +47,25 @@ struct NewHabitDiscoverySheet: View {
 
         NavigationStack {
             ZStack {
-                DSColors.surfaceElevated.ignoresSafeArea()
+                Group {
+                    if isOnboardingMode {
+                        FluidAuroraBackground()
+                    } else {
+                        Color.black
+                            .ignoresSafeArea()
+                    }
+                }
 
                 // The sheet body is intentionally split into section builders below.
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 18) {
+                        if isOnboardingMode {
+                            OnboardingDiscoveryHeader()
+                                .padding(.top, 8)
+
+                            OnboardingDiscoverySearchField(text: $viewModel.searchText)
+                        }
+
                         if !viewModel.isSearching {
                             categoryRail(viewModel: viewModel)
                         }
@@ -44,15 +77,11 @@ struct NewHabitDiscoverySheet: View {
                                 similarIdeasSection(viewModel: viewModel)
                             }
                         } else {
-                            if viewModel.selectedCategory == .popular {
-                                popularFeedSection(viewModel: viewModel)
-                            } else {
-                                if !viewModel.featuredSuggestions.isEmpty {
-                                    featuredSection(viewModel: viewModel)
-                                }
-
-                                rowsSection(viewModel: viewModel)
+                            if !viewModel.featuredSuggestions.isEmpty {
+                                featuredSection(viewModel: viewModel)
                             }
+
+                            rowsSection(viewModel: viewModel)
                         }
                     }
                 }
@@ -69,16 +98,24 @@ struct NewHabitDiscoverySheet: View {
                         .controlSize(.large)
                 }
             }
-            .navigationTitle("New Habit")
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(
-                text: $viewModel.searchText,
-                placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Find or create custom habit"
+            .modifier(
+                DiscoveryNavigationChromeModifier(
+                    presentationStyle: presentationStyle
+                )
             )
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                if let onSkip {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Skip", action: onSkip)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.82))
+                    }
+                }
+            }
         }
+        .modifier(StandardSearchModifier(isEnabled: presentationStyle == .sheet, text: $viewModel.searchText))
         .preferredColorScheme(.dark)
         .sheet(item: $presentedDraft) { draft in
             NavigationStack {
@@ -88,7 +125,11 @@ struct NewHabitDiscoverySheet: View {
                     autoFocusName: draft.name.isEmpty,
                     onSaved: { _ in
                         presentedDraft = nil
-                        dismiss()
+                        if dismissAfterSave {
+                            dismiss()
+                        } else {
+                            onSavedHabit?()
+                        }
                     }
                 )
             }
@@ -97,7 +138,7 @@ struct NewHabitDiscoverySheet: View {
             .ignoresSafeArea(.container, edges: .top)
         }
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .habitLimit, factory: factory)
+            AuthPaywallView(factory: factory)
         }
     }
 
@@ -164,7 +205,7 @@ struct NewHabitDiscoverySheet: View {
             ForEach(viewModel.similarIdeaSuggestions) { suggestion in
                 HabitDiscoverySuggestionRow(
                     title: suggestion.title,
-                    quote: suggestion.quote,
+                    quote: nil,
                     emoji: viewModel.displayEmoji(for: suggestion),
                     metrics: viewModel.displayMetrics(for: suggestion),
                     accentColor: suggestion.category.accentColor,
@@ -185,6 +226,7 @@ struct NewHabitDiscoverySheet: View {
                     title: suggestion.title,
                     quote: suggestion.quote ?? "",
                     author: suggestion.author,
+                    imageName: suggestion.title,
                     accentColor: popularPalette(for: index).accent,
                     gradientColors: popularPalette(for: index).gradient,
                     showsCategoryLabel: false,
@@ -196,37 +238,13 @@ struct NewHabitDiscoverySheet: View {
         }
     }
 
-    private func popularFeedSection(viewModel: NewHabitDiscoveryViewModel) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if viewModel.hasAnyResults {
-                ForEach(Array(viewModel.filteredPopularSuggestions.enumerated()), id: \.element.id) { index, suggestion in
-                    HabitDiscoveryQuoteCard(
-                        categoryTitle: suggestion.category.rawValue,
-                        emoji: viewModel.displayEmoji(for: suggestion),
-                        title: suggestion.title,
-                        quote: suggestion.quote ?? "",
-                        author: suggestion.author,
-                        accentColor: popularPalette(for: index).accent,
-                        gradientColors: popularPalette(for: index).gradient,
-                        showsCategoryLabel: false,
-                        onAdd: {
-                            attemptPresent(viewModel.makeDraft(for: suggestion))
-                        }
-                    )
-                }
-            } else {
-                emptyState(viewModel: viewModel)
-            }
-        }
-    }
-
     private func rowsSection(viewModel: NewHabitDiscoveryViewModel) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             if viewModel.hasAnyResults {
                 ForEach(viewModel.rowSuggestions) { suggestion in
                     HabitDiscoverySuggestionRow(
                         title: suggestion.title,
-                        quote: suggestion.quote,
+                        quote: nil,
                         emoji: viewModel.displayEmoji(for: suggestion),
                         metrics: viewModel.displayMetrics(for: suggestion),
                         accentColor: suggestion.category.accentColor,
@@ -321,28 +339,16 @@ struct NewHabitDiscoverySheet: View {
     }
 }
 
-private enum DiscoveryMetrics {
-    static let horizontalPadding: CGFloat = 20
-}
-
-private struct CategoryChipBackground: View {
-    let isSelected: Bool
-
-    var body: some View {
-        let shape = Capsule(style: .continuous)
-
-        if #available(iOS 26.0, *) {
-            shape
-                .fill(isSelected ? Color.white.opacity(0.10) : Color.white.opacity(0.04))
-                .glassEffect(.regular, in: shape)
-        } else {
-            shape
-                .fill(isSelected ? Color.white.opacity(0.10) : Color.white.opacity(0.06))
-                .background(.ultraThinMaterial, in: shape)
-        }
-    }
-}
-
 #Preview {
     NewHabitDiscoverySheet(factory: MockAppContainer())
+}
+
+#Preview("Onboarding") {
+    NewHabitDiscoverySheet(
+        factory: MockAppContainer(),
+        presentationStyle: .onboarding,
+        dismissAfterSave: false,
+        onSavedHabit: {},
+        onSkip: {}
+    )
 }

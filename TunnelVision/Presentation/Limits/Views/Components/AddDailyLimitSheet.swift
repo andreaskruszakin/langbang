@@ -12,6 +12,8 @@ struct AddDailyLimitSheet: View {
     @State private var selectedMinutes: Int = 30
     @State private var activeDays: Set<Weekday> = Set(Weekday.allCases)
     @State private var contentHeight: CGFloat = 360
+    @State private var showAuthDeniedAlert = false
+    @State private var isCheckingAuth = false
 
     private let minuteOptions = [0, 1, 5, 10, 15, 30, 45, 60, 90]
 
@@ -95,10 +97,48 @@ struct AddDailyLimitSheet: View {
     }
 
     private var appPickerButton: some View {
-        Button { showAppPicker = true } label: {
-            LimitsSelectionPill(selection: appSelection)
+        Button { Task { await openAppPickerWithAuthCheck() } } label: {
+            if isCheckingAuth {
+                ProgressView()
+                    .tint(.white)
+                    .frame(height: 44)
+            } else {
+                LimitsSelectionPill(selection: appSelection)
+            }
         }
         .buttonStyle(.plain)
+        .disabled(isCheckingAuth)
+        .alert("Screen Time Permission Required", isPresented: $showAuthDeniedAlert) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("To block apps, TunnelVision needs Screen Time access. Please enable it in Settings.")
+        }
+    }
+
+    private func openAppPickerWithAuthCheck() async {
+        let authService = factory.system.screenTimeAuthorizationService
+        let status = authService.authorizationStatus
+        if status == .approved {
+            showAppPicker = true
+            return
+        }
+        isCheckingAuth = true
+        do {
+            try await authService.requestAuthorization()
+            if authService.authorizationStatus == .approved {
+                showAppPicker = true
+            } else {
+                showAuthDeniedAlert = true
+            }
+        } catch {
+            showAuthDeniedAlert = true
+        }
+        isCheckingAuth = false
     }
 
     private var minutesPickerButton: some View {

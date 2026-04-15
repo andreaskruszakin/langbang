@@ -212,7 +212,7 @@ struct HabitDetailView: View {
             .presentationBackground(.clear)
         }
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .generic, factory: factory)
+            AuthPaywallView(factory: factory)
         }
     }
 

@@ -9,26 +9,64 @@ struct MultiSelectionStepView<T: Identifiable & Hashable>: View {
     let optionIcon: (T) -> String?
     @Binding var selectedOptions: Set<T>
     var maxSelections: Int? = nil
+    var scrollableOptions: Bool = false
     var onContinue: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
+            header
+            optionsContent
+            primaryCTA
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
             Text(title)
                 .font(.title.weight(.semibold))
                 .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(.leading)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             if let helperText {
                 Text(helperText)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.white.opacity(0.72))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, alignment: .center)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+        }
+    }
 
+    @ViewBuilder
+    private var optionsContent: some View {
+        if scrollableOptions {
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 12) {
+                    ForEach(options) { option in
+                        optionRow(option)
+                    }
+                }
+                .padding(.top, 24)
+                .padding(.bottom, 40)
+            }
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0.0),
+                        .init(color: .white.opacity(0.35), location: 0.07),
+                        .init(color: .white, location: 0.16),
+                        .init(color: .white, location: 0.84),
+                        .init(color: .white.opacity(0.35), location: 0.93),
+                        .init(color: .clear, location: 1.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+        } else {
             VStack(spacing: 12) {
                 ForEach(options) { option in
                     optionRow(option)
@@ -36,7 +74,6 @@ struct MultiSelectionStepView<T: Identifiable & Hashable>: View {
             }
 
             Spacer()
-            primaryCTA
         }
     }
 
@@ -73,7 +110,7 @@ struct MultiSelectionStepView<T: Identifiable & Hashable>: View {
                     Text("Next")
                         .font(.headline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .padding(.vertical, 11)
                         .foregroundStyle(isEnabled ? .black : .gray)
                 }
                 .tint(isEnabled ? .white : .white.opacity(0.45))
@@ -84,7 +121,7 @@ struct MultiSelectionStepView<T: Identifiable & Hashable>: View {
                     Text("Next")
                         .font(.headline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .padding(.vertical, 11)
                         .foregroundStyle(isEnabled ? .black : .gray)
                         .background(
                             Capsule(style: .continuous)

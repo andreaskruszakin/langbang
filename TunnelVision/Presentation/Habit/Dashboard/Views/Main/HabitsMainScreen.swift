@@ -212,8 +212,8 @@ struct HabitsMainScreen: View {
     }
 
     private func presentWidgetSetupIfNeeded() {
-        guard vm.consumeWidgetSetupPresentationRequest() else { return }
-        showWidgetSetupSheet = true
+        // Temporarily disabled on the home screen until the widget promo returns.
+        showWidgetSetupSheet = false
     }
 }
 

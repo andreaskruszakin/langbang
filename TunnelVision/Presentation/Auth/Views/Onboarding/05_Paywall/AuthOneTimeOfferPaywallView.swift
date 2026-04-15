@@ -49,6 +49,15 @@ struct AuthOneTimeOfferPaywallView: View {
                     }
                     .disabled(viewModel.isLoading || viewModel.isPurchasing)
                 }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: { authManager.continueOnboarding() }) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(.gray)
+                    }
+                    .disabled(viewModel.isPurchasing)
+                }
             }
         }
         .preferredColorScheme(.dark)

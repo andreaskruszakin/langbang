@@ -3,10 +3,10 @@ import CoreGraphics
 /// Shared progress mapping so pre-auth onboarding and post-auth onboarding
 /// read as one continuous journey instead of two separate flows.
 enum UnifiedOnboardingProgress {
-    private static let questionRange: ClosedRange<CGFloat> = 0.12...0.58
+    private static let questionRange: ClosedRange<CGFloat> = 0.12...1.0
     private static let focusAreaRange: ClosedRange<CGFloat> = 0.76...0.88
 
-    static let signup: CGFloat = 0.64
+    static let signup: CGFloat = 1.0
     static let username: CGFloat = 0.70
     static let starterPlan: CGFloat = 0.92
     static let freeTrial: CGFloat = 0.95
@@ -15,7 +15,7 @@ enum UnifiedOnboardingProgress {
     static let streak: CGFloat = 1.0
 
     static func progress(for step: OnboardingFlowStep) -> CGFloat {
-        interpolatedProgress(
+        return interpolatedProgress(
             index: step.rawValue,
             totalCount: OnboardingFlowStep.allCases.count,
             in: questionRange

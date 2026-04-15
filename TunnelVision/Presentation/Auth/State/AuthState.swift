@@ -8,6 +8,8 @@ public enum AuthState: String, Equatable {
     case passwordReset      // Reset password after recovery link
     case profileUsername    // Profile creation: username input
     case profileStarterPlan // Starter habits/plan step
+    case profileAppLimits   // App limits setup step
+    case profileFoundersFeedback // Founders feedback/story step
     case profileNotifications // Notification permission step
     case profileWidget      // Widget setup step
     case profileFriends     // Friend invite / Leaderboard mock step
@@ -21,7 +23,7 @@ public enum AuthState: String, Equatable {
 
     public var isProfileCreation: Bool {
         switch self {
-        case .profileUsername, .profileStarterPlan, .profileNotifications, .profileWidget, .profileFriends, .addFriends,
+        case .profileUsername, .profileStarterPlan, .profileAppLimits, .profileFoundersFeedback, .profileNotifications, .profileWidget, .profileFriends, .addFriends,
              .profileGravity, .profileScreenTime, .profileOfferPitch, .profilePaywall, .profileStreak:
             return true
         default:
@@ -35,6 +37,7 @@ public struct OnboardingSessionData: Equatable {
     public var username: String?
     public var selectedVision: String?
     public var selectedVisionEmoji: String?
+    public var shouldRequestReviewAfterFoundersFeedback = false
     var answerProfile = OnboardingAnswerProfile()
     var focusAreaFollowUp = AuthFocusAreaFollowUpSessionState()
     var selectedStarterHabits: [OnboardingSelectedHabit] = []

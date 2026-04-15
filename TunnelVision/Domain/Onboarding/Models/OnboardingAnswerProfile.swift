@@ -2,30 +2,30 @@ import Foundation
 
 /// Canonical answers captured from the first-launch onboarding questions.
 struct OnboardingAnswerProfile: Equatable, Sendable {
-    var energyWindow: EnergyWindow?
+    var ageRange: AgeRange?
     var routineSatisfaction: RoutineSatisfaction?
-    var blockers: Set<BlockerType>
+    var screenTimeRange: ScreenTimeRange?
     var sleepDuration: SleepDuration?
     var focusAreas: Set<FocusArea>
 
     init(
-        energyWindow: EnergyWindow? = nil,
+        ageRange: AgeRange? = nil,
         routineSatisfaction: RoutineSatisfaction? = nil,
-        blockers: Set<BlockerType> = [],
+        screenTimeRange: ScreenTimeRange? = nil,
         sleepDuration: SleepDuration? = nil,
         focusAreas: Set<FocusArea> = []
     ) {
-        self.energyWindow = energyWindow
+        self.ageRange = ageRange
         self.routineSatisfaction = routineSatisfaction
-        self.blockers = blockers
+        self.screenTimeRange = screenTimeRange
         self.sleepDuration = sleepDuration
         self.focusAreas = focusAreas
     }
 
     var isEmpty: Bool {
-        energyWindow == nil &&
+        ageRange == nil &&
         routineSatisfaction == nil &&
-        blockers.isEmpty &&
+        screenTimeRange == nil &&
         sleepDuration == nil &&
         focusAreas.isEmpty
     }

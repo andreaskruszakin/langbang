@@ -49,6 +49,7 @@ struct EditLimitsView: View {
         }) {
             AddFocusScheduleSheet(
                 viewModel: viewModel,
+                factory: factory,
                 initialCategoryName: focusSchedulePresetName
             )
         }
@@ -56,7 +57,7 @@ struct EditLimitsView: View {
             AddDailyLimitSheet(viewModel: viewModel, factory: factory, existingLimit: limit)
         }
         .sheet(item: $editingFocusSchedule) { schedule in
-            AddFocusScheduleSheet(viewModel: viewModel, existingSchedule: schedule)
+            AddFocusScheduleSheet(viewModel: viewModel, factory: factory, existingSchedule: schedule)
         }
         .background(alignment: .top) {
             LimitsTopFluidLight()

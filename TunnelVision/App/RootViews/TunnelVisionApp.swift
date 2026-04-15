@@ -133,6 +133,10 @@ struct TunnelVisionApp: App {
                 }
             }
             .onChange(of: authStore.isAuthenticated) { _, isAuthenticated in
+                if isAuthenticated, !hasCompletedOnboarding {
+                    hasCompletedOnboarding = true
+                    appDependencies.system.analyticsService?.logEvent("onboarding_completed", parameters: nil)
+                }
                 if authStore.isInitialized {
                     updateAppAuthState(forceInitialized: true)
                 }
@@ -205,12 +209,13 @@ struct TunnelVisionApp: App {
     }
 
     /// Explicitly resets auth flow state after a logout or account deletion
-    /// without discarding the app-level onboarding completion flag.
-    /// This keeps returning users on the login shell instead of replaying
-    /// first-launch onboarding.
+    /// and re-enters first-launch onboarding from the start.
+    /// This is intentional so a signed-out user lands on the onboarding
+    /// entry experience instead of the sign-up shell.
     private func resetToWelcomeAfterAuthReset() {
         authManager.reset()
-        appAuthState = hasCompletedOnboarding ? .unauthenticated : .needsOnboarding
+        hasCompletedOnboarding = false
+        appAuthState = .needsOnboarding
     }
     
     // MARK: - Splash Timer
@@ -281,14 +286,7 @@ struct TunnelVisionApp: App {
                 }
             
         case .needsOnboarding:
-            OnboardingView(factory: appDependencies, onboardingCompleted: {
-                hasCompletedOnboarding = true
-                appDependencies.system.analyticsService?.logEvent("onboarding_completed", parameters: nil)
-                updateAppAuthState()
-                #if DEBUG
-                print("✅ Onboarding completed")
-                #endif
-            })
+            OnboardingView(factory: appDependencies)
             .onAppear {
                 #if DEBUG
                 print("🚀 Showing OnboardingView")

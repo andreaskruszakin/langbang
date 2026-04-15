@@ -3,6 +3,7 @@ import SwiftUI
 /// Generic single-choice selection screen for onboarding questions.
 struct SelectionStepView<T: Identifiable & Equatable>: View {
     let title: String
+    var helperText: String? = nil
     let options: [T]
     let optionTitle: (T) -> String
     let optionIcon: (T) -> String?
@@ -14,10 +15,18 @@ struct SelectionStepView<T: Identifiable & Equatable>: View {
             Text(title)
                 .font(.title.weight(.semibold))
                 .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(.leading)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let helperText {
+                Text(helperText)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.72))
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             
             VStack(spacing: 12) {
                 ForEach(options) { option in
@@ -50,7 +59,7 @@ struct SelectionStepView<T: Identifiable & Equatable>: View {
                     Text("Next")
                         .font(.headline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .padding(.vertical, 11)
                         .foregroundStyle(isEnabled ? .black : .gray)
                 }
                 .tint(isEnabled ? .white : .white.opacity(0.45))
@@ -61,7 +70,7 @@ struct SelectionStepView<T: Identifiable & Equatable>: View {
                     Text("Next")
                         .font(.headline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .padding(.vertical, 11)
                         .foregroundStyle(isEnabled ? .black : .gray)
                         .background(
                             Capsule(style: .continuous)
@@ -101,6 +110,23 @@ extension SelectionStepView where T == BlockerType {
     ) {
         self.title = title
         self.options = BlockerType.allCases
+        self.optionTitle = { $0.title }
+        self.optionIcon = { $0.iconName }
+        self._selectedOption = selectedOption
+        self.onContinue = onContinue
+    }
+}
+
+extension SelectionStepView where T == ScreenTimeRange {
+    init(
+        title: String,
+        helperText: String? = nil,
+        selectedOption: Binding<T?>,
+        onContinue: @escaping () -> Void
+    ) {
+        self.title = title
+        self.helperText = helperText
+        self.options = ScreenTimeRange.allCases
         self.optionTitle = { $0.title }
         self.optionIcon = { $0.iconName }
         self._selectedOption = selectedOption

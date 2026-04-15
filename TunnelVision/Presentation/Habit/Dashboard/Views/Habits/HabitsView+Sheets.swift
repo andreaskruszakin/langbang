@@ -25,7 +25,7 @@ extension View {
                 reorderHabitsSheet(view: view)
             }
             .fullScreenCover(isPresented: view.$showPaywall) {
-                PaywallView(context: view.paywallContext, factory: view.factory)
+                AuthPaywallView(factory: view.factory)
             }
     }
     

@@ -49,14 +49,9 @@ struct OnboardingFlowView: View {
     @ViewBuilder
     private var content: some View {
         switch step {
-        case .dayStart:
-            DayStartQuestionView(
-                selectedTime: $answers.dayStartTime,
-                onContinue: { step = .energyWindow }
-            )
-        case .energyWindow:
-            EnergyWindowQuestionView(
-                selectedOption: $answers.energyWindow,
+        case .age:
+            AgeQuestionView(
+                selectedOption: $answers.ageRange,
                 onContinue: { step = .routineSatisfaction }
             )
         case .routineSatisfaction:
@@ -71,23 +66,23 @@ struct OnboardingFlowView: View {
             )
         case .blocker:
             BlockerTypeQuestionView(
-                selectedOptions: $answers.blockers,
-                onContinue: { step = .sleepDuration }
+                selectedOption: $answers.screenTimeRange,
+                onContinue: { step = .habitChange }
             )
-        case .sleepDuration:
-            SleepDurationQuestionView(
-                selectedOption: $answers.sleepDuration,
-                onContinue: { step = .focusArea }
-            )
-        case .focusArea:
-            FocusAreaQuestionView(
-                selectedOptions: $answers.focusAreas,
+        case .habitChange:
+            HabitChangeQuestionView(
+                selectedOptions: $answers.habitChanges,
                 onContinue: { step = .personalization }
             )
         case .personalization:
             PersonalizationSetupView(
-                focusAreas: answers.focusAreas,
-                blockers: answers.blockers,
+                focusAreas: answers.answerProfile.focusAreas,
+                screenTimeRange: answers.screenTimeRange,
+                onContinue: { step = .screenTimeImpact }
+            )
+        case .screenTimeImpact:
+            ScreenTimeImpactView(
+                screenTimeRange: answers.screenTimeRange,
                 onContinue: { step = .compoundGrowth }
             )
         case .compoundGrowth:
@@ -100,11 +95,11 @@ struct OnboardingFlowView: View {
     private func handleBack() {
         topBarFeedbackTrigger.toggle()
         switch step {
-        case .dayStart:
+        case .age:
             onExit?()
-        case .energyWindow:
+        case .routineSatisfaction:
             withAnimation {
-                step = .dayStart
+                step = .age
             }
         case .routineInsight:
             withAnimation {
@@ -114,25 +109,21 @@ struct OnboardingFlowView: View {
             withAnimation {
                 step = .routineInsight
             }
-        case .sleepDuration:
+        case .habitChange:
             withAnimation {
                 step = .blocker
             }
-        case .focusArea:
-            withAnimation {
-                step = .sleepDuration
-            }
         case .personalization:
             withAnimation {
-                step = .focusArea
+                step = .habitChange
             }
-        case .routineSatisfaction:
+        case .screenTimeImpact:
             withAnimation {
-                step = .energyWindow
+                step = .personalization
             }
         case .compoundGrowth:
             withAnimation {
-                step = .personalization
+                step = .screenTimeImpact
             }
         }
     }
@@ -147,7 +138,7 @@ struct OnboardingFlowView: View {
 }
 
 private struct OnboardingFlowPreview: View {
-    @State private var step: OnboardingFlowStep = .dayStart
+    @State private var step: OnboardingFlowStep = .age
     @State private var answers = OnboardingFlowAnswers()
 
     var body: some View {

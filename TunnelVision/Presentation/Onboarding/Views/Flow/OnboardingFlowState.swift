@@ -2,19 +2,18 @@ import Foundation
 
 /// Canonical steps for the first-launch onboarding question flow.
 enum OnboardingFlowStep: Int, CaseIterable {
-    case dayStart
-    case energyWindow
+    case age
     case routineSatisfaction
     case routineInsight
     case blocker
-    case sleepDuration
-    case focusArea
+    case habitChange
     case personalization
+    case screenTimeImpact
     case compoundGrowth
 
     var isQuestion: Bool {
         switch self {
-        case .dayStart, .energyWindow, .routineSatisfaction, .routineInsight, .blocker, .sleepDuration, .focusArea, .personalization, .compoundGrowth:
+        case .age, .routineSatisfaction, .routineInsight, .blocker, .habitChange, .personalization, .screenTimeImpact, .compoundGrowth:
             return true
         }
     }
@@ -23,25 +22,20 @@ enum OnboardingFlowStep: Int, CaseIterable {
 /// Transient in-memory answers for the first-launch question flow.
 /// These values are intentionally not persisted.
 struct OnboardingFlowAnswers {
-    var dayStartTime: Date = {
-        let components = DateComponents(hour: 9, minute: 0)
-        return Calendar.current.date(from: components) ?? Date.now
-    }()
-    var energyWindow: EnergyWindow?
+    var ageRange: AgeRange?
     var routineSatisfaction: RoutineSatisfaction?
-    var blockers: Set<BlockerType> = []
-    var sleepDuration: SleepDuration?
-    var focusAreas: Set<FocusArea> = []
+    var screenTimeRange: ScreenTimeRange?
+    var habitChanges: Set<HabitChangeOption> = []
 }
 
 extension OnboardingFlowAnswers {
     var answerProfile: OnboardingAnswerProfile {
         OnboardingAnswerProfile(
-            energyWindow: energyWindow,
+            ageRange: ageRange,
             routineSatisfaction: routineSatisfaction,
-            blockers: blockers,
-            sleepDuration: sleepDuration,
-            focusAreas: focusAreas
+            screenTimeRange: screenTimeRange,
+            sleepDuration: nil,
+            focusAreas: HabitChangeOption.derivedFocusAreas(from: habitChanges)
         )
     }
 }

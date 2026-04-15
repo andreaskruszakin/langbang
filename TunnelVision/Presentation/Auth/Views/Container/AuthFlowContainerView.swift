@@ -38,9 +38,21 @@ struct AuthFlowContainerView: View {
         case .profileUsername:
             AuthUsernameInputView(viewModel: authViewModel)
         case .profileStarterPlan:
-            onboardingScreenWithBackToolbar {
-                AuthStarterPlanView()
-            }
+            NewHabitDiscoverySheet(
+                factory: factory,
+                presentationStyle: .onboarding,
+                dismissAfterSave: false,
+                onSavedHabit: {
+                    authManager.continueOnboarding()
+                },
+                onSkip: {
+                    authManager.continueOnboarding()
+                }
+            )
+        case .profileAppLimits:
+            AuthAppLimitsView(factory: factory)
+        case .profileFoundersFeedback:
+            AuthFoundersFeedbackView()
         case .profileNotifications:
             AuthNotificationView(factory: factory)
         case .profileWidget:
@@ -56,10 +68,6 @@ struct AuthFlowContainerView: View {
                 onComplete: {
                     authManager.continueOnboarding()
                 },
-                onSkip: {
-                    authManager.skipOnboardingStep()
-                },
-                selectedVision: authManager.sessionData.selectedVision,
                 requestAuthorization: {
                     await authViewModel.requestScreenTimePermission()
                 }
@@ -67,32 +75,13 @@ struct AuthFlowContainerView: View {
         case .profileOfferPitch:
             AuthOneTimeOfferPitchView(factory: factory)
         case .profilePaywall:
-            AuthOneTimeOfferPaywallView(factory: factory)
+            AuthPaywallView(factory: factory, isOnboarding: true)
         case .profileStreak:
             AuthStreakStartView()
         case .complete:
             Color.clear.onAppear {
                 authViewModel.resetIfUnauthenticatedAfterCompletion()
             }
-        }
-    }
-
-    private func onboardingScreenWithBackToolbar<Content: View>(
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        NavigationStack {
-            content()
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(action: { authManager.goBackOnboarding() }) {
-                            Image(systemName: "chevron.left")
-                                .font(.headline.weight(.semibold))
-                                .foregroundStyle(.white)
-                        }
-                    }
-                }
-                .toolbarBackground(.hidden, for: .navigationBar)
         }
     }
 }

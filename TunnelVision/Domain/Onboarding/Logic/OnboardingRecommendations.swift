@@ -18,9 +18,8 @@ enum OnboardingRecommendations {
         var seen: Set<String> = []
 
         append(goalBoosts(for: profile.focusAreas), to: &ranked, seen: &seen)
-        append(goalBoosts(for: profile.blockers), to: &ranked, seen: &seen)
+        append(goalBoosts(for: profile.screenTimeRange), to: &ranked, seen: &seen)
         append(goalBoosts(for: profile.routineSatisfaction), to: &ranked, seen: &seen)
-        append(goalBoosts(for: profile.energyWindow), to: &ranked, seen: &seen)
         append(goalBoosts(for: profile.sleepDuration), to: &ranked, seen: &seen)
         append(fallbackGoals, to: &ranked, seen: &seen)
 
@@ -37,9 +36,8 @@ enum OnboardingRecommendations {
 
         append(visionAnchoredHabits(for: selectedVision), to: &ranked, seen: &seen)
         append(habitBoosts(for: profile.focusAreas), to: &ranked, seen: &seen)
-        append(habitBoosts(for: profile.blockers), to: &ranked, seen: &seen)
+        append(habitBoosts(for: profile.screenTimeRange), to: &ranked, seen: &seen)
         append(habitBoosts(for: profile.routineSatisfaction), to: &ranked, seen: &seen)
-        append(habitBoosts(for: profile.energyWindow), to: &ranked, seen: &seen)
         append(habitBoosts(for: profile.sleepDuration), to: &ranked, seen: &seen)
         append(fallbackHabits, to: &ranked, seen: &seen)
 
@@ -69,25 +67,23 @@ enum OnboardingRecommendations {
         return boosts
     }
 
-    private static func goalBoosts(for blockers: Set<BlockerType>) -> [OnboardingChipSuggestion] {
-        var boosts: [OnboardingChipSuggestion] = []
-        for blocker in BlockerType.allCases where blockers.contains(blocker) {
-            switch blocker {
-            case .lowEnergy:
-                boosts += [.sleepBetter, .dailyWellness, .eatClean, .peakHealth]
-            case .forgetting:
-                boosts += [.stayConsistent, .beProductive, .morningPerson]
-            case .losingMotivation:
-                boosts += [.stayConsistent, .beBetter, .beatStress, .mentalHealth]
-            case .busyWorkSchedule:
-                boosts += [.beProductive, .careerGrowth, .screenDetox]
-            case .tooManyThings:
-                boosts += [.stayConsistent, .beProductive, .beBetter]
-            case .familyTime:
-                boosts += [.relationships, .dailyWellness, .beatStress]
-            }
+    private static func goalBoosts(for screenTimeRange: ScreenTimeRange?) -> [OnboardingChipSuggestion] {
+        guard let screenTimeRange else { return [] }
+
+        switch screenTimeRange {
+        case .underOneHour:
+            return [.peakHealth, .careerGrowth, .learnSkills]
+        case .oneToThreeHours:
+            return [.beProductive, .careerGrowth, .dailyWellness]
+        case .threeToFourHours:
+            return [.screenDetox, .beProductive, .stayConsistent]
+        case .fourToFiveHours:
+            return [.screenDetox, .beBetter, .beatStress, .stayConsistent]
+        case .fiveToSevenHours:
+            return [.screenDetox, .beProductive, .mentalHealth, .dailyWellness]
+        case .moreThanSevenHours:
+            return [.screenDetox, .mentalHealth, .beBetter, .stayConsistent]
         }
-        return boosts
     }
 
     private static func goalBoosts(for routineSatisfaction: RoutineSatisfaction?) -> [OnboardingChipSuggestion] {
@@ -102,21 +98,6 @@ enum OnboardingRecommendations {
             return [.stayConsistent, .beBetter, .getFit, .readMore, .eatClean]
         case .solid:
             return [.startBusiness, .peakHealth, .buildWealth, .runMarathon, .careerGrowth]
-        }
-    }
-
-    private static func goalBoosts(for energyWindow: EnergyWindow?) -> [OnboardingChipSuggestion] {
-        guard let energyWindow else { return [] }
-
-        switch energyWindow {
-        case .morning:
-            return [.morningPerson, .beProductive, .getFit]
-        case .midday:
-            return [.careerGrowth, .learnSkills, .beProductive]
-        case .evening:
-            return [.creativeProjects, .beatStress, .readMore]
-        case .depends:
-            return [.stayConsistent, .dailyWellness]
         }
     }
 
@@ -158,25 +139,23 @@ enum OnboardingRecommendations {
         return boosts
     }
 
-    private static func habitBoosts(for blockers: Set<BlockerType>) -> [OnboardingChipSuggestion] {
-        var boosts: [OnboardingChipSuggestion] = []
-        for blocker in BlockerType.allCases where blockers.contains(blocker) {
-            switch blocker {
-            case .lowEnergy:
-                boosts += [.sleepEarlier, .morningRoutine, .coldShower, .goOutside, .stretch]
-            case .forgetting:
-                boosts += [.planTomorrow, .morningRoutine, .weeklyReview, .journal]
-            case .losingMotivation:
-                boosts += [.gratitude, .affirmations, .journal, .tenKSteps]
-            case .busyWorkSchedule:
-                boosts += [.deepWork, .planTomorrow, .screenOff, .weeklyReview]
-            case .tooManyThings:
-                boosts += [.planTomorrow, .weeklyReview, .tidySpace, .deepWork]
-            case .familyTime:
-                boosts += [.callSomeone, .morningRoutine, .windDown, .mealPrep]
-            }
+    private static func habitBoosts(for screenTimeRange: ScreenTimeRange?) -> [OnboardingChipSuggestion] {
+        guard let screenTimeRange else { return [] }
+
+        switch screenTimeRange {
+        case .underOneHour:
+            return [.deepWork, .exercise, .learnDaily]
+        case .oneToThreeHours:
+            return [.planTomorrow, .deepWork, .weeklyReview]
+        case .threeToFourHours:
+            return [.screenOff, .deepWork, .planTomorrow, .noSocialMedia]
+        case .fourToFiveHours:
+            return [.screenOff, .noSocialMedia, .deepWork, .weeklyReview]
+        case .fiveToSevenHours:
+            return [.screenOff, .noSocialMedia, .morningRoutine, .deepWork]
+        case .moreThanSevenHours:
+            return [.screenOff, .noSocialMedia, .planTomorrow, .weeklyReview]
         }
-        return boosts
     }
 
     private static func habitBoosts(for routineSatisfaction: RoutineSatisfaction?) -> [OnboardingChipSuggestion] {
@@ -191,21 +170,6 @@ enum OnboardingRecommendations {
             return [.planTomorrow, .tenKSteps, .read, .eatHealthy, .gratitude]
         case .solid:
             return [.deepWork, .exercise, .learnDaily, .weeklyReview, .strengthTraining]
-        }
-    }
-
-    private static func habitBoosts(for energyWindow: EnergyWindow?) -> [OnboardingChipSuggestion] {
-        guard let energyWindow else { return [] }
-
-        switch energyWindow {
-        case .morning:
-            return [.morningRoutine, .coldShower, .exercise, .deepWork]
-        case .midday:
-            return [.walk, .deepWork, .planTomorrow]
-        case .evening:
-            return [.windDown, .journal, .meditate, .read]
-        case .depends:
-            return [.weeklyReview, .planTomorrow, .tidySpace]
         }
     }
 

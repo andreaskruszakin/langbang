@@ -51,7 +51,7 @@ struct HabitSelectionView: View {
                 .presentationDragIndicator(.visible)
         }
         .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView(context: .habitLimit, factory: factory)
+            AuthPaywallView(factory: factory)
         }
     }
 

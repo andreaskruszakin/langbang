@@ -1,18 +1,15 @@
 import SwiftUI
 
-/// Question step: primary habit blockers.
+/// Question step: daily screen time.
 struct BlockerTypeQuestionView: View {
-    @Binding var selectedOptions: Set<BlockerType>
+    @Binding var selectedOption: ScreenTimeRange?
     var onContinue: () -> Void
 
     var body: some View {
-        MultiSelectionStepView<BlockerType>(
-            title: "What makes sticking to habits\nhard for you?",
-            options: BlockerType.allCases,
-            optionTitle: { $0.title },
-            optionIcon: { $0.iconName },
-            selectedOptions: $selectedOptions,
-            maxSelections: 3,
+        SelectionStepView<ScreenTimeRange>(
+            title: "What’s your daily\nscreen time?",
+            helperText: "On your phone only. Your best guess is ok.",
+            selectedOption: $selectedOption,
             onContinue: onContinue
         )
     }

@@ -78,7 +78,7 @@ private struct AuthPostAuthFakeOnboardingPreviewFlow: View {
         case .offerPitch:
             AuthOneTimeOfferPitchView(factory: factory)
         case .paywall:
-            AuthOneTimeOfferPaywallView(factory: factory)
+            AuthPaywallView(factory: factory, isOnboarding: true)
         case .notifications:
             AuthNotificationView(factory: factory)
         case .streak:

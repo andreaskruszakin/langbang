@@ -21,20 +21,11 @@ struct AuthSignupOptionsView: View {
    }
 
    var body: some View {
-       ZStack(alignment: .top) {
+       Group {
            if isEmbeddedInOnboarding {
                embeddedSignupContent
            } else {
                standaloneSignupContent
-           }
-
-           if let progress {
-               OnboardingQuestionTopBar(
-                   progress: progress,
-                   showsBackButton: onBack != nil,
-                   onBack: { onBack?() }
-               )
-               .padding(.horizontal, 14)
            }
        }
        .alert("Couldn't Sign Up", isPresented: .init(
@@ -57,8 +48,8 @@ struct AuthSignupOptionsView: View {
            VStack(spacing: 40) {
                CenteredHeader(
                    showAppTitle: false,
-                   headline: "Let's create your account",
-                   subtitle: "Join visionaries who make habits milestones"
+                   headline: "Let's get started",
+                   subtitle: "Create your account to save your limits."
                )
 
                formSection
@@ -86,8 +77,8 @@ struct AuthSignupOptionsView: View {
                VStack(spacing: 40) {
                    CenteredHeader(
                        showAppTitle: false,
-                       headline: "Let's create your account",
-                       subtitle: "Join visionaries who make habits milestones"
+                       headline: "Let's get started",
+                       subtitle: "Create your account to save your limits."
                    )
 
                    formSection
