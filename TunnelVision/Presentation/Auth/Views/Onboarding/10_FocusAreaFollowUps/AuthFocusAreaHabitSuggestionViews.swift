@@ -597,6 +597,7 @@ private struct AuthFocusAreaHabitSuggestionScreen: View {
                     factory: factory,
                     draft: draft,
                     autoFocusName: draft.name.isEmpty,
+                    isOnboarding: true,
                     onSaved: { savedDraft in
                         if let selectedSuggestion = pendingSelectedSuggestion {
                             let savedTitle = savedDraft.name.trimmingCharacters(in: .whitespacesAndNewlines)

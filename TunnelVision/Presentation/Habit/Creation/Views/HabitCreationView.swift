@@ -14,6 +14,7 @@ struct HabitCreationView: View {
     @State private var schedulePickerMode: SchedulePickerMode = .everyDay
     @SwiftUI.FocusState private var isNameFocused: Bool
     let autoFocusName: Bool
+    let isOnboarding: Bool
 
     fileprivate enum SchedulePickerMode {
         case everyDay
@@ -30,6 +31,7 @@ struct HabitCreationView: View {
         factory: PresentationDependencyFactory,
         draft: HabitDraft? = nil,
         autoFocusName: Bool = false,
+        isOnboarding: Bool = false,
         onDeleteRequest: (() -> Void)? = nil,
         onSaved: ((HabitDraft) -> Void)? = nil
     ) {
@@ -39,6 +41,7 @@ struct HabitCreationView: View {
         _frequencyPerWeekSelection = State(initialValue: min(6, max(1, initialDraft.frequencyPerWeekTarget ?? 3)))
         _schedulePickerMode = State(initialValue: Self.initialSchedulePickerMode(for: initialDraft))
         self.autoFocusName = autoFocusName
+        self.isOnboarding = isOnboarding
         self.onDeleteRequest = onDeleteRequest
         self.onSaved = onSaved
     }
@@ -199,19 +202,22 @@ struct HabitCreationView: View {
                 showSchedulePicker = true
             }
             
-            // Vision row
-            VisionPickerRow(
-                onTap: {
-                    Task {
-                        await viewModel.refreshVisionColor()
-                        showVisionPicker = true
-                    }
-                },
-                value: draft.visionTag.wrappedValue,
-                emoji: viewModel.visionEmoji,
-                helperText: "Groups habits under a common goal",
-                showHelperIcon: false
-            )
+            // Vision row (hidden during onboarding so first-time users aren't
+            // asked to pick a Vision before they know what it is)
+            if !isOnboarding {
+                VisionPickerRow(
+                    onTap: {
+                        Task {
+                            await viewModel.refreshVisionColor()
+                            showVisionPicker = true
+                        }
+                    },
+                    value: draft.visionTag.wrappedValue,
+                    emoji: viewModel.visionEmoji,
+                    helperText: "Groups habits under a common goal",
+                    showHelperIcon: false
+                )
+            }
             
             // Delete button (only shown in edit mode)
             if let onDelete = onDeleteRequest {
