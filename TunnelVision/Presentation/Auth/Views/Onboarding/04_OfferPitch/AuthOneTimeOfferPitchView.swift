@@ -362,7 +362,7 @@ private struct OneTimeOfferSocialProofCard: View {
 
     private func visibleYOffset(for index: Int) -> CGFloat {
         switch index {
-        case 0: return 12
+        case 0: return -90
         default: return 356
         }
     }
