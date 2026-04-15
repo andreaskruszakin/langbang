@@ -123,6 +123,7 @@ struct NewHabitDiscoverySheet: View {
                     factory: factory,
                     draft: draft,
                     autoFocusName: draft.name.isEmpty,
+                    isOnboarding: presentationStyle == .onboarding,
                     onSaved: { _ in
                         presentedDraft = nil
                         if dismissAfterSave {
