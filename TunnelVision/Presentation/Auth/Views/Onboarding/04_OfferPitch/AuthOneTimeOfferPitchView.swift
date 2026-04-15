@@ -395,7 +395,7 @@ private struct OneTimeOfferSocialProofCard: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(width: 260, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .fill(.white.opacity(0.1))
