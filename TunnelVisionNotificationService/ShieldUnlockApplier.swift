@@ -31,16 +31,42 @@ final class ShieldUnlockApplier {
     }
 
     func apply(approval: ApprovalPayload) throws {
-        guard defaults != nil else { throw ShieldUnlockError.appGroupUnavailable }
-
-        // Family Controls authorization is app-wide and inherited by extensions.
-        // If the user has never approved it, the store writes are silent no-ops.
-        guard AuthorizationCenter.shared.authorizationStatus == .approved else {
-            throw ShieldUnlockError.storeAuthorizationMissing
+        guard defaults != nil else {
+            writeDebugLog("ERROR: app group unreachable")
+            throw ShieldUnlockError.appGroupUnavailable
         }
+
+        writeDebugLog("START request=\(approval.requestId.uuidString) duration=\(approval.durationMinutes)m appToken=\(approval.appToken != nil) catToken=\(approval.categoryToken != nil)")
+
+        // Don't guard on AuthorizationCenter — extensions inherit the main app's authorization,
+        // but reading `authorizationStatus` from an NSE can return `.notDetermined` even when
+        // the parent has approval. If the user truly lacks FC authorization, the store writes
+        // below are silent no-ops, which is safe.
 
         persistGrant(for: approval)
         recomposeShields()
+
+        writeDebugLog("DONE request=\(approval.requestId.uuidString)")
+    }
+
+    // MARK: - Debug Logging
+
+    /// Writes to the same file the DeviceActivityMonitor uses, so both extensions share one log.
+    private func writeDebugLog(_ message: String) {
+        guard let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: BlockingStorageKeys.appGroupId) else { return }
+        let logURL = containerURL.appendingPathComponent("monitor_debug.log")
+        let timestamp = ISO8601DateFormatter().string(from: Date())
+        let entry = "[\(timestamp)] [NSE] \(message)\n"
+
+        logger.info("\(message, privacy: .public)")
+
+        if let handle = try? FileHandle(forWritingTo: logURL) {
+            handle.seekToEndOfFile()
+            handle.write(Data(entry.utf8))
+            try? handle.close()
+        } else {
+            try? entry.write(to: logURL, atomically: true, encoding: .utf8)
+        }
     }
 
     // MARK: - Grant Persistence
@@ -116,10 +142,13 @@ final class ShieldUnlockApplier {
             }
         }
 
+        let preSubtractApps = appTokens.count
+        let preSubtractCats = categoryTokens.count
         appTokens.subtract(exemptedAppTokens)
         categoryTokens.subtract(exemptedCategoryTokens)
 
-        logger.info("🛡️ NSE applying shields: \(appTokens.count) apps, \(categoryTokens.count) categories")
+        writeDebugLog("SHIELD before=\(preSubtractApps)apps+\(preSubtractCats)cats exempt=\(exemptedAppTokens.count)apps+\(exemptedCategoryTokens.count)cats after=\(appTokens.count)apps+\(categoryTokens.count)cats")
+
         legacyStore.clearAllSettings()
         store.shield.applications = appTokens.isEmpty ? nil : appTokens
         store.shield.applicationCategories = categoryTokens.isEmpty
