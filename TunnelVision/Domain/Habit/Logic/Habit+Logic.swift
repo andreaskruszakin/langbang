@@ -17,25 +17,24 @@ extension Habit {
     /// Checks if the habit is scheduled to occur on a specific date.
     public func isScheduled(on date: Date) -> Bool {
         if recurrence.frequency == .daily { return true }
-        
+
         var calendar = Calendar(identifier: .iso8601)
         calendar.firstWeekday = 2 // Monday
         let weekday = calendar.component(.weekday, from: date)
         let isoWeekday = weekday == 1 ? 7 : weekday - 1
-        
-        if recurrence.frequency == .custom {
-            return recurrence.days.contains(isoWeekday)
-        }
-        
-        if recurrence.frequency == .weekdays {
+
+        switch recurrence.frequency {
+        case .daily:
+            return true
+        case .weekdays:
             return (1...5).contains(isoWeekday)
-        }
-        
-        if recurrence.frequency == .weekends {
+        case .weekends:
             return (6...7).contains(isoWeekday)
+        case .weekly, .custom:
+            return recurrence.days.contains(isoWeekday)
+        case .none:
+            return false
         }
-        
-        return true
     }
 }
 
