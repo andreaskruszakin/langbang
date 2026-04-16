@@ -16,9 +16,17 @@ public struct FocusEngine {
             sessions.removeAll { $0.type == .schedule }
             // Add new ones
             sessions.append(contentsOf: newSchedules)
+
+            if sessions == currentState.activeSessions {
+                return (currentState, [])
+            }
             
             if sessions.isEmpty {
-                return (.idle, [.saveState(.idle), .clearShields])
+                if currentState.activeSessions.isEmpty {
+                    return (.idle, [])
+                } else {
+                    return (.idle, [.saveState(.idle), .clearShields])
+                }
             } else {
                 let newState = FocusState.active(sessions: sessions)
                 return (newState, [.saveState(newState), .applyShields(sessions: sessions)])
@@ -34,8 +42,16 @@ public struct FocusEngine {
             }
             sessions.append(contentsOf: newLimits)
 
+            if sessions == currentState.activeSessions {
+                return (currentState, [])
+            }
+
             if sessions.isEmpty {
-                return (.idle, [.saveState(.idle), .clearShields])
+                if currentState.activeSessions.isEmpty {
+                    return (.idle, [])
+                } else {
+                    return (.idle, [.saveState(.idle), .clearShields])
+                }
             } else {
                 let newState = FocusState.active(sessions: sessions)
                 return (newState, [.saveState(newState), .applyShields(sessions: sessions)])

@@ -15,6 +15,9 @@ public protocol LimitsServiceProtocol: Sendable {
     func deleteFocusSchedule(id: UUID) async throws
     func addAlwaysBlockedApp(appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo
     func removeAlwaysBlockedApp(id: UUID) async throws
+    /// Notify accepted friends that the current user paused or deleted an always-blocked app.
+    /// Fire-and-forget: never throws user-visible errors.
+    func notifyFriendsOfLimitChange(action: String, appName: String?) async
 
     // MARK: - Unlock Requests
     func fetchRequests() async throws -> (incoming: [UnlockRequest], outgoing: [UnlockRequest])

@@ -226,6 +226,7 @@ private final class StubLimitsRepository: LimitsRepositoryProtocol {
     func fetchAlwaysBlockedApps(userId: UUID) async throws -> [BlockedAppInfo] { unimplemented() }
     func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo { unimplemented() }
     func removeAlwaysBlockedApp(id: UUID) async throws { unimplemented() }
+    func notifyFriendsOfLimitChange(userId: UUID, action: String, appName: String?) async throws { }
 }
 
 private final class StubUnlockRequestRepository: UnlockRequestRepositoryProtocol {

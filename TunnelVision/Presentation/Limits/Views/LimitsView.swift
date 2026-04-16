@@ -46,6 +46,9 @@ struct LimitsView: View {
         }
         .sheet(isPresented: $showSendRequest, onDismiss: {
             deepLinkManager.clearUnlockRequestComposerRoute()
+            Task { @MainActor in
+                await vm.reassertBlockingState()
+            }
         }) {
             if let factory {
                 SendUnlockRequestSheet(
@@ -57,6 +60,9 @@ struct LimitsView: View {
         }
         .onChange(of: deepLinkManager.activeUnlockRequestComposerRoute, initial: true) { _, route in
             guard route != nil else { return }
+            Task { @MainActor in
+                await vm.reassertBlockingState()
+            }
             showSendRequest = true
         }
         .onChange(of: deepLinkManager.activeUnlockRequestDetailRoute, initial: true) { _, route in

@@ -84,7 +84,11 @@ final class TimerStateResolverTests: XCTestCase {
         let staleInstance = makeInstance(hasBeenStarted: true, startAt: Date())
         
         // 3. Resolve state using the convenience method
-        let state = resolver.resolve(instance: staleInstance, dayKey: testDayKey)
+        let state = resolver.resolve(
+            instance: staleInstance,
+            dayKey: testDayKey,
+            wasResetToday: shieldRepository.wasResetToday(habitId: testHabitId, dayKey: testDayKey)
+        )
         
         // 4. Should still show as ready (reset overrides stale data)
         XCTAssertEqual(state, .ready)
@@ -103,7 +107,11 @@ final class TimerStateResolverTests: XCTestCase {
         let freshInstance = makeInstance(hasBeenStarted: true, startAt: Date())
         
         // 4. Resolve state
-        let state = resolver.resolve(instance: freshInstance, dayKey: testDayKey)
+        let state = resolver.resolve(
+            instance: freshInstance,
+            dayKey: testDayKey,
+            wasResetToday: shieldRepository.wasResetToday(habitId: testHabitId, dayKey: testDayKey)
+        )
         
         // 5. Should show as running (not reset anymore)
         XCTAssertTrue(state.isActive, "Expected running state after start, got \(state)")
@@ -122,7 +130,11 @@ final class TimerStateResolverTests: XCTestCase {
         
         // 3. Reload with server data showing started
         let instance = makeInstance(hasBeenStarted: true, startAt: Date())
-        let state = resolver.resolve(instance: instance, dayKey: testDayKey)
+        let state = resolver.resolve(
+            instance: instance,
+            dayKey: testDayKey,
+            wasResetToday: shieldRepository.wasResetToday(habitId: testHabitId, dayKey: testDayKey)
+        )
         
         // 4. Should stay running
         XCTAssertTrue(state.isActive, "Expected running state after reload, got \(state)")

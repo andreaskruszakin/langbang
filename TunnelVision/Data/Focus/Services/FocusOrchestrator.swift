@@ -42,7 +42,13 @@ public final class FocusOrchestrator: FocusServiceProtocol {
         // Try to rehydrate state on init
         if let savedState = persistenceEffector.load() {
             self.state = savedState
-            execute(FocusEngine.reduce(state: .idle, event: .rehydrate(savedState)).1)
+            // Avoid clearing extension-owned Screen Time shields on launch when the
+            // persisted app state is idle or paused. App/extension state is fully
+            // recomputed during startup refresh, but active app-managed sessions
+            // should still be restored immediately.
+            if case .active = savedState {
+                execute(FocusEngine.reduce(state: .idle, event: .rehydrate(savedState)).1)
+            }
         }
         setupTickTimer()
     }

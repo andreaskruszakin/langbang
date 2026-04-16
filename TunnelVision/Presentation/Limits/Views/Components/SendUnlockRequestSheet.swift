@@ -80,8 +80,14 @@ struct SendUnlockRequestSheet: View {
             }
         }
         .task {
+            await viewModel.reassertBlockingState()
             guard friends.isEmpty else { return }
             await loadFriends()
+        }
+        .onDisappear {
+            Task { @MainActor in
+                await viewModel.reassertBlockingState()
+            }
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -211,6 +217,7 @@ struct SendUnlockRequestSheet: View {
                         timeMinutes: timeMinutes,
                         plea: resolvedPlea
                     )
+                    await viewModel.reassertBlockingState()
                     isSending = false
                     if didSend {
                         dismiss()
@@ -230,7 +237,10 @@ struct SendUnlockRequestSheet: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button("Cancel") {
-                dismiss()
+                Task { @MainActor in
+                    await viewModel.reassertBlockingState()
+                    dismiss()
+                }
             }
             .font(.body.weight(.medium))
             .foregroundStyle(DSColors.textPrimary)

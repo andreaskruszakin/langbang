@@ -7,7 +7,7 @@ import FamilyControls
 /// delegates to the existing FocusOrchestrator and ScheduleBlockingStore.
 @MainActor
 public final class LimitsBlockingService {
-    private struct DailyLimitThresholdConfiguration: Codable, Identifiable {
+    private struct DailyLimitThresholdConfiguration: Codable, Identifiable, Equatable {
         let id: UUID
         let minutesPerDay: Int
         let activeDays: Set<Int>
@@ -49,6 +49,7 @@ public final class LimitsBlockingService {
         static let activeDailyLimitBlocks = "limits.activeDailyLimitBlocks"
         static let monitoredDailyLimitIds = "limits.monitoredDailyLimitIds"
         static let temporaryAccessGrants = "limits.temporaryAccessGrants"
+        static let monitoredTemporaryAccessGrantIds = "limits.monitoredTemporaryAccessGrantIds"
     }
 
     private let limitsRepository: LimitsRepositoryProtocol
@@ -59,6 +60,8 @@ public final class LimitsBlockingService {
     private let deviceActivityCenter: DeviceActivityCenter
     /// Tracks which approved requests have already been granted to avoid double-granting in a session.
     private var grantedRequestIds: Set<UUID> = []
+    /// Monotonic token used to discard stale overlapping refresh results.
+    private var latestRefreshSequence: UInt64 = 0
 
     public init(
         limitsRepository: LimitsRepositoryProtocol,
@@ -81,6 +84,8 @@ public final class LimitsBlockingService {
     /// Refreshes all limits-based blocking. Call on app launch and after limits changes.
     public func refreshBlocking() async {
         guard let userId = sessionProvider.getCurrentSession()?.userId else { return }
+        latestRefreshSequence &+= 1
+        let refreshSequence = latestRefreshSequence
         pruneExpiredTemporaryAccessGrants()
 
         do {
@@ -89,6 +94,12 @@ public final class LimitsBlockingService {
             async let schedules = limitsRepository.fetchFocusSchedules(userId: userId)
 
             let (blocked, dailyLimits, focusSchedules) = try await (blockedApps, dailyLimitsResult, schedules)
+            guard refreshSequence == latestRefreshSequence else {
+                #if DEBUG
+                print("⏭️ [LimitsBlockingService] Discarding stale refresh #\(refreshSequence)")
+                #endif
+                return
+            }
             let positiveDailyLimits = dailyLimits.filter { $0.minutesPerDay > 0 }
 
             // 0-minute daily limits are treated as permanent blocks (same as always-blocked)
@@ -98,6 +109,10 @@ public final class LimitsBlockingService {
                 alwaysBlockedDailyLimits: alwaysBlockedFromLimits
             )
             let previousDailyLimitIds = monitoredDailyLimitIds()
+            let previousThresholdConfigurations = Dictionary(
+                uniqueKeysWithValues: loadDailyLimitThresholdConfigurations().map { ($0.id, $0) }
+            )
+            let previousTemporaryAccessGrantIds = monitoredTemporaryAccessGrantIds()
             let previousLimitScheduleIds = currentLimitScheduleIds()
             let thresholdConfigurations = buildDailyLimitThresholdConfigurations(positiveDailyLimits)
             reconcileActiveDailyLimitBlocks(validIDs: Set(thresholdConfigurations.map(\.id)))
@@ -112,7 +127,15 @@ public final class LimitsBlockingService {
             savePersistentLimitBlocks(persistentLimitBlocks)
             saveDailyLimitThresholdConfigurations(thresholdConfigurations)
             syncLimitScheduleMonitoring(previousLimitScheduleIds: previousLimitScheduleIds)
-            syncDailyLimitMonitoring(previousLimitIds: previousDailyLimitIds, dailyLimits: positiveDailyLimits)
+            syncDailyLimitMonitoring(
+                previousLimitIds: previousDailyLimitIds,
+                previousConfigurations: previousThresholdConfigurations,
+                configurations: thresholdConfigurations
+            )
+            syncTemporaryAccessMonitoring(
+                previousGrantIds: previousTemporaryAccessGrantIds,
+                grants: temporaryAccessGrants
+            )
             focusOrchestrator.send(.syncLimits(sessions))
         } catch {
             #if DEBUG
@@ -140,14 +163,11 @@ public final class LimitsBlockingService {
                 let accessExpiry = approvalTime.addingTimeInterval(TimeInterval(row.timeRequestedMinutes * 60))
                 guard accessExpiry > Date.now else { continue }
 
-                let remainingSeconds = accessExpiry.timeIntervalSince(Date.now)
-                let remainingMinutes = max(1, Int(ceil(remainingSeconds / 60)))
-
                 let didGrant = grantTemporaryAccess(
                     requestId: row.id,
                     appToken: row.requestedApplicationToken,
                     categoryToken: row.requestedCategoryToken,
-                    durationMinutes: remainingMinutes
+                    expiry: accessExpiry
                 )
 
                 if didGrant {
@@ -213,13 +233,30 @@ public final class LimitsBlockingService {
     }
 
     /// Grants temporary access by creating an exemption session that subtracts tokens from shields.
-    /// The exemption expires after the given duration and shields re-engage automatically via tick.
+    /// Expiry is mirrored into app-group storage and monitored by DeviceActivity so the shield
+    /// can be recomposed even if the host app is later suspended or terminated.
     @discardableResult
     public func grantTemporaryAccess(
         requestId: UUID,
         appToken: String?,
         categoryToken: String?,
         durationMinutes: Int
+    ) -> Bool {
+        let expiry = Date.now.addingTimeInterval(TimeInterval(durationMinutes * 60))
+        return grantTemporaryAccess(
+            requestId: requestId,
+            appToken: appToken,
+            categoryToken: categoryToken,
+            expiry: expiry
+        )
+    }
+
+    @discardableResult
+    private func grantTemporaryAccess(
+        requestId: UUID,
+        appToken: String?,
+        categoryToken: String?,
+        expiry: Date
     ) -> Bool {
         let appTokens: [Data] = appToken.flatMap { Data(base64Encoded: $0) }.map { [$0] } ?? []
         let categoryTokens: [Data] = categoryToken.flatMap { Data(base64Encoded: $0) }.map { [$0] } ?? []
@@ -231,7 +268,6 @@ public final class LimitsBlockingService {
             return false
         }
 
-        let expiry = Date.now.addingTimeInterval(TimeInterval(durationMinutes * 60))
         let exemption = FocusSession(
             id: requestId,
             name: "Temporary Access",
@@ -243,7 +279,7 @@ public final class LimitsBlockingService {
         )
 
         #if DEBUG
-        print("🔓 [LimitsBlockingService] Granting temporary access for \(durationMinutes) min until \(expiry)")
+        print("🔓 [LimitsBlockingService] Granting temporary access until \(expiry)")
         #endif
 
         persistTemporaryAccessGrant(
@@ -290,6 +326,14 @@ public final class LimitsBlockingService {
         schedules.removeAll { $0.id == id && $0.source == .limit }
         scheduleBlockingStore.saveSchedules(schedules)
         syncLimitScheduleMonitoring(previousLimitScheduleIds: previousLimitScheduleIds)
+    }
+
+    /// Returns the expiry (midnight today) if the daily limit has been exhausted and is currently
+    /// blocking, otherwise `nil`. Used by the edit sheet to show a disabled "delete after midnight" notice.
+    public func activeDailyLimitExpiry(for id: UUID) -> Date? {
+        loadActiveDailyLimitBlocks()
+            .first { $0.id == id && $0.isActive }?
+            .expiry
     }
 
     // MARK: - Private
@@ -629,6 +673,18 @@ public final class LimitsBlockingService {
         return blocks
     }
 
+    private func loadDailyLimitThresholdConfigurations() -> [DailyLimitThresholdConfiguration] {
+        guard
+            let defaults = UserDefaults(suiteName: StorageKeys.appGroupId),
+            let data = defaults.data(forKey: StorageKeys.dailyLimitThresholdConfigurations),
+            let configurations = try? JSONDecoder().decode([DailyLimitThresholdConfiguration].self, from: data)
+        else {
+            return []
+        }
+
+        return configurations
+    }
+
     private func saveActiveDailyLimitBlocks(_ blocks: [ActiveDailyLimitBlock]) {
         guard let defaults = UserDefaults(suiteName: StorageKeys.appGroupId) else {
             return
@@ -696,6 +752,26 @@ public final class LimitsBlockingService {
         defaults.synchronize()
     }
 
+    private func monitoredTemporaryAccessGrantIds() -> Set<UUID> {
+        guard
+            let defaults = UserDefaults(suiteName: StorageKeys.appGroupId),
+            let rawIds = defaults.array(forKey: StorageKeys.monitoredTemporaryAccessGrantIds) as? [String]
+        else {
+            return []
+        }
+
+        return Set(rawIds.compactMap(UUID.init(uuidString:)))
+    }
+
+    private func saveMonitoredTemporaryAccessGrantIds(_ ids: Set<UUID>) {
+        guard let defaults = UserDefaults(suiteName: StorageKeys.appGroupId) else {
+            return
+        }
+
+        defaults.set(ids.map(\.uuidString), forKey: StorageKeys.monitoredTemporaryAccessGrantIds)
+        defaults.synchronize()
+    }
+
     private func syncLimitScheduleMonitoring(previousLimitScheduleIds: Set<UUID>) {
         let currentLimitSchedules = scheduleBlockingStore
             .getSchedules()
@@ -714,9 +790,19 @@ public final class LimitsBlockingService {
         }
     }
 
-    private func syncDailyLimitMonitoring(previousLimitIds: Set<UUID>, dailyLimits: [DailyLimit]) {
-        let currentLimitIds = Set(dailyLimits.map(\.id))
-        let idsToStop = previousLimitIds.union(currentLimitIds)
+    private func syncDailyLimitMonitoring(
+        previousLimitIds: Set<UUID>,
+        previousConfigurations: [UUID: DailyLimitThresholdConfiguration],
+        configurations: [DailyLimitThresholdConfiguration]
+    ) {
+        let currentLimitIds = Set(configurations.map(\.id))
+        let changedOrAddedConfigurations = configurations.filter { configuration in
+            guard previousLimitIds.contains(configuration.id) else { return true }
+            return previousConfigurations[configuration.id] != configuration
+        }
+        let idsToStop = previousLimitIds.subtracting(currentLimitIds).union(
+            changedOrAddedConfigurations.map { $0.id }
+        )
         if !idsToStop.isEmpty {
             let activityNames = idsToStop.map(dailyLimitActivityName(for:))
             deviceActivityCenter.stopMonitoring(activityNames)
@@ -727,11 +813,34 @@ public final class LimitsBlockingService {
             return
         }
 
-        for limit in dailyLimits {
-            registerDailyLimit(limit)
+        for configuration in changedOrAddedConfigurations {
+            registerDailyLimit(configuration)
         }
 
         saveMonitoredDailyLimitIds(currentLimitIds)
+    }
+
+    private func syncTemporaryAccessMonitoring(
+        previousGrantIds: Set<UUID>,
+        grants: [TemporaryAccessGrant]
+    ) {
+        let currentGrantIds = Set(grants.map(\.id))
+        let idsToStop = previousGrantIds.union(currentGrantIds)
+        if !idsToStop.isEmpty {
+            let activityNames = idsToStop.map(temporaryAccessActivityName(for:))
+            deviceActivityCenter.stopMonitoring(activityNames)
+        }
+
+        guard AuthorizationCenter.shared.authorizationStatus == .approved else {
+            saveMonitoredTemporaryAccessGrantIds(currentGrantIds)
+            return
+        }
+
+        for grant in grants {
+            registerTemporaryAccessGrant(grant)
+        }
+
+        saveMonitoredTemporaryAccessGrantIds(currentGrantIds)
     }
 
     private func registerLimitSchedule(_ schedule: ScheduleBlockingStore.ScheduledBlock) {
@@ -769,11 +878,11 @@ public final class LimitsBlockingService {
         try? deviceActivityCenter.startMonitoring(activityName, during: deviceSchedule, events: events)
     }
 
-    private func registerDailyLimit(_ limit: DailyLimit) {
-        guard limit.minutesPerDay > 0 else { return }
+    private func registerDailyLimit(_ configuration: DailyLimitThresholdConfiguration) {
+        guard configuration.minutesPerDay > 0 else { return }
 
-        let appTokens = FamilyActivityUtils.decodeAppTokens(from: limit.appTokens)
-        let categoryTokens = FamilyActivityUtils.decodeCategoryTokens(from: limit.categoryTokens)
+        let appTokens = FamilyActivityUtils.decodeAppTokens(from: configuration.appTokens)
+        let categoryTokens = FamilyActivityUtils.decodeCategoryTokens(from: configuration.categoryTokens)
         guard !appTokens.isEmpty || !categoryTokens.isEmpty else { return }
 
         var startComponents = DateComponents()
@@ -784,15 +893,15 @@ public final class LimitsBlockingService {
         endComponents.hour = 23
         endComponents.minute = 59
 
-        let activityName = dailyLimitActivityName(for: limit.id)
+        let activityName = dailyLimitActivityName(for: configuration.id)
         let deviceSchedule = DeviceActivitySchedule(
             intervalStart: startComponents,
             intervalEnd: endComponents,
             repeats: true
         )
 
-        let threshold = DateComponents(minute: max(limit.minutesPerDay, 1))
-        let eventName = DeviceActivityEvent.Name("daily_limit_\(limit.id.uuidString)")
+        let threshold = DateComponents(minute: max(configuration.minutesPerDay, 1))
+        let eventName = DeviceActivityEvent.Name("daily_limit_\(configuration.id.uuidString)")
         let event = DeviceActivityEvent(
             applications: appTokens,
             categories: categoryTokens,
@@ -807,6 +916,31 @@ public final class LimitsBlockingService {
         )
     }
 
+    private func registerTemporaryAccessGrant(_ grant: TemporaryAccessGrant) {
+        guard grant.expiry > .now else { return }
+
+        let activityName = temporaryAccessActivityName(for: grant.id)
+        let calendar = Calendar.current
+
+        let startDate = Date.now
+        let startComponents = calendar.dateComponents(
+            [.year, .month, .day, .hour, .minute, .second],
+            from: startDate
+        )
+        let endComponents = calendar.dateComponents(
+            [.year, .month, .day, .hour, .minute, .second],
+            from: grant.expiry
+        )
+
+        let deviceSchedule = DeviceActivitySchedule(
+            intervalStart: startComponents,
+            intervalEnd: endComponents,
+            repeats: false
+        )
+
+        try? deviceActivityCenter.startMonitoring(activityName, during: deviceSchedule)
+    }
+
     private func removeLimitSchedule(id: UUID) {
         var schedules = scheduleBlockingStore.getSchedules()
         schedules.removeAll { $0.id == id && $0.source == .limit }
@@ -815,5 +949,9 @@ public final class LimitsBlockingService {
 
     private func dailyLimitActivityName(for id: UUID) -> DeviceActivityName {
         DeviceActivityName("daily_limit_\(id.uuidString)")
+    }
+
+    private func temporaryAccessActivityName(for id: UUID) -> DeviceActivityName {
+        DeviceActivityName("temporary_access_\(id.uuidString)")
     }
 }

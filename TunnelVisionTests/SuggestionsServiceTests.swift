@@ -2,10 +2,8 @@ import XCTest
 @testable import TunnelVision
 
 final class SuggestionsServiceTests: XCTestCase {
-    private let service = SuggestionsService()
-
     func testMakeDraftDrinkWaterIsTrackWithCups() {
-        let draft = service.makeDraft(for: "💧 Drink water")
+        let draft = HabitSuggestionsLogic.makeDraft(for: "💧 Drink water")
         XCTAssertEqual(draft.type, .track)
         XCTAssertTrue(draft.goalEnabled)
         XCTAssertEqual(draft.goalValue, 8)
@@ -13,7 +11,7 @@ final class SuggestionsServiceTests: XCTestCase {
     }
 
     func testMakeDraftSleepEarlyIsSchedule() {
-        let draft = service.makeDraft(for: "🛌 Sleep early")
+        let draft = HabitSuggestionsLogic.makeDraft(for: "🛌 Sleep early")
         XCTAssertEqual(draft.type, .schedule)
         XCTAssertEqual(draft.fromTime?.hour, 22)
         XCTAssertEqual(draft.fromTime?.minute, 0)
@@ -22,7 +20,7 @@ final class SuggestionsServiceTests: XCTestCase {
     }
 
     func testMakeDraftReadIsTimer() {
-        let draft = service.makeDraft(for: "📚 Read")
+        let draft = HabitSuggestionsLogic.makeDraft(for: "📚 Read")
         XCTAssertEqual(draft.type, .timer)
         XCTAssertEqual(draft.durationSeconds, 20 * 60)
     }

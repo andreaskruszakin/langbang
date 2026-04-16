@@ -71,9 +71,21 @@ final class LimitsViewModel {
         Task { await loadData() }
     }
 
+    /// Rebuilds the currently active block set without granting any new time.
+    /// This hardens the shield -> request flow so blocked apps stay blocked
+    /// until a real approval is processed.
+    func reassertBlockingState() async {
+        await blockingService?.refreshBlocking()
+    }
+
     func request(id: UUID) -> UnlockRequest? {
         incomingRequests.first(where: { $0.id == id })
             ?? outgoingRequests.first(where: { $0.id == id })
+    }
+
+    /// Returns midnight-today expiry if the given daily limit has been exhausted and is currently blocking, else nil.
+    func activeDailyLimitExpiry(for id: UUID) -> Date? {
+        blockingService?.activeDailyLimitExpiry(for: id)
     }
 
     // MARK: - Request Actions
@@ -171,9 +183,30 @@ final class LimitsViewModel {
             do {
                 try await service.deleteDailyLimit(id: limit.id)
                 await blockingService?.refreshBlocking()
+                await service.notifyFriendsOfLimitChange(action: "removed", appName: limit.appName)
             } catch {
                 await loadData()
             }
+        }
+    }
+
+    /// Temporarily unblocks a daily limit's apps until midnight tonight. Block/threshold resumes automatically.
+    /// Uses the existing temporary-access grant pipeline so the shield re-engages when the grant expires.
+    func pauseDailyLimitUntilMidnight(_ limit: DailyLimit) {
+        guard let blockingService else { return }
+        let calendar = Calendar.current
+        let midnight = calendar.startOfDay(for: Date()).addingTimeInterval(24 * 60 * 60)
+        let minutes = max(1, Int(ceil(midnight.timeIntervalSinceNow / 60)))
+
+        for token in limit.appTokens {
+            blockingService.grantTemporaryAccess(requestId: UUID(), appToken: token, categoryToken: nil, durationMinutes: minutes)
+        }
+        for token in limit.categoryTokens {
+            blockingService.grantTemporaryAccess(requestId: UUID(), appToken: nil, categoryToken: token, durationMinutes: minutes)
+        }
+        Task {
+            await blockingService.refreshBlocking()
+            await service?.notifyFriendsOfLimitChange(action: "paused", appName: limit.appName)
         }
     }
 
@@ -241,9 +274,33 @@ final class LimitsViewModel {
         Task {
             do {
                 try await service.deleteFocusSchedule(id: schedule.id)
+                await service.notifyFriendsOfLimitChange(action: "removed", appName: schedule.name)
             } catch {
                 await loadData()
             }
+        }
+    }
+
+    /// Temporarily unblocks a focus schedule's apps until midnight tonight. Block resumes with the next active window.
+    /// Uses the existing temporary-access grant pipeline so the shield re-engages when the grant expires.
+    func pauseFocusScheduleUntilMidnight(_ schedule: FocusSchedule) {
+        guard let blockingService else { return }
+        let calendar = Calendar.current
+        let midnight = calendar.startOfDay(for: Date()).addingTimeInterval(24 * 60 * 60)
+        let minutes = max(1, Int(ceil(midnight.timeIntervalSinceNow / 60)))
+
+        let appTokens = schedule.blockedApps.flatMap(\.appTokens)
+        let categoryTokens = schedule.blockedApps.flatMap(\.categoryTokens)
+
+        for token in appTokens {
+            blockingService.grantTemporaryAccess(requestId: UUID(), appToken: token, categoryToken: nil, durationMinutes: minutes)
+        }
+        for token in categoryTokens {
+            blockingService.grantTemporaryAccess(requestId: UUID(), appToken: nil, categoryToken: token, durationMinutes: minutes)
+        }
+        Task {
+            await blockingService.refreshBlocking()
+            await service?.notifyFriendsOfLimitChange(action: "paused", appName: schedule.name)
         }
     }
 
@@ -338,9 +395,30 @@ final class LimitsViewModel {
         Task {
             do {
                 try await service.removeAlwaysBlockedApp(id: app.id)
+                await service.notifyFriendsOfLimitChange(action: "removed", appName: app.appName)
             } catch {
                 await loadData()
             }
+        }
+    }
+
+    /// Temporarily unblocks an always-blocked app until midnight tonight. Block resumes automatically.
+    /// Uses the existing temporary-access grant pipeline so the shield re-engages when the grant expires.
+    func pauseAlwaysBlockedAppUntilMidnight(_ app: BlockedAppInfo) {
+        guard let blockingService else { return }
+        let calendar = Calendar.current
+        let midnight = calendar.startOfDay(for: Date()).addingTimeInterval(24 * 60 * 60)
+        let minutes = max(1, Int(ceil(midnight.timeIntervalSinceNow / 60)))
+
+        for token in app.appTokens {
+            blockingService.grantTemporaryAccess(requestId: UUID(), appToken: token, categoryToken: nil, durationMinutes: minutes)
+        }
+        for token in app.categoryTokens {
+            blockingService.grantTemporaryAccess(requestId: UUID(), appToken: nil, categoryToken: token, durationMinutes: minutes)
+        }
+        Task {
+            await blockingService.refreshBlocking()
+            await service?.notifyFriendsOfLimitChange(action: "paused", appName: app.appName)
         }
     }
 

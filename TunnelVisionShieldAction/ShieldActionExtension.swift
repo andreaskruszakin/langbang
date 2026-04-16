@@ -70,7 +70,7 @@ class ShieldActionExtension: ShieldActionDelegate {
     private func scheduleRequestNotification(_ deepLink: String) {
         let content = UNMutableNotificationContent()
         content.title = "Ask a friend for more time"
-        content.body = "Tap to open TunnelVision and send a request."
+        content.body = "Tap to open TunnelVision and send a request. If this does not appear, open TunnelVision manually."
         content.sound = .default
         content.userInfo = ["deepLink": deepLink]
 

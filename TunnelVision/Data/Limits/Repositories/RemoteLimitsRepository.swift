@@ -257,4 +257,42 @@ public final class RemoteLimitsRepository: LimitsRepositoryProtocol {
             throw error.asDomainError
         }
     }
+
+    // MARK: - Friend Notifications
+
+    private struct LimitRemovalNotificationBody: Encodable {
+        let userId: String
+        let action: String
+        let appName: String?
+
+        enum CodingKeys: String, CodingKey {
+            case userId = "user_id"
+            case action
+            case appName = "app_name"
+        }
+    }
+
+    private struct LimitRemovalNotificationResponse: Decodable {
+        let success: Bool?
+        let sent: Int?
+    }
+
+    public func notifyFriendsOfLimitChange(userId: UUID, action: String, appName: String?) async throws {
+        let body = LimitRemovalNotificationBody(
+            userId: userId.uuidString.lowercased(),
+            action: action,
+            appName: appName
+        )
+        // Fire-and-forget: decode the response so the typed helper works, but don't surface errors.
+        do {
+            let _: LimitRemovalNotificationResponse = try await client.functions.invoke(
+                "sendLimitRemovalNotification",
+                options: .init(body: body)
+            )
+        } catch {
+            #if DEBUG
+            print("⚠️ [RemoteLimitsRepository] notifyFriendsOfLimitChange failed: \(error)")
+            #endif
+        }
+    }
 }

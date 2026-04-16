@@ -113,7 +113,13 @@ struct TunnelVisionApp: App {
             .onAppear {
                 startMinSplashTimer()
                 updateAppAuthState(forceInitialized: authStore.isInitialized)
+                appDependencies.observableDeepLinkManager.checkPendingShieldDeepLink()
                 if authStore.isAuthenticated && authStore.isInitialized {
+                    Task { @MainActor in
+                        await appDependencies.scheduleBlockingService.refreshSchedules()
+                        await appDependencies.limitsBlockingService.refreshBlocking()
+                        await appDependencies.limitsBlockingService.processApprovedRequests()
+                    }
                     reconcileTimerBlockingIfAuthenticated()
                 }
             }
@@ -148,6 +154,7 @@ struct TunnelVisionApp: App {
             .onChange(of: scenePhase) { _, newPhase in
                 handleScenePhaseChange(newPhase)
                 guard newPhase == .active else { return }
+                appDependencies.observableDeepLinkManager.checkPendingShieldDeepLink()
                 Task { @MainActor in
                     await appDependencies.habitWidgetActionProcessor.processPendingActions()
                     await appDependencies.habitWidgetSnapshotWriter.refreshToday()

@@ -19,4 +19,9 @@ public protocol LimitsRepositoryProtocol: Sendable {
     func fetchAlwaysBlockedApps(userId: UUID) async throws -> [BlockedAppInfo]
     func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo
     func removeAlwaysBlockedApp(id: UUID) async throws
+
+    // MARK: - Friend Notifications
+    /// Fan-out push notification to the user's accepted friends when they pause/delete an always-blocked app.
+    /// Fire-and-forget: errors from the edge function must not block the primary action.
+    func notifyFriendsOfLimitChange(userId: UUID, action: String, appName: String?) async throws
 }

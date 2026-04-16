@@ -7,13 +7,18 @@ struct AddDailyLimitSheet: View {
     let existingLimit: DailyLimit?
     @Environment(\.dismiss) private var dismiss
 
-    @State private var appSelection = FamilyActivitySelection()
-    @State private var showAppPicker = false
-    @State private var selectedMinutes: Int = 30
-    @State private var activeDays: Set<Weekday> = Set(Weekday.allCases)
-    @State private var contentHeight: CGFloat = 360
+    // MARK: - State
+
+    @State private var appSelection = FamilyActivitySelection()   // apps + categories in this limit
+    @State private var showAppPicker = false                      // FamilyActivityPicker presentation
+    @State private var selectedMinutes: Int = 30                  // minutes-per-day threshold
+    @State private var activeDays: Set<Weekday> = Set(Weekday.allCases)  // weekday recurrence
+    @State private var contentHeight: CGFloat = 360               // sheet height driver
     @State private var showAuthDeniedAlert = false
     @State private var isCheckingAuth = false
+    @State private var currentDate: Date = .now                   // ticks every 30s so "exhausted" state stays fresh
+    @State private var activeBlockExpiry: Date? = nil             // midnight expiry if limit is currently exhausted
+    @State private var showRemovalConfirmation = false            // presents "Pause / Delete permanently" sheet
 
     private let minuteOptions = [0, 1, 5, 10, 15, 30, 45, 60, 90]
 
@@ -43,29 +48,93 @@ struct AddDailyLimitSheet: View {
         return "\(selectedAppCount) apps"
     }
 
+    // MARK: - Active Block Detection
+
+    /// True when the existing limit has hit its threshold today and is currently blocking.
+    private var isLimitExhausted: Bool {
+        guard let expiry = activeBlockExpiry else { return false }
+        return expiry > currentDate
+    }
+
+    // MARK: - Body
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 24) {                    // outer vertical gap between header and form
             SheetHeader(
-                title: existingLimit == nil ? "Set an App Limit" : "Edit App Limit",
+                title: existingLimit == nil ? "Set an App Limit" : "Edit App Limit",  // sheet title
                 isCentered: true,
-                titleFont: .title3.weight(.semibold),
+                titleFont: .title3.weight(.semibold),                 // title font
                 topPadding: 20
             )
 
-            VStack(alignment: .leading, spacing: 20) {
-                sentenceBuilder
-                dayPicker
-                primaryActionButton
+            if isLimitExhausted {
+                exhaustedLimitWarning                                 // orange "cannot edit" banner
+            }
 
-                if let existingLimit {
-                    deleteButton(for: existingLimit)
-                }
+            VStack(alignment: .leading, spacing: 20) {                // form row spacing
+                sentenceBuilder      // "I'll open <apps> for no more than <n> min per day"
+                dayPicker            // "on these days:"
+                primaryActionButton  // primary create/update action
+            }
+            .disabled(isLimitExhausted)                               // lock all editable controls while limit is blocking
+            .opacity(isLimitExhausted ? 0.55 : 1)                     // visual cue that controls are locked
+
+            if let existingLimit {
+                deleteSection(for: existingLimit)                     // red delete (or greyed-out notice if exhausted)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 20)
-        .limitsCompactSheet(contentHeight: $contentHeight, minHeight: 330, maxHeight: 500)
-        .familyActivityPicker(isPresented: $showAppPicker, selection: $appSelection)
+        .padding(.horizontal, 20)                                     // outer horizontal padding
+        .padding(.bottom, 20)                                         // outer bottom padding
+        .limitsCompactSheet(contentHeight: $contentHeight, minHeight: 330, maxHeight: 560)  // sheet detent range
+        .familyActivityPicker(isPresented: $showAppPicker, selection: $appSelection)        // Apple app picker
+        .sheet(isPresented: $showRemovalConfirmation) {
+            if let existingLimit {
+                RemoveLimitConfirmationSheet(
+                    title: "Remove this limit?",
+                    subtitle: "Your friends will be notified.",
+                    pauseTitle: "Pause until tomorrow",
+                    pauseSubtitle: "Limit comes back at midnight",
+                    deleteTitle: "Delete permanently",
+                    onPause: { viewModel.pauseDailyLimitUntilMidnight(existingLimit) },
+                    onDelete: { viewModel.deleteDailyLimit(existingLimit) },
+                    onFinish: { dismiss() }
+                )
+            }
+        }
+        .task {                                                       // refresh "exhausted" state every 30s
+            while !Task.isCancelled {
+                currentDate = Date()
+                if let id = existingLimit?.id {
+                    activeBlockExpiry = viewModel.activeDailyLimitExpiry(for: id)
+                }
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
+    }
+
+    // MARK: - Exhausted Warning  (orange banner shown at top while limit is blocking)
+
+    private var exhaustedLimitWarning: some View {
+        HStack(alignment: .top, spacing: 12) {                        // banner row: icon + text
+            Image(systemName: "exclamationmark.triangle.fill")        // warning icon
+                .font(.system(size: 18, weight: .semibold))           // warning icon size
+                .foregroundStyle(Color.orange)                        // warning icon color
+
+            Text("Cannot edit limit while apps are actively blocked") // banner text
+                .font(.subheadline.weight(.medium))                   // banner text font
+                .foregroundStyle(Color.orange)                        // banner text color
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)                                     // banner horizontal padding
+        .padding(.vertical, 12)                                       // banner vertical padding
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))  // banner background
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.orange.opacity(0.25), lineWidth: 1)     // banner border
+        }
     }
 
     // MARK: - Sentence Builder
@@ -215,20 +284,56 @@ struct AddDailyLimitSheet: View {
         }
     }
 
-    private func deleteButton(for limit: DailyLimit) -> some View {
-        HStack {
-            Spacer()
+    // MARK: - Delete Section  (red tertiary link, OR greyed-out "after midnight" notice)
 
-            ActionButton(
-                title: "Delete Limit",
-                style: .tertiary,
-                foregroundColor: .red
-            ) {
-                viewModel.deleteDailyLimit(limit)
-                dismiss()
+    @ViewBuilder
+    private func deleteSection(for limit: DailyLimit) -> some View {
+        if isLimitExhausted {
+            exhaustedLimitDeleteNotice                                // greyed out — cannot delete until midnight
+        } else {
+            HStack {
+                Spacer()                                              // center horizontally
+
+                ActionButton(
+                    title: "Delete Limit",                            // button title
+                    style: .tertiary,                                 // button style (transparent text link)
+                    foregroundColor: .red                             // button color
+                ) {
+                    showRemovalConfirmation = true                    // defer actual delete to the confirmation sheet
+                }
+
+                Spacer()
+            }
+        }
+    }
+
+    /// Greyed-out pill shown in place of "Delete Limit" while the limit is blocking.
+    private var exhaustedLimitDeleteNotice: some View {
+        HStack(spacing: 12) {                                         // notice row: icon + text
+            Image(systemName: "trash")                                // trash icon
+                .font(.system(size: 18, weight: .semibold))           // trash icon size
+                .foregroundStyle(.white.opacity(0.55))                // trash icon color (disabled)
+
+            VStack(alignment: .leading, spacing: 2) {                 // title over subtitle
+                Text("Delete Limit")                                  // disabled title
+                    .font(.headline.weight(.semibold))                // title font
+                    .foregroundStyle(.white.opacity(0.55))            // title color (disabled)
+
+                Text("Apps have hit their limit — delete after midnight")  // disabled subtitle
+                    .font(.footnote)                                  // subtitle font
+                    .foregroundStyle(.white.opacity(0.4))             // subtitle color
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            Spacer()
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20)                                     // notice horizontal padding
+        .padding(.vertical, 14)                                       // notice vertical padding
+        .frame(maxWidth: .infinity, alignment: .leading)              // full-width pill
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 22, style: .continuous))  // notice background
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(Color.white.opacity(0.06), lineWidth: 1)      // notice border
         }
     }
 

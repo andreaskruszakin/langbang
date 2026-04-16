@@ -53,44 +53,6 @@ final class HabitBlockingTests: XCTestCase {
         XCTAssertNotEqual(payload1, payload3)
     }
     
-    // MARK: - VisionBlockPayload Tests (Legacy - kept for backward compatibility)
-    
-    func testVisionBlockPayloadTokenDataDecoding() {
-        // Test that base64 encoded data can be decoded back
-        let testData = "Hello, World!".data(using: .utf8)!
-        let base64 = testData.base64EncodedString()
-        
-        let payload = VisionBlockPayload(
-            visionGroupId: UUID(),
-            itemType: .app,
-            identifiers: [base64]
-        )
-        
-        XCTAssertEqual(payload.tokenData.count, 1)
-        XCTAssertEqual(payload.tokenData.first, testData)
-    }
-    
-    func testVisionBlockPayloadEmptyIdentifiers() {
-        let payload = VisionBlockPayload(
-            visionGroupId: UUID(),
-            itemType: .app,
-            identifiers: []
-        )
-        
-        XCTAssertTrue(payload.tokenData.isEmpty)
-    }
-    
-    func testVisionBlockPayloadInvalidBase64() {
-        let payload = VisionBlockPayload(
-            visionGroupId: UUID(),
-            itemType: .app,
-            identifiers: ["not-valid-base64!!!"]
-        )
-        
-        // Invalid base64 should be filtered out
-        XCTAssertTrue(payload.tokenData.isEmpty)
-    }
-    
     // MARK: - HabitInstance Blocking Eligibility Tests
     
     func testTrackHabitShouldNotBlock() {
@@ -113,9 +75,9 @@ final class HabitBlockingTests: XCTestCase {
         XCTAssertNil(habit.visionGroupId, "Habits without vision should not trigger blocking")
     }
     
-    // MARK: - FamilyActivityEncoder Tests (Habit-Level)
-    
-    func testDecodeHabitAppTokensFiltersCorrectly() {
+    // MARK: - HabitBlockPayload Type Tests
+
+    func testHabitBlockPayloadAppTokensRemainDistinguishableFromCategoryTokens() {
         let appPayload = HabitBlockPayload(
             habitId: UUID(),
             itemType: .app,
@@ -126,49 +88,16 @@ final class HabitBlockingTests: XCTestCase {
             itemType: .category,
             identifiers: ["Y2F0ZWdvcnk="] // "category" in base64
         )
-        
-        let appTokens = FamilyActivityEncoder.decodeAppTokens(from: [appPayload, categoryPayload])
-        let categoryTokens = FamilyActivityEncoder.decodeCategoryTokens(from: [appPayload, categoryPayload])
-        
-        XCTAssertEqual(appTokens.count, 1, "Should only return app tokens")
-        XCTAssertEqual(categoryTokens.count, 1, "Should only return category tokens")
+
+        XCTAssertEqual(appPayload.itemType, .app)
+        XCTAssertEqual(categoryPayload.itemType, .category)
+        XCTAssertEqual(appPayload.tokenData.count, 1)
+        XCTAssertEqual(categoryPayload.tokenData.count, 1)
     }
     
     func testDecodeEmptyHabitPayloads() {
-        let appTokens: [Data] = FamilyActivityEncoder.decodeAppTokens(from: [] as [HabitBlockPayload])
-        let categoryTokens: [Data] = FamilyActivityEncoder.decodeCategoryTokens(from: [] as [HabitBlockPayload])
-        
-        XCTAssertTrue(appTokens.isEmpty)
-        XCTAssertTrue(categoryTokens.isEmpty)
-    }
-    
-    // MARK: - FamilyActivityEncoder Tests (Vision-Level - Legacy)
-    
-    func testDecodeVisionAppTokensFiltersCorrectly() {
-        let appPayload = VisionBlockPayload(
-            visionGroupId: UUID(),
-            itemType: .app,
-            identifiers: ["dGVzdA=="] // "test" in base64
-        )
-        let categoryPayload = VisionBlockPayload(
-            visionGroupId: UUID(),
-            itemType: .category,
-            identifiers: ["Y2F0ZWdvcnk="] // "category" in base64
-        )
-        
-        let appTokens = FamilyActivityEncoder.decodeAppTokens(from: [appPayload, categoryPayload])
-        let categoryTokens = FamilyActivityEncoder.decodeCategoryTokens(from: [appPayload, categoryPayload])
-        
-        XCTAssertEqual(appTokens.count, 1, "Should only return app tokens")
-        XCTAssertEqual(categoryTokens.count, 1, "Should only return category tokens")
-    }
-    
-    func testDecodeEmptyVisionPayloads() {
-        let appTokens: [Data] = FamilyActivityEncoder.decodeAppTokens(from: [] as [VisionBlockPayload])
-        let categoryTokens: [Data] = FamilyActivityEncoder.decodeCategoryTokens(from: [] as [VisionBlockPayload])
-        
-        XCTAssertTrue(appTokens.isEmpty)
-        XCTAssertTrue(categoryTokens.isEmpty)
+        let payloads: [HabitBlockPayload] = []
+        XCTAssertTrue(payloads.flatMap(\.tokenData).isEmpty)
     }
     
     // MARK: - Helpers

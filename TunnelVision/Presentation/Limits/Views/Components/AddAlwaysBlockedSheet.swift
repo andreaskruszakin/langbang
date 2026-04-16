@@ -13,6 +13,7 @@ struct AddAlwaysBlockedSheet: View {
     @State private var contentHeight: CGFloat = 360
     @State private var showAuthDeniedAlert = false
     @State private var isCheckingAuth = false
+    @State private var showRemovalConfirmation = false       // presents "Pause / Delete permanently" sheet
 
     private var selectedAppCount: Int {
         appSelection.applicationTokens.count + appSelection.categoryTokens.count
@@ -49,6 +50,20 @@ struct AddAlwaysBlockedSheet: View {
         .padding(.bottom, 20)
         .limitsCompactSheet(contentHeight: $contentHeight, minHeight: 340, maxHeight: 500)
         .familyActivityPicker(isPresented: $showAppPicker, selection: $appSelection)
+        .sheet(isPresented: $showRemovalConfirmation) {
+            if let existingApp {
+                RemoveLimitConfirmationSheet(
+                    title: "Remove this block?",
+                    subtitle: "Your friends will be notified.",
+                    pauseTitle: "Pause until tomorrow",
+                    pauseSubtitle: "Block comes back at midnight",
+                    deleteTitle: "Delete permanently",
+                    onPause: { viewModel.pauseAlwaysBlockedAppUntilMidnight(existingApp) },
+                    onDelete: { viewModel.removeAlwaysBlockedApp(existingApp) },
+                    onFinish: { dismiss() }                 // close the parent edit sheet after confirm/pause/delete
+                )
+            }
+        }
     }
 
     private var sentenceBuilder: some View {
@@ -140,8 +155,7 @@ struct AddAlwaysBlockedSheet: View {
                 style: .tertiary,
                 foregroundColor: .red
             ) {
-                viewModel.removeAlwaysBlockedApp(app)
-                dismiss()
+                showRemovalConfirmation = true             // defer actual delete to the confirmation sheet
             }
 
             Spacer()

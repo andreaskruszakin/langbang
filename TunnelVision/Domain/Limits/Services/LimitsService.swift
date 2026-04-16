@@ -85,6 +85,11 @@ final class LimitsService: LimitsServiceProtocol {
         try await limitsRepository.removeAlwaysBlockedApp(id: id)
     }
 
+    func notifyFriendsOfLimitChange(action: String, appName: String?) async {
+        guard let userId = sessionProvider.getCurrentSession()?.userId else { return }
+        try? await limitsRepository.notifyFriendsOfLimitChange(userId: userId, action: action, appName: appName)
+    }
+
     // MARK: - Unlock Requests
 
     func fetchRequests() async throws -> (incoming: [UnlockRequest], outgoing: [UnlockRequest]) {

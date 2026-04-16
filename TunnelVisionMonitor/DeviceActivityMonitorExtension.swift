@@ -26,6 +26,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     private static let breakStartPrefix = "habitBreak_"
     private static let breakEndPrefix = "habitBreakEnd_"
     private static let breakMinutesPrefix = "habitBreakMinutes_"
+    private static let temporaryAccessPrefix = "temporary_access_"
     
     private let store = ManagedSettingsStore(named: .init("TunnelVision.Blocking"))
     private let legacyStore = ManagedSettingsStore()
@@ -62,8 +63,13 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         writeDebugLog("intervalDidStart: \(activity.rawValue)")
 
         if let dailyLimitId = extractDailyLimitId(from: activity) {
-            logger.info("⏭️ Daily limit interval ended for \(dailyLimitId.uuidString); waiting for next-day reset")
-            writeDebugLog("Daily limit interval ended for \(dailyLimitId) - keeping block until next interval start")
+            handleDailyLimitIntervalDidStart(dailyLimitId)
+            return
+        }
+
+        if let temporaryAccessId = extractTemporaryAccessId(from: activity) {
+            logger.info("🔓 Temporary access interval started for \(temporaryAccessId.uuidString)")
+            writeDebugLog("Temporary access interval started for \(temporaryAccessId)")
             return
         }
         
@@ -119,6 +125,16 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         if let dailyLimitId = extractDailyLimitId(from: activity) {
             removeActiveDailyLimitBlock(id: dailyLimitId)
             applyMergedShields(activeSchedules: activeSchedules())
+            refreshShieldContext(using: activeSchedules())
+            return
+        }
+
+        if let temporaryAccessId = extractTemporaryAccessId(from: activity) {
+            logger.info("🔒 Temporary access interval ended for \(temporaryAccessId.uuidString)")
+            writeDebugLog("Temporary access interval ended for \(temporaryAccessId)")
+            removeTemporaryAccessGrant(id: temporaryAccessId)
+            applyMergedShields(activeSchedules: activeSchedules())
+            refreshShieldContext(using: activeSchedules())
             return
         }
         
@@ -127,17 +143,8 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         if let habitId = extractHabitId(from: activity) {
             cancelBreakResume(for: habitId)
         }
-        
-        // Update context based on remaining schedules
-        let remainingSchedules = activeSchedules()
-        if let first = remainingSchedules.first {
-            defaults?.set(first.habitName, forKey: Self.activeHabitNameKey)
-            defaults?.set(first.habitEmoji, forKey: Self.activeHabitEmojiKey)
-        } else {
-            defaults?.removeObject(forKey: Self.activeHabitNameKey)
-            defaults?.removeObject(forKey: Self.activeHabitEmojiKey)
-        }
-        defaults?.synchronize()
+
+        refreshShieldContext(using: activeSchedules())
         
         writeDebugLog("SUCCESS: Shields refreshed")
     }
@@ -217,6 +224,13 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         let uuidString = String(rawValue.dropFirst("daily_limit_".count))
         return UUID(uuidString: uuidString)
     }
+
+    private func extractTemporaryAccessId(from activity: DeviceActivityName) -> UUID? {
+        let rawValue = activity.rawValue
+        guard rawValue.hasPrefix(Self.temporaryAccessPrefix) else { return nil }
+        let uuidString = String(rawValue.dropFirst(Self.temporaryAccessPrefix.count))
+        return UUID(uuidString: uuidString)
+    }
     
     private func getSchedule(habitId: UUID) -> ScheduledBlockData? {
         let schedules = loadSchedules()
@@ -287,6 +301,17 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         store.shield.applicationCategories = categoryTokens.isEmpty
             ? nil
             : .specific(categoryTokens, except: exemptedAppTokens)
+    }
+
+    private func refreshShieldContext(using activeSchedules: [ScheduledBlockData]) {
+        if let first = activeSchedules.first {
+            defaults?.set(first.habitName, forKey: Self.activeHabitNameKey)
+            defaults?.set(first.habitEmoji, forKey: Self.activeHabitEmojiKey)
+        } else {
+            defaults?.removeObject(forKey: Self.activeHabitNameKey)
+            defaults?.removeObject(forKey: Self.activeHabitEmojiKey)
+        }
+        defaults?.synchronize()
     }
 
     // The app mirrors permanent limit blocks into app-group storage so the
@@ -376,6 +401,18 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         return active
     }
 
+    private func saveTemporaryAccessGrants(_ grants: [TemporaryAccessGrantData]) {
+        if grants.isEmpty {
+            defaults?.removeObject(forKey: Self.temporaryAccessGrantsKey)
+            defaults?.synchronize()
+            return
+        }
+
+        guard let encoded = try? JSONEncoder().encode(grants) else { return }
+        defaults?.set(encoded, forKey: Self.temporaryAccessGrantsKey)
+        defaults?.synchronize()
+    }
+
     private func activeDailyLimitTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>) {
         guard
             let data = defaults?.data(forKey: Self.activeDailyLimitBlocksKey),
@@ -423,6 +460,16 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         applyMergedShields(activeSchedules: activeSchedules())
     }
 
+    private func handleDailyLimitIntervalDidStart(_ dailyLimitId: UUID) {
+        logger.info("🌅 Daily limit interval started for \(dailyLimitId.uuidString)")
+        writeDebugLog("Daily limit interval started for \(dailyLimitId) - clearing stale blocks")
+
+        pruneExpiredActiveDailyLimitBlocks()
+        removeActiveDailyLimitBlock(id: dailyLimitId)
+        applyMergedShields(activeSchedules: activeSchedules())
+        refreshShieldContext(using: activeSchedules())
+    }
+
     private func loadDailyLimitThresholdConfiguration(id: UUID) -> DailyLimitThresholdConfigurationData? {
         guard
             let data = defaults?.data(forKey: Self.dailyLimitThresholdConfigurationsKey),
@@ -445,6 +492,16 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         var blocks = loadActiveDailyLimitBlocks()
         blocks.removeAll { $0.id == id }
         saveActiveDailyLimitBlocks(blocks)
+    }
+
+    private func pruneExpiredActiveDailyLimitBlocks() {
+        let activeBlocks = loadActiveDailyLimitBlocks().filter(\.isActive)
+        saveActiveDailyLimitBlocks(activeBlocks)
+    }
+
+    private func removeTemporaryAccessGrant(id: UUID) {
+        let activeGrants = activeTemporaryAccessGrants().filter { $0.id != id }
+        saveTemporaryAccessGrants(activeGrants)
     }
 
     private func loadActiveDailyLimitBlocks() -> [ActiveDailyLimitBlockData] {

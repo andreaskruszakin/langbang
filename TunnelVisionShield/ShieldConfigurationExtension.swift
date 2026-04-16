@@ -53,8 +53,8 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
 
             ✦
 
-            Tap the notification ⬆️
-            Don't see it? Turn off 'Do Not Disturb' and make sure notifications are enabled.
+            Tap the notification to open TunnelVision.
+            If you do not get one, open TunnelVision manually and check Limits.
             """
         }
 
@@ -65,8 +65,8 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
 
         ✦
 
-        Tap the notification ⬆️
-        Don't see it? Turn off 'Do Not Disturb' and make sure notifications are enabled.
+        Tap the notification to open TunnelVision.
+        If you do not get one, open TunnelVision manually and check Limits.
         """
     }
 

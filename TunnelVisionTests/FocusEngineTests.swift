@@ -104,6 +104,20 @@ final class FocusEngineTests: XCTestCase {
         XCTAssertTrue(effects.contains(.applyShields(sessions: [limit, exemption, schedule])))
     }
 
+    func testEmptyScheduleSyncFromIdleDoesNotClearShields() {
+        let (newState, effects) = FocusEngine.reduce(state: .idle, event: .syncSchedules([]))
+
+        XCTAssertEqual(newState, .idle)
+        XCTAssertTrue(effects.isEmpty)
+    }
+
+    func testEmptyLimitSyncFromIdleDoesNotClearShields() {
+        let (newState, effects) = FocusEngine.reduce(state: .idle, event: .syncLimits([]))
+
+        XCTAssertEqual(newState, .idle)
+        XCTAssertTrue(effects.isEmpty)
+    }
+
     func testGrantAccessReplacesExistingExemptionWithSameID() {
         let requestId = UUID()
         let existing = FocusSession(id: requestId, name: "Temporary Access", emoji: "🔓", type: .exemption, expiry: Date().addingTimeInterval(60))

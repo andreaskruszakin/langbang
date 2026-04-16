@@ -560,8 +560,12 @@ private final class MockHabitQueryService2: HabitQueryServiceProtocol {
         let bundle = HabitDayBundle(dateKey: date.tv_dayKey(), now: [], upcoming: [], completed: [], windowStats: [:])
         return (bundle, [])
     }
+    func loadDayWithProgress(date: Date, forceRefresh: Bool) async throws -> (HabitDayBundle, [DayProgress]) {
+        try await loadDayWithProgress(date: date)
+    }
     func loadActivityDays(from: Date, to: Date) async throws -> Set<String> { [] }
     func loadAllHabits() async throws -> [Habit] { [] }
+    func fetchHabits() async throws -> [Habit] { [] }
     func refreshDayStreak(asOf date: Date) async throws -> Int { 0 }
     func refreshTotalCompletedDays() async throws -> Int { 0 }
     func dayStreak(asOf date: Date) async -> Int { 0 }
