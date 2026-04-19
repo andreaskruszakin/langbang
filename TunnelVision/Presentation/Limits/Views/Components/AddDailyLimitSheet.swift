@@ -39,7 +39,9 @@ struct AddDailyLimitSheet: View {
     }
 
     private var selectedAppCount: Int {
-        appSelection.applicationTokens.count + appSelection.categoryTokens.count
+        appSelection.applicationTokens.count
+            + appSelection.categoryTokens.count
+            + appSelection.webDomainTokens.count      // include websites so the save button isn't disabled when only a domain is picked
     }
 
     private var selectionSummaryLabel: String {
@@ -262,6 +264,7 @@ struct AddDailyLimitSheet: View {
         ) {
             let appTokens = appSelection.applicationTokens.compactMap { try? JSONEncoder().encode($0).base64EncodedString() }
             let categoryTokens = appSelection.categoryTokens.compactMap { try? JSONEncoder().encode($0).base64EncodedString() }
+            let webDomainTokens = appSelection.webDomainTokens.compactMap { try? JSONEncoder().encode($0).base64EncodedString() }
             if let existingLimit {
                 viewModel.replaceDailyLimit(
                     existingLimit,
@@ -269,7 +272,8 @@ struct AddDailyLimitSheet: View {
                     minutesPerDay: selectedMinutes,
                     activeDays: activeDays,
                     appTokens: appTokens,
-                    categoryTokens: categoryTokens
+                    categoryTokens: categoryTokens,
+                    webDomainTokens: webDomainTokens
                 )
             } else {
                 viewModel.createDailyLimit(
@@ -277,7 +281,8 @@ struct AddDailyLimitSheet: View {
                     minutesPerDay: selectedMinutes,
                     activeDays: activeDays,
                     appTokens: appTokens,
-                    categoryTokens: categoryTokens
+                    categoryTokens: categoryTokens,
+                    webDomainTokens: webDomainTokens
                 )
             }
             dismiss()

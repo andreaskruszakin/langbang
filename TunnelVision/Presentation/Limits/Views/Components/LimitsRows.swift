@@ -66,9 +66,7 @@ struct DailyLimitRow: View {
         HStack(spacing: 12) {
             appIcon
 
-            Text(limit.appName)
-                .font(DSTypography.body)
-                .foregroundStyle(DSColors.textPrimary)
+            appTitle
 
             Spacer()
 
@@ -77,6 +75,32 @@ struct DailyLimitRow: View {
                 .foregroundStyle(limit.minutesPerDay == 0 ? DSColors.error.opacity(0.8) : DSColors.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Shows the actual app name via FamilyControls Label when there's exactly one token,
+    /// otherwise falls back to the stored "2 apps" / "3 apps" string.
+    @ViewBuilder
+    private var appTitle: some View {
+        if displayTokens.count == 1 {
+            switch displayTokens[0] {
+            case .application(let token):
+                Label(token)
+                    .labelStyle(.titleOnly)
+                    .font(DSTypography.body)
+                    .foregroundStyle(DSColors.textPrimary)
+                    .lineLimit(1)
+            case .category(let token):
+                Label(token)
+                    .labelStyle(.titleOnly)
+                    .font(DSTypography.body)
+                    .foregroundStyle(DSColors.textPrimary)
+                    .lineLimit(1)
+            }
+        } else {
+            Text(limit.appName)
+                .font(DSTypography.body)
+                .foregroundStyle(DSColors.textPrimary)
+        }
     }
 
     private var appIcon: some View {

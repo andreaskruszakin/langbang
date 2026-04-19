@@ -11,6 +11,7 @@ struct DailyLimitSelectDTO: Codable, Sendable {
     let activeDays: [Int]
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]?
     let createdAt: String
     let updatedAt: String
 
@@ -23,6 +24,7 @@ struct DailyLimitSelectDTO: Codable, Sendable {
         case activeDays = "active_days"
         case appTokens = "app_tokens"
         case categoryTokens = "category_tokens"
+        case webDomainTokens = "web_domain_tokens"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
     }
@@ -36,6 +38,7 @@ struct DailyLimitInsertDTO: Codable, Sendable {
     let activeDays: [Int]
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]
 
     enum CodingKeys: String, CodingKey {
         case userId = "user_id"
@@ -45,6 +48,7 @@ struct DailyLimitInsertDTO: Codable, Sendable {
         case activeDays = "active_days"
         case appTokens = "app_tokens"
         case categoryTokens = "category_tokens"
+        case webDomainTokens = "web_domain_tokens"
     }
 }
 
@@ -117,6 +121,7 @@ struct FocusScheduleAppSelectDTO: Codable, Sendable {
     let appBundleId: String?
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]?
     let createdAt: String
 
     enum CodingKeys: String, CodingKey {
@@ -126,6 +131,7 @@ struct FocusScheduleAppSelectDTO: Codable, Sendable {
         case appBundleId = "app_bundle_id"
         case appTokens = "app_tokens"
         case categoryTokens = "category_tokens"
+        case webDomainTokens = "web_domain_tokens"
         case createdAt = "created_at"
     }
 }
@@ -136,6 +142,7 @@ struct FocusScheduleAppInsertDTO: Codable, Sendable {
     let appBundleId: String?
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]
 
     enum CodingKeys: String, CodingKey {
         case scheduleId = "schedule_id"
@@ -143,6 +150,7 @@ struct FocusScheduleAppInsertDTO: Codable, Sendable {
         case appBundleId = "app_bundle_id"
         case appTokens = "app_tokens"
         case categoryTokens = "category_tokens"
+        case webDomainTokens = "web_domain_tokens"
     }
 }
 
@@ -156,6 +164,7 @@ struct AlwaysBlockedAppSelectDTO: Codable, Sendable {
     let activeDays: [Int]
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]?
     let createdAt: String
 
     enum CodingKeys: String, CodingKey {
@@ -166,6 +175,7 @@ struct AlwaysBlockedAppSelectDTO: Codable, Sendable {
         case activeDays = "active_days"
         case appTokens = "app_tokens"
         case categoryTokens = "category_tokens"
+        case webDomainTokens = "web_domain_tokens"
         case createdAt = "created_at"
     }
 }
@@ -177,6 +187,7 @@ struct AlwaysBlockedAppInsertDTO: Codable, Sendable {
     let activeDays: [Int]
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]
 
     enum CodingKeys: String, CodingKey {
         case userId = "user_id"
@@ -185,6 +196,7 @@ struct AlwaysBlockedAppInsertDTO: Codable, Sendable {
         case activeDays = "active_days"
         case appTokens = "app_tokens"
         case categoryTokens = "category_tokens"
+        case webDomainTokens = "web_domain_tokens"
     }
 }
 

@@ -12,7 +12,8 @@ enum LimitsMapper {
             minutesPerDay: dto.minutesPerDay,
             activeDays: Set(dto.activeDays.compactMap { Weekday(rawValue: $0) }),
             appTokens: dto.appTokens,
-            categoryTokens: dto.categoryTokens
+            categoryTokens: dto.categoryTokens,
+            webDomainTokens: dto.webDomainTokens ?? []
         )
     }
 
@@ -38,7 +39,8 @@ enum LimitsMapper {
             appIconName: nil,
             activeDays: Set(Weekday.allCases),
             appTokens: dto.appTokens,
-            categoryTokens: dto.categoryTokens
+            categoryTokens: dto.categoryTokens,
+            webDomainTokens: dto.webDomainTokens ?? []
         )
     }
 
@@ -51,7 +53,8 @@ enum LimitsMapper {
             appIconName: nil,
             activeDays: Set(dto.activeDays.compactMap { Weekday(rawValue: $0) }),
             appTokens: dto.appTokens,
-            categoryTokens: dto.categoryTokens
+            categoryTokens: dto.categoryTokens,
+            webDomainTokens: dto.webDomainTokens ?? []
         )
     }
 

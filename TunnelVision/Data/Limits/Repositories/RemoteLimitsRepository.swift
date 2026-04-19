@@ -56,7 +56,7 @@ public final class RemoteLimitsRepository: LimitsRepositoryProtocol {
 
     // MARK: - Daily Limits CRUD
 
-    public func createDailyLimit(userId: UUID, appName: String, appBundleId: String?, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> DailyLimit {
+    public func createDailyLimit(userId: UUID, appName: String, appBundleId: String?, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String], webDomainTokens: [String]) async throws -> DailyLimit {
         let insert = DailyLimitInsertDTO(
             userId: userId,
             appName: appName,
@@ -64,7 +64,8 @@ public final class RemoteLimitsRepository: LimitsRepositoryProtocol {
             minutesPerDay: minutesPerDay,
             activeDays: activeDays.map(\.rawValue).sorted(),
             appTokens: appTokens,
-            categoryTokens: categoryTokens
+            categoryTokens: categoryTokens,
+            webDomainTokens: webDomainTokens
         )
         do {
             DBCallCounter.increment()
@@ -132,7 +133,7 @@ public final class RemoteLimitsRepository: LimitsRepositoryProtocol {
     public func createFocusSchedule(
         userId: UUID, name: String, emoji: String,
         startHour: Int, startMinute: Int, endHour: Int, endMinute: Int,
-        activeDays: Set<Weekday>, blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String])]
+        activeDays: Set<Weekday>, blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String], webDomainTokens: [String])]
     ) async throws -> FocusSchedule {
         let scheduleInsert = FocusScheduleInsertDTO(
             userId: userId, name: name, emoji: emoji,
@@ -158,7 +159,8 @@ public final class RemoteLimitsRepository: LimitsRepositoryProtocol {
                         appName: app.name,
                         appBundleId: app.bundleId,
                         appTokens: app.appTokens,
-                        categoryTokens: app.categoryTokens
+                        categoryTokens: app.categoryTokens,
+                        webDomainTokens: app.webDomainTokens
                     )
                 }
                 DBCallCounter.increment()
@@ -221,14 +223,15 @@ public final class RemoteLimitsRepository: LimitsRepositoryProtocol {
         }
     }
 
-    public func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo {
+    public func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String], webDomainTokens: [String]) async throws -> BlockedAppInfo {
         let insert = AlwaysBlockedAppInsertDTO(
             userId: userId,
             appName: appName,
             appBundleId: appBundleId,
             activeDays: activeDays.map(\.rawValue).sorted(),
             appTokens: appTokens,
-            categoryTokens: categoryTokens
+            categoryTokens: categoryTokens,
+            webDomainTokens: webDomainTokens
         )
         do {
             DBCallCounter.increment()

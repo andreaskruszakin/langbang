@@ -30,12 +30,13 @@ public final class ScheduleBlockingStore {
         /// Days of week (1 = Monday, 7 = Sunday in our app domain) on which this schedule is active
         /// Note: DeviceActivityMonitor uses 1=Sunday, 7=Saturday. We must reconcile.
         public let recurrenceDays: Set<Int>
-        /// Encoded app/category tokens as base64 strings
+        /// Encoded app/category/web-domain tokens as base64 strings
         public let appTokens: [String]
         public let categoryTokens: [String]
+        public let webDomainTokens: [String]
         public let source: Source
 
-        public init(id: UUID, habitName: String, habitEmoji: String, visionGroupId: UUID?, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int, recurrenceDays: Set<Int>, appTokens: [String], categoryTokens: [String], source: Source = .habit) {
+        public init(id: UUID, habitName: String, habitEmoji: String, visionGroupId: UUID?, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int, recurrenceDays: Set<Int>, appTokens: [String], categoryTokens: [String], webDomainTokens: [String] = [], source: Source = .habit) {
             self.id = id
             self.habitName = habitName
             self.habitEmoji = habitEmoji
@@ -47,6 +48,7 @@ public final class ScheduleBlockingStore {
             self.recurrenceDays = recurrenceDays
             self.appTokens = appTokens
             self.categoryTokens = categoryTokens
+            self.webDomainTokens = webDomainTokens
             self.source = source
         }
 
@@ -62,6 +64,7 @@ public final class ScheduleBlockingStore {
             case recurrenceDays
             case appTokens
             case categoryTokens
+            case webDomainTokens
             case source
         }
 
@@ -78,6 +81,7 @@ public final class ScheduleBlockingStore {
             recurrenceDays = try container.decode(Set<Int>.self, forKey: .recurrenceDays)
             appTokens = try container.decodeIfPresent([String].self, forKey: .appTokens) ?? []
             categoryTokens = try container.decodeIfPresent([String].self, forKey: .categoryTokens) ?? []
+            webDomainTokens = try container.decodeIfPresent([String].self, forKey: .webDomainTokens) ?? []
             source = try container.decodeIfPresent(Source.self, forKey: .source) ?? .habit
         }
     }

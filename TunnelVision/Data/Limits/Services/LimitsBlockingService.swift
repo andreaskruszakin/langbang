@@ -13,12 +13,56 @@ public final class LimitsBlockingService {
         let activeDays: Set<Int>
         let appTokens: [String]
         let categoryTokens: [String]
+        let webDomainTokens: [String]
+
+        enum CodingKeys: String, CodingKey {
+            case id, minutesPerDay, activeDays, appTokens, categoryTokens, webDomainTokens
+        }
+
+        init(id: UUID, minutesPerDay: Int, activeDays: Set<Int>, appTokens: [String], categoryTokens: [String], webDomainTokens: [String] = []) {
+            self.id = id
+            self.minutesPerDay = minutesPerDay
+            self.activeDays = activeDays
+            self.appTokens = appTokens
+            self.categoryTokens = categoryTokens
+            self.webDomainTokens = webDomainTokens
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(UUID.self, forKey: .id)
+            minutesPerDay = try container.decode(Int.self, forKey: .minutesPerDay)
+            activeDays = try container.decode(Set<Int>.self, forKey: .activeDays)
+            appTokens = try container.decode([String].self, forKey: .appTokens)
+            categoryTokens = try container.decode([String].self, forKey: .categoryTokens)
+            webDomainTokens = try container.decodeIfPresent([String].self, forKey: .webDomainTokens) ?? []
+        }
     }
 
     private struct PersistentLimitBlock: Codable, Identifiable {
         let id: UUID
         let appTokens: [String]
         let categoryTokens: [String]
+        let webDomainTokens: [String]
+
+        enum CodingKeys: String, CodingKey {
+            case id, appTokens, categoryTokens, webDomainTokens
+        }
+
+        init(id: UUID, appTokens: [String], categoryTokens: [String], webDomainTokens: [String] = []) {
+            self.id = id
+            self.appTokens = appTokens
+            self.categoryTokens = categoryTokens
+            self.webDomainTokens = webDomainTokens
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(UUID.self, forKey: .id)
+            appTokens = try container.decode([String].self, forKey: .appTokens)
+            categoryTokens = try container.decode([String].self, forKey: .categoryTokens)
+            webDomainTokens = try container.decodeIfPresent([String].self, forKey: .webDomainTokens) ?? []
+        }
     }
 
     private struct TemporaryAccessGrant: Codable, Identifiable {
@@ -34,9 +78,31 @@ public final class LimitsBlockingService {
         let id: UUID
         let appTokens: [String]
         let categoryTokens: [String]
+        let webDomainTokens: [String]
         let expiry: Date
 
         var isActive: Bool { expiry > .now }
+
+        enum CodingKeys: String, CodingKey {
+            case id, appTokens, categoryTokens, webDomainTokens, expiry
+        }
+
+        init(id: UUID, appTokens: [String], categoryTokens: [String], webDomainTokens: [String] = [], expiry: Date) {
+            self.id = id
+            self.appTokens = appTokens
+            self.categoryTokens = categoryTokens
+            self.webDomainTokens = webDomainTokens
+            self.expiry = expiry
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(UUID.self, forKey: .id)
+            appTokens = try container.decode([String].self, forKey: .appTokens)
+            categoryTokens = try container.decode([String].self, forKey: .categoryTokens)
+            webDomainTokens = try container.decodeIfPresent([String].self, forKey: .webDomainTokens) ?? []
+            expiry = try container.decode(Date.self, forKey: .expiry)
+        }
     }
 
     private enum StorageKeys {
@@ -195,7 +261,8 @@ public final class LimitsBlockingService {
                 PersistentLimitBlock(
                     id: app.id,
                     appTokens: app.appTokens,
-                    categoryTokens: app.categoryTokens
+                    categoryTokens: app.categoryTokens,
+                    webDomainTokens: app.webDomainTokens
                 )
             )
             let session = makeFocusSession(
@@ -205,14 +272,15 @@ public final class LimitsBlockingService {
                 type: .limit,
                 appTokens: app.appTokens,
                 categoryTokens: app.categoryTokens,
+                webDomainTokens: app.webDomainTokens,
                 expiry: nil
             )
-            guard session.appTokens.isEmpty == false || session.categoryTokens.isEmpty == false else { return }
+            guard !session.appTokens.isEmpty || !session.categoryTokens.isEmpty || !session.webDomainTokens.isEmpty else { return }
             focusOrchestrator.send(.start(session))
         } else {
             removePersistentLimitBlock(id: app.id)
             let block = makeScheduledBlock(from: app)
-            guard block.appTokens.isEmpty == false || block.categoryTokens.isEmpty == false else { return }
+            guard !block.appTokens.isEmpty || !block.categoryTokens.isEmpty || !block.webDomainTokens.isEmpty else { return }
             scheduleBlockingStore.upsertSchedule(block)
             if scheduleBlockingStore.isScheduleActive(block) {
                 let session = makeFocusSession(
@@ -222,6 +290,7 @@ public final class LimitsBlockingService {
                     type: .limitSchedule,
                     appTokens: app.appTokens,
                     categoryTokens: app.categoryTokens,
+                    webDomainTokens: app.webDomainTokens,
                     expiry: nil
                 )
                 focusOrchestrator.send(.start(session))
@@ -348,9 +417,10 @@ public final class LimitsBlockingService {
                 type: .limit,
                 appTokens: limit.appTokens,
                 categoryTokens: limit.categoryTokens,
+                webDomainTokens: limit.webDomainTokens,
                 expiry: nil
             )
-            return session.appTokens.isEmpty && session.categoryTokens.isEmpty ? nil : session
+            return session.appTokens.isEmpty && session.categoryTokens.isEmpty && session.webDomainTokens.isEmpty ? nil : session
         }
     }
 
@@ -363,9 +433,10 @@ public final class LimitsBlockingService {
                 type: .limitThreshold,
                 appTokens: block.appTokens,
                 categoryTokens: block.categoryTokens,
+                webDomainTokens: block.webDomainTokens,
                 expiry: block.expiry
             )
-            return session.appTokens.isEmpty && session.categoryTokens.isEmpty ? nil : session
+            return session.appTokens.isEmpty && session.categoryTokens.isEmpty && session.webDomainTokens.isEmpty ? nil : session
         }
     }
 
@@ -386,13 +457,14 @@ public final class LimitsBlockingService {
 
     private func buildDailyLimitThresholdConfigurations(_ limits: [DailyLimit]) -> [DailyLimitThresholdConfiguration] {
         limits.compactMap { limit in
-            guard !limit.appTokens.isEmpty || !limit.categoryTokens.isEmpty else { return nil }
+            guard !limit.appTokens.isEmpty || !limit.categoryTokens.isEmpty || !limit.webDomainTokens.isEmpty else { return nil }
             return DailyLimitThresholdConfiguration(
                 id: limit.id,
                 minutesPerDay: limit.minutesPerDay,
                 activeDays: Set(limit.activeDays.map(\.rawValue)),
                 appTokens: limit.appTokens,
-                categoryTokens: limit.categoryTokens
+                categoryTokens: limit.categoryTokens,
+                webDomainTokens: limit.webDomainTokens
             )
         }
     }
@@ -403,20 +475,22 @@ public final class LimitsBlockingService {
     ) -> [PersistentLimitBlock] {
         let blockedAppItems = blockedApps.compactMap { app -> PersistentLimitBlock? in
             guard app.activeDays == Set(Weekday.allCases) else { return nil }
-            guard !app.appTokens.isEmpty || !app.categoryTokens.isEmpty else { return nil }
+            guard !app.appTokens.isEmpty || !app.categoryTokens.isEmpty || !app.webDomainTokens.isEmpty else { return nil }
             return PersistentLimitBlock(
                 id: app.id,
                 appTokens: app.appTokens,
-                categoryTokens: app.categoryTokens
+                categoryTokens: app.categoryTokens,
+                webDomainTokens: app.webDomainTokens
             )
         }
 
         let dailyLimitItems = alwaysBlockedDailyLimits.compactMap { limit -> PersistentLimitBlock? in
-            guard !limit.appTokens.isEmpty || !limit.categoryTokens.isEmpty else { return nil }
+            guard !limit.appTokens.isEmpty || !limit.categoryTokens.isEmpty || !limit.webDomainTokens.isEmpty else { return nil }
             return PersistentLimitBlock(
                 id: limit.id,
                 appTokens: limit.appTokens,
-                categoryTokens: limit.categoryTokens
+                categoryTokens: limit.categoryTokens,
+                webDomainTokens: limit.webDomainTokens
             )
         }
 
@@ -452,9 +526,10 @@ public final class LimitsBlockingService {
                     type: .limit,
                     appTokens: app.appTokens,
                     categoryTokens: app.categoryTokens,
+                    webDomainTokens: app.webDomainTokens,
                     expiry: nil
                 )
-                return session.appTokens.isEmpty && session.categoryTokens.isEmpty ? nil : session
+                return session.appTokens.isEmpty && session.categoryTokens.isEmpty && session.webDomainTokens.isEmpty ? nil : session
             }
 
             let block = makeScheduledBlock(from: app)
@@ -467,9 +542,10 @@ public final class LimitsBlockingService {
                 type: .limitSchedule,
                 appTokens: app.appTokens,
                 categoryTokens: app.categoryTokens,
+                webDomainTokens: app.webDomainTokens,
                 expiry: nil
             )
-            return session.appTokens.isEmpty && session.categoryTokens.isEmpty ? nil : session
+            return session.appTokens.isEmpty && session.categoryTokens.isEmpty && session.webDomainTokens.isEmpty ? nil : session
         }
     }
 
@@ -480,7 +556,7 @@ public final class LimitsBlockingService {
                 let block = makeScheduledBlock(from: schedule)
                 guard scheduleBlockingStore.isScheduleActive(block) else { return nil }
                 let session = makeFocusSessionFromSchedule(schedule)
-                return session.appTokens.isEmpty && session.categoryTokens.isEmpty ? nil : session
+                return session.appTokens.isEmpty && session.categoryTokens.isEmpty && session.webDomainTokens.isEmpty ? nil : session
             }
     }
 
@@ -509,7 +585,7 @@ public final class LimitsBlockingService {
     private func makeFocusSession(
         id: UUID, name: String, emoji: String,
         type: FocusSession.SessionType,
-        appTokens: [String], categoryTokens: [String],
+        appTokens: [String], categoryTokens: [String], webDomainTokens: [String] = [],
         expiry: Date?
     ) -> FocusSession {
         FocusSession(
@@ -519,13 +595,15 @@ public final class LimitsBlockingService {
             type: type,
             expiry: expiry,
             appTokens: appTokens.compactMap { Data(base64Encoded: $0) },
-            categoryTokens: categoryTokens.compactMap { Data(base64Encoded: $0) }
+            categoryTokens: categoryTokens.compactMap { Data(base64Encoded: $0) },
+            webDomainTokens: webDomainTokens.compactMap { Data(base64Encoded: $0) }
         )
     }
 
     private func makeFocusSessionFromSchedule(_ schedule: FocusSchedule) -> FocusSession {
         let allAppTokens = schedule.blockedApps.flatMap(\.appTokens)
         let allCategoryTokens = schedule.blockedApps.flatMap(\.categoryTokens)
+        let allWebDomainTokens = schedule.blockedApps.flatMap(\.webDomainTokens)
         return makeFocusSession(
             id: schedule.id,
             name: schedule.name,
@@ -533,6 +611,7 @@ public final class LimitsBlockingService {
             type: .limitSchedule,
             appTokens: allAppTokens,
             categoryTokens: allCategoryTokens,
+            webDomainTokens: allWebDomainTokens,
             expiry: nil
         )
     }
@@ -550,6 +629,7 @@ public final class LimitsBlockingService {
             recurrenceDays: Set(schedule.activeDays.map(\.rawValue)),
             appTokens: schedule.blockedApps.flatMap(\.appTokens),
             categoryTokens: schedule.blockedApps.flatMap(\.categoryTokens),
+            webDomainTokens: schedule.blockedApps.flatMap(\.webDomainTokens),
             source: .limit
         )
     }
@@ -567,6 +647,7 @@ public final class LimitsBlockingService {
             recurrenceDays: Set(app.activeDays.map(\.rawValue)),
             appTokens: app.appTokens,
             categoryTokens: app.categoryTokens,
+            webDomainTokens: app.webDomainTokens,
             source: .limit
         )
     }
@@ -581,7 +662,7 @@ public final class LimitsBlockingService {
     private func upsertPersistentLimitBlock(_ block: PersistentLimitBlock) {
         var blocks = loadPersistentLimitBlocks()
         blocks.removeAll { $0.id == block.id }
-        guard !block.appTokens.isEmpty || !block.categoryTokens.isEmpty else {
+        guard !block.appTokens.isEmpty || !block.categoryTokens.isEmpty || !block.webDomainTokens.isEmpty else {
             savePersistentLimitBlocks(blocks)
             return
         }
@@ -863,14 +944,15 @@ public final class LimitsBlockingService {
 
         let appTokens = FamilyActivityUtils.decodeAppTokens(from: schedule.appTokens)
         let categoryTokens = FamilyActivityUtils.decodeCategoryTokens(from: schedule.categoryTokens)
+        let webDomainTokens = FamilyActivityUtils.decodeWebDomainTokens(from: schedule.webDomainTokens)
 
         var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
-        if !appTokens.isEmpty || !categoryTokens.isEmpty {
+        if !appTokens.isEmpty || !categoryTokens.isEmpty || !webDomainTokens.isEmpty {
             let eventName = DeviceActivityEvent.Name("block_\(schedule.id.uuidString)")
             events[eventName] = DeviceActivityEvent(
                 applications: appTokens,
                 categories: categoryTokens,
-                webDomains: [],
+                webDomains: webDomainTokens,
                 threshold: DateComponents(second: 1)
             )
         }
@@ -883,7 +965,8 @@ public final class LimitsBlockingService {
 
         let appTokens = FamilyActivityUtils.decodeAppTokens(from: configuration.appTokens)
         let categoryTokens = FamilyActivityUtils.decodeCategoryTokens(from: configuration.categoryTokens)
-        guard !appTokens.isEmpty || !categoryTokens.isEmpty else { return }
+        let webDomainTokens = FamilyActivityUtils.decodeWebDomainTokens(from: configuration.webDomainTokens)
+        guard !appTokens.isEmpty || !categoryTokens.isEmpty || !webDomainTokens.isEmpty else { return }
 
         var startComponents = DateComponents()
         startComponents.hour = 0
@@ -905,7 +988,7 @@ public final class LimitsBlockingService {
         let event = DeviceActivityEvent(
             applications: appTokens,
             categories: categoryTokens,
-            webDomains: [],
+            webDomains: webDomainTokens,
             threshold: threshold
         )
 
