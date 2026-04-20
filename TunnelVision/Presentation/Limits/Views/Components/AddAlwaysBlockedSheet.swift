@@ -16,7 +16,9 @@ struct AddAlwaysBlockedSheet: View {
     @State private var showRemovalConfirmation = false       // presents "Pause / Delete permanently" sheet
 
     private var selectedAppCount: Int {
-        appSelection.applicationTokens.count + appSelection.categoryTokens.count
+        appSelection.applicationTokens.count
+            + appSelection.categoryTokens.count
+            + appSelection.webDomainTokens.count      // include websites so the save button enables
     }
 
     init(viewModel: LimitsViewModel, factory: PresentationDependencyFactory, existingApp: BlockedAppInfo? = nil) {

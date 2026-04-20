@@ -49,7 +49,9 @@ struct AddFocusScheduleSheet: View {
     @State private var showRemovalConfirmation = false                 // presents "Pause / Delete permanently" sheet
 
     private var selectedAppCount: Int {
-        appSelection.applicationTokens.count + appSelection.categoryTokens.count
+        appSelection.applicationTokens.count
+            + appSelection.categoryTokens.count
+            + appSelection.webDomainTokens.count    // include websites in the count so the save button enables
     }
 
     private var selectedApplicationTokens: [ApplicationToken] {
@@ -376,6 +378,7 @@ struct AddFocusScheduleSheet: View {
 
             let appTokens = appSelection.applicationTokens.compactMap { try? JSONEncoder().encode($0).base64EncodedString() }
             let categoryTokens = appSelection.categoryTokens.compactMap { try? JSONEncoder().encode($0).base64EncodedString() }
+            let webDomainTokens = appSelection.webDomainTokens.compactMap { try? JSONEncoder().encode($0).base64EncodedString() }
 
             if let existingSchedule {
                 viewModel.replaceFocusSchedule(
@@ -387,7 +390,7 @@ struct AddFocusScheduleSheet: View {
                     endHour: endComponents.hour ?? 17,
                     endMinute: endComponents.minute ?? 0,
                     activeDays: activeDays,
-                    blockedApps: [(name: scheduleName, bundleId: nil, appTokens: appTokens, categoryTokens: categoryTokens)]
+                    blockedApps: [(name: scheduleName, bundleId: nil, appTokens: appTokens, categoryTokens: categoryTokens, webDomainTokens: webDomainTokens)]
                 )
             } else {
                 viewModel.createFocusSchedule(
@@ -397,7 +400,7 @@ struct AddFocusScheduleSheet: View {
                     endHour: endComponents.hour ?? 17,
                     endMinute: endComponents.minute ?? 0,
                     activeDays: activeDays,
-                    blockedApps: [(name: scheduleName, bundleId: nil, appTokens: appTokens, categoryTokens: categoryTokens)]
+                    blockedApps: [(name: scheduleName, bundleId: nil, appTokens: appTokens, categoryTokens: categoryTokens, webDomainTokens: webDomainTokens)]
                 )
             }
             dismiss()

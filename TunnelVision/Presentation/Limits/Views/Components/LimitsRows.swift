@@ -22,7 +22,10 @@ struct DailyLimitRow: View {
         let categories = FamilyActivityUtils
             .decodeCategoryTokens(from: limit.categoryTokens.removingDuplicatesPreservingOrder())
             .map(DisplayToken.category)
-        return (applications + categories).removingDuplicatesPreservingOrder()
+        let webDomains = FamilyActivityUtils
+            .decodeWebDomainTokens(from: limit.webDomainTokens.removingDuplicatesPreservingOrder())
+            .map(DisplayToken.webDomain)
+        return (applications + categories + webDomains).removingDuplicatesPreservingOrder()
     }
 
     private var displayedIconCount: Int {
@@ -66,9 +69,7 @@ struct DailyLimitRow: View {
         HStack(spacing: 12) {
             appIcon
 
-            Text(limit.appName)
-                .font(DSTypography.body)
-                .foregroundStyle(DSColors.textPrimary)
+            appTitle
 
             Spacer()
 
@@ -77,6 +78,39 @@ struct DailyLimitRow: View {
                 .foregroundStyle(limit.minutesPerDay == 0 ? DSColors.error.opacity(0.8) : DSColors.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Shows the actual app name via FamilyControls Label when there's exactly one token,
+    /// otherwise falls back to the stored "2 apps" / "3 apps" string.
+    @ViewBuilder
+    private var appTitle: some View {
+        if displayTokens.count == 1 {
+            switch displayTokens[0] {
+            case .application(let token):
+                Label(token)
+                    .labelStyle(.titleOnly)
+                    .font(DSTypography.body)
+                    .foregroundStyle(DSColors.textPrimary)
+                    .lineLimit(1)
+            case .category(let token):
+                Label(token)
+                    .labelStyle(.titleOnly)
+                    .font(DSTypography.body)
+                    .foregroundStyle(DSColors.textPrimary)
+                    .lineLimit(1)
+            case .webDomain(let token):
+                Label(token)
+                    .labelStyle(.titleOnly)
+                    .font(DSTypography.body)
+                    .foregroundStyle(DSColors.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        } else {
+            Text(limit.appName)
+                .font(DSTypography.body)
+                .foregroundStyle(DSColors.textPrimary)
+        }
     }
 
     private var appIcon: some View {
@@ -124,7 +158,14 @@ struct FocusScheduleRow: View {
                     .removingDuplicatesPreservingOrder()
             )
             .map(DisplayToken.category)
-        return (applications + categories).removingDuplicatesPreservingOrder()
+        let webDomains = FamilyActivityUtils
+            .decodeWebDomainTokens(
+                from: schedule.blockedApps
+                    .flatMap(\.webDomainTokens)
+                    .removingDuplicatesPreservingOrder()
+            )
+            .map(DisplayToken.webDomain)
+        return (applications + categories + webDomains).removingDuplicatesPreservingOrder()
     }
 
     private var displayedIconCount: Int {
@@ -278,6 +319,7 @@ private extension Array where Element: Hashable {
 private enum DisplayToken: Hashable {
     case application(ApplicationToken)
     case category(ActivityCategoryToken)
+    case webDomain(WebDomainToken)
 }
 
 @ViewBuilder
@@ -293,6 +335,14 @@ private func tokenThumbnail(_ token: DisplayToken) -> some View {
             .labelStyle(.iconOnly)
             .frame(width: 28, height: 28)
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    case .webDomain:
+        // WebDomainToken's Label icon is tiny and inconsistent; use our own Safari glyph
+        // on a white rounded background to match Apple's own website-limit thumbnail.
+        Image(systemName: "safari.fill")
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 28, height: 28)
+            .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 

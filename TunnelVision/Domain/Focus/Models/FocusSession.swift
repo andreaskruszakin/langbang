@@ -32,10 +32,11 @@ public struct FocusSession: Equatable, Identifiable, Sendable, Codable {
     public let visionGroupId: UUID?
 
     /// Raw data arrays for tokens.
-    /// Each Data item is an encoded ApplicationToken or ActivityCategoryToken.
+    /// Each Data item is an encoded ApplicationToken, ActivityCategoryToken, or WebDomainToken.
     public let appTokens: [Data]
     public let categoryTokens: [Data]
-    
+    public let webDomainTokens: [Data]
+
     public init(
         id: UUID,
         name: String,
@@ -44,7 +45,8 @@ public struct FocusSession: Equatable, Identifiable, Sendable, Codable {
         expiry: Date? = nil,
         visionGroupId: UUID? = nil,
         appTokens: [Data] = [],
-        categoryTokens: [Data] = []
+        categoryTokens: [Data] = [],
+        webDomainTokens: [Data] = []
     ) {
         self.id = id
         self.name = name
@@ -54,5 +56,21 @@ public struct FocusSession: Equatable, Identifiable, Sendable, Codable {
         self.visionGroupId = visionGroupId
         self.appTokens = appTokens
         self.categoryTokens = categoryTokens
+        self.webDomainTokens = webDomainTokens
+    }
+
+    // Decode webDomainTokens as optional so existing on-disk FocusSession data (persisted before
+    // web domains were supported) still loads without blowing up.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        emoji = try c.decode(String.self, forKey: .emoji)
+        type = try c.decode(SessionType.self, forKey: .type)
+        expiry = try c.decodeIfPresent(Date.self, forKey: .expiry)
+        visionGroupId = try c.decodeIfPresent(UUID.self, forKey: .visionGroupId)
+        appTokens = try c.decodeIfPresent([Data].self, forKey: .appTokens) ?? []
+        categoryTokens = try c.decodeIfPresent([Data].self, forKey: .categoryTokens) ?? []
+        webDomainTokens = try c.decodeIfPresent([Data].self, forKey: .webDomainTokens) ?? []
     }
 }

@@ -40,6 +40,14 @@ public enum FamilyActivityUtils {
             return try? decoder.decode(ActivityCategoryToken.self, from: data)
         })
     }
+
+    /// Decodes a list of base64 strings into WebDomainTokens (used for website blocking).
+    public static func decodeWebDomainTokens(from base64Strings: [String]) -> Set<WebDomainToken> {
+        Set(base64Strings.compactMap { base64 in
+            guard let data = Data(base64Encoded: base64) else { return nil }
+            return try? decoder.decode(WebDomainToken.self, from: data)
+        })
+    }
     
     /// Decodes raw Data blobs into ApplicationTokens
     public static func decodeAppTokens(from dataBlobs: [Data]) -> Set<ApplicationToken> {

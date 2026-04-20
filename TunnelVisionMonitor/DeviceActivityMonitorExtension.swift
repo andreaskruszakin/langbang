@@ -262,21 +262,25 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     private func applyMergedShields(activeSchedules: [ScheduledBlockData]) {
         var appTokens = Set<ApplicationToken>()
         var categoryTokens = Set<ActivityCategoryToken>()
+        var webDomainTokens = Set<WebDomainToken>()
         var exemptedAppTokens = Set<ApplicationToken>()
         var exemptedCategoryTokens = Set<ActivityCategoryToken>()
 
         let persistentLimitTokens = persistentLimitTokens()
         appTokens.formUnion(persistentLimitTokens.appTokens)
         categoryTokens.formUnion(persistentLimitTokens.categoryTokens)
+        webDomainTokens.formUnion(persistentLimitTokens.webDomainTokens)
 
         for schedule in activeSchedules {
             appTokens.formUnion(decodeAppTokens(from: schedule.appTokens))
             categoryTokens.formUnion(decodeCategoryTokens(from: schedule.categoryTokens))
+            webDomainTokens.formUnion(decodeWebDomainTokens(from: schedule.webDomainTokens))
         }
 
         let activeDailyLimitTokens = activeDailyLimitTokens()
         appTokens.formUnion(activeDailyLimitTokens.appTokens)
         categoryTokens.formUnion(activeDailyLimitTokens.categoryTokens)
+        webDomainTokens.formUnion(activeDailyLimitTokens.webDomainTokens)
 
         let timerTokens = activeTimerTokens()
         appTokens.formUnion(timerTokens.appTokens)
@@ -295,12 +299,13 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         appTokens.subtract(exemptedAppTokens)
         categoryTokens.subtract(exemptedCategoryTokens)
 
-        logger.info("🛡️ Applying shields: \(appTokens.count) apps, \(categoryTokens.count) categories")
+        logger.info("🛡️ Applying shields: \(appTokens.count) apps, \(categoryTokens.count) categories, \(webDomainTokens.count) websites")
         legacyStore.clearAllSettings()
         store.shield.applications = appTokens.isEmpty ? nil : appTokens
         store.shield.applicationCategories = categoryTokens.isEmpty
             ? nil
             : .specific(categoryTokens, except: exemptedAppTokens)
+        store.shield.webDomains = webDomainTokens.isEmpty ? nil : webDomainTokens
     }
 
     private func refreshShieldContext(using activeSchedules: [ScheduledBlockData]) {
@@ -317,23 +322,25 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     // The app mirrors permanent limit blocks into app-group storage so the
     // monitor can recompose shields without relying on potentially stale
     // persisted focus sessions.
-    private func persistentLimitTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>) {
+    private func persistentLimitTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>, webDomainTokens: Set<WebDomainToken>) {
         guard
             let data = defaults?.data(forKey: Self.persistentLimitBlocksKey),
             let blocks = try? JSONDecoder().decode([PersistentLimitBlockData].self, from: data)
         else {
-            return ([], [])
+            return ([], [], [])
         }
 
         var blockedAppTokens = Set<ApplicationToken>()
         var blockedCategoryTokens = Set<ActivityCategoryToken>()
+        var blockedWebDomainTokens = Set<WebDomainToken>()
 
         for block in blocks {
             blockedAppTokens.formUnion(decodeAppTokens(from: block.appTokens))
             blockedCategoryTokens.formUnion(decodeCategoryTokens(from: block.categoryTokens))
+            blockedWebDomainTokens.formUnion(decodeWebDomainTokens(from: block.webDomainTokens))
         }
 
-        return (blockedAppTokens, blockedCategoryTokens)
+        return (blockedAppTokens, blockedCategoryTokens, blockedWebDomainTokens)
     }
 
     private func decodeAppTokens(from base64Tokens: [String]) -> Set<ApplicationToken> {
@@ -351,6 +358,16 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         for base64 in base64Tokens {
             guard let data = Data(base64Encoded: base64),
                   let token = try? JSONDecoder().decode(ActivityCategoryToken.self, from: data) else { continue }
+            tokens.insert(token)
+        }
+        return tokens
+    }
+
+    private func decodeWebDomainTokens(from base64Tokens: [String]) -> Set<WebDomainToken> {
+        var tokens = Set<WebDomainToken>()
+        for base64 in base64Tokens {
+            guard let data = Data(base64Encoded: base64),
+                  let token = try? JSONDecoder().decode(WebDomainToken.self, from: data) else { continue }
             tokens.insert(token)
         }
         return tokens
@@ -413,12 +430,12 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         defaults?.synchronize()
     }
 
-    private func activeDailyLimitTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>) {
+    private func activeDailyLimitTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>, webDomainTokens: Set<WebDomainToken>) {
         guard
             let data = defaults?.data(forKey: Self.activeDailyLimitBlocksKey),
             let blocks = try? JSONDecoder().decode([ActiveDailyLimitBlockData].self, from: data)
         else {
-            return ([], [])
+            return ([], [], [])
         }
 
         let activeBlocks = blocks.filter(\.isActive)
@@ -429,11 +446,13 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
 
         var appTokens = Set<ApplicationToken>()
         var categoryTokens = Set<ActivityCategoryToken>()
+        var webDomainTokens = Set<WebDomainToken>()
         for block in activeBlocks {
             appTokens.formUnion(decodeAppTokens(from: block.appTokens))
             categoryTokens.formUnion(decodeCategoryTokens(from: block.categoryTokens))
+            webDomainTokens.formUnion(decodeWebDomainTokens(from: block.webDomainTokens))
         }
-        return (appTokens, categoryTokens)
+        return (appTokens, categoryTokens, webDomainTokens)
     }
 
     private func handleDailyLimitThresholdReached(_ dailyLimitId: UUID) {
@@ -454,6 +473,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
             id: config.id,
             appTokens: config.appTokens,
             categoryTokens: config.categoryTokens,
+            webDomainTokens: config.webDomainTokens,
             expiry: endOfToday()
         )
         upsertActiveDailyLimitBlock(block)
@@ -654,6 +674,7 @@ private struct ScheduledBlockData: Codable, Identifiable {
     let recurrenceDays: Set<Int>
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]
     let source: Source
 
     init(from decoder: Decoder) throws {
@@ -669,6 +690,7 @@ private struct ScheduledBlockData: Codable, Identifiable {
         recurrenceDays = try container.decode(Set<Int>.self, forKey: .recurrenceDays)
         appTokens = try container.decodeIfPresent([String].self, forKey: .appTokens) ?? []
         categoryTokens = try container.decodeIfPresent([String].self, forKey: .categoryTokens) ?? []
+        webDomainTokens = try container.decodeIfPresent([String].self, forKey: .webDomainTokens) ?? []
         source = try container.decodeIfPresent(Source.self, forKey: .source) ?? .habit
     }
 }
@@ -707,6 +729,19 @@ private struct PersistentLimitBlockData: Decodable {
     let id: UUID
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case id, appTokens, categoryTokens, webDomainTokens
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        appTokens = try c.decodeIfPresent([String].self, forKey: .appTokens) ?? []
+        categoryTokens = try c.decodeIfPresent([String].self, forKey: .categoryTokens) ?? []
+        webDomainTokens = try c.decodeIfPresent([String].self, forKey: .webDomainTokens) ?? []
+    }
 }
 
 private struct DailyLimitThresholdConfigurationData: Decodable {
@@ -715,13 +750,50 @@ private struct DailyLimitThresholdConfigurationData: Decodable {
     let activeDays: Set<Int>
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case id, minutesPerDay, activeDays, appTokens, categoryTokens, webDomainTokens
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        minutesPerDay = try c.decode(Int.self, forKey: .minutesPerDay)
+        activeDays = try c.decode(Set<Int>.self, forKey: .activeDays)
+        appTokens = try c.decodeIfPresent([String].self, forKey: .appTokens) ?? []
+        categoryTokens = try c.decodeIfPresent([String].self, forKey: .categoryTokens) ?? []
+        webDomainTokens = try c.decodeIfPresent([String].self, forKey: .webDomainTokens) ?? []
+    }
 }
 
 private struct ActiveDailyLimitBlockData: Codable, Identifiable {
     let id: UUID
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]
     let expiry: Date
 
     var isActive: Bool { expiry > .now }
+
+    enum CodingKeys: String, CodingKey {
+        case id, appTokens, categoryTokens, webDomainTokens, expiry
+    }
+
+    init(id: UUID, appTokens: [String], categoryTokens: [String], webDomainTokens: [String] = [], expiry: Date) {
+        self.id = id
+        self.appTokens = appTokens
+        self.categoryTokens = categoryTokens
+        self.webDomainTokens = webDomainTokens
+        self.expiry = expiry
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        appTokens = try c.decodeIfPresent([String].self, forKey: .appTokens) ?? []
+        categoryTokens = try c.decodeIfPresent([String].self, forKey: .categoryTokens) ?? []
+        webDomainTokens = try c.decodeIfPresent([String].self, forKey: .webDomainTokens) ?? []
+        expiry = try c.decode(Date.self, forKey: .expiry)
+    }
 }

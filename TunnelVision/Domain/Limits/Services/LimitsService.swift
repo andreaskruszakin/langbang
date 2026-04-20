@@ -34,12 +34,12 @@ final class LimitsService: LimitsServiceProtocol {
         return try await (limits, schedules, blocked)
     }
 
-    func createDailyLimit(appName: String, appBundleId: String?, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> DailyLimit {
+    func createDailyLimit(appName: String, appBundleId: String?, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String], webDomainTokens: [String]) async throws -> DailyLimit {
         let userId = try requireUserId()
         return try await limitsRepository.createDailyLimit(
             userId: userId, appName: appName, appBundleId: appBundleId,
             minutesPerDay: minutesPerDay, activeDays: activeDays,
-            appTokens: appTokens, categoryTokens: categoryTokens
+            appTokens: appTokens, categoryTokens: categoryTokens, webDomainTokens: webDomainTokens
         )
     }
 
@@ -50,7 +50,7 @@ final class LimitsService: LimitsServiceProtocol {
     func createFocusSchedule(
         name: String, emoji: String,
         startHour: Int, startMinute: Int, endHour: Int, endMinute: Int,
-        activeDays: Set<Weekday>, blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String])]
+        activeDays: Set<Weekday>, blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String], webDomainTokens: [String])]
     ) async throws -> FocusSchedule {
         let userId = try requireUserId()
         return try await limitsRepository.createFocusSchedule(
@@ -69,7 +69,7 @@ final class LimitsService: LimitsServiceProtocol {
         try await limitsRepository.deleteFocusSchedule(id: id)
     }
 
-    func addAlwaysBlockedApp(appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo {
+    func addAlwaysBlockedApp(appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String], webDomainTokens: [String]) async throws -> BlockedAppInfo {
         let userId = try requireUserId()
         return try await limitsRepository.addAlwaysBlockedApp(
             userId: userId,
@@ -77,7 +77,8 @@ final class LimitsService: LimitsServiceProtocol {
             appBundleId: appBundleId,
             activeDays: activeDays,
             appTokens: appTokens,
-            categoryTokens: categoryTokens
+            categoryTokens: categoryTokens,
+            webDomainTokens: webDomainTokens
         )
     }
 

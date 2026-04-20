@@ -5,9 +5,22 @@ import ManagedSettings
 struct RequestDetailView: View {
     let request: UnlockRequest
     let viewModel: LimitsViewModel
+    let showPreviewTopGlow: Bool       // preview-only: adds the aurora blur used on the Habits dashboard
 
     @Environment(\.dismiss) private var dismiss
-    @State private var response: String = ""
+    @State private var response: String
+
+    init(
+        request: UnlockRequest,
+        viewModel: LimitsViewModel,
+        initialResponse: String = "",
+        showPreviewTopGlow: Bool = false
+    ) {
+        self.request = request
+        self.viewModel = viewModel
+        self.showPreviewTopGlow = showPreviewTopGlow
+        self._response = State(initialValue: initialResponse)
+    }
 
     private var completedCount: Int {
         request.senderHabits.filter(\.isCompleted).count
@@ -19,6 +32,17 @@ struct RequestDetailView: View {
 
     private var isOutgoing: Bool {
         request.direction == .outgoing
+    }
+
+    /// First word of the sender's display name, falling back to the full string.
+    /// Used to personalize the habits header (e.g. "David's progress today").
+    private var senderFirstName: String {
+        let trimmed = request.senderName.trimmingCharacters(in: .whitespaces)
+        return trimmed.split(separator: " ").first.map(String.init) ?? trimmed
+    }
+
+    private var habitsSectionTitle: String {
+        senderFirstName.isEmpty ? "Their progress today" : "\(senderFirstName)'s progress today"
     }
 
     var body: some View {
@@ -39,11 +63,16 @@ struct RequestDetailView: View {
                 }
             }
         }
+        .background(alignment: .top) {                      // preview-only blur sits between content and appBackground
+            if showPreviewTopGlow {
+                RequestDetailPreviewTopFluidLight()
+            }
+        }
         .appBackground()
     }
 
     private var incomingContent: some View {
-        VStack(spacing: 0) {
+        ZStack(alignment: .bottom) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     profileHeader
@@ -52,12 +81,12 @@ struct RequestDetailView: View {
                 }
                 .padding(.horizontal, DSSpacing.screenPadding)
                 .padding(.top, 24)
-                .padding(.bottom, 24)
+                .padding(.bottom, 160)    // room for the last habit card to scroll above the action buttons + gradient
             }
             .scrollIndicators(.hidden)
 
             if request.status == .pending {
-                actionButtons
+                actionButtons             // overlayed on top of the scroll view so content fades through the gradient
             }
         }
     }
@@ -282,9 +311,11 @@ struct RequestDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text("Their progress today")
+                    Text(habitsSectionTitle)                        // "David's progress today" (falls back to "Their progress today")
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(.white)
+                        .lineLimit(1)                               // guard against long names breaking the layout
+                        .minimumScaleFactor(0.85)
 
                     Spacer()
 
@@ -293,7 +324,7 @@ struct RequestDetailView: View {
                         .foregroundStyle(.gray)
                 }
 
-                Text("Check if they've earned their screen time")
+                Text("Check if they've earned their screen time")   // singular "they" keeps subtitle gender-neutral
                     .font(DSTypography.caption)
                     .foregroundStyle(DSColors.textSecondary)
             }
@@ -333,7 +364,7 @@ struct RequestDetailView: View {
                 icon: "xmark",
                 style: .primary,
                 isDisabled: isActioning,
-                tintColor: .red.opacity(0.82),
+                tintColor: Color(red: 0.63, green: 0.09, blue: 0.11),   // rgba(161, 24, 28, 1)
                 foregroundColor: .white
             ) {
                 guard !isActioning else { return }
@@ -352,7 +383,7 @@ struct RequestDetailView: View {
                 icon: "checkmark",
                 style: .primary,
                 isDisabled: isActioning,
-                tintColor: .green.opacity(0.76),
+                tintColor: Color(red: 0, green: 0.45, blue: 0.22),     // rgba(0, 115, 57, 1)
                 foregroundColor: .white
             ) {
                 guard !isActioning else { return }
@@ -366,8 +397,23 @@ struct RequestDetailView: View {
                 }
             }
         }
-        .padding(.horizontal, DSSpacing.screenPadding)
-        .padding(.vertical, 16)
+        .padding(.horizontal, DSSpacing.screenPadding)      // side insets
+        .padding(.top, 100)                                  // tall enough for a smooth fade above the buttons
+        .padding(.bottom, 16)                                // bottom inset
+        .background(                                         // transparent -> black gradient behind the action row
+            LinearGradient(
+                stops: [
+                    .init(color: .black.opacity(0),   location: 0.0),
+                    .init(color: .black.opacity(0.4), location: 0.35),
+                    .init(color: .black,              location: 0.75),
+                    .init(color: .black,              location: 1.0),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .allowsHitTesting(false)
+            .ignoresSafeArea(edges: .bottom)                 // extend gradient into the home-indicator area so it hugs the screen edge
+        )
     }
 
     private var detailStatusText: String {
@@ -496,6 +542,49 @@ private struct SenderHabitRow: View {
     }
 }
 
+// MARK: - Preview Top Glow
+
+/// Preview-only top blur, copied from `HabitsTopFluidLight` in HabitsMainView so we can use it
+/// for App Store screenshots without affecting the production RequestDetailView.
+/// Opt-in via `RequestDetailView(…, showPreviewTopGlow: true)` — defaults off in every real
+/// call site.
+private struct RequestDetailPreviewTopFluidLight: View {
+    var body: some View {
+        ZStack(alignment: .top) {
+            LinearGradient(
+                stops: [
+                    .init(color: Color(red: 0.82, green: 0.94, blue: 1), location: 0),
+                    .init(color: Color(red: 0.38, green: 0.43, blue: 0.45).opacity(0), location: 1)
+                ],
+                startPoint: UnitPoint(x: 0.5, y: 0),
+                endPoint: UnitPoint(x: 0.5, y: 1)
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: 268)
+            .blur(radius: 72.45)
+            .opacity(0.26)
+
+            LinearGradient(
+                colors: [.clear, .black.opacity(0.45), .black.opacity(0.92), .black],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: 320)
+        }
+        .mask(
+            LinearGradient(
+                colors: [.white, .white.opacity(0.9), .clear],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
+        .frame(height: 320)
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
+    }
+}
+
 // MARK: - Previews
 
 #Preview("Request Detail - Incoming") {
@@ -503,7 +592,9 @@ private struct SenderHabitRow: View {
     NavigationStack {
         RequestDetailView(
             request: LimitsViewModel.preview().incomingRequests[0],
-            viewModel: .preview()
+            viewModel: .preview(),
+            initialResponse: "nah bro go read the book",
+            showPreviewTopGlow: true                        // only set in previews — adds the aurora blur for App Store shots
         )
     }
     .environment(factory.avatarStore)

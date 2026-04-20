@@ -136,14 +136,14 @@ final class LimitsViewModel {
 
     // MARK: - Limits Actions
 
-    func createDailyLimit(appName: String, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String] = [], categoryTokens: [String] = []) {
+    func createDailyLimit(appName: String, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String] = [], categoryTokens: [String] = [], webDomainTokens: [String] = []) {
         guard let service else { return }
         Task {
             do {
                 let limit = try await service.createDailyLimit(
                     appName: appName, appBundleId: nil,
                     minutesPerDay: minutesPerDay, activeDays: activeDays,
-                    appTokens: appTokens, categoryTokens: categoryTokens
+                    appTokens: appTokens, categoryTokens: categoryTokens, webDomainTokens: webDomainTokens
                 )
                 dailyLimits.append(limit)
                 await blockingService?.refreshBlocking()
@@ -153,7 +153,7 @@ final class LimitsViewModel {
         }
     }
 
-    func replaceDailyLimit(_ existing: DailyLimit, appName: String, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String] = [], categoryTokens: [String] = []) {
+    func replaceDailyLimit(_ existing: DailyLimit, appName: String, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String] = [], categoryTokens: [String] = [], webDomainTokens: [String] = []) {
         guard let service else { return }
         Task {
             do {
@@ -164,7 +164,8 @@ final class LimitsViewModel {
                     minutesPerDay: minutesPerDay,
                     activeDays: activeDays,
                     appTokens: appTokens,
-                    categoryTokens: categoryTokens
+                    categoryTokens: categoryTokens,
+                    webDomainTokens: webDomainTokens
                 )
                 dailyLimits.removeAll { $0.id == existing.id }
                 dailyLimits.append(limit)
@@ -192,6 +193,9 @@ final class LimitsViewModel {
 
     /// Temporarily unblocks a daily limit's apps until midnight tonight. Block/threshold resumes automatically.
     /// Uses the existing temporary-access grant pipeline so the shield re-engages when the grant expires.
+    /// Web-domain tokens are intentionally skipped — `grantTemporaryAccess` only knows about app/category
+    /// tokens. When we delete the limit outright, web-domain blocks drop with it; the pause path only
+    /// affects apps/categories, which is consistent with how daily-limit thresholds work today.
     func pauseDailyLimitUntilMidnight(_ limit: DailyLimit) {
         guard let blockingService else { return }
         let calendar = Calendar.current
@@ -213,7 +217,7 @@ final class LimitsViewModel {
     func createFocusSchedule(
         name: String, emoji: String,
         startHour: Int, startMinute: Int, endHour: Int, endMinute: Int,
-        activeDays: Set<Weekday>, blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String])]
+        activeDays: Set<Weekday>, blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String], webDomainTokens: [String])]
     ) {
         guard let service else { return }
         Task {
@@ -241,7 +245,7 @@ final class LimitsViewModel {
         endHour: Int,
         endMinute: Int,
         activeDays: Set<Weekday>,
-        blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String])]
+        blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String], webDomainTokens: [String])]
     ) {
         guard let service else { return }
         Task {
@@ -304,7 +308,7 @@ final class LimitsViewModel {
         }
     }
 
-    func addAlwaysBlockedApp(appName: String, activeDays: Set<Weekday> = Set(Weekday.allCases), appTokens: [String] = [], categoryTokens: [String] = []) {
+    func addAlwaysBlockedApp(appName: String, activeDays: Set<Weekday> = Set(Weekday.allCases), appTokens: [String] = [], categoryTokens: [String] = [], webDomainTokens: [String] = []) {
         guard let service else { return }
         Task {
             do {
@@ -313,7 +317,8 @@ final class LimitsViewModel {
                     appBundleId: nil,
                     activeDays: activeDays,
                     appTokens: appTokens,
-                    categoryTokens: categoryTokens
+                    categoryTokens: categoryTokens,
+                    webDomainTokens: webDomainTokens
                 )
                 alwaysBlockedApps.append(app)
                 blockingService?.activateAlwaysBlocked(app)
@@ -345,6 +350,17 @@ final class LimitsViewModel {
                 categoryTokens: [encoded]
             )
         }
+
+        for token in selection.webDomainTokens {
+            guard let encoded = try? encoder.encode(token).base64EncodedString() else { continue }
+            addAlwaysBlockedApp(
+                appName: "Blocked Website",
+                activeDays: activeDays,
+                appTokens: [],
+                categoryTokens: [],
+                webDomainTokens: [encoded]
+            )
+        }
     }
 
     func replaceAlwaysBlockedApp(_ existing: BlockedAppInfo, with selection: FamilyActivitySelection, activeDays: Set<Weekday>) {
@@ -363,7 +379,8 @@ final class LimitsViewModel {
                         appBundleId: nil,
                         activeDays: activeDays,
                         appTokens: [encoded],
-                        categoryTokens: []
+                        categoryTokens: [],
+                        webDomainTokens: []
                     )
                     alwaysBlockedApps.append(app)
                 }
@@ -375,7 +392,21 @@ final class LimitsViewModel {
                         appBundleId: nil,
                         activeDays: activeDays,
                         appTokens: [],
-                        categoryTokens: [encoded]
+                        categoryTokens: [encoded],
+                        webDomainTokens: []
+                    )
+                    alwaysBlockedApps.append(app)
+                }
+
+                for token in selection.webDomainTokens {
+                    guard let encoded = try? encoder.encode(token).base64EncodedString() else { continue }
+                    let app = try await service.addAlwaysBlockedApp(
+                        appName: "Blocked Website",
+                        appBundleId: nil,
+                        activeDays: activeDays,
+                        appTokens: [],
+                        categoryTokens: [],
+                        webDomainTokens: [encoded]
                     )
                     alwaysBlockedApps.append(app)
                 }
@@ -512,17 +543,16 @@ extension LimitsViewModel {
                 senderAvatarURL: nil,
                 requestedApplicationToken: nil,
                 requestedCategoryToken: nil,
-                timeRequested: 5,
-                plea: "Plssss allow me",
+                timeRequested: 60,
+                plea: "pls just let me check my dms fr 🙏",
                 date: .now,
                 direction: .incoming,
                 status: .pending,
                 senderHabits: [
-                    SenderHabit(id: UUID(), emoji: "\u{1F4DA}", name: "Read 30 min", subtitle: "Daily", isCompleted: true),
+                    SenderHabit(id: UUID(), emoji: "\u{1F4DA}", name: "Read a book", subtitle: "Daily", isCompleted: false),
+                    SenderHabit(id: UUID(), emoji: "\u{1F373}", name: "Eat high-protein breakfast", subtitle: "Daily", isCompleted: true),
                     SenderHabit(id: UUID(), emoji: "\u{1F3CB}\u{FE0F}", name: "Workout", subtitle: "Daily", isCompleted: true),
-                    SenderHabit(id: UUID(), emoji: "\u{1F9D8}", name: "Meditate", subtitle: "10 min", isCompleted: false),
-                    SenderHabit(id: UUID(), emoji: "\u{1F4DE}", name: "Call grandpa", subtitle: "Daily", isCompleted: false),
-                    SenderHabit(id: UUID(), emoji: "\u{1F4A7}", name: "Drink water", subtitle: "8 cups", isCompleted: true),
+                    SenderHabit(id: UUID(), emoji: "\u{1F6BF}", name: "Cold shower", subtitle: "Daily", isCompleted: false),
                 ]
             ),
             UnlockRequest(

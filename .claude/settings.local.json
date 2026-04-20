@@ -49,18 +49,9 @@
       "Bash(xcodebuild -scheme TunnelVision -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -configuration Debug build)",
       "mcp__supabase__list_edge_functions",
       "mcp__supabase__get_edge_function",
-      "Bash(git checkout *)",
-      "Bash(gem list *)",
-      "Bash(gem which *)",
-      "Bash(ls Gemfile*)",
-      "Bash(ruby -v)",
-      "Bash(gem env *)",
-      "Bash(gem install *)",
-      "Bash(ruby -r'rubygems' -e 'gem \"xcodeproj\"; require \"xcodeproj\"; p = Xcodeproj::Project.open\\(\"TunnelVision.xcodeproj\"\\); p.targets.each { |t| puts t.name + \" \\(\" + t.product_type + \"\\)\"}')",
-      "Bash(ruby -rrubygems -e ' *)",
-      "Bash(ruby *)",
-      "Bash(plutil -p TunnelVisionMonitor/Info.plist)",
-      "Bash(xcodebuild test *)"
+      "Bash(echo \"---EXIT=$?---\")",
+      "Read(//tmp/**)",
+      "Bash(git reset *)"
     ]
   }
 }

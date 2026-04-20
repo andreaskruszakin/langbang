@@ -217,14 +217,14 @@ private final class StubLimitsRepository: LimitsRepositoryProtocol {
     }
 
     func fetchDailyLimits(userId: UUID) async throws -> [DailyLimit] { unimplemented() }
-    func createDailyLimit(userId: UUID, appName: String, appBundleId: String?, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> DailyLimit { unimplemented() }
+    func createDailyLimit(userId: UUID, appName: String, appBundleId: String?, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String], webDomainTokens: [String]) async throws -> DailyLimit { unimplemented() }
     func deleteDailyLimit(id: UUID) async throws { unimplemented() }
     func fetchFocusSchedules(userId: UUID) async throws -> [FocusSchedule] { unimplemented() }
-    func createFocusSchedule(userId: UUID, name: String, emoji: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int, activeDays: Set<Weekday>, blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String])]) async throws -> FocusSchedule { unimplemented() }
+    func createFocusSchedule(userId: UUID, name: String, emoji: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int, activeDays: Set<Weekday>, blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String], webDomainTokens: [String])]) async throws -> FocusSchedule { unimplemented() }
     func updateFocusScheduleActive(id: UUID, isActive: Bool) async throws { unimplemented() }
     func deleteFocusSchedule(id: UUID) async throws { unimplemented() }
     func fetchAlwaysBlockedApps(userId: UUID) async throws -> [BlockedAppInfo] { unimplemented() }
-    func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo { unimplemented() }
+    func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String], webDomainTokens: [String]) async throws -> BlockedAppInfo { unimplemented() }
     func removeAlwaysBlockedApp(id: UUID) async throws { unimplemented() }
     func notifyFriendsOfLimitChange(userId: UUID, action: String, appName: String?) async throws { }
 }
