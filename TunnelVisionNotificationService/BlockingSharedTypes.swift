@@ -36,6 +36,7 @@ struct ScheduledBlockData: Codable, Identifiable {
     let recurrenceDays: Set<Int>
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]
     let source: Source
 
     init(from decoder: Decoder) throws {
@@ -51,6 +52,7 @@ struct ScheduledBlockData: Codable, Identifiable {
         recurrenceDays = try container.decode(Set<Int>.self, forKey: .recurrenceDays)
         appTokens = try container.decodeIfPresent([String].self, forKey: .appTokens) ?? []
         categoryTokens = try container.decodeIfPresent([String].self, forKey: .categoryTokens) ?? []
+        webDomainTokens = try container.decodeIfPresent([String].self, forKey: .webDomainTokens) ?? []
         source = try container.decodeIfPresent(Source.self, forKey: .source) ?? .habit
     }
 }
@@ -89,13 +91,40 @@ struct PersistentLimitBlockData: Codable {
     let id: UUID
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case id, appTokens, categoryTokens, webDomainTokens
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        appTokens = try c.decodeIfPresent([String].self, forKey: .appTokens) ?? []
+        categoryTokens = try c.decodeIfPresent([String].self, forKey: .categoryTokens) ?? []
+        webDomainTokens = try c.decodeIfPresent([String].self, forKey: .webDomainTokens) ?? []
+    }
 }
 
 struct ActiveDailyLimitBlockData: Codable, Identifiable {
     let id: UUID
     let appTokens: [String]
     let categoryTokens: [String]
+    let webDomainTokens: [String]
     let expiry: Date
 
     var isActive: Bool { expiry > .now }
+
+    enum CodingKeys: String, CodingKey {
+        case id, appTokens, categoryTokens, webDomainTokens, expiry
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        appTokens = try c.decodeIfPresent([String].self, forKey: .appTokens) ?? []
+        categoryTokens = try c.decodeIfPresent([String].self, forKey: .categoryTokens) ?? []
+        webDomainTokens = try c.decodeIfPresent([String].self, forKey: .webDomainTokens) ?? []
+        expiry = try c.decode(Date.self, forKey: .expiry)
+    }
 }

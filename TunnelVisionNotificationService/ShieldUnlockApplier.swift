@@ -113,21 +113,25 @@ final class ShieldUnlockApplier {
     private func recomposeShields() {
         var appTokens = Set<ApplicationToken>()
         var categoryTokens = Set<ActivityCategoryToken>()
+        var webDomainTokens = Set<WebDomainToken>()
         var exemptedAppTokens = Set<ApplicationToken>()
         var exemptedCategoryTokens = Set<ActivityCategoryToken>()
 
         let persistent = persistentLimitTokens()
         appTokens.formUnion(persistent.appTokens)
         categoryTokens.formUnion(persistent.categoryTokens)
+        webDomainTokens.formUnion(persistent.webDomainTokens)
 
         for schedule in activeScheduledBlocks() {
             appTokens.formUnion(decodeAppTokens(from: schedule.appTokens))
             categoryTokens.formUnion(decodeCategoryTokens(from: schedule.categoryTokens))
+            webDomainTokens.formUnion(decodeWebDomainTokens(from: schedule.webDomainTokens))
         }
 
         let activeDaily = activeDailyLimitTokens()
         appTokens.formUnion(activeDaily.appTokens)
         categoryTokens.formUnion(activeDaily.categoryTokens)
+        webDomainTokens.formUnion(activeDaily.webDomainTokens)
 
         let timer = activeTimerTokens()
         appTokens.formUnion(timer.appTokens)
@@ -144,16 +148,18 @@ final class ShieldUnlockApplier {
 
         let preSubtractApps = appTokens.count
         let preSubtractCats = categoryTokens.count
+        let preSubtractWebs = webDomainTokens.count
         appTokens.subtract(exemptedAppTokens)
         categoryTokens.subtract(exemptedCategoryTokens)
 
-        writeDebugLog("SHIELD before=\(preSubtractApps)apps+\(preSubtractCats)cats exempt=\(exemptedAppTokens.count)apps+\(exemptedCategoryTokens.count)cats after=\(appTokens.count)apps+\(categoryTokens.count)cats")
+        writeDebugLog("SHIELD before=\(preSubtractApps)apps+\(preSubtractCats)cats+\(preSubtractWebs)webs exempt=\(exemptedAppTokens.count)apps+\(exemptedCategoryTokens.count)cats after=\(appTokens.count)apps+\(categoryTokens.count)cats+\(webDomainTokens.count)webs")
 
         legacyStore.clearAllSettings()
         store.shield.applications = appTokens.isEmpty ? nil : appTokens
         store.shield.applicationCategories = categoryTokens.isEmpty
             ? nil
             : .specific(categoryTokens, except: exemptedAppTokens)
+        store.shield.webDomains = webDomainTokens.isEmpty ? nil : webDomainTokens
     }
 
     // MARK: - Source Readers (mirrors DAM)
@@ -189,33 +195,37 @@ final class ShieldUnlockApplier {
         return currentMinutes >= startMinutes && currentMinutes < endMinutes
     }
 
-    private func persistentLimitTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>) {
+    private func persistentLimitTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>, webDomainTokens: Set<WebDomainToken>) {
         guard let data = defaults?.data(forKey: BlockingStorageKeys.persistentLimitBlocks),
               let blocks = try? JSONDecoder().decode([PersistentLimitBlockData].self, from: data)
-        else { return ([], []) }
+        else { return ([], [], []) }
 
         var apps = Set<ApplicationToken>()
         var categories = Set<ActivityCategoryToken>()
+        var webs = Set<WebDomainToken>()
         for block in blocks {
             apps.formUnion(decodeAppTokens(from: block.appTokens))
             categories.formUnion(decodeCategoryTokens(from: block.categoryTokens))
+            webs.formUnion(decodeWebDomainTokens(from: block.webDomainTokens))
         }
-        return (apps, categories)
+        return (apps, categories, webs)
     }
 
-    private func activeDailyLimitTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>) {
+    private func activeDailyLimitTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>, webDomainTokens: Set<WebDomainToken>) {
         guard let data = defaults?.data(forKey: BlockingStorageKeys.activeDailyLimitBlocks),
               let blocks = try? JSONDecoder().decode([ActiveDailyLimitBlockData].self, from: data)
-        else { return ([], []) }
+        else { return ([], [], []) }
 
         let active = blocks.filter(\.isActive)
         var apps = Set<ApplicationToken>()
         var categories = Set<ActivityCategoryToken>()
+        var webs = Set<WebDomainToken>()
         for block in active {
             apps.formUnion(decodeAppTokens(from: block.appTokens))
             categories.formUnion(decodeCategoryTokens(from: block.categoryTokens))
+            webs.formUnion(decodeWebDomainTokens(from: block.webDomainTokens))
         }
-        return (apps, categories)
+        return (apps, categories, webs)
     }
 
     private func activeTimerTokens() -> (appTokens: Set<ApplicationToken>, categoryTokens: Set<ActivityCategoryToken>) {
@@ -250,6 +260,16 @@ final class ShieldUnlockApplier {
         for base64 in base64Tokens {
             guard let data = Data(base64Encoded: base64),
                   let token = try? JSONDecoder().decode(ActivityCategoryToken.self, from: data) else { continue }
+            tokens.insert(token)
+        }
+        return tokens
+    }
+
+    private func decodeWebDomainTokens(from base64Tokens: [String]) -> Set<WebDomainToken> {
+        var tokens = Set<WebDomainToken>()
+        for base64 in base64Tokens {
+            guard let data = Data(base64Encoded: base64),
+                  let token = try? JSONDecoder().decode(WebDomainToken.self, from: data) else { continue }
             tokens.insert(token)
         }
         return tokens
