@@ -6,7 +6,9 @@ struct LimitsSelectionPill: View {
     let selection: FamilyActivitySelection
 
     private var selectedCount: Int {
-        selection.applicationTokens.count + selection.categoryTokens.count
+        selection.applicationTokens.count
+            + selection.categoryTokens.count
+            + selection.webDomainTokens.count       // websites count toward the total so the pill doesn't say "Select Apps"
     }
 
     private var singleApplicationToken: ApplicationToken? {
@@ -17,6 +19,11 @@ struct LimitsSelectionPill: View {
     private var singleCategoryToken: ActivityCategoryToken? {
         guard selectedCount == 1, selection.categoryTokens.count == 1 else { return nil }
         return selection.categoryTokens.first
+    }
+
+    private var singleWebDomainToken: WebDomainToken? {
+        guard selectedCount == 1, selection.webDomainTokens.count == 1 else { return nil }
+        return selection.webDomainTokens.first
     }
 
     private var multiSelectionLabel: String {
@@ -49,6 +56,21 @@ struct LimitsSelectionPill: View {
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
+            } else if let token = singleWebDomainToken {
+                // Single-website pill: Safari compass glyph + the domain string via Label's titleOnly
+                // style. We draw our own SF Symbol because WebDomainToken's Label renders a small
+                // icon that doesn't match Apple's native "circled compass" treatment.
+                Image(systemName: "safari.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 24, height: 24)
+
+                Label(token)
+                    .labelStyle(.titleOnly)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             } else {
                 Image(systemName: selectedCount > 1 ? "square.stack.3d.up.fill" : "plus")
                     .font(.system(size: 14, weight: .semibold))

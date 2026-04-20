@@ -22,7 +22,10 @@ struct DailyLimitRow: View {
         let categories = FamilyActivityUtils
             .decodeCategoryTokens(from: limit.categoryTokens.removingDuplicatesPreservingOrder())
             .map(DisplayToken.category)
-        return (applications + categories).removingDuplicatesPreservingOrder()
+        let webDomains = FamilyActivityUtils
+            .decodeWebDomainTokens(from: limit.webDomainTokens.removingDuplicatesPreservingOrder())
+            .map(DisplayToken.webDomain)
+        return (applications + categories + webDomains).removingDuplicatesPreservingOrder()
     }
 
     private var displayedIconCount: Int {
@@ -95,6 +98,13 @@ struct DailyLimitRow: View {
                     .font(DSTypography.body)
                     .foregroundStyle(DSColors.textPrimary)
                     .lineLimit(1)
+            case .webDomain(let token):
+                Label(token)
+                    .labelStyle(.titleOnly)
+                    .font(DSTypography.body)
+                    .foregroundStyle(DSColors.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             }
         } else {
             Text(limit.appName)
@@ -148,7 +158,14 @@ struct FocusScheduleRow: View {
                     .removingDuplicatesPreservingOrder()
             )
             .map(DisplayToken.category)
-        return (applications + categories).removingDuplicatesPreservingOrder()
+        let webDomains = FamilyActivityUtils
+            .decodeWebDomainTokens(
+                from: schedule.blockedApps
+                    .flatMap(\.webDomainTokens)
+                    .removingDuplicatesPreservingOrder()
+            )
+            .map(DisplayToken.webDomain)
+        return (applications + categories + webDomains).removingDuplicatesPreservingOrder()
     }
 
     private var displayedIconCount: Int {
@@ -302,6 +319,7 @@ private extension Array where Element: Hashable {
 private enum DisplayToken: Hashable {
     case application(ApplicationToken)
     case category(ActivityCategoryToken)
+    case webDomain(WebDomainToken)
 }
 
 @ViewBuilder
@@ -317,6 +335,14 @@ private func tokenThumbnail(_ token: DisplayToken) -> some View {
             .labelStyle(.iconOnly)
             .frame(width: 28, height: 28)
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    case .webDomain:
+        // WebDomainToken's Label icon is tiny and inconsistent; use our own Safari glyph
+        // on a white rounded background to match Apple's own website-limit thumbnail.
+        Image(systemName: "safari.fill")
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 28, height: 28)
+            .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
