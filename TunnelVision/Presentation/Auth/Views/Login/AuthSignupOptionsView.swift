@@ -49,7 +49,7 @@ struct AuthSignupOptionsView: View {
                CenteredHeader(
                    showAppTitle: false,
                    headline: "Let's get started",
-                   subtitle: "Create your account to save your limits."
+                   subtitle: "Create an account to keep your habits and streaks."
                )
 
                formSection
@@ -78,7 +78,7 @@ struct AuthSignupOptionsView: View {
                    CenteredHeader(
                        showAppTitle: false,
                        headline: "Let's get started",
-                       subtitle: "Create your account to save your limits."
+                       subtitle: "Create an account to keep your habits and streaks."
                    )
 
                    formSection

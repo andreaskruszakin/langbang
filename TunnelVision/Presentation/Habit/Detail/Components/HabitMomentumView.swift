@@ -35,6 +35,14 @@ struct HabitMomentumView: View {
                 Text("Momentum")
                     .font(.system(.title, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.78))
+
+                // `HabitMomentumCalculator`: +1 for each planned day done, -1 for each one
+                // missed (never below 0), and a skipped day changes nothing.
+                Text("Up one for every planned day you do this, down one for every day you miss.")
+                    .font(.system(.footnote, weight: .regular))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if let sharedWeekDisplay = display.sharedWeekDisplay {
@@ -309,7 +317,7 @@ struct HabitMomentumView: View {
 
     private var momentumExplanationText: String {
         display.sharedWeekDisplay?.summary
-            ?? "Momentum builds each day you complete this habit in a row. Complete today to keep it going."
+            ?? "Skipping a day on purpose keeps it where it is. Finish today to add one."
     }
 
     private var momentumBoltGradient: LinearGradient {

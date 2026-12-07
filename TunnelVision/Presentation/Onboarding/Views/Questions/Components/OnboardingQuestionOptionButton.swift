@@ -5,13 +5,15 @@ struct OnboardingQuestionOptionButton: View {
     let iconName: String?
     let title: String
     let isSelected: Bool
+    /// The curve the selection changes on. The first-run variants pass `.snappy`.
+    var animation: Animation = .easeInOut(duration: 0.18)
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button {
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+            withAnimation(reduceMotion ? nil : animation) {
                 action()
             }
         } label: {

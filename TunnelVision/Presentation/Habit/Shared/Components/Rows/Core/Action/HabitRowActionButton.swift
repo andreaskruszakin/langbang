@@ -12,7 +12,6 @@ struct HabitRowActionButton: View {
     @State private var animateBounce = false
     @State private var impactFeedbackTrigger = false
     @State private var successFeedbackTrigger = false
-    @State private var pressDownFeedbackTrigger = false
     @State private var didTriggerPressDown = false
 
     init(
@@ -54,9 +53,9 @@ struct HabitRowActionButton: View {
         .buttonStyle(.plain)
         .scaleEffect(isPressed ? 0.85 : 1.0)
         .opacity(isPressed ? 0.9 : 1.0)
-        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isPressed)
-        .sensoryFeedback(.selection, trigger: pressDownFeedbackTrigger)
-        .sensoryFeedback(.impact(weight: .medium), trigger: impactFeedbackTrigger)
+        .animation(.snappy, value: isPressed)
+        // One haptic per tap: a tick for logging progress, success for finishing the habit.
+        .sensoryFeedback(.selection, trigger: impactFeedbackTrigger)
         .sensoryFeedback(.success, trigger: successFeedbackTrigger)
         .contentShape(Circle())
         .simultaneousGesture(
@@ -64,7 +63,6 @@ struct HabitRowActionButton: View {
                 .onChanged { _ in
                     guard !didTriggerPressDown else { return }
                     didTriggerPressDown = true
-                    pressDownFeedbackTrigger.toggle()
                     onPressDown?()
                 }
                 .onEnded { _ in

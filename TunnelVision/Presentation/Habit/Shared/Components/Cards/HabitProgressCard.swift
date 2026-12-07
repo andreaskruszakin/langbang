@@ -147,7 +147,7 @@ struct HabitProgressCard: View {
         .onChange(of: progress) { _, newValue in
             if !isDragging {
                 if hasAppearedOnce {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                    withAnimation(.smooth) {
                         sliderValue = newValue * Double(maxValue)
                     }
                 } else {
@@ -224,7 +224,7 @@ struct HabitProgressCard: View {
                     .foregroundStyle(.gray)
             }
             .transition(.opacity)
-            .animation(.easeInOut(duration: 0.2), value: didInteract)
+            .animation(.snappy, value: didInteract)
         }
     }
 }

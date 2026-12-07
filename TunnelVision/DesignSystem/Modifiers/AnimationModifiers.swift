@@ -149,7 +149,7 @@ public struct PressEffectButtonStyle: ButtonStyle {
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? scale : 1)
-            .animation(DSAnimation.fast, value: configuration.isPressed)
+            .animation(.snappy, value: configuration.isPressed)
     }
 }
 

@@ -13,6 +13,9 @@ import Supabase
 /// `-demoOnboarding` keeps the network cut but signs nobody in, so the onboarding can be walked
 /// up to the sign-up screen without creating anything on the production backend.
 ///
+/// `-demoOnboarding -firstRun A` (or B, C) shows one of the first-run variants instead. It ends
+/// on Today with the habits the person just made, stored in the same in-memory backend.
+///
 /// Use it in a simulator or a spare install. It writes the same UserDefaults flags a real
 /// session does (onboarding done, profile complete), so it would confuse a real account's install.
 enum DemoMode {
@@ -37,6 +40,29 @@ enum DemoMode {
     /// False for `-demoOnboarding`, which stops at the first-run screens.
     static var signsIn: Bool {
         ProcessInfo.processInfo.arguments.contains("-demo")
+    }
+
+    /// True for `-demoOnboarding`. An earlier launch may have marked onboarding as done, which
+    /// would open the login screen, so the app clears that flag and starts at the first screen.
+    static var startsAtFirstScreen: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-demoOnboarding")
+        #else
+        false
+        #endif
+    }
+
+    /// The variant named after `-firstRun`, when the app starts on the first run.
+    static var firstRunVariant: FirstRunVariant? {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        guard !signsIn,
+              let index = arguments.firstIndex(of: "-firstRun"),
+              arguments.indices.contains(index + 1) else { return nil }
+        return FirstRunVariant(rawValue: arguments[index + 1].uppercased())
+        #else
+        return nil
+        #endif
     }
 
     static var authUser: Auth.User {
@@ -78,9 +104,11 @@ enum DemoMode {
         container.subscriptionStatusProvider = DemoSubscriptionStatusProvider()
         container.subscriptionStorefront = DemoSubscriptionStorefront()
         container.leaderboardService = DemoLeaderboardService()
+        // A first run starts with no habits: the person makes them.
+        let startsEmpty = firstRunVariant != nil
         container.repositoryRegistry.habitRemote = DemoHabitBackend(
-            habits: DemoSeed.habits,
-            occurrences: DemoSeed.occurrences()
+            habits: startsEmpty ? [] : DemoSeed.habits,
+            occurrences: startsEmpty ? [] : DemoSeed.occurrences()
         )
         container.repositoryRegistry.limitsRepository = DemoLimitsRepository()
         container.repositoryRegistry.unlockRequestRepository = DemoLimitsRepository()
@@ -126,6 +154,12 @@ final class DemoAuthManager: AuthManagerProtocol {
         }
         store.setAuthenticated(user: DemoMode.authUser)
         store.setProfile(DemoSeed.profile)
+    }
+
+    /// Signs in the person who just finished a first run, with a profile made today.
+    func signInNewcomer() {
+        store.setAuthenticated(user: DemoMode.authUser)
+        store.setProfile(DemoSeed.newcomer)
     }
 
     func refreshSession() async throws {}

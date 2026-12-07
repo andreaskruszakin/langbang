@@ -6,11 +6,14 @@ struct OrbitHeaderView: View {
         let id: String
         let userId: String
         let fallbackURL: String?
+        /// Shown as an initial when there is no photo.
+        let name: String?
 
-        init(userId: String, fallbackURL: String?) {
+        init(userId: String, fallbackURL: String?, name: String? = nil) {
             self.id = userId
             self.userId = userId
             self.fallbackURL = fallbackURL
+            self.name = name
         }
     }
 
@@ -175,7 +178,8 @@ struct OrbitHeaderView: View {
                     userId: avatar.userId,
                     fallbackURL: avatar.fallbackURL,
                     size: .l,
-                    border: .double()
+                    border: .double(),
+                    name: avatar.name
                 )
                 .contentShape(Circle())
                 .onTapGesture { onAvatarTap?(avatar) }
@@ -231,7 +235,8 @@ struct OrbitHeaderView: View {
             userId: avatar.userId,
             fallbackURL: avatar.fallbackURL,
             size: .m,
-            border: .double()
+            border: .double(),
+            name: avatar.name
         )
             .frame(width: 40, height: 40)
             .shadow(radius: 2, y: 1)

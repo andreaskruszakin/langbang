@@ -82,7 +82,7 @@ extension HabitProgressCard {
                 .foregroundStyle(.white)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .animation(.spring(response: 0.3), value: breakDurationText)
+                .animation(.snappy, value: breakDurationText)
         }
     }
     
@@ -134,7 +134,7 @@ extension HabitProgressCard {
                 .foregroundStyle(.white)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .animation(.spring(response: 0.3), value: countdownSeconds)
+                .animation(.snappy, value: countdownSeconds)
         }
     }
     
@@ -151,7 +151,7 @@ extension HabitProgressCard {
                 .foregroundStyle(.white)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .animation(.spring(response: 0.3), value: Int(timerCountdown))
+                .animation(.snappy, value: Int(timerCountdown))
         }
     }
     
@@ -167,7 +167,7 @@ extension HabitProgressCard {
                 .font(.headline)
                 .foregroundStyle(.white)
                 .contentTransition(.numericText())
-                .animation(.spring(response: 0.3), value: Int(sliderValue))
+                .animation(.snappy, value: Int(sliderValue))
         }
     }
     

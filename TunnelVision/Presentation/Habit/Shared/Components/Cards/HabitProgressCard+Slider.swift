@@ -117,7 +117,7 @@ extension HabitProgressCard {
                 Capsule()
                     .fill(progressBarFillColor)
                     .frame(width: max(0, geo.size.width * CGFloat(effectiveProgress)), height: 8)
-                    .animation(hasAppearedOnce ? .spring(response: 0.3, dampingFraction: 0.8) : .none, value: effectiveProgress)
+                    .animation(hasAppearedOnce ? .smooth : .none, value: effectiveProgress)
             }
             .clipShape(Capsule())
         }

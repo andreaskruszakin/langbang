@@ -65,7 +65,7 @@ struct HabitRowActionRing<Content: View>: View {
                         .tint(progressRingColor)
                         .frame(width: size, height: size)
                         .scaleEffect(progressRingScale)
-                        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: clampedProgress)
+                        .animation(.smooth, value: clampedProgress)
                     } else {
                         progressCircle
                     }
@@ -88,7 +88,7 @@ struct HabitRowActionRing<Content: View>: View {
                 style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
             )
             .rotationEffect(.degrees(-90))
-            .animation(.spring(response: 0.5, dampingFraction: 0.8), value: clampedProgress)
+            .animation(.smooth, value: clampedProgress)
     }
 
     @ViewBuilder

@@ -17,7 +17,12 @@ struct HabitsMainView: View {
     let onRowTap: (HabitsMainRow) -> Void
     let onActionPressDown: (HabitsMainRow) -> Void
     let onActionTap: (HabitsMainRow) -> Void
+    /// Set once Today's rows have risen in. Kept by the screen so a tab switch never replays it.
+    @Binding var hasRevealedRows: Bool
+    /// Opens sign-up when the habits live only on this phone. Nil hides the offer.
+    var onSaveHabits: (() -> Void)?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showCompleted: Bool = false
     @State private var rowFrames = RowFrameBox()
     @State private var rowConfettiPoint: CGPoint = .zero
@@ -43,6 +48,7 @@ struct HabitsMainView: View {
                     )
                     .equatable()
                     .captureHabitRowFrame(id: row.id)
+                    .modifier(TodayRowRise(index: index, isShown: hasRevealedRows, reduceMotion: reduceMotion))
                     .transition(.scale(scale: 0.95, anchor: .center).combined(with: .opacity))
                     .zIndex(Double(1000 - index))
                 }
@@ -68,7 +74,7 @@ struct HabitsMainView: View {
 
                         // Toggle Pill
                         Button {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
+                            withAnimation(.smooth) {
                                 showCompleted.toggle()
                             }
                         } label: {
@@ -82,15 +88,22 @@ struct HabitsMainView: View {
                         .zIndex(1001)
                     }
                 }
-                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: showCompleted)
-                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: completedRows.isEmpty)
+                .animation(.smooth, value: showCompleted)
+                .animation(.smooth, value: completedRows.isEmpty)
+
+                if let onSaveHabits {
+                    SaveHabitsRow(action: onSaveHabits)
+                        .padding(.top, 8)
+                }
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .padding(.bottom, 24)
-            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: activeRows.map(\.id))
-            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: completedRows.map(\.id))
+            .animation(.smooth, value: activeRows.map(\.id))
+            .animation(.smooth, value: completedRows.map(\.id))
         }
+        .onAppear(perform: revealRowsIfNeeded)
+        .onChange(of: activeRows.isEmpty && completedRows.isEmpty) { _, _ in revealRowsIfNeeded() }
         .coordinateSpace(name: HabitsMainRowFrameCoordinateSpace.name)
         .overlay {
             ZStack(alignment: .topLeading) {
@@ -116,6 +129,12 @@ struct HabitsMainView: View {
         .navigationTitle("")
         .toolbarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
+    }
+
+    /// Lets Today's rows rise in the first time there are any, and never again.
+    private func revealRowsIfNeeded() {
+        guard !hasRevealedRows, !(activeRows.isEmpty && completedRows.isEmpty) else { return }
+        hasRevealedRows = true
     }
 
     @ToolbarContentBuilder
@@ -249,17 +268,15 @@ private struct HabitsMainRowView: View, Equatable {
                 )
             }
         }
-        .scaleEffect(display.row.isCompleted && isPressed ? 0.96 : 1.0)
-        .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isPressed)
+        .scaleEffect(isPressed ? 0.97 : 1.0)
+        .animation(.snappy, value: isPressed)
         .sensoryFeedback(.impact(weight: .light), trigger: completedLongPressFeedbackTrigger)
         .onTapGesture {
             onTap() // Always trigger tap
         }
         .accessibilityAddTraits(.isButton)
         .onLongPressGesture(minimumDuration: 0.01, maximumDistance: 12, pressing: { pressing in
-            if display.row.isCompleted {
-                isPressed = pressing
-            }
+            isPressed = pressing
         }, perform: {
             if display.row.isCompleted {
                 completedLongPressFeedbackTrigger.toggle()
@@ -281,6 +298,53 @@ private struct HabitsMainRowView: View, Equatable {
             // Stable for UI tests while the spoken label changes with the habit's state.
             .accessibilityIdentifier("habit-action-\(display.row.title)")
         }
+    }
+}
+
+/// Today's rows fade and rise 8pt the first time they appear. The first three stagger by 40ms
+/// and the rest arrive with the third. With Reduce Motion they only fade.
+private struct TodayRowRise: ViewModifier {
+    let index: Int
+    let isShown: Bool
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isShown ? 1 : 0)
+            .offset(y: isShown || reduceMotion ? 0 : 8)
+            .animation(.smooth.delay(reduceMotion ? 0 : Double(min(index, 2)) * 0.04), value: isShown)
+    }
+}
+
+/// A quiet offer under Today's habits to make an account, shown while they live only on this
+/// phone.
+private struct SaveHabitsRow: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Save your habits")
+                        .font(.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.9))
+                    Text("Make an account so they come with you to a new phone.")
+                        .font(.system(.footnote, weight: .regular))
+                        .foregroundStyle(.gray)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(.gray)
+                    .accessibilityHidden(true)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard(cornerRadius: HabitRowTokens.cornerRadius)
+        }
+        .buttonStyle(PressEffectButtonStyle(scale: 0.97))
+        .accessibilityIdentifier("today-save-habits")
     }
 }
 
@@ -374,7 +438,6 @@ private struct HabitRowHealthGauge: View {
 private struct CompletedTogglePill: View {
     let count: Int
     let isExpanded: Bool
-    private let transitionDuration: Double = 0.22
     private let transitionBlur: CGFloat = 6
 
     var body: some View {
@@ -389,6 +452,7 @@ private struct CompletedTogglePill: View {
                 title: "\(count) completed",
                 isVisible: !isExpanded
             )
+            .animation(.snappy, value: count)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -409,10 +473,11 @@ private struct CompletedTogglePill: View {
             Text(title)
                 .font(.system(.body, weight: .medium))
                 .foregroundStyle(.gray)
+                .contentTransition(.numericText())
         }
         .opacity(isVisible ? 1 : 0)
         .blur(radius: isVisible ? 0 : transitionBlur)
-        .animation(.easeInOut(duration: transitionDuration), value: isVisible)
+        .animation(.snappy, value: isVisible)
     }
 }
 
@@ -542,7 +607,8 @@ private struct HabitsMainViewPreview: View {
                 onAddTap: {},
                 onRowTap: { _ in },
                 onActionPressDown: { _ in },
-                onActionTap: { row in handleActionTap(row) }
+                onActionTap: { row in handleActionTap(row) },
+                hasRevealedRows: .constant(true)
             )
         }
         .preferredColorScheme(.dark)

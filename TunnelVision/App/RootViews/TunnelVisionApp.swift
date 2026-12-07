@@ -4,7 +4,7 @@ import UIKit
 
 // MARK: - App-Level Authentication State
 
-private enum AppLaunchStorageKeys {
+enum AppLaunchStorageKeys {
     static let hasCompletedInitialOnboarding = "TunnelVision.hasCompletedInitialOnboarding"
 }
 
@@ -76,6 +76,10 @@ struct TunnelVisionApp: App {
         // ✅ Run app setup
         let setup = AppSetup(container: deps, config: config)
         setup.bootstrap()
+
+        if DemoMode.startsAtFirstScreen {
+            hasCompletedOnboarding = false
+        }
     }
 
     var body: some Scene {
@@ -103,6 +107,7 @@ struct TunnelVisionApp: App {
             }
             .appSpinnerStyle()
             .environment(\.appDependencies, Optional(appDependencies as PresentationDependencyFactory))
+            .environment(\.offersHabitSave, DemoMode.firstRunVariant != nil)
             .environment(appDependencies.observableAuthStore)
             .environment(appDependencies.avatarStore)
             .environment(appDependencies.imageCache as? ImageCache ?? ImageCache())
@@ -287,11 +292,15 @@ struct TunnelVisionApp: App {
                 }
             
         case .needsOnboarding:
-            OnboardingView(factory: appDependencies)
-            .onAppear {
+            if let variant = DemoMode.firstRunVariant, let container = appDependencies as? AppContainer {
+                FirstRunHost(variant: variant, services: DemoFirstRun.services(container: container))
+            } else {
+                OnboardingView(factory: appDependencies)
+                .onAppear {
                 #if DEBUG
                 print("🚀 Showing OnboardingView")
                 #endif
+                }
             }
         }
     }

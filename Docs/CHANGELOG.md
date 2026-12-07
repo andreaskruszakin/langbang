@@ -2,7 +2,17 @@
 
 ## 07-12-2026
 
-Polish pass: speed, unit tests, consistent type, VoiceOver names.
+Three first runs and a motion pass. B, the sentence, is the pick, with an emoji on every part.
+
+- **Three first runs behind `-demoOnboarding -firstRun <A|B|C>`.** The current onboarding stays the default. A is a wall of habit chips, then a time of day per habit (`FirstRunWallVariant`, `FirstRunChipFlow`). B writes one habit as "I will [habit] [when] [how often]", then offers a reminder (`FirstRunSentenceVariant`, `FirstRunCue`, `FirstRunDays`). C asks for areas and the quiet part of the day, then shows a plan to edit (`FirstRunQuestionsVariant`, `FirstRunPlanBuilder`). Shared parts: `FirstRunHost`, `FirstRunScaffold`, `StarterHabits`, `FirstRunHabitFactory`, `DemoFirstRun`. Each writes its habits through the demo backend (`DemoHabitBackend.replaceHabits`) and lands on Today with no account. Solves: the first run asked for sign-up and eight questions before a person had made anything.
+- **Save your habits.** Today shows a quiet row after a first run (`SaveHabitsRow`) that opens the sign-up. Its subtitle now talks about habits (`AuthSignupOptionsView`).
+- **Motion.** `.snappy` for presses and toggles, `.smooth` for layout, `.bouncy` once on the first chip. Counts roll with numeric text (`CompletedTogglePill`, `HabitRowSubtitle`, `HabitUnlockProgressRow`). Today's rows rise once with a short stagger (`TodayRowRise`). The leaderboard animates reorders and metric changes. Haptics: selection on add, success on complete, the press haptic gone (`HabitRowActionButton`).
+- **Avatars without a photo show an initial** on a gray disc (`AvatarView.initial(of:)`), on the leaderboard, the orbit and the profile.
+- **Explainers.** One line under "Unlock a New Card" and one under "Momentum" say what each number means.
+- **Showcase.** `scripts/showcase.sh`, schemes `TunnelVision Demo` and `TunnelVision First Run A/B/C`, recordings in `exports/` through Git LFS, contact sheets in `Docs/screenshots/first-run/`.
+- **Tests.** `FirstRunVariantTests` (five UI tests, one at the largest text size) and `FirstRunTests` (13 unit tests).
+
+Earlier the same day, the polish pass: speed, unit tests, consistent type, VoiceOver names.
 
 - **Hidden screens stop redrawing.** Today's one-second ticker now pauses with `PausablePeriodicSchedule` when the tab, the app or a sheet hides it (`HabitsMainScreen`). The Leaderboard orbit (`OrbitHeaderView`), the referral card gradient (`ReferralHeroCardView`), the aurora (`FluidAuroraBackground`) and the profile flame (`ProfileStatsStrip`) pause when off screen or with Reduce Motion. Rive flames are built once per view with `@StateObject` instead of on every render (`StreakBadge`, `StreakBannerView`, `StreakDetailSheet`, `AuthStreakStartView`, `LeaderboardRowView`). Row frames for the confetti live in a plain box, so measuring rows no longer re-renders Today (`HabitsMainView.RowFrameBox`).
 - **Less repeated work at launch and on fetch.** `TunnelVisionApp.refreshBlockingState()` folds four triple refreshes into one coalesced task, and the splash floor drops from 1.2s to 0.6s. `ImageCache` reads disk and cleans old files on its own queue (`cachedImage(for:)`), and avatars load once per view instead of forcing a refetch. `AvatarStore` hands each avatar its own observable entry, so one upload redraws one avatar. `ProfileViewModel` reloads only when stale (30s) or after a habit change. `HabitDetailViewModel` cancels its tasks when it goes away. `LocalHabitRepository.mapOccurrences` fetches progress in batches of 500 instead of one fetch per occurrence.

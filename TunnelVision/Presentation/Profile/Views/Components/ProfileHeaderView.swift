@@ -39,7 +39,7 @@ struct ProfileHeaderView: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            AvatarView(userId: userId, fallbackURL: avatarURL, size: .l, border: .double(), accessibilityLabel: "profile-header")
+            AvatarView(userId: userId, fallbackURL: avatarURL, size: .l, border: .double(), accessibilityLabel: "profile-header", name: displayName.isEmpty ? username : displayName)
 
             VStack(alignment: .leading, spacing: 6) {
                 Group {

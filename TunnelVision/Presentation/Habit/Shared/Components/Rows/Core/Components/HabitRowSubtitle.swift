@@ -21,8 +21,11 @@ struct HabitRowSubtitle: View {
                 Text(part.text)
                     .font(.system(size: 16, weight: part.style == .emphasized ? .bold : .medium))
                     .foregroundStyle(part.style == .emphasized ? .white : .gray)
+                    .contentTransition(.numericText())
             }
         }
         .frame(minHeight: Self.lineHeight, alignment: .leading)
+        // A logged glass rolls from 4 to 5 instead of swapping.
+        .animation(.snappy, value: parts)
     }
 }

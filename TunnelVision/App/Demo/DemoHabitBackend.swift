@@ -18,6 +18,13 @@ actor DemoHabitBackend: HabitRepositoryProtocol {
 
     // MARK: - Habits
 
+    /// Swaps every habit for the ones a first run just made. Their history starts empty.
+    func replaceHabits(_ new: [Habit]) {
+        habits = Dictionary(uniqueKeysWithValues: new.map { ($0.id, $0) })
+        occurrences = [:]
+        blocks = [:]
+    }
+
     func fetchHabit(id: UUID) async throws -> Habit {
         guard let habit = habits[id] else { throw DomainError.notFound }
         return habit

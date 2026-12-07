@@ -22,6 +22,23 @@ enum DemoSeed {
         stats: UserStats(activeVisions: 3, identities: 3, loginStreak: 12, lastLoginDate: DomainDateUtils.dayKey(for: .now))
     )
 
+    /// The person who just finished a first run: joined today, nothing done yet.
+    static var newcomer: AppUser {
+        AppUser(
+            id: DemoMode.userId,
+            username: "you",
+            displayName: "You",
+            email: profile.email,
+            phoneNumber: nil,
+            profileImageUrl: nil,
+            createdAt: .now,
+            updatedAt: .now,
+            isPremium: true,
+            showHabitsOnPublicProfile: false,
+            stats: UserStats(loginStreak: 1, lastLoginDate: DomainDateUtils.dayKey(for: .now))
+        )
+    }
+
     private enum Vision {
         static let health = UUID(uuidString: "D0D0D0D0-0000-4000-8000-0000000000A1")!
         static let mind = UUID(uuidString: "D0D0D0D0-0000-4000-8000-0000000000A2")!

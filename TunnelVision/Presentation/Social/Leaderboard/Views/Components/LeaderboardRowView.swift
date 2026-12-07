@@ -132,7 +132,8 @@ struct LeaderboardRowView: View {
             userId: entry.id.uuidString,
             fallbackURL: entry.avatarURL?.absoluteString,
             size: .s,
-            border: .double()
+            border: .double(),
+            name: entry.username
         )
             .frame(width: 30, height: 30)
     }

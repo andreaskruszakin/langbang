@@ -29,6 +29,13 @@ struct HabitUnlockProgressRow: View {
                     .foregroundStyle(.white.opacity(0.9))
 
                 RewardProgressBar(progress: progress)
+
+                // What the bar counts, read off `RewardCardProgressLogic`: each habit finished
+                // today adds to it, and a full bar opens a quote card.
+                Text("Finishing habits fills this bar. A full bar opens a new quote card.")
+                    .font(.system(.footnote, weight: .regular))
+                    .foregroundStyle(.gray)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -36,8 +43,8 @@ struct HabitUnlockProgressRow: View {
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
         .glassCard(cornerRadius: HabitRowTokens.cornerRadius)
-        .animation(.easeInOut(duration: 0.65), value: progress.currentValue)
-        .animation(.easeInOut(duration: 0.65), value: progress.cooldownUntil)
+        .animation(.smooth, value: progress.currentValue)
+        .animation(.smooth, value: progress.cooldownUntil)
     }
 }
 
@@ -75,12 +82,13 @@ private struct RewardProgressBar: View {
                     .font(.system(size: 12, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
                     .monospacedDigit()
+                    .contentTransition(.numericText())
                     .frame(maxWidth: .infinity, alignment: .center)
                     .blendMode(.difference)
             }
         }
         .frame(height: 26)
-        .animation(.timingCurve(0.4, 0, 0.2, 1, duration: 0.65), value: progress.currentValue)
+        .animation(.smooth, value: progress.currentValue)
     }
 }
 

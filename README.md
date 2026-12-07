@@ -9,6 +9,38 @@ This repo is the habit tracker as it stood in September 2026 (`dev` in
 lives in its own repo, https://github.com/andreaskruszakin/tunnel-vision-beacon. The two share a
 bundle id, so installing one on a device replaces the other.
 
+## Show it to someone
+
+Three new first runs sit beside the current one. Each ends on Today with real habits made, and
+none asks for an account before that.
+
+```bash
+scripts/showcase.sh B      # first run B on the iPhone 17e simulator
+scripts/showcase.sh demo   # the seeded app, signed in
+```
+
+The script builds, boots the simulator if it has to, installs and launches with the right
+arguments. `SHOWCASE_DEVICE="iPhone 17 Pro"` picks another simulator. In Xcode, the schemes
+`TunnelVision Demo` and `TunnelVision First Run A`, `B` and `C` do the same.
+
+- **A, pick from the wall.** Tap the habits you want from a slowly drifting wall, then say
+  morning, afternoon or evening for each. Three picks reach Today in five taps.
+- **B, one habit as a sentence.** "I will 📚 read for 20 minutes 🍽️ after dinner 🔁 every day",
+  each part tappable. Then a reminder, which asks for notifications. Two taps to Today.
+  This is the one we picked.
+- **C, two questions.** Up to three areas (sleep, focus, less phone and so on), then when the
+  day is quietest. You get a plan to switch off or edit, then "Start this plan". Four taps.
+
+A debug build shows an A, B, C switch at the top of the first screen. Today then shows a quiet
+"Save your habits" row that opens the sign-up.
+
+A simulator can't grant Screen Time, so C's app limit always shows its "not allowed" note, and
+notifications land in the simulator's own centre, not on a phone.
+
+![First run A](Docs/screenshots/first-run/habits-A.png)
+![First run B](Docs/screenshots/first-run/habits-B.png)
+![First run C](Docs/screenshots/first-run/habits-C.png)
+
 ## What it looks like
 
 Demo mode on an iPhone 17e simulator, from the walkthrough test.
@@ -67,14 +99,16 @@ xcodebuild test -project TunnelVision.xcodeproj -scheme TunnelVisionWalkthrough 
   CODE_SIGNING_ALLOWED=NO
 ```
 
-`TunnelVisionWalkthrough` runs four UI tests in demo mode. `DemoWalkthroughTests` keeps a
+`TunnelVisionWalkthrough` runs nine UI tests in demo mode. `DemoWalkthroughTests` keeps a
 screenshot of every screen: the seeded app (Today, logging progress, a habit's detail,
 Leaderboard, Profile, Limits) and the onboarding from the first screen to sign-up.
 `PerformanceTests` measures launch time over five launches, and the CPU and wall-clock time of a
 fixed script on Today (ten seconds idle, then four scrolls). Run those alone with
 `-only-testing:TunnelVisionUITests/PerformanceTests` to compare a change against `main`.
+`FirstRunVariantTests` walks each first run to Today, once more at the largest text size, and
+saves its screens as `firstrun-<A|B|C>-<nn>-<slug>`.
 
-The unit tests, 112 of them in `TunnelVisionTests`, run with the `TunnelVision` scheme:
+The unit tests, 125 of them in `TunnelVisionTests`, run with the `TunnelVision` scheme:
 
 ```bash
 xcodebuild test -project TunnelVision.xcodeproj -scheme TunnelVision \

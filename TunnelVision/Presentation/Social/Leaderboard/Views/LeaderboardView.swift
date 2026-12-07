@@ -21,7 +21,8 @@ struct LeaderboardView: View {
         guard let info = vm.currentUserAvatar else { return nil }
         return OrbitHeaderView.OrbitAvatar(
             userId: info.id,
-            fallbackURL: info.url
+            fallbackURL: info.url,
+            name: username(for: info.id)
         )
     }
     
@@ -30,9 +31,14 @@ struct LeaderboardView: View {
         vm.orbitingAvatars.map { info in
             OrbitHeaderView.OrbitAvatar(
                 userId: info.id,
-                fallbackURL: info.url
+                fallbackURL: info.url,
+                name: username(for: info.id)
             )
         }
+    }
+
+    private func username(for userId: String) -> String? {
+        vm.entries.first { $0.id.uuidString.lowercased() == userId.lowercased() }?.username
     }
     
     /// Dynamic subtitle based on selected metric
@@ -104,6 +110,7 @@ struct LeaderboardView: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
+                        .animation(.snappy, value: vm.metric)
 
                         if vm.isStale {
                             HStack(spacing: 6) {
@@ -139,6 +146,8 @@ struct LeaderboardView: View {
                                     .padding(.horizontal, 16)
                                 }
                             }
+                            // A new metric reorders the same friends; they slide to their ranks.
+                            .animation(.smooth, value: vm.entries.map(\.id))
                             .padding(.bottom, 8)
 
                             navigationCTA

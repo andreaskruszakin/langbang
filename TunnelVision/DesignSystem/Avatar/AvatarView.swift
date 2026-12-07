@@ -20,6 +20,9 @@ struct AvatarView: View {
     let accessibilityLabel: String?
     let useCachedLoader: Bool
     let dprAware: Bool
+    /// Whose avatar this is. With no photo, their initial shows on a gray disc instead of a
+    /// blank white circle.
+    let name: String?
 
     @State private var isLoaded: Bool = false
     @State private var renderedImage: UIImage?
@@ -36,7 +39,8 @@ struct AvatarView: View {
         border: AvatarBorder = .none,
         accessibilityLabel: String? = nil,
         useCachedLoader: Bool = false,
-        dprAware: Bool = true
+        dprAware: Bool = true,
+        name: String? = nil
     ) {
         self.init(
             userId: nil,
@@ -45,7 +49,8 @@ struct AvatarView: View {
             border: border,
             accessibilityLabel: accessibilityLabel,
             useCachedLoader: useCachedLoader,
-            dprAware: dprAware
+            dprAware: dprAware,
+            name: name
         )
     }
 
@@ -56,7 +61,8 @@ struct AvatarView: View {
         border: AvatarBorder = .none,
         accessibilityLabel: String? = nil,
         useCachedLoader: Bool = false,
-        dprAware: Bool = true
+        dprAware: Bool = true,
+        name: String? = nil
     ) {
         self.init(
             userId: userId,
@@ -65,7 +71,8 @@ struct AvatarView: View {
             border: border,
             accessibilityLabel: accessibilityLabel,
             useCachedLoader: useCachedLoader,
-            dprAware: dprAware
+            dprAware: dprAware,
+            name: name
         )
     }
 
@@ -76,8 +83,10 @@ struct AvatarView: View {
         border: AvatarBorder,
         accessibilityLabel: String?,
         useCachedLoader: Bool,
-        dprAware: Bool
+        dprAware: Bool,
+        name: String?
     ) {
+        self.name = name
         self.userId = userId
         self.initialURL = initialURL
         self.size = size
@@ -92,7 +101,14 @@ struct AvatarView: View {
     var body: some View {
         let dimension = CGFloat(size.rawValue)
         ZStack {
-            Circle().fill(.white)
+            if isLoaded, renderedImage == nil, let initial = Self.initial(of: name) {
+                Circle().fill(DSColors.gray47)
+                Text(initial)
+                    .font(.system(size: dimension * 0.42, weight: .semibold))
+                    .foregroundStyle(.white)
+            } else {
+                Circle().fill(.white)
+            }
             content
                 .frame(width: dimension, height: dimension)
                 .clipShape(Circle())
@@ -167,6 +183,12 @@ struct AvatarView: View {
 
     private var effectiveURL: String? {
         observerBridge?.url ?? initialURL
+    }
+
+    /// The first letter of a name, as a capital, for the monogram.
+    static func initial(of name: String?) -> String? {
+        guard let first = name?.trimmingCharacters(in: .whitespacesAndNewlines).first else { return nil }
+        return String(first).uppercased()
     }
 }
 

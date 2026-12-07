@@ -17,6 +17,9 @@ struct HabitsMainScreen: View {
     @State private var completionConfettiTrigger: Int = 0
     @State private var pausedTimelineNow: Date?
     @State private var isScreenVisible = false
+    @State private var hasRevealedRows = false
+    @State private var signUpViewModel: AuthViewModel?
+    @Environment(\.offersHabitSave) private var offersHabitSave
     private let shouldLoadOnAppear: Bool
     private let completionPillTabBarGap: CGFloat = 14
 
@@ -48,6 +51,14 @@ struct HabitsMainScreen: View {
             HabitsView(factory: factory)
         }
         .habitsMainSheets(view: self)
+        .sheet(isPresented: Binding(
+            get: { signUpViewModel != nil },
+            set: { if !$0 { signUpViewModel = nil } }
+        )) {
+            if let signUpViewModel {
+                AuthSignupOptionsView(viewModel: signUpViewModel)
+            }
+        }
         .task {
             guard shouldLoadOnAppear else { return }
             await Task.yield()
@@ -120,7 +131,9 @@ struct HabitsMainScreen: View {
                         habitId: item.id,
                         wasCompletedBeforeAction: item.completed
                     )
-                }
+                },
+                hasRevealedRows: $hasRevealedRows,
+                onSaveHabits: offersHabitSave ? { signUpViewModel = factory.auth.makeAuthViewModel() } : nil
             )
             .refreshable { vm.refresh() }
             stateOverlay()
