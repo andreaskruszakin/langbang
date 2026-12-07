@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Final question-stage screen showing two diverging curves:
 /// "Good Habits" curving up and "Scrolling" curving down,
-/// with a Y-axis label of "FOCUS".
+/// with a Y-axis label of "Focus".
 struct CompoundGrowthView: View {
     var onContinue: () -> Void
 
@@ -139,10 +139,9 @@ struct CompoundGrowthView: View {
                 .frame(width: axisRight - axisLeft, height: 1.6)
                 .position(x: (axisLeft + axisRight) / 2, y: axisBottom)
 
-                // "FOCUS" label — close to the Y-axis
-                Text("FOCUS")
-                    .font(.system(.caption, design: .monospaced, weight: .bold))
-                    .tracking(2)
+                // "Focus" label, close to the Y-axis
+                Text("Focus")
+                    .font(.system(.caption, weight: .bold))
                     .foregroundStyle(.white.opacity(0.7))
                     .rotationEffect(.degrees(-90))
                     .position(x: axisLeft - 14, y: (axisTop + axisBottom) / 2)
@@ -157,10 +156,9 @@ struct CompoundGrowthView: View {
                     .trim(from: 0, to: curveProgress)
                     .stroke(Color(red: 0.85, green: 1.0, blue: 0.85), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
 
-                // "GOOD HABITS" label
-                Text("GOOD HABITS")
-                    .font(.system(.caption, design: .monospaced, weight: .bold))
-                    .tracking(1.5)
+                // "Good habits" label
+                Text("Good habits")
+                    .font(.system(.caption, weight: .bold))
                     .foregroundStyle(.white.opacity(0.9))
                     .position(x: axisRight - cellSize * 1.5, y: axisTop + cellSize * 0.55)
                     .opacity(curveProgress)
@@ -171,10 +169,9 @@ struct CompoundGrowthView: View {
                     .trim(from: 0, to: curveProgress)
                     .stroke(Color(red: 1.0, green: 0.85, blue: 0.85), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
 
-                // "SCROLLING" label
-                Text("SCROLLING")
-                    .font(.system(.caption, design: .monospaced, weight: .bold))
-                    .tracking(1.5)
+                // "Scrolling" label
+                Text("Scrolling")
+                    .font(.system(.caption, weight: .bold))
                     .foregroundStyle(.white.opacity(0.9))
                     .position(x: axisRight - cellSize * 0.9, y: axisBottom - cellSize * 0.55)
                     .opacity(curveProgress)

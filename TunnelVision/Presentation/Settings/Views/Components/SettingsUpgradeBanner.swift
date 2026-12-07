@@ -115,5 +115,5 @@ struct SettingsUpgradeBanner: View {
     SettingsUpgradeBanner(priceText: "0,00 UAH", onUpgrade: {})
         .padding(.top, 40)
         .preferredColorScheme(.dark)
-        .background(Color(red: 0.10588, green: 0.10588, blue: 0.1106))
+        .background(DSColors.surfaceSecondary)
 }

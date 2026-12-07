@@ -6,7 +6,7 @@ struct SoundEffectsToggleRow: View {
     let onToggle: (Bool) -> Void
 
     var body: some View {
-        SettingsSection(title: "AUDIO") {
+        SettingsSection(title: "Audio") {
             ToggleRow(
                 icon: "speaker.wave.2.fill",
                 title: "Sound effects",

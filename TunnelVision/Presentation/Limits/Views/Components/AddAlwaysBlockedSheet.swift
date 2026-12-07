@@ -103,7 +103,7 @@ struct AddAlwaysBlockedSheet: View {
         .alert("Screen Time Permission Required", isPresented: $showAuthDeniedAlert) {
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
+                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
                 }
             }
             Button("Cancel", role: .cancel) {}

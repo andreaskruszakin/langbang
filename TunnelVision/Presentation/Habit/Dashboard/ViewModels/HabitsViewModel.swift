@@ -82,7 +82,15 @@ final class HabitsViewModel {
     private(set) var orderedListItems: [HabitInstance] = []
     private(set) var orderedActiveItemsCache: [HabitInstance] = []
     private(set) var mainRowSectionsCache = HabitsViewModel.HabitsMainRowSections(activeRows: [], completedRows: [])
-    private(set) var visionColorHexById: [UUID: String] = [:]
+    /// Rows on Today read their glow from this map, and their display is cached. Colours can
+    /// arrive after the cache was built, so a change rebuilds the rows. Until this existed the
+    /// glow only showed up when a duplicate launch refresh happened to rebuild them later.
+    private(set) var visionColorHexById: [UUID: String] = [:] {
+        didSet {
+            guard visionColorHexById != oldValue else { return }
+            refreshMainRowSections(now: Date.now, force: true)
+        }
+    }
     private(set) var healthLinkedHabitIds: Set<UUID> = []
 
     // MARK: - Derived State

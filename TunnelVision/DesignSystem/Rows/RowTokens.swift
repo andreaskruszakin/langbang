@@ -41,7 +41,7 @@ public enum RowTokens {
     // MARK: - Colors
     
     /// Row background color
-    public static let background = Color(red: 0.1549, green: 0.14864, blue: 0.16295)
+    public static let background = DSColors.surfaceGrouped
     
     /// Alternate row background (lighter)
     public static let backgroundLight = Color.white.opacity(0.08)

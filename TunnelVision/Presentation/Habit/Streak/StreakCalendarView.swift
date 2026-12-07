@@ -8,15 +8,15 @@ struct StreakCalendarView: View {
     /// Golden streak color
     private let streakColor = LinearGradient(
         colors: [
-            Color(red: 1, green: 0.72, blue: 0.26),
-            Color(red: 1, green: 0.91, blue: 0.52)
+            DSColors.streakAmber,
+            DSColors.streakCream
         ],
         startPoint: .top,
         endPoint: .bottom
     )
     
     /// Weekday headers (Mon-Sun)
-    private let weekdays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+    private let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     
     var body: some View {
         VStack(spacing: 16) {
@@ -54,12 +54,14 @@ struct StreakCalendarView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.7))
                 }
+                .accessibilityLabel("Previous month")
                 
                 Button(action: viewModel.nextMonth) {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.7))
                 }
+                .accessibilityLabel("Next month")
             }
         }
     }
@@ -70,7 +72,7 @@ struct StreakCalendarView: View {
         HStack(spacing: 0) {
             ForEach(weekdays, id: \.self) { day in
                 Text(day)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(.caption2, weight: .medium))
                     .foregroundStyle(.gray)
                     .frame(maxWidth: .infinity)
             }

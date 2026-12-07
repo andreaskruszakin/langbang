@@ -41,7 +41,28 @@ public final class AvatarStore: AvatarStoreProtocol {
 
     public private(set) var records: [String: AvatarRecord] = [:]
 
+    /// One observable URL per user. A view that watches `records` wakes on every write for any
+    /// user, so loading a leaderboard woke every avatar on every tab. Watching an entry wakes
+    /// only the avatars of the users that changed.
+    @ObservationIgnored private var entries: [String: AvatarEntry] = [:]
+
     public init() {}
+
+    func entry(for userId: String) -> AvatarEntry {
+        let key = userId.lowercased()
+        if let existing = entries[key] { return existing }
+        let created = AvatarEntry(url: records[key]?.profileImageURL)
+        entries[key] = created
+        return created
+    }
+
+    private func syncEntries(_ keys: some Sequence<String>) {
+        for key in keys {
+            guard let entry = entries[key] else { continue }
+            let url = records[key]?.profileImageURL
+            if entry.url != url { entry.url = url }
+        }
+    }
 
     public func record(for userId: String) -> AvatarRecord? {
         records[userId.lowercased()]
@@ -80,6 +101,7 @@ public final class AvatarStore: AvatarStoreProtocol {
         guard !changedKeys.isEmpty else { return }
 
         records = updatedRecords
+        syncEntries(changedKeys)
         #if DEBUG
         print("[AvatarStore] batch upsert changed=\(changedKeys.count)")
         #endif
@@ -111,11 +133,25 @@ public final class AvatarStore: AvatarStoreProtocol {
     }
 
     public func remove(userId: String) {
-        records.removeValue(forKey: userId.lowercased())
+        let key = userId.lowercased()
+        records.removeValue(forKey: key)
+        syncEntries([key])
     }
 
     public func reset() {
         records.removeAll()
+        syncEntries(Array(entries.keys))
+    }
+}
+
+/// The avatar URL of one user, observed on its own. See `AvatarStore.entry(for:)`.
+@MainActor
+@Observable
+final class AvatarEntry {
+    fileprivate(set) var url: String?
+
+    init(url: String?) {
+        self.url = url
     }
 }
 
@@ -127,25 +163,25 @@ final class AvatarObserver {
 
     private let userId: String
     private let fallbackURL: String?
-    private let store: AvatarStore
+    private let entry: AvatarEntry
 
     init(userId: String, fallbackURL: String? = nil, store: AvatarStore) {
         let normalized = userId.lowercased()
         self.userId = normalized
         self.fallbackURL = fallbackURL
-        self.store = store
+        self.entry = store.entry(for: normalized)
         updateURL()
         observeStore()
     }
 
     private func updateURL() {
-        url = store.url(for: userId) ?? fallbackURL
+        url = entry.url ?? fallbackURL
     }
 
     private func observeStore() {
         withObservationTracking { [weak self] in
             guard let self else { return }
-            _ = store.records
+            _ = entry.url
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self else { return }

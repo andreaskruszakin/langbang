@@ -58,7 +58,7 @@ struct GoalPickerSheet: View {
                                 .foregroundStyle(.white)
                             Text("Pick your target: sets, minutes, pages…")
                                 .font(.system(.subheadline))
-                                .foregroundStyle(Color(red: 0.6, green: 0.6, blue: 0.60944))
+                                .foregroundStyle(DSColors.gray60)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -73,6 +73,7 @@ struct GoalPickerSheet: View {
                                 .frame(width: 24.0, height: 24.0)
                                 .foregroundStyle(.white)
                         }
+                        .accessibilityLabel("Lower goal")
                         .frame(width: 40.0, height: 40.0)
                         .background(Color(red: 0.22739, green: 0.22778, blue: 0.23795))
                         .clipShape(RoundedRectangle(cornerRadius: 64.0, style: .circular))
@@ -91,6 +92,7 @@ struct GoalPickerSheet: View {
                                 .frame(width: 24.0, height: 24.0)
                                 .foregroundStyle(.white)
                         }
+                        .accessibilityLabel("Raise goal")
                         .frame(width: 40.0, height: 40.0)
                         .background(Color(red: 0.22739, green: 0.22778, blue: 0.23795))
                         .clipShape(RoundedRectangle(cornerRadius: 64.0, style: .circular))

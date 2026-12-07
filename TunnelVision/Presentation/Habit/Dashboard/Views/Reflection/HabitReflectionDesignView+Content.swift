@@ -9,8 +9,6 @@ extension HabitReflectionDesignView {
                 Text(timestampText)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.white.opacity(0.35))
-                    .tracking(1.8)
-                    .textCase(.uppercase)
                     .padding(.top, 4)
             }
 
@@ -19,7 +17,7 @@ extension HabitReflectionDesignView {
                 draftEditor(font: .title2, minHeight: 180)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(vm.habitName.isEmpty ? "GOAL" : vm.habitName)
+                    Text(vm.habitName.isEmpty ? "Goal" : vm.habitName)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(DSColors.textTertiary)
 

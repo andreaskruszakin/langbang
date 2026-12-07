@@ -8,17 +8,18 @@ struct StreakBadge: View {
     @Binding var showStreakDetail: Bool
     
     /// The golden yellow color used for streak display
-    private let streakColor = Color(red: 1.0, green: 0.84, blue: 0.0)
+    private let streakColor = DSColors.streakGold
     
-    /// Rive model for the flame. We keep a handle so we can stop any animations.
-    private let flame = RiveViewModel(fileName: "flame_animationff")
+    /// Rive model for the flame, kept as a state object so the `.riv` file is parsed once per
+    /// badge and not again every time the toolbar re-renders. We keep a handle to stop it.
+    @StateObject private var flame = RiveViewModel(fileName: "flame_animationff")
     
     /// Linear gradient requested: rgba(251, 194, 84, 1) -> rgba(255, 234, 133, 1)
     private var streakGradient: LinearGradient {
         LinearGradient(
             colors: [
-                Color(red: 1, green: 0.72, blue: 0.26),
-                Color(red: 1, green: 0.91, blue: 0.52)
+                DSColors.streakAmber,
+                DSColors.streakCream
             ],
             startPoint: .top,
             endPoint: .bottom
@@ -50,6 +51,7 @@ struct StreakBadge: View {
             .padding(.vertical, 4)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(count) day streak")
     }
 }
 

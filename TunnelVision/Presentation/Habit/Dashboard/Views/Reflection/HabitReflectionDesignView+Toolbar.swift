@@ -17,6 +17,7 @@ extension HabitReflectionDesignView {
                 Image(systemName: "chevron.left")
                     .font(.headline.weight(.semibold))
             }
+            .accessibilityLabel("Back")
             .tint(DSColors.textPrimary)
         }
 

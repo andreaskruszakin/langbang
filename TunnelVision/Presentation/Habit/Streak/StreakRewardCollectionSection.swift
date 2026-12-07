@@ -89,9 +89,8 @@ struct StreakRewardCollectionSection: View {
     private func rewardCard(_ item: UnlockedRewardQuote) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 8) {
-                Text(item.quote.rarity.rawValue.uppercased())
+                Text(item.quote.rarity.rawValue.capitalized)
                     .font(.caption2.weight(.bold))
-                    .tracking(1.4)
                     .foregroundStyle(item.quote.rarity.accentColor)
 
                 Spacer(minLength: 0)

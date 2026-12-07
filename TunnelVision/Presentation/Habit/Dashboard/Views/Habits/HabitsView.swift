@@ -53,13 +53,18 @@ struct HabitsView: View {
         .task { await vm.onAppear() }
         .habitsSheets(view: self)
         .deleteConfirmationAlert(view: self)
-        .alert(item: $disabledAlert) { info in
-            Alert(
-                title: Text(info.title),
-                message: Text(info.message),
-                primaryButton: .default(Text("Enable")) { vm.enableDisabledHabit(habitId: info.id) },
-                secondaryButton: .cancel(Text("Dismiss"))
-            )
+        .alert(
+            disabledAlert?.title ?? "",
+            isPresented: Binding(
+                get: { disabledAlert != nil },
+                set: { if !$0 { disabledAlert = nil } }
+            ),
+            presenting: disabledAlert
+        ) { info in
+            Button("Enable") { vm.enableDisabledHabit(habitId: info.id) }
+            Button("Dismiss", role: .cancel) {}
+        } message: { info in
+            Text(info.message)
         }
     }
     
@@ -113,12 +118,14 @@ struct HabitsView: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 14, weight: .semibold))
             }
+            .accessibilityLabel("Back")
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button(action: { showReorderSheet = true }) {
                 Image(systemName: "arrow.up.arrow.down")
                     .font(.system(size: 14, weight: .semibold))
             }
+            .accessibilityLabel("Reorder habits")
         }
         if #available(iOS 26.0, *) {
             ToolbarSpacer(placement: .topBarTrailing)
@@ -127,6 +134,7 @@ struct HabitsView: View {
             Button(action: { handleAddHabitTap() }) {
                 Image(systemName: "plus").fontWeight(.semibold)
             }
+            .accessibilityLabel("New habit")
         }
     }
     

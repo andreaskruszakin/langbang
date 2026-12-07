@@ -200,6 +200,7 @@ struct VisionPickerSheet: View {
                 } label: {
                     Image(systemName: "chevron.down").fontWeight(.semibold)
                 }
+                .accessibilityLabel("Close")
                 .confirmationDialog("", isPresented: $showDiscardDialog, titleVisibility: .visible) {
                     Button("Discard Changes", role: .destructive) { dismiss() }
                 } message: {
@@ -209,6 +210,7 @@ struct VisionPickerSheet: View {
                 Button { dismiss() } label: {
                     Image(systemName: "chevron.down").fontWeight(.semibold)
                 }
+                .accessibilityLabel("Close")
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
@@ -233,7 +235,7 @@ struct VisionPickerSheet: View {
             emojiButton
             
             TextField("Name", text: $viewModel.name)
-                .font(.system(size: 22, weight: .medium))
+                .font(.system(.title2, weight: .medium))
                 .foregroundStyle(.white)
                 .focused($nameFieldFocus)
                 .padding()

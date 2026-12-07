@@ -31,7 +31,7 @@ final class PaywallViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.ctaTitle(for: .yearly), "Try free for 7 days")
         XCTAssertEqual(viewModel.ctaSubtitle(for: .yearly), "Then $59.99/year")
-        XCTAssertEqual(viewModel.pricingSubtitle(for: .monthly), "3 days free trial")
+        XCTAssertEqual(viewModel.pricingSubtitle(for: .monthly), "Cancel anytime")
         XCTAssertEqual(
             viewModel.trialNoticeText(for: .yearly),
             "We’ll notify you 24h before your 7-day trial ends."

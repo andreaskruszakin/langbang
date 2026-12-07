@@ -38,7 +38,7 @@ struct AuthAppLimitsView: View {
             .safeAreaInset(edge: .bottom) {
                 footer
             }
-            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: { authManager.continueOnboarding() }) {

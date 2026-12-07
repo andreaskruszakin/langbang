@@ -283,6 +283,11 @@ final class NewHabitDiscoveryViewModel {
     func makeDraft(for autofill: NewHabitAutofillOption) -> HabitDraft {
         var draft = autofill.draft
         draft.name = normalizedDraftName(from: autofill.title)
+        // The template's placeholder emoji marks the option card only; the habit gets its own,
+        // the same way a custom draft does.
+        if Self.reservedTemplateEmojis.contains(draft.emoji ?? "") {
+            draft.emoji = randomEditorEmoji()
+        }
         if draft.type == .track && draft.healthSync == nil {
             draft.goalEnabled = false
             draft.goalValue = nil
@@ -686,11 +691,12 @@ final class NewHabitDiscoveryViewModel {
         }
     }
 
+    private static let reservedTemplateEmojis: Set<String> = ["✅", "⏱️", "🗓️"]
+
     private func randomEditorEmoji() -> String {
-        let reservedTemplateEmojis: Set<String> = ["✅", "⏱️", "🗓️"]
         var candidate = HabitDraft.randomEmoji()
         var attempts = 0
-        while reservedTemplateEmojis.contains(candidate) && attempts < 8 {
+        while Self.reservedTemplateEmojis.contains(candidate) && attempts < 8 {
             candidate = HabitDraft.randomEmoji()
             attempts += 1
         }

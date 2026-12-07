@@ -6,17 +6,17 @@ struct StreakDetailSheet: View {
     @State private var viewModel: StreakDetailViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showShareSheet = false
-    @State private var flameAnimation = RiveViewModel(fileName: "flame_animationff")
+    @StateObject private var flameAnimation = RiveViewModel(fileName: "flame_animationff")
     
     /// Golden streak color matching the app's design
-    private let streakColor = Color(red: 1.0, green: 0.84, blue: 0.0)
+    private let streakColor = DSColors.streakGold
     
     /// Gradient for streak text
     private var streakGradient: LinearGradient {
         LinearGradient(
             colors: [
-                Color(red: 1, green: 0.72, blue: 0.26),
-                Color(red: 1, green: 0.91, blue: 0.52)
+                DSColors.streakAmber,
+                DSColors.streakCream
             ],
             startPoint: .top,
             endPoint: .bottom
@@ -93,7 +93,7 @@ struct StreakDetailSheet: View {
             }
             
             // DAY STREAK label
-            Text("DAY STREAK")
+            Text("Day streak")
                 .font(.system(.title3, weight: .bold))
                 .foregroundStyle(streakGradient)
                 .tracking(0)
@@ -122,6 +122,7 @@ struct StreakDetailSheet: View {
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(.white)
         }
+        .accessibilityLabel("Share streak")
     }
     
     // MARK: - Share Sheet

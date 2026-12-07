@@ -38,6 +38,7 @@ struct LimitsSectionHeader: View {
                 Image(systemName: "plus")
                     .font(.system(size: 14, weight: .bold))
             }
+            .accessibilityLabel("Add to \(title)")
             .buttonStyle(.glass)
             .clipShape(Circle())
         } else {
@@ -49,6 +50,7 @@ struct LimitsSectionHeader: View {
                     .background(.ultraThinMaterial, in: Circle())
                     .overlay { Circle().stroke(Color.white.opacity(0.18)) }
             }
+            .accessibilityLabel("Add to \(title)")
             .buttonStyle(.plain)
         }
     }

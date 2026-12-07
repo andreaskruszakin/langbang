@@ -176,7 +176,7 @@ struct RequestDetailView: View {
                     .foregroundStyle(DSColors.textSecondary)
 
                 Text(request.plea)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(.callout, weight: .medium))
                     .foregroundStyle(DSColors.textPrimary)
                     .italic()
             }
@@ -246,7 +246,7 @@ struct RequestDetailView: View {
     private var recipientsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Recipients")
-                .font(.system(size: 20, weight: .regular))
+                .font(.system(.title3, weight: .regular))
                 .foregroundStyle(DSColors.textSecondary)
 
             VStack(spacing: 0) {
@@ -273,7 +273,7 @@ struct RequestDetailView: View {
                             .foregroundStyle(DSColors.textSecondary)
 
                         Text(responseMessage)
-                            .font(.system(size: 16, weight: .regular))
+                            .font(.system(.callout, weight: .regular))
                             .foregroundStyle(DSColors.textPrimary)
                             .italic()
                     }
@@ -312,7 +312,7 @@ struct RequestDetailView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(habitsSectionTitle)                        // "David's progress today" (falls back to "Their progress today")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.system(.title3, weight: .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)                               // guard against long names breaking the layout
                         .minimumScaleFactor(0.85)
@@ -553,8 +553,8 @@ private struct RequestDetailPreviewTopFluidLight: View {
         ZStack(alignment: .top) {
             LinearGradient(
                 stops: [
-                    .init(color: Color(red: 0.82, green: 0.94, blue: 1), location: 0),
-                    .init(color: Color(red: 0.38, green: 0.43, blue: 0.45).opacity(0), location: 1)
+                    .init(color: DSColors.auroraIce, location: 0),
+                    .init(color: DSColors.auroraSlate.opacity(0), location: 1)
                 ],
                 startPoint: UnitPoint(x: 0.5, y: 0),
                 endPoint: UnitPoint(x: 0.5, y: 1)

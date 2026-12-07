@@ -45,7 +45,7 @@ struct HabitCompletionPillView: View {
         .frame(maxWidth: .infinity)
         .glassCard(
             cornerRadius: 999,
-            tint: Color(red: 0.47, green: 0.47, blue: 0.5).opacity(0.16),
+            tint: DSColors.gray47.opacity(0.16),
             style: .interactive
         )
         .contentShape(Capsule())

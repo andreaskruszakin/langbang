@@ -96,7 +96,7 @@ final class NewHabitDiscoveryViewModelTests: XCTestCase {
     func testDiscoverySuggestionsDoNotExposeScheduleHabits() {
         let vm = NewHabitDiscoveryViewModel()
 
-        var surfacedSuggestions = vm.filteredPopularSuggestions
+        var surfacedSuggestions = vm.featuredSuggestions + vm.rowSuggestions
 
         for category in vm.categories where category != .popular {
             vm.selectedCategory = category

@@ -7,7 +7,7 @@ struct AuthOneTimeOfferPitchView: View {
     private let freeTrialHighlight = LinearGradient(
         colors: [
             .white,
-            Color(red: 0.82, green: 0.94, blue: 1),
+            DSColors.auroraIce,
             Color(red: 0.52, green: 0.85, blue: 1)
         ],
         startPoint: .top,
@@ -128,11 +128,10 @@ struct AuthOneTimeOfferPitchView: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(.white)
 
-                Text("NO PAYMENT DUE NOW")
+                Text("No payment due now")
                     .font(.footnote.weight(.black))
                     .foregroundStyle(.white.opacity(0.88))
-                    .tracking(0.6)
-            }
+                                }
             .frame(maxWidth: .infinity)
 
             Button(action: action) {

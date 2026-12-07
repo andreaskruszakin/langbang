@@ -18,7 +18,7 @@ struct SettingsSection<Content: View>: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
             content()
-                .background(Color(red: 0.1549, green: 0.14864, blue: 0.16295))
+                .background(DSColors.surfaceGrouped)
                 .clipShape(.rect(cornerRadius: 16))
                 .padding(.horizontal, 16)
         }
@@ -27,7 +27,7 @@ struct SettingsSection<Content: View>: View {
 
 #Preview {
     ZStack { AppBackground()
-        SettingsSection(title: "SECTION") {
+        SettingsSection(title: "Section") {
             Text("Content").foregroundStyle(.white).padding()
         }
         .padding(.top, 20)

@@ -97,6 +97,7 @@ enum HabitWidgetStorage {
         return decoder
     }()
 
+    // Keeps `synchronize()`: the widget reloads right after a save and must see the new snapshot.
     static func loadSnapshot() -> HabitWidgetSnapshot? {
         guard let data = defaults?.data(forKey: HabitWidgetConstants.snapshotKey) else { return nil }
         return try? decoder.decode(HabitWidgetSnapshot.self, from: data)

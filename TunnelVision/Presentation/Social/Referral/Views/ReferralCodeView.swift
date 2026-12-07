@@ -204,7 +204,7 @@ struct ReferralCodeView: View {
             } label: {
                 HStack(spacing: 12) {
                     Text(displayCode)
-                        .font(.title3.weight(.semibold).monospaced())
+                        .font(.title3.weight(.semibold).monospacedDigit())
                         .foregroundStyle(isUnlocked ? .white : Color.white.opacity(0.5))
 
                     Spacer()
@@ -259,10 +259,9 @@ struct ReferralCodeView: View {
                 )
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("5 FRIENDS")
+                Text("5 friends")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(Color.white.opacity(0.7))
-                    .tracking(1.2)
 
                 Text("1 Month of PRO")
                     .font(.headline.weight(.bold))

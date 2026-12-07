@@ -10,7 +10,7 @@ struct NotificationsToggleRow: View {
     @State private var showDisableAlert: Bool = false
 
     var body: some View {
-        SettingsSection(title: "FEATURES") {
+        SettingsSection(title: "Features") {
             ToggleRow(
                 icon: "bell.fill",
                 title: "Notifications",

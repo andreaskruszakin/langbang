@@ -7,7 +7,7 @@ struct RoutineSatisfactionInsightView: View {
     private let offerHighlightGradient = LinearGradient(
         colors: [
             .white,
-            Color(red: 0.82, green: 0.94, blue: 1),
+            DSColors.auroraIce,
             Color(red: 0.52, green: 0.85, blue: 1)
         ],
         startPoint: .top,
@@ -57,6 +57,13 @@ struct RoutineSatisfactionInsightView: View {
                     .allowsHitTesting(false)
             }
         }
+        // The review card is pinned at a fixed offset above the copy, so on that step neither may
+        // grow past the default size, where the copy would start running under the card.
+        .dynamicTypeSize(
+            shouldShowSocialProof(for: step)
+                ? DynamicTypeSize.xSmall...DynamicTypeSize.large
+                : DynamicTypeSize.xSmall...DynamicTypeSize.accessibility5
+        )
     }
 
     private var stepCount: Int {

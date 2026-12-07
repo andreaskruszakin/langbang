@@ -25,17 +25,17 @@ final class AuthFlowManagerTests: XCTestCase {
 
     func testContinueAdvancesToNextConfiguredStep() async throws {
         await MainActor.run {
-            authFlowManager.currentState = .profileNotifications
+            authFlowManager.currentState = .profileAppLimits
             authFlowManager.continueOnboarding()
-            XCTAssertEqual(authFlowManager.currentState, .profileStreak)
+            XCTAssertEqual(authFlowManager.currentState, .profileFoundersFeedback)
         }
     }
 
     func testSkipUsesConfiguredSkipTarget() async throws {
         await MainActor.run {
-            authFlowManager.currentState = .profileNotifications
+            authFlowManager.currentState = .profileAppLimits
             authFlowManager.skipOnboardingStep()
-            XCTAssertEqual(authFlowManager.currentState, .profileStreak)
+            XCTAssertEqual(authFlowManager.currentState, .profileFoundersFeedback)
         }
     }
 
@@ -64,6 +64,18 @@ final class AuthFlowManagerTests: XCTestCase {
     }
 
     func testUnauthenticatedResetsToLogin() async throws {
+        // setUp leaves the store signed out, and Observation skips assigning an equal state, so
+        // sign in first to make the sign-out a real change.
+        await MainActor.run {
+            authStore.setAuthenticated(user: Auth.User(
+                id: UUID(),
+                appMetadata: [:],
+                userMetadata: [:],
+                aud: "authenticated",
+                createdAt: Date(),
+                updatedAt: Date()
+            ))
+        }
         await MainActor.run {
             authFlowManager.currentState = .complete
             authStore.signOut()
@@ -210,6 +222,7 @@ private actor MockProfileService: ProfileServiceProtocol {
 
 private final class MockImageCache: ImageCaching {
     func getImage(for url: String) -> UIImage? { nil }
+    func cachedImage(for url: String) async -> UIImage? { nil }
     func setImage(_ image: UIImage, for url: String) {}
     func removeImage(for url: String) {}
     func clearCache() {}

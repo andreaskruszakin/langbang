@@ -36,6 +36,7 @@ struct BuddyUpRequestCell: View {
                     .font(.system(size: 14, weight: .black))
                     .foregroundStyle(.gray)
             }
+            .accessibilityLabel("Decline invite")
             .frame(width: 36, height: 36)
             .contentShape(Circle())
             .smallGlassCircle(tint: .white.opacity(0.3))
@@ -49,6 +50,7 @@ struct BuddyUpRequestCell: View {
                     .font(.system(size: 14, weight: .black))
                     .foregroundStyle(.white)
             }
+            .accessibilityLabel("Accept invite")
             .frame(width: 36, height: 36)
             .contentShape(Circle())
             .smallGlassCircle(tint: .blue)

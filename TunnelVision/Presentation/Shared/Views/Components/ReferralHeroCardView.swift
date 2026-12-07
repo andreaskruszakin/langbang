@@ -10,6 +10,15 @@ struct ReferralHeroCardView: View {
 
     @State private var dragTranslation: CGSize = .zero
     @State private var isDragging = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The Profile tab stays alive behind other tabs. A speed of zero stops the gradient's
+    /// timers there, and it picks up again when the card is back on screen.
+    @State private var isVisible = false
+
+    private var gradientSpeed: CGFloat {
+        isVisible && scenePhase == .active && !reduceMotion ? 0.85 : 0
+    }
 
     var body: some View {
         ZStack {
@@ -25,9 +34,11 @@ struct ReferralHeroCardView: View {
                 highlights: [
                     Color.white.opacity(0.25)
                 ],
-                speed: 0.85,
+                speed: gradientSpeed,
                 blur: 0.75
             )
+            .onAppear { isVisible = true }
+            .onDisappear { isVisible = false }
 
             shineOverlay
 
@@ -49,6 +60,7 @@ struct ReferralHeroCardView: View {
                 )
                 .opacity(0.1)
                 .padding(24)
+                .accessibilityHidden(true)
 
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .stroke(
@@ -65,7 +77,7 @@ struct ReferralHeroCardView: View {
                 )
 
             VStack(spacing: 12) {
-                Text("THE FLOW COMPANY")
+                Text("The flow company")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(
                         LinearGradient(
@@ -78,7 +90,6 @@ struct ReferralHeroCardView: View {
                             endPoint: .trailing
                         )
                     )
-                    .tracking(1.2)
                     .shadow(color: Color.black.opacity(0.35), radius: 4, x: 0, y: 2)
 
                 Text(displayName)

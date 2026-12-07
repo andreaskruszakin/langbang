@@ -200,7 +200,7 @@ struct FiveWeekChart: View {
     let isPlaceholder: Bool
 
     private let labels = ["Week 1", "Week 2", "Week 3", "Week 4", "Week 5"]
-    private let accentColor = Color(red: 0.48, green: 0.95, blue: 0.40)
+    private let accentColor = DSColors.buddyGreen
 
     var body: some View {
         GeometryReader { geo in

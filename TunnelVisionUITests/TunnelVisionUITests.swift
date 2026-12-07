@@ -24,10 +24,11 @@ final class DemoWalkthroughTests: XCTestCase {
         app.launch()
 
         // Today opens with the seeded habits that are still open.
-        let water = app.buttons["Add progress for Drink water"]
+        let water = app.buttons["habit-action-Drink water"]
         XCTAssertTrue(water.waitForExistence(timeout: 20), "Seeded habits never appeared on Today")
+        XCTAssertEqual(water.label, "Add progress for Drink water")
         XCTAssertTrue(app.buttons["Read 20 pages"].exists)
-        XCTAssertTrue(app.buttons["Start Deep work"].exists)
+        XCTAssertTrue(app.buttons["habit-action-Deep work"].exists)
         keep("01-today")
 
         // Logging a glass of water moves the habit forward, with no backend to accept it.
@@ -59,7 +60,7 @@ final class DemoWalkthroughTests: XCTestCase {
         app.launchArguments = ["-demoOnboarding"]
         app.launch()
 
-        let start = app.buttons["Get started with Tunnelvision"]
+        let start = app.buttons["onboarding-start"]
         XCTAssertTrue(start.waitForExistence(timeout: 20), "Onboarding hero never appeared")
         keep("onboarding-00-hero", after: 1.5)
         start.tap()

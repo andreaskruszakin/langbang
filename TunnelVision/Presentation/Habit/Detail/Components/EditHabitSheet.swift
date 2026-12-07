@@ -82,7 +82,7 @@ struct EditHabitSheet: View {
     private var loadingView: some View {
         LoadingView(message: "Loading habit...")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
+            .background(DSColors.surfaceElevated)
     }
     
     private func editView(draft: HabitDraft) -> some View {
@@ -120,6 +120,7 @@ struct EditHabitSheet: View {
                     Image(systemName: "xmark")
                         .fontWeight(.semibold)
                 }
+                .accessibilityLabel("Close")
             }
         }
     }

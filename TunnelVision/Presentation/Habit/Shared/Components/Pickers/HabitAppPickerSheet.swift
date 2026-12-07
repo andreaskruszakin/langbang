@@ -193,6 +193,7 @@ struct HabitAppPickerSheet: View {
                 Image(systemName: "chevron.down")
                     .fontWeight(.semibold)
             }
+            .accessibilityLabel("Close")
         }
     }
 }
@@ -291,6 +292,7 @@ private struct HabitAppPickerSheetPreview: View {
                     Button {} label: {
                         Image(systemName: "chevron.down").fontWeight(.semibold)
                     }
+                    .accessibilityLabel("Close")
                 }
             }
             .background(DSColors.surfaceElevated.ignoresSafeArea())

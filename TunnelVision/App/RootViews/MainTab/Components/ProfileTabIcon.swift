@@ -13,6 +13,7 @@ struct ProfileTabIcon: View {
     
     @Environment(AvatarStore.self) private var avatarStore
     @Environment(ImageCache.self) private var imageCache
+    @Environment(\.displayScale) private var displayScale
 
     init(userId: String?, fallbackURL: String?, size: AvatarSize) {
         self.userId = userId
@@ -52,7 +53,7 @@ struct ProfileTabIcon: View {
             image = placeholderImage
             return
         }
-        let transformed = SupabaseImageURL.avatar(rawURL, size: size)
+        let transformed = SupabaseImageURL.avatar(rawURL, size: size, scale: displayScale)
         let resolved = SupabaseImageURL.fallbackObjectURL(from: rawURL)
 #if DEBUG
         print("[ProfileTabIcon] raw=\(rawURL) transformed=\(transformed) fallback=\(resolved ?? "nil")")

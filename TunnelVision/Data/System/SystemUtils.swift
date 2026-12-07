@@ -43,11 +43,7 @@ public enum AppShareHelper {
         #if DEBUG
         print("🚀 [ReviewPrompt] rateApp requesting native prompt in scene=\(scene.session.persistentIdentifier)")
         #endif
-        if #available(iOS 18.0, *) {
-            AppStore.requestReview(in: scene)
-        } else {
-            SKStoreReviewController.requestReview(in: scene)
-        }
+        AppStore.requestReview(in: scene)
         #if DEBUG
         print("✅ [ReviewPrompt] rateApp request API invoked")
         #endif

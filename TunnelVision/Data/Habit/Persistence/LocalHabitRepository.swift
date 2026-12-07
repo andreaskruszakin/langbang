@@ -131,7 +131,7 @@ final class LocalHabitRepository: @unchecked Sendable {
             request.fetchLimit = 1
             request.predicate = NSPredicate(format: "id == %@ AND isSoftDeleted == NO", id as CVarArg)
             guard let row = try? context.fetch(request).first else { return nil }
-            return self.mapOccurrence(row, in: context)
+            return self.mapOccurrences([row], in: context).first
         }
     }
 
@@ -141,7 +141,7 @@ final class LocalHabitRepository: @unchecked Sendable {
             let request = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
             request.predicate = NSPredicate(format: "habitId == %@ AND dayKey == %@ AND isSoftDeleted == NO", habitId as CVarArg, dayKey)
             let rows = (try? context.fetch(request)) ?? []
-            return rows.map { self.mapOccurrence($0, in: context) }
+            return self.mapOccurrences(rows, in: context)
         }
     }
 
@@ -164,7 +164,7 @@ final class LocalHabitRepository: @unchecked Sendable {
                 habitId as CVarArg, fromDayKey, toDayKey
             )
             let rows = (try? context.fetch(request)) ?? []
-            return rows.map { mapOccurrence($0, in: context) }
+            return mapOccurrences(rows, in: context)
         }
     }
 
@@ -172,16 +172,13 @@ final class LocalHabitRepository: @unchecked Sendable {
         // OccurrenceLocal doesn't store userId; join via HabitLocal.
         let context = store.newBackgroundContext()
         return await context.perform { [self] in
-            let habitRequest = NSFetchRequest<NSManagedObjectID>(entityName: "HabitLocal")
-            habitRequest.resultType = .managedObjectIDResultType
+            // Reads only the id column. Fetching object IDs and faulting each habit in was one
+            // query per habit.
+            let habitRequest = NSFetchRequest<NSDictionary>(entityName: "HabitLocal")
+            habitRequest.resultType = .dictionaryResultType
+            habitRequest.propertiesToFetch = ["id"]
             habitRequest.predicate = NSPredicate(format: "userId == %@ AND isSoftDeleted == NO", userId as CVarArg)
-            let habitIds = (try? context.fetch(habitRequest)) ?? []
-            guard habitIds.isEmpty == false else { return [] }
-
-            let habitUUIDs = habitIds.compactMap { id -> UUID? in
-                guard let habit = try? context.existingObject(with: id) as? HabitLocal else { return nil }
-                return habit.id
-            }
+            let habitUUIDs = ((try? context.fetch(habitRequest)) ?? []).compactMap { $0["id"] as? UUID }
             guard habitUUIDs.isEmpty == false else { return [] }
 
             let request = NSFetchRequest<OccurrenceLocal>(entityName: "OccurrenceLocal")
@@ -190,7 +187,7 @@ final class LocalHabitRepository: @unchecked Sendable {
                 habitUUIDs, fromDayKey, toDayKey
             )
             let rows = (try? context.fetch(request)) ?? []
-            return rows.map { mapOccurrence($0, in: context) }
+            return mapOccurrences(rows, in: context)
         }
     }
 
@@ -309,25 +306,31 @@ final class LocalHabitRepository: @unchecked Sendable {
         return (try? encoder.encode(Array(days))).flatMap { String(data: $0, encoding: .utf8) }
     }
 
-    private func mapOccurrence(_ row: OccurrenceLocal, in context: NSManagedObjectContext) -> HabitOccurrence {
-        let progress = fetchProgress(for: row.id, in: context)
-        return HabitOccurrence(
-            id: row.id,
-            habitId: row.habitId,
-            dayKey: row.dayKey,
-            startAt: row.startAt,
-            endAt: row.endAt,
-            updatedAt: row.updatedAt ?? Date.now,
-            progress: progress
-        )
-    }
-
-    private func fetchProgress(for occurrenceId: UUID, in context: NSManagedObjectContext) -> HabitOccurrence.ProgressData? {
-        let request = NSFetchRequest<ProgressLocal>(entityName: "ProgressLocal")
-        request.fetchLimit = 1
-        request.predicate = NSPredicate(format: "occurrenceId == %@", occurrenceId as CVarArg)
-        guard let row = try? context.fetch(request).first else { return nil }
-        return mapProgress(row)
+    /// Maps many occurrences with their progress in one query per 500 rows. Mapping them one at
+    /// a time ran a progress query per occurrence, hundreds for a streak or insights range.
+    private func mapOccurrences(_ rows: [OccurrenceLocal], in context: NSManagedObjectContext) -> [HabitOccurrence] {
+        guard rows.isEmpty == false else { return [] }
+        var progressByOccurrence: [UUID: HabitOccurrence.ProgressData] = [:]
+        let ids = rows.map(\.id)
+        for start in stride(from: 0, to: ids.count, by: 500) {
+            let chunk = Array(ids[start..<min(start + 500, ids.count)])
+            let request = NSFetchRequest<ProgressLocal>(entityName: "ProgressLocal")
+            request.predicate = NSPredicate(format: "occurrenceId IN %@", chunk)
+            for row in (try? context.fetch(request)) ?? [] where progressByOccurrence[row.occurrenceId] == nil {
+                progressByOccurrence[row.occurrenceId] = mapProgress(row)
+            }
+        }
+        return rows.map { row in
+            HabitOccurrence(
+                id: row.id,
+                habitId: row.habitId,
+                dayKey: row.dayKey,
+                startAt: row.startAt,
+                endAt: row.endAt,
+                updatedAt: row.updatedAt ?? Date.now,
+                progress: progressByOccurrence[row.id]
+            )
+        }
     }
 
     private func mapProgress(_ row: ProgressLocal) -> HabitOccurrence.ProgressData {

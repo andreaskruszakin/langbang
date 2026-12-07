@@ -71,9 +71,9 @@ public struct StatsRow: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(white: 0.12),
-                            Color(white: 0.09),
-                            Color(white: 0.07)
+                            DSColors.gray12,
+                            DSColors.gray09,
+                            DSColors.gray07
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing

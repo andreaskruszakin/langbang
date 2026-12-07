@@ -146,7 +146,10 @@ public enum DayKeyUtils {
         return date.toDayKey(timeZone: timeZone ?? .current)
     }
     
+    /// True for a real date written exactly as `yyyy-MM-dd`. The shape is checked first because
+    /// `DateFormatter` is lenient and would also accept keys like `2025-1-1`.
     public static func isValid(_ key: String) -> Bool {
+        guard key.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else { return false }
         return AppFormatters.dayKey.date(from: key) != nil
     }
     
@@ -155,6 +158,6 @@ public enum DayKeyUtils {
     }
     
     public static func normalize(_ keys: [String]) -> [String] {
-        return Array(Set(keys.map { sanitize($0) })).sorted()
+        return Array(Set(keys.map { sanitize($0) }.filter(isValid))).sorted()
     }
 }

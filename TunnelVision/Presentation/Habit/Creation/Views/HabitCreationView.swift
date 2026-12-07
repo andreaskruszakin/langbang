@@ -52,7 +52,7 @@ struct HabitCreationView: View {
             bodyContent(viewModel: viewModel, draft: $viewModel.draft)
         }
         .scrollDismissesKeyboard(.immediately)
-        .background(Color(red: 0.07, green: 0.07, blue: 0.07))
+        .background(DSColors.rgbGray07)
         .preferredColorScheme(.dark)
         // Remove title completely
         .navigationTitle("")
@@ -66,6 +66,7 @@ struct HabitCreationView: View {
                         Image(systemName: "xmark")
                             .fontWeight(.semibold)
                     }
+                    .accessibilityLabel("Close")
                     // Toolbar-anchored confirmation dialog
                     .confirmationDialog("", isPresented: $showDiscardDialog, titleVisibility: .visible) {
                         Button("Discard Changes", role: .destructive) { dismiss() }
@@ -77,6 +78,7 @@ struct HabitCreationView: View {
                         Image(systemName: "xmark")
                             .fontWeight(.semibold)
                     }
+                    .accessibilityLabel("Close")
                 }
             }
         }
@@ -86,7 +88,7 @@ struct HabitCreationView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)
         }
-        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarBackgroundVisibility(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .task {
             viewModel.sanitizeTemplateEmojiForNewDraft()
@@ -144,7 +146,7 @@ struct HabitCreationView: View {
             }
             .presentationDetents([.height(360), .medium])
             .presentationDragIndicator(.visible)
-            .presentationBackground(Color(red: 0.07, green: 0.07, blue: 0.07))
+            .presentationBackground(DSColors.rgbGray07)
         }
         .fullScreenCover(isPresented: $showPaywall) {
             AuthPaywallView(factory: factory)
@@ -287,7 +289,7 @@ struct HabitCreationView: View {
                 .opacity(0.001)
             )
             TextField("Habit name", text: draft.name)
-            .font(.system(size: 22, weight: .medium))
+            .font(.system(.title2, weight: .medium))
             .textInputAutocapitalization(.sentences)
             .foregroundStyle(.white)
             .padding()
@@ -381,7 +383,7 @@ private struct SchedulePickerSheet: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color(red: 0.07, green: 0.07, blue: 0.07))
+        .background(DSColors.rgbGray07)
         .navigationTitle("Schedule")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -392,11 +394,12 @@ private struct SchedulePickerSheet: View {
                     Image(systemName: "checkmark")
                         .font(.system(size: 16, weight: .semibold))
                 }
+                .accessibilityLabel("Done")
                 .foregroundStyle(.white)
             }
         }
         .tint(.white)
-        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarBackgroundVisibility(.visible, for: .navigationBar)
         .onChange(of: frequencyPerWeek) { _, newValue in
             guard mode == .frequencyPerWeek else { return }
             frequencyPerWeekTarget = min(6, max(1, newValue))
@@ -546,7 +549,7 @@ private struct HabitCreationSegmentedPreview: View {
                 )
                 .id(previewType)
             }
-            .background(Color(red: 0.07, green: 0.07, blue: 0.07))
+            .background(DSColors.rgbGray07)
         }
     }
 

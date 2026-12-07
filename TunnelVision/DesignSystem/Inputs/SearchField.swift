@@ -48,6 +48,7 @@ public struct SearchField: View {
                         .foregroundStyle(InputTokens.placeholderColor)
                         .font(.system(size: 16))
                 }
+                .accessibilityLabel("Clear search")
             }
         }
         .padding(.horizontal, 12)

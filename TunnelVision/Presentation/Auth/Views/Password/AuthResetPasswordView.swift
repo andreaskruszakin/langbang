@@ -37,7 +37,7 @@ struct AuthResetPasswordView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Reset password")
-                .font(.system(size: 34, weight: .bold))
+                .font(.system(.largeTitle, weight: .bold))
                 .foregroundStyle(.white)
             Text("Enter a new password to secure your account.")
                 .font(AuthStyles.bodyFont)

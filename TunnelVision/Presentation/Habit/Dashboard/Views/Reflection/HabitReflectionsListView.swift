@@ -1,6 +1,6 @@
 import SwiftUI
 
-private let reflectionsBackground = Color(red: 0.10588, green: 0.10588, blue: 0.1106)
+private let reflectionsBackground = DSColors.surfaceSecondary
 
 struct HabitReflectionsListView: View {
     @Environment(\.dismiss) private var dismiss
@@ -137,7 +137,7 @@ struct HabitReflectionsListView: View {
 
     private func sectionView(_ section: HabitReflectionsListViewModel.Section) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(section.title.uppercased())
+            Text(section.title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(DSColors.textTertiary)
                 .padding(.top, 8)
@@ -200,9 +200,9 @@ struct HabitReflectionsListView: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color(white: 0.12),
-                                Color(white: 0.09),
-                                Color(white: 0.07)
+                                DSColors.gray12,
+                                DSColors.gray09,
+                                DSColors.gray07
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing

@@ -41,7 +41,7 @@ private let suggestionSections: [SuggestionSection] = [
 struct SuggestionsCatalogView: View {
     let onSelectHabit: (HabitDraft) -> Void
 
-    private let chipBackground = Color(red: 0.14618, green: 0.14662, blue: 0.15795)
+    private let chipBackground = DSColors.surfaceButton
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -56,8 +56,8 @@ struct SuggestionsCatalogView: View {
 
     private func sectionView(_ section: SuggestionSection) -> some View {
         VStack(alignment: .leading, spacing: 10.0) {
-            Text(section.title.uppercased())
-                .font(.system(size: 12, weight: .medium))
+            Text(section.title)
+                .font(.system(.caption, weight: .medium))
                 .foregroundStyle(.gray)
             ForEach(Array(section.rows.enumerated()), id: \.offset) { _, row in
                 HStack(alignment: .top, spacing: 8.0) {
@@ -80,7 +80,7 @@ struct SuggestionsCatalogView: View {
             HStack(spacing: 6) {
                 if let emoji { Text(emoji) }
                 Text(label)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(.subheadline, weight: .medium))
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 14.0)
@@ -129,6 +129,7 @@ struct SuggestionsView: View {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 14, weight: .bold))
                     }
+                    .accessibilityLabel("Back")
                 }
             }
         }

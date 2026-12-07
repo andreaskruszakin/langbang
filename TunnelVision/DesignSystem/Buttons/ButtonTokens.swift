@@ -16,10 +16,10 @@ public enum ButtonTokens {
     // MARK: - Colors
     
     /// Dark button background for secondary buttons
-    public static let darkBackground = Color(red: 0.14618, green: 0.14662, blue: 0.15795)
+    public static let darkBackground = DSColors.surfaceButton
     
     /// Destructive button background
-    public static let destructiveBackground = Color(red: 0.1549, green: 0.14864, blue: 0.16295)
+    public static let destructiveBackground = DSColors.surfaceGrouped
     
     /// Secondary button tint (glass)
     public static let secondaryTint = Color.white.opacity(0.1)

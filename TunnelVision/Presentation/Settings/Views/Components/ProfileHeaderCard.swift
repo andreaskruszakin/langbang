@@ -12,7 +12,7 @@ struct ProfileHeaderCard: View {
     let onEditUsername: () -> Void
 
     var body: some View {
-        SettingsSection(title: "ACCOUNT") {
+        SettingsSection(title: "Account") {
             VStack(spacing: 0) {
                 Button(action: onPickPhoto) {
                     HStack {
@@ -52,7 +52,7 @@ struct ProfileHeaderCard: View {
                 .padding(.vertical, 16)
                 .padding(.horizontal, 20)
             }
-            .background(Color(red: 0.1549, green: 0.14864, blue: 0.16295))
+            .background(DSColors.surfaceGrouped)
             .clipShape(.rect(cornerRadius: 16))
         }
     }

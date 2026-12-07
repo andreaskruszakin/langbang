@@ -16,6 +16,7 @@ struct HabitsMainScreen: View {
     @State private var completionConfettiHabitId: UUID?
     @State private var completionConfettiTrigger: Int = 0
     @State private var pausedTimelineNow: Date?
+    @State private var isScreenVisible = false
     private let shouldLoadOnAppear: Bool
     private let completionPillTabBarGap: CGFloat = 14
 
@@ -36,7 +37,7 @@ struct HabitsMainScreen: View {
     var body: some View {
         Group {
             if needsTimerTick {
-                TimelineView(.periodic(from: Date.now, by: timelineInterval)) { context in
+                TimelineView(PausablePeriodicSchedule(interval: 1.0, paused: isTimelinePaused)) { context in
                     content(now: pausedTimelineNow ?? context.date)
                 }
             } else {
@@ -53,7 +54,11 @@ struct HabitsMainScreen: View {
             await vm.onAppear()
         }
         .onAppear {
+            isScreenVisible = true
             presentWidgetSetupIfNeeded()
+        }
+        .onDisappear {
+            isScreenVisible = false
         }
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
@@ -69,8 +74,16 @@ struct HabitsMainScreen: View {
         !vm.isLoading && vm.mainNeedsTimerTick
     }
 
-    private var timelineInterval: TimeInterval {
-        showStreakDetail ? 60.0 : 1.0
+    /// Stops the once-a-second tick when nobody can see it: another tab or a pushed screen,
+    /// the app in the background, or a sheet that covers the whole screen. The streak sheet
+    /// freezes `now` anyway, so ticking under it redrew the same frame. The habit detail sheet
+    /// leaves the top of Today visible, so the tick keeps running under it.
+    private var isTimelinePaused: Bool {
+        !isScreenVisible
+            || scenePhase != .active
+            || showStreakDetail
+            || showHabitSelection
+            || reflectionsRoute != nil
     }
 
     @ViewBuilder
@@ -329,24 +342,44 @@ private struct HabitsMainScreenTabBarPreview: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            NavigationStack {
-                HabitsMainScreen(factory: factory, viewModel: vm, shouldLoadOnAppear: false)
+            Tab("Habits", systemImage: "rectangle.stack.fill", value: MainTab.habits.rawValue) {
+                NavigationStack {
+                    HabitsMainScreen(factory: factory, viewModel: vm, shouldLoadOnAppear: false)
+                }
             }
-            .tabItem { Label("Habits", systemImage: "rectangle.stack.fill") }
-            .tag(MainTab.habits.rawValue)
 
-            NavigationStack {
+            Tab("Leaderboard", systemImage: "trophy.fill", value: MainTab.leaderboard.rawValue) {
                 LeaderboardView(factory: factory)
             }
-            .tabItem { Label("Leaderboard", systemImage: "trophy.fill") }
-            .tag(MainTab.leaderboard.rawValue)
 
-            NavigationStack {
+            Tab("Profile", systemImage: "person.crop.circle.fill", value: MainTab.profile.rawValue) {
                 ProfileView(factory: factory)
             }
-            .tabItem { Label("Profile", systemImage: "person.crop.circle.fill") }
-            .tag(MainTab.profile.rawValue)
         }
         .tint(.white)
+    }
+}
+
+/// A once-a-second schedule that can stop without the `TimelineView` leaving the tree.
+/// Swapping the timeline out for a plain view would reset the scroll position and the
+/// completed section; `.animation(minimumInterval:paused:)` drifts off whole seconds, which
+/// shows as a skipped second on a running timer.
+private struct PausablePeriodicSchedule: TimelineSchedule {
+    let interval: TimeInterval
+    let paused: Bool
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        if paused {
+            var sent = false
+            return AnyIterator {
+                defer { sent = true }
+                return sent ? nil : startDate
+            }
+        }
+        var next = startDate
+        return AnyIterator {
+            defer { next = next.addingTimeInterval(interval) }
+            return next
+        }
     }
 }

@@ -25,7 +25,7 @@ struct FriendsView: View {
     var body: some View {
         NavigationStack(path: $navPath) {
             ZStack {
-                Color(red: 0.1098, green: 0.1098, blue: 0.1192).ignoresSafeArea()
+                DSColors.surfaceElevated.ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         if vm.shouldShowSyncContactsCard {
@@ -47,11 +47,17 @@ struct FriendsView: View {
                 guard newPhase == .active else { return }
                 vm.onAppDidBecomeActive()
             }
-            .alert(item: Binding(
-                get: { vm.alertMessage.map { AlertItem(message: $0) } },
-                set: { _ in vm.alertMessage = nil }
-            )) { item in
-                Alert(title: Text("Friends"), message: Text(item.message), dismissButton: .default(Text("OK")))
+            .alert(
+                "Friends",
+                isPresented: Binding(
+                    get: { vm.alertMessage != nil },
+                    set: { if !$0 { vm.alertMessage = nil } }
+                ),
+                presenting: vm.alertMessage
+            ) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { message in
+                Text(message)
             }
             .navigationDestination(for: FriendsRoute.self) { route in
                 switch route {
@@ -61,7 +67,7 @@ struct FriendsView: View {
             }
             .navigationTitle("Your Friends")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .alert("\"TunnelVision\" Would Like to Access Your Contacts", isPresented: $showContactsPermissionPrimer) {
                 Button("Don't Allow", role: .cancel) { }
                 Button("Continue") {
@@ -291,7 +297,7 @@ struct FriendsView: View {
 
     private var invitesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("INVITE FRIENDS TO TUNNELVISION")
+            Text("Invite friends to Tunnelvision")
                 .font(.footnote).fontWeight(.semibold)
                 .foregroundStyle(.gray)
                 .padding(.horizontal, 4)
@@ -304,7 +310,6 @@ struct FriendsView: View {
     }
 }
 
-private struct AlertItem: Identifiable { let id = UUID(); let message: String }
 
 #Preview {
     let factory = MockAppContainer()

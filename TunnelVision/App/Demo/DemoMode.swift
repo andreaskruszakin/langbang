@@ -21,10 +21,17 @@ enum DemoMode {
     static var isEnabled: Bool {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        return arguments.contains("-demo") || arguments.contains("-demoOnboarding")
+        return arguments.contains("-demo") || arguments.contains("-demoOnboarding") || isHostingUnitTests
         #else
         return false
         #endif
+    }
+
+    /// The unit tests run inside the app, which would otherwise boot against the production
+    /// backend. Hosting them starts the app offline with nobody signed in, as `-demoOnboarding`
+    /// does. UI tests launch the app as a separate process without this variable.
+    static var isHostingUnitTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 
     /// False for `-demoOnboarding`, which stops at the first-run screens.

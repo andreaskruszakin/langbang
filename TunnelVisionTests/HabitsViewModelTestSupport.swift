@@ -41,7 +41,7 @@ extension HabitsViewModel {
 }
 
 @MainActor
-private final class TestHabitFacade: HabitFacadeProtocol {
+private final class TestHabitFacade: @MainActor HabitFacadeProtocol {
     private let wrappedData: HabitDataFacade
     private let wrappedActions: HabitActionFacade
     private let wrappedAccount: HabitAccountFacade
@@ -96,7 +96,7 @@ private struct TestHabitActionFacade: HabitActionFacade {
 }
 
 @MainActor
-private final class TestSystemServicesBundle: SystemServicesBundleProtocol, @unchecked Sendable {
+private final class TestSystemServicesBundle: @MainActor SystemServicesBundleProtocol, @unchecked Sendable {
     let blockingCoordinator: BlockingCoordinatorProtocol = TestBlockingCoordinator()
     let scheduleBlockingService: ScheduleBlockingServiceProtocol = TestScheduleBlockingService()
     let timerRecoveryCoordinator: RecoverableTimerCoordinatorProtocol = TestTimerRecoveryCoordinator()

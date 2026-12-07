@@ -60,7 +60,7 @@ struct HabitsUpcomingSection: View {
                 withAnimation(.easeInOut(duration: 0.25)) { isExpanded.toggle() }
             } label: {
                 HStack(spacing: 6) {
-                    Text("DURATION")
+                    Text("Duration")
                         .font(.footnote)
                         .fontWeight(.semibold)
                         .foregroundStyle(.secondary)
@@ -181,7 +181,7 @@ struct HabitsCompletedSection: View {
                 withAnimation(.easeInOut(duration: 0.25)) { isExpanded.toggle() }
             } label: {
                 HStack(spacing: 6) {
-                    Text(title.uppercased())
+                    Text(title)
                         .font(.footnote)
                         .fontWeight(.semibold)
                         .foregroundStyle(.secondary)
@@ -223,7 +223,7 @@ struct HabitsSkippedSection: View {
                 withAnimation(.easeInOut(duration: 0.25)) { isExpanded.toggle() }
             } label: {
                 HStack(spacing: 6) {
-                    Text("SKIPPED")
+                    Text("Skipped")
                         .font(.footnote)
                         .fontWeight(.semibold)
                         .foregroundStyle(.secondary)

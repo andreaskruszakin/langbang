@@ -22,7 +22,7 @@ public enum InputTokens {
     public static let placeholderColor = Color(red: 0.46382, green: 0.46429, blue: 0.47678)
     
     /// Border/stroke color
-    public static let borderColor = Color(red: 0.3536, green: 0.35394, blue: 0.36296)
+    public static let borderColor = DSColors.borderInput
     
     /// Search field background
     public static let searchBackground = Color.white.opacity(0.08)

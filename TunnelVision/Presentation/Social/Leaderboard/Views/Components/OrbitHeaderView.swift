@@ -25,6 +25,9 @@ struct OrbitHeaderView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var isAnimating = true
+    /// False while another tab or a sheet covers the header. Tabs stay alive after you leave
+    /// them, so without this the orbit kept redrawing ten times a second out of sight.
+    @State private var isVisible = false
 
     var body: some View {
         VStack(spacing: 16) {
@@ -70,6 +73,8 @@ struct OrbitHeaderView: View {
         .onChange(of: scenePhase) { _, newPhase in
             isAnimating = (newPhase == .active)
         }
+        .onAppear { isVisible = true }
+        .onDisappear { isVisible = false }
     }
 
     // Progressive edge blur overlay: soft blur from all sides fading to clear center
@@ -205,9 +210,9 @@ struct OrbitHeaderView: View {
     }
 
     private var animatedOrbitLayer: some View {
-        // Use periodic schedule (every 0.1s = 10 FPS) instead of .animation (60 FPS)
-        // This provides smooth enough animation while using 6x less CPU
-        TimelineView(.periodic(from: .now, by: 0.1)) { context in
+        // Ten frames a second instead of the display rate, and none while the header is hidden.
+        // The angle comes from the clock, so the orbit resumes where it would have been.
+        TimelineView(.animation(minimumInterval: 0.1, paused: !isVisible)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let speed = 0.06
             ZStack {

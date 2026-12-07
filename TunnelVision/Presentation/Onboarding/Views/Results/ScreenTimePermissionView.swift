@@ -49,7 +49,7 @@ struct ScreenTimePermissionView: View {
         .alert("Screen Time is off", isPresented: $showPermissionAlert) {
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
+                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
                 }
             }
             Button("Continue without blocking") { onComplete() }

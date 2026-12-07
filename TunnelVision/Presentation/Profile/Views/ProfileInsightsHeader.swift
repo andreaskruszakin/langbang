@@ -61,8 +61,8 @@ struct ProfileTopHabitsCard: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(white: 0.10),
-                            Color(white: 0.07)
+                            DSColors.gray10,
+                            DSColors.gray07
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing

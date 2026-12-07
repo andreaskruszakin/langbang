@@ -33,7 +33,7 @@ struct HabitBuddyInviteSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(red: 0.1098, green: 0.1098, blue: 0.1192).ignoresSafeArea()
+                DSColors.surfaceElevated.ignoresSafeArea()
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {

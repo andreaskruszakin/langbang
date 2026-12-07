@@ -73,7 +73,7 @@ struct HabitsPreviewPopulated: View {
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(.gray)
                         Text("New Habit")
-                            .font(.system(size: 17, weight: .medium))
+                            .font(.system(.body, weight: .medium))
                             .foregroundStyle(.gray)
                     }
                     .padding(.horizontal, 16)

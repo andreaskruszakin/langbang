@@ -86,7 +86,7 @@ struct GiftCardOfferSheet: View {
                     // Header
                     HStack {
                         Spacer()
-                        Text("FREE")
+                        Text("Free")
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(.gray)
                             .frame(width: 50)

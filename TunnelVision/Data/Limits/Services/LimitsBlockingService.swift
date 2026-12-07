@@ -5,6 +5,7 @@ import FamilyControls
 /// Coordinates Screen Time blocking for the Limits feature.
 /// Converts limits data into FocusSession/ScheduledBlock objects and
 /// delegates to the existing FocusOrchestrator and ScheduleBlockingStore.
+/// Keeps `synchronize()`: the monitor extension reads the monitored ids as soon as they change.
 @MainActor
 public final class LimitsBlockingService {
     private struct DailyLimitThresholdConfiguration: Codable, Identifiable, Equatable {

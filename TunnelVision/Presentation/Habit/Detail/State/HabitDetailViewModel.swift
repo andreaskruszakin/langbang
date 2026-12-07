@@ -124,6 +124,7 @@ final class HabitDetailViewModel {
     var insightTask: Task<Void, Never>?
     var sharedMomentumSnapshot: HabitSharedMomentumSnapshot?
     var buddyPollingTask: Task<Void, Never>?
+    var statsLoadTask: Task<Void, Never>?
     
     var recurrenceDays: Set<Int> = [] {
         didSet {
@@ -302,14 +303,15 @@ final class HabitDetailViewModel {
         
     }
     
-    deinit {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            ticker.stop()
-            loadTask?.cancel()
-            insightTask?.cancel()
-            buddyPollingTask?.cancel()
-        }
+    /// Cancels directly, on the main actor. The old version hopped to a task with `[weak self]`,
+    /// which is always nil by the time a deinit runs, so the ticker and the buddy polling kept
+    /// going forever.
+    isolated deinit {
+        ticker.stop()
+        loadTask?.cancel()
+        insightTask?.cancel()
+        buddyPollingTask?.cancel()
+        statsLoadTask?.cancel()
     }
     
     // MARK: - Lifecycle
@@ -330,17 +332,21 @@ final class HabitDetailViewModel {
             refreshAll()
         }
         
-        Task {
-            await refreshStreakCount()
-            await refreshHabitStats()
-            startBuddyProgressPolling()
-            await refreshInsightCards()
+        statsLoadTask = Task { [weak self] in
+            await self?.refreshStreakCount()
+            await self?.refreshHabitStats()
+            // Closing the sheet before the stats arrive must not start polling afterwards.
+            guard !Task.isCancelled else { return }
+            self?.startBuddyProgressPolling()
+            await self?.refreshInsightCards()
         }
     }
     
     func onDisappear() {
         ticker.stop()
         loadTask?.cancel()
+        statsLoadTask?.cancel()
+        statsLoadTask = nil
         stopBuddyProgressPolling()
     }
     

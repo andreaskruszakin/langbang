@@ -48,7 +48,7 @@ struct BestTimeWindowCard: View {
         InsightCardContainer(
             gradient: LinearGradient(
                 colors: [
-                    Color(white: 0.10),
+                    DSColors.gray10,
                     Color(white: 0.08),
                     Color(white: 0.06)
                 ],
@@ -98,8 +98,8 @@ struct BestDayCard: View {
         InsightCardContainer(
             gradient: LinearGradient(
                 colors: [
-                    Color(white: 0.10),
-                    Color(white: 0.07)
+                    DSColors.gray10,
+                    DSColors.gray07
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -150,9 +150,9 @@ struct FiveWeekCompletionCard: View {
         InsightCardContainer(
             gradient: LinearGradient(
                 colors: [
-                    Color(white: 0.10),
-                    Color(white: 0.07),
-                    Color(white: 0.05)
+                    DSColors.gray10,
+                    DSColors.gray07,
+                    DSColors.gray05
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing

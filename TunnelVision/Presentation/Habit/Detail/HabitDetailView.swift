@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Constants
 
-private let habitDetailBackground = Color(red: 0.10588, green: 0.10588, blue: 0.1106)
+private let habitDetailBackground = DSColors.surfaceSecondary
 
 // MARK: - HabitDetailView
 
@@ -412,7 +412,7 @@ private struct HabitHealthSummaryCard: View {
             appleHealthIcon
 
             Text(metricTitle)
-                .font(.system(size: 16, weight: .medium))
+                .font(.system(.callout, weight: .medium))
                 .foregroundStyle(.white.opacity(0.9))
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -422,7 +422,7 @@ private struct HabitHealthSummaryCard: View {
 
             HStack(spacing: 12) {
                 Text("\(valueText) \(unitText)")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -439,9 +439,9 @@ private struct HabitHealthSummaryCard: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(white: 0.12),
-                            Color(white: 0.09),
-                            Color(white: 0.07)
+                            DSColors.gray12,
+                            DSColors.gray09,
+                            DSColors.gray07
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -497,7 +497,7 @@ private struct HabitHealthSummaryCard: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 8, height: 7)
-                    .foregroundStyle(Color(red: 1.0, green: 0.31, blue: 0.53))
+                    .foregroundStyle(DSColors.accentPink)
                     .padding(.top, 3)
                     .padding(.trailing, 3)
             }
@@ -563,9 +563,9 @@ private struct HabitInsightCard: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color(white: 0.12),
-                                Color(white: 0.09),
-                                Color(white: 0.07)
+                                DSColors.gray12,
+                                DSColors.gray09,
+                                DSColors.gray07
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing

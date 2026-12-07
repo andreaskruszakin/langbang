@@ -7,7 +7,7 @@ struct DayPickerSheet: View {
 
     @Binding var selected: Set<Int>
     @State private var contentHeight: CGFloat = 280 // initial fallback
-    private let dayBoxDefault = Color(red: 0.3536, green: 0.35394, blue: 0.36296)
+    private let dayBoxDefault = DSColors.borderInput
 
     init(selected: Binding<Set<Int>>) {
         self._selected = selected
@@ -34,7 +34,7 @@ struct DayPickerSheet: View {
                             .foregroundStyle(.white)
                         Text("Pick the days you want to show up.")
                             .font(.system(.subheadline))
-                            .foregroundStyle(Color(red: 0.6, green: 0.6, blue: 0.60944))
+                            .foregroundStyle(DSColors.gray60)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

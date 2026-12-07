@@ -204,10 +204,10 @@ struct PublicProfileView: View {
     private var habitPrivacyPlaceholder: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Habit stacks are private")
-                .font(.system(size: 20, weight: .semibold))
+                .font(.system(.title3, weight: .semibold))
                 .foregroundStyle(.white)
             Text("This user has chosen to keep their habit stacks private.")
-                .font(.system(size: 15, weight: .regular))
+                .font(.system(.subheadline, weight: .regular))
                 .foregroundStyle(.gray)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -218,13 +218,13 @@ struct PublicProfileView: View {
         VStack(alignment: .leading, spacing: 16) {
             // "Their Setup" header
             Text("Their Setup")
-                .font(.system(size: 20, weight: .semibold))
+                .font(.system(.title3, weight: .semibold))
                 .foregroundStyle(.white)
             
             if vm.setupGroups.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("No habit stacks shared yet")
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.system(.callout, weight: .medium))
                         .foregroundStyle(.white)
                     Text("This creator hasn't published their daily systems.")
                         .font(.system(size: 14, weight: .regular))
@@ -266,7 +266,7 @@ struct PublicProfileView: View {
                     showRemoveFriendConfirm = true
                 } label: {
                     Text("Remove friend")
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.system(.callout, weight: .medium))
                         .foregroundStyle(.red)
                 }
                 .frame(maxWidth: .infinity)

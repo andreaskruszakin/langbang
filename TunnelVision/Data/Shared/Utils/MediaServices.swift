@@ -7,13 +7,8 @@ import UIKit
 final class AvatarImageLoader {
     public init() {}
 
-    func loadImage(transformedURL: String, originalURL: String?, cache: any ImageCaching, forceRefresh: Bool = false) async -> UIImage? {
-        if forceRefresh {
-            cache.removeImage(for: transformedURL)
-            if let originalURL { cache.removeImage(for: originalURL) }
-        }
-
-        if let cached = cache.getImage(for: transformedURL) {
+    func loadImage(transformedURL: String, originalURL: String?, cache: any ImageCaching) async -> UIImage? {
+        if let cached = await cache.cachedImage(for: transformedURL) {
             return cached
         }
 
@@ -55,7 +50,7 @@ enum SupabaseImageURL {
         return comps.string ?? original
     }
 
-    static func avatar(_ original: String, size: AvatarSize, scale: CGFloat = UIScreen.main.scale) -> String {
+    static func avatar(_ original: String, size: AvatarSize, scale: CGFloat) -> String {
         let dimension = Int(size.rawValue) * Int(max(ceil(scale), 1))
         return transformed(original, width: dimension, height: dimension, quality: 85, resize: "cover")
     }

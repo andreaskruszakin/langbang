@@ -18,8 +18,8 @@ struct StreakBannerView: View {
     private var streakGradient: LinearGradient {
         LinearGradient(
             colors: [
-                Color(red: 1, green: 0.72, blue: 0.26),
-                Color(red: 1, green: 0.91, blue: 0.52)
+                DSColors.streakAmber,
+                DSColors.streakCream
             ],
             startPoint: .top,
             endPoint: .bottom
@@ -147,7 +147,6 @@ struct StreakBannerView: View {
                     Text(viewModel.title)
                         .font(.system(size: metrics.titleSize, weight: .black))
                         .foregroundStyle(streakGradient)
-                        .textCase(.uppercase)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .allowsTightening(true)
@@ -196,7 +195,7 @@ struct StreakBannerView: View {
                         .offset(y: metrics.numberOffsetY)
                 }
                 
-                Text("DAY STREAK")
+                Text("Day streak")
                     .font(.system(size: metrics.dayLabelSize, weight: .bold))
                     .foregroundStyle(streakGradient)
             }
@@ -281,7 +280,7 @@ struct StreakBannerView: View {
 
 private struct StreakBannerFlameView: View {
     private let size: CGSize
-    @State private var flameAnimation = RiveViewModel(fileName: "flame_animationff")
+    @StateObject private var flameAnimation = RiveViewModel(fileName: "flame_animationff")
 
     init(size: CGSize) {
         self.size = size
@@ -433,7 +432,7 @@ private struct StreakBannerPreviewHarness: View {
                     viewModel.isPresented = true
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Color(red: 1, green: 0.72, blue: 0.26))
+                .tint(DSColors.streakAmber)
                 .padding(.bottom, 48)
             }
 

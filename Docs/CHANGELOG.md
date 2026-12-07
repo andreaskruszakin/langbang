@@ -2,6 +2,20 @@
 
 ## 07-12-2026
 
+Polish pass: speed, unit tests, consistent type, VoiceOver names.
+
+- **Hidden screens stop redrawing.** Today's one-second ticker now pauses with `PausablePeriodicSchedule` when the tab, the app or a sheet hides it (`HabitsMainScreen`). The Leaderboard orbit (`OrbitHeaderView`), the referral card gradient (`ReferralHeroCardView`), the aurora (`FluidAuroraBackground`) and the profile flame (`ProfileStatsStrip`) pause when off screen or with Reduce Motion. Rive flames are built once per view with `@StateObject` instead of on every render (`StreakBadge`, `StreakBannerView`, `StreakDetailSheet`, `AuthStreakStartView`, `LeaderboardRowView`). Row frames for the confetti live in a plain box, so measuring rows no longer re-renders Today (`HabitsMainView.RowFrameBox`).
+- **Less repeated work at launch and on fetch.** `TunnelVisionApp.refreshBlockingState()` folds four triple refreshes into one coalesced task, and the splash floor drops from 1.2s to 0.6s. `ImageCache` reads disk and cleans old files on its own queue (`cachedImage(for:)`), and avatars load once per view instead of forcing a refetch. `AvatarStore` hands each avatar its own observable entry, so one upload redraws one avatar. `ProfileViewModel` reloads only when stale (30s) or after a habit change. `HabitDetailViewModel` cancels its tasks when it goes away. `LocalHabitRepository.mapOccurrences` fetches progress in batches of 500 instead of one fetch per occurrence.
+- **Today kept its vision glow.** Removing the duplicate refreshes exposed that rows were only rebuilt after vision colours arrived by accident. `HabitsViewModel.visionColorHexById` now rebuilds the rows itself.
+- **Unit tests build and pass again: 112, none skipped.** `HabitRepositoryTestDefaults.swift` gives every repository test double default answers. Tests for deleted services (`CommentsViewModel`, feed mapping, etag, offline queue, habit cache) are gone. The test host runs in demo mode (`DemoMode.isHostingUnitTests`), so it never reaches the backend. The revived tests caught four real bugs, now fixed: `DayKeyUtils.isValid` accepted `2025-1-1`, a debug invariant in `TimerStateResolver` contradicted the skip rule, autofill drafts in `NewHabitDiscoveryViewModel` kept the placeholder ✅ emoji, and stale onboarding steps in `AuthFlowManagerTests`.
+- **`PerformanceTests`.** A new UI test measures launch over five runs, plus the CPU and clock time of a fixed idle-and-scroll script on Today.
+- **Consistent type.** Labels are sentence case without tracking (Settings sections, "Day streak", "Habits done", weekdays, reward cards, paywall). No more monospaced accents (`CompoundGrowthView`, `ReferralCodeView`). 36 fixed-size `Text` fonts follow Dynamic Type. Colour literals used three or more times are named tokens in `DesignSystem/Tokens/Colors.swift`.
+- **Readable at the largest text sizes.** The profile stat labels shrink instead of colliding, the gift card stops before TUNNELVISION breaks mid-word, the review card on the routine insight no longer covers the headline, and the screen-time sentences wrap instead of cutting off.
+- **VoiceOver and tests.** About 34 icon-only buttons have labels, decorative images are hidden, and the rows' action buttons carry `habit-action-<title>` ids the UI tests use.
+- **Deprecated APIs gone.** `toolbarBackgroundVisibility`, the `presenting:` alert, `ignoresSafeArea`, and the iOS 18 review request. `synchronize()` stays only where a widget or extension reads right after the write, with the reason beside it.
+- **Swift 6 trial.** Switching the app target counted 70 diagnostics, mostly shared static formatters and non-Sendable captures. That is over the limit of 40, so the target stays on Swift 5. The first three are fixed (`OfflineStore`, `DomainDateUtils`, `OfflineMutationManager`).
+- Screenshots in `Docs/screenshots/`, shown in the README.
+
 Split from `Pukhaan/TunnelVision-Jailed` as the habit tracker's own repo, from its `dev` branch.
 
 - **Builds on Xcode 27.2 again.** RevenueCat 5.59.0 no longer compiles with the current Swift
@@ -22,4 +36,3 @@ Split from `Pukhaan/TunnelVision-Jailed` as the habit tracker's own repo, from i
   `TunnelVisionUITests`, run by the new `TunnelVisionWalkthrough` scheme.
 - **208 compiler output files** (`.o`, `.d`, `.dia`, `.swiftdeps`) that were committed inside
   `TunnelVision.xcodeproj` are untracked and ignored.
-- Known and not fixed: `TunnelVisionTests` does not compile. See the README.

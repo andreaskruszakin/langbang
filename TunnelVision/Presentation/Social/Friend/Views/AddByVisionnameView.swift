@@ -18,7 +18,7 @@ struct AddByVisionnameView: View {
 
     var body: some View {
         ZStack {
-            Color(red: 0.1098, green: 0.1098, blue: 0.1192).ignoresSafeArea()
+            DSColors.surfaceElevated.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 20) {
                 StyledTextField(
                     placeholder: "Enter Visionname or Referral Code",
@@ -84,6 +84,7 @@ struct AddByVisionnameView: View {
                                     )
                                 )
                             }
+                            .accessibilityLabel("Send friend request")
                             .buttonStyle(.plain)
                             .disabled(isSubmitting)
                         }

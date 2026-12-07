@@ -89,7 +89,7 @@ struct AuthFriendInviteView: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 if copyMode == .onboarding {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -133,7 +133,7 @@ struct AuthFriendInviteView: View {
     private func avatar(name: String, size: CGFloat = 74) -> some View {
         ZStack {
             Circle()
-                .fill(Color(white: 0.15))
+                .fill(DSColors.gray15)
             
             Image(name)
                 .resizable()

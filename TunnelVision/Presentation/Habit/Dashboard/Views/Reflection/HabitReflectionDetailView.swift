@@ -46,6 +46,7 @@ struct HabitReflectionDetailView: View {
                     Image(systemName: "chevron.left")
                         .font(.headline.weight(.semibold))
                 }
+                .accessibilityLabel("Back")
                 .tint(DSColors.textPrimary)
             }
 
@@ -91,18 +92,15 @@ struct HabitReflectionDetailView: View {
             Text(vm.timestampText)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.white.opacity(0.35))
-                .tracking(1.8)
-                .textCase(.uppercase)
 
             HStack(spacing: 6) {
                 if !vm.habitEmoji.isEmpty {
                     Text(vm.habitEmoji)
                         .font(.subheadline)
                 }
-                Text(vm.habitName.isEmpty ? "GOAL" : vm.habitName)
+                Text(vm.habitName.isEmpty ? "Goal" : vm.habitName)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(DSColors.textTertiary)
-                    .textCase(.uppercase)
             }
 
             Text(vm.resolvedHeadline)

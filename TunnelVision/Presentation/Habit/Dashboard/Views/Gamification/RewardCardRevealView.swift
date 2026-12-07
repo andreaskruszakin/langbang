@@ -107,9 +107,8 @@ struct RewardCardRevealView: View {
 
     private var header: some View {
         VStack(spacing: 8) {
-            Text("QUOTE UNLOCKED")
+            Text("Quote unlocked")
                 .font(.caption2.weight(.medium))
-                .tracking(3.5)
                 .foregroundStyle(.white.opacity(0.3))
 
             Text(headerTitle)
@@ -182,9 +181,8 @@ struct RewardCardRevealView: View {
 
             VStack(spacing: 18) {
                 HStack {
-                    Text(displayedRarity.rawValue.uppercased())
+                    Text(displayedRarity.rawValue.capitalized)
                         .font(.caption2.weight(.bold))
-                        .tracking(2.4)
                         .foregroundStyle(.white.opacity(0.86))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
@@ -196,9 +194,8 @@ struct RewardCardRevealView: View {
                     Spacer(minLength: 0)
                 }
 
-                Text("QUOTE OF THE DAY")
+                Text("Quote of the day")
                     .font(.caption2.weight(.medium))
-                    .tracking(3.2)
                     .foregroundStyle(.white.opacity(0.74))
 
                 Text("Tap to unlock")
@@ -253,7 +250,6 @@ struct RewardCardRevealView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(quote.field) - \(quote.era)")
                     .font(.caption2.weight(.medium))
-                    .tracking(2.2)
                     .foregroundStyle(.white.opacity(0.38))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
@@ -319,7 +315,6 @@ struct RewardCardRevealView: View {
 
                 Text(spinCount < Metrics.totalSpins ? "Tap to spin" : "Tap to reveal")
                     .font(.caption.weight(.semibold))
-                    .tracking(2.2)
                     .foregroundStyle(.white.opacity(0.46))
 
                 Image(systemName: "arrow.up")

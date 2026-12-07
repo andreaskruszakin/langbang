@@ -82,7 +82,7 @@ struct PaywallTimelineView: View {
                         TimelineIcon(
                             icon: "bell.fill",
                             iconColor: .white,
-                            iconBgColor: Color(white: 0.15),
+                            iconBgColor: DSColors.gray15,
                             iconSize: 48,
                             iconFontSize: 18
                         )
@@ -92,7 +92,7 @@ struct PaywallTimelineView: View {
                         TimelineIcon(
                             icon: "star.fill",
                             iconColor: .white,
-                            iconBgColor: Color(white: 0.15),
+                            iconBgColor: DSColors.gray15,
                             iconSize: 48,
                             iconFontSize: 18
                         )
@@ -152,7 +152,7 @@ private struct TimelineText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(.body, weight: .semibold))
                 .foregroundStyle(.white)
             
             Text(subtitle)
@@ -168,21 +168,21 @@ private struct TimelineText: View {
 
 #Preview("Habit Limit") {
     ZStack {
-        Color.black.edgesIgnoringSafeArea(.all)
+        Color.black.ignoresSafeArea()
         PaywallTimelineView(context: .habitLimit)
     }
 }
 
 #Preview("Schedule App Blocking") {
     ZStack {
-        Color.black.edgesIgnoringSafeArea(.all)
+        Color.black.ignoresSafeArea()
         PaywallTimelineView(context: .scheduleAppBlocking)
     }
 }
 
 #Preview("Generic") {
     ZStack {
-        Color.black.edgesIgnoringSafeArea(.all)
+        Color.black.ignoresSafeArea()
         PaywallTimelineView(context: .generic)
     }
 }

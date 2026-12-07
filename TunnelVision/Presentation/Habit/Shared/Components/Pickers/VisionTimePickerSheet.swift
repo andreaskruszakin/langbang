@@ -39,7 +39,7 @@ struct VisionTimePickerSheet: View {
                                 .foregroundStyle(pickSpecific ? .white : .black)
                             Text("Reminder shows up based on usual activity.")
                                 .font(.system(.subheadline))
-                                .foregroundStyle(pickSpecific ? Color(red: 0.6, green: 0.6, blue: 0.60944) : .gray)
+                                .foregroundStyle(pickSpecific ? DSColors.gray60 : .gray)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -65,7 +65,7 @@ struct VisionTimePickerSheet: View {
                                     .foregroundStyle(pickSpecific ? .black : .white)
                                 Text("Reminder shows up around this time.")
                                     .font(.system(.subheadline))
-                                    .foregroundStyle(pickSpecific ? .gray : Color(red: 0.6, green: 0.6, blue: 0.60944))
+                                    .foregroundStyle(pickSpecific ? .gray : DSColors.gray60)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)

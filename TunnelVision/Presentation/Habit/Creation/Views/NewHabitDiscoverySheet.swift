@@ -103,7 +103,7 @@ struct NewHabitDiscoverySheet: View {
                     presentationStyle: presentationStyle
                 )
             )
-            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 if let onSkip {

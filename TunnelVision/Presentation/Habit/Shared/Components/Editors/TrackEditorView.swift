@@ -210,7 +210,7 @@ struct TrackEditorView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 5.5, height: 5)
-                    .foregroundStyle(Color(red: 1.0, green: 0.31, blue: 0.53))
+                    .foregroundStyle(DSColors.accentPink)
                     .padding(.top, 2)
                     .padding(.trailing, 2)
             }

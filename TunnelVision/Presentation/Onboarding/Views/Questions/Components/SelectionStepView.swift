@@ -25,6 +25,7 @@ struct SelectionStepView<T: Identifiable & Equatable>: View {
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.white.opacity(0.72))
                     .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             

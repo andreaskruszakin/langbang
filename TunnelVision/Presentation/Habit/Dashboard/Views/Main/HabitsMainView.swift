@@ -19,8 +19,7 @@ struct HabitsMainView: View {
     let onActionTap: (HabitsMainRow) -> Void
 
     @State private var showCompleted: Bool = false
-    @State private var rowFrames: [UUID: CGRect] = [:]
-    @State private var overlayGlobalOrigin: CGPoint = .zero
+    @State private var rowFrames = RowFrameBox()
     @State private var rowConfettiPoint: CGPoint = .zero
     @State private var rowConfettiTrigger: Int = 0
 
@@ -94,30 +93,20 @@ struct HabitsMainView: View {
         }
         .coordinateSpace(name: HabitsMainRowFrameCoordinateSpace.name)
         .overlay {
-            GeometryReader { overlayProxy in
-                let origin = overlayProxy.frame(in: .global).origin
-                ZStack(alignment: .topLeading) {
-                    HabitsMainConfettiEmitter(trigger: $rowConfettiTrigger)
-                        .position(rowConfettiPoint)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onAppear { overlayGlobalOrigin = origin }
-                .onChange(of: origin) { _, newOrigin in
-                    overlayGlobalOrigin = newOrigin
-                }
+            ZStack(alignment: .topLeading) {
+                HabitsMainConfettiEmitter(trigger: $rowConfettiTrigger)
+                    .position(rowConfettiPoint)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .allowsHitTesting(false)
         }
         .onPreferenceChange(HabitRowFramePreferenceKey.self) { frames in
-            rowFrames = frames
+            rowFrames.frames = frames
         }
         .onChange(of: confettiTriggerToken) { _, _ in
             guard let targetId = confettiHabitId else { return }
-            guard let frame = rowFrames[targetId] else { return }
-            rowConfettiPoint = CGPoint(
-                x: frame.midX - overlayGlobalOrigin.x,
-                y: frame.midY - overlayGlobalOrigin.y
-            )
+            guard let frame = rowFrames.frames[targetId] else { return }
+            rowConfettiPoint = CGPoint(x: frame.midX, y: frame.midY)
             rowConfettiTrigger += 1
         }
         .scrollIndicators(.hidden)
@@ -168,8 +157,8 @@ private struct HabitsTopFluidLight: View {
         ZStack(alignment: .top) {
             LinearGradient(
                 stops: [
-                    .init(color: Color(red: 0.82, green: 0.94, blue: 1), location: 0),
-                    .init(color: Color(red: 0.38, green: 0.43, blue: 0.45).opacity(0), location: 1)
+                    .init(color: DSColors.auroraIce, location: 0),
+                    .init(color: DSColors.auroraSlate.opacity(0), location: 1)
                 ],
                 startPoint: UnitPoint(x: 0.5, y: 0),
                 endPoint: UnitPoint(x: 0.5, y: 1)
@@ -289,6 +278,8 @@ private struct HabitsMainRowView: View, Equatable {
                 onPressDown: onActionPressDown,
                 onTap: onActionTap
             )
+            // Stable for UI tests while the spoken label changes with the habit's state.
+            .accessibilityIdentifier("habit-action-\(display.row.title)")
         }
     }
 }
@@ -318,6 +309,13 @@ struct HabitsMainRowFrameCoordinateSpace {
     static let name = "habits-main-row-frame-space"
 }
 
+/// Holds the latest row frames outside SwiftUI's change tracking. The frames move on every
+/// scroll frame but are only read when confetti fires, so keeping them in plain `@State` would
+/// re-run the whole screen's body 60 to 120 times a second while scrolling.
+private final class RowFrameBox {
+    var frames: [UUID: CGRect] = [:]
+}
+
 private struct HabitRowFramePreferenceKey: PreferenceKey {
     static var defaultValue: [UUID: CGRect] = [:]
 
@@ -332,7 +330,7 @@ private extension View {
             GeometryReader { proxy in
                 Color.clear.preference(
                     key: HabitRowFramePreferenceKey.self,
-                    value: [id: proxy.frame(in: .global)]
+                    value: [id: proxy.frame(in: .named(HabitsMainRowFrameCoordinateSpace.name))]
                 )
             }
         )
@@ -396,7 +394,7 @@ private struct CompletedTogglePill: View {
         .padding(.vertical, 12)
         .glassCard(
             cornerRadius: 999,
-            tint: Color(red: 0.47, green: 0.47, blue: 0.5).opacity(0.16),
+            tint: DSColors.gray47.opacity(0.16),
             style: .interactive
         )
     }
@@ -409,7 +407,7 @@ private struct CompletedTogglePill: View {
                 .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp.wholeSymbol), options: .nonRepeating))
 
             Text(title)
-                .font(.system(size: 17, weight: .medium))
+                .font(.system(.body, weight: .medium))
                 .foregroundStyle(.gray)
         }
         .opacity(isVisible ? 1 : 0)

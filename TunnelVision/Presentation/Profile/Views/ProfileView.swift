@@ -33,7 +33,7 @@ struct ProfileView: View {
             content
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarBackgroundVisibility(.visible, for: .navigationBar)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button { showFriends = true } label: {
@@ -127,6 +127,7 @@ struct ProfileView: View {
             AuthPaywallView(factory: factory)
         }
         .onAppear { vm.onAppear() }
+        .onDisappear { vm.onDisappear() }
         .preferredColorScheme(.dark)
         .sheet(item: $editRoute) { route in
             NavigationStack {
@@ -373,6 +374,8 @@ private struct ReferralInsightsPromoCard: View {
                 Text("Gift 30 Days of TUNNELVISION PRO, for free!")
                     .font(.headline.weight(.bold))
                     .foregroundStyle(.white)
+                    // Past this size the wordmark no longer fits the card and breaks mid-word.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
 
                 Spacer()
 
@@ -407,9 +410,9 @@ private struct ReferralInsightsPromoCard: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(white: 0.10),
-                            Color(white: 0.07),
-                            Color(white: 0.05)
+                            DSColors.gray10,
+                            DSColors.gray07,
+                            DSColors.gray05
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing

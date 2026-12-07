@@ -211,15 +211,15 @@ private final class StubSessionProvider: AuthSessionProviding {
 
 private final class StubLimitsRepository: LimitsRepositoryProtocol {
     func fetchDailyLimits(userId: UUID) async throws -> [DailyLimit] { [] }
-    func createDailyLimit(userId: UUID, appName: String, appBundleId: String?, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> DailyLimit { unimplemented() }
+    func createDailyLimit(userId: UUID, appName: String, appBundleId: String?, minutesPerDay: Int, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String], webDomainTokens: [String]) async throws -> DailyLimit { throw RepositoryStubError.notStubbed }
     func deleteDailyLimit(id: UUID) async throws {}
     func fetchFocusSchedules(userId: UUID) async throws -> [FocusSchedule] { [] }
-    func createFocusSchedule(userId: UUID, name: String, emoji: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int, activeDays: Set<Weekday>, blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String])]) async throws -> FocusSchedule { unimplemented() }
+    func createFocusSchedule(userId: UUID, name: String, emoji: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int, activeDays: Set<Weekday>, blockedApps: [(name: String, bundleId: String?, appTokens: [String], categoryTokens: [String], webDomainTokens: [String])]) async throws -> FocusSchedule { throw RepositoryStubError.notStubbed }
     func updateFocusScheduleActive(id: UUID, isActive: Bool) async throws {}
     func deleteFocusSchedule(id: UUID) async throws {}
     func fetchPublicHabitCompletions(userId: UUID, dayKey: String) async throws -> [(habitId: UUID, completed: Bool)] { [] }
     func fetchAlwaysBlockedApps(userId: UUID) async throws -> [BlockedAppInfo] { [] }
-    func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String]) async throws -> BlockedAppInfo { unimplemented() }
+    func addAlwaysBlockedApp(userId: UUID, appName: String, appBundleId: String?, activeDays: Set<Weekday>, appTokens: [String], categoryTokens: [String], webDomainTokens: [String]) async throws -> BlockedAppInfo { throw RepositoryStubError.notStubbed }
     func removeAlwaysBlockedApp(id: UUID) async throws {}
     func notifyFriendsOfLimitChange(userId: UUID, action: String, appName: String?) async throws {}
 }
@@ -233,7 +233,7 @@ private final class StubUnlockRequestRepository: UnlockRequestRepositoryProtocol
 
     func fetchIncomingRequests(approverId: UUID) async throws -> [UnlockRequestRow] { [] }
     func fetchOutgoingRequests(requesterId: UUID) async throws -> [UnlockRequestRow] { outgoingRows }
-    func createUnlockRequest(requesterId: UUID, approverId: UUID, requestedApplicationToken: String?, requestedCategoryToken: String?, timeMinutes: Int, plea: String) async throws -> UnlockRequestRow { unimplemented() }
+    func createUnlockRequest(requesterId: UUID, approverId: UUID, requestedApplicationToken: String?, requestedCategoryToken: String?, timeMinutes: Int, plea: String) async throws -> UnlockRequestRow { throw RepositoryStubError.notStubbed }
     func deleteRequest(id: UUID) async throws {}
     func respondToRequest(id: UUID, status: String, responseMessage: String?) async throws {}
     func sendNotification(requestId: UUID) async throws -> UnlockRequestNotificationDelivery { .init(delivered: false, message: nil) }

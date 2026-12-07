@@ -8,10 +8,10 @@ enum AuthStyles {
     static let placeholderColor = Color(red: 0.46382, green: 0.46429, blue: 0.47678)
     
     /// Border/stroke color for text fields
-    static let borderColor = Color(red: 0.3536, green: 0.35394, blue: 0.36296)
+    static let borderColor = DSColors.borderInput
     
     /// Dark button background (Apple sign-in, etc.)
-    static let darkButtonBackground = Color(red: 0.14618, green: 0.14662, blue: 0.15795)
+    static let darkButtonBackground = DSColors.surfaceButton
     
     // MARK: - Dimensions
     

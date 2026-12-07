@@ -23,7 +23,8 @@ final class LeaderboardTests: XCTestCase {
         await viewModel.load()
 
         XCTAssertEqual(viewModel.entries.first?.habitsDone, 140)
-        XCTAssertEqual(avatarStore.record(for: userId.uuidString.lowercased())?.username, "me")
+        let me = try XCTUnwrap(viewModel.entries.first { $0.username == "me" })
+        XCTAssertEqual(avatarStore.record(for: me.id.uuidString)?.username, "me")
     }
 
     func testLeaderboardServiceUsesProfileBackedStreakForStreakMetric() async throws {

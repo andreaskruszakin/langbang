@@ -28,7 +28,7 @@ struct AuthForgotPasswordView: View {
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Forgot password")
-                .font(.system(size: 34, weight: .bold))
+                .font(.system(.largeTitle, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
 

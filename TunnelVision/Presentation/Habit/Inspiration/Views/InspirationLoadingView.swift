@@ -6,14 +6,21 @@ struct InspirationLoadingView: View {
         case thinking
     }
 
-    @Binding var maskTimer: Float
-    @Binding var gradientSpeed: Float
     @State private var state: SiriState = .thinking
+    @State private var startDate = Date.now
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// How far the mesh moves per second. The old loop added 0.03 every 10 ms.
+    private let speed: Float = 3.0
 
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                MeshGradientView(maskTimer: $maskTimer, gradientSpeed: $gradientSpeed)
+                // The clock drives the mesh here, inside the overlay. The parent screen used to
+                // own the timer and re-ran its whole body a hundred times a second.
+                TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { context in
+                    MeshGradientView(maskTimer: Float(context.date.timeIntervalSince(startDate)) * speed)
+                }
                     .scaleEffect(1.3)
                     .opacity(containerOpacity)
                     .blendMode(.screen)
@@ -54,8 +61,7 @@ struct InspirationLoadingView: View {
 // MARK: - Mesh Gradient View
 
 private struct MeshGradientView: View {
-    @Binding var maskTimer: Float
-    @Binding var gradientSpeed: Float
+    let maskTimer: Float
 
     var body: some View {
         MeshGradient(width: 3, height: 3, points: [
@@ -145,7 +151,7 @@ struct InspirationAnimatedRectangle: Shape {
 
 private struct InspirationLoadingPreview: View {
     var body: some View {
-        InspirationLoadingView(maskTimer: .constant(0), gradientSpeed: .constant(0.03))
+        InspirationLoadingView()
             .preferredColorScheme(.dark)
     }
 }

@@ -57,7 +57,7 @@ struct HabitSelectionView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text("CREATE YOUR OWN")
+            Text("Create your own")
                 .font(.system(.footnote, weight: .medium))
                 .foregroundStyle(.gray)
             VStack(alignment: .leading, spacing: 8) {
@@ -83,7 +83,7 @@ struct HabitSelectionView: View {
                 }
             }
 
-            Text("SUGGESTIONS")
+            Text("Suggestions")
                 .font(.system(.footnote, weight: .medium))
                 .foregroundStyle(.gray)
             SuggestionsCatalogView { draft in

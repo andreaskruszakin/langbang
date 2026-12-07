@@ -75,7 +75,7 @@ struct EditUsernameSheet: View {
     private var headerSection: some View {
         VStack(spacing: 12) {
             Text("Edit Username")
-                .font(.system(size: 28, weight: .bold))
+                .font(.system(.title, weight: .bold))
                 .foregroundStyle(.white)
             
             Text("Choose a unique username for the community.")
@@ -130,7 +130,7 @@ struct EditUsernameSheet: View {
                         InlineLoadingView(tint: .black)
                     } else {
                         Text("Save")
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.system(.body, weight: .semibold))
                     }
                 }
                 .frame(maxWidth: .infinity)

@@ -94,6 +94,8 @@ struct ScreenTimeImpactView: View {
                 .foregroundStyle(.white)
         }
         .multilineTextAlignment(.center)
+        // Wrap instead of truncating at large text sizes: the sentence is the point of the screen.
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
     }
 

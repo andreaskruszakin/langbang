@@ -56,6 +56,7 @@ struct AuthOneTimeOfferPaywallView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(.gray)
                     }
+                    .accessibilityLabel("Close")
                     .disabled(viewModel.isPurchasing)
                 }
             }
@@ -183,11 +184,10 @@ struct AuthOneTimeOfferPaywallView: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(.white)
 
-                Text("NO PAYMENT DUE NOW")
+                Text("No payment due now")
                     .font(.footnote.weight(.black))
                     .foregroundStyle(.white.opacity(0.88))
-                    .tracking(0.6)
-            }
+                                }
             .frame(maxWidth: .infinity)
 
             ActionButton(
@@ -386,7 +386,7 @@ private enum OfferTimelineIconStyle {
         case .current:
             return .white
         case .upcoming:
-            return Color(white: 0.15)
+            return DSColors.gray15
         }
     }
 

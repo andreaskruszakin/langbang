@@ -137,4 +137,9 @@ final class HabitTicker: HabitTickerType {
         task?.cancel()
         task = nil
     }
+
+    /// A ticker dropped without `stop()` would otherwise wake every interval until the app quits.
+    deinit {
+        task?.cancel()
+    }
 }

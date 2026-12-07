@@ -1,5 +1,6 @@
 import Foundation
 
+/// Keeps `synchronize()`: the shield extension reads these keys as soon as an app is blocked.
 public final class ShieldRepository: ShieldRepositoryProtocol {
     private static let appGroupId = "group.com.davidpukha.TunnelVision"
     private static let activeHabitIdKey = "activeHabitId"

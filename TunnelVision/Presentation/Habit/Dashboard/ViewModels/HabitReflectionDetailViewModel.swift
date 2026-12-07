@@ -141,6 +141,6 @@ final class HabitReflectionDetailViewModel {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "dd MMM yyyy 'at' HH:mm"
-        return formatter.string(from: date).uppercased()
+        return formatter.string(from: date)
     }
 }

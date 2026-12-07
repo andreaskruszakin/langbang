@@ -78,7 +78,7 @@ struct SettingsView: View {
                         .padding(.top, 16)
 
                         if !vm.isPremium {
-                            SettingsSection(title: "SUBSCRIPTION") {
+                            SettingsSection(title: "Subscription") {
                                 VStack(spacing: 1) {
                                     ListRow(icon: "bolt.fill", title: "View Subscription Plans") {
                                         showRevenueCatPaywall = true
@@ -89,7 +89,7 @@ struct SettingsView: View {
                         }
 
                         // ABOUT
-                        SettingsSection(title: "ABOUT") {
+                        SettingsSection(title: "About") {
                             VStack(spacing: 1) {
                                 ListRow(icon: "square.and.arrow.up", title: "Share TUNNELVISION") {
                                     AppShareHelper.shareApp()
@@ -105,7 +105,7 @@ struct SettingsView: View {
                         .padding(.top, 24)
                         
                         // SUPPORT
-                        SettingsSection(title: "SUPPORT") {
+                        SettingsSection(title: "Support") {
                             VStack(spacing: 1) {
                                 ListRow(icon: "lightbulb", title: "Suggest Improvements") {
                                     vm.open(.suggestImprovements)
@@ -148,7 +148,7 @@ struct SettingsView: View {
                         .padding(.top, 12)
                         
                         Text("Permanently delete your account and all associated data.")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(.footnote, weight: .medium))
                             .foregroundStyle(.gray)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)

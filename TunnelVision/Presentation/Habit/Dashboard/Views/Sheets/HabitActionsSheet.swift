@@ -264,7 +264,7 @@ private struct HabitActionRow: View {
                     .frame(width: 28)
                 
                 Text(item.title)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(.body, weight: .semibold))
                     .foregroundStyle(titleColor)
                 
                 Spacer(minLength: 0)

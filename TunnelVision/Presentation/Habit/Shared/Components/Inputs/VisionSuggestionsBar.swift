@@ -115,7 +115,7 @@ struct VisionSuggestionsBar: View {
             HStack(spacing: 6) {
                 Text(suggestion.emoji)
                 Text(suggestion.name)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(.subheadline, weight: .medium))
             }
             .foregroundStyle(.white.opacity(0.9))
             .modifier(ChipBackgroundModifier())

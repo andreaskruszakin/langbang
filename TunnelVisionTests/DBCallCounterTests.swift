@@ -3,7 +3,7 @@ import XCTest
 
 final class DBCallCounterTests: XCTestCase {
     func testCountsIncrementsInScope() async throws {
-        let (value, count) = try await DBCallCounter.withCount(label: "test") {
+        let (value, count) = await DBCallCounter.withCount(label: "test") {
             DBCallCounter.increment()
             DBCallCounter.increment()
             return 42

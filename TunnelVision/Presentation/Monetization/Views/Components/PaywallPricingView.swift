@@ -241,7 +241,7 @@ private struct PricingOptionRow: View {
                     // Right side: Billed amount + trial text
                     VStack(alignment: .trailing, spacing: 4) {
                         Text(billedAmountText)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.system(.body, weight: .semibold))
                             .foregroundStyle(.white)
                         
                         Text(viewModel.trialLabel(for: plan) ?? (viewModel.productsLoaded ? "Standard price" : "7 days free"))
@@ -260,7 +260,7 @@ private struct PricingOptionRow: View {
                 
                 // Popular Badge
                 if isPopular {
-                    Text("MOST POPULAR")
+                    Text("Most popular")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 8)
@@ -280,7 +280,7 @@ private struct PricingOptionRow: View {
 #Preview {
     let factory = MockAppContainer()
     ZStack {
-        Color.black.edgesIgnoringSafeArea(.all)
+        Color.black.ignoresSafeArea()
         PaywallPricingView(
             viewModel: factory.paywall.makePaywallViewModel(),
             selectedPlan: .constant(.yearly),

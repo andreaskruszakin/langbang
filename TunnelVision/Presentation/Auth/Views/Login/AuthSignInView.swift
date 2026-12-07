@@ -48,6 +48,7 @@ struct AuthSignInView: View {
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.white)
                     }
+                    .accessibilityLabel("Back")
                 }
 
                 ToolbarItemGroup(placement: .keyboard) {

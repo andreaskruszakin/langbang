@@ -25,7 +25,7 @@ struct ProfileHeaderView: View {
         // Gold tint for top performers
         switch rank {
         case 1:
-            return Color(red: 1.0, green: 0.84, blue: 0.0)     // Bright gold for Top 1%
+            return DSColors.streakGold     // Bright gold for Top 1%
         case 5:
             return Color(red: 0.9192, green: 0.6894, blue: 0.1814) // Gold
         case 10:

@@ -16,7 +16,7 @@ struct HabitUnlockProgressRow: View {
         VStack(alignment: .leading, spacing: isOnCooldown ? 6 : 10) {
             if isOnCooldown {
                 Text("Next card available in")
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(.callout, weight: .medium))
                     .foregroundStyle(.gray)
 
                 Text(progress.countdownText(asOf: now))
@@ -25,7 +25,7 @@ struct HabitUnlockProgressRow: View {
                     .monospacedDigit()
             } else {
                 Text("Unlock a New Card")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(.subheadline, weight: .bold))
                     .foregroundStyle(.white.opacity(0.9))
 
                 RewardProgressBar(progress: progress)

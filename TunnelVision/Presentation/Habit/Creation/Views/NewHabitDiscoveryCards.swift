@@ -281,7 +281,7 @@ struct HabitDiscoverySuggestionRow: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 8, height: 7)
-                        .foregroundStyle(Color(red: 1.0, green: 0.31, blue: 0.53))
+                        .foregroundStyle(DSColors.accentPink)
                         .padding(.top, 3)
                         .padding(.trailing, 3)
                 }

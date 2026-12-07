@@ -151,7 +151,7 @@ private struct DayCellView: View, Equatable {
                 .font(.title3.weight(.medium))
                 .foregroundStyle(isSelected ? .white : .gray)
 
-            Text(day.formatted(.dateTime.weekday(.abbreviated)).uppercased())
+            Text(day.formatted(.dateTime.weekday(.abbreviated)))
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(isSelected ? .red : .gray)
                 .padding(.top, 1)

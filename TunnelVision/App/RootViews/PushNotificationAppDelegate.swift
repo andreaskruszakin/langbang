@@ -133,7 +133,6 @@ final class PushNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUser
                 if handled == false {
                     let defaults = UserDefaults(suiteName: "group.com.davidpukha.TunnelVision")
                     defaults?.set(deepLink, forKey: "pendingDeepLink")
-                    defaults?.synchronize()
                 }
             }
             completionHandler()

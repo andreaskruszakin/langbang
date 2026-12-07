@@ -8,7 +8,7 @@ struct HabitMomentumView: View {
     private let cardCornerRadius: CGFloat = 28
     private let weekRowHorizontalInset: CGFloat = 6
     private let dayIndicatorSize: CGFloat = 34
-    private let sharedAccent = Color(red: 0.48, green: 0.95, blue: 0.40)
+    private let sharedAccent = DSColors.buddyGreen
     @State private var displayedMomentumCount: Int = 0
     @State private var displayedTone: HabitMomentumDisplay.Tone = .active
     @State private var animationTask: Task<Void, Never>?
@@ -33,7 +33,7 @@ struct HabitMomentumView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
 
                 Text("Momentum")
-                    .font(.system(size: 28, weight: .semibold))
+                    .font(.system(.title, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.78))
             }
 
@@ -109,9 +109,9 @@ struct HabitMomentumView: View {
             .fill(
                 LinearGradient(
                     colors: [
-                        Color(white: 0.10),
-                        Color(white: 0.07),
-                        Color(white: 0.05)
+                        DSColors.gray10,
+                        DSColors.gray07,
+                        DSColors.gray05
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing

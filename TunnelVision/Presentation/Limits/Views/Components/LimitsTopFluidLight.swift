@@ -5,8 +5,8 @@ struct LimitsTopFluidLight: View {
         ZStack(alignment: .top) {
             LinearGradient(
                 stops: [
-                    .init(color: Color(red: 0.82, green: 0.94, blue: 1), location: 0),
-                    .init(color: Color(red: 0.38, green: 0.43, blue: 0.45).opacity(0), location: 1)
+                    .init(color: DSColors.auroraIce, location: 0),
+                    .init(color: DSColors.auroraSlate.opacity(0), location: 1)
                 ],
                 startPoint: UnitPoint(x: 0.5, y: 0),
                 endPoint: UnitPoint(x: 0.5, y: 1)

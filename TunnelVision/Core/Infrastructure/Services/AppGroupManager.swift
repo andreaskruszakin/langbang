@@ -2,6 +2,7 @@ import Foundation
 
 /// Central manager for App Group shared storage (UserDefaults).
 /// Facilitates cross-process communication between the main app and extensions.
+/// Keeps `synchronize()`: the monitor extension reads the schedules stored here right after a write.
 public final class AppGroupManager {
     
     public static let appGroupId = "group.com.davidpukha.TunnelVision"

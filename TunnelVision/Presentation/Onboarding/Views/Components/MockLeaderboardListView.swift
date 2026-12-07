@@ -182,7 +182,7 @@ struct MockLeaderboardRow: View {
 #if canImport(RiveRuntime)
 /// Displays a paused Rive flame if RiveRuntime is available; used for streaks.
 private struct FlameIconView: View {
-    private let rive = RiveViewModel(fileName: "flame_animationff")
+    @StateObject private var rive = RiveViewModel(fileName: "flame_animationff")
     var body: some View {
         rive.view()
             .onAppear { rive.stop() } // keep first frame (no animation)

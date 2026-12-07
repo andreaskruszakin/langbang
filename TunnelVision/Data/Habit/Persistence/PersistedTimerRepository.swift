@@ -1,5 +1,6 @@
 import Foundation
 
+/// Keeps `synchronize()`: the device activity monitor reads `activeTimers` right after a write.
 public final class PersistedTimerRepository: PersistedTimerRepositoryProtocol {
     private static let appGroupId = "group.com.davidpukha.TunnelVision"
     private static let activeTimersKey = "activeTimers"

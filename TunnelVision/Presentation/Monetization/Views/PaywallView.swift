@@ -82,7 +82,7 @@ struct PaywallView: View {
         @Bindable var viewModel = viewModel
         NavigationStack {
             ZStack {
-                Color.black.edgesIgnoringSafeArea(.all)
+                Color.black.ignoresSafeArea()
                 
                 VStack(spacing: 0) {
                     // Timeline

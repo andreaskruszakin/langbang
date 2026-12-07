@@ -10,8 +10,8 @@ struct AuthStreakStartView: View {
     private var streakGradient: LinearGradient {
         LinearGradient(
             colors: [
-                Color(red: 1, green: 0.72, blue: 0.26),
-                Color(red: 1, green: 0.91, blue: 0.52)
+                DSColors.streakAmber,
+                DSColors.streakCream
             ],
             startPoint: .top,
             endPoint: .bottom
@@ -19,7 +19,7 @@ struct AuthStreakStartView: View {
     }
     
     /// Rive flame animation (same as StreakDetailSheet)
-    private let flameAnimation = RiveViewModel(fileName: "flame_animationff")
+    @StateObject private var flameAnimation = RiveViewModel(fileName: "flame_animationff")
     
     /// Current date for calendar
     private let today = Date.now
@@ -139,7 +139,7 @@ struct AuthStreakStartView: View {
             )
             
             // DAY STREAK label
-            Text("DAY STREAK")
+            Text("Day streak")
                 .font(.system(.title3, weight: .bold))
                 .foregroundStyle(streakGradient)
                 .tracking(0)
@@ -169,7 +169,7 @@ struct AuthStreakStartView: View {
         VStack(spacing: 8) {
             // Day letter (T, W, T, F, S, S, M)
             Text(day.letter)
-                .font(.system(size: 13, weight: .black))
+                .font(.system(.footnote, weight: .black))
                 .foregroundStyle(day.isToday ? .white : .white.opacity(0.4))
             
             // Day number / Icon container

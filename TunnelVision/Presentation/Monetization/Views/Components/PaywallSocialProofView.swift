@@ -108,7 +108,7 @@ private struct ReviewCard: View {
         .padding(20)
         .background(
             RoundedRectangle(cornerRadius: 24)
-                .fill(Color(white: 0.12)) // Dark gray card bg
+                .fill(DSColors.gray12) // Dark gray card bg
         )
         .overlay(
             RoundedRectangle(cornerRadius: 24)

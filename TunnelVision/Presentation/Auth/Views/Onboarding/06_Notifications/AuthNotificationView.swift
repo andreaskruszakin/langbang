@@ -27,7 +27,7 @@ struct AuthNotificationView: View {
                 ZStack {
                     // Card Background
                     RoundedRectangle(cornerRadius: 48, style: .continuous)
-                        .fill(Color(white: 0.15))
+                        .fill(DSColors.gray15)
                         .frame(maxWidth: .infinity) // Full width
                     
                     // Dynamic Island

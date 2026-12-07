@@ -20,27 +20,29 @@ struct MainTabScaffold<ProfileIcon: View>: View {
 
     private func tabView(crewLabel: String) -> some View {
         TabView(selection: $selectedTab) {
-            NavigationStack { HabitsMainScreen(factory: factory) }
-                .tabItem { Label("Habits", systemImage: "rectangle.stack.fill") }
-                .tag(MainTab.habits.rawValue)
+            Tab("Habits", systemImage: "rectangle.stack.fill", value: MainTab.habits.rawValue) {
+                NavigationStack { HabitsMainScreen(factory: factory) }
+            }
 
-            NavigationStack { LimitsView(viewModel: factory.limits.makeLimitsViewModel(), factory: factory) }
-                .tabItem { Label("Limits", systemImage: "hourglass") }
-                .tag(MainTab.limits.rawValue)
+            Tab("Limits", systemImage: "hourglass", value: MainTab.limits.rawValue) {
+                NavigationStack { LimitsView(viewModel: factory.limits.makeLimitsViewModel(), factory: factory) }
+            }
 
-            NavigationStack { LeaderboardView(factory: factory) }
-                .tabItem { Label(crewLabel, systemImage: "trophy.fill") }
-                .tag(MainTab.leaderboard.rawValue)
+            // Leaderboard and Profile own their NavigationStack. Wrapping them in a second one
+            // nested two stacks and laid the navigation bar out twice.
+            Tab(crewLabel, systemImage: "trophy.fill", value: MainTab.leaderboard.rawValue) {
+                LeaderboardView(factory: factory)
+            }
 
-            NavigationStack { ProfileView(factory: factory) }
-                .tabItem {
-                    Label {
-                        Text("Profile")
-                    } icon: {
-                        profileIcon()
-                    }
+            Tab(value: MainTab.profile.rawValue) {
+                ProfileView(factory: factory)
+            } label: {
+                Label {
+                    Text("Profile")
+                } icon: {
+                    profileIcon()
                 }
-                .tag(MainTab.profile.rawValue)
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-private let reorderHabitsBackground = Color(red: 0.10588, green: 0.10588, blue: 0.1106).opacity(0.7)
+private let reorderHabitsBackground = DSColors.surfaceSecondary.opacity(0.7)
 
 // MARK: - Reorder Habits View
 
@@ -147,6 +147,7 @@ struct ReorderHabitsView: View {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 14, weight: .semibold))
             }
+            .accessibilityLabel("Close")
         }
         ToolbarItem(placement: .confirmationAction) {
             Button("Done") {

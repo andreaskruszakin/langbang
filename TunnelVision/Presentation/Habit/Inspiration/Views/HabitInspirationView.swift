@@ -8,9 +8,6 @@ struct HabitInspirationView: View {
     @State private var viewModel: HabitInspirationViewModel
     private let onSelectHabit: ((HabitDraft) -> Void)?
     @State private var isKeyboardVisible = false
-    @State private var maskTimer: Float = 0.0
-    @State private var gradientSpeed: Float = 0.03
-    @State private var loadingTask: Task<Void, Never>?
     @SwiftUI.FocusState private var isPromptFocused: Bool
     @State private var visiblePlaceholderCards: Int = 0
 
@@ -51,12 +48,13 @@ struct HabitInspirationView: View {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 14, weight: .bold))
                         }
+                        .accessibilityLabel("Back")
                     }
                 }
             }
 
             if viewModel.phase == .loading {
-                InspirationLoadingView(maskTimer: $maskTimer, gradientSpeed: $gradientSpeed)
+                InspirationLoadingView()
                     .transition(.opacity.animation(.easeInOut(duration: 0.5)))
                     .zIndex(1) // Ensure it stays on top during transition
             }
@@ -71,17 +69,12 @@ struct HabitInspirationView: View {
         .preferredColorScheme(.dark)
         .onAppear {
             isPromptFocused = true
-            if viewModel.phase == .loading { startLoadingTimer() }
         }
         .onChange(of: viewModel.phase, initial: false) { _, newValue in
             if newValue == .loading {
-                startLoadingTimer()
                 resultTextVisible = false
-            } else {
-                stopLoadingTimer()
             }
         }
-        .onDisappear { stopLoadingTimer() }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             isKeyboardVisible = true
         }
@@ -258,6 +251,7 @@ struct HabitInspirationView: View {
                     )
                     .frame(width: 36, height: 36)
             }
+            .accessibilityLabel("Get ideas")
             .buttonStyle(.plain)
             .disabled(!viewModel.canPrompt || viewModel.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .opacity(viewModel.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : 1)
@@ -271,24 +265,6 @@ struct HabitInspirationView: View {
             opacity: 0.2,
             shape: RoundedRectangle(cornerRadius: 38, style: .continuous)
         )
-    }
-
-    // MARK: - Loading Timer
-
-    private func startLoadingTimer() {
-        guard loadingTask == nil else { return }
-        let speed: Float = 0.03
-        loadingTask = Task { @MainActor in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(10))
-                maskTimer += speed
-            }
-        }
-    }
-
-    private func stopLoadingTimer() {
-        loadingTask?.cancel()
-        loadingTask = nil
     }
 
 }

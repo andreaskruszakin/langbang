@@ -24,7 +24,7 @@ struct InlineStatusOverlay: View {
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(tint)
             Text(message)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(.callout, weight: .semibold))
                 .foregroundStyle(tint)
         }
         .padding(.vertical, 18)

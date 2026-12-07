@@ -8,21 +8,23 @@ struct ProfileStatsStrip: View {
     var isOwnProfile: Bool = true
     @State private var animate = false
     @State private var showStreakDetail = false
+    /// Parsed once per strip. Building it inside `body` re-read the `.riv` file on every render.
+    @StateObject private var flame = RiveViewModel(fileName: "flame_animationff")
 
     var body: some View {
         HStack(spacing: 0) {
             if isOwnProfile {
                 Button(action: { showStreakDetail = true }) {
-                    statCard(number: streakDays, title: "DAY STREAK", color: Color(red: 1.0, green: 0.99572, blue: 0.27205))
+                    statCard(number: streakDays, title: "Day streak", color: Color(red: 1.0, green: 0.99572, blue: 0.27205))
                 }
                 .buttonStyle(.plain)
             } else {
-                statCard(number: streakDays, title: "DAY STREAK", color: Color(red: 1.0, green: 0.99572, blue: 0.27205))
+                statCard(number: streakDays, title: "Day streak", color: Color(red: 1.0, green: 0.99572, blue: 0.27205))
             }
             
             StyledDivider()
             
-            statCard(number: habitsDone, title: "HABITS DONE", color: Color(red: 0.50949, green: 0.89951, blue: 1.0))
+            statCard(number: habitsDone, title: "Habits done", color: Color(red: 0.50949, green: 0.89951, blue: 1.0))
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
@@ -36,12 +38,16 @@ struct ProfileStatsStrip: View {
     private func statCard(number: Int, title: String, color: Color) -> some View {
         VStack(spacing: 8) {
             ZStack(alignment: .bottom) {
-                if title == "DAY STREAK" {
-                    RiveViewModel(fileName: "flame_animationff").view()
+                if title == "Day streak" {
+                    flame.view()
                         .ignoresSafeArea()
                         .frame(width: 80, height: 110)
                         .allowsHitTesting(false)
                         .padding(.bottom, 0)
+                        // The Profile tab stays alive after you leave it, so stop drawing frames.
+                        .onAppear { flame.play() }
+                        .onDisappear { flame.pause() }
+                        .accessibilityHidden(true)
                 } else {
                     // Gradient-filled, blurred, and symbolEffect-rotating SF Symbol
                     Image(systemName: "sparkle")
@@ -65,6 +71,7 @@ struct ProfileStatsStrip: View {
                         .allowsHitTesting(false)
                         .padding(.bottom, 0)
                         .onAppear { animate.toggle() }
+                        .accessibilityHidden(true)
                 }
 
                 Text("\(number)")
@@ -81,7 +88,10 @@ struct ProfileStatsStrip: View {
                 .font(.system(.title3, weight: .bold))
                 .foregroundStyle(color)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                // The two cards sit side by side, so at the largest text sizes the label shrinks
+                // further instead of running into the other card.
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 8)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)

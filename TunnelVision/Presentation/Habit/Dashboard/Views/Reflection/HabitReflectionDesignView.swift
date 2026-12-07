@@ -51,7 +51,7 @@ struct HabitReflectionDesignView: View {
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar { toolbarContent }
         .interactiveDismissDisabled(hasUnsavedChanges)
         .alert("Discard changes?", isPresented: $showDiscardChangesAlert) {

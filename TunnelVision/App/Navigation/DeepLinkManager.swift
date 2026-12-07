@@ -248,7 +248,6 @@ final class DeepLinkManager: DeepLinkManaging {
            let url = URL(string: pendingLink) {
             // Clear the pending link
             defaults?.removeObject(forKey: "pendingDeepLink")
-            defaults?.synchronize()
             
             #if DEBUG
             print("🔗 [DeepLinkManager] Found pending shield deep link: \(pendingLink)")

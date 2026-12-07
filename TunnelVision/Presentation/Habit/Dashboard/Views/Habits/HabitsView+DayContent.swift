@@ -55,14 +55,14 @@ extension HabitsView {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(.gray)
                     Text("New Habit")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(.system(.body, weight: .medium))
                         .foregroundStyle(.gray)
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 10)
                 .glassCard(
                     cornerRadius: 999,
-                    tint: Color(red: 0.47, green: 0.47, blue: 0.5).opacity(0.16),
+                    tint: DSColors.gray47.opacity(0.16),
                     style: .interactive
                 )
             }

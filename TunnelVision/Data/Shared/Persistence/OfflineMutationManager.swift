@@ -25,6 +25,10 @@ public final class OfflineMutationManager: @unchecked Sendable {
         entityId: UUID? = nil,
         payload: Encodable? = nil
     ) {
+        // Encode before hopping to the context's queue, so only Sendable Data crosses into the closure.
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let payloadJSON = payload.flatMap { try? encoder.encode($0) }
         let context = store.newBackgroundContext()
         context.perform {
             let mutation = OutboxMutation(context: context)
@@ -34,13 +38,8 @@ public final class OfflineMutationManager: @unchecked Sendable {
             mutation.createdAt = Date.now
             mutation.retryCount = 0
             mutation.status = "pending"
-            
-            if let payload = payload {
-                let encoder = JSONEncoder()
-                encoder.dateEncodingStrategy = .iso8601
-                mutation.payloadJSON = try? encoder.encode(payload)
-            }
-            
+            mutation.payloadJSON = payloadJSON
+
             self.store.save(context, source: #function)
             #if DEBUG
             print("📦 [OfflineMutation] Enqueued \(type) for \(entityId?.uuidString ?? "none")")

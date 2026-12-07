@@ -166,6 +166,7 @@ struct OnboardingView: View {
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: primaryTapFeedbackTrigger)
         .accessibilityLabel("Get started with Tunnelvision")
+        .accessibilityIdentifier("onboarding-start")
     }
     
     private var secondaryCTA: some View {

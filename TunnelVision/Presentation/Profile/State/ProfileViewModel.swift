@@ -61,11 +61,43 @@ final class ProfileViewModel {
         bindHabitEvents()
     }
 
+    /// The running load, so a second request joins it instead of starting ten more calls.
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var lastLoadedAt: Date?
+    /// Set when a habit changes while Profile is off screen; the next appearance reloads.
+    @ObservationIgnored private var isDirty = true
+    @ObservationIgnored private var isVisible = false
+    private let freshness: TimeInterval = 30
+
+    /// Every tab switch and closed sheet calls this. It reloads only when a habit changed since
+    /// the last load or the data is older than `freshness`; pull to refresh still forces it.
     func onAppear() {
-        Task { await loadAll() }
+        isVisible = true
+        let isStale = lastLoadedAt.map { Date.now.timeIntervalSince($0) > freshness } ?? true
+        guard isDirty || isStale else { return }
+        startLoad(force: false)
     }
 
-    func refresh() { Task { await loadAll(force: true) } }
+    func onDisappear() {
+        isVisible = false
+    }
+
+    func refresh() { startLoad(force: true) }
+
+    private func startLoad(force: Bool) {
+        if loadTask != nil {
+            guard force else { return }
+            loadTask?.cancel()
+        }
+        isDirty = false
+        loadTask = Task { [weak self] in
+            guard let self else { return }
+            await self.loadAll()
+            guard !Task.isCancelled else { return }
+            self.lastLoadedAt = .now
+            self.loadTask = nil
+        }
+    }
 
     var pendingSocialRequestsCount: Int {
         pendingFriendRequestsCount + pendingBuddyInvitesCount
@@ -75,7 +107,7 @@ final class ProfileViewModel {
         subscriptionManager.isPremium
     }
 
-    private func loadAll(force: Bool = false) async {
+    private func loadAll() async {
         isLoading = true
         defer { isLoading = false }
         await withTaskGroup(of: Void.self) { group in
@@ -193,7 +225,11 @@ final class ProfileViewModel {
                          .deleted(_),
                          .autoCompleted,
                          .visionUpdated(_):
-                        self.refresh()
+                        if self.isVisible {
+                            self.refresh()
+                        } else {
+                            self.isDirty = true
+                        }
                     case .started(_),
                          .skipped(_),
                          .undone(_),

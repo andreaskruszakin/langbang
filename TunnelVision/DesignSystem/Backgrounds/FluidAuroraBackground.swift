@@ -6,6 +6,14 @@ public struct FluidAuroraBackground: View {
     @State private var animateTopGlow = false
     @State private var animateBottomGlow = false
     @State private var hasStartedAnimation = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Zero stops the gradient's timers while the app is in the background or the person asked
+    /// for less motion. The blobs hold their last position, so nothing jumps.
+    private var gradientSpeed: CGFloat {
+        scenePhase == .active && !reduceMotion ? 0.15 : 0
+    }
 
     public init() {}
 
@@ -15,16 +23,16 @@ public struct FluidAuroraBackground: View {
 
             FluidGradient(
                 blobs: [
-                    Color(red: 0.82, green: 0.94, blue: 1),
+                    DSColors.auroraIce,
                     Color(red: 0.03, green: 0.12, blue: 0.18),
-                    Color(red: 0.38, green: 0.43, blue: 0.45),
+                    DSColors.auroraSlate,
                     Color.black
                 ],
                 highlights: [
                     Color.white.opacity(0.10),
                     Color(red: 0.55, green: 0.73, blue: 0.94).opacity(0.12)
                 ],
-                speed: 0.15,
+                speed: gradientSpeed,
                 blur: 0.90
             )
             .opacity(0.55)

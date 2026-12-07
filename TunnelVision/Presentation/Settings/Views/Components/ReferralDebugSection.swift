@@ -9,7 +9,7 @@ struct ReferralDebugSection: View {
     }
 
     var body: some View {
-        SettingsSection(title: "REFERRAL QA") {
+        SettingsSection(title: "Referral QA") {
             VStack(spacing: 0) {
                 debugRow(title: "Status", value: statusText)
                 StyledDivider(.subtle, padding: 20)
@@ -32,7 +32,7 @@ struct ReferralDebugSection: View {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 14, weight: .semibold))
                         Text("Refresh")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(.subheadline, weight: .semibold))
                         Spacer()
                     }
                     .foregroundStyle(.white)
@@ -73,7 +73,7 @@ struct ReferralDebugSection: View {
     private func debugRow(title: String, value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(.white)
             Spacer()
             Text(value)

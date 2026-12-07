@@ -169,8 +169,8 @@ public struct TimerStateResolver {
             """)
         }
         
-        // Invariant 3: completed → state should be .completed
-        if ctx.serverCompleted && state != .completed {
+        // Invariant 3: completed → state should be .completed, unless skipped, which wins (rule 1)
+        if ctx.serverCompleted && !ctx.serverSkipped && state != .completed {
             assertionFailure("""
             [TimerStateResolver] INVARIANT VIOLATED: server shows completed but state is \(state)
             Context: \(ctx)

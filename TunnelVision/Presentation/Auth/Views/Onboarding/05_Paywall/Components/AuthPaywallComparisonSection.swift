@@ -12,11 +12,11 @@ private struct PaywallComparisonRow: Identifiable {
 // MARK: - Comparison Section
 
 struct AuthPaywallComparisonSection: View {
-    private let accent = Color(red: 0.75, green: 0.94, blue: 1.0)
+    private let accent = DSColors.paywallIce
     private let accentGradient = LinearGradient(
         stops: [
             .init(color: Color(red: 0.42, green: 0.86, blue: 1.0), location: 0.0),
-            .init(color: Color(red: 0.75, green: 0.94, blue: 1.0), location: 1.0)
+            .init(color: DSColors.paywallIce, location: 1.0)
         ],
         startPoint: .leading,
         endPoint: .trailing

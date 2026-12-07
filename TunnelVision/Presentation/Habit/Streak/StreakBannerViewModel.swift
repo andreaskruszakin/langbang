@@ -9,7 +9,7 @@ final class StreakBannerViewModel {
     // MARK: - State
     
     var isPresented = false
-    var title = "STREAK GROWING"
+    var title = "Streak growing"
     var subtitle = "Another day of winning!"
     var streakCount: Int = 0
     var previousStreakCount: Int = 0

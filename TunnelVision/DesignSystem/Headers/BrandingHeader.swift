@@ -23,7 +23,7 @@ public struct BrandingHeader: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(title)
-                    .font(.system(size: 28, weight: .bold))
+                    .font(.system(.title, weight: .bold))
                     .foregroundStyle(.white)
 
                 Text(subtitle)

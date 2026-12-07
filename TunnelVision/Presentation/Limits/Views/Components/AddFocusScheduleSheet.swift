@@ -290,7 +290,7 @@ struct AddFocusScheduleSheet: View {
             .alert("Screen Time Permission Required", isPresented: $showAuthDeniedAlert) {       // permission alert
                 Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
+                        UIApplication.shared.open(url, options: [:], completionHandler: nil)
                     }
                 }
                 Button("Cancel", role: .cancel) {}
@@ -517,6 +517,7 @@ struct AddFocusScheduleSheet: View {
                     .frame(width: 26, height: 26)                     // X badge size
                     .background(Color.red, in: Circle())              // X badge background
             }
+            .accessibilityLabel("Remove")
             .buttonStyle(.plain)
             .offset(x: 8, y: -8)                                      // X badge overhang
         }

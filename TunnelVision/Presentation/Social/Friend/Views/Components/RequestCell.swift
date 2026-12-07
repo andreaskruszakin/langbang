@@ -36,6 +36,7 @@ struct RequestCell: View {
                     .font(.system(size: 14, weight: .black))
                     .foregroundStyle(.gray)
             }
+            .accessibilityLabel("Decline request")
             .frame(width: 36, height: 36)
             .contentShape(Circle())
             .smallGlassCircle(tint: .white.opacity(0.3))
@@ -49,6 +50,7 @@ struct RequestCell: View {
                     .font(.system(size: 14, weight: .black))
                     .foregroundStyle(.white)
             }
+            .accessibilityLabel("Accept request")
             .frame(width: 36, height: 36)
             .contentShape(Circle())
             .smallGlassCircle(tint: .blue)

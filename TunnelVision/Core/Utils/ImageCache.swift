@@ -7,6 +7,8 @@ import Observation
 
 public protocol ImageCaching: AnyObject {
     func getImage(for url: String) -> UIImage?
+    /// The cached image, read from disk off the main thread when it is not in memory.
+    func cachedImage(for url: String) async -> UIImage?
     func setImage(_ image: UIImage, for url: String)
     func removeImage(for url: String)
     func clearCache()
@@ -41,8 +43,11 @@ public final class ImageCache: ImageCaching {
         let cacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
         diskCacheDirectory = cacheDir.appendingPathComponent("ImageCache")
         try? FileManager.default.createDirectory(at: diskCacheDirectory, withIntermediateDirectories: true)
-        
-        cleanupOldCache()
+
+        // Enumerating and pruning the folder held up launch on the main thread.
+        diskQueue.async { [weak self] in
+            self?.cleanupOldCache()
+        }
     }
     
     public func getImage(for url: String) -> UIImage? {
@@ -57,6 +62,23 @@ public final class ImageCache: ImageCaching {
         return nil
     }
     
+    public func cachedImage(for url: String) async -> UIImage? {
+        let key = cacheKey(for: url)
+        if let memoryImage = memoryCache.object(forKey: key) {
+            return memoryImage
+        }
+        let fileURL = diskCacheDirectory.appendingPathComponent(key as String)
+        let diskImage = await withCheckedContinuation { continuation in
+            diskQueue.async {
+                continuation.resume(returning: Self.readImage(at: fileURL))
+            }
+        }
+        if let diskImage {
+            storeImageInMemory(diskImage, key: key)
+        }
+        return diskImage
+    }
+
     public func setImage(_ image: UIImage, for url: String) {
         let key = cacheKey(for: url)
         storeImageInMemory(image, key: key)
@@ -128,7 +150,9 @@ public final class ImageCache: ImageCaching {
         let key = cacheKey(for: url)
         memoryCache.removeObject(forKey: key)
         let fileURL = diskCacheDirectory.appendingPathComponent(key as String)
-        try? FileManager.default.removeItem(at: fileURL)
+        diskQueue.async {
+            try? FileManager.default.removeItem(at: fileURL)
+        }
     }
 
     public func clearCache() {
@@ -156,7 +180,10 @@ public final class ImageCache: ImageCaching {
     }
     
     private func loadImageFromDisk(key: NSString) -> UIImage? {
-        let fileURL = diskCacheDirectory.appendingPathComponent(key as String)
+        Self.readImage(at: diskCacheDirectory.appendingPathComponent(key as String))
+    }
+
+    private static func readImage(at fileURL: URL) -> UIImage? {
         guard FileManager.default.fileExists(atPath: fileURL.path),
               let data = try? Data(contentsOf: fileURL),
               let image = UIImage(data: data) else {

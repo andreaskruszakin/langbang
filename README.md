@@ -9,6 +9,22 @@ This repo is the habit tracker as it stood in September 2026 (`dev` in
 lives in its own repo, https://github.com/andreaskruszakin/tunnel-vision-beacon. The two share a
 bundle id, so installing one on a device replaces the other.
 
+## What it looks like
+
+Demo mode on an iPhone 17e simulator, from the walkthrough test.
+
+<table>
+  <tr>
+    <td><img src="Docs/screenshots/01-welcome.png" width="180" alt="Welcome screen"></td>
+    <td><img src="Docs/screenshots/02-today.png" width="180" alt="Today with seeded habits"></td>
+    <td><img src="Docs/screenshots/03-progress-logged.png" width="180" alt="Today after logging a glass of water"></td>
+    <td><img src="Docs/screenshots/04-habit-detail.png" width="180" alt="A habit open in its detail sheet"></td>
+    <td><img src="Docs/screenshots/05-leaderboard.png" width="180" alt="Leaderboard"></td>
+    <td><img src="Docs/screenshots/06-profile.png" width="180" alt="Profile"></td>
+    <td><img src="Docs/screenshots/07-limits.png" width="180" alt="Limits"></td>
+  </tr>
+</table>
+
 ## Run it without an account
 
 Demo mode starts the app signed in as a local user with five habits, three visions and three
@@ -51,14 +67,24 @@ xcodebuild test -project TunnelVision.xcodeproj -scheme TunnelVisionWalkthrough 
   CODE_SIGNING_ALLOWED=NO
 ```
 
-`TunnelVisionWalkthrough` runs two UI tests in demo mode and keeps a screenshot of every screen:
-the seeded app (Today, logging progress, a habit's detail, Leaderboard, Profile, Limits) and the
-onboarding from the first screen to sign-up.
+`TunnelVisionWalkthrough` runs four UI tests in demo mode. `DemoWalkthroughTests` keeps a
+screenshot of every screen: the seeded app (Today, logging progress, a habit's detail,
+Leaderboard, Profile, Limits) and the onboarding from the first screen to sign-up.
+`PerformanceTests` measures launch time over five launches, and the CPU and wall-clock time of a
+fixed script on Today (ten seconds idle, then four scrolls). Run those alone with
+`-only-testing:TunnelVisionUITests/PerformanceTests` to compare a change against `main`.
 
-The unit test target, `TunnelVisionTests`, does not compile. It has 47 errors in six files:
-stubs that fell behind `HabitRepositoryProtocol` and `LimitsRepositoryProtocol`, and tests for
-types that were deleted (`HabitFeedRow`, `CommentsViewModel`, the etag service). `xcodebuild test
--scheme TunnelVision` fails until those are repaired or removed. That is the next piece of work.
+The unit tests, 112 of them in `TunnelVisionTests`, run with the `TunnelVision` scheme:
+
+```bash
+xcodebuild test -project TunnelVision.xcodeproj -scheme TunnelVision \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath .derived \
+  -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+```
+
+The test host starts in demo mode with nobody signed in, so unit tests never reach the backend.
+Test doubles for `HabitRepositoryProtocol` get every method they don't write from
+`HabitRepositoryTestDefaults.swift`, so a protocol change breaks only the mocks that use it.
 
 ## Before pointing it at the real backend
 

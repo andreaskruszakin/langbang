@@ -558,7 +558,7 @@ extension AuthOneTimeOfferPaywallViewModel {
             return nil
         case .yearly:
             guard let duration = trialDurationText(for: .yearly) else { return nil }
-            return "\(duration.uppercased()) FREE"
+            return "\(duration) free"
         }
     }
 

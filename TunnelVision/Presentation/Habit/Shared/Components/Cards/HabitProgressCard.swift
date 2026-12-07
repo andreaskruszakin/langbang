@@ -36,6 +36,13 @@ struct HabitProgressCard: View {
     
     // MARK: - Computed Properties
     
+    var needsLiveTick: Bool {
+        switch kind {
+        case .schedule, .timer: return true
+        case .track, .simple: return false
+        }
+    }
+
     var isTrackHabit: Bool {
         if case .track = kind { return true }
         return false
@@ -110,9 +117,9 @@ struct HabitProgressCard: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(white: 0.12),
-                            Color(white: 0.09),
-                            Color(white: 0.07)
+                            DSColors.gray12,
+                            DSColors.gray09,
+                            DSColors.gray07
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -124,9 +131,13 @@ struct HabitProgressCard: View {
                 .stroke(Color.white.opacity(0.06), lineWidth: 1)
         )
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .task {
+        // Only schedule and timer cards read the clock. Track and simple cards woke every
+        // second to redraw nothing.
+        .task(id: needsLiveTick) {
+            guard needsLiveTick else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { break }
                 currentTime = Date.now
                 if case .timer(let isStarted, _, _, _, _) = kind, isStarted, timerCountdown > 0 {
                     timerCountdown = max(0, timerCountdown - 1)

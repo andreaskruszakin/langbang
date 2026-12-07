@@ -51,7 +51,7 @@ private final class StubVisionRepository: VisionRepositoryProtocol {
     func createVisionCapture(_ item: VisionCapture) async throws -> VisionCapture { unimplemented() }
 }
 
-private final class StubHabitRepository: HabitRepositoryProtocol {
+private final class StubHabitRepository: HabitRepositoryProtocol, @unchecked Sendable {
     struct CountCall { let userId: UUID; let visionId: UUID }
 
     var lastCountCall: CountCall?

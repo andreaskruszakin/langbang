@@ -43,6 +43,8 @@ struct TunnelVisionApp: App {
     @State private var hasInitializedSchedules = false
     @State private var scheduleManagerInitialized = false
     @State private var hasReconciledTimerBlocks = false
+    @State private var blockingRefreshTask: Task<Void, Never>?
+    @State private var blockingRefreshQueued = false
     
     // MARK: - Computed: Should Show Splash
     /// ✅ Splash stays visible until BOTH conditions met:
@@ -115,11 +117,7 @@ struct TunnelVisionApp: App {
                 updateAppAuthState(forceInitialized: authStore.isInitialized)
                 appDependencies.observableDeepLinkManager.checkPendingShieldDeepLink()
                 if authStore.isAuthenticated && authStore.isInitialized {
-                    Task { @MainActor in
-                        await appDependencies.scheduleBlockingService.refreshSchedules()
-                        await appDependencies.limitsBlockingService.refreshBlocking()
-                        await appDependencies.limitsBlockingService.processApprovedRequests()
-                    }
+                    refreshBlockingState()
                     reconcileTimerBlockingIfAuthenticated()
                 }
             }
@@ -130,11 +128,7 @@ struct TunnelVisionApp: App {
                 if isInitialized {
                     updateAppAuthState(forceInitialized: true)
                     if authStore.isAuthenticated {
-                        Task { @MainActor in
-                            await appDependencies.scheduleBlockingService.refreshSchedules()
-                            await appDependencies.limitsBlockingService.refreshBlocking()
-                            await appDependencies.limitsBlockingService.processApprovedRequests()
-                        }
+                        refreshBlockingState()
                     }
                 }
             }
@@ -230,7 +224,7 @@ struct TunnelVisionApp: App {
     /// ✅ Minimum splash duration (prevents jarring flash)
     private func startMinSplashTimer() {
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.2))
+            try? await Task.sleep(for: .seconds(0.6))
             minSplashDurationPassed = true
             #if DEBUG
             print("⏱️ [Splash] Minimum duration passed")
@@ -317,6 +311,29 @@ struct TunnelVisionApp: App {
         }
     }
     
+    // MARK: - Blocking Refresh
+
+    /// Refreshes schedules, limits and approved unlock requests, once at a time. A cold launch
+    /// asked for this from `onAppear`, the auth changes and the scene turning active within the
+    /// same second, which ran the same Supabase queries and Screen Time sync three or four times.
+    /// Calls that arrive while one runs fold into a single follow-up pass, so a change of auth
+    /// state halfway through still gets a refresh that sees it.
+    private func refreshBlockingState() {
+        guard blockingRefreshTask == nil else {
+            blockingRefreshQueued = true
+            return
+        }
+        blockingRefreshTask = Task { @MainActor in
+            repeat {
+                blockingRefreshQueued = false
+                await appDependencies.scheduleBlockingService.refreshSchedules()
+                await appDependencies.limitsBlockingService.refreshBlocking()
+                await appDependencies.limitsBlockingService.processApprovedRequests()
+            } while blockingRefreshQueued
+            blockingRefreshTask = nil
+        }
+    }
+
     // MARK: - Scene Phase Handling
     
     private func handleScenePhaseChange(_ newPhase: ScenePhase) {
@@ -324,11 +341,7 @@ struct TunnelVisionApp: App {
         case .active:
             appDependencies.authManager.refreshSessionWithRetry(retries: 1, delay: 2) { _, _ in }
             
-            Task { @MainActor in
-                await appDependencies.scheduleBlockingService.refreshSchedules()
-                await appDependencies.limitsBlockingService.refreshBlocking()
-                await appDependencies.limitsBlockingService.processApprovedRequests()
-            }
+            refreshBlockingState()
 
             // ✅ Auto-complete any scheduled/timer habits that ended while app was closed
             // ✅ And reconcile timer blocking (critical for cold launch)
@@ -392,11 +405,7 @@ struct TunnelVisionApp: App {
             await appDependencies.habitWidgetSnapshotWriter.refreshToday()
         }
         
-        Task { @MainActor in
-            await appDependencies.scheduleBlockingService.refreshSchedules()
-            await appDependencies.limitsBlockingService.refreshBlocking()
-            await appDependencies.limitsBlockingService.processApprovedRequests()
-        }
+        refreshBlockingState()
     }
 
     // MARK: - Habit Changes

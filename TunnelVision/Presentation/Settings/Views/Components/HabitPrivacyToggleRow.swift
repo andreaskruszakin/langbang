@@ -6,7 +6,7 @@ struct HabitPrivacyToggleRow: View {
     let onToggle: (Bool) -> Void
 
     var body: some View {
-        SettingsSection(title: "PRIVACY") {
+        SettingsSection(title: "Privacy") {
             ToggleRow(
                 icon: "lock.fill",
                 title: "Show habits on my public profile",

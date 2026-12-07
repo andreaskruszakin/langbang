@@ -81,6 +81,7 @@ struct OnboardingDiscoverySearchField: View {
                         .font(.body)
                         .foregroundStyle(.white.opacity(0.42))
                 }
+                .accessibilityLabel("Clear search")
                 .buttonStyle(.plain)
             }
         }

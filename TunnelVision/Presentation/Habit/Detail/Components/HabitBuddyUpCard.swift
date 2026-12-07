@@ -3,15 +3,15 @@ import SwiftUI
 struct HabitBuddyUpCard: View {
     let display: HabitBuddyUpDisplay
 
-    private let accent = Color(red: 0.48, green: 0.95, blue: 0.40)
+    private let accent = DSColors.buddyGreen
 
     var body: some View {
         InsightCardContainer(
             gradient: LinearGradient(
                 colors: [
-                    Color(white: 0.10),
-                    Color(white: 0.07),
-                    Color(white: 0.05)
+                    DSColors.gray10,
+                    DSColors.gray07,
+                    DSColors.gray05
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing

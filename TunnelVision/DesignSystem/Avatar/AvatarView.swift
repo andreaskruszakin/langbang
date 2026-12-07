@@ -28,6 +28,7 @@ struct AvatarView: View {
     
     @Environment(AvatarStore.self) private var avatarStore
     @Environment(ImageCache.self) private var imageCache
+    @Environment(\.displayScale) private var displayScale
 
     init(
         url: String?,
@@ -108,8 +109,11 @@ struct AvatarView: View {
                 observerBridge = AvatarObserverBridge(userId: userId, fallbackURL: initialURL, store: avatarStore)
             }
         }
+        // Avatar files are stored under a content hash, so a URL never changes what it points
+        // to and the cached copy is always right. Forcing a refresh here deleted the cache and
+        // downloaded every visible avatar again on each appearance.
         .task(id: effectiveURL ?? "__nil__") {
-            await loadAvatar(force: true)
+            await loadAvatar()
         }
     }
 
@@ -143,31 +147,20 @@ struct AvatarView: View {
     }
 
     @MainActor
-    private func loadAvatar(force: Bool) async {
-        let label = accessibilityLabel ?? "avatar"
+    private func loadAvatar() async {
         guard let resolved = effectiveURL, !resolved.isEmpty else {
-            #if DEBUG
-            print("[AvatarView] source=\(label) size=\(size) url=nil")
-            #endif
             isLoaded = true
             renderedImage = nil
             return
         }
-        let scale = dprAware ? UIScreen.main.scale : 1
+        let scale = dprAware ? displayScale : 1
         let transformed = SupabaseImageURL.avatar(resolved, size: size, scale: scale)
         let token = UUID()
         loadToken = token
         isLoaded = false
-        #if DEBUG
-        print("[AvatarView] source=\(label) size=\(size) loading transformed=\(transformed) fallback=\(resolved) force=\(force)")
-        #endif
         let loader = AvatarImageLoader()
-        let image = await loader.loadImage(transformedURL: transformed, originalURL: resolved, cache: imageCache, forceRefresh: force)
+        let image = await loader.loadImage(transformedURL: transformed, originalURL: resolved, cache: imageCache)
         guard loadToken == token else { return }
-        #if DEBUG
-        let status = image == nil ? "nil" : "success"
-        print("[AvatarView] source=\(label) size=\(size) completion=\(status)")
-        #endif
         renderedImage = image
         withAnimation(.easeOut(duration: 0.2)) { isLoaded = true }
     }

@@ -99,7 +99,7 @@ struct ReminderEditorView: View {
         var body: some View {
             ReminderEditorView(reminderOn: $on, reminderAt: $at)
                 .padding()
-                .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
+                .background(DSColors.surfaceElevated)
         }
     }
     return PreviewWrapper()
@@ -113,7 +113,7 @@ struct ReminderEditorView: View {
         var body: some View {
             ReminderEditorView(reminderOn: $on, reminderAt: $at)
                 .padding()
-                .background(Color(red: 0.1098, green: 0.1098, blue: 0.1192))
+                .background(DSColors.surfaceElevated)
         }
     }
     return PreviewWrapper()

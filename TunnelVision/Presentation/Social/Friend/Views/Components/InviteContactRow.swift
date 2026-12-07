@@ -58,7 +58,7 @@ struct InviteContactRow: View {
         .overlay {
             ZStack {
                 Circle().stroke(.white, lineWidth: 2)
-                Circle().stroke(Color(red: 0.1098, green: 0.1098, blue: 0.1192).opacity(1), lineWidth: 0.5)
+                Circle().stroke(DSColors.surfaceElevated.opacity(1), lineWidth: 0.5)
             }
         }
     }
