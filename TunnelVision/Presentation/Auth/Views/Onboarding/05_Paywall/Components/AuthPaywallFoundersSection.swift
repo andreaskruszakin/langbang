@@ -5,7 +5,7 @@ import SwiftUI
 struct AuthPaywallFoundersSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text("Who’s behind Tunnelvision?")
+            Text("Who’s behind TunnelVision?")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(.white)
 
@@ -23,7 +23,7 @@ struct AuthPaywallFoundersSection: View {
             VStack(alignment: .leading, spacing: 18) {
                 (
                     Text("Hi! We’re ").foregroundStyle(.white)
-                    + Text("David and Marco, the creators of Tunnelvision").foregroundStyle(.white).bold()
+                    + Text("David and Marco, the creators of TunnelVision").foregroundStyle(.white).bold()
                     + Text(".").foregroundStyle(.white)
                 )
                 .font(.body)
@@ -41,7 +41,7 @@ struct AuthPaywallFoundersSection: View {
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
 
-                Text("Tunnelvision Plus is how we keep building it. If you like what we’re building, picking up a Plus plan means a lot.")
+                Text("TunnelVision Plus is how we keep building it. If you like what we’re building, picking up a Plus plan means a lot.")
                     .font(.body)
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)

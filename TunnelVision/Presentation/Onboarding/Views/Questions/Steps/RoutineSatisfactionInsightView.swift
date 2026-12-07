@@ -92,7 +92,7 @@ struct RoutineSatisfactionInsightView: View {
     private func bodyTextView(for step: Int) -> Text {
         if isMostlyConsistent {
             return
-                Text("Tunnelvision helps you keep that structure in place when ")
+                Text("TunnelVision helps you keep that structure in place when ")
                 .foregroundStyle(.white)
                 + Text("distractions start competing for your attention.")
                 .foregroundStyle(offerHighlightGradient)
@@ -107,7 +107,7 @@ struct RoutineSatisfactionInsightView: View {
                 .foregroundStyle(motivationFadeGradient)
         case 1:
             return
-                Text("Tunnelvision helps you with this")
+                Text("TunnelVision helps you with this")
                 .foregroundStyle(offerHighlightGradient)
         default:
             return Text("")

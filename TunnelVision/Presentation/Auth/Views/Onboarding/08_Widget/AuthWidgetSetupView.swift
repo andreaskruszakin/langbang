@@ -27,7 +27,7 @@ struct AuthWidgetSetupView: View {
                         .frame(maxHeight: 160)
                         .padding(.bottom, 8)
 
-                    Text("Tunnelvision widget")
+                    Text("TunnelVision widget")
                         .font(.title.weight(.bold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)

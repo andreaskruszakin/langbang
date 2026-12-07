@@ -297,7 +297,7 @@ struct FriendsView: View {
 
     private var invitesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Invite friends to Tunnelvision")
+            Text("Invite friends to TunnelVision")
                 .font(.footnote).fontWeight(.semibold)
                 .foregroundStyle(.gray)
                 .padding(.horizontal, 4)

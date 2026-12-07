@@ -99,7 +99,7 @@ struct StreakDetailSheet: View {
                 .tracking(0)
             
             // Subtitle
-            Text("Days in a row in flow with Tunnelvision")
+            Text("Days in a row in flow with TunnelVision")
                 .font(.subheadline)
                 .foregroundStyle(streakGradient)
                 .multilineTextAlignment(.center)

@@ -17,28 +17,28 @@ private func faqAnswer(_ markdown: String) -> AttributedString {
 struct AuthPaywallFAQSection: View {
     private let items: [PaywallFAQItem] = [
         .init(
-            question: "How is Tunnelvision different from other app blockers?",
-            answer: faqAnswer("Most app blockers only hide apps. Tunnelvision turns limits into **real boundaries** — set daily app limits, get shielded when time runs out, and ask a friend to approve extra time only when you truly need it.\n\nYou also build the habits that replace the scrolling — tracked daily, with streaks that keep you going.")
+            question: "How is TunnelVision different from other app blockers?",
+            answer: faqAnswer("Most app blockers only hide apps. TunnelVision turns limits into **real boundaries** — set daily app limits, get shielded when time runs out, and ask a friend to approve extra time only when you truly need it.\n\nYou also build the habits that replace the scrolling — tracked daily, with streaks that keep you going.")
         ),
         .init(
-            question: "Why would I pay for Tunnelvision if Apple’s Screen Time is free?",
-            answer: faqAnswer("Apple’s Screen Time tells you how much time you spent. It doesn’t stop you from breaking your own rules.\n\nFor most of us struggling with phone addiction, **it won’t be enough**.\n\n**Tunnelvision is built on top of Screen Time** and adds what’s missing: friend-approved unlocks so you stay accountable, focus schedules that hold you to your own rules, unlimited habits and Visions to replace scrolling with real progress, and a shield that actually blocks you when the limit hits.")
+            question: "Why would I pay for TunnelVision if Apple’s Screen Time is free?",
+            answer: faqAnswer("Apple’s Screen Time tells you how much time you spent. It doesn’t stop you from breaking your own rules.\n\nFor most of us struggling with phone addiction, **it won’t be enough**.\n\n**TunnelVision is built on top of Screen Time** and adds what’s missing: friend-approved unlocks so you stay accountable, focus schedules that hold you to your own rules, unlimited habits and Visions to replace scrolling with real progress, and a shield that actually blocks you when the limit hits.")
         ),
         .init(
             question: "What does “friend-approved unlocks” mean?",
             answer: faqAnswer("When you hit a limit and need more time, you send a short unlock request to a friend. They can see the habit you’re working on, and decide whether to approve a temporary unlock.\n\n**Limits stay accountable instead of optional** — because one tap from you could just disable them, but one tap from a friend feels very different.")
         ),
         .init(
-            question: "I can’t stick to screen time restrictions — how will Tunnelvision help?",
-            answer: faqAnswer("With Tunnelvision, you’ll build **small, long-term habits** instead of unsustainable restrictions.\n\nDaily limits, focus schedules, and friend-approved unlocks work together so when motivation dips, the system still holds. Phone detoxes don’t work. Tunnelvision does.")
+            question: "I can’t stick to screen time restrictions — how will TunnelVision help?",
+            answer: faqAnswer("With TunnelVision, you’ll build **small, long-term habits** instead of unsustainable restrictions.\n\nDaily limits, focus schedules, and friend-approved unlocks work together so when motivation dips, the system still holds. Phone detoxes don’t work. TunnelVision does.")
         ),
         .init(
-            question: "Does Tunnelvision work on my other devices?",
-            answer: faqAnswer("Tunnelvision is available on iOS. You can use it on both iPhone and iPad with the same account.")
+            question: "Does TunnelVision work on my other devices?",
+            answer: faqAnswer("TunnelVision is available on iOS. You can use it on both iPhone and iPad with the same account.")
         ),
         .init(
             question: "Can I trust you with my screen time data?",
-            answer: faqAnswer("Yes. Tunnelvision is built on top of Apple’s Screen Time framework. Your blocking permissions stay on-device, and your app activity data doesn’t leave your phone.")
+            answer: faqAnswer("Yes. TunnelVision is built on top of Apple’s Screen Time framework. Your blocking permissions stay on-device, and your app activity data doesn’t leave your phone.")
         ),
         .init(
             question: "Can I cancel my subscription easily?",

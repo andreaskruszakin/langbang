@@ -54,13 +54,13 @@ public enum AppShareHelper {
     
     /// Default share message for inviting friends
     static let defaultShareMessage = """
-    Hey, consider this your "get your life together" invite. I'm using Tunnelvision to build better habits and stay focused — let's do this together. Try it free for 7 days and we can keep each other accountable.
+    Hey, consider this your "get your life together" invite. I'm using TunnelVision to build better habits and stay focused — let's do this together. Try it free for 7 days and we can keep each other accountable.
     """
     
     /// Share message with profile username
     static func shareMessageWithProfile(username: String) -> String {
         """
-        Hey, consider this your "get your life together" invite. I'm using Tunnelvision to build better habits and stay focused — let's do this together. Try it free for 7 days and we can keep each other accountable.
+        Hey, consider this your "get your life together" invite. I'm using TunnelVision to build better habits and stay focused — let's do this together. Try it free for 7 days and we can keep each other accountable.
         
         Add me: @\(username)
         """

@@ -56,7 +56,7 @@ struct CompoundGrowthView: View {
 
     private var highlightedSocialProof: AttributedString {
         var full = AttributedString(
-            "15395 people with screen time similar to yours have reduced it using Tunnelvision over the past 6 months."
+            "15395 people with screen time similar to yours have reduced it using TunnelVision over the past 6 months."
         )
         full.foregroundColor = UIColor.white.withAlphaComponent(0.72)
 

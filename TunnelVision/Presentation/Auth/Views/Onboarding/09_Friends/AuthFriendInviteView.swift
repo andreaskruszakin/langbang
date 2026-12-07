@@ -117,7 +117,7 @@ struct AuthFriendInviteView: View {
         case .onboarding:
             return "You need a friend\nto unlock apps"
         case .legacySheet:
-            return "Tunnelvision is more fun with friends!"
+            return "TunnelVision is more fun with friends!"
         }
     }
 

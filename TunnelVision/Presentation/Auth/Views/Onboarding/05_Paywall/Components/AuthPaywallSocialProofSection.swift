@@ -5,7 +5,7 @@ import SwiftUI
 struct AuthPaywallSocialProofSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text("Join 200,000 people getting their focus back with Tunnelvision")
+            Text("Join 200,000 people getting their focus back with TunnelVision")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
@@ -20,7 +20,7 @@ struct AuthPaywallSocialProofSection: View {
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
 
-                Text("I’ve been testing out a few screen time apps and Tunnelvision is by far the best.  My girlfriend has to approve it, and she keeps me accountable on my habits too. This app deserves so much more cred than it’s getting.")
+                Text("I’ve been testing out a few screen time apps and TunnelVision is by far the best.  My girlfriend has to approve it, and she keeps me accountable on my habits too. This app deserves so much more cred than it’s getting.")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.white.opacity(0.82))
                     .multilineTextAlignment(.center)

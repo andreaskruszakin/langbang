@@ -23,7 +23,7 @@ struct ScreenTimePermissionView: View {
                 Spacer(minLength: 36)
 
                 VStack(spacing: 28) {
-                    Text("Allow Tunnelvision to access screen time and block apps")
+                    Text("Allow TunnelVision to access screen time and block apps")
                         .font(.title.weight(.bold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)

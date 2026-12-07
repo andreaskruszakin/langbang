@@ -22,8 +22,8 @@ final class ReferralCodeViewModel {
     init(
         authStore: AuthStoreProtocol,
         referralService: ReferralServiceProtocol,
-        rewardTitle: String = "Get 30 Days of Tunnelvision PRO, for free!",
-        rewardSubtitle: String = "Feeling lonely? Earn 1 Month of Tunnelvision Pro when 5 friends sign up.",
+        rewardTitle: String = "Get 30 Days of TunnelVision PRO, for free!",
+        rewardSubtitle: String = "Feeling lonely? Earn 1 Month of TunnelVision Pro when 5 friends sign up.",
         referralGoal: Int = 5
     ) {
         self.authStore = authStore
@@ -41,7 +41,7 @@ final class ReferralCodeViewModel {
         self.rewardTitle = rewardTitle
         self.rewardSubtitle = rewardSubtitle
         self.shareURL = Self.makeShareURL(referralCode: nil, inviter: resolvedInviterName)
-        self.shareMessage = "Hey, consider this your Tunnelvision deep-focus invite."
+        self.shareMessage = "Hey, consider this your TunnelVision deep-focus invite."
         self.referralCount = 0
         self.referralGoal = referralGoal
         self.offerCode = nil
@@ -55,7 +55,7 @@ final class ReferralCodeViewModel {
             referralGoal = summary.goal
             offerCode = summary.offerCode
             shareURL = Self.makeShareURL(referralCode: summary.code, inviter: inviterName)
-            shareMessage = "Hey, consider this your Tunnelvision deep-focus invite. Tap the link or use my referral code \(summary.code) to start using Tunnelvision and get a chance at 30 free days of PRO."
+            shareMessage = "Hey, consider this your TunnelVision deep-focus invite. Tap the link or use my referral code \(summary.code) to start using TunnelVision and get a chance at 30 free days of PRO."
         } catch {
             // Keep last known values; surface if needed later.
         }

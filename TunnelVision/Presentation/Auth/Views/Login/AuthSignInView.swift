@@ -20,7 +20,7 @@ struct AuthSignInView: View {
                     CenteredHeader(
                         showAppTitle: false,
                         headline: "Welcome Back",
-                        subtitle: "Let's sign you in to Tunnelvision."
+                        subtitle: "Let's sign you in to TunnelVision."
                     )
 
                     formSection

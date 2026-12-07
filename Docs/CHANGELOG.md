@@ -2,6 +2,10 @@
 
 ## 07-12-2026
 
+The habit tracker is TunnelVision everywhere a person reads its name.
+
+- **Name.** The home screen read "Tunnelvision" and so did 30 lines of copy, from the paywall to the share message. They now read "TunnelVision" (`INFOPLIST_KEY_CFBundleDisplayName` in `project.pbxproj`, strings across `Presentation/` and `SystemUtils`; the RevenueCat entitlement id keeps its old spelling, because the backend matches on it). The README no longer says the two apps share a bundle id: the blocker became TunnelBeacon with its own.
+
 Three first runs and a motion pass. B, the sentence, is the pick, with an emoji on every part.
 
 - **Three first runs behind `-demoOnboarding -firstRun <A|B|C>`.** The current onboarding stays the default. A is a wall of habit chips, then a time of day per habit (`FirstRunWallVariant`, `FirstRunChipFlow`). B writes one habit as "I will [habit] [when] [how often]", then offers a reminder (`FirstRunSentenceVariant`, `FirstRunCue`, `FirstRunDays`). C asks for areas and the quiet part of the day, then shows a plan to edit (`FirstRunQuestionsVariant`, `FirstRunPlanBuilder`). Shared parts: `FirstRunHost`, `FirstRunScaffold`, `StarterHabits`, `FirstRunHabitFactory`, `DemoFirstRun`. Each writes its habits through the demo backend (`DemoHabitBackend.replaceHabits`) and lands on Today with no account. Solves: the first run asked for sign-up and eight questions before a person had made anything.
@@ -40,7 +44,7 @@ Split from `Pukhaan/TunnelVision-Jailed` as the habit tracker's own repo, from i
 - **Onboarding no longer dead-ends on Screen Time.** `ScreenTimePermissionView` showed an alert
   with Open Settings and Cancel when access was refused, and no way forward, so a person who said
   no never reached sign-up. The alert now offers "Continue without blocking".
-- **Onboarding copy.** "Tunnelvision help you with this" reads "helps" in
+- **Onboarding copy.** "TunnelVision help you with this" reads "helps" in
   `RoutineSatisfactionInsightView`.
 - **UI walkthrough tests.** `DemoWalkthroughTests` replaces Xcode's template in
   `TunnelVisionUITests`, run by the new `TunnelVisionWalkthrough` scheme.

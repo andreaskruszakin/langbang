@@ -1,4 +1,4 @@
-# TunnelVision Habits
+# TunnelVision
 
 The habit tracker version of TunnelVision for iPhone: daily habits with timers, goals and
 schedules, visions that group them, streaks, friends, a leaderboard and app limits. SwiftUI,
@@ -6,8 +6,8 @@ iOS 18.4 and up, with a Supabase backend and RevenueCat for the subscription.
 
 This repo is the habit tracker as it stood in September 2026 (`dev` in
 `Pukhaan/TunnelVision-Jailed`), before the product turned into a screen blocker. The blocker
-lives in its own repo, https://github.com/andreaskruszakin/tunnel-vision-beacon. The two share a
-bundle id, so installing one on a device replaces the other.
+lives in its own repo, https://github.com/andreaskruszakin/tunnel-vision-beacon, as TunnelBeacon.
+It has its own bundle id, so both apps sit on one home screen. This one is named TunnelVision there.
 
 ## Show it to someone
 
