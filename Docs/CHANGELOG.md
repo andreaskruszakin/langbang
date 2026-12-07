@@ -2,6 +2,10 @@
 
 ## 07-12-2026
 
+A build no longer fails at random on "Readme.md couldn't be removed".
+
+- **Two notes, one name.** `TunnelVision/Core/README.md` and `TunnelVision/Presentation/Readme.md` were both copied into the app, and a Mac's disk treats the two names as one file, so the two copies raced and a build sometimes failed (twice in the four builds of 07-12-2026). They are now `CoreReadme.md` and `PresentationReadme.md`, the way `DataReadme.md` and `DomainReadme.md` are named.
+
 The habit tracker is TunnelVision everywhere a person reads its name.
 
 - **Name.** The home screen read "Tunnelvision" and so did 30 lines of copy, from the paywall to the share message. They now read "TunnelVision" (`INFOPLIST_KEY_CFBundleDisplayName` in `project.pbxproj`, strings across `Presentation/` and `SystemUtils`; the RevenueCat entitlement id keeps its old spelling, because the backend matches on it). The README no longer says the two apps share a bundle id: the blocker became TunnelBeacon with its own.
