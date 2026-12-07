@@ -61,8 +61,8 @@ struct TunnelVisionApp: App {
     
     @MainActor
     init() {
-        let config = LiveConfig()
-        let deps = AppContainer(config: config)
+        let config: AppConfigProtocol = DemoMode.isEnabled ? MockConfig() : LiveConfig()
+        let deps = DemoMode.isEnabled ? DemoMode.makeContainer() : AppContainer(config: config)
         
         _appDependencies = State(initialValue: deps)
         _authManager = State(initialValue: deps.observableAuthFlowManager)

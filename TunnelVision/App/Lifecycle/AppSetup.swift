@@ -15,8 +15,11 @@ final class AppSetup {
     func bootstrap() {
         configureCache()
         configureAnalytics()
-        configureRevenueCat()
-        syncRevenueCatSubscriptionStatus()
+        // Demo mode has no store account, and RevenueCat would reach the network.
+        if !DemoMode.isEnabled {
+            configureRevenueCat()
+            syncRevenueCatSubscriptionStatus()
+        }
         configureDeepLinkManager()
         configureTimerRecovery()
         

@@ -11,9 +11,13 @@ public final class RepositoryRegistry {
     private let syncTracker: SyncTracker
     private let offlineMutationManager: OfflineMutationManager
     
+    /// The server side of habits. Demo mode sets this to an in-memory backend before
+    /// `habitRepository` is first read; left nil, it is the Supabase repository.
+    var habitRemote: HabitRepositoryProtocol?
+
     // MARK: - Clean Architecture Repositories (return Domain Models)
     public lazy var habitRepository: HabitRepositoryProtocol = {
-        let remote = RemoteHabitRepository(client: client)
+        let remote = habitRemote ?? RemoteHabitRepository(client: client)
         let local = LocalHabitRepository(store: offlineStore)
         return SyncingHabitRepository(
             local: local,

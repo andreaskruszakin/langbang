@@ -100,7 +100,7 @@ struct RoutineSatisfactionInsightView: View {
                 .foregroundStyle(motivationFadeGradient)
         case 1:
             return
-                Text("Tunnelvision help you with this")
+                Text("Tunnelvision helps you with this")
                 .foregroundStyle(offerHighlightGradient)
         default:
             return Text("")

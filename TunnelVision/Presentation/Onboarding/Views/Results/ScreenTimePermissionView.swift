@@ -44,15 +44,18 @@ struct ScreenTimePermissionView: View {
                 .padding(.bottom, 40)
             }
         }
-        .alert("Screen Time Permission Required", isPresented: $showPermissionAlert) {
+        // Saying no to Screen Time used to end onboarding here, before sign-up, with no way on.
+        // Habits work without it, so the person can carry on and turn blocking on later.
+        .alert("Screen Time is off", isPresented: $showPermissionAlert) {
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
                     UIApplication.shared.open(url)
                 }
             }
+            Button("Continue without blocking") { onComplete() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("TunnelVision needs Screen Time access to block apps and apply the limits you set.")
+            Text("Without Screen Time access TunnelVision can track your habits but can't block apps. You can turn it on later in Settings.")
         }
     }
 

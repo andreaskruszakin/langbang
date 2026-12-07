@@ -46,3 +46,15 @@ GEMINI.md
 skills/
 skills-lock.json
 .claude/skills/
+# Compiler output that leaked into the project folder
+*.o
+*.d
+*.dia
+*.swiftconstvalues
+*.swiftdeps
+*.swiftdeps~
+
+# Local build and test output
+.derived/
+shots/
+*.log

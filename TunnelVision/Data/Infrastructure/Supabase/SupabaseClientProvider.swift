@@ -15,10 +15,13 @@ final class SupabaseClientProvider {
     
     init(
         supabaseURL: URL,
-        supabaseKey: String
+        supabaseKey: String,
+        session: URLSession = .shared
     ) {
+        // `session` carries every request the client makes. Demo mode passes one that refuses them all.
         let options = SupabaseClientOptions(
-            auth: .init(emitLocalSessionAsInitialSession: true)
+            auth: .init(emitLocalSessionAsInitialSession: true),
+            global: .init(session: session)
         )
         self.client = SupabaseClient(
             supabaseURL: supabaseURL,
