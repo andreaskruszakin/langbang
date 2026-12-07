@@ -107,7 +107,7 @@ struct TunnelVisionApp: App {
             }
             .appSpinnerStyle()
             .environment(\.appDependencies, Optional(appDependencies as PresentationDependencyFactory))
-            .environment(\.offersHabitSave, DemoMode.firstRunVariant != nil)
+            .environment(\.offersHabitSave, DemoMode.showsFirstRun)
             .environment(appDependencies.observableAuthStore)
             .environment(appDependencies.avatarStore)
             .environment(appDependencies.imageCache as? ImageCache ?? ImageCache())
@@ -292,8 +292,9 @@ struct TunnelVisionApp: App {
                 }
             
         case .needsOnboarding:
-            if let variant = DemoMode.firstRunVariant, let container = appDependencies as? AppContainer {
-                FirstRunHost(variant: variant, services: DemoFirstRun.services(container: container))
+            if DemoMode.showsFirstRun, let container = appDependencies as? AppContainer {
+                FirstRunView(services: DemoFirstRun.services(container: container))
+                    .preferredColorScheme(.dark)
             } else {
                 OnboardingView(factory: appDependencies)
                 .onAppear {

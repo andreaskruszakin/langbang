@@ -1,18 +1,13 @@
 import Foundation
 
-/// Connects the first-run variants to demo mode: what they may ask the system for, and how
-/// their habits reach Today.
+/// Connects the first run to demo mode: what it may ask the system for, and how its habit
+/// reaches Today.
 @MainActor
 enum DemoFirstRun {
     static func services(container: AppContainer) -> FirstRunServices {
         FirstRunServices(
             requestNotifications: {
                 await SystemNotificationAuthorizationService().requestAuthorization(options: [.alert, .sound, .badge])
-            },
-            requestScreenTime: {
-                let service = SystemScreenTimeAuthorizationService()
-                try? await service.requestAuthorization()
-                return service.authorizationStatus == .approved
             },
             finish: { result in
                 await finish(result, container: container)

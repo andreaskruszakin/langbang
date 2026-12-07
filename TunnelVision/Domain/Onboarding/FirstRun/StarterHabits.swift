@@ -9,23 +9,6 @@ enum FirstRunTimeOfDay: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var title: String {
-        switch self {
-        case .morning: "Morning"
-        case .afternoon: "Afternoon"
-        case .evening: "Evening"
-        }
-    }
-
-    /// How the time reads inside a sentence: "Every day, in the morning".
-    var phrase: String {
-        switch self {
-        case .morning: "in the morning"
-        case .afternoon: "in the afternoon"
-        case .evening: "in the evening"
-        }
-    }
-
     var hour: Int {
         switch self {
         case .morning: 8
@@ -44,49 +27,14 @@ enum FirstRunTimeOfDay: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// What a person can want more of in variant C. Each starter habit belongs to one.
-enum FirstRunArea: String, CaseIterable, Identifiable, Sendable {
-    case reading
-    case movement
-    case sleep
-    case focus
-    case calm
-    case lessPhone
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .reading: "Reading"
-        case .movement: "Movement"
-        case .sleep: "Sleep"
-        case .focus: "Focus"
-        case .calm: "Calm"
-        case .lessPhone: "Less phone"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .reading: "book"
-        case .movement: "figure.walk"
-        case .sleep: "moon"
-        case .focus: "scope"
-        case .calm: "leaf"
-        case .lessPhone: "iphone.slash"
-        }
-    }
-}
-
 /// One habit a person can start with. The goal, timer or schedule comes from the presets the
 /// habit creation sheet already uses (`HabitSuggestionsLogic`), so a habit made here is the same
 /// habit a person would get by picking that suggestion later.
 struct StarterHabit: Identifiable, Hashable, Sendable {
     let emoji: String
     let title: String
-    /// How the habit reads after "I will" in variant B's sentence.
+    /// How the habit reads after "I will" in the sentence.
     let phrase: String
-    let area: FirstRunArea
     let time: FirstRunTimeOfDay
 
     var id: String { title }
@@ -98,48 +46,33 @@ struct StarterHabit: Identifiable, Hashable, Sendable {
     }
 }
 
-/// The one list every first-run variant chooses from.
+/// The habits the first run offers.
 enum StarterHabits {
     static let all: [StarterHabit] = [
-        StarterHabit(emoji: "📚", title: "Read", phrase: "read for 20 minutes", area: .reading, time: .evening),
-        StarterHabit(emoji: "🧘", title: "Meditate", phrase: "meditate for 10 minutes", area: .calm, time: .morning),
-        StarterHabit(emoji: "🏃", title: "Run", phrase: "go for a run", area: .movement, time: .morning),
-        StarterHabit(emoji: "🚶", title: "Walk", phrase: "walk 10,000 steps", area: .movement, time: .afternoon),
-        StarterHabit(emoji: "💧", title: "Drink water", phrase: "drink 8 cups of water", area: .movement, time: .afternoon),
-        StarterHabit(emoji: "🤸", title: "Stretch", phrase: "stretch", area: .movement, time: .morning),
-        StarterHabit(emoji: "🛌", title: "Sleep early", phrase: "be in bed by 10 PM", area: .sleep, time: .evening),
-        StarterHabit(emoji: "⏰", title: "No snooze", phrase: "get up at the first alarm", area: .sleep, time: .morning),
-        StarterHabit(emoji: "🎯", title: "Deep work", phrase: "do 90 minutes of deep work", area: .focus, time: .morning),
-        StarterHabit(emoji: "📝", title: "Plan day", phrase: "plan my day", area: .focus, time: .morning),
-        StarterHabit(emoji: "🧠", title: "Learn", phrase: "learn something for 30 minutes", area: .reading, time: .afternoon),
-        StarterHabit(emoji: "📓", title: "Journal", phrase: "write in my journal", area: .calm, time: .evening),
-        StarterHabit(emoji: "🙏", title: "Gratitude", phrase: "write down 3 good things", area: .calm, time: .evening),
-        StarterHabit(emoji: "📞", title: "Call someone", phrase: "call someone I care about", area: .calm, time: .afternoon),
-        StarterHabit(emoji: "😴", title: "No phone before bed", phrase: "put my phone away an hour before bed", area: .lessPhone, time: .evening),
-        StarterHabit(emoji: "📵", title: "No social media", phrase: "stay off social media while I work", area: .lessPhone, time: .afternoon)
+        StarterHabit(emoji: "📚", title: "Read", phrase: "read for 20 minutes", time: .evening),
+        StarterHabit(emoji: "🧘", title: "Meditate", phrase: "meditate for 10 minutes", time: .morning),
+        StarterHabit(emoji: "🏃", title: "Run", phrase: "go for a run", time: .morning),
+        StarterHabit(emoji: "🚶", title: "Walk", phrase: "walk 10,000 steps", time: .afternoon),
+        StarterHabit(emoji: "💧", title: "Drink water", phrase: "drink 8 cups of water", time: .afternoon),
+        StarterHabit(emoji: "🤸", title: "Stretch", phrase: "stretch", time: .morning),
+        StarterHabit(emoji: "🛌", title: "Sleep early", phrase: "be in bed by 10 PM", time: .evening),
+        StarterHabit(emoji: "⏰", title: "No snooze", phrase: "get up at the first alarm", time: .morning),
+        StarterHabit(emoji: "🎯", title: "Deep work", phrase: "do 90 minutes of deep work", time: .morning),
+        StarterHabit(emoji: "📝", title: "Plan day", phrase: "plan my day", time: .morning),
+        StarterHabit(emoji: "🧠", title: "Learn", phrase: "learn something for 30 minutes", time: .afternoon),
+        StarterHabit(emoji: "📓", title: "Journal", phrase: "write in my journal", time: .evening),
+        StarterHabit(emoji: "🙏", title: "Gratitude", phrase: "write down 3 good things", time: .evening),
+        StarterHabit(emoji: "📞", title: "Call someone", phrase: "call someone I care about", time: .afternoon),
+        StarterHabit(emoji: "😴", title: "No phone before bed", phrase: "put my phone away an hour before bed", time: .evening),
+        StarterHabit(emoji: "📵", title: "No social media", phrase: "stay off social media while I work", time: .afternoon)
     ]
 
     static func named(_ title: String) -> StarterHabit? {
         all.first { $0.title == title }
     }
-
-    /// Variant C's plan: up to three habits, one from each picked area in turn, so three areas
-    /// give one each and one area gives its first three.
-    static func plan(for areas: [FirstRunArea], limit: Int = 3) -> [StarterHabit] {
-        let pools = areas.map { area in all.filter { $0.area == area } }
-        var picked: [StarterHabit] = []
-        var round = 0
-        while picked.count < limit, pools.contains(where: { $0.count > round }) {
-            for pool in pools where pool.count > round && picked.count < limit {
-                picked.append(pool[round])
-            }
-            round += 1
-        }
-        return picked
-    }
 }
 
-/// A habit a variant has finished choosing: what it is, its preset, and when it happens.
+/// A habit the person has finished choosing: what it is, its preset, and when it happens.
 struct FirstRunHabit: Identifiable, Sendable {
     let id: UUID
     var draft: HabitDraft
@@ -163,7 +96,7 @@ struct FirstRunHabit: Identifiable, Sendable {
     var emoji: String { draft.emoji ?? HabitDraft.defaultEmoji }
 }
 
-/// What every variant hands back when the person finishes.
+/// What the first run hands back when the person finishes.
 struct FirstRunResult: Sendable {
     let habits: [FirstRunHabit]
 }

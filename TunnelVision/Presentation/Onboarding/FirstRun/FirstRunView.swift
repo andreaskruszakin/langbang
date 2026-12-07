@@ -1,8 +1,6 @@
-// B: One habit, written as a sentence.
-// Answers walk problems 1 (nothing on the first screens can be touched) and 3 (no habit exists
-// after thirteen screens): one screen builds "I will [read for 20 minutes] [after dinner]
-// [every day]", one screen offers a reminder and asks for notifications only if she wants one.
-// Deletes: the chip wall as decoration, all four questions, the result screens, the account wall.
+// The first run: one habit, written as a sentence. One screen builds "I will [read for 20
+// minutes] [after dinner] [every day]", one screen offers a reminder and asks for notifications
+// only if the person wants one. Then Today, with that habit on it and no account.
 
 import SwiftUI
 
@@ -41,7 +39,7 @@ struct FirstRunDays: Identifiable, Hashable {
     ]
 }
 
-struct FirstRunSentenceVariant: View {
+struct FirstRunView: View {
     let services: FirstRunServices
 
     private enum Step {

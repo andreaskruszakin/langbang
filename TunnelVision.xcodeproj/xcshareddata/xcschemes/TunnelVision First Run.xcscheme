@@ -92,7 +92,7 @@
             isEnabled = "YES">
          </CommandLineArgument>
          <CommandLineArgument
-            argument = "-firstRun A"
+            argument = "-firstRun"
             isEnabled = "YES">
          </CommandLineArgument>
       </CommandLineArguments>

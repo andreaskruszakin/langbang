@@ -1,34 +1,16 @@
 import XCTest
 @testable import TunnelVision
 
-/// The logic behind the first-run variants: the shared starter list, variant C's plan, and how a
-/// choice becomes the habit Today shows.
+/// The logic behind the first run: the starter list and how a choice becomes the habit Today
+/// shows.
 final class FirstRunTests: XCTestCase {
     private let userId = UUID()
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    func testStarterListHasSixteenDistinctHabitsCoveringEveryArea() {
+    func testStarterListHasSixteenDistinctHabits() {
         XCTAssertEqual(StarterHabits.all.count, 16)
         XCTAssertEqual(Set(StarterHabits.all.map(\.title)).count, 16)
-        for area in FirstRunArea.allCases {
-            XCTAssertGreaterThanOrEqual(StarterHabits.all.filter { $0.area == area }.count, 2, "\(area) has too few habits for a plan")
-        }
-    }
-
-    func testPlanTakesOneFromEachAreaInTurn() {
-        let plan = StarterHabits.plan(for: [.reading, .lessPhone])
-        XCTAssertEqual(plan.map(\.title), ["Read", "No phone before bed", "Learn"])
-    }
-
-    func testPlanFromOneAreaTakesItsFirstThree() {
-        XCTAssertEqual(StarterHabits.plan(for: [.movement]).map(\.title), ["Run", "Walk", "Drink water"])
-    }
-
-    func testPlanBuilderMovesHabitsToTheQuietTimeButKeepsBedtime() {
-        let plan = FirstRunPlanBuilder.plan(areas: [.reading, .sleep], quiet: .morning)
-        let times = Dictionary(uniqueKeysWithValues: plan.map { ($0.habit.title, $0.habit.time) })
-        XCTAssertEqual(times["Read"], .morning)
-        XCTAssertEqual(times["Sleep early"], .evening)
+        XCTAssertEqual(Set(StarterHabits.all.map(\.phrase)).count, 16, "The sentence finds a habit by its phrase")
     }
 
     func testPresetKeepsItsGoalAndTimer() throws {
@@ -90,7 +72,7 @@ final class FirstRunTests: XCTestCase {
     }
 
     func testOwnWordsBecomeATitle() {
-        XCTAssertEqual(FirstRunSentenceVariant.title(from: "  learn to juggle "), "Learn to juggle")
+        XCTAssertEqual(FirstRunView.title(from: "  learn to juggle "), "Learn to juggle")
     }
 
     func testHourMapsToPartOfTheDay() {

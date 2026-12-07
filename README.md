@@ -1,53 +1,41 @@
 # TunnelVision
 
-The habit tracker version of TunnelVision for iPhone: daily habits with timers, goals and
-schedules, visions that group them, streaks, friends, a leaderboard and app limits. SwiftUI,
-iOS 18.4 and up, with a Supabase backend and RevenueCat for the subscription.
-
-This repo is the habit tracker as it stood in September 2026 (`dev` in
-`Pukhaan/TunnelVision-Jailed`), before the product turned into a screen blocker. The blocker
-lives in its own repo, https://github.com/andreaskruszakin/tunnel-vision-beacon, as TunnelBeacon.
-It has its own bundle id, so both apps sit on one home screen. This one is named TunnelVision there.
-
-## Show it to someone
-
-Three new first runs sit beside the current one. Each ends on Today with real habits made, and
-none asks for an account before that.
-
-```bash
-scripts/showcase.sh B      # first run B on the iPhone 17e simulator
-scripts/showcase.sh demo   # the seeded app, signed in
-```
-
-The script builds, boots the simulator if it has to, installs and launches with the right
-arguments. `SHOWCASE_DEVICE="iPhone 17 Pro"` picks another simulator. In Xcode, the schemes
-`TunnelVision Demo` and `TunnelVision First Run A`, `B` and `C` do the same.
-
-- **A, pick from the wall.** Tap the habits you want from a slowly drifting wall, then say
-  morning, afternoon or evening for each. Three picks reach Today in five taps.
-- **B, one habit as a sentence.** "I will 📚 read for 20 minutes 🍽️ after dinner 🔁 every day",
-  each part tappable. Then a reminder, which asks for notifications. Two taps to Today.
-  This is the one we picked.
-- **C, two questions.** Up to three areas (sleep, focus, less phone and so on), then when the
-  day is quietest. You get a plan to switch off or edit, then "Start this plan". Four taps.
-
-A debug build shows an A, B, C switch at the top of the first screen. Today then shows a quiet
-"Save your habits" row that opens the sign-up.
-
-A simulator can't grant Screen Time, so C's app limit always shows its "not allowed" note, and
-notifications land in the simulator's own centre, not on a phone.
-
-![First run A](Docs/screenshots/first-run/habits-A.png)
-![First run B](Docs/screenshots/first-run/habits-B.png)
-![First run C](Docs/screenshots/first-run/habits-C.png)
-
-## What it looks like
-
-Demo mode on an iPhone 17e simulator, from the walkthrough test.
+A habit tracker for iPhone that also limits the apps that eat the day. You plan habits, do them
+with a timer or a counter, keep a streak, and see friends on a leaderboard. I worked on it with
+David Pukha in 2026, before the product turned into a screen blocker.
 
 <table>
   <tr>
-    <td><img src="Docs/screenshots/01-welcome.png" width="180" alt="Welcome screen"></td>
+    <td><img src="Docs/screenshots/first-run/firstrun-01-sentence.png" width="200" alt="First run: one habit written as a sentence"></td>
+    <td><img src="Docs/screenshots/02-today.png" width="200" alt="Today with five habits"></td>
+    <td><img src="Docs/screenshots/04-habit-detail.png" width="200" alt="A habit open with its timer and momentum"></td>
+    <td><img src="Docs/screenshots/05-leaderboard.png" width="200" alt="Leaderboard with friends in orbit"></td>
+  </tr>
+</table>
+
+This repo is the habit tracker as it stood in September 2026 (`dev` in
+`Pukhaan/TunnelVision-Jailed`). The blocker it became lives in its own repo as TunnelBeacon,
+https://github.com/andreaskruszakin/tunnel-vision-beacon. The two have separate bundle ids and
+share one icon, so both sit on one home screen and the name tells them apart.
+
+## What it does
+
+- **Today.** The day's habits in the order they happen. A habit is one of three kinds: a
+  counter ("8 cups of water"), a timer ("read for 20 minutes") or a time window ("no phone,
+  21:00 to 22:00"). One tap logs progress or starts the timer.
+- **Momentum and streaks.** Each habit has a momentum number that goes up one for every planned
+  day you do it and down one for every day you miss. Days in a row count as a streak.
+- **Visions.** A vision groups the habits that serve one goal, such as "Run a half marathon".
+- **Cards.** Finishing habits fills a bar at the top of Today. A full bar opens a quote card.
+- **Friends.** Add friends, see everyone on a weekly leaderboard, and share a habit with one of
+  them.
+- **Limits.** Daily time limits and schedules for apps, built on Apple's Screen Time. When the
+  time runs out the app is blocked, and a friend can approve more.
+- **Widgets and reminders.** Home screen widgets show the day, and a habit can remind you at
+  the time you set.
+
+<table>
+  <tr>
     <td><img src="Docs/screenshots/02-today.png" width="180" alt="Today with seeded habits"></td>
     <td><img src="Docs/screenshots/03-progress-logged.png" width="180" alt="Today after logging a glass of water"></td>
     <td><img src="Docs/screenshots/04-habit-detail.png" width="180" alt="A habit open in its detail sheet"></td>
@@ -56,6 +44,70 @@ Demo mode on an iPhone 17e simulator, from the walkthrough test.
     <td><img src="Docs/screenshots/07-limits.png" width="180" alt="Limits"></td>
   </tr>
 </table>
+
+The seeded demo on an iPhone 17e simulator: Today, Today after a glass of water is logged, a
+habit's detail, the leaderboard, the profile and the limits.
+
+## The first run
+
+The onboarding that shipped asked eight questions and for an account before a person had made
+anything. The first run here is one sentence: "I will 📚 read for 20 minutes 🍽️ after dinner
+🔁 every day". Each part opens a short list, or you type your own. One more screen offers a
+reminder at that time, and that is the only moment the app asks for notifications. Two taps
+reach Today with the habit on it and no account. Today then carries a quiet "Save your habits"
+row that opens the sign-up.
+
+<table>
+  <tr>
+    <td><img src="Docs/screenshots/first-run/firstrun-01-sentence.png" width="180" alt="The sentence, with each part tappable"></td>
+    <td><img src="Docs/screenshots/first-run/firstrun-02-when-picker.png" width="180" alt="Choosing when the habit happens"></td>
+    <td><img src="Docs/screenshots/first-run/firstrun-04-reminder.png" width="180" alt="The reminder step"></td>
+    <td><img src="Docs/screenshots/first-run/firstrun-05-today.png" width="180" alt="Today with the new habit"></td>
+    <td><img src="Docs/screenshots/first-run/firstrun-07-save-habits.png" width="180" alt="The sign-up, opened from Save your habits"></td>
+    <td><img src="Docs/screenshots/first-run/firstrun-11-large-text-sentence.png" width="180" alt="The sentence at the largest text size"></td>
+  </tr>
+</table>
+
+It was picked on 07-12-2026 from three that were built and compared. The other two, a wall of
+habits to pick from and two questions that made a plan, are in the history at commit `1422407`,
+and all three are recorded in `exports/`. The old onboarding is still what a plain
+`-demoOnboarding` launch shows.
+
+## How it is built
+
+SwiftUI on iOS 18.4 and up, in Swift 5, about 730 Swift files.
+
+- **Layers.** `Domain` holds models and rules with no SwiftUI in them. `Data` holds the
+  repositories and system services that implement Domain's protocols. `Presentation` holds a
+  folder per feature with views and `@Observable` view models; views only lay out, and never
+  call a repository. `App/CompositionRoot/AppContainer` wires every dependency in one place.
+- **Storage.** Supabase is the backend: Postgres tables, auth and eight edge functions for
+  pushes, the RevenueCat webhook and account deletion. Each repository pairs a local store
+  with the remote one, so the app reads from the phone first and syncs after.
+- **Blocking.** Four extensions carry the limits: `TunnelVisionMonitor` watches schedules and
+  thresholds, `TunnelVisionShield` draws the block screen, `TunnelVisionShieldAction` answers
+  its buttons, and `TunnelVisionNotificationService` applies a friend's approval when the push
+  arrives.
+- **Money and motion.** RevenueCat sells the subscription. Rive plays the character animations,
+  and system springs (`.snappy`, `.smooth`) move the interface.
+- **Demo mode.** A debug launch argument swaps the backend for an in-memory one and refuses
+  every network request on the device, which is how the app runs here with no account. The
+  tests use the same switch, so none of them reach the production backend.
+
+`agents.md` and `Docs/Architecture.md` have the rules in full.
+
+## Show it to someone
+
+```bash
+scripts/showcase.sh first-run   # the first run, from its first screen
+scripts/showcase.sh demo        # the seeded app, signed in
+```
+
+The script builds, boots the iPhone 17e simulator if it has to, installs and launches with the
+right arguments. `SHOWCASE_DEVICE="iPhone 17 Pro"` picks another simulator. In Xcode, the
+schemes `TunnelVision First Run` and `TunnelVision Demo` do the same: pick one and press Run.
+
+Notifications land in the simulator's own centre, not on a phone.
 
 ## Run it without an account
 
@@ -76,7 +128,8 @@ xcrun simctl launch booted com.davidpukha.TunnelVision -demo
 | Launch argument | What you get |
 |---|---|
 | `-demo` | Signed in, seeded habits and history |
-| `-demoOnboarding` | First run with nobody signed in, network still cut |
+| `-demoOnboarding -firstRun` | The first run: one habit as a sentence, then Today |
+| `-demoOnboarding` | The old onboarding with nobody signed in, network still cut |
 | none | The real app against the production backend |
 
 In Xcode, add the argument under Product, Scheme, Edit Scheme, Run, Arguments. Demo mode exists
@@ -99,16 +152,16 @@ xcodebuild test -project TunnelVision.xcodeproj -scheme TunnelVisionWalkthrough 
   CODE_SIGNING_ALLOWED=NO
 ```
 
-`TunnelVisionWalkthrough` runs nine UI tests in demo mode. `DemoWalkthroughTests` keeps a
+`TunnelVisionWalkthrough` runs seven UI tests in demo mode. `DemoWalkthroughTests` keeps a
 screenshot of every screen: the seeded app (Today, logging progress, a habit's detail,
-Leaderboard, Profile, Limits) and the onboarding from the first screen to sign-up.
+Leaderboard, Profile, Limits) and the old onboarding from the first screen to sign-up.
+`FirstRunUITests` walks the first run to Today three ways: with the reminder, without it and on
+to the sign-up, and at the largest text size. Its screens are saved as `firstrun-<nn>-<slug>`.
 `PerformanceTests` measures launch time over five launches, and the CPU and wall-clock time of a
 fixed script on Today (ten seconds idle, then four scrolls). Run those alone with
 `-only-testing:TunnelVisionUITests/PerformanceTests` to compare a change against `main`.
-`FirstRunVariantTests` walks each first run to Today, once more at the largest text size, and
-saves its screens as `firstrun-<A|B|C>-<nn>-<slug>`.
 
-The unit tests, 125 of them in `TunnelVisionTests`, run with the `TunnelVision` scheme:
+The unit tests, 122 of them in `TunnelVisionTests`, run with the `TunnelVision` scheme:
 
 ```bash
 xcodebuild test -project TunnelVision.xcodeproj -scheme TunnelVision \

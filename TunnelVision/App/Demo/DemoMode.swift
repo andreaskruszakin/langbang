@@ -13,8 +13,8 @@ import Supabase
 /// `-demoOnboarding` keeps the network cut but signs nobody in, so the onboarding can be walked
 /// up to the sign-up screen without creating anything on the production backend.
 ///
-/// `-demoOnboarding -firstRun A` (or B, C) shows one of the first-run variants instead. It ends
-/// on Today with the habits the person just made, stored in the same in-memory backend.
+/// `-demoOnboarding -firstRun` shows the new first run instead: one habit written as a sentence.
+/// It ends on Today with that habit, stored in the same in-memory backend.
 ///
 /// Use it in a simulator or a spare install. It writes the same UserDefaults flags a real
 /// session does (onboarding done, profile complete), so it would confuse a real account's install.
@@ -52,16 +52,12 @@ enum DemoMode {
         #endif
     }
 
-    /// The variant named after `-firstRun`, when the app starts on the first run.
-    static var firstRunVariant: FirstRunVariant? {
+    /// True for `-demoOnboarding -firstRun`: the app opens on the new first run.
+    static var showsFirstRun: Bool {
         #if DEBUG
-        let arguments = ProcessInfo.processInfo.arguments
-        guard !signsIn,
-              let index = arguments.firstIndex(of: "-firstRun"),
-              arguments.indices.contains(index + 1) else { return nil }
-        return FirstRunVariant(rawValue: arguments[index + 1].uppercased())
+        !signsIn && ProcessInfo.processInfo.arguments.contains("-firstRun")
         #else
-        return nil
+        false
         #endif
     }
 
@@ -105,7 +101,7 @@ enum DemoMode {
         container.subscriptionStorefront = DemoSubscriptionStorefront()
         container.leaderboardService = DemoLeaderboardService()
         // A first run starts with no habits: the person makes them.
-        let startsEmpty = firstRunVariant != nil
+        let startsEmpty = showsFirstRun
         container.repositoryRegistry.habitRemote = DemoHabitBackend(
             habits: startsEmpty ? [] : DemoSeed.habits,
             occurrences: startsEmpty ? [] : DemoSeed.occurrences()

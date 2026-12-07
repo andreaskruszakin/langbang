@@ -2,7 +2,7 @@
 # Opens the app in the simulator, ready to show someone. Runs on a Mac with Xcode.
 #
 #   scripts/showcase.sh            the seeded demo account
-#   scripts/showcase.sh A          first run, variant A (B and C the same way)
+#   scripts/showcase.sh first-run  the first run, from its first screen
 #
 # SHOWCASE_DEVICE names the simulator (default "iPhone 17e"). The script boots it if it is not
 # running, and leaves every other simulator alone. The app always starts in demo mode, which
@@ -16,8 +16,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 case "$MODE" in
   demo) ARGS=(-demo) ;;
-  A|B|C|a|b|c) ARGS=(-demoOnboarding -firstRun "$(echo "$MODE" | tr '[:lower:]' '[:upper:]')") ;;
-  *) echo "usage: scripts/showcase.sh [A|B|C|demo]" >&2; exit 64 ;;
+  first-run) ARGS=(-demoOnboarding -firstRun) ;;
+  *) echo "usage: scripts/showcase.sh [demo|first-run]" >&2; exit 64 ;;
 esac
 
 UDID="$(xcrun simctl list devices available -j | python3 -c '

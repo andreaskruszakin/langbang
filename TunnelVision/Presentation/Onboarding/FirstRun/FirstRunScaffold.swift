@@ -7,8 +7,8 @@ enum FirstRunDirection {
     case back
 }
 
-/// The frame every variant's step sits in: back button and progress on top, the debug switcher
-/// on the first step, the step's content, and its buttons pinned to the bottom.
+/// The frame every step sits in: back button and progress on top from the second step on, the
+/// step's content, and its buttons pinned to the bottom.
 struct FirstRunScaffold<Content: View, Actions: View>: View {
     let progress: CGFloat
     let isFirstStep: Bool
@@ -16,14 +16,16 @@ struct FirstRunScaffold<Content: View, Actions: View>: View {
     @ViewBuilder let content: Content
     @ViewBuilder let actions: Actions
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         ZStack(alignment: .top) {
             FluidAuroraBackground()
 
             VStack(spacing: 0) {
                 if isFirstStep {
-                    FirstRunVariantSwitcher()
-                        .padding(.top, 8)
+                    // The first step has nowhere to go back to; keep the heading where later steps put it.
+                    Color.clear.frame(height: 40)
                 } else {
                     OnboardingQuestionTopBar(progress: progress, onBack: { onBack?() })
                         .padding(.horizontal, 14)
@@ -38,50 +40,64 @@ struct FirstRunScaffold<Content: View, Actions: View>: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
                 .padding(.bottom, 16)
-                .background(BackgroundTokens.touchTarget)
+                // At accessibility sizes the step scrolls under the buttons, so they get a solid
+                // ground. At other sizes nothing reaches them and the background runs through.
+                .background(
+                    (dynamicTypeSize.isAccessibilitySize ? Color.black : BackgroundTokens.touchTarget)
+                        .ignoresSafeArea(edges: .bottom)
+                )
         }
     }
 }
 
-/// Three letters that restart the first run in another variant. Debug builds only, so the
-/// interviewer can flip between them live and a release build never shows it.
-struct FirstRunVariantSwitcher: View {
-    @Environment(\.firstRunSwitch) private var firstRunSwitch
+/// Lays chips out in lines that wrap.
+struct FirstRunChipFlow: Layout {
+    var spacing: CGFloat
+    var lineSpacing: CGFloat
 
-    var body: some View {
-        #if DEBUG
-        if let firstRunSwitch {
-            HStack(spacing: 2) {
-                ForEach(FirstRunVariant.allCases) { variant in
-                    let isCurrent = variant == firstRunSwitch.current
-                    Button {
-                        firstRunSwitch.select(variant)
-                    } label: {
-                        Text(variant.rawValue)
-                            .font(.system(.footnote, weight: .semibold))
-                            .foregroundStyle(isCurrent ? .white : .gray)
-                            .frame(width: 36, height: 28)
-                            .background(
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(isCurrent ? Color.white.opacity(0.16) : .clear)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Variant \(variant.rawValue), \(variant.name)")
-                    .accessibilityAddTraits(isCurrent ? .isSelected : [])
-                    .accessibilityIdentifier("first-run-switch-\(variant.rawValue)")
-                }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let lines = lines(for: subviews, width: width)
+        let height = lines.reduce(0) { $0 + $1.height } + CGFloat(max(lines.count - 1, 0)) * lineSpacing
+        let usedWidth = lines.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? usedWidth, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for line in lines(for: subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in line.indices {
+                let size = subviews[index].sizeThatFits(.init(width: bounds.width, height: nil))
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: .init(size))
+                x += size.width + spacing
             }
-            .padding(2)
-            .frame(height: 32)
-            .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Color.white.opacity(0.08))
-            )
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("first-run-switcher")
+            y += line.height + lineSpacing
         }
-        #endif
+    }
+
+    private struct Line {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func lines(for subviews: Subviews, width: CGFloat) -> [Line] {
+        var lines: [Line] = []
+        var current = Line()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.init(width: width, height: nil))
+            let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            if needed > width, !current.indices.isEmpty {
+                lines.append(current)
+                current = Line()
+            }
+            current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            current.height = max(current.height, size.height)
+            current.indices.append(index)
+        }
+        if !current.indices.isEmpty { lines.append(current) }
+        return lines
     }
 }
 

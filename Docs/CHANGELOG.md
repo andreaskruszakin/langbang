@@ -2,6 +2,25 @@
 
 ## 07-12-2026
 
+One first run, and a README that says what the app is.
+
+- **Only the sentence is left.** Andreas picked B, so the wall (A) and the two questions (C) are
+  removed with the A, B, C switch: `FirstRunWallVariant`, `FirstRunQuestionsVariant`,
+  `FirstRunVariant`, `FirstRunHost`, `FirstRunSwitch`, `FirstRunArea`, `StarterHabits.plan` and
+  the Screen Time request in `FirstRunServices`. `FirstRunSentenceVariant` is now `FirstRunView`,
+  and `FirstRunChipFlow` moved to `FirstRunScaffold.swift` without its drift. Both removed
+  variants are in the history at `1422407` and their recordings stay in `exports/`.
+- **Launch.** `-demoOnboarding -firstRun` takes no letter (`DemoMode.showsFirstRun`). The schemes
+  are `TunnelVision First Run` and `TunnelVision Demo`, and `scripts/showcase.sh` takes
+  `first-run` or `demo`.
+- **Large text.** At accessibility sizes the sentence and the reminder text scrolled under the
+  buttons and showed through them. The button bar now has a solid ground at those sizes
+  (`FirstRunScaffold`). Found by the new large-text test.
+- **Tests.** `FirstRunUITests` walks the first run with the reminder, without it and on to the
+  sign-up, and at the largest text size. 122 unit tests, 7 UI tests.
+- **README.** Opens with what TunnelVision is and four screens, then "What it does", "The first
+  run" and "How it is built". Every screenshot is retaken.
+
 A build no longer fails at random on "Readme.md couldn't be removed".
 
 - **Two notes, one name.** `TunnelVision/Core/README.md` and `TunnelVision/Presentation/Readme.md` were both copied into the app, and a Mac's disk treats the two names as one file, so the two copies raced and a build sometimes failed (twice in the four builds of 07-12-2026). They are now `CoreReadme.md` and `PresentationReadme.md`, the way `DataReadme.md` and `DomainReadme.md` are named.
