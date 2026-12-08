@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LangBang icon directions</title>
+<style>
+  :root {
+    --ground: #f6f6f7;
+    --panel: #ffffff;
+    --ink: #111113;
+    --ink-2: #6b6b70;
+    --hair: rgba(17, 17, 19, 0.08);
+    --tint: #ececef;
+    --accent: #e50f1f;
+    --edge: 0 0 0 0.5px rgba(17, 17, 19, 0.12);
+    --card: 0 0 0 0.5px rgba(17, 17, 19, 0.1), 0 1px 2px rgba(17, 17, 19, 0.06);
+    --float: 0 0 0 0.5px rgba(17, 17, 19, 0.1), 0 12px 32px -8px rgba(17, 17, 19, 0.18);
+    --ease-move: cubic-bezier(0.22, 1, 0.36, 1);
+    --ui: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+    --jp: "Hiragino Sans", "Noto Sans JP", "Noto Sans SC", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font: 400 14px/1.4 var(--ui);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { text-wrap: balance; margin: 0; font-weight: 600; }
+  p { text-wrap: pretty; margin: 0; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; padding: 32px; max-width: 1480px; margin: 0 auto; }
+  header.top { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
+  header.top h1 { font-size: 28px; line-height: 1.05; letter-spacing: -0.02em; }
+  header.top p { color: var(--ink-2); max-width: 760px; }
+  main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  section.sheet { background: var(--panel); border-radius: 16px; box-shadow: var(--card); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  section.sheet > h2 { font-size: 15px; }
+  section.sheet > .sub { color: var(--ink-2); margin-top: -10px; }
+
+  /* Phones at 1x: one CSS pixel is one point. */
+  .phones { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+  .phone { position: relative; width: 390px; height: 760px; border-radius: 44px; overflow: hidden; background: #000; color: #fff; box-shadow: var(--float); flex: none; }
+  .phone .video { position: absolute; inset: 0;
+    background:
+      radial-gradient(120% 60% at 85% 38%, rgba(255, 98, 32, 0.42), transparent 60%),
+      radial-gradient(90% 50% at 15% 80%, rgba(120, 30, 10, 0.35), transparent 70%),
+      linear-gradient(180deg, #120604, #070201 60%, #000); }
+  .phone .status { position: absolute; top: 18px; left: 44px; font-weight: 600; font-size: 16px; }
+  .glass { background: rgba(40, 40, 44, 0.62); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .topbar { position: absolute; top: 58px; left: 16px; right: 16px; display: flex; gap: 8px; align-items: center; }
+  .chip { height: 36px; border-radius: 18px; padding: 0 12px; display: inline-flex; gap: 6px; align-items: center; font-weight: 600; font-size: 15px; color: #fff; }
+  .chip .count { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ring { width: 20px; height: 20px; }
+  .rail { position: absolute; right: 10px; bottom: 132px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .rail .avatar { width: 48px; height: 48px; border-radius: 24px; background: #fff; color: #000; display: grid; place-items: center; font: 700 21px var(--jp); margin-bottom: 4px; }
+  .rbtn { appearance: none; border: 0; background: none; padding: 0; color: inherit; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 52px; cursor: pointer; }
+  .rbtn .disc { width: 46px; height: 46px; border-radius: 23px; display: grid; place-items: center; color: #c8c8cd; transition: transform 0.1s var(--ease-move), background-color 0.16s, color 0.16s; }
+  .rbtn .lab { font-size: 11px; font-weight: 500; text-shadow: 0 0 4px rgba(0, 0, 0, 0.5); font-variant-numeric: tabular-nums; }
+  .rbtn.on .disc { background: #fff; box-shadow: none; color: #0b0b0c; }
+  .rbtn:active .disc { transform: scale(0.92); }
+  .subs { position: absolute; left: 22px; right: 86px; bottom: 150px; font: 700 30px/1.25 var(--jp); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+  .subs .mark { box-shadow: inset 0 -3px 0 var(--accent); }
+  .subs .dim { color: rgba(255, 255, 255, 0.55); }
+  .tabbar { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); height: 62px; border-radius: 31px; display: flex; padding: 4px; gap: 2px; }
+  .tab { appearance: none; border: 0; background: none; font: inherit; width: 92px; border-radius: 27px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #8d8d93; position: relative; cursor: pointer; transition: background-color 0.16s, color 0.16s; }
+  .tab .lab { font-size: 10px; font-weight: 500; }
+  .tab.on { color: #fff; background: rgba(255, 255, 255, 0.12); }
+  .badge { position: absolute; top: 4px; left: 52px; min-width: 18px; height: 18px; border-radius: 9px; background: #ff3b30; color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; padding: 0 5px; }
+  .toast { position: absolute; top: 300px; left: 50%; transform: translateX(-50%); height: 52px; border-radius: 26px; padding: 0 18px; display: flex; gap: 8px; align-items: center; font-size: 17px; font-weight: 600; white-space: nowrap; }
+
+  .saved-screen { position: absolute; inset: 0; background: #000; }
+  .saved-screen .head { position: absolute; top: 56px; right: 16px; }
+  .saved-screen h3 { position: absolute; top: 104px; left: 22px; font-size: 34px; letter-spacing: -0.01em; }
+  .streak { position: absolute; top: 160px; left: 16px; right: 16px; border-radius: 26px; background: #1f1f1f; padding: 22px 26px; display: flex; flex-direction: column; gap: 6px; }
+  .streak .num { display: flex; align-items: flex-end; gap: 8px; font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+  .streak .num .flame { color: var(--accent); margin-bottom: 6px; }
+  .streak .muted { color: #9a9a9c; font-size: 17px; }
+  .streak .week { display: flex; justify-content: space-between; margin-top: 10px; font-size: 17px; color: #6c6c70; font-variant-numeric: tabular-nums; }
+  .streak .week span { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; }
+  .streak .week .done { background: #3a3a3c; color: #fff; }
+  .streak .week .today { background: var(--accent); color: #fff; }
+  .words { position: absolute; top: 420px; left: 16px; right: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .words .row { background: #1f1f1f; border-radius: 22px; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+  .words .w { font: 700 26px/1.1 var(--jp); }
+  .words .w small { font: 400 16px var(--ui); color: #9a9a9c; margin-left: 8px; }
+  .words .s { font: 400 15px var(--jp); color: #9a9a9c; grid-column: 1; }
+  .words .acts { grid-row: 1 / 3; grid-column: 2; display: flex; gap: 8px; color: #c8c8cd; }
+  .words .acts span { width: 36px; height: 36px; border-radius: 18px; background: #2c2c2e; display: grid; place-items: center; }
+
+  /* 3x */
+  .big { background: #0c0c0d; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 20px; color: #fff; }
+  .big .row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .big .cap { font-size: 13px; color: #9a9a9e; font-weight: 500; width: 100%; }
+  .big .tab { width: 276px; height: 168px; border-radius: 81px; gap: 6px; }
+  .big .tab .lab { font-size: 30px; }
+  .big .tabbar3 { display: inline-flex; padding: 12px; gap: 6px; border-radius: 93px; }
+  .big .rbtn { min-width: 156px; gap: 12px; }
+  .big .rbtn .disc { width: 138px; height: 138px; border-radius: 69px; }
+  .big .rbtn .lab { font-size: 33px; }
+
+  /* The set on light */
+  .set { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .cell { border-radius: 12px; box-shadow: var(--edge); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .cell .name { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+  .cell .pair { display: flex; gap: 8px; align-items: center; }
+  .cell .rest { color: #6e6e73; width: 36px; height: 36px; display: grid; place-items: center; }
+  .cell .sel { color: var(--ink); background: var(--tint); width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; }
+  .cell .x3 { color: var(--ink); display: grid; place-items: center; height: 84px; }
+  .cell button { appearance: none; border: 0; background: none; padding: 0; cursor: pointer; }
+
+  /* Directions */
+  .tabs { display: inline-flex; background: var(--tint); border-radius: 12px; padding: 3px; gap: 2px; align-self: center; }
+  .tabs button { appearance: none; border: 0; background: none; font: 500 14px var(--ui); color: var(--ink-2); height: 32px; padding: 0 14px; border-radius: 9px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; transition: background-color 0.16s, color 0.16s; }
+  .tabs button.on { background: var(--panel); color: var(--ink); box-shadow: var(--card); }
+  .tabs button:focus-visible, .dial:focus-visible, .btn:focus-visible { outline: 2px solid #2f6bff; outline-offset: 2px; }
+  .notes { display: flex; flex-direction: column; gap: 8px; }
+  .note { display: grid; grid-template-columns: 180px 1fr; gap: 12px; padding: 10px 12px; border-radius: 10px; }
+  .note.on { background: var(--tint); }
+  .note b { font-weight: 500; }
+  .note span { color: var(--ink-2); }
+  .rec { padding: 12px; border-radius: 10px; background: #fff3f3; }
+  .rec b { font-weight: 600; }
+
+  /* Dials */
+  aside { position: sticky; top: 24px; align-self: start; background: var(--panel); border-radius: 14px; box-shadow: var(--float); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  aside .hd { display: flex; align-items: center; gap: 8px; }
+  aside .hd h2 { font-size: 14px; flex: 1; }
+  .btn { appearance: none; border: 0; font: 500 13px var(--ui); height: 28px; border-radius: 8px; padding: 0 10px; background: var(--tint); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: transform 0.1s var(--ease-move); }
+  .btn:active { transform: scale(0.97); }
+  .btn.icon { width: 28px; padding: 0; justify-content: center; }
+  .btn.primary { background: var(--ink); color: #fff; height: 32px; justify-content: center; }
+  .menu { position: relative; }
+  .menu ul { position: absolute; right: 0; top: 32px; list-style: none; margin: 0; padding: 4px; background: var(--panel); border-radius: 10px; box-shadow: var(--float); min-width: 200px; z-index: 5; transform-origin: top right; animation: grow 0.22s var(--ease-move); }
+  .menu ul[hidden] { display: none; }
+  .menu li { padding: 7px 10px; border-radius: 7px; font-size: 13px; }
+  .menu li[aria-selected="true"] { background: var(--tint); font-weight: 500; }
+  @keyframes grow { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+  aside .dir { font-size: 13px; color: var(--ink-2); }
+  .dial { position: relative; height: 32px; border-radius: 8px; background: #f1f1f3; overflow: hidden; cursor: ew-resize; touch-action: none; user-select: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 13px; }
+  .dial .fill { position: absolute; inset: 0 auto 0 0; background: #e1e1e6; }
+  .dial span { position: relative; }
+  .dial .v { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .copied { font-size: 12px; color: var(--ink-2); text-align: center; min-height: 16px; }
+
+  /* An icon moves once when its control is pressed. */
+  .ico { display: inline-grid; place-items: center; }
+  .ico.play { animation: var(--once) 0.32s var(--ease-move); }
+  @keyframes pop { 40% { transform: scale(1.14); } }
+  @keyframes spin { 50% { transform: rotate(-55deg); } }
+  @keyframes nudge { 45% { transform: translateX(3px) translateY(-1px); } }
+  @keyframes crawl { 45% { transform: translateX(-2px); } }
+  @keyframes drop { 45% { transform: translateY(2px); } }
+  @media (prefers-reduced-motion: reduce) { .ico.play { animation: none; } .menu ul { animation: none; } }
+  @media (max-width: 1100px) { .page { grid-template-columns: 1fr; } aside { position: static; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <h1>Icons for LangBang, three directions</h1>
+    <p>Twelve icons replace the stock SF Symbols on the feed, the tab bar and the reward moments. Each direction is one drawing hand, cut solid. Pick a direction under the preview, then tune it in the dials.</p>
+  </header>
+
+  <main>
+    <section class="sheet">
+      <h2>On the phone, at actual size</h2>
+      <p class="sub">One pixel here is one point on the phone. Tap a rail button or a tab to see its selected state and the one move it makes.</p>
+      <div class="phones" id="phones"></div>
+    </section>
+
+    <section class="sheet">
+      <h2>At 3x, at rest and selected</h2>
+      <div class="big" id="big"></div>
+    </section>
+
+    <section class="sheet">
+      <h2>The whole set on a light ground</h2>
+      <p class="sub">At rest in the second gray, selected in near-black on a tint, and at 3x.</p>
+      <div class="set" id="set"></div>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="Icon direction" id="tabs"></div>
+    <div class="notes" id="notes"></div>
+  </main>
+
+  <aside aria-label="Dials">
+    <div class="hd">
+      <h2>Dials</h2>
+      <div class="menu">
+        <button class="btn" id="verBtn" aria-haspopup="listbox" aria-expanded="false">v1</button>
+        <ul role="listbox" id="verList" hidden>
+          <li role="option" aria-selected="true">v1, the first three directions</li>
+        </ul>
+      </div>
+      <button class="btn icon" id="reset" aria-label="Reset dials">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 4a8 8 0 1 1-7.4 5H2l3.6-4.2L9.2 9H6.8A6 6 0 1 0 12 6V4Z"/></svg>
+      </button>
+    </div>
+    <div class="dir" id="dirName"></div>
+    <div id="dials" style="display:flex;flex-direction:column;gap:6px"></div>
+    <button class="btn primary" id="copy">Copy config</button>
+    <div class="copied" id="copied" aria-live="polite"></div>
+  </aside>
+</div>
+
+<script id="glyphs">
+/* The icon geometry, shared by the picker and by build.mjs, which exports the SVGs.
+   Every icon is drawn on a 24 by 24 grid as an ordered list of solid shapes and cut-outs.
+   The three directions draw the same twelve ideas with different hands:
+   bang (tapered strokes and round dots, from the ¡! mark), glass (chunky rounded solids
+   with a soft shine) and sticker (shapes cut with scissors into facets, slightly tilted). */
+var LBIcons = (function () {
+  var rad = function (d) { return d * Math.PI / 180; };
+  // Angles run clockwise from twelve o'clock.
+  var polar = function (cx, cy, r, a) { return [cx + r * Math.sin(rad(a)), cy - r * Math.cos(rad(a))]; };
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+  function line(a, b, n) { n = n || 16; var o = []; for (var i = 0; i <= n; i++) o.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]); return o; }
+  function arc(cx, cy, r, a0, a1, n) { n = n || 48; var o = []; for (var i = 0; i <= n; i++) o.push(polar(cx, cy, r, lerp(a0, a1, i / n))); return o; }
+  function spiral(cx, cy, r0, r1, a0, a1, n) { n = n || 120; var o = []; for (var i = 0; i <= n; i++) { var t = i / n; o.push(polar(cx, cy, lerp(r0, r1, t), lerp(a0, a1, t))); } return o; }
+  function cubic(p0, p1, p2, p3, n) {
+    n = n || 24; var o = [];
+    for (var i = 0; i <= n; i++) {
+      var t = i / n, u = 1 - t;
+      o.push([u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0], u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]]);
+    }
+    return o;
+  }
+  function join() { var o = []; for (var i = 0; i < arguments.length; i++) { var s = arguments[i]; o = o.concat(o.length ? s.slice(1) : s); } return o; }
+  function circle(c, r) { var n = Math.max(24, Math.round(r * 18)); return arc(c[0], c[1], r, 0, 360, n).slice(0, -1); }
+
+  // A filled outline around a centre line whose width follows w(t), with caps that bulge
+  // by a share of the half width (1 is a full round cap, 0 is flat).
+  function stroke(pts, w, capStart, capEnd) {
+    var L = [0];
+    for (var i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    var total = L[L.length - 1] || 1, left = [], right = [], tan = [];
+    for (var j = 0; j < pts.length; j++) {
+      var a = pts[Math.max(0, j - 1)], b = pts[Math.min(pts.length - 1, j + 1)];
+      var dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1;
+      var tx = dx / m, ty = dy / m, nx = -ty, ny = tx, h = w(L[j] / total) / 2;
+      tan.push([tx, ty, nx, ny, h]);
+      left.push([pts[j][0] + nx * h, pts[j][1] + ny * h]);
+      right.push([pts[j][0] - nx * h, pts[j][1] - ny * h]);
+    }
+    function cap(p, t, sign, depth) {
+      var o = [];
+      for (var k = 1; k < 12; k++) {
+        var th = Math.PI * k / 12, c = Math.cos(th), s = Math.sin(th);
+        o.push([p[0] + sign * (t[2] * c * t[4] + t[0] * s * t[4] * depth), p[1] + sign * (t[3] * c * t[4] + t[1] * s * t[4] * depth)]);
+      }
+      return o;
+    }
+    var e = pts.length - 1;
+    return left.concat(cap(pts[e], tan[e], 1, capEnd), right.reverse(), cap(pts[0], tan[0], -1, capStart));
+  }
+
+  // Rounds the corners of a polygon (closed) or a polyline (open) by r.
+  function rounded(v, r, closed) {
+    if (closed === undefined) closed = true;
+    if (!r) return v.slice();
+    var o = [], n = v.length;
+    for (var i = 0; i < n; i++) {
+      if (!closed && (i === 0 || i === n - 1)) { o.push(v[i]); continue; }
+      var p = v[(i - 1 + n) % n], c = v[i], q = v[(i + 1) % n];
+      var d1 = Math.hypot(p[0] - c[0], p[1] - c[1]), d2 = Math.hypot(q[0] - c[0], q[1] - c[1]);
+      var d = Math.min(r, d1 / 2, d2 / 2);
+      var a = [c[0] + (p[0] - c[0]) / d1 * d, c[1] + (p[1] - c[1]) / d1 * d];
+      var b = [c[0] + (q[0] - c[0]) / d2 * d, c[1] + (q[1] - c[1]) / d2 * d];
+      for (var k = 0; k <= 8; k++) {
+        var t = k / 8, u = 1 - t;
+        o.push([u*u*a[0] + 2*u*t*c[0] + t*t*b[0], u*u*a[1] + 2*u*t*c[1] + t*t*b[1]]);
+      }
+    }
+    return o;
+  }
+
+  // Ramer-Douglas-Peucker on a closed outline: curves become straight scissor cuts.
+  function simplify(pts, eps) {
+    function rdp(a) {
+      if (a.length < 3) return a;
+      var s = a[0], e = a[a.length - 1], dx = e[0] - s[0], dy = e[1] - s[1], m = Math.hypot(dx, dy) || 1e-9, best = 0, idx = 0;
+      for (var i = 1; i < a.length - 1; i++) {
+        var d = Math.abs(dy * a[i][0] - dx * a[i][1] + e[0] * s[1] - e[1] * s[0]) / m;
+        if (d > best) { best = d; idx = i; }
+      }
+      if (best <= eps) return [s, e];
+      return rdp(a.slice(0, idx + 1)).slice(0, -1).concat(rdp(a.slice(idx)));
+    }
+    var far = 0, fi = 0;
+    for (var i = 1; i < pts.length; i++) { var d = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]); if (d > far) { far = d; fi = i; } }
+    var a = rdp(pts.slice(0, fi + 1)), b = rdp(pts.slice(fi).concat([pts[0]]));
+    return a.slice(0, -1).concat(b.slice(0, -1));
+  }
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h; }
+  function rotate(pts, deg, c) { c = c || [12, 12]; var s = Math.sin(rad(deg)), k = Math.cos(rad(deg)); return pts.map(function (p) { var x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * k - y * s, c[1] + x * s + y * k]; }); }
+
+  // The brand mark's body, from Docs/langbang/icon/bangs-picked-2026-12-08.svg.
+  var BODY = join(cubic([366, 250], [366, 205], [506, 205], [506, 250], 20), line([506, 250], [466, 630], 8), cubic([466, 630], [462, 664], [410, 664], [406, 630], 16), line([406, 630], [366, 250], 8)).slice(0, -1);
+
+  // Pen: the drawing hand of one direction. Strokes taper only in the bang direction,
+  // unless a stroke asks to taper everywhere (a quote mark's tail).
+  function Pen(kind, v) {
+    this.kind = kind; this.v = v; this.ops = [];
+  }
+  Pen.prototype.add = function (pts, cut) { this.ops.push({ cut: !!cut, pts: pts }); return this; };
+  Pen.prototype.stroke = function (pts, o) {
+    o = o || {};
+    var W = this.v.weight, tp = o.taper || [1, 1], bang = this.kind === 'bang';
+    var w;
+    if (bang || o.always) w = o.shape ? function (t) { return W * o.shape(t); } : function (t) { return W * lerp(tp[0], tp[1], t); };
+    else { var u = o.solid || 1; w = function () { return W * u; }; }
+    var cs = o.caps ? o.caps[0] : 1, ce = o.caps ? o.caps[1] : 1;
+    if (!bang && !o.always) { cs = 1; ce = 1; }
+    return this.add(stroke(o.round ? rounded(pts, o.round, false) : pts, w, cs, ce), o.cut);
+  };
+  Pen.prototype.dot = function (c, k, cut) { return this.add(circle(c, this.v.dot * (k || 1)), cut); };
+  Pen.prototype.shape = function (verts, o) { o = o || {}; var r = o.r !== undefined ? o.r : this.v.radius * (o.rk || 1); return this.add(rounded(verts, r, true), o.cut); };
+
+  var ICONS = {
+    watch: { label: 'Watch', where: 'Tab bar', draw: function (p) {
+      if (p.kind === 'bang') { p.stroke(line([4.6, 12], [14.4, 12]), { taper: [4.9, 1.15], caps: [0.32, 1] }); p.dot([19.3, 12], 1); }
+      else p.shape([[5.6, 4], [5.6, 20], [19.8, 12]], { rk: 1.1 });
+    } },
+    saved: { label: 'Saved', where: 'Tab bar', draw: function (p) {
+      if (p.kind === 'bang') { p.shape([[5.2, 2.8], [18.8, 2.8], [16.6, 21.4], [12, 17.2], [7.4, 21.4]], { rk: 1.2 }); p.dot([12, 8.4], 0.9, true); }
+      else p.shape([[5.5, 2.8], [18.5, 2.8], [18.5, 21.2], [12, 16.4], [5.5, 21.2]]);
+    } },
+    talk: { label: 'Talk', where: 'Tab bar', draw: function (p) {
+      if (p.kind === 'bang') {
+        var s = 0.0335, wx = p.v.weight / 2.3, dk = p.v.dot / 2;
+        var bang = function (flip) {
+          var body = BODY.map(function (q) { return [436 + (q[0] - 436) * wx, q[1]]; });
+          var dot = circle([436, 766], 64 * dk).map(function (q) { return q; });
+          return [body, dot].map(function (poly) {
+            var r = rotate(poly, 8, [436, 512]);
+            if (flip) r = rotate(r, 180, [512, 512]);
+            r = rotate(r, -6, [512, 512]);
+            return r.map(function (q) { return [12 + (q[0] - 512) * 0.92 * s, 12 + (q[1] - 512) * 0.92 * s]; });
+          });
+        };
+        bang(false).concat(bang(true)).forEach(function (poly) { p.add(poly); });
+      } else {
+        p.stroke(line([9.3, 3.8], [9.3, 13.2]), { solid: 1.45 }); p.dot([9.3, 19.2], 1);
+        p.stroke(line([14.7, 10.8], [14.7, 20.2]), { solid: 1.45 }); p.dot([14.7, 4.8], 1);
+      }
+    } },
+    replay: { label: 'Replay', where: 'Feed rail', draw: function (p) {
+      var a = arc(12, 12.8, 7.4, 300, 14, 64);
+      p.stroke(a, { taper: [0.5, 1.25], caps: [1, 0.2] });
+      var e = a[a.length - 1], f = a[a.length - 2], tx = e[0] - f[0], ty = e[1] - f[1], m = Math.hypot(tx, ty);
+      tx /= m; ty /= m;
+      var h = p.kind === 'bang' ? 3.5 : 2.4 + p.v.weight * 0.45, L = h * 1.15;
+      p.shape([[e[0] + tx * L, e[1] + ty * L], [e[0] - ty * h - tx * 0.4, e[1] + tx * h - ty * 0.4], [e[0] + ty * h - tx * 0.4, e[1] - tx * h - ty * 0.4]], { rk: 0.45 });
+    } },
+    slow: { label: '0.75×', where: 'Feed rail', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(spiral(10.6, 11, 6.3, 1.2, 215, 215 + 520), { taper: [1.35, 0.5] });
+        p.stroke(cubic([3.2, 19.2], [9, 19.4], [17, 19.6], [20, 15.6]), { taper: [0.45, 1.5], caps: [1, 1] });
+        p.stroke(line([19.8, 15], [20.5, 11.2]), { taper: [0.75, 0.4] });
+        p.dot([20.7, 9.7], 0.62);
+      } else {
+        p.dot([10.6, 11.2], 3.05 * 2.3 / p.v.dot);
+        p.stroke(spiral(10.6, 11.2, 4.6, 0.6, 215, 215 + 380), { solid: 0.42, cut: true });
+        p.stroke(cubic([3.4, 19.3], [9, 19.4], [17, 19.6], [20, 15.8]), { solid: 0.95 });
+        p.stroke(line([19.9, 15.2], [20.5, 11.6]), { solid: 0.5 });
+        p.dot([20.6, 10.2], 0.5);
+      }
+    } },
+    subtitles: { label: 'JP', where: 'Feed rail', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([4.2, 8.6], [20, 8.6]), { taper: [1.3, 0.45], caps: [0.6, 1] });
+        p.stroke(line([4.2, 15.4], [13.8, 15.4]), { taper: [1.3, 0.5], caps: [0.6, 1] });
+        p.dot([18.4, 15.4], 0.82);
+      } else {
+        p.shape([[2.5, 4], [21.5, 4], [21.5, 17.4], [11, 17.4], [6.6, 21.4], [6.6, 17.4], [2.5, 17.4]]);
+        p.stroke(line([6.8, 9], [17.2, 9]), { solid: 0.6, cut: true });
+        p.stroke(line([6.8, 12.8], [12.2, 12.8]), { solid: 0.6, cut: true });
+        p.stroke(line([15.2, 12.8], [17.2, 12.8]), { solid: 0.6, cut: true });
+      }
+    } },
+    line: { label: 'Line', where: 'Feed rail', draw: function (p) {
+      var k = p.kind === 'bang' ? 1.2 : 1.15;
+      [7.6, 16.4].forEach(function (x) {
+        p.dot([x, 8.6], k);
+        p.stroke(cubic([x + 0.9, 8.8], [x + 2.4, 11.4], [x + 1.2, 15], [x - 2.6, 17.2]), { always: true, taper: [p.v.dot * 1.55 / p.v.weight, 0.28], caps: [0.2, 1] });
+      });
+    } },
+    share: { label: 'Share', where: 'Feed rail', draw: function (p) {
+      p.stroke(cubic([4, 20.2], [4.4, 13.4], [8.4, 10.4], [14, 10.4]), { taper: [0.5, 1.45], solid: 1.2, caps: [1, 0] });
+      p.shape([[20.8, 10.4], [13.2, 3.8], [13.2, 17]], { rk: 0.6 });
+    } },
+    caught: { label: 'Caught', where: 'Top bar and toast', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([19.6, 4.8], [10.2, 17.8]), { taper: [1.5, 0.3], caps: [0.7, 1] });
+        p.stroke(line([4.4, 11.6], [10.2, 17.8]), { taper: [1.3, 0.3], caps: [0.7, 1] });
+      } else {
+        var seal = []; for (var i = 0; i < 144; i++) { var a = i * 2.5; seal.push(polar(12, 12, 9.6 + 0.85 * Math.cos(rad(a * 12)), a)); }
+        p.add(seal);
+        p.stroke([[7.8, 12.3], [10.7, 15.1], [16.4, 9.1]], { solid: 0.62, cut: true, round: 0.8 });
+      }
+    } },
+    streak: { label: 'Streak', where: 'Saved tab and day banner', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(cubic([12.4, 16.6], [11, 12.6], [16.6, 9.6], [14, 2.8]), { shape: function (t) { return lerp(4.1, 0.2, Math.pow(t, 0.75)); }, caps: [1, 1] });
+        p.dot([7.4, 7.6], 0.85);
+      } else {
+        p.add(join(
+          cubic([12, 21.6], [8.2, 21.6], [4.8, 19], [4.8, 14.8]),
+          cubic([4.8, 14.8], [4.8, 11.8], [6.6, 10], [8.2, 9.2]),
+          cubic([8.2, 9.2], [8.4, 11.4], [9.4, 12.6], [10.6, 12.6]),
+          cubic([10.6, 12.6], [10, 8.6], [11, 5.2], [13.4, 2.4]),
+          cubic([13.4, 2.4], [17.6, 6.4], [19.4, 10.8], [19.2, 14.8]),
+          cubic([19.2, 14.8], [19, 19], [15.8, 21.6], [12, 21.6])
+        ).slice(0, -1));
+      }
+    } },
+    hear: { label: 'Hear it', where: 'Word card and Saved rows', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([3.4, 12], [11, 12]), { taper: [1.7, 5.6], caps: [0.4, 0.15] });
+        p.stroke(arc(11, 12, 4.9, 52, 128), { shape: function (t) { return 0.35 + 0.85 * Math.sin(Math.PI * t); } });
+        p.stroke(arc(11, 12, 8.6, 48, 132), { shape: function (t) { return 0.35 + 0.85 * Math.sin(Math.PI * t); } });
+      } else {
+        p.shape([[2.8, 8.6], [6.8, 8.6], [11.8, 4], [11.8, 20], [6.8, 15.4], [2.8, 15.4]], { rk: 0.6 });
+        p.stroke(arc(11.8, 12, 4.4, 55, 125), { solid: 0.8 });
+        p.stroke(arc(11.8, 12, 8.2, 50, 130), { solid: 0.8 });
+      }
+    } },
+    settings: { label: 'Settings', where: 'Saved tab', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([3.4, 7.6], [11.6, 7.6]), { taper: [1.25, 0.5], caps: [0.6, 1] });
+        p.stroke(line([18.7, 7.6], [20.6, 7.6]), { taper: [0.55, 0.45] });
+        p.dot([15.1, 7.6], 1.15);
+        p.stroke(line([3.4, 16.4], [5.4, 16.4]), { taper: [1.25, 1.1], caps: [0.6, 1] });
+        p.stroke(line([12.4, 16.4], [20.6, 16.4]), { taper: [1.0, 0.45] });
+        p.dot([8.9, 16.4], 1.15);
+      } else {
+        p.stroke(line([3.6, 7.6], [20.4, 7.6]), { solid: 0.78 });
+        p.dot([15.1, 7.6], 1.15 + 1.2 / p.v.dot, true); p.dot([15.1, 7.6], 1.15);
+        p.stroke(line([3.6, 16.4], [20.4, 16.4]), { solid: 0.78 });
+        p.dot([8.9, 16.4], 1.15 + 1.2 / p.v.dot, true); p.dot([8.9, 16.4], 1.15);
+      }
+    } }
+  };
+
+  var DIRECTIONS = {
+    bang: { name: 'A: Strokes that taper into a dot', folder: 'bang',
+      line: 'Every icon is built from the mark itself: a stroke that thins out, and a round dot.',
+      tradeoff: 'Most its own. The thin ends need the 18pt rail size; below 16pt they fade.',
+      dials: { weight: [2.3, 1.6, 3.2, 0.05, 'Stroke weight'], radius: [1.2, 0, 3, 0.1, 'Corner radius'], dot: [2.0, 1.4, 2.8, 0.05, 'Dot size'], highlight: [0, 0, 0.6, 0.01, 'Highlight strength'] } },
+    glass: { name: 'B: Chunky with a glass shine', folder: 'glass',
+      line: 'Heavy rounded solids with a soft shine top left, like the icon’s glass.',
+      tradeoff: 'Reads at any size and sits with Liquid Glass, but stands closest to SF Symbols.',
+      dials: { weight: [3.0, 2.2, 4, 0.05, 'Stroke weight'], radius: [2.4, 0.5, 4, 0.1, 'Corner radius'], dot: [2.4, 1.6, 3.2, 0.05, 'Dot size'], highlight: [0.5, 0, 0.8, 0.01, 'Highlight strength'] } },
+    sticker: { name: 'C: Cut with scissors, a little tilted', folder: 'sticker',
+      line: 'Each shape is cut in straight facets and set at a small tilt, like the milestone stickers.',
+      tradeoff: 'Has the most character and matches the stickers, but a tilted nav can read as untidy.',
+      dials: { weight: [2.6, 1.8, 3.6, 0.05, 'Stroke weight'], radius: [0.75, 0.1, 1.4, 0.01, 'Cut size'], dot: [2.2, 1.5, 3, 0.05, 'Dot size'], highlight: [0.22, 0, 0.6, 0.01, 'Highlight strength'], tilt: [6, 0, 12, 0.5, 'Tilt'], rough: [0.45, 0, 0.9, 0.01, 'Roughness'] } }
+  };
+
+  function defaults(kind) { var o = {}, d = DIRECTIONS[kind].dials; for (var k in d) o[k] = d[k][0]; return o; }
+  var f = function (n) { return Math.round(n * 100) / 100; };
+  function toPath(pts) { return 'M' + pts.map(function (q) { return f(q[0]) + ' ' + f(q[1]); }).join('L') + 'Z'; }
+
+  // The finished outlines of one icon in one direction.
+  function outlines(name, kind, v) {
+    var p = new Pen(kind, v);
+    ICONS[name].draw(p);
+    var ops = p.ops;
+    if (kind === 'sticker') {
+      var r = rng(hash(name)), tilt = (r() < 0.5 ? -1 : 1) * v.tilt * (0.6 + 0.4 * r());
+      ops = ops.map(function (op) {
+        var s = simplify(op.pts, v.radius).map(function (q) { return [q[0] + (r() - 0.5) * v.rough, q[1] + (r() - 0.5) * v.rough]; });
+        return { cut: op.cut, pts: rotate(s, tilt) };
+      });
+    }
+    return ops;
+  }
+
+  // An SVG string. ID is swapped per instance, so many copies can live in one page.
+  function svgBody(name, kind, v) {
+    var ops = outlines(name, kind, v), h = v.highlight || 0;
+    var mask = ops.map(function (op) { return '<path d="' + toPath(op.pts) + '" fill="' + (op.cut ? '#000' : '#fff') + '"/>'; }).join('');
+    var defs = '<mask id="m-ID" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#000"/>' + mask + '</mask>';
+    var shine = '';
+    if (h > 0 && kind === 'sticker') {
+      shine = '<path d="M0 9.5L9.5 0H12.5L0 12.5Z" fill="#fff" fill-opacity="' + f(h) + '"/>';
+    } else if (h > 0) {
+      defs += '<radialGradient id="g-ID" cx="0.34" cy="0.24" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="' + f(h) + '"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+        + '<linearGradient id="s-ID" x1="0" y1="0" x2="0" y2="1"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="' + f(h * 0.45) + '"/></linearGradient>';
+      shine = '<rect width="24" height="24" fill="url(#g-ID)"/><rect width="24" height="24" fill="url(#s-ID)"/>';
+    }
+    return '<defs>' + defs + '</defs><g mask="url(#m-ID)"><rect width="24" height="24" fill="currentColor"/>' + shine + '</g>';
+  }
+  function svg(name, kind, v, size, id) {
+    var body = svgBody(name, kind, v).replace(/ID/g, id || (kind + '-' + name));
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"' + (size ? ' width="' + size + '" height="' + size + '"' : '') + ' aria-hidden="true">' + body + '</svg>';
+  }
+
+  return { ICONS: ICONS, DIRECTIONS: DIRECTIONS, defaults: defaults, svgBody: svgBody, svg: svg };
+})();
+if (typeof module !== 'undefined') module.exports = LBIcons;
+</script>
+
+<script>
+(function () {
+  var I = LBIcons;
+  var KINDS = ['bang', 'glass', 'sticker'];
+  var params = new URLSearchParams(location.search);
+  var state = { kind: KINDS.indexOf(params.get('d')) >= 0 ? params.get('d') : 'bang', values: {} };
+  KINDS.forEach(function (k) { state.values[k] = I.defaults(k); });
+  var cache = {}, uid = 0;
+  var MOVES = { replay: 'spin', share: 'nudge', slow: 'crawl', line: 'drop', saved: 'drop' };
+
+  function icon(name, size) {
+    var key = state.kind + name + JSON.stringify(state.values[state.kind]);
+    if (!cache[key]) cache[key] = I.svgBody(name, state.kind, state.values[state.kind]);
+    var id = 'i' + (++uid);
+    return '<span class="ico" data-icon="' + name + '"><svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' + cache[key].replace(/ID/g, id) + '</svg></span>';
+  }
+  var ring = '<svg class="ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3"/><circle cx="10" cy="10" r="8.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="53.4" stroke-dashoffset="32" transform="rotate(-90 10 10)"/></svg>';
+  var chevron = '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2l4 3.8 4-3.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function tabbar(sel, scale) {
+    var s = scale || 1, sz = 27 * s;
+    var tabs = [['watch', 'Watch'], ['saved', 'Saved'], ['talk', 'Talk']];
+    return tabs.map(function (t) {
+      return '<button class="tab' + (t[0] === sel ? ' on' : '') + '" data-press aria-pressed="' + (t[0] === sel) + '">' + icon(t[0], sz) + '<span class="lab">' + t[1] + '</span>' + (t[0] === 'saved' && s === 1 ? '<span class="badge">4</span>' : '') + '</button>';
+    }).join('');
+  }
+  function railBtn(name, label, on, scale) {
+    return '<button class="rbtn' + (on ? ' on' : '') + '" data-press aria-pressed="' + !!on + '" aria-label="' + label + '"><span class="disc glass">' + icon(name, 22 * (scale || 1)) + '</span><span class="lab">' + label + '</span></button>';
+  }
+
+  // The preview redraws on every dial change; the dials themselves only on a direction change,
+  // so a drag keeps its pointer.
+  function render() { renderPreview(); renderDials(); }
+  function renderPreview() {
+    uid = 0;
+    var phones = ''
+      + '<div class="phone"><div class="video"></div><div class="status">9:41</div>'
+      + '<div class="topbar"><span class="chip glass">Food + Tokyo life ' + chevron + '</span><span style="flex:1"></span>'
+      + '<span class="chip glass">' + ring + '<span class="count">7</span></span>'
+      + '<span class="chip glass">' + icon('caught', 19) + '<span class="count">3</span></span></div>'
+      + '<div class="toast glass">' + icon('caught', 23) + 'Caught one.</div>'
+      + '<div class="rail"><div class="avatar">食</div>'
+      + railBtn('replay', 'Replay') + railBtn('slow', '0.75×', true) + railBtn('subtitles', 'JP') + railBtn('line', 'Saved', true) + railBtn('share', 'Share')
+      + '</div>'
+      + '<div class="subs">ラーメンは本当に<br><span class="mark">美味しい</span><span class="dim">です。</span></div>'
+      + '<div class="tabbar glass">' + tabbar('watch') + '</div></div>'
+      + '<div class="phone"><div class="saved-screen"><div class="status">9:41</div>'
+      + '<div class="head"><span class="chip glass">Sources ' + icon('settings', 20) + '</span></div>'
+      + '<h3>Saved</h3>'
+      + '<div class="streak"><div class="num">4<span class="flame">' + icon('streak', 34) + '</span></div><div class="muted">days in a row</div>'
+      + '<div class="week"><span class="done">7</span><span class="today">8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span></div></div>'
+      + '<div class="words">'
+      + '<div class="row"><div class="w">美味しい<small>delicious, tasty</small></div><div class="acts"><span>' + icon('hear', 18) + '</span><span>' + icon('watch', 16) + '</span></div><div class="s">ラーメンは本当に美味しいです。</div></div>'
+      + '<div class="row"><div class="w">混む<small>to be crowded</small></div><div class="acts"><span>' + icon('hear', 18) + '</span><span>' + icon('watch', 16) + '</span></div><div class="s">毎朝、電車はすごく混んでいる。</div></div>'
+      + '</div>'
+      + '<div class="tabbar glass">' + tabbar('saved') + '</div></div></div>';
+    document.getElementById('phones').innerHTML = phones;
+
+    var rail = [['replay', 'Replay'], ['slow', '0.75×'], ['subtitles', 'JP'], ['line', 'Line'], ['share', 'Share']];
+    document.getElementById('big').innerHTML = ''
+      + '<div class="row"><div class="cap">Tab bar, at rest and with Saved selected</div>'
+      + '<div class="tabbar3 glass" style="display:inline-flex">' + tabbar('none', 3) + '</div>'
+      + '<div class="tabbar3 glass" style="display:inline-flex">' + tabbar('saved', 3) + '</div></div>'
+      + '<div class="row"><div class="cap">Feed rail, at rest</div>' + rail.map(function (r) { return railBtn(r[0], r[1], false, 3); }).join('') + '</div>'
+      + '<div class="row"><div class="cap">Feed rail, selected</div>' + rail.map(function (r) { return railBtn(r[0], r[1], true, 3); }).join('') + '</div>';
+
+    document.getElementById('set').innerHTML = Object.keys(I.ICONS).map(function (n) {
+      var ic = I.ICONS[n];
+      return '<div class="cell"><div class="name">' + ic.label + ', ' + ic.where.toLowerCase() + '</div>'
+        + '<div class="pair"><span class="rest">' + icon(n, 24) + '</span><span class="sel">' + icon(n, 24) + '</span></div>'
+        + '<div class="x3">' + icon(n, 72) + '</div></div>';
+    }).join('');
+
+    document.getElementById('tabs').innerHTML = KINDS.map(function (k) {
+      return '<button role="tab" aria-selected="' + (k === state.kind) + '" class="' + (k === state.kind ? 'on' : '') + '" data-kind="' + k + '">' + LBIcons.svg('talk', k, state.values[k], 16, 'tab-' + k) + I.DIRECTIONS[k].name + '</button>';
+    }).join('');
+    document.getElementById('notes').innerHTML = KINDS.map(function (k) {
+      var d = I.DIRECTIONS[k];
+      return '<div class="note' + (k === state.kind ? ' on' : '') + '"><b>' + d.name + '</b><p>' + d.line + ' <span>' + d.tradeoff + '</span></p></div>';
+    }).join('') + '<div class="rec"><b>Recommended: A.</b> It is the only set nobody else could ship, because it is drawn from the ¡! mark, and it still reads at the rail’s 18pt. Keep C’s scissor cut for the stickers, where a tilt belongs.</div>';
+
+    document.getElementById('dirName').textContent = I.DIRECTIONS[state.kind].name;
+  }
+
+  function renderDials() {
+    var d = I.DIRECTIONS[state.kind].dials, v = state.values[state.kind];
+    var host = document.getElementById('dials');
+    host.innerHTML = Object.keys(d).map(function (k) {
+      var spec = d[k], pct = (v[k] - spec[1]) / (spec[2] - spec[1]) * 100;
+      return '<div class="dial" role="slider" tabindex="0" data-key="' + k + '" aria-label="' + spec[4] + '" aria-valuemin="' + spec[1] + '" aria-valuemax="' + spec[2] + '" aria-valuenow="' + v[k] + '">'
+        + '<div class="fill" style="width:' + pct + '%"></div><span>' + spec[4] + '</span><span class="v">' + fmt(v[k], spec[3]) + '</span></div>';
+    }).join('');
+  }
+  function fmt(n, step) { return step >= 1 ? String(Math.round(n)) : n.toFixed(step < 0.05 ? 2 : step < 0.5 ? 2 : 1); }
+
+  var pending = 0;
+  function setValue(k, n) {
+    var spec = I.DIRECTIONS[state.kind].dials[k];
+    n = Math.min(spec[2], Math.max(spec[1], Math.round(n / spec[3]) * spec[3]));
+    state.values[state.kind][k] = +n.toFixed(3);
+    var el = document.querySelector('.dial[data-key="' + k + '"]');
+    if (el) {
+      el.querySelector('.fill').style.width = ((n - spec[1]) / (spec[2] - spec[1]) * 100) + '%';
+      el.querySelector('.v').textContent = fmt(n, spec[3]);
+      el.setAttribute('aria-valuenow', n);
+    }
+    if (!pending) pending = requestAnimationFrame(function () { pending = 0; renderPreview(); });
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    var dial = e.target.closest('.dial'); if (!dial) return;
+    var k = dial.dataset.key, spec = I.DIRECTIONS[state.kind].dials[k];
+    dial.setPointerCapture(e.pointerId);
+    var at = function (ev) { var r = dial.getBoundingClientRect(); setValue(k, spec[1] + (spec[2] - spec[1]) * Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width))); };
+    at(e);
+    var move = function (ev) { at(ev); };
+    var up = function () { dial.removeEventListener('pointermove', move); dial.removeEventListener('pointerup', up); };
+    dial.addEventListener('pointermove', move); dial.addEventListener('pointerup', up);
+  });
+  document.addEventListener('keydown', function (e) {
+    var dial = e.target.closest && e.target.closest('.dial');
+    if (dial) {
+      var k = dial.dataset.key, spec = I.DIRECTIONS[state.kind].dials[k], v = state.values[state.kind][k], st = spec[3] * (e.shiftKey ? 10 : 1);
+      var next = { ArrowRight: v + st, ArrowUp: v + st, ArrowLeft: v - st, ArrowDown: v - st, Home: spec[1], End: spec[2] }[e.key];
+      if (next !== undefined) { e.preventDefault(); setValue(k, next); }
+      return;
+    }
+    if (e.key === 'Escape') closeMenu();
+    if (e.target.closest && e.target.closest('[role=tab]') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      var i = (KINDS.indexOf(state.kind) + (e.key === 'ArrowRight' ? 1 : 2)) % 3; pick(KINDS[i]);
+      document.querySelector('[data-kind="' + KINDS[i] + '"]').focus();
+    }
+  });
+
+  function pick(k) {
+    state.kind = k;
+    var u = new URL(location.href); u.searchParams.set('d', k); history.replaceState(null, '', u);
+    render();
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-kind]'); if (t) { pick(t.dataset.kind); return; }
+    var press = e.target.closest('[data-press]');
+    if (press) {
+      var on = !press.classList.contains('on');
+      if (press.classList.contains('tab')) press.parentNode.querySelectorAll('.tab').forEach(function (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
+      press.classList.toggle('on', press.classList.contains('tab') ? true : on);
+      press.setAttribute('aria-pressed', String(press.classList.contains('on')));
+      play(press.querySelector('.ico'));
+      return;
+    }
+    var cell = e.target.closest('.cell .ico'); if (cell) { play(cell); return; }
+    if (e.target.closest('#verBtn')) { var l = document.getElementById('verList'); l.hidden = !l.hidden; e.target.closest('#verBtn').setAttribute('aria-expanded', String(!l.hidden)); return; }
+    if (!e.target.closest('.menu')) closeMenu();
+  });
+  function closeMenu() { var l = document.getElementById('verList'); l.hidden = true; document.getElementById('verBtn').setAttribute('aria-expanded', 'false'); }
+  function play(el) {
+    if (!el) return;
+    el.style.setProperty('--once', MOVES[el.dataset.icon] || 'pop');
+    el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
+  }
+
+  document.getElementById('reset').addEventListener('click', function () { state.values[state.kind] = I.defaults(state.kind); render(); });
+  document.getElementById('copy').addEventListener('click', function () {
+    var cfg = JSON.stringify({ version: 'v1', picked: state.kind, directions: state.values }, null, 2);
+    var done = function () { var c = document.getElementById('copied'); c.textContent = 'Copied the config for all three directions'; setTimeout(function () { c.textContent = ''; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cfg).then(done, fallback); else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = cfg; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (err) {} t.remove(); done(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+# SF Symbols in LangBang, and which ones to replace
+
+Taken from `grep -rn 'systemImage\|Image(systemName' LangBang` and the symbol names passed through
+`icon:` and `symbol:` parameters, on `feat/langbang-feed-v0` at 60c9764 (08-12-2026).
+
+The test for replacing a symbol: someone sees it every session, or it marks a moment the app wants
+remembered. The rest stay as SF Symbols, because a custom chevron or toggle check adds work and no
+character.
+
+## Replace: the twelve icons in the picker
+
+| Icon | Current symbol | Where it appears | Why replace it |
+|---|---|---|---|
+| Watch | `play.rectangle.fill` | Tab bar, `App/RootView.swift:39`; also `play.fill` in Saved rows (`Presentation/Saved/SavedView.swift:162`), the word card (`Presentation/WordCard/WordCardView.swift:92`) and the paused clip (`Presentation/Feed/ClipPage.swift:29`) | Seen on every screen. The tab bar is where a stock set shows most |
+| Saved | `bookmark.fill` | Tab bar, `App/RootView.swift:42` | Same as Watch. Today it also shares a glyph with the rail's Line button, so two different saves look identical |
+| Talk | `waveform` | Tab bar, `App/RootView.swift:46`; also the voice sticker in `Presentation/Stickers/Sticker.swift:178` | The tab for talking back is the place for the ¡! mark itself: two voices pressed together |
+| Replay | `arrow.counterclockwise` | Feed rail, `Presentation/Feed/RightRail.swift:22`; also Reset progress in Settings | The rail is on screen for the whole session |
+| 0.75× | `tortoise.fill` | Feed rail, `RightRail.swift:25`; Speed row in Settings (`Presentation/Settings/SettingsView.swift:56`) | Same. The snail is ours, the tortoise is Apple's |
+| Subtitles | `captions.bubble` / `captions.bubble.fill` | Feed rail, `RightRail.swift:28`; Subtitles row in Settings | Swaps glyph between outline and fill to show state, which the icon rules forbid |
+| Line | `bookmark` / `bookmark.fill` | Feed rail, `RightRail.swift:33` | Swaps glyph to show state, and looks the same as the Saved tab. A quote mark says "this sentence" |
+| Share | `arrowshape.turn.up.right.fill` | Feed rail, `RightRail.swift:38` | Rail |
+| Caught | `checkmark.seal.fill` | Top bar counter, `Presentation/Feed/FeedView.swift:78`; the "Caught one." toast, `FeedView.swift:111` | A reward moment. It is the counter people watch go up |
+| Streak | none in SF; `Flame` is drawn in `DesignSystem/Effects/Flame.swift` | Saved tab streak card, day banner | The animated flame stays. The icon is its still form at small sizes, so the streak reads the same in a row as in the banner |
+| Hear it | `speaker.wave.2.fill` | Word card (`WordCardView.swift:89`), floating word card (`Presentation/WordCard/FloatingWordCard.swift:58`) | Every word card has it, and the word card is the core loop |
+| Settings | `gearshape.fill` | Saved tab header, `Presentation/Saved/SavedView.swift:54` | One per session, but it sits beside the title on a screen people open daily. Sliders fit the line and dot language better than a gear |
+
+## Keep as SF Symbols
+
+| Symbol | Where | Why keep it |
+|---|---|---|
+| `chevron.down`, `chevron.right`, `chevron.left` | Topic chip, Settings rows, Progress, Onboarding back | System navigation. People read these without looking |
+| `checkmark`, `plus` | Topic picker rows, the today ring, `Presentation/Feed/Celebration.swift:21` | Tiny state marks inside controls. Custom ones would cost more than they say |
+| `arrow.uturn.backward.circle.fill` | Clip replay overlay, `ClipPage.swift:77` | Rare. Swap it for the new Replay once the set is wired |
+| `checkmark.circle.fill`, `plus.circle.fill` | Save word button, word cards | Keep for now, but the button swaps glyph to show state. When the set lands, it takes the Saved bookmark and shows state by tint |
+| `ear` | "Ears only. Brave." label, `Presentation/Feed/SubtitleBlock.swift:17` | One line of copy, playful already |
+| Settings rows: `globe`, `chart.bar.fill`, `square.grid.2x2.fill`, `target`, `bell.fill`, `clock.fill`, `gear`, `hand.tap.fill`, `text.book.closed.fill`, `info.circle.fill` | `SettingsView.swift:18` to `:74` | A settings list is where people expect system icons. Its own hand is fine, since one hand holds per list |
+| Onboarding and topic glyphs: `leaf.fill`, `flame.fill`, `bolt.fill`, `cup.and.saucer.fill`, `tram.fill`, `gamecontroller.fill`, `briefcase.fill`, `heart.fill`, `house.fill`, `sparkles` | `Core/Models/Language.swift:52`, `Core/Models/LearnerModels.swift:99` to `:140` | Seen once, during onboarding. Worth a second pass only after the main set ships |
+| `flag.checkered`, `checkmark`, `waveform` in stickers | `Presentation/Stickers/Sticker.swift:145` to `:178` | The stickers have their own die-cut hand. If C wins, these follow it |
+
+## Rules the set follows
+
+- One drawing hand per toolbar or nav. The tab bar, the rail and the top bar all take the same direction.
+- Solid cut. No outline variants.
+- Selected reads by tint and by the icon going from gray to white on the dark feed (or to near-black on light), never by a different glyph. The picker shows both states with the same glyph.
+- No outline round chips.
+- An icon moves once when its control is pressed: Replay turns back, Share nudges out, 0.75× creeps, Line drops, the rest pop. Nothing loops.
+- No Jiggicons. The repo may belong to a client and the licence doesn't cover it.
+
+## Files
+
+- `picker.html`: the live picker. It holds the geometry, so the picker and the SVGs never drift.
+- `build.mjs`: exports `bang/`, `glass/` and `sticker/` from that geometry at the default dial values.
+- `shoot.mjs`: screenshots the picker for each direction in Chromium and WebKit.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 08-12-2026, three directions for LangBang's own icons
+
+The app still reads as stock SF Symbols. `Docs/langbang/icons/inventory.md` lists every symbol in
+`LangBang/` and picks the twelve worth replacing: the three tabs, the five rail buttons, Caught,
+the streak, Hear it and Settings. `Docs/langbang/icons/picker.html` draws them in three directions,
+on mock-ups of the feed and the Saved tab at 1x and 3x, at rest and selected, with dials and a Copy
+config button. A builds every icon from the ¡! mark's tapered stroke and round dot. B is chunky and
+rounded with a glass shine. C is cut in facets and tilted, like the stickers. A is recommended.
+`build.mjs` exports the SVGs to `bang/`, `glass/` and `sticker/`, and `shoot.mjs` takes the
+screenshots. Nothing in the app changes until the pick.
+
 ## 08-12-2026, the word card floats in the thumb zone
 
 Andreas asked for floating variants, then picked D. In the feed, tapping a word now opens
