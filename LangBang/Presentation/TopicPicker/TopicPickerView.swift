@@ -102,7 +102,7 @@ struct SelectRow<Tile: View, Label: View, Detail: View>: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(minHeight: 72)
-            .background(selected ? LBColor.cardPressed : LBColor.card,
+            .background(selected ? LBColor.accent.opacity(0.16) : LBColor.card,
                         in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .strokeBorder(selected ? Color.white.opacity(0.35) : LBColor.hairline))
@@ -119,14 +119,16 @@ struct SelectRow<Tile: View, Label: View, Detail: View>: View {
 /// The round control on a pickable row: a dashed ring with a plus, white with a check when picked.
 struct PickMark: View {
     let selected: Bool
+    /// Counts the times this mark was picked, so the small burst plays on a pick and not on an unpick.
+    @State private var picks = 0
 
     var body: some View {
         ZStack {
             if selected {
-                Circle().fill(LBColor.primary)
+                Circle().fill(LBColor.accent)
                 Image(systemName: "checkmark")
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(LBColor.onPrimary)
+                    .foregroundStyle(LBColor.onAccent)
                     .transition(.scale.combined(with: .opacity))
             } else {
                 Circle().strokeBorder(Color.white.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
@@ -136,6 +138,8 @@ struct PickMark: View {
             }
         }
         .frame(width: 30, height: 30)
+        .bangBurst(trigger: picks, pieces: 8, reach: 38)
+        .onChange(of: selected) { _, now in if now { picks += 1 } }
         .accessibilityHidden(true)
     }
 }

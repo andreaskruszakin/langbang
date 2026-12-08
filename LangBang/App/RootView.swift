@@ -54,10 +54,10 @@ private struct FlyingWord: View {
             if let word {
                 Text(word)
                     .font(LBFont.japanese(24, weight: .bold))
-                    .foregroundStyle(LBColor.onPrimary)
+                    .foregroundStyle(LBColor.onAccent)
                     .padding(.horizontal, 16)
                     .frame(height: 46)
-                    .background(LBColor.primary, in: Capsule())
+                    .background(LBColor.accent, in: Capsule())
                     .scaleEffect(landed ? 0.3 : 1)
                     .opacity(landed ? 0 : 1)
                     .position(landed ? CGPoint(x: size.width * 0.62, y: size.height - 4)

@@ -1,7 +1,7 @@
 # LangBang v0
 
 A vertical feed of short Japanese clips, one spoken sentence each. Watching is the lesson: the clip
-plays, loops once and waits. One word per clip is new to you and carries a green underline. Tap any
+plays, loops once and waits. One word per clip is new to you and carries a red underline. Tap any
 word and the clip pauses under a word card. Save the word, and it comes back inside a later clip.
 Let it pass that time and it counts as caught.
 

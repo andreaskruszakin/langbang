@@ -1,0 +1,34 @@
+{
+  "date": "08-12-2026",
+  "branch": "feat/langbang-feed-v0",
+  "pr": "https://github.com/andreaskruszakin/langbang/pull/1",
+  "decisions": [
+    {
+      "what": "App icon is option I from the second round: ! and ¡ pressed together top to tail, red and grainy on oxblood",
+      "why": "Andreas wanted the bang tied to language learning, suggestive but never literal. ! is called a bang and ¡ is how Spanish opens a sentence, and no body part keeps it inside App Review's 4+ icon rule",
+      "values": {"hue": 356, "depth": 46, "grain": 55, "gloss": 45, "glow": 20, "size": 92, "tilt": -6, "ground": "oxblood"},
+      "where": "Docs/langbang/icon/bangs-picked-2026-12-08.svg, rendered by scripts/render-icon.sh into LangBang/Resources/AppIcon.icon"
+    },
+    {
+      "what": "Welcome plays real people talking, one per language, behind chips that flip between languages",
+      "why": "Andreas asked for real clips of people talking and for the pills to change like cards",
+      "where": "LangBang/Presentation/Onboarding/WelcomeStep.swift, LangBang/Core/Services/TalkLibrary.swift, LangBang/Resources/Content/Talk/"
+    },
+    {
+      "what": "Real footage comes from Wikimedia Commons only; no Instagram scraping and no YouTube downloads",
+      "why": "Platform terms forbid downloading, and the people filmed never agreed. Commons is CC licensed and only asks for credit, which the Sources screen gives"
+    },
+    {
+      "what": "This brand is a placeholder until the real one",
+      "why": "Said by Andreas on 08-12-2026"
+    }
+  ],
+  "open": [
+    "Word card arrival: picker at https://dev-andreas.tail64a51c.ts.net:8231/brand/card-pop.html, recommended A (grows from the word) with C's slam kept for Save. Waiting on Andreas's pick before the real card changes",
+    "Haptics per moment are written up in Docs/langbang/brand-brainstorm.md and wait on the same pick",
+    "Real Japanese sentences in the feed itself, from Commons, with hand-checked captions: in progress",
+    "YouTube embeds behind a flag: not built; Commons covers real footage for now",
+    "X research: Grok needs `cursor-agent mcp login x` run from ~ on the devbox",
+    "Icon checked in light and dark on the simulator; tinted, clear and a real phone still unchecked"
+  ]
+}

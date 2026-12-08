@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// LangBang's palette, taken from TunnelVision's: a black ground, gray rounded cards, white for
-/// primary actions and one soft green that marks only what matters in the feed (the new word,
-/// the spoken word and Caught).
+/// LangBang's palette: TunnelVision's black ground, gray rounded cards and white primary actions,
+/// with the icon's red as the one accent. Red marks only what matters (the new word, the spoken word,
+/// a save, a catch), so it still means something when it shows.
 enum LBColor {
     // Ground and surfaces (TunnelVision's DSColors values)
     static let ink = Color.black
@@ -18,10 +18,15 @@ enum LBColor {
     static let textMuted = Color(red: 0.6, green: 0.6, blue: 0.61)
     static let textUpcoming = Color.white.opacity(0.6)
 
-    // Accent: TunnelVision's buddy green
-    static let accent = Color(red: 0.48, green: 0.95, blue: 0.40)
-    static let onAccent = Color.black
-    static let highlighter = Color(red: 0.48, green: 0.95, blue: 0.40).opacity(0.28)
+    // Accent: the icon's red, hsl(356 92% 46%). White on it measures 4.7:1.
+    static let accent = Color(red: 0.90, green: 0.06, blue: 0.12)
+    static let onAccent = Color.white
+    /// The red for text and thin marks on black, where the deep red falls under 4.5:1: the icon's
+    /// highlight, about 7.5:1 on black.
+    static let accentText = Color(red: 1.0, green: 0.40, blue: 0.36)
+    /// The icon's ground, for the edges of a celebration.
+    static let oxblood = Color(red: 0.165, green: 0.02, blue: 0.027)
+    static let highlighter = Color(red: 0.90, green: 0.06, blue: 0.12).opacity(0.34)
 
     // Primary button (white pill, black label)
     static let primary = Color.white
@@ -61,17 +66,19 @@ enum LBMotion {
     static let fly = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.42)
 }
 
-/// TunnelVision's primary button: a white pill with a black label.
+/// TunnelVision's primary button: a white pill with a black label. `bang` makes it red, for the one
+/// action that earns a reward on its screen (saving a word).
 struct PrimaryPillStyle: ButtonStyle {
+    var bang = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(isEnabled ? LBColor.onPrimary : LBColor.textMuted)
+            .foregroundStyle(isEnabled ? (bang ? LBColor.onAccent : LBColor.onPrimary) : LBColor.textMuted)
             .frame(maxWidth: .infinity)
             .frame(height: 54)
-            .background(isEnabled ? LBColor.primary : LBColor.card, in: Capsule())
+            .background(isEnabled ? (bang ? LBColor.accent : LBColor.primary) : LBColor.card, in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(LBMotion.press, value: configuration.isPressed)
     }

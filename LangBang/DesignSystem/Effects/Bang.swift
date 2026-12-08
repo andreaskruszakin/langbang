@@ -1,0 +1,196 @@
+import CoreHaptics
+import SwiftUI
+
+// The app's rewards. Each one plays once, tied to something the person did, and is felt in the hand
+// at the same moment it is seen (sound would come first in a game; LangBang has none). Small for a
+// tap, bigger for a save, biggest for a catch, so the size of the reward matches what was earned.
+// Reduce Motion keeps the haptics and the colour and drops the flying pieces.
+
+/// Haptic patterns, from the research in Docs/langbang/brand-brainstorm.md. Values are intensity and
+/// sharpness from 0 to 1; times are seconds.
+enum Haptics {
+    private static let engine: CHHapticEngine? = {
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics,
+              let engine = try? CHHapticEngine() else { return nil }
+        engine.isAutoShutdownEnabled = true
+        return engine
+    }()
+
+    /// A crisp tick: a word tapped.
+    static func tap() { play([.tap(0, 0.5, 0.7)]) }
+
+    /// The save: one hard hit, a short low rumble under it, and a light rebound.
+    static func bang() {
+        play([.tap(0, 1.0, 0.9), .rumble(0, 0.6, 0.1, 0.08), .tap(0.14, 0.3, 0.5)])
+    }
+
+    /// A saved word caught: two taps rising, then the hit.
+    static func caught() {
+        play([.tap(0, 0.4, 0.6), .tap(0.09, 0.7, 0.8), .tap(0.2, 1.0, 0.9), .rumble(0.2, 0.5, 0.2, 0.12)])
+    }
+
+    private enum Beat {
+        case tap(TimeInterval, Float, Float)
+        case rumble(TimeInterval, Float, Float, TimeInterval)
+
+        var event: CHHapticEvent {
+            switch self {
+            case let .tap(time, intensity, sharpness):
+                CHHapticEvent(eventType: .hapticTransient, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
+                ], relativeTime: time)
+            case let .rumble(time, intensity, sharpness, length):
+                CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
+                ], relativeTime: time, duration: length)
+            }
+        }
+    }
+
+    private static func play(_ beats: [Beat]) {
+        guard let engine, !LaunchOptions.current.muted else { return }
+        do {
+            try engine.start()
+            let player = try engine.makePlayer(with: CHHapticPattern(events: beats.map(\.event), parameters: []))
+            try player.start(atTime: CHHapticTimeImmediate)
+        } catch {
+            // No haptics is never worth an error on screen.
+        }
+    }
+}
+
+/// Red pieces and little bangs flying out from the middle of the view, once per change of `trigger`.
+struct BangBurst: ViewModifier {
+    let trigger: Int
+    var pieces = 14
+    var reach: CGFloat = 110
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bursts: [Int] = []
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                ZStack {
+                    ForEach(bursts, id: \.self) { id in
+                        Burst(seed: id, pieces: pieces, reach: reach)
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+            .onChange(of: trigger) { _, new in
+                guard !reduceMotion else { return }
+                bursts.append(new)
+                Task {
+                    try? await Task.sleep(for: .milliseconds(900))
+                    bursts.removeAll { $0 == new }
+                }
+            }
+    }
+
+    private struct Burst: View {
+        let seed: Int
+        let pieces: Int
+        let reach: CGFloat
+        @State private var fired = false
+        @State private var faded = false
+
+        // The pieces fly out fast and hang at full strength, then fade in the last part, so the eye
+        // catches the burst before it goes.
+        var body: some View {
+            ZStack {
+                ForEach(0..<pieces, id: \.self) { index in
+                    let piece = Piece(index: index, of: pieces, seed: seed, reach: reach)
+                    piece.shape
+                        .rotationEffect(.degrees(fired ? piece.spin : 0))
+                        .scaleEffect(fired ? 1.15 : 0.4)
+                        .scaleEffect(faded ? 0.5 : 1)
+                        .offset(fired ? piece.end : .zero)
+                        .opacity(faded ? 0 : 1)
+                }
+            }
+            .onAppear {
+                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.6)) { fired = true }
+                withAnimation(.easeIn(duration: 0.3).delay(0.4)) { faded = true }
+            }
+        }
+    }
+
+    /// One flying piece: a dot, a sliver, or every fourth one a little ¡ or !.
+    private struct Piece {
+        let end: CGSize
+        let spin: Double
+        let shape: AnyView
+
+        init(index: Int, of count: Int, seed: Int, reach: CGFloat) {
+            var rng = SplitMix(seed: UInt64(seed &* 977 &+ index &* 131))
+            let angle = (Double(index) / Double(count)) * 2 * .pi + Double.random(in: -0.25...0.25, using: &rng)
+            let distance = reach * CGFloat.random(in: 0.55...1.0, using: &rng)
+            end = CGSize(width: cos(angle) * distance, height: sin(angle) * distance)
+            spin = Double.random(in: -200...200, using: &rng)
+            let colour = index % 3 == 0 ? LBColor.accentText : LBColor.accent
+            switch index % 4 {
+            case 0:
+                shape = AnyView(Text(index % 8 == 0 ? "!" : "¡")
+                    .font(.system(size: 28, weight: .black))
+                    .foregroundStyle(colour))
+            case 1:
+                shape = AnyView(Capsule().fill(colour).frame(width: 5, height: 16))
+            default:
+                let size = CGFloat.random(in: 8...13, using: &rng)
+                shape = AnyView(Circle().fill(colour).frame(width: size, height: size))
+            }
+        }
+    }
+}
+
+/// A deterministic random source, so a burst looks the same in a screenshot as in the hand.
+private struct SplitMix: RandomNumberGenerator {
+    var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+/// The screen's edges flush oxblood to red and fade, once per change of `trigger`. Kept for the
+/// catch, the biggest reward, so it never becomes wallpaper.
+struct HeatFlash: ViewModifier {
+    let trigger: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var heat: Double = 0
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                RadialGradient(stops: [.init(color: .clear, location: 0.45),
+                                       .init(color: LBColor.accent.opacity(0.55), location: 0.85),
+                                       .init(color: LBColor.oxblood.opacity(0.9), location: 1)],
+                               center: .center, startRadius: 0, endRadius: 520)
+                    .opacity(heat)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
+            .onChange(of: trigger) {
+                withAnimation(.easeOut(duration: reduceMotion ? 0.2 : 0.09)) { heat = 1 }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(160))
+                    withAnimation(.easeOut(duration: 0.6)) { heat = 0 }
+                }
+            }
+    }
+}
+
+extension View {
+    func bangBurst(trigger: Int, pieces: Int = 14, reach: CGFloat = 110) -> some View {
+        modifier(BangBurst(trigger: trigger, pieces: pieces, reach: reach))
+    }
+
+    func heatFlash(trigger: Int) -> some View { modifier(HeatFlash(trigger: trigger)) }
+}

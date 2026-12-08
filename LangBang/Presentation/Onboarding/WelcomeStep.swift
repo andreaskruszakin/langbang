@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The welcome: a real person talking fills the screen, and over them a tilted cloud of chips says
 /// "delicious" in every language LangBang plans to teach. The chips keep flipping over like cards to
-/// another language, and the one green chip always names the language the person on screen speaks.
+/// another language, and the one red chip always names the language the person on screen speaks.
 struct WelcomeStep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var arrived = false

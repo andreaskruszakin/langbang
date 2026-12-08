@@ -147,6 +147,7 @@ final class FeedViewModel {
 
     func open(tokenIndex: Int, in item: Item) {
         guard let word = item.clip.tokens[tokenIndex].word else { return }
+        Haptics.tap()
         players[item.id]?.pause()
         app.events.log(.tokenTap(clip: item.clip.id, word: word))
         app.events.log(.cardOpen(clip: item.clip.id, word: word))

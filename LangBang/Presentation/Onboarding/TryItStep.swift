@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The last step before the feed: a real clip and its sentence. The new word carries the green
+/// The last step before the feed: a real clip and its sentence. The new word carries the red
 /// underline; tapping it plays the word in the clip and opens a small card, the same thing the
 /// feed does, so the first tap happens here.
 struct TryItStep: View {
@@ -14,7 +14,7 @@ struct TryItStep: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 StepHeading(title: "One new word per clip",
-                            subtitle: "It's the one underlined in green. Tap it and the clip waits for you.")
+                            subtitle: "It's the one underlined in red. Tap it and the clip waits for you.")
                 if let clip {
                     ZStack(alignment: .bottom) {
                         if let player {
@@ -46,7 +46,6 @@ struct TryItStep: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .sensoryFeedback(.impact(weight: .light), trigger: tapped)
         .onAppear {
             guard player == nil, let clip, let url = app.library.videoURL(for: clip) else { return }
             let player = ClipPlayer(url: url, muted: app.options.muted)
@@ -58,7 +57,7 @@ struct TryItStep: View {
 
     @ViewBuilder private func sampleToken(_ token: Token, in clip: Clip) -> some View {
         let isNew = token.word == clip.newWord
-        let text = FuriganaText(token.text, size: 26, color: isNew && tapped ? LBColor.accent : LBColor.text)
+        let text = FuriganaText(token.text, size: 26, color: isNew && tapped ? LBColor.accentText : LBColor.text)
             .padding(.horizontal, 2)
             .padding(.bottom, 6)
             .overlay(alignment: .bottom) {
@@ -68,9 +67,11 @@ struct TryItStep: View {
         if isNew {
             Button {
                 player?.playSnippet(from: token.start - 0.15, to: token.end + 0.2)
+                if !tapped { Haptics.bang() }
                 withAnimation(LBMotion.arrive) { tapped = true }
             } label: { text }
                 .buttonStyle(PressStyle())
+                .bangBurst(trigger: tapped ? 1 : 0, pieces: 12, reach: 90)
                 .accessibilityLabel(token.plain)
                 .accessibilityIdentifier("try-word")
         } else {

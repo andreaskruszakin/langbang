@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The sentence, low and large, word by word. The spoken word lights up as it is said,
-/// the clip's new word carries the green underline, and a returning word carries a ring.
+/// the clip's new word carries the red underline, and a returning word carries a ring.
 /// A long press peeks at the English line when it is hidden.
 struct SubtitleBlock: View {
     let model: FeedViewModel
@@ -75,7 +75,7 @@ private struct TokenView: View {
             .overlay {
                 if mark == .returning {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(LBColor.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                        .strokeBorder(LBColor.accentText, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
                         .padding(-3)
                 }
             }
@@ -95,7 +95,7 @@ private struct TokenView: View {
 
     private var color: Color {
         switch state {
-        case .speaking: LBColor.accent
+        case .speaking: LBColor.accentText
         case .spoken: LBColor.text
         case .upcoming: mark == .plain ? LBColor.textUpcoming : LBColor.text
         }

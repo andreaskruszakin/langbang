@@ -61,7 +61,6 @@ struct WordCardView: View {
         .presentationBackground(LBColor.sheet)
         .presentationCornerRadius(32)
         .presentationDragIndicator(.visible)
-        .sensoryFeedback(.success, trigger: saveTick)
         .onAppear { showRomaji = app.level == .new }
     }
 
@@ -133,6 +132,7 @@ struct WordCardView: View {
                 model.save(selection)
                 withAnimation(LBMotion.pop) { confirmed = true }
                 saveTick += 1
+                Haptics.bang()
                 Task {
                     try? await Task.sleep(for: .milliseconds(650))
                     dismiss()
@@ -140,8 +140,9 @@ struct WordCardView: View {
             } label: {
                 Label(saved ? "Saved" : "Save word", systemImage: saved ? "checkmark.circle.fill" : "plus.circle.fill")
             }
-            .buttonStyle(PrimaryPillStyle())
+            .buttonStyle(PrimaryPillStyle(bang: true))
             .disabled(saved || model == nil)
+            .bangBurst(trigger: saveTick, pieces: 16, reach: 150)
             .accessibilityIdentifier("save-word")
 
             if model != nil {

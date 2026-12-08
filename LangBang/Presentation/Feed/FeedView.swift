@@ -29,6 +29,7 @@ struct FeedView: View {
             FeedTopBar(onTopics: { showTopics = true })
             ToastView()
         }
+        .heatFlash(trigger: app.caught)
         .sheet(item: $model.card, onDismiss: { model.cardDismissed() }) { selection in
             WordCardView(selection: selection, model: model)
         }
@@ -80,10 +81,11 @@ private struct FeedTopBar: View {
                         .contentTransition(.numericText())
                         .monospacedDigit()
                 }
-                .foregroundStyle(LBColor.accent)
+                .foregroundStyle(LBColor.accentText)
                 .padding(.horizontal, 12)
                 .frame(height: 36)
                 .glassEffect(cornerRadius: 18, tint: .black.opacity(0.25))
+                .bangBurst(trigger: app.caught, pieces: 10, reach: 64)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Caught \(app.caught)")
                 .accessibilityIdentifier("caught-count")
@@ -102,7 +104,6 @@ private struct FeedTopBar: View {
 private struct ToastView: View {
     @Environment(AppModel.self) private var app
     @State private var shown: String?
-    @State private var trigger = 0
 
     var body: some View {
         ZStack {
@@ -115,11 +116,10 @@ private struct ToastView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(false)
-        .sensoryFeedback(.success, trigger: trigger)
         .onChange(of: app.toast) { _, toast in
             guard let toast else { return }
             withAnimation(LBMotion.pop) { shown = toast }
-            trigger += 1
+            Haptics.caught()
             app.toast = nil
             Task {
                 try? await Task.sleep(for: .seconds(1.6))

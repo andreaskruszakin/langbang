@@ -13,7 +13,7 @@ So the app stays clean, black and quiet like TunnelVision and Instagram. The spi
 - The moment you save a word ("bang").
 - The toast when a saved word comes back and you catch it.
 
-Everywhere else the accent stays the buddy green, and red is kept for those four moments, so it means something when it shows.
+Red is now the app's only accent (it replaced TunnelVision's green on 08-12-2026), and the effects are kept for those moments, so they mean something when they show.
 
 ## Icon options
 
@@ -73,6 +73,28 @@ Rules from Apple's haptics guidance: a buzz always matches something you can see
 
 SwiftUI notes: `.sensoryFeedback` covers the single taps; the patterns need Core Haptics (`CHHapticEngine` with transient and continuous events). The zoom navigation transition misbehaves with medium sheet detents, so A is better built as a custom overlay than as a zoom into a sheet.
 
+## Red in the app (built 08-12-2026)
+
+Andreas asked for the icon's red to lead the app, with effects in the flow that feel like a hit. The research says the same thing three ways:
+
+- Duolingo rewards every correct answer at once and saves the big celebration for the end of a lesson and for streaks. Its own blog reports that streak milestone animations raised the share of new learners still there after 7 days by 1.7%.
+- Game designers call it juice: more feedback than the input needs, so an action feels like it mattered. Keep shake short (0.1 to 0.3s), layer the hit (vibration first, then flash and pieces, then text), and match the size of the effect to the size of the moment.
+- Variable rewards hook harder, and that is exactly where the critics draw the line (Tristan Harris: the slot machine in your pocket). LangBang rewards what the learner actually did, never at random.
+
+How it's built:
+
+| Moment | What you see | What you feel |
+|---|---|---|
+| Pick a language, level or topic | The row tints red, the check fills red, a few pieces pop out of it | |
+| First tap on the try-it word | The word turns red and a burst of red pieces and little ¡ and ! flies out | the save hit |
+| Tap a word in the feed | the card opens | one crisp tick |
+| Save a word | The Save pill is red; it bursts as it turns to Saved, and the word flies to the Saved tab in a red pill | one hard hit, a short low rumble, a light rebound |
+| Catch a returning word | The screen edges flush oxblood to red and fade, the Caught count bursts | two rising taps, then the hit |
+
+Rules kept: red is the one accent on every screen; text on black uses the icon's highlight red (`accentText`, about 7.5:1) because the deep red only reaches 4.4:1; every effect plays once, tied to an action, never on a loop; Reduce Motion keeps the colour and the haptics and drops the flying pieces.
+
+Code: `LangBang/DesignSystem/Effects/Bang.swift` (`Haptics`, `BangBurst`, `HeatFlash`) and the accent in `LangBang/DesignSystem/Tokens/Brand.swift`.
+
 ## The welcome screen
 
 Real people talk behind the chip cloud, one short muted clip per language from Wikimedia Commons, credited on the Sources screen. The chips flip over like cards to other languages, and the one green chip always names the language the person on screen is speaking.
@@ -86,6 +108,11 @@ Why Commons and not Instagram or YouTube downloads: those platforms' terms forbi
 - Real Japanese clips in the feed itself. Commons has some; each needs hand-timed captions.
 
 ## Sources
+
+- Duolingo, streak milestone design and animation: https://blog.duolingo.com/streak-milestone-design-animation
+- Juice it or lose it, Martin Jonasson and Petri Purho: https://www.youtube.com/watch?v=Fy0aCDmgnxg
+- GameAnalytics, squeezing more juice out of your game design: https://www.gameanalytics.com/blog/squeezing-more-juice-out-of-your-game-design
+- Deceptive Design, exploiting addiction: https://deceptive.design/book/contents/chapter-11
 
 - App Review Guidelines 1.1.4 and 2.3.8: https://developer.apple.com/app-store/review/guidelines/
 - Human Interface Guidelines, app icons: https://developer.apple.com/design/human-interface-guidelines/app-icons

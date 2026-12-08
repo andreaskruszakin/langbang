@@ -130,12 +130,12 @@ private struct Stat: View {
         VStack(spacing: 2) {
             Text("\(value)")
                 .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(accent ? LBColor.accent : LBColor.text)
+                .foregroundStyle(accent ? LBColor.accentText : LBColor.text)
                 .monospacedDigit()
                 .contentTransition(.numericText())
             Text(label)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(accent ? LBColor.accent : LBColor.text)
+                .foregroundStyle(accent ? LBColor.accentText : LBColor.text)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 08-12-2026, red leads
+
+Andreas asked for the icon's red to lead the app, with effects in the flow that feel rewarding.
+
+- **Accent.** `LBColor.accent` is the icon red (0.90, 0.06, 0.12) with white on it; `accentText` is the
+  icon's highlight for red text on black; `oxblood` for the edges of a celebration. Green is gone.
+- **Effects.** New `DesignSystem/Effects/Bang.swift`: `Haptics` (Core Haptics patterns for a tap, a save
+  and a catch), `BangBurst` (red pieces and little ¡ and ! flying out once) and `HeatFlash` (the screen
+  edges flush red once). Used on pick marks, the try-it word, the red Save pill, the Caught count and
+  the catch. Reduce Motion drops the pieces.
+- **Research and table of moments** in `Docs/langbang/brand-brainstorm.md`.
+
 ## 08-12-2026, the icon and the welcome
 
 Andreas asked for the welcome's language chips to change languages like cards, with a real person
