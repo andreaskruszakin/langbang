@@ -1,5 +1,27 @@
 # Changelog
 
+## 08-12-2026, the icon and the welcome
+
+Andreas asked for the welcome's language chips to change languages like cards, with a real person
+talking, from a library of real clips.
+
+- **Welcome.** `WelcomeStep` now plays real people talking, muted and dimmed, behind the chip cloud.
+  A chip flips over to another language every 0.42s, and the green chip names the language the
+  person on screen speaks. Reduce Motion stops the flips and holds the first frame.
+- **Talking clips.** `TalkClip` in `Core/Services/TalkLibrary.swift` reads `talk.json`. The clips
+  are six-second cuts from Wikimedia Commons, freely licensed, in `Resources/Content/Talk/`.
+  `SourcesView` credits each one. No Instagram or YouTube downloads.
+- **App icon.** Andreas picked I from the second icon round: ! and ¡ pressed together top to tail,
+  red and grainy on oxblood. Printers call ! a bang, and Spanish writes the upside-down one. It is an
+  Icon Composer document, `LangBang/Resources/AppIcon.icon`, rendered from
+  `Docs/langbang/icon/bangs-picked-2026-12-08.svg` by `scripts/render-icon.sh`, and replaces
+  `AppIcon.appiconset`. A placeholder until the real brand.
+- **Fix.** `.gitignore` ignored every folder named `Sources/`, so `SourcesView.swift` never reached
+  git and a clean clone didn't build. The rule now covers the repo root only.
+- **Brand brainstorm.** `Docs/langbang/brand-brainstorm.md`: the cheeky direction, seven icon
+  options, four ways for the word card to arrive with their haptics, and sources. The live pickers
+  are on the tailnet preview under `/brand/`.
+
 ## 08-12-2026
 
 LangBang v0: a short-video feed for learning Japanese, built in this repo beside TunnelVision.
