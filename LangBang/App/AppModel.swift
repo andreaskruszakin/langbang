@@ -13,7 +13,13 @@ final class AppModel {
     private let store: LocalStore
 
     private(set) var state: LearnerState { didSet { store.save(state) } }
-    var tab: Tab = .watch
+    var tab: Tab = .watch {
+        didSet {
+            guard tab == .watch, let clip = offscreenClip else { return }
+            offscreenClip = nil
+            clipStarted(clip)
+        }
+    }
     /// Set when a save should fly a word into the Saved tab. The root overlay plays it and clears it.
     var flyingWord: String?
     /// A short line shown over the feed ("Caught one."), cleared by the view after it shows.
@@ -34,6 +40,114 @@ final class AppModel {
         self.state = state
         if options.startOnSaved { tab = .saved }
         if options.seedSaved { seed() }
+        if let count = options.seedDays { seedDays(count) }
+        Haptics.isEnabled = state.preferences.haptics
+        events.onLog = { [weak self] event in
+            if case .clipView(let clip) = event { self?.clipStarted(clip) }
+        }
+    }
+
+    // MARK: Progress
+
+    /// Set when the first clip of a new day starts. The day banner plays it once and clears it.
+    var dayStart: DayStart?
+    struct DayStart: Equatable {
+        let id = UUID()
+        let streak: Int
+    }
+
+    @ObservationIgnored private var lastClip: (id: String, at: Date, duration: Double)?
+    /// A clip the feed started while another tab was showing. It counts once the feed is on screen.
+    @ObservationIgnored private var offscreenClip: String?
+
+    var practisedDays: Set<String> { Set(state.days.keys) }
+    var streak: Int { PracticeCalendar.streak(practisedDays) }
+    var longestStreak: Int { PracticeCalendar.longest(practisedDays) }
+    var today: PracticeDay { state.days[PracticeCalendar.key(.now)] ?? PracticeDay() }
+    var goal: DailyGoal { state.preferences.goal }
+    /// Words caught on a return plus words marked "I know this". Showing up doesn't add to it.
+    var wordsKnown: Int { state.known.count + state.saved.filter { $0.status == .caught }.count }
+    var minutesListened: Int {
+        Int((state.days.values.reduce(0) { $0 + $1.seconds } / 60).rounded())
+    }
+
+    /// A clip started in the feed. Counts the day, credits the clip before it with the time the
+    /// learner stayed on it (at most its two plays), and marks a new day once.
+    func clipStarted(_ clipID: String, at now: Date = .now) {
+        guard tab == .watch else {
+            offscreenClip = clipID
+            return
+        }
+        // The feed reports its first clip twice while it settles; one start counts once.
+        if let lastClip, lastClip.id == clipID, now.timeIntervalSince(lastClip.at) < 1.5 { return }
+        let key = PracticeCalendar.key(now)
+        let isNewDay = state.days[key] == nil
+        var day = state.days[key] ?? PracticeDay()
+        if let lastClip {
+            day.seconds += max(0, min(now.timeIntervalSince(lastClip.at), lastClip.duration * 2))
+        }
+        lastClip = (clipID, now, library.clip(clipID)?.duration ?? 4)
+        day.clips += 1
+        state.days[key] = day
+        if isNewDay {
+            dayStart = DayStart(streak: streak)
+        } else if day.clips == goal.clips {
+            toast = "That's \(goal.clips) clips today."
+        }
+    }
+
+    // MARK: Settings
+
+    var preferences: Preferences { state.preferences }
+
+    /// The subtitle mode a clip starts in: the learner's pick, or what suits their level.
+    var subtitleDefault: SubtitleMode {
+        state.preferences.subtitles ?? (state.level == .new ? .both : .japanese)
+    }
+
+    var slowByDefault: Bool { state.preferences.slowByDefault }
+
+    func setLanguage(_ id: String) { state.language = id }
+    func setLevel(_ level: Level) { state.level = level }
+    func setGoal(_ goal: DailyGoal) { state.preferences.goal = goal }
+    func setSubtitles(_ mode: SubtitleMode) { state.preferences.subtitles = mode }
+    func setSlowByDefault(_ slow: Bool) { state.preferences.slowByDefault = slow }
+
+    func setHaptics(_ on: Bool) {
+        state.preferences.haptics = on
+        Haptics.isEnabled = on
+    }
+
+    /// Turns the daily reminder on at `time`, asking for permission first. False when the phone
+    /// says no, in which case the reminder stays off.
+    func turnOnReminder(at time: ReminderTime) async -> Bool {
+        guard await Reminders.requestPermission() else { return false }
+        setReminder(time)
+        return true
+    }
+
+    func setReminder(_ time: ReminderTime?) {
+        state.preferences.reminder = time
+        Reminders.schedule(time, about: topicPhrase(topics))
+    }
+
+    /// Topics as they read inside a sentence: "food and Tokyo life". Nil for no topics.
+    func topicPhrase(_ ids: [String]) -> String? {
+        let names = ids.compactMap { id in
+            library.topic(id).map { $0.name.hasPrefix("Tokyo") ? $0.name : $0.name.lowercased() }
+        }
+        guard let last = names.last else { return nil }
+        return names.count == 1 ? last : names.dropLast().joined(separator: ", ") + " and " + last
+    }
+
+    /// Clears what the learner has learned and the days they watched. Settings stay.
+    func resetProgress() {
+        state.saved = []
+        state.savedSentences = []
+        state.known = []
+        state.caught = 0
+        state.days = [:]
+        lastClip = nil
     }
 
     /// Onboarding ends by picking topics, so a learner with topics has finished it.
@@ -48,15 +162,20 @@ final class AppModel {
     /// Languages with clips in the bundle. Everything else in the catalogue shows as coming soon.
     func isLive(_ language: Language) -> Bool { language.id == library.language }
 
-    func finishOnboarding(language: String, level: Level, topics: [String]) {
+    func finishOnboarding(language: String, level: Level, topics: [String], reasons: [LearningReason],
+                          goal: DailyGoal) {
         state.language = language
         state.level = level
+        state.preferences.reasons = reasons
+        state.preferences.goal = goal
         setTopics(topics)
     }
 
     func setTopics(_ topics: [String]) {
         state.topics = topics
         events.log(.topicsChanged(topics))
+        // The reminder's line names the topics.
+        if let reminder = state.preferences.reminder { setReminder(reminder) }
     }
 
     func savedWord(_ wordID: String) -> SavedWord? { state.saved.first { $0.wordID == wordID } }
@@ -116,5 +235,15 @@ final class AppModel {
         }
         state.savedSentences = [SavedSentence(clipID: "tokyo-5", savedAt: .now)]
         state.caught = 1
+    }
+
+    /// `count` days in a row ending yesterday, and an older three-day run, so the calendar has history.
+    private func seedDays(_ count: Int) {
+        let calendar = Calendar.current
+        let offsets = Array(1...max(count, 1)) + [count + 4, count + 5, count + 6]
+        for offset in offsets {
+            guard let date = calendar.date(byAdding: .day, value: -offset, to: .now) else { continue }
+            state.days[PracticeCalendar.key(date)] = PracticeDay(clips: 20 + offset % 7 * 3, seconds: 150 + Double(offset % 5) * 30)
+        }
     }
 }

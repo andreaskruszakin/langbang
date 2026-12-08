@@ -20,7 +20,7 @@ struct TopicList: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: tick)
+        .sensoryFeedback(.selection, trigger: tick) { _, _ in Haptics.isEnabled }
     }
 
     private func toggle(_ id: String) {

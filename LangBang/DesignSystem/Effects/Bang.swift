@@ -16,6 +16,15 @@ enum Haptics {
         return engine
     }()
 
+    /// Settings' haptics switch. Off, nothing in the app buzzes.
+    static var isEnabled = true
+
+    /// A new day counted: four rising taps, then a rumble that fades.
+    static func streak() {
+        play([.tap(0, 0.35, 0.5), .tap(0.07, 0.5, 0.6), .tap(0.14, 0.7, 0.75), .tap(0.21, 1.0, 0.9),
+              .rumble(0.21, 0.45, 0.15, 0.18)])
+    }
+
     /// A crisp tick: a word tapped.
     static func tap() { play([.tap(0, 0.5, 0.7)]) }
 
@@ -50,7 +59,7 @@ enum Haptics {
     }
 
     private static func play(_ beats: [Beat]) {
-        guard let engine, !LaunchOptions.current.muted else { return }
+        guard let engine, isEnabled, !LaunchOptions.current.muted else { return }
         do {
             try engine.start()
             let player = try engine.makePlayer(with: CHHapticPattern(events: beats.map(\.event), parameters: []))

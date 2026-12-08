@@ -9,8 +9,12 @@ import Foundation
 ///   -openCard              open the word card for the first clip's new word after launch
 ///   -freezeAt 2.2          pause the first clip at this second (deterministic stills)
 ///   -muted                 no sound
-///   -onboardingStep 2      open onboarding on this step (0 welcome ... 4 try it)
+///   -onboardingStep 2      open onboarding on this step: 0 welcome, 1 language, 2 level, 3 why,
+///                          4 topics, 5 daily goal, 6 your plan, 7 reminder, 8 try it
 ///   -triedWord             on the try-it step, show the card as if the word was tapped
+///   -seedDays 4            practised 4 days in a row up to yesterday, plus an older run
+///   -settings              open Settings from the Saved tab (with -tab saved)
+///   -days                  open the calendar of days from the Saved tab (with -tab saved)
 struct LaunchOptions {
     let reset: Bool
     let topics: [String]?
@@ -21,6 +25,9 @@ struct LaunchOptions {
     let muted: Bool
     let onboardingStep: Int?
     let triedWord: Bool
+    let seedDays: Int?
+    let openSettings: Bool
+    let openDays: Bool
 
     static let current = LaunchOptions(arguments: ProcessInfo.processInfo.arguments)
 
@@ -38,5 +45,8 @@ struct LaunchOptions {
         muted = arguments.contains("-muted")
         onboardingStep = value("-onboardingStep").flatMap(Int.init)
         triedWord = arguments.contains("-triedWord")
+        seedDays = value("-seedDays").flatMap(Int.init)
+        openSettings = arguments.contains("-settings")
+        openDays = arguments.contains("-days")
     }
 }

@@ -12,6 +12,7 @@ struct LangBangApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .overlay { DayStartBanner() }
                 .environment(app)
                 .preferredColorScheme(.dark)
         }
