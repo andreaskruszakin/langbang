@@ -18,9 +18,9 @@ final class ProgressSettingsUITests: XCTestCase {
         app.buttons["continue"].tap()
         app.buttons["reason-travel"].tap()
         app.buttons["continue"].tap()
-        // Travel starts the learner on food. Tokyo life stays hidden until it has real clips.
+        // Travel starts the learner on food and Tokyo life, now that Tokyo has real people in it.
         XCTAssertTrue(app.buttons["topic-food"].isSelected)
-        XCTAssertFalse(app.buttons["topic-tokyo"].exists)
+        XCTAssertTrue(app.buttons["topic-tokyo"].isSelected)
         app.buttons["continue"].tap()
         app.buttons["goal-10"].tap()
         app.buttons["continue"].tap()

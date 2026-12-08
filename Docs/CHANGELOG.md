@@ -1,5 +1,24 @@
 # Changelog
 
+## 08-12-2026, fifteen more real people
+
+The feed had eight real clips, none of them in Tokyo life, so a Tokyo feed kept borrowing food
+clips and few words came back in a second clip.
+
+- **Clips real-9 to real-23.** Five food clips from Ryuji's cooking videos, five Tokyo clips from
+  Suit Travel's walks (Tokyo Station, Asakusa, Marunouchi, Odaiba), five anime clips from i☆Ris,
+  Jun'ichi Kanemaru and Ryozo Tsujimoto. All are CC BY on Wikimedia Commons, one sentence each,
+  2.6 to 5.2 s, cropped to 9:16 round the face and clear of burnt-in subtitles.
+- **Words that come back.** 唐揚げ, 東京 and 来る now appear in two clips inside their topic, and
+  美味しい, 本当に, 好き, 行く, 今日, 思う and others recur across topics. 57 new words in
+  `content/words.source.json`, each content word with a `gloss`.
+- **Timing.** Every token was checked against faster-whisper word times (medium model); starts sit
+  within 0.15 s, with five set by hand where the model was unsure.
+- Files: `content/real.source.json`, `content/words.source.json`, the generated `clips.json` and
+  `words.json`, `Resources/Content/Clips/real-9.mp4` to `real-23.mp4`, and the contact sheet
+  `Docs/langbang/screens/real-clips-sheet.png`. Sources lists the new speakers from the clip data,
+  so `SourcesView.swift` needed no change.
+
 ## 08-12-2026, LangBang draws its own icons
 
 Andreas picked direction A ("Lets do A, its cool!"). The tab bar, the feed rail, the Caught counter
