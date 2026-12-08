@@ -1505,6 +1505,1306 @@
      "end": 3.05
     }
    ]
+  },
+  {
+   "id": "real-9",
+   "topic": "food",
+   "english": "It's really delicious with rice, too.",
+   "newWord": "gohan",
+   "duration": 2.6,
+   "video": "real-9.mp4",
+   "glyph": "飯",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "ご{飯|はん}",
+     "start": 0.0,
+     "end": 0.4,
+     "word": "gohan",
+     "role": "object"
+    },
+    {
+     "text": "と",
+     "start": 0.4,
+     "end": 0.54,
+     "word": "to",
+     "role": "object",
+     "meaningHere": "with"
+    },
+    {
+     "text": "{一緒|いっしょ}に",
+     "start": 0.54,
+     "end": 0.76,
+     "word": "isshoni",
+     "role": "other"
+    },
+    {
+     "text": "{食|た}べても",
+     "start": 0.76,
+     "end": 1.16,
+     "word": "taberu",
+     "role": "verb",
+     "meaningHere": "even if you eat it (〜ても)"
+    },
+    {
+     "text": "{本当|ほんとう}に",
+     "start": 1.16,
+     "end": 1.72,
+     "word": "hontouni",
+     "role": "other"
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 1.72,
+     "end": 1.88,
+     "word": "oishii",
+     "role": "other"
+    },
+    {
+     "text": "です",
+     "start": 1.88,
+     "end": 2.0,
+     "word": "desu",
+     "role": "verb"
+    },
+    {
+     "text": "よ",
+     "start": 2.0,
+     "end": 2.14,
+     "word": "yo",
+     "role": "verb"
+    }
+   ]
+  },
+  {
+   "id": "real-10",
+   "topic": "food",
+   "english": "It's honestly the tastiest recipe, so...",
+   "newWord": "umai",
+   "duration": 2.6,
+   "video": "real-10.mp4",
+   "glyph": "旨",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "{本当|ほんとう}に",
+     "start": 0.0,
+     "end": 0.86,
+     "word": "hontouni",
+     "role": "other"
+    },
+    {
+     "text": "もう",
+     "start": 0.86,
+     "end": 1.04,
+     "word": "mou",
+     "role": "other",
+     "meaningHere": "just, seriously (stress)"
+    },
+    {
+     "text": "{最高|さいこう}に",
+     "start": 1.04,
+     "end": 1.6,
+     "word": "saikou",
+     "role": "other",
+     "meaningHere": "supremely"
+    },
+    {
+     "text": "うまい",
+     "start": 1.6,
+     "end": 1.94,
+     "word": "umai",
+     "role": "other"
+    },
+    {
+     "text": "レシピ",
+     "start": 1.94,
+     "end": 2.16,
+     "word": "reshipi",
+     "role": "subject"
+    },
+    {
+     "text": "なので",
+     "start": 2.16,
+     "end": 2.45,
+     "word": "nanode",
+     "role": "verb"
+    }
+   ]
+  },
+  {
+   "id": "real-11",
+   "topic": "food",
+   "english": "My favourite snack with drinks: fried chicken. Let's make it.",
+   "newWord": "otsumami",
+   "duration": 3.25,
+   "video": "real-11.mp4",
+   "glyph": "酒",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "{僕|ぼく}",
+     "start": 0.0,
+     "end": 0.36,
+     "word": "boku",
+     "role": "subject"
+    },
+    {
+     "text": "が",
+     "start": 0.36,
+     "end": 0.82,
+     "word": "ga",
+     "role": "subject"
+    },
+    {
+     "text": "{一番|いちばん}",
+     "start": 0.82,
+     "end": 1.16,
+     "word": "ichiban",
+     "role": "other",
+     "meaningHere": "most"
+    },
+    {
+     "text": "{好|す}きな",
+     "start": 1.16,
+     "end": 1.76,
+     "word": "suki",
+     "role": "other",
+     "meaningHere": "favourite (一番好きな)"
+    },
+    {
+     "text": "おつまみ",
+     "start": 1.76,
+     "end": 2.28,
+     "word": "otsumami",
+     "role": "topic"
+    },
+    {
+     "text": "、",
+     "start": 2.28,
+     "end": 2.48
+    },
+    {
+     "text": "{唐揚|からあ}げ",
+     "start": 2.48,
+     "end": 2.74,
+     "word": "karaage",
+     "role": "object"
+    },
+    {
+     "text": "を",
+     "start": 2.74,
+     "end": 2.84,
+     "word": "wo",
+     "role": "object"
+    },
+    {
+     "text": "やります",
+     "start": 2.84,
+     "end": 3.08,
+     "word": "yaru",
+     "role": "verb",
+     "meaningHere": "am going to make (polite)"
+    }
+   ]
+  },
+  {
+   "id": "real-12",
+   "topic": "food",
+   "english": "Really tasty fried chicken. This is some really tasty fried chicken.",
+   "newWord": "karaage",
+   "duration": 3.8,
+   "video": "real-12.mp4",
+   "glyph": "揚",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "{本当|ほんとう}に",
+     "start": 0.0,
+     "end": 0.78,
+     "word": "hontouni",
+     "role": "other"
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 0.78,
+     "end": 0.96,
+     "word": "oishii",
+     "role": "other"
+    },
+    {
+     "text": "{唐揚|からあ}げ",
+     "start": 0.96,
+     "end": 1.23,
+     "word": "karaage",
+     "role": "subject"
+    },
+    {
+     "text": "、",
+     "start": 1.23,
+     "end": 1.34
+    },
+    {
+     "text": "{本当|ほんとう}に",
+     "start": 1.34,
+     "end": 2.22,
+     "word": "hontouni",
+     "role": "other"
+    },
+    {
+     "text": "これ",
+     "start": 2.22,
+     "end": 2.22,
+     "word": "kore",
+     "role": "topic"
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 2.22,
+     "end": 2.68,
+     "word": "oishii",
+     "role": "other"
+    },
+    {
+     "text": "{唐揚|からあ}げ",
+     "start": 2.68,
+     "end": 2.98,
+     "word": "karaage",
+     "role": "verb"
+    },
+    {
+     "text": "なんです",
+     "start": 2.98,
+     "end": 3.22,
+     "word": "desu",
+     "role": "verb",
+     "meaningHere": "it is (explaining: なんです)"
+    },
+    {
+     "text": "けども",
+     "start": 3.22,
+     "end": 3.68,
+     "word": "kedo",
+     "role": "verb",
+     "meaningHere": "but, you know"
+    }
+   ]
+  },
+  {
+   "id": "real-13",
+   "topic": "food",
+   "english": "I bet you've all been waiting for this: today it's the ultimate hamburg steak!",
+   "newWord": "kyou",
+   "duration": 4.65,
+   "video": "real-13.mp4",
+   "glyph": "今",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "お{待|ま}ちかね",
+     "start": 0.15,
+     "end": 0.85,
+     "word": "omachikane",
+     "role": "other",
+     "meaningHere": "eagerly awaited"
+    },
+    {
+     "text": "だ",
+     "start": 0.85,
+     "end": 0.95,
+     "word": "da",
+     "role": "other"
+    },
+    {
+     "text": "と",
+     "start": 0.95,
+     "end": 1.02,
+     "word": "to-quote",
+     "role": "verb"
+    },
+    {
+     "text": "{思|おも}います",
+     "start": 1.02,
+     "end": 1.4,
+     "word": "omou",
+     "role": "verb",
+     "meaningHere": "I think (polite)"
+    },
+    {
+     "text": "みなさん",
+     "start": 1.4,
+     "end": 1.95,
+     "word": "minasan",
+     "role": "subject"
+    },
+    {
+     "text": "、",
+     "start": 1.95,
+     "end": 1.95
+    },
+    {
+     "text": "{今日|きょう}",
+     "start": 2.0,
+     "end": 2.2,
+     "word": "kyou",
+     "role": "time"
+    },
+    {
+     "text": "は",
+     "start": 2.2,
+     "end": 2.3,
+     "word": "wa",
+     "role": "time"
+    },
+    {
+     "text": "{至高|しこう}",
+     "start": 2.3,
+     "end": 2.7,
+     "word": "shikou",
+     "role": "other",
+     "meaningHere": "the ultimate (Ryuji's name for his best recipes)"
+    },
+    {
+     "text": "の",
+     "start": 2.7,
+     "end": 3.0,
+     "word": "no",
+     "role": "other"
+    },
+    {
+     "text": "ハンバーグ",
+     "start": 3.5,
+     "end": 4.45,
+     "word": "hanbaagu",
+     "role": "verb"
+    },
+    {
+     "text": "!",
+     "start": 4.45,
+     "end": 4.5
+    }
+   ]
+  },
+  {
+   "id": "real-14",
+   "topic": "tokyo",
+   "english": "Like, here's how you could see the sights if it's your first time in Tokyo.",
+   "newWord": "kankou",
+   "duration": 2.95,
+   "video": "real-14.mp4",
+   "glyph": "観",
+   "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "{初|はじ}めて",
+     "start": 0.0,
+     "end": 0.48,
+     "word": "hajimete",
+     "role": "time"
+    },
+    {
+     "text": "{東京|とうきょう}",
+     "start": 0.48,
+     "end": 0.8,
+     "word": "toukyou",
+     "role": "place"
+    },
+    {
+     "text": "に",
+     "start": 0.8,
+     "end": 0.92,
+     "word": "ni",
+     "role": "place"
+    },
+    {
+     "text": "{来|き}た",
+     "start": 0.92,
+     "end": 1.02,
+     "word": "kuru",
+     "role": "subject",
+     "meaningHere": "came (past)"
+    },
+    {
+     "text": "{人|ひと}",
+     "start": 1.02,
+     "end": 1.16,
+     "word": "hito",
+     "role": "subject"
+    },
+    {
+     "text": "は",
+     "start": 1.16,
+     "end": 1.3,
+     "word": "wa",
+     "role": "subject"
+    },
+    {
+     "text": "このように",
+     "start": 1.3,
+     "end": 1.62,
+     "word": "konoyouni",
+     "role": "other"
+    },
+    {
+     "text": "{観光|かんこう}すれば",
+     "start": 1.62,
+     "end": 2.22,
+     "word": "kankou",
+     "role": "verb",
+     "meaningHere": "if you sightsee (〜すれば)"
+    },
+    {
+     "text": "いいんじゃない",
+     "start": 2.22,
+     "end": 2.64,
+     "word": "ii",
+     "role": "verb",
+     "meaningHere": "would be good, right?"
+    },
+    {
+     "text": "みたいな",
+     "start": 2.64,
+     "end": 2.94,
+     "word": "mitaina",
+     "role": "verb"
+    }
+   ]
+  },
+  {
+   "id": "real-15",
+   "topic": "tokyo",
+   "english": "Why can I eat red bean paste now? Because the bean paste in this ningyo-yaki was so good.",
+   "newWord": "anko",
+   "duration": 3.75,
+   "video": "real-15.mp4",
+   "glyph": "餡",
+   "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "なんで",
+     "start": 0.0,
+     "end": 0.18,
+     "word": "nande",
+     "role": "other"
+    },
+    {
+     "text": "あんこ",
+     "start": 0.18,
+     "end": 0.48,
+     "word": "anko",
+     "role": "subject"
+    },
+    {
+     "text": "が",
+     "start": 0.48,
+     "end": 0.58,
+     "word": "ga",
+     "role": "subject"
+    },
+    {
+     "text": "{食|た}べられる",
+     "start": 0.58,
+     "end": 0.92,
+     "word": "taberu",
+     "role": "verb",
+     "meaningHere": "can eat"
+    },
+    {
+     "text": "ようになった",
+     "start": 0.92,
+     "end": 1.28,
+     "word": "naru",
+     "role": "verb",
+     "meaningHere": "came to (ようになる)"
+    },
+    {
+     "text": "かって",
+     "start": 1.28,
+     "end": 1.55,
+     "word": "tte",
+     "role": "verb",
+     "meaningHere": "(as for) whether"
+    },
+    {
+     "text": "、",
+     "start": 1.55,
+     "end": 1.62
+    },
+    {
+     "text": "この",
+     "start": 1.75,
+     "end": 1.86,
+     "word": "kono",
+     "role": "subject"
+    },
+    {
+     "text": "{人形焼|にんぎょうや}き",
+     "start": 1.86,
+     "end": 2.36,
+     "word": "ningyouyaki",
+     "role": "subject"
+    },
+    {
+     "text": "の",
+     "start": 2.36,
+     "end": 2.48,
+     "word": "no",
+     "role": "subject"
+    },
+    {
+     "text": "あんこ",
+     "start": 2.48,
+     "end": 2.76,
+     "word": "anko",
+     "role": "subject"
+    },
+    {
+     "text": "が",
+     "start": 2.76,
+     "end": 3.0,
+     "word": "ga",
+     "role": "subject"
+    },
+    {
+     "text": "おいしかった",
+     "start": 3.0,
+     "end": 3.24,
+     "word": "oishii",
+     "role": "other",
+     "meaningHere": "was delicious (past)"
+    },
+    {
+     "text": "から",
+     "start": 3.24,
+     "end": 3.4,
+     "word": "kara",
+     "role": "verb"
+    },
+    {
+     "text": "です",
+     "start": 3.4,
+     "end": 3.52,
+     "word": "desu",
+     "role": "verb"
+    }
+   ]
+  },
+  {
+   "id": "real-16",
+   "topic": "tokyo",
+   "english": "Wherever you go it's expensive. I used to work part-time at Tokyo Station, actually.",
+   "newWord": "arubaito",
+   "duration": 4.8,
+   "video": "real-16.mp4",
+   "glyph": "働",
+   "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "どんな",
+     "start": 0.0,
+     "end": 0.56,
+     "word": "donna",
+     "role": "place"
+    },
+    {
+     "text": "ところ",
+     "start": 0.56,
+     "end": 0.78,
+     "word": "tokoro",
+     "role": "place",
+     "meaningHere": "place"
+    },
+    {
+     "text": "に",
+     "start": 0.78,
+     "end": 0.92,
+     "word": "ni",
+     "role": "place"
+    },
+    {
+     "text": "{行|い}っても",
+     "start": 0.92,
+     "end": 1.22,
+     "word": "iku",
+     "role": "verb",
+     "meaningHere": "even if you go (〜ても)"
+    },
+    {
+     "text": "{高|たか}い",
+     "start": 1.22,
+     "end": 1.58,
+     "word": "takai",
+     "role": "other"
+    },
+    {
+     "text": "んです",
+     "start": 1.58,
+     "end": 1.78,
+     "word": "desu",
+     "role": "verb",
+     "meaningHere": "it is (explaining: んです)"
+    },
+    {
+     "text": "よ",
+     "start": 1.78,
+     "end": 1.86,
+     "word": "yo",
+     "role": "verb"
+    },
+    {
+     "text": "。",
+     "start": 1.86,
+     "end": 1.93
+    },
+    {
+     "text": "だから",
+     "start": 2.4,
+     "end": 2.8,
+     "word": "dakara",
+     "role": "other"
+    },
+    {
+     "text": "{昔|むかし}",
+     "start": 2.8,
+     "end": 2.98,
+     "word": "mukashi",
+     "role": "time"
+    },
+    {
+     "text": "{私|わたし}",
+     "start": 2.98,
+     "end": 3.2,
+     "word": "watashi",
+     "role": "subject"
+    },
+    {
+     "text": "{東京|とうきょう}",
+     "start": 3.2,
+     "end": 3.48,
+     "word": "toukyou",
+     "role": "place"
+    },
+    {
+     "text": "{駅|えき}",
+     "start": 3.48,
+     "end": 3.54,
+     "word": "eki",
+     "role": "place"
+    },
+    {
+     "text": "で",
+     "start": 3.54,
+     "end": 3.66,
+     "word": "de",
+     "role": "place"
+    },
+    {
+     "text": "アルバイトしてた",
+     "start": 3.66,
+     "end": 4.28,
+     "word": "arubaito",
+     "role": "verb",
+     "meaningHere": "was working part-time"
+    },
+    {
+     "text": "んです",
+     "start": 4.28,
+     "end": 4.44,
+     "word": "desu",
+     "role": "verb",
+     "meaningHere": "(explaining)"
+    },
+    {
+     "text": "けど",
+     "start": 4.44,
+     "end": 4.62,
+     "word": "kedo",
+     "role": "verb"
+    }
+   ]
+  },
+  {
+   "id": "real-17",
+   "topic": "tokyo",
+   "english": "The streets feel surprisingly lovely, so just take in the mood and head home.",
+   "newWord": "funiki",
+   "duration": 3.4,
+   "video": "real-17.mp4",
+   "glyph": "雰",
+   "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "{意外|いがい}と",
+     "start": 0.04,
+     "end": 0.36,
+     "word": "igaito",
+     "role": "other"
+    },
+    {
+     "text": "{街|まち}",
+     "start": 0.36,
+     "end": 0.58,
+     "word": "machi",
+     "role": "subject"
+    },
+    {
+     "text": "の",
+     "start": 0.58,
+     "end": 0.78,
+     "word": "no",
+     "role": "subject"
+    },
+    {
+     "text": "{雰囲気|ふんいき}",
+     "start": 0.78,
+     "end": 1.04,
+     "word": "funiki",
+     "role": "subject"
+    },
+    {
+     "text": "が",
+     "start": 1.04,
+     "end": 1.16,
+     "word": "ga",
+     "role": "subject"
+    },
+    {
+     "text": "{綺麗|きれい}なんで",
+     "start": 1.16,
+     "end": 1.7,
+     "word": "kirei",
+     "role": "other",
+     "meaningHere": "lovely, so... (なんで = so)"
+    },
+    {
+     "text": "、",
+     "start": 1.7,
+     "end": 1.94
+    },
+    {
+     "text": "その",
+     "start": 1.94,
+     "end": 2.04,
+     "word": "sono",
+     "role": "object"
+    },
+    {
+     "text": "{雰囲気|ふんいき}",
+     "start": 2.04,
+     "end": 2.34,
+     "word": "funiki",
+     "role": "object"
+    },
+    {
+     "text": "だけ",
+     "start": 2.34,
+     "end": 2.48,
+     "word": "dake",
+     "role": "object"
+    },
+    {
+     "text": "{見|み}て",
+     "start": 2.48,
+     "end": 2.68,
+     "word": "miru",
+     "role": "verb",
+     "meaningHere": "look at, and"
+    },
+    {
+     "text": "{帰|かえ}れば",
+     "start": 2.68,
+     "end": 3.06,
+     "word": "kaeru",
+     "role": "verb",
+     "meaningHere": "if you go home"
+    },
+    {
+     "text": "ね",
+     "start": 3.06,
+     "end": 3.16,
+     "word": "ne",
+     "role": "verb"
+    }
+   ]
+  },
+  {
+   "id": "real-18",
+   "topic": "tokyo",
+   "english": "But it's a place you can't get to unless you mean to go.",
+   "newWord": "basho",
+   "duration": 3.55,
+   "video": "real-18.mp4",
+   "glyph": "場",
+   "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "{行|い}こう",
+     "start": 0.0,
+     "end": 0.46,
+     "word": "iku",
+     "role": "other",
+     "meaningHere": "to go (volitional: 行こう)"
+    },
+    {
+     "text": "と",
+     "start": 0.46,
+     "end": 0.57,
+     "word": "to-quote",
+     "role": "other"
+    },
+    {
+     "text": "{思|おも}わなければ",
+     "start": 0.57,
+     "end": 1.84,
+     "word": "omou",
+     "role": "other",
+     "meaningHere": "unless you think (〜なければ)"
+    },
+    {
+     "text": "{来|く}る",
+     "start": 1.84,
+     "end": 2.1,
+     "word": "kuru",
+     "role": "verb"
+    },
+    {
+     "text": "こと",
+     "start": 2.1,
+     "end": 2.22,
+     "word": "koto",
+     "role": "verb"
+    },
+    {
+     "text": "は",
+     "start": 2.22,
+     "end": 2.36,
+     "word": "wa",
+     "role": "verb"
+    },
+    {
+     "text": "できない",
+     "start": 2.36,
+     "end": 2.66,
+     "word": "dekiru",
+     "role": "verb",
+     "meaningHere": "can't"
+    },
+    {
+     "text": "{場所|ばしょ}",
+     "start": 2.66,
+     "end": 2.92,
+     "word": "basho",
+     "role": "verb"
+    },
+    {
+     "text": "です",
+     "start": 2.92,
+     "end": 3.1,
+     "word": "desu",
+     "role": "verb"
+    },
+    {
+     "text": "から",
+     "start": 3.1,
+     "end": 3.24,
+     "word": "kara",
+     "role": "verb"
+    },
+    {
+     "text": "ね",
+     "start": 3.24,
+     "end": 3.42,
+     "word": "ne",
+     "role": "verb"
+    }
+   ]
+  },
+  {
+   "id": "real-19",
+   "topic": "anime",
+   "english": "What words from her fans make Saki-sama happiest?",
+   "newWord": "ureshii",
+   "duration": 5.2,
+   "video": "real-19.mp4",
+   "glyph": "嬉",
+   "voice": "A member of i☆Ris (voice actor), i☆Ris 公式チャンネル, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "さきさま",
+     "start": 0.0,
+     "end": 0.98,
+     "word": "sakisama",
+     "role": "subject"
+    },
+    {
+     "text": "が",
+     "start": 0.98,
+     "end": 1.34,
+     "word": "ga",
+     "role": "subject"
+    },
+    {
+     "text": "オタク",
+     "start": 1.34,
+     "end": 1.8,
+     "word": "otaku",
+     "role": "subject"
+    },
+    {
+     "text": "に",
+     "start": 1.8,
+     "end": 1.96,
+     "word": "ni",
+     "role": "subject",
+     "meaningHere": "by"
+    },
+    {
+     "text": "{言|い}われて",
+     "start": 1.96,
+     "end": 2.44,
+     "word": "iu",
+     "role": "other",
+     "meaningHere": "being told"
+    },
+    {
+     "text": "{一番|いちばん}",
+     "start": 2.44,
+     "end": 3.06,
+     "word": "ichiban",
+     "role": "other",
+     "meaningHere": "most"
+    },
+    {
+     "text": "{嬉|うれ}しい",
+     "start": 3.06,
+     "end": 3.66,
+     "word": "ureshii",
+     "role": "other"
+    },
+    {
+     "text": "{言葉|ことば}",
+     "start": 3.66,
+     "end": 4.06,
+     "word": "kotoba",
+     "role": "topic"
+    },
+    {
+     "text": "は",
+     "start": 4.06,
+     "end": 4.24,
+     "word": "wa",
+     "role": "topic"
+    },
+    {
+     "text": "{何|なん}",
+     "start": 4.24,
+     "end": 4.44,
+     "word": "nan",
+     "role": "verb"
+    },
+    {
+     "text": "でしょうか",
+     "start": 4.44,
+     "end": 4.91,
+     "word": "desu",
+     "role": "verb",
+     "meaningHere": "might it be? (polite question)"
+    },
+    {
+     "text": "?",
+     "start": 4.91,
+     "end": 5.06
+    }
+   ]
+  },
+  {
+   "id": "real-20",
+   "topic": "anime",
+   "english": "I was kind of way too surprised.",
+   "newWord": "sugiru",
+   "duration": 2.7,
+   "video": "real-20.mp4",
+   "glyph": "過",
+   "voice": "A member of i☆Ris (voice actor), i☆Ris 公式チャンネル, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "なんか",
+     "start": 0.0,
+     "end": 0.48,
+     "word": "nanka",
+     "role": "other"
+    },
+    {
+     "text": "ちょっと",
+     "start": 0.48,
+     "end": 0.84,
+     "word": "chotto",
+     "role": "other",
+     "meaningHere": "a bit"
+    },
+    {
+     "text": "びっくり",
+     "start": 0.84,
+     "end": 1.98,
+     "word": "bikkuri",
+     "role": "verb"
+    },
+    {
+     "text": "しすぎて",
+     "start": 1.98,
+     "end": 2.52,
+     "word": "sugiru",
+     "role": "verb",
+     "meaningHere": "too much (〜すぎる)"
+    }
+   ]
+  },
+  {
+   "id": "real-21",
+   "topic": "anime",
+   "english": "Of course I love Amy, and I like Tails too.",
+   "newWord": "daisuki",
+   "duration": 2.65,
+   "video": "real-21.mp4",
+   "glyph": "愛",
+   "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "エミー",
+     "start": 0.0,
+     "end": 0.4,
+     "word": "amy",
+     "role": "object"
+    },
+    {
+     "text": "も",
+     "start": 0.4,
+     "end": 0.56,
+     "word": "mo",
+     "role": "object"
+    },
+    {
+     "text": "もちろん",
+     "start": 0.56,
+     "end": 0.8,
+     "word": "mochiron",
+     "role": "other"
+    },
+    {
+     "text": "{大好|だいす}き",
+     "start": 0.8,
+     "end": 1.06,
+     "word": "daisuki",
+     "role": "verb"
+    },
+    {
+     "text": "よ",
+     "start": 1.06,
+     "end": 1.3,
+     "word": "yo",
+     "role": "verb"
+    },
+    {
+     "text": "、",
+     "start": 1.3,
+     "end": 1.3
+    },
+    {
+     "text": "あの",
+     "start": 1.6,
+     "end": 1.92,
+     "word": "ano",
+     "role": "other",
+     "meaningHere": "um (a filler)"
+    },
+    {
+     "text": "テイルス",
+     "start": 1.92,
+     "end": 2.22,
+     "word": "tails",
+     "role": "object"
+    },
+    {
+     "text": "も",
+     "start": 2.22,
+     "end": 2.32,
+     "word": "mo",
+     "role": "object"
+    },
+    {
+     "text": "{好|す}き",
+     "start": 2.32,
+     "end": 2.5,
+     "word": "suki",
+     "role": "verb"
+    },
+    {
+     "text": "です",
+     "start": 2.5,
+     "end": 2.56,
+     "word": "desu",
+     "role": "verb"
+    },
+    {
+     "text": "し",
+     "start": 2.56,
+     "end": 2.64,
+     "word": "shi",
+     "role": "verb"
+    }
+   ]
+  },
+  {
+   "id": "real-22",
+   "topic": "anime",
+   "english": "On days when I wonder if I'm a bit low on energy...",
+   "newWord": "toki",
+   "duration": 2.7,
+   "video": "real-22.mp4",
+   "glyph": "時",
+   "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "{今日|きょう}",
+     "start": 0.0,
+     "end": 0.37,
+     "word": "kyou",
+     "role": "time"
+    },
+    {
+     "text": "は",
+     "start": 0.37,
+     "end": 0.56,
+     "word": "wa",
+     "role": "time"
+    },
+    {
+     "text": "{元気|げんき}",
+     "start": 0.56,
+     "end": 1.06,
+     "word": "genki",
+     "role": "time"
+    },
+    {
+     "text": "が",
+     "start": 1.06,
+     "end": 1.16,
+     "word": "ga",
+     "role": "time"
+    },
+    {
+     "text": "ない",
+     "start": 1.16,
+     "end": 1.28,
+     "word": "nai",
+     "role": "time"
+    },
+    {
+     "text": "かな",
+     "start": 1.28,
+     "end": 1.62,
+     "word": "kana",
+     "role": "time"
+    },
+    {
+     "text": "っていう",
+     "start": 1.62,
+     "end": 1.9,
+     "word": "tte",
+     "role": "time",
+     "meaningHere": "like, that kind of (っていう)"
+    },
+    {
+     "text": "{時|とき}",
+     "start": 1.9,
+     "end": 2.12,
+     "word": "toki",
+     "role": "time"
+    },
+    {
+     "text": "なんか",
+     "start": 2.12,
+     "end": 2.4,
+     "word": "nanka",
+     "role": "time",
+     "meaningHere": "things like (なんか = such as)"
+    }
+   ]
+  },
+  {
+   "id": "real-23",
+   "topic": "anime",
+   "english": "Let's go on a hunt in Exoprimal too!",
+   "newWord": "hitokari",
+   "duration": 2.7,
+   "video": "real-23.mp4",
+   "glyph": "狩",
+   "voice": "Ryozo Tsujimoto (Monster Hunter producer), Capcom France, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
+   "tokens": [
+    {
+     "text": "エグゾプライマル",
+     "start": 0.0,
+     "end": 1.18,
+     "word": "exoprimal",
+     "role": "place"
+    },
+    {
+     "text": "で",
+     "start": 1.18,
+     "end": 1.28,
+     "word": "de",
+     "role": "place"
+    },
+    {
+     "text": "も",
+     "start": 1.28,
+     "end": 1.38,
+     "word": "mo",
+     "role": "place"
+    },
+    {
+     "text": "{一狩|ひとか}り",
+     "start": 1.66,
+     "end": 2.08,
+     "word": "hitokari",
+     "role": "object"
+    },
+    {
+     "text": "{行|い}こう",
+     "start": 2.08,
+     "end": 2.26,
+     "word": "iku",
+     "role": "verb",
+     "meaningHere": "let's go"
+    },
+    {
+     "text": "ぜ",
+     "start": 2.26,
+     "end": 2.4,
+     "word": "ze",
+     "role": "verb"
+    },
+    {
+     "text": "!",
+     "start": 2.4,
+     "end": 2.54
+    }
+   ]
   }
  ]
 }
