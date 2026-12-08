@@ -71,9 +71,9 @@ final class CoreLoopUITests: XCTestCase {
         }
         XCTAssertTrue(onScreen(), "the saved word never came back")
 
-        // Let it pass without a tap: caught.
+        // Let it pass without a tap: caught, and the first catch lands its sticker.
         feed.swipeUp()
-        XCTAssertTrue(app.descendants(matching: .any)["caught-toast"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["sticker-firstCatch"].firstMatch.waitForExistence(timeout: 3))
         app.tabBars.buttons["Saved"].tap()
         let row = app.buttons["saved-boku"]
         XCTAssertTrue(row.waitForExistence(timeout: 3))

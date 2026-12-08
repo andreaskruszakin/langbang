@@ -13,7 +13,10 @@ struct StreakCard: View {
     var body: some View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    // Sits on the number's baseline. Gray until today counts, then red and still.
+                    Flame(lit: app.streak > 0 && app.today.clips > 0)
+                        .frame(width: 40, height: 52)
                     StreakHeadline(streak: app.streak, size: 52)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
@@ -397,7 +400,10 @@ struct DayStartBanner: View {
         ZStack(alignment: .top) {
             if let shown {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .firstTextBaseline) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        // Lights as today's stamp turns red and burns while the banner is up.
+                        Flame(lit: stamped > 0, burning: stamped > 0)
+                            .frame(width: 34, height: 44)
                         Text(shown.streak == 1 ? "Day one" : "\(shown.streak) days in a row")
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundStyle(LBColor.text)

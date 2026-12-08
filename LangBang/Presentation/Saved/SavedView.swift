@@ -17,6 +17,7 @@ struct SavedView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         StreakCard { showDays = true }
                         KnowStats()
+                        StickerShelf()
                         if app.saved.isEmpty && app.savedSentences.isEmpty {
                             empty
                         } else {

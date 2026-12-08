@@ -31,11 +31,12 @@ struct FeedView: View {
             CelebrationStamp()
         }
         .heatFlash(trigger: app.caught)
-        .heatFlash(trigger: app.celebration?.id ?? 0)
         // Topics change here or in Settings; either way the queue starts over.
         .onChange(of: app.topics) { _, _ in model.rebuild() }
-        .sheet(item: $model.card, onDismiss: { model.cardDismissed() }) { selection in
-            WordCardView(selection: selection, model: model)
+        .overlay {
+            if let card = model.card {
+                FloatingWordCard(selection: card, model: model).id(card.id)
+            }
         }
         .sheet(isPresented: $showTopics) {
             TopicPickerView { topics in

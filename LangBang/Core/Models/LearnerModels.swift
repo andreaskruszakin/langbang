@@ -47,6 +47,8 @@ struct LearnerState: Codable {
     var caught: Int = 0
     /// Each day the learner watched at least one clip, keyed by `PracticeCalendar.key`.
     var days: [String: PracticeDay] = [:]
+    /// Stickers earned, keyed by `Award.rawValue`, with when each was first earned.
+    var awards: [String: Date] = [:]
     var preferences = Preferences()
 }
 
@@ -64,6 +66,7 @@ extension LearnerState {
         known = try values.decodeIfPresent(Set<String>.self, forKey: .known) ?? fresh.known
         caught = try values.decodeIfPresent(Int.self, forKey: .caught) ?? fresh.caught
         days = try values.decodeIfPresent([String: PracticeDay].self, forKey: .days) ?? fresh.days
+        awards = try values.decodeIfPresent([String: Date].self, forKey: .awards) ?? fresh.awards
         preferences = try values.decodeIfPresent(Preferences.self, forKey: .preferences) ?? fresh.preferences
     }
 }

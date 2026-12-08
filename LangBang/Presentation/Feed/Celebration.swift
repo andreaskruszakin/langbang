@@ -49,77 +49,151 @@ struct TodayRing: View {
     }
 }
 
-/// The big moment over the feed: every fifth clip in a session, and louder when the day's goal is
-/// reached. A stamp springs in, ¡ and ! fly out, the edges flush red, the phone thumps, and it
-/// leaves on its own after a beat. Reduce Motion keeps the stamp and drops the movement.
+/// A sticker slapped onto the feed: every fifth clip in a session, the daily goal, and the firsts.
+/// It drops in from above its size with an overshoot, a shine sweeps across once, ¡ and ! fly out
+/// and the phone thumps; the daily goal comes down like a stamp and the first save peels on from a
+/// corner. It leaves on its own after a beat. Reduce Motion keeps the sticker and the haptic and
+/// drops the movement. No sound.
 struct CelebrationStamp: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: AppModel.Celebration?
     @State private var landed = false
+    @State private var squash = false
+    @State private var shine: CGFloat = 0
+    @State private var burst = 0
+    @State private var flash = 0
 
     var body: some View {
         ZStack {
             if let shown {
-                VStack(spacing: 4) {
-                    Text(headline(shown.kind))
-                        .font(.system(size: 56, weight: .heavy))
-                        .foregroundStyle(LBColor.text)
-                    Text(detail(shown.kind))
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(LBColor.text.opacity(0.9))
+                VStack(spacing: 14) {
+                    sticker(shown)
+                    VStack(spacing: 4) {
+                        Text(shown.award.name)
+                            .font(.system(size: 22, weight: .bold))
+                        Text(shown.award.line(count: shown.count))
+                            .font(.system(size: 15, weight: .semibold))
+                            .opacity(0.92)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 320)
+                        if shown.isNew {
+                            Text("Added to your stickers")
+                                .font(.system(size: 13, weight: .medium))
+                                .opacity(0.8)
+                                .padding(.top, 2)
+                        }
+                    }
+                    .foregroundStyle(LBColor.text)
+                    .shadow(color: .black.opacity(0.6), radius: 8, y: 1)
+                    .opacity(landed ? 1 : 0)
+                    .offset(y: landed || reduceMotion ? 0 : 8)
                 }
-                .padding(.horizontal, 28)
-                .padding(.vertical, 18)
-                .background(goal(shown.kind) ? LBColor.accent : .black.opacity(0.55),
-                            in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .scaleEffect(reduceMotion ? 1 : (landed ? 1 : 0.6))
-                .rotationEffect(.degrees(reduceMotion || landed ? -3 : -12))
-                .opacity(landed ? 1 : 0)
-                .bangBurst(trigger: shown.id, pieces: goal(shown.kind) ? 34 : 22, reach: goal(shown.kind) ? 230 : 170)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("celebration")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Sticker: \(shown.award.name). \(shown.award.line(count: shown.count))")
+                .accessibilityIdentifier("sticker-\(shown.award.rawValue)")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .offset(y: -120)
+        // In the band between the "That word again" badge and the subtitles, covering neither.
+        .offset(y: -84)
+        .heatFlash(trigger: flash)
         .allowsHitTesting(false)
         .onChange(of: app.celebration) { _, new in
             guard let new else { return }
-            play(new)
+            Task { await play(new) }
+        }
+        .task {
+            // Stills and recordings: land one sticker a few seconds in, after the day banner.
+            guard let award = app.options.sticker else { return }
+            try? await Task.sleep(for: .seconds(3.6))
+            app.earn(award, count: app.options.stickerCount)
         }
     }
 
-    private func play(_ celebration: AppModel.Celebration) {
+    private func sticker(_ shown: AppModel.Celebration) -> some View {
+        let size: CGFloat = shown.award.isBig ? 160 : 153
+        let style = Arrival(shown.award)
+        return Sticker(award: shown.award, count: shown.count, size: size, shine: shine)
+            .scaleEffect(x: squash ? 1.07 : 1, y: squash ? 0.93 : 1, anchor: .bottom)
+            .scaleEffect(reduceMotion || landed ? 1 : style.fromScale)
+            .rotationEffect(.degrees(reduceMotion || landed ? 0 : style.fromTilt))
+            .rotation3DEffect(.degrees(reduceMotion || landed ? 0 : style.peel), axis: (x: 1, y: -1, z: 0),
+                              anchor: .topLeading, perspective: 0.6)
+            .offset(y: reduceMotion || landed ? 0 : style.fromY)
+            .opacity(landed ? 1 : 0)
+            .bangBurst(trigger: burst, pieces: shown.award.isBig ? 30 : 18, reach: shown.award.isBig ? 220 : 160)
+    }
+
+    private func play(_ celebration: AppModel.Celebration) async {
+        if celebration.delay > .zero { try? await Task.sleep(for: celebration.delay) }
+        guard app.celebration?.id == celebration.id else { return }
         landed = false
+        squash = false
+        shine = 0
         shown = celebration
-        if goal(celebration.kind) { Haptics.caught() } else { Haptics.bang() }
-        Task {
-            try? await Task.sleep(for: .milliseconds(30))
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.55)) { landed = true }
-            try? await Task.sleep(for: .milliseconds(goal(celebration.kind) ? 1900 : 1300))
-            guard shown?.id == celebration.id else { return }
-            withAnimation(LBMotion.leave) { landed = false }
-            try? await Task.sleep(for: .milliseconds(180))
-            if shown?.id == celebration.id { shown = nil }
+        try? await Task.sleep(for: .milliseconds(30))
+        let style = Arrival(celebration.award)
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : style.spring) { landed = true }
+        // The hit: when the sticker meets the glass, not when it starts moving.
+        try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 110))
+        haptic(celebration.award)
+        burst += 1
+        if celebration.award.isBig { flash += 1 }
+        if style.stamps, !reduceMotion {
+            withAnimation(.easeOut(duration: 0.07)) { squash = true }
+            try? await Task.sleep(for: .milliseconds(70))
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.5)) { squash = false }
+        }
+        if !reduceMotion { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.6)) { shine = 1 } }
+        try? await Task.sleep(for: .milliseconds(celebration.award.isBig || celebration.isNew ? 2100 : 1500))
+        guard shown?.id == celebration.id else { return }
+        withAnimation(LBMotion.leave) { landed = false }
+        try? await Task.sleep(for: .milliseconds(180))
+        if shown?.id == celebration.id { shown = nil }
+    }
+
+    private func haptic(_ award: Award) {
+        switch award {
+        case .threeDays, .sevenDays: Haptics.streak()
+        case .twentyFiveInARow, .dailyGoal, .firstCatch: Haptics.caught()
+        default: Haptics.bang()
         }
     }
 
-    private func goal(_ kind: AppModel.Celebration.Kind) -> Bool {
-        if case .goal = kind { true } else { false }
-    }
+    /// Where each sticker comes from. Most slap down from above their size; the goal drops like a
+    /// stamp and squashes once; the first save peels on from its top corner.
+    private struct Arrival {
+        var fromScale: CGFloat = 1.5
+        var fromTilt: Double = -14
+        var fromY: CGFloat = 0
+        var peel: Double = 0
+        var stamps = false
+        /// Andreas's tuning from the picker: stiffness 280, damping 19.
+        var spring = Animation.interpolatingSpring(mass: 1, stiffness: 280, damping: 19)
 
-    private func headline(_ kind: AppModel.Celebration.Kind) -> String {
-        switch kind {
-        case .streakOfClips(let count): "¡\(count)!"
-        case .goal: "¡Done!"
-        }
-    }
-
-    private func detail(_ kind: AppModel.Celebration.Kind) -> String {
-        switch kind {
-        case .streakOfClips: "clips in a row"
-        case .goal(let count): "\(count) clips today, goal reached"
+        init(_ award: Award) {
+            switch award {
+            case .dailyGoal:
+                fromScale = 1.3
+                fromTilt = 0
+                fromY = -60
+                stamps = true
+                spring = .spring(response: 0.22, dampingFraction: 0.9)
+            case .firstSave:
+                fromScale = 1.05
+                fromTilt = 4
+                peel = 75
+                spring = .spring(response: 0.4, dampingFraction: 0.62)
+            case .twentyFiveInARow, .sevenDays:
+                fromScale = 1.8
+                fromTilt = -24
+                spring = .interpolatingSpring(mass: 1, stiffness: 300, damping: 15)
+            case .tenInARow:
+                fromTilt = 14
+            default:
+                break
+            }
         }
     }
 }

@@ -1,5 +1,63 @@
 # Changelog
 
+## 08-12-2026, the word card floats in the thumb zone
+
+Andreas asked for floating variants, then picked D. In the feed, tapping a word now opens
+`Presentation/WordCard/FloatingWordCard.swift` instead of a sheet: a compact card just above the
+tab bar with the word, its one meaning in this clip, a hear-it button, and Save beside "I know this"
+under the thumb. The subtitle line with the word marked stays in view above it, and tapping
+outside closes it. The Saved tab keeps `WordCardView` as a sheet, since there is no clip behind
+it there. The other five variants and the `-cardVariant` flag are gone; their stills stay in
+`Docs/langbang/screens/word-card/`.
+
+## 08-12-2026, three word card variants to pick from
+
+The crit on the word card found that the sentence the word came from is hidden behind Save, and
+two meanings compete. Andreas picked those two to work on. `Presentation/WordCard/WordCardVariants.swift`
+has three answers behind `-cardVariant a|b|c`: A puts the sentence on top and folds the
+dictionary away, B makes the meaning the headline on a shorter sheet, C drops the sheet for a card
+over the paused clip above the real subtitles. The real `WordCardView` is unchanged until the pick.
+Stills: `Docs/langbang/screens/word-card/`.
+
+## 08-12-2026, the streak catches fire
+
+Andreas asked for "some liek fire animation or smth for the streaks like we had in tunnelvision app
+just reskinned or redevelop it".
+
+- `DesignSystem/Effects/Flame.swift`: TunnelVision's Rive flame redrawn in SwiftUI in the icon's red,
+  so LangBang takes on no Rive dependency for one effect. Three swaying tongues with side licks and a
+  curled tip, a glow, and embers. Gray while the streak waits on today; the red grows up out of the
+  gray base on TunnelVision's ignition spring.
+- The day banner lights it as today's stamp turns red and lets it burn while the banner is up. The
+  streak card on the Saved tab sits it on the number's baseline: gray until today counts, then red
+  and still. It flickers only during the banner, never at rest, and stays still under Reduce Motion.
+
+## 08-12-2026, stickers that land for every milestone, and a shelf to keep them
+
+Andreas said the "¡5! clips in a row" stamp read flat and asked for "custom stickers for each stuff
+in the row so dopamine its going high", plus awards. He picked the die-cut direction in the picker,
+tuned it, and asked that nothing be Japanese-only.
+
+- **Nine stickers.** `Domain/Award.swift` names them (5, 10 and 25 clips in a row, daily goal, first
+  save, first catch, 3 and 7 days in a row, first words) with their copy. `Presentation/Stickers/
+  Sticker.swift` draws each in code: its own die-cut silhouette, a white edge, a small tilt, red vinyl
+  or white paper, a shine band, and marks that are numbers, ¡! and symbols, never one language.
+- **The landing.** `CelebrationStamp` in `Presentation/Feed/Celebration.swift` replaces the dark box.
+  Stickers slap down on Andreas's spring (stiffness 280, damping 19), shine once, burst ¡! pieces and
+  thump; the goal stamps and squashes, the first save peels on. The big three flush the edges red.
+  It sits above the subtitles now. Reduce Motion keeps the sticker and the haptic. No sound.
+- **Earning.** `AppModel.earn(_:count:delay:)` records first-earned dates in `LearnerState.awards`
+  and lands the sticker. Streak stickers wait for the day banner, the first save waits for the card
+  to close. The first catch lands its sticker in place of the "Caught one" toast; later catches keep
+  the toast. `resetProgress` clears the shelf.
+- **The shelf.** `Presentation/Stickers/StickerShelf.swift` on the Saved tab under the stats: "Your
+  stickers, 5 of 9", earned in colour, locked as dashed outlines with their name.
+- **Not wired:** First words. Talk belongs to another session; it needs `app.earn(.firstWords)` on
+  the first user transcript.
+- Launch flags `-sticker`, `-count`, `-seedAwards`. `testStickerLandsAndGoesOnTheShelf` lands one and
+  checks the shelf; the core loop test now waits for the first-catch sticker. Brainstorm:
+  `Docs/langbang/stickers-brainstorm.md`, stills in `Docs/langbang/screens/stickers/`.
+
 ## 08-12-2026, the opening hits harder in the hand
 
 Andreas wanted more vibration on load, more oomph.

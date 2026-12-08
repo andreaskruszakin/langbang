@@ -76,7 +76,7 @@ final class WalkthroughRecording: XCTestCase {
         XCTAssertTrue(returned(), "僕 never came back")
         hold(2)
         feed.swipeUp()
-        XCTAssertTrue(app.descendants(matching: .any)["caught-toast"].firstMatch.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.descendants(matching: .any)["sticker-firstCatch"].firstMatch.waitForExistence(timeout: 6))
         hold(3)
 
         // The rail: slow it down, change the subtitles.

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The word card, set like TunnelVision's habit sheet: a dark sheet over the paused clip with
-/// grouped rows. The word, how it sounds, what it means here, how common it is, the line it came
+/// The word card on the Saved tab, set like TunnelVision's habit sheet: a dark sheet with grouped
+/// rows. The feed uses `FloatingWordCard` instead, since its subtitles already show the line. The word, how it sounds, what it means here, how common it is, the line it came
 /// from, one more example and the sentence's shape. A white Save pill and a quieter "I know this".
 struct WordCardView: View {
     @Environment(AppModel.self) private var app
