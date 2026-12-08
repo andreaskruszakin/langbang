@@ -9,7 +9,7 @@ struct ConfirmBadge: View {
         HStack(spacing: 8) {
             Image(systemName: icon)
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(LBColor.accentText)
+                .foregroundStyle(LBColor.text)
             Text(title)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(LBColor.text)

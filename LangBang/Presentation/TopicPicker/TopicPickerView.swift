@@ -102,7 +102,7 @@ struct SelectRow<Tile: View, Label: View, Detail: View>: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(minHeight: 72)
-            .background(selected ? LBColor.accent.opacity(0.16) : LBColor.card,
+            .background(selected ? LBColor.cardPressed : LBColor.card,
                         in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .strokeBorder(selected ? Color.white.opacity(0.35) : LBColor.hairline))

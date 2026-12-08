@@ -81,7 +81,7 @@ private struct FeedTopBar: View {
                         .contentTransition(.numericText())
                         .monospacedDigit()
                 }
-                .foregroundStyle(LBColor.accentText)
+                .foregroundStyle(LBColor.text)
                 .padding(.horizontal, 12)
                 .frame(height: 36)
                 .glassEffect(cornerRadius: 18, tint: .black.opacity(0.25))

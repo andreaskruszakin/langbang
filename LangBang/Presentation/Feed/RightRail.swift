@@ -82,9 +82,9 @@ private struct RailLabel: View {
         VStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(active ? LBColor.accentText : LBColor.text)
+                .foregroundStyle(active ? LBColor.onPrimary : LBColor.text)
                 .frame(width: 46, height: 46)
-                .glassEffect(cornerRadius: 23, tint: .black.opacity(0.25))
+                .glassEffect(cornerRadius: 23, tint: active ? LBColor.primary : .black.opacity(0.25))
             Text(label)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(LBColor.text)

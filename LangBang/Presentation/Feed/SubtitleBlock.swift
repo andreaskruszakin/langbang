@@ -75,7 +75,7 @@ private struct TokenView: View {
             .overlay {
                 if mark == .returning {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(LBColor.accentText, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                        .strokeBorder(LBColor.text.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
                         .padding(-3)
                 }
             }
@@ -95,7 +95,7 @@ private struct TokenView: View {
 
     private var color: Color {
         switch state {
-        case .speaking: LBColor.accentText
+        case .speaking: LBColor.text
         case .spoken: LBColor.text
         case .upcoming: mark == .plain ? LBColor.textUpcoming : LBColor.text
         }

@@ -1,5 +1,20 @@
 # Changelog
 
+## 08-12-2026, calmer red and the walkthrough
+
+Andreas said the red must not get cheap, and asked for a full walkthrough recording and more research.
+
+- **Red, less of it.** At rest red marks only the new word's underline, a picked check, the Save pill
+  and a caught word's tag. The spoken word is white again, the Caught count and Saved numbers are
+  white, a picked row is the raised gray card, "That word again" is neutral glass, and an active rail
+  control goes white. Red still bursts when something is earned. Files: `SubtitleBlock`, `ClipPage`,
+  `RightRail`, `FeedView`, `SavedView`, `TopicPickerView`, `ConfirmBadge`.
+- **Walkthrough.** `LangBangUITests/WalkthroughRecording.swift` drives the whole app at a watchable
+  pace (skipped unless `LANGBANG_RECORD=1`), and `scripts/langbang-walkthrough.sh` records it into
+  `exports/`. It opens DeviceHub on Xcode 27 so the run is visible on the Mac.
+- **Research.** `Docs/langbang/research-gaps.md`: the ten gaps that matter most, quick wins, and what
+  not to build.
+
 ## 08-12-2026, red leads
 
 Andreas asked for the icon's red to lead the app, with effects in the flow that feel rewarding.

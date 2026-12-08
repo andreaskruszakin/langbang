@@ -82,7 +82,7 @@ private struct ReturnBadge: View {
         .foregroundStyle(LBColor.text)
         .padding(.horizontal, 14)
         .frame(height: 34)
-        .glassEffect(cornerRadius: 17, tint: LBColor.accent.opacity(0.35))
+        .glassEffect(cornerRadius: 17, tint: .black.opacity(0.25))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("seen-before")
     }

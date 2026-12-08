@@ -54,7 +54,7 @@ struct SavedView: View {
 
     private var header: some View {
         HStack(spacing: 0) {
-            Stat(value: app.caught, label: "Caught", accent: true)
+            Stat(value: app.caught, label: "Caught")
             Rectangle().fill(LBColor.hairline).frame(width: 1, height: 56)
             Stat(value: app.saved.count, label: "Words")
             Rectangle().fill(LBColor.hairline).frame(width: 1, height: 56)
@@ -124,18 +124,17 @@ struct SavedView: View {
 private struct Stat: View {
     let value: Int
     let label: String
-    var accent = false
 
     var body: some View {
         VStack(spacing: 2) {
             Text("\(value)")
                 .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(accent ? LBColor.accentText : LBColor.text)
+                .foregroundStyle(LBColor.text)
                 .monospacedDigit()
                 .contentTransition(.numericText())
             Text(label)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(accent ? LBColor.accentText : LBColor.text)
+                .foregroundStyle(LBColor.text)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
