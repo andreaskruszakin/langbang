@@ -19,7 +19,6 @@ import Foundation
 ///   -sticker fiveInARow    land this sticker over the feed a few seconds after launch (any Award
 ///                          raw value; fiveInARow, tenInARow and twentyFiveInARow take -count)
 ///   -count 10              the clips-in-a-row number for -sticker
-///   -cardVariant a         open words in a word card variant from the pick (a, b or c)
 struct LaunchOptions {
     let reset: Bool
     let topics: [String]?
@@ -37,7 +36,6 @@ struct LaunchOptions {
     let seedAwards: Bool
     let sticker: Award?
     let stickerCount: Int?
-    let cardVariant: WordCardVariant?
 
     static let current = LaunchOptions(arguments: ProcessInfo.processInfo.arguments)
 
@@ -62,6 +60,5 @@ struct LaunchOptions {
         seedAwards = arguments.contains("-seedAwards")
         sticker = value("-sticker").flatMap(Award.init(rawValue:))
         stickerCount = value("-count").flatMap(Int.init)
-        cardVariant = value("-cardVariant").flatMap(WordCardVariant.init(rawValue:))
     }
 }

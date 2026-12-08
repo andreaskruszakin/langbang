@@ -1,5 +1,15 @@
 # Changelog
 
+## 08-12-2026, the word card floats in the thumb zone
+
+Andreas asked for floating variants, then picked D. In the feed, tapping a word now opens
+`Presentation/WordCard/FloatingWordCard.swift` instead of a sheet: a compact card just above the
+tab bar with the word, its one meaning in this clip, a hear-it button, and Save beside "I know this"
+under the thumb. The subtitle line with the word marked stays in view above it, and tapping
+outside closes it. The Saved tab keeps `WordCardView` as a sheet, since there is no clip behind
+it there. The other five variants and the `-cardVariant` flag are gone; their stills stay in
+`Docs/langbang/screens/word-card/`.
+
 ## 08-12-2026, three word card variants to pick from
 
 The crit on the word card found that the sentence the word came from is hidden behind Save, and
