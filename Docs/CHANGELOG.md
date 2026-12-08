@@ -1,5 +1,19 @@
 # Changelog
 
+## 08-12-2026, Bang talks as a glass bang (prototype)
+
+The Talk tab's red orb can now be the icon's two glass bangs, behind `-talkBang 1`. The orb stays
+the default. `Presentation/Talk/TalkBang.metal` draws the bangs from a distance field with a
+`.layerEffect` shader: bevel, the icon's gradient, a thin lit edge, a rim, one specular, a caustic
+and grain. `Presentation/Talk/TalkBang.swift` gives it three states. At rest it breathes in dark
+ruby glass. Listening, it leans in and the ¡ dot nods with your voice. Speaking, the bars stretch
+and bounce apart, the ! dot opens like a mouth, and the glass lights red with Bang's voice.
+`TalkBangDemo` fakes the loudness for stills (`-talkBang demo`, or `idle`, `listening`,
+`speaking` to hold one). `LaunchOptions.talkBang` parses the flag; `TalkView` picks the orb or the
+bang and lets the demo set the status line. Research and the recommendation:
+`Docs/langbang/talk-bang/research.md`. Building needs Xcode's Metal toolchain
+(`xcodebuild -downloadComponent MetalToolchain`).
+
 ## 08-12-2026, the README is about LangBang
 
 Andreas asked for the repo's README to show the latest app and say what LangBang is and how it
