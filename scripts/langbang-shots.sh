@@ -1,0 +1,35 @@
+#!/bin/bash
+# Builds LangBang and takes the hand-back stills on a simulator. Runs on a Mac with Xcode.
+#   scripts/langbang-shots.sh [out-dir]
+# LANGBANG_DEVICE names the simulator (default "LangBang iPhone 17 Pro", created if missing).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${1:-$ROOT/shots}"
+NAME="${LANGBANG_DEVICE:-LangBang iPhone 17 Pro}"
+BUNDLE=com.andreaskruszakin.LangBang
+mkdir -p "$OUT"
+UDID=$(xcrun simctl list devices available | grep "$NAME (" | grep -oE "[0-9A-F-]{36}" | head -1 || true)
+[ -z "$UDID" ] && UDID=$(xcrun simctl create "$NAME" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro)
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b >/dev/null
+xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+xcodebuild build -project "$ROOT/LangBang.xcodeproj" -scheme LangBang -destination "platform=iOS Simulator,id=$UDID" \
+  -derivedDataPath "$ROOT/.derived" CODE_SIGNING_ALLOWED=NO -quiet
+xcrun simctl install "$UDID" "$ROOT/.derived/Build/Products/Debug-iphonesimulator/LangBang.app"
+
+shot() { # name, wait seconds, launch args...
+  local name=$1 wait=$2; shift 2
+  xcrun simctl terminate "$UDID" $BUNDLE >/dev/null 2>&1 || true
+  xcrun simctl launch "$UDID" $BUNDLE "$@" >/dev/null
+  sleep "$wait"
+  xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null 2>&1
+  echo "$OUT/$name.png"
+}
+shot 01-welcome 3 -reset -muted
+shot 01b-language 3 -reset -muted -onboardingStep 1
+shot 01c-level 3 -reset -muted -onboardingStep 2
+shot 01d-topics 3 -reset -muted -onboardingStep 3
+shot 01e-try-it 4 -reset -muted -onboardingStep 4 -triedWord
+shot 02-feed 4 -reset -muted -topics food,tokyo -freezeAt 2.05
+shot 03-word-card 5 -reset -muted -topics food,tokyo -freezeAt 2.05 -openCard
+shot 04-saved 3 -reset -muted -topics food,tokyo -seedSaved -tab saved

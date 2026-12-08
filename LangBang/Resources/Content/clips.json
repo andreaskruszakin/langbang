@@ -1,0 +1,930 @@
+{
+ "topics": [
+  {
+   "id": "food",
+   "name": "Food",
+   "glyph": "食",
+   "kana": "たべもの"
+  },
+  {
+   "id": "tokyo",
+   "name": "Tokyo life",
+   "glyph": "街",
+   "kana": "とうきょう"
+  },
+  {
+   "id": "anime",
+   "name": "Anime & games",
+   "glyph": "遊",
+   "kana": "あそび"
+  }
+ ],
+ "clips": [
+  {
+   "id": "food-1",
+   "topic": "food",
+   "english": "Ramen is really delicious.",
+   "newWord": "oishii",
+   "duration": 3.81,
+   "video": "food-1.mp4",
+   "glyph": "麺",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "ラーメン",
+     "start": 0.45,
+     "end": 1.273,
+     "word": "ramen",
+     "role": "topic"
+    },
+    {
+     "text": "は",
+     "start": 1.273,
+     "end": 1.386,
+     "word": "wa",
+     "role": "topic"
+    },
+    {
+     "text": "{本当|ほんとう}に",
+     "start": 1.386,
+     "end": 1.952,
+     "word": "hontouni",
+     "role": "other"
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 1.952,
+     "end": 2.74,
+     "word": "oishii",
+     "role": "verb",
+     "meaningHere": "delicious (here: the ramen tastes great)"
+    },
+    {
+     "text": "です",
+     "start": 2.74,
+     "end": 2.891,
+     "word": "desu",
+     "role": "verb"
+    },
+    {
+     "text": "。",
+     "start": 2.891,
+     "end": 2.914
+    }
+   ]
+  },
+  {
+   "id": "food-2",
+   "topic": "food",
+   "english": "I ate bread for breakfast.",
+   "newWord": "asagohan",
+   "duration": 3.64,
+   "video": "food-2.mp4",
+   "glyph": "朝",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "{朝|あさ}ご{飯|はん}",
+     "start": 0.45,
+     "end": 1.438,
+     "word": "asagohan",
+     "role": "time",
+     "meaningHere": "breakfast"
+    },
+    {
+     "text": "に",
+     "start": 1.438,
+     "end": 1.577,
+     "word": "ni",
+     "role": "time"
+    },
+    {
+     "text": "パン",
+     "start": 1.577,
+     "end": 1.857,
+     "word": "pan",
+     "role": "object"
+    },
+    {
+     "text": "を",
+     "start": 1.857,
+     "end": 1.973,
+     "word": "wo",
+     "role": "object"
+    },
+    {
+     "text": "{食|た}べました",
+     "start": 1.973,
+     "end": 2.555,
+     "word": "taberu",
+     "role": "verb",
+     "meaningHere": "ate (polite past)"
+    },
+    {
+     "text": "。",
+     "start": 2.555,
+     "end": 2.738
+    }
+   ]
+  },
+  {
+   "id": "food-3",
+   "topic": "food",
+   "english": "This shop's sushi is a bit expensive.",
+   "newWord": "mise",
+   "duration": 3.67,
+   "video": "food-3.mp4",
+   "glyph": "寿",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "この",
+     "start": 0.45,
+     "end": 1.248,
+     "word": "kono",
+     "role": "topic"
+    },
+    {
+     "text": "{店|みせ}",
+     "start": 1.248,
+     "end": 1.416,
+     "word": "mise",
+     "role": "topic",
+     "meaningHere": "shop, restaurant (the sushi place)"
+    },
+    {
+     "text": "の",
+     "start": 1.416,
+     "end": 1.5,
+     "word": "no",
+     "role": "topic"
+    },
+    {
+     "text": "{寿司|すし}",
+     "start": 1.5,
+     "end": 1.667,
+     "word": "sushi",
+     "role": "topic"
+    },
+    {
+     "text": "は",
+     "start": 1.667,
+     "end": 1.763,
+     "word": "wa",
+     "role": "topic"
+    },
+    {
+     "text": "ちょっと",
+     "start": 1.763,
+     "end": 2.146,
+     "word": "chotto",
+     "role": "other"
+    },
+    {
+     "text": "{高|たか}い",
+     "start": 2.146,
+     "end": 2.585,
+     "word": "takai",
+     "role": "verb",
+     "meaningHere": "expensive"
+    },
+    {
+     "text": "。",
+     "start": 2.585,
+     "end": 2.767
+    }
+   ]
+  },
+  {
+   "id": "food-4",
+   "topic": "food",
+   "english": "I'm hungry, so let's eat something.",
+   "newWord": "onaka",
+   "duration": 4.01,
+   "video": "food-4.mp4",
+   "glyph": "腹",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "お{腹|なか}",
+     "start": 0.45,
+     "end": 1.076,
+     "word": "onaka",
+     "role": "subject",
+     "meaningHere": "stomach (お腹が空いた = I'm hungry)"
+    },
+    {
+     "text": "が",
+     "start": 1.076,
+     "end": 1.285,
+     "word": "ga",
+     "role": "subject"
+    },
+    {
+     "text": "{空|す}いた",
+     "start": 1.285,
+     "end": 1.912,
+     "word": "suku",
+     "role": "verb",
+     "meaningHere": "became empty"
+    },
+    {
+     "text": "から",
+     "start": 1.912,
+     "end": 2.292,
+     "word": "kara",
+     "role": "other"
+    },
+    {
+     "text": "、",
+     "start": 2.292,
+     "end": 2.349
+    },
+    {
+     "text": "{何|なに}か",
+     "start": 2.349,
+     "end": 2.919,
+     "word": "nanika",
+     "role": "object"
+    },
+    {
+     "text": "{食|た}べよう",
+     "start": 2.919,
+     "end": 3.095,
+     "word": "taberu",
+     "role": "verb",
+     "meaningHere": "let's eat"
+    },
+    {
+     "text": "。",
+     "start": 3.095,
+     "end": 3.109
+    }
+   ]
+  },
+  {
+   "id": "food-5",
+   "topic": "food",
+   "english": "The curry my mom makes is the best.",
+   "newWord": "ichiban",
+   "duration": 4.0,
+   "video": "food-5.mp4",
+   "glyph": "母",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "{母|はは}",
+     "start": 0.45,
+     "end": 0.889,
+     "word": "haha",
+     "role": "subject"
+    },
+    {
+     "text": "の",
+     "start": 0.889,
+     "end": 0.994,
+     "word": "no",
+     "role": "subject"
+    },
+    {
+     "text": "{作|つく}る",
+     "start": 0.994,
+     "end": 1.308,
+     "word": "tsukuru",
+     "role": "subject",
+     "meaningHere": "makes"
+    },
+    {
+     "text": "カレー",
+     "start": 1.308,
+     "end": 1.857,
+     "word": "karee",
+     "role": "subject"
+    },
+    {
+     "text": "が",
+     "start": 1.857,
+     "end": 2.066,
+     "word": "ga",
+     "role": "subject"
+    },
+    {
+     "text": "{一番|いちばん}",
+     "start": 2.066,
+     "end": 2.904,
+     "word": "ichiban",
+     "role": "other",
+     "meaningHere": "the most, the best"
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 2.904,
+     "end": 3.084,
+     "word": "oishii",
+     "role": "verb",
+     "meaningHere": "delicious"
+    },
+    {
+     "text": "。",
+     "start": 3.084,
+     "end": 3.097
+    }
+   ]
+  },
+  {
+   "id": "tokyo-1",
+   "topic": "tokyo",
+   "english": "Every morning the train is packed.",
+   "newWord": "komu",
+   "duration": 4.03,
+   "video": "tokyo-1.mp4",
+   "glyph": "電",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "{毎朝|まいあさ}",
+     "start": 0.45,
+     "end": 1.253,
+     "word": "maiasa",
+     "role": "time"
+    },
+    {
+     "text": "、",
+     "start": 1.253,
+     "end": 1.291
+    },
+    {
+     "text": "{電車|でんしゃ}",
+     "start": 1.291,
+     "end": 1.802,
+     "word": "densha",
+     "role": "topic"
+    },
+    {
+     "text": "は",
+     "start": 1.802,
+     "end": 1.917,
+     "word": "wa",
+     "role": "topic"
+    },
+    {
+     "text": "すごく",
+     "start": 1.917,
+     "end": 2.261,
+     "word": "sugoku",
+     "role": "other"
+    },
+    {
+     "text": "{混|こ}んでいる",
+     "start": 2.261,
+     "end": 2.949,
+     "word": "komu",
+     "role": "verb",
+     "meaningHere": "is crowded, packed"
+    },
+    {
+     "text": "。",
+     "start": 2.949,
+     "end": 3.127
+    }
+   ]
+  },
+  {
+   "id": "tokyo-2",
+   "topic": "tokyo",
+   "english": "I'm waiting for a friend at Shibuya station.",
+   "newWord": "matsu",
+   "duration": 4.3,
+   "video": "tokyo-2.mp4",
+   "glyph": "駅",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "{渋谷|しぶや}",
+     "start": 0.45,
+     "end": 1.079,
+     "word": "shibuya",
+     "role": "place"
+    },
+    {
+     "text": "の",
+     "start": 1.079,
+     "end": 1.255,
+     "word": "no",
+     "role": "place"
+    },
+    {
+     "text": "{駅|えき}",
+     "start": 1.255,
+     "end": 1.607,
+     "word": "eki",
+     "role": "place"
+    },
+    {
+     "text": "で",
+     "start": 1.607,
+     "end": 1.759,
+     "word": "de",
+     "role": "place"
+    },
+    {
+     "text": "{友達|ともだち}",
+     "start": 1.759,
+     "end": 2.366,
+     "word": "tomodachi",
+     "role": "object"
+    },
+    {
+     "text": "を",
+     "start": 2.366,
+     "end": 2.488,
+     "word": "wo",
+     "role": "object"
+    },
+    {
+     "text": "{待|ま}っています",
+     "start": 2.488,
+     "end": 3.224,
+     "word": "matsu",
+     "role": "verb",
+     "meaningHere": "am waiting (for)"
+    },
+    {
+     "text": "。",
+     "start": 3.224,
+     "end": 3.401
+    }
+   ]
+  },
+  {
+   "id": "tokyo-3",
+   "topic": "tokyo",
+   "english": "The last train is always packed.",
+   "newWord": "shuuden",
+   "duration": 3.49,
+   "video": "tokyo-3.mp4",
+   "glyph": "終",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "{終電|しゅうでん}",
+     "start": 0.45,
+     "end": 1.313,
+     "word": "shuuden",
+     "role": "topic",
+     "meaningHere": "the last train of the night"
+    },
+    {
+     "text": "は",
+     "start": 1.313,
+     "end": 1.413,
+     "word": "wa",
+     "role": "topic"
+    },
+    {
+     "text": "いつも",
+     "start": 1.413,
+     "end": 1.712,
+     "word": "itsumo",
+     "role": "other"
+    },
+    {
+     "text": "{混|こ}んでいる",
+     "start": 1.712,
+     "end": 2.411,
+     "word": "komu",
+     "role": "verb",
+     "meaningHere": "is crowded, packed"
+    },
+    {
+     "text": "。",
+     "start": 2.411,
+     "end": 2.588
+    }
+   ]
+  },
+  {
+   "id": "tokyo-4",
+   "topic": "tokyo",
+   "english": "I bought breakfast at the convenience store.",
+   "newWord": "konbini",
+   "duration": 3.67,
+   "video": "tokyo-4.mp4",
+   "glyph": "買",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "コンビニ",
+     "start": 0.45,
+     "end": 1.338,
+     "word": "konbini",
+     "role": "place",
+     "meaningHere": "convenience store (7-Eleven, Lawson...)"
+    },
+    {
+     "text": "で",
+     "start": 1.338,
+     "end": 1.469,
+     "word": "de",
+     "role": "place"
+    },
+    {
+     "text": "{朝|あさ}ご{飯|はん}",
+     "start": 1.469,
+     "end": 2.126,
+     "word": "asagohan",
+     "role": "object",
+     "meaningHere": "breakfast"
+    },
+    {
+     "text": "を",
+     "start": 2.126,
+     "end": 2.241,
+     "word": "wo",
+     "role": "object"
+    },
+    {
+     "text": "{買|か}った",
+     "start": 2.241,
+     "end": 2.585,
+     "word": "kau",
+     "role": "verb",
+     "meaningHere": "bought"
+    },
+    {
+     "text": "。",
+     "start": 2.585,
+     "end": 2.767
+    }
+   ]
+  },
+  {
+   "id": "tokyo-5",
+   "topic": "tokyo",
+   "english": "Tokyo at night is really beautiful.",
+   "newWord": "kirei",
+   "duration": 3.94,
+   "video": "tokyo-5.mp4",
+   "glyph": "夜",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "{夜|よる}",
+     "start": 0.45,
+     "end": 0.849,
+     "word": "yoru",
+     "role": "topic"
+    },
+    {
+     "text": "の",
+     "start": 0.849,
+     "end": 0.972,
+     "word": "no",
+     "role": "topic"
+    },
+    {
+     "text": "{東京|とうきょう}",
+     "start": 0.972,
+     "end": 1.587,
+     "word": "toukyou",
+     "role": "topic"
+    },
+    {
+     "text": "は",
+     "start": 1.587,
+     "end": 1.707,
+     "word": "wa",
+     "role": "topic"
+    },
+    {
+     "text": "{本当|ほんとう}に",
+     "start": 1.707,
+     "end": 2.306,
+     "word": "hontouni",
+     "role": "other"
+    },
+    {
+     "text": "きれい",
+     "start": 2.306,
+     "end": 2.855,
+     "word": "kirei",
+     "role": "verb",
+     "meaningHere": "beautiful (the city lights)"
+    },
+    {
+     "text": "だ",
+     "start": 2.855,
+     "end": 2.994,
+     "word": "da",
+     "role": "verb"
+    },
+    {
+     "text": "。",
+     "start": 2.994,
+     "end": 3.035
+    }
+   ]
+  },
+  {
+   "id": "anime-1",
+   "topic": "anime",
+   "english": "This game is ridiculously hard.",
+   "newWord": "muzukashii",
+   "duration": 3.77,
+   "video": "anime-1.mp4",
+   "glyph": "難",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "この",
+     "start": 0.45,
+     "end": 1.308,
+     "word": "kono",
+     "role": "topic"
+    },
+    {
+     "text": "ゲーム",
+     "start": 1.308,
+     "end": 1.726,
+     "word": "geemu",
+     "role": "topic"
+    },
+    {
+     "text": "は",
+     "start": 1.726,
+     "end": 1.865,
+     "word": "wa",
+     "role": "topic"
+    },
+    {
+     "text": "めちゃくちゃ",
+     "start": 1.865,
+     "end": 2.7,
+     "word": "mechakucha",
+     "role": "other"
+    },
+    {
+     "text": "{難|むずか}しい",
+     "start": 2.7,
+     "end": 2.862,
+     "word": "muzukashii",
+     "role": "verb",
+     "meaningHere": "hard, difficult"
+    },
+    {
+     "text": "。",
+     "start": 2.862,
+     "end": 2.872
+    }
+   ]
+  },
+  {
+   "id": "anime-2",
+   "topic": "anime",
+   "english": "The main character finally woke up to his power!",
+   "newWord": "shujinkou",
+   "duration": 3.66,
+   "video": "anime-2.mp4",
+   "glyph": "覚",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "{主人公|しゅじんこう}",
+     "start": 0.45,
+     "end": 1.348,
+     "word": "shujinkou",
+     "role": "subject",
+     "meaningHere": "the main character, the hero"
+    },
+    {
+     "text": "が",
+     "start": 1.348,
+     "end": 1.455,
+     "word": "ga",
+     "role": "subject"
+    },
+    {
+     "text": "ついに",
+     "start": 1.455,
+     "end": 1.777,
+     "word": "tsuini",
+     "role": "other"
+    },
+    {
+     "text": "{覚醒|かくせい}した",
+     "start": 1.777,
+     "end": 2.585,
+     "word": "kakusei",
+     "role": "verb",
+     "meaningHere": "awakened (powered up)"
+    },
+    {
+     "text": "!",
+     "start": 2.585,
+     "end": 2.762
+    }
+   ]
+  },
+  {
+   "id": "anime-3",
+   "topic": "anime",
+   "english": "I'm definitely beating the next boss.",
+   "newWord": "taosu",
+   "duration": 3.79,
+   "video": "anime-3.mp4",
+   "glyph": "倒",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "{次|つぎ}",
+     "start": 0.45,
+     "end": 0.929,
+     "word": "tsugi",
+     "role": "topic"
+    },
+    {
+     "text": "の",
+     "start": 0.929,
+     "end": 1.133,
+     "word": "no",
+     "role": "topic"
+    },
+    {
+     "text": "ボス",
+     "start": 1.133,
+     "end": 1.543,
+     "word": "bosu",
+     "role": "topic"
+    },
+    {
+     "text": "は",
+     "start": 1.543,
+     "end": 1.657,
+     "word": "wa",
+     "role": "topic"
+    },
+    {
+     "text": "{絶対|ぜったい}に",
+     "start": 1.657,
+     "end": 2.231,
+     "word": "zettaini",
+     "role": "other"
+    },
+    {
+     "text": "{倒|たお}す",
+     "start": 2.231,
+     "end": 2.76,
+     "word": "taosu",
+     "role": "verb",
+     "meaningHere": "beat, take down"
+    },
+    {
+     "text": "。",
+     "start": 2.76,
+     "end": 2.891
+    }
+   ]
+  },
+  {
+   "id": "anime-4",
+   "topic": "anime",
+   "english": "I watched a new anime with a friend.",
+   "newWord": "isshoni",
+   "duration": 4.43,
+   "video": "anime-4.mp4",
+   "glyph": "見",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "{友達|ともだち}",
+     "start": 0.45,
+     "end": 1.348,
+     "word": "tomodachi",
+     "role": "other"
+    },
+    {
+     "text": "と",
+     "start": 1.348,
+     "end": 1.433,
+     "word": "to",
+     "role": "other"
+    },
+    {
+     "text": "{一緒|いっしょ}に",
+     "start": 1.433,
+     "end": 1.857,
+     "word": "isshoni",
+     "role": "other",
+     "meaningHere": "together (with)"
+    },
+    {
+     "text": "{新|あたら}しい",
+     "start": 1.857,
+     "end": 2.535,
+     "word": "atarashii",
+     "role": "object"
+    },
+    {
+     "text": "アニメ",
+     "start": 2.535,
+     "end": 3.024,
+     "word": "anime",
+     "role": "object"
+    },
+    {
+     "text": "を",
+     "start": 3.024,
+     "end": 3.134,
+     "word": "wo",
+     "role": "object"
+    },
+    {
+     "text": "{見|み}た",
+     "start": 3.134,
+     "end": 3.353,
+     "word": "miru",
+     "role": "verb",
+     "meaningHere": "watched"
+    },
+    {
+     "text": "。",
+     "start": 3.353,
+     "end": 3.528
+    }
+   ]
+  },
+  {
+   "id": "anime-5",
+   "topic": "anime",
+   "english": "This boss is hard, but I'm going to win!",
+   "newWord": "katsu",
+   "duration": 4.7,
+   "video": "anime-5.mp4",
+   "glyph": "勝",
+   "voice": "Kyoko (Apple text-to-speech)",
+   "tokens": [
+    {
+     "text": "この",
+     "start": 0.45,
+     "end": 1.258,
+     "word": "kono",
+     "role": "topic"
+    },
+    {
+     "text": "ボス",
+     "start": 1.258,
+     "end": 1.576,
+     "word": "bosu",
+     "role": "topic"
+    },
+    {
+     "text": "は",
+     "start": 1.576,
+     "end": 1.735,
+     "word": "wa",
+     "role": "topic"
+    },
+    {
+     "text": "{難|むずか}しい",
+     "start": 1.735,
+     "end": 2.53,
+     "word": "muzukashii",
+     "role": "verb",
+     "meaningHere": "hard"
+    },
+    {
+     "text": "けど",
+     "start": 2.53,
+     "end": 2.719,
+     "word": "kedo",
+     "role": "other"
+    },
+    {
+     "text": "、",
+     "start": 2.719,
+     "end": 2.747
+    },
+    {
+     "text": "{絶対|ぜったい}に",
+     "start": 2.747,
+     "end": 3.219,
+     "word": "zettaini",
+     "role": "other"
+    },
+    {
+     "text": "{勝|か}つ",
+     "start": 3.219,
+     "end": 3.628,
+     "word": "katsu",
+     "role": "verb",
+     "meaningHere": "win"
+    },
+    {
+     "text": "!",
+     "start": 3.628,
+     "end": 3.801
+    }
+   ]
+  }
+ ]
+}

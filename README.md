@@ -1,5 +1,7 @@
 # TunnelVision
 
+> **LangBang v0 lives here too.** A short-video feed for learning Japanese, built on this codebase. Open `LangBang.xcodeproj`; the guide is in [Docs/langbang/README.md](Docs/langbang/README.md).
+
 A habit tracker for iPhone that also limits the apps that eat the day. You plan habits, do them
 with a timer or a counter, keep a streak, and see friends on a leaderboard. When an app's time
 runs out, a friend decides whether you get more. I was the designer on the app in a team of

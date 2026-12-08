@@ -2,6 +2,28 @@
 
 ## 08-12-2026
 
+LangBang v0: a short-video feed for learning Japanese, built in this repo beside TunnelVision.
+
+Andreas asked for a base to iterate on before Migaku's design exercise: a TikTok-style feed of Japanese
+sentences tied to a topic, a right rail of actions, and a card that explains the word you don't know.
+He then asked for it to look like TunnelVision's clean design, and for a proper onboarding that treats
+LangBang as an app for many languages.
+
+- **App.** New `LangBang.xcodeproj` with one app target and a UI test target, bundle id
+  `com.andreaskruszakin.LangBang`. It links no packages, so it can't reach TunnelVision's Supabase.
+- **Look.** TunnelVision's ground, cards, white pill buttons, native glass tab bar and copied
+  `GlassModifier`; `Spacing.swift` copied from its tokens. One green (`LBColor.accent`) marks the new
+  word, the spoken word and Caught.
+- **Onboarding.** `OnboardingView`, `WelcomeStep`, `TryItStep`: language, level, topics and a first tap.
+- **Feed.** `FeedViewModel`, `ClipPlayer`, `ClipPage`, `SubtitleBlock`, `RightRail`.
+- **Word card and Saved.** `WordCardView`, `SentenceShapeStrip`, `SavedView`, `SourcesView`.
+- **Placeholder rule.** `ReturnRule` brings a saved word back two clips later.
+- **Content.** 15 clips in three topics, Kyoko voice with word timings from the synthesizer's markers
+  (`scripts/content/`), 59 hand-written dictionary entries.
+- **Tests.** `CoreLoopUITests`: onboarding to feed, save then return then caught, subtitle modes.
+
+## 08-12-2026
+
 The README tells the project's story.
 
 - **Where it came from.** `README.md` has a new section with the team of three and who did what,

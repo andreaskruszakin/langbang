@@ -1,0 +1,89 @@
+import SwiftUI
+
+/// LangBang's palette, taken from TunnelVision's: a black ground, gray rounded cards, white for
+/// primary actions and one soft green that marks only what matters in the feed (the new word,
+/// the spoken word and Caught).
+enum LBColor {
+    // Ground and surfaces (TunnelVision's DSColors values)
+    static let ink = Color.black
+    static let inkRaised = Color(white: 0.10)
+    static let card = Color(white: 0.12)
+    static let cardPressed = Color(white: 0.15)
+    static let sheet = Color(red: 0.1098, green: 0.1098, blue: 0.1192)
+    static let sheetRow = Color(white: 0.16)
+    static let hairline = Color.white.opacity(0.08)
+
+    // Text
+    static let text = Color.white
+    static let textMuted = Color(red: 0.6, green: 0.6, blue: 0.61)
+    static let textUpcoming = Color.white.opacity(0.6)
+
+    // Accent: TunnelVision's buddy green
+    static let accent = Color(red: 0.48, green: 0.95, blue: 0.40)
+    static let onAccent = Color.black
+    static let highlighter = Color(red: 0.48, green: 0.95, blue: 0.40).opacity(0.28)
+
+    // Primary button (white pill, black label)
+    static let primary = Color.white
+    static let onPrimary = Color.black
+
+    static func role(_ role: SentenceRole) -> (fill: Color, ink: Color) {
+        switch role {
+        case .topic: (Color(red: 0.16, green: 0.20, blue: 0.30), Color(red: 0.70, green: 0.80, blue: 1.0))
+        case .subject: (Color(red: 0.30, green: 0.17, blue: 0.15), Color(red: 1.0, green: 0.76, blue: 0.68))
+        case .object: (Color(red: 0.17, green: 0.26, blue: 0.15), Color(red: 0.75, green: 0.95, blue: 0.66))
+        case .place: (Color(red: 0.24, green: 0.18, blue: 0.32), Color(red: 0.86, green: 0.76, blue: 1.0))
+        case .time: (Color(red: 0.30, green: 0.25, blue: 0.12), Color(red: 1.0, green: 0.88, blue: 0.55))
+        case .verb: (Color.white, Color.black)
+        case .other: (Color(white: 0.20), textMuted)
+        }
+    }
+}
+
+/// System type throughout, as in TunnelVision: bold titles, regular body, Hiragino for Japanese.
+enum LBFont {
+    static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .bold) }
+
+    static func japanese(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
+        .system(size: size, weight: weight)
+    }
+
+    static let body = Font.system(size: 15, weight: .regular)
+    static let caption = Font.system(size: 12, weight: .regular)
+}
+
+/// Motion: 0.1s for anything that answers a finger, springs for arrivals, quicker exits.
+enum LBMotion {
+    static let press = Animation.easeOut(duration: 0.1)
+    static let arrive = Animation.spring(response: 0.34, dampingFraction: 0.82)
+    static let pop = Animation.spring(response: 0.3, dampingFraction: 0.7)
+    static let leave = Animation.easeIn(duration: 0.16)
+    static let fly = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.42)
+}
+
+/// TunnelVision's primary button: a white pill with a black label.
+struct PrimaryPillStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(isEnabled ? LBColor.onPrimary : LBColor.textMuted)
+            .frame(maxWidth: .infinity)
+            .frame(height: 54)
+            .background(isEnabled ? LBColor.primary : LBColor.card, in: Capsule())
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(LBMotion.press, value: configuration.isPressed)
+    }
+}
+
+/// Scales a control down a little while pressed.
+struct PressStyle: ButtonStyle {
+    var scale: CGFloat = 0.97
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .animation(LBMotion.press, value: configuration.isPressed)
+    }
+}

@@ -1,0 +1,84 @@
+{
+  "topics": [
+    { "id": "food",   "name": "Food",          "glyph": "食", "kana": "たべもの" },
+    { "id": "tokyo",  "name": "Tokyo life",    "glyph": "街", "kana": "とうきょう" },
+    { "id": "anime",  "name": "Anime & games", "glyph": "遊", "kana": "あそび" }
+  ],
+  "clips": [
+    { "id": "food-1", "topic": "food", "en": "Ramen is really delicious.", "target": "oishii",
+      "tokens": [
+        ["ラーメン", "ramen", "topic"], ["は", "wa", "topic"], ["{本当|ほんとう}に", "hontouni", "other"],
+        ["{美味|おい}しい", "oishii", "verb", "delicious (here: the ramen tastes great)"], ["です", "desu", "verb"], ["。", null, null]
+      ] },
+    { "id": "food-2", "topic": "food", "en": "I ate bread for breakfast.", "target": "asagohan",
+      "tokens": [
+        ["{朝|あさ}ご{飯|はん}", "asagohan", "time", "breakfast"], ["に", "ni", "time"], ["パン", "pan", "object"], ["を", "wo", "object"],
+        ["{食|た}べました", "taberu", "verb", "ate (polite past)"], ["。", null, null]
+      ] },
+    { "id": "food-3", "topic": "food", "en": "This shop's sushi is a bit expensive.", "target": "mise",
+      "tokens": [
+        ["この", "kono", "topic"], ["{店|みせ}", "mise", "topic", "shop, restaurant (the sushi place)"], ["の", "no", "topic"], ["{寿司|すし}", "sushi", "topic"], ["は", "wa", "topic"],
+        ["ちょっと", "chotto", "other"], ["{高|たか}い", "takai", "verb", "expensive"], ["。", null, null]
+      ] },
+    { "id": "food-4", "topic": "food", "en": "I'm hungry, so let's eat something.", "target": "onaka",
+      "tokens": [
+        ["お{腹|なか}", "onaka", "subject", "stomach (お腹が空いた = I'm hungry)"], ["が", "ga", "subject"], ["{空|す}いた", "suku", "verb", "became empty"], ["から", "kara", "other"], ["、", null, null],
+        ["{何|なに}か", "nanika", "object"], ["{食|た}べよう", "taberu", "verb", "let's eat"], ["。", null, null]
+      ] },
+    { "id": "food-5", "topic": "food", "en": "The curry my mom makes is the best.", "target": "ichiban",
+      "tokens": [
+        ["{母|はは}", "haha", "subject"], ["の", "no", "subject"], ["{作|つく}る", "tsukuru", "subject", "makes"], ["カレー", "karee", "subject"], ["が", "ga", "subject"],
+        ["{一番|いちばん}", "ichiban", "other", "the most, the best"], ["{美味|おい}しい", "oishii", "verb", "delicious"], ["。", null, null]
+      ] },
+    { "id": "tokyo-1", "topic": "tokyo", "en": "Every morning the train is packed.", "target": "komu",
+      "tokens": [
+        ["{毎朝|まいあさ}", "maiasa", "time"], ["、", null, null], ["{電車|でんしゃ}", "densha", "topic"], ["は", "wa", "topic"],
+        ["すごく", "sugoku", "other"], ["{混|こ}んでいる", "komu", "verb", "is crowded, packed"], ["。", null, null]
+      ] },
+    { "id": "tokyo-2", "topic": "tokyo", "en": "I'm waiting for a friend at Shibuya station.", "target": "matsu",
+      "tokens": [
+        ["{渋谷|しぶや}", "shibuya", "place"], ["の", "no", "place"], ["{駅|えき}", "eki", "place"], ["で", "de", "place"],
+        ["{友達|ともだち}", "tomodachi", "object"], ["を", "wo", "object"], ["{待|ま}っています", "matsu", "verb", "am waiting (for)"], ["。", null, null]
+      ] },
+    { "id": "tokyo-3", "topic": "tokyo", "en": "The last train is always packed.", "target": "shuuden",
+      "tokens": [
+        ["{終電|しゅうでん}", "shuuden", "topic", "the last train of the night"], ["は", "wa", "topic"], ["いつも", "itsumo", "other"],
+        ["{混|こ}んでいる", "komu", "verb", "is crowded, packed"], ["。", null, null]
+      ] },
+    { "id": "tokyo-4", "topic": "tokyo", "en": "I bought breakfast at the convenience store.", "target": "konbini",
+      "tokens": [
+        ["コンビニ", "konbini", "place", "convenience store (7-Eleven, Lawson...)"], ["で", "de", "place"], ["{朝|あさ}ご{飯|はん}", "asagohan", "object", "breakfast"], ["を", "wo", "object"],
+        ["{買|か}った", "kau", "verb", "bought"], ["。", null, null]
+      ] },
+    { "id": "tokyo-5", "topic": "tokyo", "en": "Tokyo at night is really beautiful.", "target": "kirei",
+      "tokens": [
+        ["{夜|よる}", "yoru", "topic"], ["の", "no", "topic"], ["{東京|とうきょう}", "toukyou", "topic"], ["は", "wa", "topic"],
+        ["{本当|ほんとう}に", "hontouni", "other"], ["きれい", "kirei", "verb", "beautiful (the city lights)"], ["だ", "da", "verb"], ["。", null, null]
+      ] },
+    { "id": "anime-1", "topic": "anime", "en": "This game is ridiculously hard.", "target": "muzukashii",
+      "tokens": [
+        ["この", "kono", "topic"], ["ゲーム", "geemu", "topic"], ["は", "wa", "topic"],
+        ["めちゃくちゃ", "mechakucha", "other"], ["{難|むずか}しい", "muzukashii", "verb", "hard, difficult"], ["。", null, null]
+      ] },
+    { "id": "anime-2", "topic": "anime", "en": "The main character finally woke up to his power!", "target": "shujinkou",
+      "tokens": [
+        ["{主人公|しゅじんこう}", "shujinkou", "subject", "the main character, the hero"], ["が", "ga", "subject"], ["ついに", "tsuini", "other"],
+        ["{覚醒|かくせい}した", "kakusei", "verb", "awakened (powered up)"], ["!", null, null]
+      ] },
+    { "id": "anime-3", "topic": "anime", "en": "I'm definitely beating the next boss.", "target": "taosu",
+      "tokens": [
+        ["{次|つぎ}", "tsugi", "topic"], ["の", "no", "topic"], ["ボス", "bosu", "topic"], ["は", "wa", "topic"],
+        ["{絶対|ぜったい}に", "zettaini", "other"], ["{倒|たお}す", "taosu", "verb", "beat, take down"], ["。", null, null]
+      ] },
+    { "id": "anime-4", "topic": "anime", "en": "I watched a new anime with a friend.", "target": "isshoni",
+      "tokens": [
+        ["{友達|ともだち}", "tomodachi", "other"], ["と", "to", "other"], ["{一緒|いっしょ}に", "isshoni", "other", "together (with)"],
+        ["{新|あたら}しい", "atarashii", "object"], ["アニメ", "anime", "object"], ["を", "wo", "object"], ["{見|み}た", "miru", "verb", "watched"], ["。", null, null]
+      ] },
+    { "id": "anime-5", "topic": "anime", "en": "This boss is hard, but I'm going to win!", "target": "katsu",
+      "tokens": [
+        ["この", "kono", "topic"], ["ボス", "bosu", "topic"], ["は", "wa", "topic"], ["{難|むずか}しい", "muzukashii", "verb", "hard"], ["けど", "kedo", "other"], ["、", null, null],
+        ["{絶対|ぜったい}に", "zettaini", "other"], ["{勝|か}つ", "katsu", "verb", "win"], ["!", null, null]
+      ] }
+  ]
+}
