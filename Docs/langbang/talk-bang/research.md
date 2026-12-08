@@ -1,12 +1,20 @@
 # Talking bang research
 
-08-12-2026. Prototype behind `-talkBang`. The orb stays the default.
+08-12-2026. Built and on by default. The orb is gone.
 
-The ask was to turn the red orb on the Talk tab into Bang himself: the two glass bangs from the icon, talking. This note covers how to draw it, how it acts, what it costs, and ends with one recommendation. The build that follows the recommendation is in `LangBang/Presentation/Talk/TalkBang.swift` and `TalkBang.metal`.
+The ask was to turn the red orb on the Talk tab into Bang himself: the two glass bangs from the icon, talking. This note covers how to draw it, how it acts, what it costs, and ends with one recommendation. Andreas took the recommendation, so the build follows it: `LangBang/Presentation/Talk/TalkBang.swift` and `TalkBang.metal` draw Bang, and `LangBang/Core/Services/LipSync.swift` times his mouth.
 
 ![Idle, listening and speaking](states.png)
 
-Clip: `exports/langbang-talk-bang-13s.mp4` (idle, then listening, then speaking, from `-talkBang demo`).
+Clip: `exports/langbang-talk-bang-14s.mp4` (idle, then listening, then speaking, from `-talkBang demo`).
+
+The ! dot saying "やあ！今日は何を食べた？" with the timings a live call sent, one frame every 80 ms:
+
+![The mouth through one line](mouth.png)
+
+The same line in a live call from the app, one frame every 80 ms:
+
+![The mouth in a live call](mouth-live.png)
 
 ## Drawing glass on iOS 18
 
@@ -47,7 +55,7 @@ Red stays dark at rest. The glass is dark ruby when idle and the icon's full red
 |---|---|---|
 | Idle | Breathes (1.2% scale) and sways (1.2°). 30 fps | Time |
 | Listening | Leans in (4.5% larger, tilted 3°), the ¡ dot nods toward its bar, the rim catches light | Mic loudness |
-| Speaking | Bars stretch up to 11% and bounce 26 units apart on loud syllables, then slam back like the preloader. The ! dot opens up to 42% taller. The glass lights from inside | Agent loudness |
+| Speaking | Bars stretch up to 11% and bounce 26 units apart on loud syllables, then slam back like the preloader. The ! dot takes the shape of each vowel. The glass lights from inside | Agent loudness, and the alignment for the mouth |
 
 Loudness arrives in steps, one per audio chunk. A loose spring (response 0.2, damping 0.32) on the value turns each step into a small overshoot, which is where the wobble comes from. The shader holds no state, and SwiftUI does the springing through an `Animatable` modifier.
 
@@ -55,11 +63,37 @@ Loudness arrives in steps, one per audio chunk. A loose spring (response 0.2, da
 
 The ! dot opening and closing reads as talking straight away in the clip. Eyes would turn the mark into a mascot. That's Duolingo's territory, it needs a face plane the glass doesn't have, and it breaks the one cheeky idea, a punctuation mark that talks. If Bang ever needs to emote, the bars can do it: a slump, a jump, the two bangs hugging.
 
-### Loudness now, character timing later
+### The mouth follows the characters Bang says
 
-ElevenLabs' agent WebSocket sends more than audio. Its `audio` event has an optional `alignment` with `chars`, `char_start_times_ms` and `char_durations_ms`, which their docs describe as "useful for synchronized text display or lip-syncing". I found no visemes in the pages I read. `Conversation.swift` ignores alignment today.
+ElevenLabs' agent WebSocket sends more than audio. Its `audio` event has an optional `alignment` with `chars`, `char_start_times_ms` and `char_durations_ms`, which their docs describe as "useful for synchronized text display or lip-syncing". I found no visemes in the pages I read.
 
-For Japanese this is good news. Every kana ends on one of five vowels, so characters map to five mouth shapes with a lookup table, which English spelling never allows. Whether our agent actually sends `alignment` needs a live call to check; it's optional in the schema and I didn't run one.
+Our agent does send it. A test call on 08-12-2026 got this with the first chunk of the opening line:
+
+```
+chars:     や  あ  ！  今   日   は   何   を    食    べ    た    ？    (space)
+starts ms: 0  232 290 383 615 720 789 1091 1173 1347 1451 1683 1753
+```
+
+Kanji come through as single characters with no reading, so the app reads them itself. `CFStringTokenizer` with a Japanese locale splits the chunk into words and gives each one a Latin transcription on device: 今日 is kyou, 何 is nan, 食べ is tabe. Every syllable ends on one of five vowels, so the readings map to five shapes, plus closed lips for m, b, p, a final n and a doubled consonant. Each word's shapes share the time its characters take, so the mouth stays on the voice even inside a kanji.
+
+| Shape | ! dot, width by height |
+|---|---|
+| a | 1.04 by 1.46, open and tall |
+| i | 1.24 by 0.82, wide and flat |
+| u | 0.80 by 0.98, small and round |
+| e | 1.14 by 1.12 |
+| o | 0.90 by 1.34, round and tall |
+| closed | 1.12 by 0.74, pressed flat |
+
+Loudness sets how far each shape opens (60% to 100%), so a quiet "a" is still an "a". Shapes change over 50 ms. If a chunk comes without alignment, the dot falls back to opening with loudness.
+
+### Timing comes from the player, not the socket
+
+The agent sends a whole reply much faster than it plays: the opening line's 1.9 seconds of audio arrived in one event. The orb set its loudness when a chunk arrived, so during playback it sat on whatever the last chunk measured. On the simulator that chunk's "played" callback came 8.8 seconds after it arrived, because the voice-processing output there drains slowly.
+
+So `ConversationAudio` keeps its own timeline. Each chunk is placed after the audio already queued on the player's clock, with a loudness envelope in 40 ms steps. The character reads `heardNow()` every frame, and that call takes the player's playhead (`lastRenderTime`) minus the output latency. On the simulator the player never reports a render time, so the wall clock since the first chunk stands in. An interruption resets the player's clock, the queue and the mouth.
+
+Bang's voice measured about three times quieter than the mic hears the learner (an RMS near 0.04 on syllables), so his envelope gets a gain of 18 against the mic's 6. Before that, his loudest syllable reached 0.25 and the bars barely moved.
 
 ### References
 
@@ -80,10 +114,9 @@ For Japanese this is good news. Every kana ends on one of five vowels, so charac
 
 ## Not checked
 
-- A live call with `-talkBang 1`. The demo drives the states with fake loudness.
+- The mouth against real sound on a phone. The live call ran on the simulator, where the player reports no render time and the wall clock stands in. On a phone the playhead drives it, and an offset would show there first.
 - GPU time and battery on a device, in Instruments.
-- Whether our agent sends `alignment`.
 
 ## Recommendation
 
-Keep the SwiftUI `.layerEffect` shader on a distance field, as built. It is one file, it draws the icon's glass closely enough, and the dot opening as a mouth sells talking with no face. Next, in order: run a live call on a phone with Instruments open, add the ProMotion key, then read `alignment` and time the mouth to each kana's vowel.
+Keep the SwiftUI `.layerEffect` shader on a distance field, as built. It is one file, it draws the icon's glass closely enough, and the dot as a mouth sells talking with no face. Done on 08-12-2026: the bang replaced the orb, and the mouth follows each vowel from the alignment. Next: a live call on a phone with Instruments open, then the ProMotion key.

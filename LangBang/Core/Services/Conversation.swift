@@ -6,8 +6,8 @@ import Observation
 ///
 /// The agent is public, so the app only needs its ID: no key ever ships in the bundle. Audio runs both
 /// ways as 16 kHz mono PCM16 over one WebSocket. The mic streams while the session is live, the agent's
-/// reply plays through a player node, and `level` (0...1) follows whichever side is talking so the orb
-/// can breathe with it.
+/// reply plays through a player node. `level` (0...1) follows the learner's voice, and `heardNow()`
+/// gives Bang's loudness and mouth shape at the moment they come out of the speaker.
 @Observable
 final class Conversation {
     enum Phase: Equatable {
@@ -22,8 +22,10 @@ final class Conversation {
     private(set) var agentLine = ""
     /// What the learner just said, as the agent heard it.
     private(set) var userLine = ""
-    /// Loudness of whoever is talking, smoothed for the orb.
+    /// Loudness of the learner's voice while listening, smoothed for the character.
     private(set) var level: Double = 0
+    /// Bang's speech on the audio player's clock: loudness and mouth shapes per chunk.
+    private var lipSync = LipSync()
 
     var isLive: Bool {
         switch phase {
@@ -81,8 +83,17 @@ final class Conversation {
         socket = nil
         audio.stop()
         pendingChunks = 0
+        lipSync.clear()
         level = 0
         phase = .idle
+    }
+
+    /// Bang's voice as it comes out of the speaker right now; nil unless he is talking. Read every
+    /// frame by the character, from the player's own clock, because a reply arrives much faster
+    /// than it plays.
+    func heardNow() -> LipSync.Sample? {
+        guard phase == .speaking, let t = audio.heard else { return nil }
+        return lipSync.sample(at: t)
     }
 
     // MARK: Events
@@ -131,7 +142,15 @@ final class Conversation {
                   let pcm = Data(base64Encoded: base64) else { return }
             pendingChunks += 1
             phase = .speaking
-            level = smoothed(audio.play(pcm))
+            level = 0
+            let chunk = audio.play(pcm)
+            lipSync.addLevels(chunk.levels, at: chunk.startsAt)
+            if let alignment = event["alignment"] as? [String: Any],
+               let chars = alignment["chars"] as? [String],
+               let starts = alignment["char_start_times_ms"] as? [Double],
+               let durations = alignment["char_durations_ms"] as? [Double] {
+                lipSync.add(chars: chars, startsMs: starts, durationsMs: durations, at: chunk.startsAt)
+            }
         case "agent_response":
             if let event = message["agent_response_event"] as? [String: Any],
                let line = event["agent_response"] as? String {
@@ -145,6 +164,7 @@ final class Conversation {
         case "interruption":
             audio.interrupt()
             pendingChunks = 0
+            lipSync.clear()
             phase = .listening
         case "ping":
             if let event = message["ping_event"] as? [String: Any], let id = event["event_id"] {
@@ -161,7 +181,7 @@ final class Conversation {
         socket?.send(.string(text)) { _ in }
     }
 
-    /// Rises fast and falls slowly, so the orb swells on a syllable and settles between words.
+    /// Rises fast and falls slowly, so Bang leans in on a syllable and settles between words.
     private func smoothed(_ target: Double) -> Double {
         let clamped = min(1, max(0, target))
         return clamped > level ? level + (clamped - level) * 0.6 : level + (clamped - level) * 0.15
@@ -179,9 +199,32 @@ private final class WeakOwner: @unchecked Sendable {
 nonisolated final class ConversationAudio: @unchecked Sendable {
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
-    private let wire = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: true)!
-    private let playback = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
+    /// Both directions run at this rate, as the agent's `pcm_16000` formats say.
+    static let sampleRate = 16_000.0
+    private let wire = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 1, interleaved: true)!
+    private let playback = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
+
     private var onPlayed: (@Sendable () -> Void)?
+    /// Where the audio scheduled so far ends, in seconds on the player's clock. Main actor only.
+    private var queuedUntil: TimeInterval = 0
+    /// The last loudness step, so the envelope carries across chunk boundaries.
+    private var lastLevel = 0.0
+    /// When the first chunk was scheduled, for when the player reports no render time.
+    private var wallStart: Date?
+
+    /// How far the player has rendered, in seconds since it started. Nil before the first render.
+    private var playhead: TimeInterval? {
+        guard let nodeTime = player.lastRenderTime, let time = player.playerTime(forNodeTime: nodeTime) else { return nil }
+        return Double(time.sampleTime) / time.sampleRate
+    }
+
+    /// The player's clock at what is leaving the speaker now: rendering runs ahead by the output
+    /// latency. The simulator's voice-processing output can run without ever reporting a render
+    /// time, so then the wall clock since the first chunk stands in.
+    var heard: TimeInterval? {
+        if let playhead { return playhead - AVAudioSession.sharedInstance().outputLatency }
+        return wallStart.map { Date.now.timeIntervalSince($0) }
+    }
 
     func start(onMic: @escaping @Sendable (Data, Double) -> Void, onPlayed: @escaping @Sendable () -> Void) throws {
         self.onPlayed = onPlayed
@@ -226,25 +269,46 @@ nonisolated final class ConversationAudio: @unchecked Sendable {
         player.play()
     }
 
-    /// Schedules one chunk of agent speech and returns how loud it is.
-    func play(_ pcm: Data) -> Double {
+    /// Schedules one chunk of agent speech. Returns where it starts on the player's clock (after
+    /// what is queued, or now if the player ran dry) and its loudness in `LipSync.window` steps,
+    /// rising fast and falling slowly so the envelope reads like the voice, not the waveform.
+    func play(_ pcm: Data) -> (startsAt: TimeInterval, levels: [Double]) {
         let frames = pcm.count / 2
+        let startsAt: TimeInterval
+        if let playhead {
+            startsAt = max(queuedUntil, playhead)
+        } else {
+            let start = wallStart ?? .now
+            wallStart = start
+            startsAt = max(queuedUntil, Date.now.timeIntervalSince(start))
+        }
         guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: playback, frameCapacity: AVAudioFrameCount(frames)),
-              let out = buffer.floatChannelData?[0] else { return 0 }
+              let out = buffer.floatChannelData?[0] else { return (startsAt, []) }
         buffer.frameLength = AVAudioFrameCount(frames)
-        let loudness = pcm.withUnsafeBytes { raw -> Double in
+        let step = Int(Self.sampleRate * LipSync.window)
+        var levels: [Double] = []
+        pcm.withUnsafeBytes { raw in
             let samples = raw.bindMemory(to: Int16.self)
             for i in 0..<frames { out[i] = Float(samples[i]) / Float(Int16.max) }
-            return Self.loudness(samples)
+            for start in stride(from: 0, to: frames, by: step) {
+                let window = UnsafeBufferPointer(rebasing: samples[start..<min(frames, start + step)])
+                let target = Self.loudness(window, gain: Self.agentGain)
+                lastLevel += (target - lastLevel) * (target > lastLevel ? 0.7 : 0.3)
+                levels.append(lastLevel)
+            }
         }
         player.scheduleBuffer(buffer) { [weak self] in self?.onPlayed?() }
-        return loudness
+        queuedUntil = startsAt + Double(frames) / Self.sampleRate
+        return (startsAt, levels)
     }
 
-    /// The learner talked over Bang: drop what is queued.
+    /// The learner talked over Bang: drop what is queued. Stopping the player resets its clock.
     func interrupt() {
         player.stop()
         player.play()
+        queuedUntil = 0
+        lastLevel = 0
+        wallStart = nil
     }
 
     func stop() {
@@ -252,11 +316,19 @@ nonisolated final class ConversationAudio: @unchecked Sendable {
         player.stop()
         engine.stop()
         onPlayed = nil
+        queuedUntil = 0
+        lastLevel = 0
+        wallStart = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    /// RMS mapped so normal speech lands around 0.5 to 0.9.
-    private static func loudness(_ samples: UnsafeBufferPointer<Int16>) -> Double {
+    /// The agent's voice arrives about three times quieter than the mic hears the learner (an RMS
+    /// near 0.04 on its syllables, measured on a live call), so it gets its own gain to reach the
+    /// same 0.5 to 0.9.
+    private static let agentGain = 18.0
+
+    /// RMS times `gain`, so normal speech lands around 0.5 to 0.9.
+    private static func loudness(_ samples: UnsafeBufferPointer<Int16>, gain: Double = 6) -> Double {
         guard !samples.isEmpty else { return 0 }
         var sum = 0.0
         for s in samples {
@@ -264,6 +336,6 @@ nonisolated final class ConversationAudio: @unchecked Sendable {
             sum += v * v
         }
         let rms = (sum / Double(samples.count)).squareRoot()
-        return min(1, rms * 6)
+        return min(1, rms * gain)
     }
 }
