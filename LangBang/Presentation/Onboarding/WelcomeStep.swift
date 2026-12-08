@@ -11,8 +11,8 @@ struct WelcomeStep: View {
     /// Catalogue index shown by each chip, row by row.
     @State private var slots: [[Int]] = (0..<6).map { row in (0..<6).map { (row * 4 + $0 + 1) % Language.catalogue.count } }
 
-    /// The chip that follows the speaker: third row, third chip, close to the middle of the screen.
-    private static let litSlot = (row: 2, column: 2)
+    /// The chip that follows the speaker: third row, fourth chip, which lands near the middle of the screen.
+    private static let litSlot = (row: 2, column: 3)
     private static let flipEvery: Duration = .milliseconds(420)
 
     var body: some View {

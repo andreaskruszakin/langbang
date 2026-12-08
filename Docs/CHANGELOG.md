@@ -6,10 +6,11 @@ Andreas asked for the welcome's language chips to change languages like cards, w
 talking, from a library of real clips.
 
 - **Welcome.** `WelcomeStep` now plays real people talking, muted and dimmed, behind the chip cloud.
-  A chip flips over to another language every 0.42s, and the green chip names the language the
-  person on screen speaks. Reduce Motion stops the flips and holds the first frame.
-- **Talking clips.** `TalkClip` in `Core/Services/TalkLibrary.swift` reads `talk.json`. The clips
-  are six-second cuts from Wikimedia Commons, freely licensed, in `Resources/Content/Talk/`.
+  A chip flips over to another language every 0.42s, and the green chip, fourth in the third row so
+  it lands mid-screen, names the language the person on screen speaks. Reduce Motion stops the flips and holds the first frame.
+- **Talking clips.** `TalkClip` in `Core/Services/TalkLibrary.swift` reads `talk.json`. Fifteen
+  six-second cuts from Wikimedia Commons (CC BY and CC BY-SA), all ten languages, 9.1 MB, in
+  `Resources/Content/Talk/`, each checked for language with Whisper.
   `SourcesView` credits each one. No Instagram or YouTube downloads.
 - **App icon.** Andreas picked I from the second icon round: ! and ¡ pressed together top to tail,
   red and grainy on oxblood. Printers call ! a bang, and Spanish writes the upside-down one. It is an
