@@ -14,14 +14,24 @@ struct RootView: View {
     }
 }
 
+/// Builds the feed's model once. Creating it in an initialiser would run on every redraw of the
+/// root, and each throwaway model reports the first clip as viewed, inflating today's count.
 private struct MainView: View {
-    @Bindable var app: AppModel
-    @State private var feed: FeedViewModel
+    let app: AppModel
+    @State private var feed: FeedViewModel?
 
-    init(app: AppModel) {
-        self.app = app
-        _feed = State(initialValue: FeedViewModel(app: app))
+    var body: some View {
+        ZStack {
+            LBColor.ink.ignoresSafeArea()
+            if let feed { MainTabs(app: app, feed: feed) }
+        }
+        .onAppear { if feed == nil { feed = FeedViewModel(app: app) } }
     }
+}
+
+private struct MainTabs: View {
+    @Bindable var app: AppModel
+    let feed: FeedViewModel
 
     var body: some View {
         GeometryReader { proxy in

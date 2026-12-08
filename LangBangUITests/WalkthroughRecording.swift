@@ -33,7 +33,7 @@ final class WalkthroughRecording: XCTestCase {
         hold(1.2)
         app.buttons["continue"].tap()
         hold(1)
-        app.buttons["topic-food"].tap()
+        app.buttons["topic-anime"].tap()
         hold(1.2)
         app.buttons["continue"].tap()
         hold(1.2)
@@ -50,26 +50,33 @@ final class WalkthroughRecording: XCTestCase {
         hold(2.5)
         app.buttons["start"].tap()
 
-        // The feed: listen, tap the new word, save it.
-        let word = app.buttons["token-oishii"]
-        XCTAssertTrue(word.waitForExistence(timeout: 5))
-        hold(4)
-        word.tap()
+        // The feed: listen to one, then on the next tap 僕 and save it.
+        let feed = app.scrollViews.firstMatch
+        XCTAssertTrue(app.buttons["token-hontouni"].firstMatch.waitForExistence(timeout: 5))
+        hold(5)
+        feed.swipeUp()
+        XCTAssertTrue(app.buttons["token-boku"].firstMatch.waitForExistence(timeout: 4))
+        hold(3)
+        onScreen("token-boku").tap()
         XCTAssertTrue(app.staticTexts["meaning-here"].waitForExistence(timeout: 3))
         hold(3)
         app.buttons["save-word"].tap()
         XCTAssertTrue(app.staticTexts["meaning-here"].waitForNonExistence(timeout: 3))
         hold(2)
 
-        // Three more clips, then the saved word comes back and passes: caught.
-        let feed = app.scrollViews.firstMatch
-        for expected in ["token-asagohan", "token-mise", "token-ichiban"] {
+        // A few clips on, 僕 comes back (the return rule pulls its clip forward), then passes: caught.
+        let seenBefore = app.descendants(matching: .any).matching(identifier: "seen-before")
+        func returned() -> Bool { seenBefore.allElementsBoundByIndex.contains { $0.isHittable } }
+        var swipes = 0
+        while !returned(), swipes < 6 {
             feed.swipeUp()
-            XCTAssertTrue(app.buttons[expected].firstMatch.waitForExistence(timeout: 4))
             hold(3)
+            swipes += 1
         }
+        XCTAssertTrue(returned(), "僕 never came back")
+        hold(2)
         feed.swipeUp()
-        XCTAssertTrue(app.descendants(matching: .any)["caught-toast"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["caught-toast"].firstMatch.waitForExistence(timeout: 6))
         hold(3)
 
         // The rail: slow it down, change the subtitles.
@@ -83,7 +90,7 @@ final class WalkthroughRecording: XCTestCase {
         // Saved, one word's card, and where the clips come from.
         app.tabBars.buttons["Saved"].tap()
         hold(2.5)
-        app.buttons["saved-oishii"].tap()
+        app.buttons["saved-boku"].tap()
         hold(3)
         app.swipeDown(velocity: .fast)
         hold(1.5)

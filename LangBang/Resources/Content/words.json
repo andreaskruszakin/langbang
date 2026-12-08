@@ -27,6 +27,7 @@
    "really, truly"
   ],
   "pos": "adverb",
+  "gloss": "really",
   "band": 1
  },
  {
@@ -37,6 +38,7 @@
    "delicious, tasty"
   ],
   "pos": "i-adjective",
+  "gloss": "tasty",
   "band": 2,
   "example": {
    "jp": "このパンは{美味|おい}しいね。",
@@ -105,6 +107,7 @@
    "to eat"
   ],
   "pos": "verb (ichidan)",
+  "gloss": "eat",
   "band": 1,
   "example": {
    "jp": "{一緒|いっしょ}に{食|た}べよう!",
@@ -303,6 +306,7 @@
    "really, super"
   ],
   "pos": "adverb",
+  "gloss": "so",
   "band": 1
  },
  {
@@ -630,6 +634,7 @@
    "to see, to watch"
   ],
   "pos": "verb (ichidan)",
+  "gloss": "watch",
   "band": 1
  },
  {
@@ -665,6 +670,7 @@
    "最高に = as good as it gets"
   ],
   "pos": "na-adjective",
+  "gloss": "the best",
   "band": 2,
   "example": {
    "jp": "この{景色|けしき}、{最高|さいこう}だね。",
@@ -679,6 +685,7 @@
    "rice ball seasoned only with salt"
   ],
   "pos": "noun",
+  "gloss": "salt rice ball",
   "band": 6
  },
  {
@@ -690,6 +697,7 @@
    "can, to be able to"
   ],
   "pos": "verb (ichidan)",
+  "gloss": "came out",
   "band": 1
  },
  {
@@ -711,6 +719,7 @@
    "卵 tamago = egg, ご飯 gohan = rice"
   ],
   "pos": "noun",
+  "gloss": "egg on rice",
   "band": 5
  },
  {
@@ -743,6 +752,7 @@
    "that (over there)"
   ],
   "pos": "interjection",
+  "gloss": "um",
   "band": 1
  },
  {
@@ -753,6 +763,7 @@
    "dream"
   ],
   "pos": "noun",
+  "gloss": "dream",
   "band": 2,
   "example": {
    "jp": "{昨日|きのう}{変|へん}な{夢|ゆめ}を{見|み}た。",
@@ -767,6 +778,7 @@
    "like, as if (XのようなY = a Y like X)"
   ],
   "pos": "auxiliary",
+  "gloss": "like a",
   "band": 2
  },
  {
@@ -777,6 +789,7 @@
    "space, room, atmosphere"
   ],
   "pos": "noun",
+  "gloss": "space",
   "band": 3
  },
  {
@@ -787,6 +800,7 @@
    "one's whole life, for the rest of one's life"
   ],
   "pos": "noun, adverb",
+  "gloss": "all my life",
   "band": 2
  },
  {
@@ -798,6 +812,7 @@
    "to leave something behind"
   ],
   "pos": "verb (ichidan)",
+  "gloss": "forget",
   "band": 1,
   "example": {
    "jp": "{傘|かさ}を{忘|わす}れちゃった。",
@@ -822,6 +837,7 @@
    "to think, to feel"
   ],
   "pos": "verb (godan)",
+  "gloss": "I think",
   "band": 1
  },
  {
@@ -832,6 +848,7 @@
    "that (the one we both know about)"
   ],
   "pos": "pronoun",
+  "gloss": "that one",
   "band": 1
  },
  {
@@ -853,6 +870,7 @@
    "収録する = to record"
   ],
   "pos": "noun, suru verb",
+  "gloss": "recording",
   "band": 4
  },
  {
@@ -863,6 +881,7 @@
    "I, me (casual, mostly said by men)"
   ],
   "pos": "pronoun",
+  "gloss": "I, me",
   "band": 1
  },
  {
@@ -884,6 +903,7 @@
    "びっくりする = to be surprised"
   ],
   "pos": "noun, suru verb",
+  "gloss": "surprised",
   "band": 2,
   "example": {
    "jp": "{急|きゅう}に{呼|よ}ばれて、びっくりした。",
@@ -899,6 +919,7 @@
    "something"
   ],
   "pos": "adverb",
+  "gloss": "kind of",
   "band": 1
  },
  {
@@ -910,6 +931,7 @@
    "by far"
   ],
   "pos": "adverb",
+  "gloss": "always",
   "band": 1
  },
  {
@@ -920,6 +942,7 @@
    "someone or something you look up to, longing"
   ],
   "pos": "noun",
+  "gloss": "role model",
   "band": 3,
   "example": {
    "jp": "{東京|とうきょう}は{子供|こども}の{頃|ころ}からの{憧|あこが}れだった。",
@@ -934,6 +957,7 @@
    "big brother (affectionate)"
   ],
   "pos": "noun",
+  "gloss": "big brother",
   "band": 2
  },
  {
@@ -955,6 +979,7 @@
    "to ask"
   ],
   "pos": "verb (godan)",
+  "gloss": "listen",
   "band": 1
  },
  {
@@ -965,6 +990,7 @@
    "to do"
   ],
   "pos": "verb (irregular)",
+  "gloss": "do",
   "band": 1
  },
  {
@@ -986,6 +1012,7 @@
    "healthy, well"
   ],
   "pos": "na-adjective",
+  "gloss": "energy",
   "band": 1,
   "example": {
    "jp": "{元気|げんき}?{久|ひさ}しぶり!",
@@ -1000,6 +1027,7 @@
    "to become"
   ],
   "pos": "verb (godan)",
+  "gloss": "become",
   "band": 1
  },
  {
@@ -1011,6 +1039,7 @@
    "not yet, far from it"
   ],
   "pos": "adverb",
+  "gloss": "still",
   "band": 2
  },
  {
@@ -1021,6 +1050,7 @@
    "to understand, to know"
   ],
   "pos": "verb (godan)",
+  "gloss": "understand",
   "band": 1
  },
  {
@@ -1032,6 +1062,7 @@
    "part, point, thing"
   ],
   "pos": "noun",
+  "gloss": "things",
   "band": 1
  },
  {
@@ -1043,6 +1074,7 @@
    "full"
   ],
   "pos": "adverb",
+  "gloss": "lots",
   "band": 1,
   "example": {
    "jp": "{今日|きょう}は{宿題|しゅくだい}がいっぱいある。",
@@ -1058,6 +1090,7 @@
    "to have"
   ],
   "pos": "verb (godan)",
+  "gloss": "there are",
   "band": 1
  },
  {
@@ -1069,6 +1102,7 @@
    "Xが好き = to like X"
   ],
   "pos": "na-adjective",
+  "gloss": "like",
   "band": 1,
   "example": {
    "jp": "どのキャラが{一番|いちばん}{好|す}き?",

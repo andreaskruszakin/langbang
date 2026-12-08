@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The sentence, low and large, word by word. The spoken word lights up as it is said,
 /// the clip's new word carries the red underline, and a returning word carries a ring.
-/// A long press peeks at the English line when it is hidden.
+/// With English on, each word carries a short English label under it and the whole line sits
+/// below, so a beginner reads the meaning without tapping. A long press peeks at both when hidden.
 struct SubtitleBlock: View {
     let model: FeedViewModel
     let item: FeedViewModel.Item
@@ -25,18 +26,22 @@ struct SubtitleBlock: View {
                     ForEach(Array(item.clip.tokens.enumerated()), id: \.offset) { index, token in
                         let mark = model.mark(for: token, in: item.clip)
                         TokenView(token: token, mark: mark, state: state(of: token),
-                                  showReading: model.showsReading(token, mark: mark)) {
+                                  showReading: model.showsReading(token, mark: mark),
+                                  gloss: english ? model.gloss(for: token) : nil) {
                             model.open(tokenIndex: index, in: item)
                         }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if model.subtitleMode == .both || peeking {
+                if english {
                     Text(item.clip.english)
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(LBColor.text.opacity(0.9))
-                        .frame(maxWidth: .infinity)
-                        .multilineTextAlignment(.center)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(LBColor.text)
+                        .lineSpacing(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .transition(.opacity)
                         .accessibilityIdentifier("english-line")
                 }
@@ -47,6 +52,8 @@ struct SubtitleBlock: View {
             withAnimation(LBMotion.press) { peeking = pressing }
         })
     }
+
+    private var english: Bool { model.subtitleMode == .both || peeking }
 
     private func state(of token: Token) -> TokenView.Timing {
         if time >= token.start && time < token.end { return .speaking }
@@ -61,10 +68,35 @@ private struct TokenView: View {
     let mark: TokenMark
     let state: Timing
     var showReading = true
+    var gloss: String?
     let onTap: () -> Void
 
     var body: some View {
-        let text = FuriganaText(token.text, size: 30, color: color, rubyColor: color.opacity(showReading ? 0.85 : 0))
+        let text = VStack(alignment: .center, spacing: 2) {
+            japanese
+            if let gloss {
+                Text(gloss)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(LBColor.text.opacity(state == .upcoming ? 0.6 : 0.85))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .transition(.opacity)
+            }
+        }
+
+        if let word = token.word {
+            Button(action: onTap) { text }
+                .buttonStyle(.plain)
+                .accessibilityLabel(token.plain)
+                .accessibilityHint(mark == .newWord ? "New word" : mark == .returning ? "Seen before" : "")
+                .accessibilityIdentifier("token-\(word)")
+        } else {
+            text.accessibilityHidden(true)
+        }
+    }
+
+    private var japanese: some View {
+        FuriganaText(token.text, size: 30, color: color, rubyColor: color.opacity(showReading ? 0.85 : 0))
             .padding(.horizontal, 2)
             .padding(.bottom, 6)
             .overlay(alignment: .bottom) {
@@ -81,16 +113,6 @@ private struct TokenView: View {
             }
             .scaleEffect(state == .speaking ? 1.06 : 1, anchor: .bottom)
             .animation(LBMotion.press, value: state)
-
-        if let word = token.word {
-            Button(action: onTap) { text }
-                .buttonStyle(.plain)
-                .accessibilityLabel(token.plain)
-                .accessibilityHint(mark == .newWord ? "New word" : mark == .returning ? "Seen before" : "")
-                .accessibilityIdentifier("token-\(word)")
-        } else {
-            text.accessibilityHidden(true)
-        }
     }
 
     private var color: Color {

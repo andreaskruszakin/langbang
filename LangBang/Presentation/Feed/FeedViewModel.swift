@@ -54,6 +54,9 @@ final class FeedViewModel {
     @ObservationIgnored private var players: [String: ClipPlayer] = [:]
     @ObservationIgnored private var tappedReturning: Set<String> = []
     @ObservationIgnored private var round = 0
+    /// The feed item last reported as viewed. The scroll position re-reports the same item when a
+    /// card closes or the view settles, and one visit must count once toward today's clips.
+    @ObservationIgnored private var lastViewed: String?
     @ObservationIgnored private var didApplyLaunchOptions = false
     @ObservationIgnored private var lastCard: CardSelection?
     /// `-freezeAt` holds the first frame still until the learner scrolls.
@@ -102,7 +105,10 @@ final class FeedViewModel {
         if didApplyLaunchOptions { holdingFrame = false }
         guard let id, let index = items.firstIndex(where: { $0.id == id }) else { return }
         let clip = items[index].clip
-        app.events.log(.clipView(clip: clip.id))
+        if lastViewed != id {
+            lastViewed = id
+            app.events.log(.clipView(clip: clip.id))
+        }
         if index >= items.count - 3 { items += makeRound() }
         players = players.filter { isNear($0.key) }
         guard let player = player(for: items[index]) else { return }
@@ -138,6 +144,19 @@ final class FeedViewModel {
 
     /// Readings show over every word, except for learners who get by, who keep them for
     /// less common words and the words being learned.
+    /// The few English words shown under a word while English is on: the word's own label,
+    /// else its meaning in this sentence, cut to its first sense. Particles and names get none.
+    func gloss(for token: Token) -> String? {
+        guard let word = token.word.flatMap({ app.library.words[$0] }) else { return nil }
+        if let gloss = word.gloss { return gloss }
+        let skipped = ["particle", "copula", "auxiliary", "interjection", "name"]
+        guard !skipped.contains(where: word.pos.contains) else { return nil }
+        let meaning = token.meaningHere ?? word.meanings.first ?? ""
+        let first = meaning.split(separator: "(").first?.split(separator: ",").first ?? ""
+        let short = first.trimmingCharacters(in: .whitespaces)
+        return short.isEmpty || short.count > 16 ? nil : short
+    }
+
     func showsReading(_ token: Token, mark: TokenMark) -> Bool {
         guard app.level == .getBy, mark == .plain, let word = token.word.flatMap({ app.library.words[$0] }) else { return true }
         return word.band.rawValue >= FrequencyBand.top5k.rawValue

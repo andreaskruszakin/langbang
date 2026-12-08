@@ -42,7 +42,7 @@ struct OnboardingView: View {
             step = jump
             if jump.rawValue > Step.level.rawValue { level = .some }
             if jump.rawValue > Step.why.rawValue { reasons = [.travel, .anime] }
-            if jump.rawValue > Step.topics.rawValue { topics = ["food", "tokyo"] }
+            if jump.rawValue > Step.topics.rawValue { topics = ["food", "anime"] }
             triedWord = app.options.triedWord
         }
         .safeAreaInset(edge: .bottom) {
@@ -161,7 +161,7 @@ struct OnboardingView: View {
             Button("Continue") {
                 // Reasons pick the first topics; a learner who already chose keeps their choice.
                 if topics.isEmpty {
-                    for topic in reasons.flatMap(\.topics) where !topics.contains(topic) && topics.count < 2 {
+                    for topic in reasons.flatMap(\.topics) where !topics.contains(topic) && topics.count < 2 && app.library.topic(topic) != nil {
                         topics.append(topic)
                     }
                 }

@@ -7,10 +7,9 @@ struct SourcesView: View {
     var body: some View {
         List {
             Section("Clips") {
-                Credit(title: "Voices", detail: "ElevenLabs voices Fumi (food), Ishibashi (Tokyo life) and Kano (anime and games), from ElevenLabs' shared library, generated for this demo.")
-                Credit(title: "Video", detail: "Backgrounds generated with FFmpeg: gradients, grain and one kanji per clip.")
+                Credit(title: "Clips", detail: "Every clip is a real person, cut from a freely licensed video on Wikimedia Commons. Each one is credited below.")
+                Credit(title: "Sentences and timings", detail: "Transcribed and timed by hand, then checked against a speech-to-text pass.")
                 Credit(title: "Talk", detail: "Bang is an ElevenLabs conversational agent speaking with Fumi's voice. What you say goes to ElevenLabs to be heard and answered, and nothing is kept in the app.")
-                Credit(title: "Sentences and timings", detail: "Written by hand. Word timings come from ElevenLabs' character timestamps.")
             }
             Section("Real people in the feed") {
                 ForEach(app.library.clips.filter { $0.id.hasPrefix("real-") }) { clip in

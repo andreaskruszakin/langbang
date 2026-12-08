@@ -25,20 +25,13 @@ enum ReturnRule {
     }
 }
 
-/// The order clips play in. Topics alternate so a two-topic feed doesn't run one topic dry first,
-/// and the feed opens on a real person talking, then alternates them with voiced clips. A topic
-/// with no real clips of its own borrows them from the other topics rather than going without.
+/// The order clips play in: the picked topics alternate so one never runs dry first, then the
+/// other topics follow, so a topic with only a few real clips still has a feed behind it.
 enum FeedOrder {
     static func clips(for topics: [String], in library: ContentLibrary) -> [Clip] {
-        let voiced = alternate(topics.map { topic in library.clips.filter { $0.topic == topic && !$0.isRealPerson } })
-        let picked = alternate(topics.map { topic in library.clips.filter { $0.topic == topic && $0.isRealPerson } })
-        let borrowed = library.clips.filter { $0.isRealPerson && !topics.contains($0.topic) }
-        return alternate([picked + borrowed, voiced])
-    }
-
-    /// Round-robin through the lanes until every one runs out.
-    private static func alternate(_ lanes: [[Clip]]) -> [Clip] {
+        let lanes = topics.map { topic in library.clips.filter { $0.topic == topic } }
         let longest = lanes.map(\.count).max() ?? 0
-        return (0..<longest).flatMap { row in lanes.compactMap { row < $0.count ? $0[row] : nil } }
+        let picked = (0..<longest).flatMap { row in lanes.compactMap { row < $0.count ? $0[row] : nil } }
+        return picked + library.clips.filter { !topics.contains($0.topic) }
     }
 }

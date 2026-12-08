@@ -52,6 +52,15 @@ final class AppModel {
 
     /// Set when the first clip of a new day starts. The day banner plays it once and clears it.
     var dayStart: DayStart?
+    /// A moment worth a celebration over the feed. `id` grows so two of the same kind still fire.
+    var celebration: Celebration?
+    struct Celebration: Equatable {
+        enum Kind: Equatable { case streakOfClips(Int), goal(Int) }
+        let id: Int
+        let kind: Kind
+    }
+    /// Clips watched since launch; every fifth one is celebrated.
+    private(set) var sessionClips = 0
     struct DayStart: Equatable {
         let id = UUID()
         let streak: Int
@@ -79,8 +88,6 @@ final class AppModel {
             offscreenClip = clipID
             return
         }
-        // The feed reports its first clip twice while it settles; one start counts once.
-        if let lastClip, lastClip.id == clipID, now.timeIntervalSince(lastClip.at) < 1.5 { return }
         let key = PracticeCalendar.key(now)
         let isNewDay = state.days[key] == nil
         var day = state.days[key] ?? PracticeDay()
@@ -90,11 +97,18 @@ final class AppModel {
         lastClip = (clipID, now, library.clip(clipID)?.duration ?? 4)
         day.clips += 1
         state.days[key] = day
+        sessionClips += 1
         if isNewDay {
             dayStart = DayStart(streak: streak)
         } else if day.clips == goal.clips {
-            toast = "That's \(goal.clips) clips today."
+            celebrate(.goal(goal.clips))
+        } else if sessionClips % 5 == 0 {
+            celebrate(.streakOfClips(sessionClips))
         }
+    }
+
+    private func celebrate(_ kind: Celebration.Kind) {
+        celebration = Celebration(id: (celebration?.id ?? 0) + 1, kind: kind)
     }
 
     // MARK: Settings
@@ -103,7 +117,7 @@ final class AppModel {
 
     /// The subtitle mode a clip starts in: the learner's pick, or what suits their level.
     var subtitleDefault: SubtitleMode {
-        state.preferences.subtitles ?? (state.level == .new ? .both : .japanese)
+        state.preferences.subtitles ?? (state.level == .getBy ? .japanese : .both)
     }
 
     var slowByDefault: Bool { state.preferences.slowByDefault }
@@ -227,14 +241,14 @@ final class AppModel {
 
     private func seed() {
         let picks: [(String, String, WordStatus)] = [
-            ("oishii", "food-1", .caught), ("komu", "tokyo-1", .comingBack),
-            ("shujinkou", "anime-2", .new), ("asagohan", "food-2", .new),
+            ("saikou", "real-1", .caught), ("wasureru", "real-3", .comingBack),
+            ("bikkuri", "real-4", .new), ("tamagokakegohan", "real-2", .new),
         ]
         state.saved = picks.enumerated().map { offset, pick in
             SavedWord(wordID: pick.0, clipID: pick.1, savedAt: .now.addingTimeInterval(Double(-offset) * 3600),
                       status: pick.2, timesSeen: pick.2 == .new ? 1 : 2)
         }
-        state.savedSentences = [SavedSentence(clipID: "tokyo-5", savedAt: .now)]
+        state.savedSentences = [SavedSentence(clipID: "real-5", savedAt: .now)]
         state.caught = 1
     }
 

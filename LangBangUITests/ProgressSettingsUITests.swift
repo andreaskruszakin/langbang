@@ -18,13 +18,14 @@ final class ProgressSettingsUITests: XCTestCase {
         app.buttons["continue"].tap()
         app.buttons["reason-travel"].tap()
         app.buttons["continue"].tap()
-        // Travel starts the learner on food and Tokyo life.
+        // Travel starts the learner on food. Tokyo life stays hidden until it has real clips.
         XCTAssertTrue(app.buttons["topic-food"].isSelected)
-        XCTAssertTrue(app.buttons["topic-tokyo"].isSelected)
+        XCTAssertFalse(app.buttons["topic-tokyo"].exists)
         app.buttons["continue"].tap()
         app.buttons["goal-10"].tap()
         app.buttons["continue"].tap()
-        XCTAssertTrue(app.staticTexts["10 clips of Japanese a day, about food and Tokyo life."].waitForExistence(timeout: 2))
+        let plan = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "10 clips of Japanese a day"))
+        XCTAssertTrue(plan.firstMatch.waitForExistence(timeout: 2))
         app.buttons["commit"].tap()
         XCTAssertTrue(app.buttons["remind-me"].waitForExistence(timeout: 2))
         app.buttons["skip-reminder"].tap()

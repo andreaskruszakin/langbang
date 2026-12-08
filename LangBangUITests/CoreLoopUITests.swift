@@ -38,28 +38,33 @@ final class CoreLoopUITests: XCTestCase {
 
     func testSaveReturnAndCatch() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-topics", "food"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "anime"]
         app.launch()
 
-        // Tap the new word: the card opens with the meaning in this sentence.
+        // 僕 (boku) is said in the second anime clip and again in the last one. Save it there.
+        let feed = app.scrollViews.firstMatch
+        XCTAssertTrue(app.buttons["token-hontouni"].firstMatch.waitForExistence(timeout: 5))
+        feed.swipeUp()
+        XCTAssertTrue(app.buttons["token-boku"].firstMatch.waitForExistence(timeout: 4))
         // The next clip is prepared off screen and can say the same word, so tap the one on screen.
-        XCTAssertTrue(app.buttons["token-oishii"].firstMatch.waitForExistence(timeout: 5))
         let screen = app.windows.firstMatch.frame
-        let visible = app.buttons.matching(identifier: "token-oishii").allElementsBoundByIndex
+        let visible = app.buttons.matching(identifier: "token-boku").allElementsBoundByIndex
             .map(\.frame).first { screen.contains(CGPoint(x: $0.midX, y: $0.midY)) }
-        let frame = try XCTUnwrap(visible, "no on-screen oishii")
+        let frame = try XCTUnwrap(visible, "no on-screen boku")
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
         XCTAssertTrue(app.staticTexts["meaning-here"].waitForExistence(timeout: 3))
         app.buttons["save-word"].tap()
         XCTAssertTrue(app.staticTexts["meaning-here"].waitForNonExistence(timeout: 3))
+        // Two clips seen. Opening and closing a card must not count the clip again.
+        let ring = app.descendants(matching: .any)["today-ring"].firstMatch
+        XCTAssertTrue(ring.label.hasPrefix("2 of "), ring.label)
 
         // The saved word comes back within a few clips, marked as seen before.
-        let feed = app.scrollViews.firstMatch
         // The clip after the current one is already built off screen, so only an on-screen marker counts.
         let seenBefore = app.descendants(matching: .any).matching(identifier: "seen-before")
         func onScreen() -> Bool { seenBefore.allElementsBoundByIndex.contains { $0.isHittable } }
         var swipes = 0
-        while !onScreen(), swipes < 5 {
+        while !onScreen(), swipes < 6 {
             feed.swipeUp()
             _ = seenBefore.firstMatch.waitForExistence(timeout: 2)
             swipes += 1
@@ -70,20 +75,22 @@ final class CoreLoopUITests: XCTestCase {
         feed.swipeUp()
         XCTAssertTrue(app.descendants(matching: .any)["caught-toast"].firstMatch.waitForExistence(timeout: 3))
         app.tabBars.buttons["Saved"].tap()
-        let row = app.buttons["saved-oishii"]
+        let row = app.buttons["saved-boku"]
         XCTAssertTrue(row.waitForExistence(timeout: 3))
         XCTAssertTrue(row.label.contains("Caught"), row.label)
     }
 
     func testSubtitleModesCycle() {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-topics", "tokyo"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "food"]
         app.launch()
         let subs = app.buttons["rail-subs"].firstMatch
         XCTAssertTrue(subs.waitForExistence(timeout: 5))
-        subs.tap()
+        // English is on by default, with a short label under each word.
         XCTAssertTrue(app.staticTexts["english-line"].firstMatch.waitForExistence(timeout: 2))
         subs.tap()
         XCTAssertTrue(app.staticTexts["Ears only. Brave."].firstMatch.waitForExistence(timeout: 2))
+        subs.tap()
+        XCTAssertTrue(app.staticTexts["english-line"].firstMatch.waitForNonExistence(timeout: 2))
     }
 }

@@ -52,11 +52,7 @@ struct Clip: Codable, Identifiable, Hashable {
     let video: String
     let glyph: String
     let voice: String
-    /// Set on clips cut from real recordings of people talking, as opposed to a voiced sample.
-    let realPerson: Bool?
     let tokens: [Token]
-
-    var isRealPerson: Bool { realPerson == true }
 
     var plainSentence: String { tokens.map(\.plain).joined() }
 
@@ -97,6 +93,8 @@ struct Word: Codable, Identifiable, Hashable {
     let pos: String
     let band: FrequencyBand
     let example: ExampleSentence?
+    /// A short English label for under the word in the feed: "salt rice ball". Particles have none.
+    let gloss: String?
 
     /// The lemma as it is written, without the furigana markup: 美味しい.
     var written: String { RubySegment.parse(lemma).map(\.base).joined() }

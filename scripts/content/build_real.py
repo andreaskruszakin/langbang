@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Adds the real-people clips (real-*) to the app's clip bundle.
+"""Builds the app's clip bundle from real people only (real-*). The voiced sample clips that
+build_clips.py makes are left out of the feed since 08-12-2026; their topics list stays.
 
 Inputs:  content/real.source.json (one spoken sentence per clip, cut from a freely licensed
          Wikimedia Commons video, with hand-checked tokens and timings) and
          content/words.source.json (the dictionary, which holds the words these clips add).
-Outputs: real-* clips in LangBang/Resources/Content/clips.json, a fresh words.json, and with
+Outputs: the clips in LangBang/Resources/Content/clips.json, a fresh words.json, and with
          --video the Clips/real-*.mp4 files.
 
 A source token is [text, word id or null, role or null, start, end, optional meaningHere], with
 times in seconds from the start of the cut. `start` is the cut's offset into the Commons video.
-Run it after build_clips.py, which rewrites clips.json without the real clips. Re-running
-replaces every real-* clip in place, so it never duplicates one.
+It keeps the topics already in clips.json and replaces every clip, so re-running never duplicates one.
 --video cuts each clip from its Commons transcode (one request at a time), crops 9:16 on the
 speaker's face and keeps the sound. Usage: python3 scripts/content/build_real.py [--video]
 """
@@ -59,14 +59,13 @@ def main():
                      "newWord": clip["target"], "duration": clip["duration"],
                      "video": f"{clip['id']}.mp4", "glyph": clip["glyph"],
                      "voice": f"{clip['speaker']}, {clip['author']}, {clip['licence']} (Wikimedia Commons)",
-                     "realPerson": True,
                      "tokens": tokens})
         if "--video" in sys.argv:
             render(clip, OUT / "Clips" / f"{clip['id']}.mp4")
             time.sleep(3)
         print(clip["id"], clip["duration"], "".join(t["text"] for t in tokens))
 
-    bundle["clips"] = [c for c in bundle["clips"] if not c["id"].startswith("real-")] + real
+    bundle["clips"] = real
     (OUT / "clips.json").write_text(json.dumps(bundle, ensure_ascii=False, indent=1))
     (OUT / "words.json").write_text(json.dumps(words, ensure_ascii=False, indent=1))
 

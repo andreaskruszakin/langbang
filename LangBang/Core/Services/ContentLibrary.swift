@@ -24,7 +24,9 @@ struct ContentLibrary {
             assertionFailure("Bundled content is missing or malformed")
             return ContentLibrary(topics: [], clips: [], words: [:])
         }
-        return ContentLibrary(topics: clipFile.topics, clips: clipFile.clips,
+        // A topic shows only once it has clips, so a topic waiting on real footage stays hidden.
+        let topics = clipFile.topics.filter { topic in clipFile.clips.contains { $0.topic == topic.id } }
+        return ContentLibrary(topics: topics, clips: clipFile.clips,
                               words: Dictionary(uniqueKeysWithValues: words.map { ($0.id, $0) }))
     }
 

@@ -1,5 +1,29 @@
 # Changelog
 
+## 08-12-2026, real people only, English under every word, and rewards that land
+
+Andreas asked to drop the synthetic clips, make the feed "more dopamine", and show an easier
+English preview.
+
+- **Real people only.** `build_real.py` now writes only the real clips; the 15 voiced clips and their
+  mp4s are gone. A topic shows only once it has clips (`ContentLibrary.bundled`), so Tokyo life is
+  hidden until real Tokyo footage lands (an agent is sourcing more). `FeedOrder` plays the picked
+  topics first, then the rest, so a small topic still has a feed. Try it, the Saved seed and the
+  onboarding jump now use real clips.
+- **English under every word.** With English on, each word carries a short label under it
+  (`Word.gloss` in `words.source.json`, else the first sense of its meaning here), and the full line
+  sits in a dark box below. English is now on by default unless the level is "I can follow along".
+- **Rewards.** `Presentation/Feed/Celebration.swift`: a ring in the top bar fills with today's clips
+  and pops on each one, turning red with a check at the goal. Every fifth clip a "¡5! clips in a row"
+  stamp springs in with ¡! pieces, an edge flush and a thump; the goal gets a louder red stamp. The
+  wordmark left the top bar to make room.
+- **Counting bug.** Today's clips jumped by two to four per swipe: `MainView` built a new
+  `FeedViewModel` on every root redraw, and each throwaway model reported the first clip as viewed.
+  The model is now created once, the feed reports a visit once, and `testSaveReturnAndCatch` fails
+  if opening a card counts a clip again. The old 1.5 s dedupe in `AppModel.clipStarted` is gone.
+- Tests follow the real clips: the return loop saves 僕, said in two anime clips.
+- Walkthrough: `exports/langbang-walkthrough-real-105s.mp4`.
+
 ## 08-12-2026, talk tab and real people up front
 
 Andreas asked for a third tab with an agent to talk to, "like a globe glowing red", and then said he

@@ -8,7 +8,7 @@ struct TryItStep: View {
     @Binding var tapped: Bool
     @State private var player: ClipPlayer?
 
-    private var clip: Clip? { app.library.clip("food-1") ?? app.library.clips.first }
+    private var clip: Clip? { app.library.clip("real-1") ?? app.library.clips.first }
 
     var body: some View {
         ScrollView {

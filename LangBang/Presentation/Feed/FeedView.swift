@@ -28,8 +28,10 @@ struct FeedView: View {
 
             FeedTopBar(onTopics: { showTopics = true })
             ToastView()
+            CelebrationStamp()
         }
         .heatFlash(trigger: app.caught)
+        .heatFlash(trigger: app.celebration?.id ?? 0)
         // Topics change here or in Settings; either way the queue starts over.
         .onChange(of: app.topics) { _, _ in model.rebuild() }
         .sheet(item: $model.card, onDismiss: { model.cardDismissed() }) { selection in
@@ -45,13 +47,13 @@ struct FeedView: View {
     }
 }
 
-/// Wordmark left, topic chip in the middle, Caught on the right, as in TunnelVision's header.
+/// Topic chip left; today's clips and Caught on the right.
 private struct FeedTopBar: View {
     @Environment(AppModel.self) private var app
     let onTopics: () -> Void
 
     var body: some View {
-        ZStack {
+        HStack(spacing: 8) {
             Button(action: onTopics) {
                 HStack(spacing: 6) {
                     Text(topicTitle)
@@ -69,28 +71,24 @@ private struct FeedTopBar: View {
             .accessibilityLabel("Topics: \(topicTitle)")
             .accessibilityIdentifier("topic-chip")
 
-            HStack {
-                Text("LangBang")
+            Spacer(minLength: 0)
+            TodayRing()
+            HStack(spacing: 5) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                Text("\(app.caught)")
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(LBColor.text)
-                Spacer(minLength: 0)
-                HStack(spacing: 5) {
-                    Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                    Text("\(app.caught)")
-                        .font(.system(size: 17, weight: .bold))
-                        .contentTransition(.numericText())
-                        .monospacedDigit()
-                }
-                .foregroundStyle(LBColor.text)
-                .padding(.horizontal, 12)
-                .frame(height: 36)
-                .glassEffect(cornerRadius: 18, tint: .black.opacity(0.25))
-                .bangBurst(trigger: app.caught, pieces: 10, reach: 64)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Caught \(app.caught)")
-                .accessibilityIdentifier("caught-count")
+                    .contentTransition(.numericText())
+                    .monospacedDigit()
             }
+            .foregroundStyle(LBColor.text)
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .glassEffect(cornerRadius: 18, tint: .black.opacity(0.25))
+            .bangBurst(trigger: app.caught, pieces: 10, reach: 64)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Caught \(app.caught)")
+            .accessibilityIdentifier("caught-count")
         }
         .padding(.horizontal, DSSpacing.screenPadding)
         .padding(.top, 4)
