@@ -1,5 +1,18 @@
 # Changelog
 
+## 08-12-2026, real voices
+
+Andreas asked for ElevenLabs voices instead of Apple's, and for real people in the feed.
+
+- **Voices.** `scripts/content/tts_elevenlabs.py` speaks every sentence with an ElevenLabs voice per
+  topic (Fumi, Ishibashi, Kano), sending the kana reading so no kanji is misread, and writes the same
+  `.caf` and marks files as `tts.swift`. Word timings come from ElevenLabs' character timestamps.
+  `build_clips.py` takes the voice credit from the marks file. Checked by transcribing every clip back
+  with Whisper medium.
+- **Real people.** Eight one-sentence clips from Wikimedia Commons (a cooking YouTuber, two SEGA voice
+  actors), hand-tokenised with furigana, 40 new dictionary words. `content/real.source.json` and
+  `scripts/content/build_real.py`, which runs after `build_clips.py`. Credited on the Sources screen.
+
 ## 08-12-2026, calmer red and the walkthrough
 
 Andreas said the red must not get cheap, and asked for a full walkthrough recording and more research.

@@ -7,9 +7,14 @@ struct SourcesView: View {
     var body: some View {
         List {
             Section("Clips") {
-                Credit(title: "Voices", detail: "Apple text-to-speech, Kyoko (Japanese). Generated on a Mac for this demo.")
-                Credit(title: "Video", detail: "Backgrounds generated with FFmpeg: gradients, grain and one kanji per clip. No third-party footage.")
-                Credit(title: "Sentences and timings", detail: "Written by hand. Word timings come from the voice's own word markers.")
+                Credit(title: "Voices", detail: "ElevenLabs voices Fumi (food), Ishibashi (Tokyo life) and Kano (anime and games), from ElevenLabs' shared library, generated for this demo.")
+                Credit(title: "Video", detail: "Backgrounds generated with FFmpeg: gradients, grain and one kanji per clip.")
+                Credit(title: "Sentences and timings", detail: "Written by hand. Word timings come from ElevenLabs' character timestamps.")
+            }
+            Section("Real people in the feed") {
+                ForEach(app.library.clips.filter { $0.id.hasPrefix("real-") }) { clip in
+                    Credit(title: clip.plainSentence, detail: clip.voice)
+                }
             }
             if !TalkClip.bundled.isEmpty {
                 Section("People on the welcome screen") {

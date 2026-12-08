@@ -2,7 +2,8 @@
 """Builds the app's clip bundle from the hand-written source content.
 
 Inputs:  content/clips.source.json, content/words.source.json, and a folder of TTS output
-         (<id>.caf + <id>.marks.json from scripts/content/tts.swift, run on a Mac).
+         (<id>.caf + <id>.marks.json from scripts/content/tts_elevenlabs.py, or from
+         scripts/content/tts.swift on a Mac for Apple's voice).
 Outputs: LangBang/Resources/Content/clips.json, words.json and Clips/<id>.mp4.
 
 Word timings come from the synthesizer's word markers. Tokens that share one marker
@@ -107,7 +108,7 @@ def main():
             tokens.append(token)
         clips.append({"id": clip["id"], "topic": clip["topic"], "english": clip["en"],
                       "newWord": clip["target"], "duration": length, "video": f"{clip['id']}.mp4",
-                      "glyph": GLYPHS[clip["id"]], "voice": f"{marks['voice']} (Apple text-to-speech)",
+                      "glyph": GLYPHS[clip["id"]], "voice": marks.get("credit", f"{marks['voice']} (Apple text-to-speech)"),
                       "tokens": tokens})
         if video:
             render(clip, tts, OUT / "Clips" / f"{clip['id']}.mp4", length)

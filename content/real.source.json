@@ -1,0 +1,250 @@
+{
+  "clips": [
+    {
+     "id": "real-1",
+     "topic": "food",
+     "en": "The salt rice ball came out looking supremely delicious!",
+     "target": "saikou",
+     "glyph": "塩",
+     "speaker": "Ryuji (cooking YouTuber)",
+     "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+     "licence": "CC BY 4.0",
+     "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+     "sourceURL": "https://commons.wikimedia.org/wiki/File:%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E3%81%84%E3%81%A4%E3%82%82%E9%A3%9F%E3%81%B9%E3%81%A6%E3%81%84%E3%82%8B%E6%9C%80%E9%AB%98%E3%81%AE%E5%A1%A9%E3%81%8A%E3%82%80%E3%81%99%E3%81%B3%E3%81%AE%E4%BD%9C%E3%82%8A%E6%96%B9_-shorts.webm",
+     "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f0/%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E3%81%84%E3%81%A4%E3%82%82%E9%A3%9F%E3%81%B9%E3%81%A6%E3%81%84%E3%82%8B%E6%9C%80%E9%AB%98%E3%81%AE%E5%A1%A9%E3%81%8A%E3%82%80%E3%81%99%E3%81%B3%E3%81%AE%E4%BD%9C%E3%82%8A%E6%96%B9_-shorts.webm/%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E3%81%84%E3%81%A4%E3%82%82%E9%A3%9F%E3%81%B9%E3%81%A6%E3%81%84%E3%82%8B%E6%9C%80%E9%AB%98%E3%81%AE%E5%A1%A9%E3%81%8A%E3%82%80%E3%81%99%E3%81%B3%E3%81%AE%E4%BD%9C%E3%82%8A%E6%96%B9_-shorts.webm.1080p.vp9.webm",
+     "start": 49.9,
+     "duration": 4.6,
+     "crop": null,
+     "tokens": [
+       ["{最高|さいこう}に", "saikou", "other", 0.35, 1.24, "supremely, as good as it gets"],
+       ["{美味|おい}しそうな", "oishii", "other", 1.24, 2.38, "delicious-looking (〜そう = looks)"],
+       ["{塩|しお}むすび", "shiomusubi", "subject", 2.38, 2.9],
+       ["が", "ga", "subject", 2.9, 2.96],
+       ["できました", "dekiru", "verb", 2.96, 3.48, "came out, is ready (polite past)"],
+       ["よ", "yo", "verb", 3.48, 3.9],
+       ["!", null, null, 3.9, 3.95]
+     ]
+    },
+    {
+     "id": "real-2",
+     "topic": "food",
+     "en": "Do you eat raw egg on rice?",
+     "target": "tamagokakegohan",
+     "glyph": "卵",
+     "speaker": "Ryuji (cooking YouTuber)",
+     "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+     "licence": "CC BY 4.0",
+     "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+     "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E5%8D%B5%E3%81%8B%E3%81%91%E3%81%94%E9%A3%AF%E3%80%91%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E5%8D%B5100%E5%80%8B%E5%89%B2%E3%81%A3%E3%81%A6%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%83%AC%E3%83%99%E3%83%AB%E3%81%8C%E9%81%95%E3%81%86TKG.webm",
+     "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/54/%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E5%8D%B5%E3%81%8B%E3%81%91%E3%81%94%E9%A3%AF%E3%80%91%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E5%8D%B5100%E5%80%8B%E5%89%B2%E3%81%A3%E3%81%A6%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%83%AC%E3%83%99%E3%83%AB%E3%81%8C%E9%81%95%E3%81%86TKG.webm/%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E5%8D%B5%E3%81%8B%E3%81%91%E3%81%94%E9%A3%AF%E3%80%91%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E5%8D%B5100%E5%80%8B%E5%89%B2%E3%81%A3%E3%81%A6%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%83%AC%E3%83%99%E3%83%AB%E3%81%8C%E9%81%95%E3%81%86TKG.webm.1080p.vp9.webm",
+     "start": 24.78,
+     "duration": 2.5,
+     "crop": {
+      "w": 456,
+      "h": 810,
+      "x": 732,
+      "y": 0
+     },
+     "tokens": [
+       ["{卵|たまご}かけご{飯|はん}", "tamagokakegohan", "topic", 0.19, 1.11],
+       ["って", "tte", "topic", 1.11, 1.53],
+       ["{食|た}べます", "taberu", "verb", 1.53, 2.07, "eat (polite)"],
+       ["か", "ka", "verb", 2.07, 2.27],
+       ["?", null, null, 2.27, 2.3]
+     ]
+    },
+    {
+     "id": "real-3",
+     "topic": "anime",
+     "en": "It really was like a dream, and I don't think I'll ever forget it.",
+     "target": "wasureru",
+     "glyph": "夢",
+     "speaker": "Aoi Yuki (voice actor)",
+     "author": "SEGA",
+     "licence": "CC BY 3.0",
+     "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+     "sourceURL": "https://commons.wikimedia.org/wiki/File:Sonic_Rings_Series_-_Aoi_Yuki.webm",
+     "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6c/Sonic_Rings_Series_-_Aoi_Yuki.webm/Sonic_Rings_Series_-_Aoi_Yuki.webm.1080p.vp9.webm",
+     "start": 204.9,
+     "duration": 5.22,
+     "crop": {
+      "w": 608,
+      "h": 1080,
+      "x": 656,
+      "y": 0
+     },
+     "tokens": [
+       ["{本当|ほんとう}に", "hontouni", "other", 0.25, 0.62],
+       ["あの", "ano", "other", 0.88, 1.32, "um (a filler)"],
+       ["{夢|ゆめ}", "yume", "place", 1.58, 2.14],
+       ["の", "no", "place", 2.14, 2.42, "(夢のような = like a dream)"],
+       ["ような", "youna", "place", 2.42, 2.7],
+       ["{空間|くうかん}", "kuukan", "place", 2.7, 3.26, "space (the recording booth)"],
+       ["で", "de", "place", 3.26, 3.6],
+       ["、", null, null, 3.6, 3.68],
+       ["{一生|いっしょう}", "isshou", "time", 3.68, 3.96, "for the rest of my life"],
+       ["{忘|わす}れられない", "wasureru", "verb", 3.96, 4.7, "can't forget"],
+       ["と", "to-quote", "verb", 4.7, 4.85],
+       ["{思|おも}います", "omou", "verb", 4.85, 5.2, "I think (polite)"],
+       ["。", null, null, 5.2, 5.22]
+     ]
+    },
+    {
+     "id": "real-4",
+     "topic": "anime",
+     "en": "That one, I was really surprised while recording it.",
+     "target": "bikkuri",
+     "glyph": "驚",
+     "speaker": "Jun'ichi Kanemaru (voice of Sonic)",
+     "author": "SEGA",
+     "licence": "CC BY 3.0",
+     "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+     "sourceURL": "https://commons.wikimedia.org/wiki/File:Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm",
+     "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/03/Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm/Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm.1080p.vp9.webm",
+     "start": 133.0,
+     "duration": 4.95,
+     "crop": {
+      "w": 506,
+      "h": 900,
+      "x": 707,
+      "y": 0
+     },
+     "tokens": [
+       ["あれ", "are", "topic", 0.3, 0.6, "that one (the game he means)"],
+       ["は", "wa", "topic", 0.6, 0.72],
+       ["ね", "ne", "topic", 0.72, 1.0],
+       ["、", null, null, 1.0, 1.0],
+       ["{収録|しゅうろく}していて", "shuuroku", "time", 1.6, 2.36, "while recording (the voice lines)"],
+       ["{僕|ぼく}", "boku", "subject", 2.36, 2.54],
+       ["も", "mo", "subject", 2.54, 2.7],
+       ["すごく", "sugoku", "other", 2.7, 3.35],
+       ["びっくりしました", "bikkuri", "verb", 3.4, 4.75, "was surprised (polite past)"],
+       ["。", null, null, 4.75, 4.8]
+     ]
+    },
+    {
+     "id": "real-5",
+     "topic": "anime",
+     "en": "He's kind of always been the big brother I look up to.",
+     "target": "akogare",
+     "glyph": "憧",
+     "speaker": "Aoi Yuki (voice actor)",
+     "author": "SEGA",
+     "licence": "CC BY 3.0",
+     "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+     "sourceURL": "https://commons.wikimedia.org/wiki/File:Sonic_Rings_Series_-_Aoi_Yuki.webm",
+     "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6c/Sonic_Rings_Series_-_Aoi_Yuki.webm/Sonic_Rings_Series_-_Aoi_Yuki.webm.1080p.vp9.webm",
+     "start": 57.55,
+     "duration": 4.95,
+     "crop": {
+      "w": 608,
+      "h": 1080,
+      "x": 656,
+      "y": 0
+     },
+     "tokens": [
+       ["なんか", "nanka", "other", 0.3, 0.8],
+       ["ずっと", "zutto", "time", 1.65, 2.18],
+       ["{憧|あこが}れ", "akogare", "verb", 2.18, 2.8, "someone you look up to"],
+       ["の", "no", "verb", 2.8, 3.4],
+       ["お{兄|にい}ちゃん", "oniichan", "verb", 3.4, 3.92],
+       ["なんです", "desu", "verb", 3.92, 4.26, "it's (explaining: なんです)"],
+       ["けど", "kedo", "other", 4.26, 4.78, "…, though (trailing off)"]
+     ]
+    },
+    {
+     "id": "real-6",
+     "topic": "anime",
+     "en": "Watching and listening to Sonic, I start to feel energized.",
+     "target": "genki",
+     "glyph": "元",
+     "speaker": "Jun'ichi Kanemaru (voice of Sonic)",
+     "author": "SEGA",
+     "licence": "CC BY 3.0",
+     "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+     "sourceURL": "https://commons.wikimedia.org/wiki/File:Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm",
+     "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/03/Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm/Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm.1080p.vp9.webm",
+     "start": 107.26,
+     "duration": 4.42,
+     "crop": {
+      "w": 506,
+      "h": 900,
+      "x": 745,
+      "y": 0
+     },
+     "tokens": [
+       ["ソニック", "sonikku", "object", 0.09, 1.32],
+       ["を", "wo", "object", 1.32, 1.55],
+       ["{見|み}たり", "miru", "verb", 1.6, 2.26, "watching (〜たり〜たり = things like)"],
+       ["{聞|き}いたり", "kiku", "verb", 2.26, 2.78, "listening"],
+       ["している", "suru", "verb", 2.78, 3.16, "doing"],
+       ["と", "to-when", "other", 3.16, 3.32],
+       ["{元気|げんき}", "genki", "verb", 3.32, 3.78, "energy, good spirits"],
+       ["に", "ni", "verb", 3.78, 3.86],
+       ["なってくる", "naru", "verb", 3.86, 4.4, "start to become"]
+     ]
+    },
+    {
+     "id": "real-7",
+     "topic": "anime",
+     "en": "There are still lots of things I don't know.",
+     "target": "ippai",
+     "glyph": "謎",
+     "speaker": "Jun'ichi Kanemaru (voice of Sonic)",
+     "author": "SEGA",
+     "licence": "CC BY 3.0",
+     "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+     "sourceURL": "https://commons.wikimedia.org/wiki/File:Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm",
+     "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/03/Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm/Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm.1080p.vp9.webm",
+     "start": 199.18,
+     "duration": 3.12,
+     "crop": {
+      "w": 506,
+      "h": 900,
+      "x": 707,
+      "y": 0
+     },
+     "tokens": [
+       ["まだまだ", "madamada", "other", 0.32, 0.96],
+       ["わからない", "wakaru", "subject", 0.96, 1.5, "don't know"],
+       ["ところ", "tokoro", "subject", 1.5, 1.76, "things, parts"],
+       ["って", "tte", "subject", 1.78, 1.98],
+       ["いっぱい", "ippai", "other", 1.98, 2.4],
+       ["あります", "aru", "verb", 2.4, 2.8, "there are (polite)"],
+       ["。", null, null, 2.8, 2.85]
+     ]
+    },
+    {
+     "id": "real-8",
+     "topic": "anime",
+     "en": "The one I like is, for me, Big the Cat.",
+     "target": "suki",
+     "glyph": "猫",
+     "speaker": "Jun'ichi Kanemaru (voice of Sonic)",
+     "author": "SEGA",
+     "licence": "CC BY 3.0",
+     "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+     "sourceURL": "https://commons.wikimedia.org/wiki/File:Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm",
+     "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/03/Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm/Sonic_Rings_Series_-_Jun%27ichi_Kanemaru.webm.1080p.vp9.webm",
+     "start": 181.4,
+     "duration": 3.35,
+     "crop": {
+      "w": 506,
+      "h": 900,
+      "x": 649,
+      "y": 0
+     },
+     "tokens": [
+       ["{好|す}きな", "suki", "topic", 0.3, 0.86],
+       ["の", "no-thing", "topic", 0.86, 0.95, "the one (that I like)"],
+       ["は", "wa", "topic", 0.95, 1.04],
+       ["{僕|ぼく}", "boku", "other", 1.04, 1.3],
+       ["ね", "ne", "other", 1.26, 1.7],
+       ["、", null, null, 1.7, 1.7],
+       ["ビッグ・ザ・キャット", "bigthecat", "verb", 2.1, 2.72],
+       ["です", "desu", "verb", 2.72, 3.0],
+       ["。", null, null, 3.0, 3.05]
+     ]
+    }
+  ]
+}
