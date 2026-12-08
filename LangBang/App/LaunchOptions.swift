@@ -15,6 +15,10 @@ import Foundation
 ///   -seedDays 4            practised 4 days in a row up to yesterday, plus an older run
 ///   -settings              open Settings from the Saved tab (with -tab saved)
 ///   -days                  open the calendar of days from the Saved tab (with -tab saved)
+///   -seedAwards            put a few stickers on the shelf
+///   -sticker fiveInARow    land this sticker over the feed a few seconds after launch (any Award
+///                          raw value; fiveInARow, tenInARow and twentyFiveInARow take -count)
+///   -count 10              the clips-in-a-row number for -sticker
 struct LaunchOptions {
     let reset: Bool
     let topics: [String]?
@@ -29,6 +33,9 @@ struct LaunchOptions {
     let seedDays: Int?
     let openSettings: Bool
     let openDays: Bool
+    let seedAwards: Bool
+    let sticker: Award?
+    let stickerCount: Int?
 
     static let current = LaunchOptions(arguments: ProcessInfo.processInfo.arguments)
 
@@ -50,5 +57,8 @@ struct LaunchOptions {
         seedDays = value("-seedDays").flatMap(Int.init)
         openSettings = arguments.contains("-settings")
         openDays = arguments.contains("-days")
+        seedAwards = arguments.contains("-seedAwards")
+        sticker = value("-sticker").flatMap(Award.init(rawValue:))
+        stickerCount = value("-count").flatMap(Int.init)
     }
 }

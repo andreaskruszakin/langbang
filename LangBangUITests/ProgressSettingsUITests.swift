@@ -68,4 +68,20 @@ final class ProgressSettingsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings-goal"].label.contains("50 clips"), app.buttons["settings-goal"].label)
         XCTAssertTrue(app.buttons["settings-subtitles-Off"].isSelected)
     }
+
+    /// A sticker lands over the feed and goes on the shelf; the rest of the shelf stays locked.
+    func testStickerLandsAndGoesOnTheShelf() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-sticker", "threeDays"]
+        app.launch()
+        let sticker = app.descendants(matching: .any)["sticker-threeDays"].firstMatch
+        XCTAssertTrue(sticker.waitForExistence(timeout: 8))
+        XCTAssertTrue(sticker.label.contains("Not a quitter"), sticker.label)
+        app.tabBars.buttons["Saved"].tap()
+        let earned = app.descendants(matching: .any)["shelf-threeDays"].firstMatch
+        XCTAssertTrue(earned.waitForExistence(timeout: 3))
+        XCTAssertTrue(earned.label.contains("earned"), earned.label)
+        let locked = app.descendants(matching: .any)["shelf-sevenDays"].firstMatch
+        XCTAssertTrue(locked.label.contains("not earned yet"), locked.label)
+    }
 }

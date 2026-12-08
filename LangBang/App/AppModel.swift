@@ -42,6 +42,7 @@ final class AppModel {
         if options.startOnTalk { tab = .talk }
         if options.seedSaved { seed() }
         if let count = options.seedDays { seedDays(count) }
+        if options.seedAwards { seedAwards() }
         Haptics.isEnabled = state.preferences.haptics
         events.onLog = { [weak self] event in
             if case .clipView(let clip) = event { self?.clipStarted(clip) }
@@ -52,14 +53,19 @@ final class AppModel {
 
     /// Set when the first clip of a new day starts. The day banner plays it once and clears it.
     var dayStart: DayStart?
-    /// A moment worth a celebration over the feed. `id` grows so two of the same kind still fire.
+    /// A sticker landing over the feed. `id` grows so two of the same sticker still fire.
     var celebration: Celebration?
     struct Celebration: Equatable {
-        enum Kind: Equatable { case streakOfClips(Int), goal(Int) }
         let id: Int
-        let kind: Kind
+        let award: Award
+        /// The real count for clips in a row (¡15!, ¡30!); nil for everything else.
+        let count: Int?
+        /// First time this sticker was earned, so it just went on the shelf.
+        let isNew: Bool
+        /// How long to wait before landing, so it doesn't fight the day banner or a closing card.
+        let delay: Duration
     }
-    /// Clips watched since launch; every fifth one is celebrated.
+    /// Clips watched since launch; every fifth one lands a sticker.
     private(set) var sessionClips = 0
     struct DayStart: Equatable {
         let id = UUID()
@@ -100,16 +106,29 @@ final class AppModel {
         sessionClips += 1
         if isNewDay {
             dayStart = DayStart(streak: streak)
+            // After the day banner has had its moment.
+            if streak == 3 { earn(.threeDays, delay: .seconds(3.4)) }
+            if streak == 7 { earn(.sevenDays, delay: .seconds(3.4)) }
         } else if day.clips == goal.clips {
-            celebrate(.goal(goal.clips))
+            earn(.dailyGoal)
         } else if sessionClips % 5 == 0 {
-            celebrate(.streakOfClips(sessionClips))
+            earn(.inARow(sessionClips), count: sessionClips)
         }
     }
 
-    private func celebrate(_ kind: Celebration.Kind) {
-        celebration = Celebration(id: (celebration?.id ?? 0) + 1, kind: kind)
+    /// Records a sticker and lands it over the feed. A sticker that only lands once does nothing
+    /// the second time. The Talk tab calls `earn(.firstWords)` once the learner has spoken.
+    func earn(_ award: Award, count: Int? = nil, delay: Duration = .zero) {
+        let isNew = state.awards[award.rawValue] == nil
+        guard isNew || award.repeats else { return }
+        if isNew { state.awards[award.rawValue] = .now }
+        celebration = Celebration(id: (celebration?.id ?? 0) + 1, award: award, count: count, isNew: isNew,
+                                  delay: delay)
     }
+
+    func hasEarned(_ award: Award) -> Bool { state.awards[award.rawValue] != nil }
+    func earnedAt(_ award: Award) -> Date? { state.awards[award.rawValue] }
+    var awardsEarned: Int { Award.allCases.filter(hasEarned).count }
 
     // MARK: Settings
 
@@ -162,6 +181,7 @@ final class AppModel {
         state.known = []
         state.caught = 0
         state.days = [:]
+        state.awards = [:]
         lastClip = nil
     }
 
@@ -203,6 +223,8 @@ final class AppModel {
         state.known.remove(wordID)
         events.log(.save(clip: clipID, word: wordID))
         flyingWord = library.words[wordID].map { RubySegment.parse($0.lemma).map(\.base).joined() }
+        // After the card closes and the word has flown into the Saved tab.
+        earn(.firstSave, delay: .seconds(1.3))
     }
 
     func markKnown(_ wordID: String, in clipID: String) {
@@ -236,7 +258,11 @@ final class AppModel {
         state.saved[index].timesSeen += 1
         state.caught += 1
         events.log(.returnRecognised(clip: clipID, word: wordID))
-        toast = state.caught == 1 ? "Caught one. You knew it." : "Caught. That's \(state.caught)."
+        if hasEarned(.firstCatch) {
+            toast = "Caught. That's \(state.caught)."
+        } else {
+            earn(.firstCatch)
+        }
     }
 
     private func seed() {
@@ -250,6 +276,13 @@ final class AppModel {
         }
         state.savedSentences = [SavedSentence(clipID: "real-5", savedAt: .now)]
         state.caught = 1
+    }
+
+    /// A few stickers already on the shelf, so it has something to show.
+    private func seedAwards() {
+        for (offset, award) in [Award.fiveInARow, .tenInARow, .dailyGoal, .firstSave, .threeDays].enumerated() {
+            state.awards[award.rawValue] = .now.addingTimeInterval(Double(-offset) * 86_400)
+        }
     }
 
     /// `count` days in a row ending yesterday, and an older three-day run, so the calendar has history.

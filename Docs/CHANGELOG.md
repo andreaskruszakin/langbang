@@ -1,5 +1,31 @@
 # Changelog
 
+## 08-12-2026, stickers that land for every milestone, and a shelf to keep them
+
+Andreas said the "¡5! clips in a row" stamp read flat and asked for "custom stickers for each stuff
+in the row so dopamine its going high", plus awards. He picked the die-cut direction in the picker,
+tuned it, and asked that nothing be Japanese-only.
+
+- **Nine stickers.** `Domain/Award.swift` names them (5, 10 and 25 clips in a row, daily goal, first
+  save, first catch, 3 and 7 days in a row, first words) with their copy. `Presentation/Stickers/
+  Sticker.swift` draws each in code: its own die-cut silhouette, a white edge, a small tilt, red vinyl
+  or white paper, a shine band, and marks that are numbers, ¡! and symbols, never one language.
+- **The landing.** `CelebrationStamp` in `Presentation/Feed/Celebration.swift` replaces the dark box.
+  Stickers slap down on Andreas's spring (stiffness 280, damping 19), shine once, burst ¡! pieces and
+  thump; the goal stamps and squashes, the first save peels on. The big three flush the edges red.
+  It sits above the subtitles now. Reduce Motion keeps the sticker and the haptic. No sound.
+- **Earning.** `AppModel.earn(_:count:delay:)` records first-earned dates in `LearnerState.awards`
+  and lands the sticker. Streak stickers wait for the day banner, the first save waits for the card
+  to close. The first catch lands its sticker in place of the "Caught one" toast; later catches keep
+  the toast. `resetProgress` clears the shelf.
+- **The shelf.** `Presentation/Stickers/StickerShelf.swift` on the Saved tab under the stats: "Your
+  stickers, 5 of 9", earned in colour, locked as dashed outlines with their name.
+- **Not wired:** First words. Talk belongs to another session; it needs `app.earn(.firstWords)` on
+  the first user transcript.
+- Launch flags `-sticker`, `-count`, `-seedAwards`. `testStickerLandsAndGoesOnTheShelf` lands one and
+  checks the shelf; the core loop test now waits for the first-catch sticker. Brainstorm:
+  `Docs/langbang/stickers-brainstorm.md`, stills in `Docs/langbang/screens/stickers/`.
+
 ## 08-12-2026, real people only, English under every word, and rewards that land
 
 Andreas asked to drop the synthetic clips, make the feed "more dopamine", and show an easier
