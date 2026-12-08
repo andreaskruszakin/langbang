@@ -33,8 +33,17 @@ struct FeedView: View {
         .heatFlash(trigger: app.caught)
         // Topics change here or in Settings; either way the queue starts over.
         .onChange(of: app.topics) { _, _ in model.rebuild() }
-        .sheet(item: $model.card, onDismiss: { model.cardDismissed() }) { selection in
-            WordCardView(selection: selection, model: model)
+        .sheet(item: cardSheet, onDismiss: { model.cardDismissed() }) { selection in
+            switch app.options.cardVariant {
+            case .sentenceFirst: WordCardSentenceFirst(selection: selection, model: model)
+            case .answerFirst: WordCardAnswerFirst(selection: selection, model: model)
+            default: WordCardView(selection: selection, model: model)
+            }
+        }
+        .overlay {
+            if app.options.cardVariant == .onVideo, let card = model.card {
+                WordCardOnVideo(selection: card, model: model).id(card.id)
+            }
         }
         .sheet(isPresented: $showTopics) {
             TopicPickerView { topics in
@@ -43,6 +52,13 @@ struct FeedView: View {
             }
             .presentationBackground(LBColor.ink)
         }
+    }
+}
+
+extension FeedView {
+    /// The open card as a sheet, except in variant C, which draws its own card over the clip.
+    private var cardSheet: Binding<CardSelection?> {
+        app.options.cardVariant == .onVideo ? .constant(nil) : $model.card
     }
 }
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 08-12-2026, three word card variants to pick from
+
+The crit on the word card found that the sentence the word came from is hidden behind Save, and
+two meanings compete. Andreas picked those two to work on. `Presentation/WordCard/WordCardVariants.swift`
+has three answers behind `-cardVariant a|b|c`: A puts the sentence on top and folds the
+dictionary away, B makes the meaning the headline on a shorter sheet, C drops the sheet for a card
+over the paused clip above the real subtitles. The real `WordCardView` is unchanged until the pick.
+Stills: `Docs/langbang/screens/word-card/`.
+
 ## 08-12-2026, the streak catches fire
 
 Andreas asked for "some liek fire animation or smth for the streaks like we had in tunnelvision app
