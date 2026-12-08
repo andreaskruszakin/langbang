@@ -79,7 +79,8 @@ the icon flying in from the sides and slamming together over the feed.
 
 - **Clips.** Real people talking, cut from freely licensed videos on Wikimedia Commons and credited
   one by one in the app under Sources.
-  There are eight clips across Food and Anime and games, with 98 words in the dictionary.
+  There are 23 clips across Food, Tokyo life and Anime and games, with 154 words in the dictionary,
+  and 17 words come back in two or more clips.
   `scripts/content/build_real.py` builds them.
 - **Talk.** A live ElevenLabs conversational agent with Fumi's voice, over a WebSocket, with audio
   streamed both ways. It needs a network connection and a microphone, and nothing is kept in the app.

@@ -73,7 +73,7 @@ works, matched to the call with Migaku on 08-12-2026.
 - TunnelVision's README moved to `Docs/TunnelVision.md`, with its image paths fixed.
 - `scripts/langbang-shots.sh` takes a Talk screenshot too and uses the topics that exist (food,
   anime). Every screenshot in `Docs/langbang/screens/` is retaken from today's build.
-- Sources no longer says "59 sample words"; the dictionary has 98.
+- Sources no longer says "59 sample words"; the dictionary has 154 after the real-clips merge.
 - Rebased on the stickers merge: the README covers the floating word card, the stickers and the
   streak flame, and the shots add the sticker shelf (`-seedAwards`) and a landing sticker.
 
