@@ -1,5 +1,23 @@
 # Changelog
 
+## 08-12-2026, the app opens through its own bangs
+
+Andreas asked for a preloader like TunnelVision's, smoother, with the glass bangs from the icon
+rather than flat ones.
+
+- **Launch screen.** `scripts/render-icon.mjs` also writes `Assets.xcassets/LaunchMark`, the
+  icon's glass bangs with their gloss at 200 points, from the same picked SVG. The system launch
+  screen shows it on black (`INFOPLIST_KEY_UILaunchScreen_UIImageName`).
+- **Preloader.** `Presentation/Preloader.swift` starts on that same picture, so the hand-off is
+  invisible. It waits until the app has finished loading its first clip (three quick frames in a
+  row), because an animation started while the main thread is busy gets skipped. Then the bangs
+  become a cut-out and grow on one ease-out curve (0.22, 1, 0.36, 1 over 0.9 s) while the red fades
+  in 0.22 s, so the app shows through them. Reduce Motion fades instead; `-freezeAt` stills skip it.
+  Mounted in `LangBangApp`, hit testing off.
+- Clip: `exports/langbang-preloader-3s.mp4`. Frames: `Docs/langbang/screens/preloader-frames.png`.
+- Phone builds: signing uses the personal team `7D4HR3NVBC`, passed on the command line, not stored
+  in the project.
+
 ## 08-12-2026, real people only, English under every word, and rewards that land
 
 Andreas asked to drop the synthetic clips, make the feed "more dopamine", and show an easier

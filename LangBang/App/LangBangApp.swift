@@ -4,6 +4,8 @@ import SwiftUI
 @main
 struct LangBangApp: App {
     @State private var app = AppModel()
+    /// Stills for screenshots (`-freezeAt`) skip the opening so the first frame is the app.
+    @State private var opening = LaunchOptions.current.freezeAt == nil
 
     init() {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
@@ -13,6 +15,9 @@ struct LangBangApp: App {
         WindowGroup {
             RootView()
                 .overlay { DayStartBanner() }
+                .overlay {
+                    if opening { Preloader { opening = false } }
+                }
                 .environment(app)
                 .preferredColorScheme(.dark)
         }

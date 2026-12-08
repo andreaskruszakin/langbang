@@ -9,6 +9,10 @@
 //   LangBang/Resources/AppIcon.icon/Assets/mark.png    the two bangs, red and grainy on transparent,
 //                                                      so the system adds its own glass and light
 //   Docs/langbang/icon/AppIcon-1024.png                the flat icon, for docs and previews
+// and, at 600 x 600 (200 points at 3x):
+//   LangBang/Resources/Assets.xcassets/LaunchMark.imageset/launch-mark.png
+//                                                      the bangs with their gloss on transparent, shown
+//                                                      by the launch screen and the in-app preloader
 // Chromium draws the SVG because its filters (grain, blur) come out wrong in sips.
 
 import { mkdirSync } from "node:fs";
@@ -30,12 +34,14 @@ const pictures = {
   "LangBang/Resources/AppIcon.icon/Assets/ground.png": { keep: [0, 1], transparent: false },
   "LangBang/Resources/AppIcon.icon/Assets/mark.png": { keep: [2], transparent: true },
   "Docs/langbang/icon/AppIcon-1024.png": { keep: [0, 1, 2, 3], transparent: false },
+  "LangBang/Resources/Assets.xcassets/LaunchMark.imageset/launch-mark.png": { keep: [2, 3], transparent: true, size: 600 },
 };
 
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE }, deviceScaleFactor: 1 });
-  for (const [path, { keep, transparent }] of Object.entries(pictures)) {
+  for (const [path, { keep, transparent, size = SIZE }] of Object.entries(pictures)) {
+    await page.setViewportSize({ width: size, height: size });
     await page.setContent(`<style>html,body{margin:0;background:transparent}svg{display:block}</style>${source}`);
     await page.evaluate(({ keep, size }) => {
       const svg = document.querySelector("svg");
@@ -46,7 +52,7 @@ try {
       const parts = [...group.children];
       if (parts.length !== 4) throw new Error(`expected 4 parts in the picked SVG, found ${parts.length}`);
       parts.forEach((part, index) => { if (!keep.includes(index)) part.remove(); });
-    }, { keep, size: SIZE });
+    }, { keep, size });
     const file = fileURLToPath(new URL(path, root));
     mkdirSync(dirname(file), { recursive: true });
     await page.locator("svg").screenshot({ path: file, omitBackground: transparent });
