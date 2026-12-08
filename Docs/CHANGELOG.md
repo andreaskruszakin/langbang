@@ -58,6 +58,17 @@ tuned it, and asked that nothing be Japanese-only.
   checks the shelf; the core loop test now waits for the first-catch sticker. Brainstorm:
   `Docs/langbang/stickers-brainstorm.md`, stills in `Docs/langbang/screens/stickers/`.
 
+## 08-12-2026, the opening hits harder in the hand
+
+Andreas wanted more vibration on load, more oomph.
+
+- `Haptics.open()` is split into `flight()`, a swell that builds to 70% while the bangs fly in, and
+  `impact()`, the heaviest pattern in the app: a sharp crack and a deep thud at full strength
+  together, a low rumble that dies over 0.3s, and two aftershocks as the bangs settle.
+- `Preloader.play()` fires `impact()` on the frame the bangs meet instead of scheduling it from
+  the start, so a late frame can't put the hit out of step with the picture. `Haptics.warmUp()`
+  starts the engine while the app loads, so the first beat isn't late either.
+
 ## 08-12-2026, the bangs slam in from the sides
 
 Andreas wanted the two exclamation marks to fly in from left and right and bang together, then

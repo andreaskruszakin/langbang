@@ -60,10 +60,11 @@ struct Preloader: View {
     }
 
     private func play() async {
+        Haptics.warmUp()
         await waitUntilSmooth()
         if reduceMotion {
             arrived = true
-            Haptics.open()
+            Haptics.impact()
             withAnimation(.easeOut(duration: 0.2)) { curtain = false }
             try? await Task.sleep(for: .milliseconds(500))
             withAnimation(.easeOut(duration: 0.25)) { gone = true }
@@ -73,11 +74,13 @@ struct Preloader: View {
         }
         // Flight: the bangs speed up into each other, and the black clears under them so they land
         // on the app itself. The phone swells with them.
-        Haptics.open()
+        Haptics.flight()
         withAnimation(.easeIn(duration: flight)) { arrived = true }
         withAnimation(.easeOut(duration: flight)) { curtain = false }
         try? await Task.sleep(for: .seconds(flight))
-        // Impact: they squash wide for a beat and spring back, and pieces fly out.
+        // Impact: the hit is played here rather than scheduled from the start, so it lands on the
+        // frame they meet even if a frame ran late. They squash wide, spring back, pieces fly out.
+        Haptics.impact()
         hits += 1
         withAnimation(.easeOut(duration: 0.06)) { squash = true }
         try? await Task.sleep(for: .milliseconds(60))
