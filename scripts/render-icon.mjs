@@ -9,10 +9,10 @@
 //   LangBang/Resources/AppIcon.icon/Assets/mark.png    the two bangs, red and grainy on transparent,
 //                                                      so the system adds its own glass and light
 //   Docs/langbang/icon/AppIcon-1024.png                the flat icon, for docs and previews
-// and, at 600 x 600 (200 points at 3x):
+// and, at 960 x 960 (320 points at 3x):
 //   LangBang/Resources/Assets.xcassets/LaunchMark.imageset/launch-mark.png
-//                                                      the bangs with their gloss on transparent, shown
-//                                                      by the launch screen and the in-app preloader
+//                                                      the bangs with their gloss on transparent, cut
+//                                                      in two by the preloader that opens the app
 // Chromium draws the SVG because its filters (grain, blur) come out wrong in sips.
 
 import { mkdirSync } from "node:fs";
@@ -34,7 +34,7 @@ const pictures = {
   "LangBang/Resources/AppIcon.icon/Assets/ground.png": { keep: [0, 1], transparent: false },
   "LangBang/Resources/AppIcon.icon/Assets/mark.png": { keep: [2], transparent: true },
   "Docs/langbang/icon/AppIcon-1024.png": { keep: [0, 1, 2, 3], transparent: false },
-  "LangBang/Resources/Assets.xcassets/LaunchMark.imageset/launch-mark.png": { keep: [2, 3], transparent: true, size: 600 },
+  "LangBang/Resources/Assets.xcassets/LaunchMark.imageset/launch-mark.png": { keep: [2, 3], transparent: true, size: 960 },
 };
 
 const browser = await chromium.launch();

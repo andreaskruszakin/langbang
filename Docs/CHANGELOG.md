@@ -1,5 +1,22 @@
 # Changelog
 
+## 08-12-2026, the bangs slam in from the sides
+
+Andreas wanted the two exclamation marks to fly in from left and right and bang together, then
+get out of the way, with no dark background over the app.
+
+- **Fly-in.** `Presentation/Preloader.swift` cuts the glass picture into its two bangs along their
+  own outlines (`BangsShape`, one part each) and flies them in from the screen edges on a short arc,
+  speeding up into each other over 0.24s. The black launch colour clears under them, so they land
+  on the live feed. The portal and the dark centre are gone.
+- **Impact.** They squash wide for 60ms and spring back, `bangBurst` throws red pieces, and
+  `Haptics.open()` now swells during the flight, hits hard on contact and rebounds lightly.
+- **Exit.** After about 0.4s they shrink back into the screen and fade over 0.2s.
+- **Launch screen.** It is plain black now (`LaunchBackground` colour), since the bangs start off
+  screen. `LaunchMark` is rendered at 960px for the larger 320pt bangs.
+- **Steadier start.** The preloader waits for ten smooth frames instead of three. With three, a
+  second freeze while the first clip loaded swallowed the whole flight in testing.
+
 ## 08-12-2026, a sharp window onto a dim feed
 
 Andreas wanted a dark overlay in the middle while the app shows through, so the opening feels
