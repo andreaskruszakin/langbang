@@ -57,7 +57,8 @@ Bang bang(float2 s, float2 dotRadius, float dotShift) {
 }
 
 struct Pose {
-    float markScale, tilt, separation, stretch, stretch2, mouth, nod;
+    float markScale, tilt, separation, stretch, stretch2, nod;
+    float2 mouth;
 };
 
 struct Hit { float d; int which; float2 local; bool onDot; };
@@ -81,9 +82,10 @@ Hit place(float2 p, Pose pose, int which) {
     float2 centre = float2(436, 470);
     s = centre + (s - centre) * float2(sqrt(sy), 1.0 / sy);
 
-    // The ! dot is the mouth: it opens tall as the voice gets louder. The ¡ dot nods toward its bar.
-    float2 dotRadius = which == 0 ? float2(64 * (1 - 0.10 * pose.mouth), 64 * (1 + 0.42 * pose.mouth)) : float2(64);
-    float dotShift = which == 0 ? 0.25 * 64 * 0.42 * pose.mouth : -pose.nod;
+    // The ! dot is the mouth: `pose.mouth` scales its width and height per vowel. It grows away
+    // from its bar. The ¡ dot nods toward its bar.
+    float2 dotRadius = which == 0 ? 64 * pose.mouth : float2(64);
+    float dotShift = which == 0 ? 0.25 * (dotRadius.y - 64) : -pose.nod;
     Bang b = bang(s, dotRadius, dotShift);
     float scale = 0.92 * pose.markScale;
     return { b.d * scale, which, s, b.dot < b.bar };
@@ -124,8 +126,10 @@ using namespace talkbang;
 /// - listen, speak: 0...1, how far into the listening or speaking pose the bang is.
 /// - heat: how much of the icon's red shows. Low at rest; red belongs to the moments that matter.
 /// - motion: 1 normally, 0 under Reduce Motion (the shape holds still, the light still follows).
+/// - mouth: the ! dot's width and height as multiples of its rest size, from the vowel Bang is saying.
 [[ stitchable ]] half4 talkBang(float2 position, SwiftUI::Layer layer, float2 size, float time,
-                                float level, float listen, float speak, float heat, float motion) {
+                                float level, float listen, float speak, float heat, float motion,
+                                float2 mouth) {
     // Points to icon units: the mark (about 630 units tall) fills three quarters of the height,
     // leaving room for the glow and for squash and stretch.
     float unitsPerPoint = 840.0 / size.y;
@@ -138,7 +142,7 @@ using namespace talkbang;
     pose.separation = motion * speak * level * 26;
     pose.stretch = 1 + motion * speak * level * 0.11;
     pose.stretch2 = 1 + motion * speak * (level * 0.07 + sin(time * 14) * 0.025 * level);
-    pose.mouth = motion * speak * level;
+    pose.mouth = 1 + (mouth - 1) * motion;
     pose.nod = motion * listen * (14 + level * 26);
 
     Hit hit = nearest(p, pose);

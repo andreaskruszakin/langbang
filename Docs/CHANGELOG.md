@@ -1,5 +1,26 @@
 # Changelog
 
+## 08-12-2026, Bang's mouth says each vowel, and Talk loses its title
+
+Andreas took the talking bang recommendation and asked for the "Talk" title to go ("we dont need
+that tbh"). The glass bang is now the Talk tab's only character; `TalkOrb` is deleted. `TalkView`
+has no `NavigationStack` or title, since the tab bar already names the screen.
+
+The ! dot now takes the shape of each vowel Bang says. A test call showed the agent's `audio`
+events carry `alignment` (characters with start times and durations). `Core/Services/LipSync.swift`
+reads each chunk with `CFStringTokenizer`'s Latin transcription, so kanji get readings
+(今日 is kyou), and spreads each word's vowels (a, i, u, e, o, and closed lips) over the time its
+characters take. The agent sends a reply faster than it plays, so loudness and mouth shapes now
+run on the audio player's clock: `ConversationAudio.play` places each chunk after what is queued
+and returns a 40 ms loudness envelope, and `Conversation.heardNow()` reads the playhead minus the
+output latency every frame (the wall clock stands in on the simulator, which reports no render
+time). Bang's voice gets a gain of 18, three times the mic's, because his loudest syllable only
+reached 0.25 before. `TalkBang` turns the shape into the dot's width and height, opened further by
+loudness, and passes it to `TalkBang.metal` as `mouth`. `-talkBang demo|idle|listening|speaking`
+still plays Bang without a call; speaking now replays the real first line with its real timings.
+`-talkBang 1` is gone. Stills: `Docs/langbang/talk-bang/states.png`, `mouth.png` and
+`mouth-live.png` (a live call on the simulator).
+
 ## 08-12-2026, Bang talks as a glass bang (prototype)
 
 The Talk tab's red orb can now be the icon's two glass bangs, behind `-talkBang 1`. The orb stays

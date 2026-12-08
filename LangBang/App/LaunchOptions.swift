@@ -19,9 +19,8 @@ import Foundation
 ///   -sticker fiveInARow    land this sticker over the feed a few seconds after launch (any Award
 ///                          raw value; fiveInARow, tenInARow and twentyFiveInARow take -count)
 ///   -count 10              the clips-in-a-row number for -sticker
-///   -talkBang 1            Talk shows the glass bang character instead of the orb (prototype);
-///                          `demo` loops idle, listening and speaking with fake loudness, and
-///                          `idle`, `listening` or `speaking` holds one of them
+///   -talkBang demo         Talk plays Bang without a call: `demo` loops idle, listening and
+///                          speaking, and `idle`, `listening` or `speaking` holds one of them
 struct LaunchOptions {
     let reset: Bool
     let topics: [String]?
