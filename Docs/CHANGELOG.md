@@ -1,5 +1,19 @@
 # Changelog
 
+## 08-12-2026
+
+The showcase script opens the simulator window on Xcode 27.
+
+Andreas ran `scripts/showcase.sh` on his Mac and saw no window: Xcode 27.2 has no Simulator app,
+so `open -a Simulator` failed while the app ran in a simulator nobody could see.
+
+- **Window.** `scripts/showcase.sh` now opens DeviceHub, the app Xcode 27 shows simulators in,
+  when it exists beside Xcode, and falls back to Simulator on an older Xcode. DeviceHub opens on
+  the device it showed last, so the script writes ours to `lastSelectedDeviceIdentifier` before
+  starting it. When DeviceHub is already open the script says which device to pick in its sidebar.
+- **Do not quit DeviceHub to switch device.** Quitting it shut down every booted simulator on
+  08-12-2026, so the script never quits it.
+
 ## 07-12-2026
 
 One first run, and a README that says what the app is.

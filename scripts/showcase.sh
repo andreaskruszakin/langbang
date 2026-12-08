@@ -46,5 +46,19 @@ xcrun simctl bootstatus "$UDID" >/dev/null
 xcrun simctl install "$UDID" "$ROOT/.derived/Build/Products/Debug-iphonesimulator/TunnelVision.app"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
 xcrun simctl launch "$UDID" "$BUNDLE_ID" "${ARGS[@]}" >/dev/null
-open -a Simulator --args -CurrentDeviceUDID "$UDID" || echo "Could not open the Simulator app from here; the app is running in $DEVICE."
+# Shows the window. Xcode 27 shows simulators in DeviceHub; older Xcodes ship Simulator.app.
+# Over ssh there is no screen to show it on, and the app runs all the same.
+HUB="$(xcode-select -p)/../Applications/DeviceHub.app"
+if [ -d "$HUB" ]; then
+  # DeviceHub opens on the device it showed last, so name ours before it starts.
+  if ! pgrep -xq DeviceHub; then
+    defaults write com.apple.dt.Devices lastSelectedDeviceIdentifier \
+      -data "$(printf '"%s"' "$UDID" | xxd -p | tr -d '\n')"
+  fi
+  open -a "$HUB" 2> /dev/null || echo "DeviceHub did not open (no screen?); the app is running on $DEVICE."
+  echo "If DeviceHub shows another device, pick $DEVICE in its sidebar."
+else
+  open -a Simulator --args -CurrentDeviceUDID "$UDID" 2> /dev/null \
+    || echo "Simulator app did not open (no screen?); the app is running on $DEVICE."
+fi
 echo "Running: ${ARGS[*]}"
