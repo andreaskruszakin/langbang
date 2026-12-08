@@ -1,8 +1,9 @@
 # TunnelVision
 
 A habit tracker for iPhone that also limits the apps that eat the day. You plan habits, do them
-with a timer or a counter, keep a streak, and see friends on a leaderboard. I worked on it with
-David Pukha in 2026, before the product turned into a screen blocker.
+with a timer or a counter, keep a streak, and see friends on a leaderboard. When an app's time
+runs out, a friend decides whether you get more. I was the designer on the app in a team of
+three, before the product turned into a screen blocker.
 
 <table>
   <tr>
@@ -48,6 +49,44 @@ share one icon, so both sit on one home screen and the name tells them apart.
 The seeded demo on an iPhone 17e simulator: Today, Today after a glass of water is logged, a
 habit's detail, the leaderboard, the profile and the limits.
 
+## Where it came from
+
+TunnelVision ran from May 2025 to March 2026. Three of us worked on it: David Pukha, a
+co-founder, who designed and engineered the app; a second founder who looked after the brand and
+the marketing; and me, designing the app itself.
+
+**The problem.** Most people drop a habit app before the habit forms. A habit takes a median of
+66 days to form, and fewer than one in six people still open a health app after 30 days.
+Tracking and reminders help someone repeat a thing. They do little to make it stick.
+
+**What we tried first.** The team interviewed about 60 people from the running clubs it ran and
+the sport and productivity crowd around them, and about 30 students. The first idea was a feed
+of photo proofs: post a photo when you do the habit and see your friends' photos. Every new
+person opened an empty feed, so it never started. The second was habits shared with friends.
+Neither held, but sharing led to the idea that stayed.
+
+**What set it apart.** A friend decides your screen time. The apps you lose time to are blocked
+when their limit runs out, and the block screen has one way out: ask a friend. The friend sees
+the request beside the habits you did that day and answers with that in view. Knowing a friend
+would see the day kept people at it more than the reward cards or the AI replies did. Two
+smaller choices go the same way: a missed day lowers momentum a little and wipes nothing, and
+the reflection after a habit is answered on the phone, by Apple's own model.
+
+**What it reached.**
+
+| | |
+| --- | --- |
+| Downloads at first launch | over 300 |
+| Of those, paid | 3% |
+| Instagram impressions | 17 million |
+| Dutch App Store, Productivity | number 5 |
+
+**How it ended.** The team's direction and ambitions changed, and work on the app stopped in
+March 2026. The running club around it carried on and passed 1,200 members.
+
+The numbers, the research and the dates come from David's case study,
+https://pukha.world/work/tunnelvision.
+
 ## The first run
 
 The onboarding that shipped asked eight questions and for an account before a person had made
@@ -88,6 +127,15 @@ SwiftUI on iOS 18.4 and up, in Swift 5, about 730 Swift files.
   thresholds, `TunnelVisionShield` draws the block screen, `TunnelVisionShieldAction` answers
   its buttons, and `TunnelVisionNotificationService` applies a friend's approval when the push
   arrives.
+- **Ask a friend.** Apple's block screen cannot open the app behind it. So the Ask a friend
+  button schedules a local notification one second later, and tapping that opens the request.
+  The approval comes back as a push, and the notification extension unlocks the app before the
+  banner shows. When the granted minutes run out, the block returns.
+- **A model that knows your habits.** Reflections, insights and habit ideas run on Apple's
+  on-device model (Foundation Models, iOS 26), with a fixed reply where the phone has none. For
+  habit ideas the model gets a tool, `UserHabitContextTool`, that reads the person's current
+  habits, which is why a suggestion fits what they already do. The simulator has no model, so
+  these stay off in the demo.
 - **Money and motion.** RevenueCat sells the subscription. Rive plays the character animations,
   and system springs (`.snappy`, `.smooth`) move the interface.
 - **Demo mode.** A debug launch argument swaps the backend for an in-memory one and refuses

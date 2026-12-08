@@ -2,6 +2,16 @@
 
 ## 08-12-2026
 
+The README tells the project's story.
+
+- **Where it came from.** `README.md` has a new section with the team of three and who did what,
+  the dates (May 2025 to March 2026), the problem, the two ideas that failed, what set the app
+  apart (a friend decides your screen time), the launch numbers and how it ended. The facts come
+  from David's case study, https://pukha.world/work/tunnelvision; the team and the ending are as
+  Andreas tells them.
+- **How it is built.** Two bullets added: the one-second notification behind Ask a friend
+  (`ShieldActionExtension`), and the on-device model with `UserHabitContextTool`.
+
 The showcase script opens the simulator window on Xcode 27.
 
 Andreas ran `scripts/showcase.sh` on his Mac and saw no window: Xcode 27.2 has no Simulator app,
