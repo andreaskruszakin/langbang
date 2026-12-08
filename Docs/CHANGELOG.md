@@ -1,5 +1,28 @@
 # Changelog
 
+## 08-12-2026, talk tab and real people up front
+
+Andreas asked for a third tab with an agent to talk to, "like a globe glowing red", and then said he
+still could not see the real clips in the feed.
+
+- **Talk tab.** `Presentation/Talk/TalkView.swift` is one red orb, the start button and the saved
+  words Bang will use. `Core/Services/Conversation.swift` talks to a public ElevenLabs agent
+  (`agent_7601m9bgd43kfrbb7g9xg21am35q`, Fumi's voice, no key in the app) over one WebSocket: mic in
+  as 16 kHz PCM16 with echo cancellation, Bang's reply played through a player node, captions from
+  the agent and transcript events. The orb sits still at rest, breathes while a call is live and
+  swells with whoever is talking; Reduce Motion keeps it still. The agent asks short questions with
+  the learner's saved words and level, which go in as dynamic variables. Microphone string in the
+  build settings, `-tab talk` launch flag, credit on the Sources page.
+- **Real people lead the feed.** They were queued after five voiced clips per topic, and Tokyo life
+  had none, so a Tokyo feed never reached one. `FeedOrder` now alternates voiced and real clips from
+  the second swipe, and a topic without real clips borrows them from the others. Clips carry
+  `realPerson` (written by `build_real.py`).
+- **Word helpers.** `Word.written` and `Word.reading` replace the ruby parsing repeated in views; the
+  Talk chips showed raw `{美味|おい}しい` markup before.
+- **Tests.** `TalkLive` calls the real agent and waits for Bang to speak (skipped unless
+  `LANGBANG_LIVE=1`). The save, return and catch test no longer assumes a fixed clip order.
+- Clip: `exports/langbang-talk-orb-18s.mp4` (silent, the simulator recorder takes no audio).
+
 ## 08-12-2026, real voices
 
 Andreas asked for ElevenLabs voices instead of Apple's, and for real people in the feed.

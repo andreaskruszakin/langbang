@@ -70,7 +70,7 @@ struct WordCardView: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
                 FuriganaText(word.lemma, size: 46, weight: .bold, color: LBColor.text, rubyColor: LBColor.textMuted)
-                    .accessibilityLabel(RubySegment.parse(word.lemma).map(\.base).joined())
+                    .accessibilityLabel(word.written)
                 Button {
                     withAnimation(LBMotion.press) { showRomaji.toggle() }
                 } label: {
@@ -87,7 +87,7 @@ struct WordCardView: View {
             Spacer(minLength: 0)
             HStack(spacing: 8) {
                 CardIconButton(icon: "speaker.wave.2.fill", label: "Play word") {
-                    Speaker.shared.say(RubySegment.parse(word.lemma).map { $0.ruby ?? $0.base }.joined())
+                    Speaker.shared.say(word.reading)
                 }
                 CardIconButton(icon: "play.fill", label: "Play it in the clip") {
                     if let model { model.playSnippet(selection) } else {

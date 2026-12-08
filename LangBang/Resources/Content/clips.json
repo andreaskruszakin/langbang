@@ -935,6 +935,7 @@
    "video": "real-1.mp4",
    "glyph": "塩",
    "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "realPerson": true,
    "tokens": [
     {
      "text": "{最高|さいこう}に",
@@ -997,6 +998,7 @@
    "video": "real-2.mp4",
    "glyph": "卵",
    "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "realPerson": true,
    "tokens": [
     {
      "text": "{卵|たまご}かけご{飯|はん}",
@@ -1043,6 +1045,7 @@
    "video": "real-3.mp4",
    "glyph": "夢",
    "voice": "Aoi Yuki (voice actor), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
    "tokens": [
     {
      "text": "{本当|ほんとう}に",
@@ -1148,6 +1151,7 @@
    "video": "real-4.mp4",
    "glyph": "驚",
    "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
    "tokens": [
     {
      "text": "あれ",
@@ -1229,6 +1233,7 @@
    "video": "real-5.mp4",
    "glyph": "憧",
    "voice": "Aoi Yuki (voice actor), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
    "tokens": [
     {
      "text": "なんか",
@@ -1293,6 +1298,7 @@
    "video": "real-6.mp4",
    "glyph": "元",
    "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
    "tokens": [
     {
      "text": "ソニック",
@@ -1373,6 +1379,7 @@
    "video": "real-7.mp4",
    "glyph": "謎",
    "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
    "tokens": [
     {
      "text": "まだまだ",
@@ -1435,6 +1442,7 @@
    "video": "real-8.mp4",
    "glyph": "猫",
    "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "realPerson": true,
    "tokens": [
     {
      "text": "{好|す}きな",

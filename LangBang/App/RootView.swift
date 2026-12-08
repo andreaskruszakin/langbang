@@ -33,6 +33,9 @@ private struct MainView: View {
                     SavedView()
                 }
                 .badge(app.saved.count)
+                Tab("Talk", systemImage: "waveform", value: AppModel.Tab.talk) {
+                    TalkView()
+                }
             }
             .tint(.white)
             .overlay { FlyingWord(size: proxy.size) }

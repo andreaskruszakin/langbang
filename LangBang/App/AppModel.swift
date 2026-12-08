@@ -5,7 +5,7 @@ import Observation
 /// feature view models take it through their initialisers.
 @Observable
 final class AppModel {
-    enum Tab: Hashable { case watch, saved }
+    enum Tab: Hashable { case watch, saved, talk }
 
     let library: ContentLibrary
     let events: EventLog
@@ -33,6 +33,7 @@ final class AppModel {
         if let topics = options.topics { state.topics = topics }
         self.state = state
         if options.startOnSaved { tab = .saved }
+        if options.startOnTalk { tab = .talk }
         if options.seedSaved { seed() }
     }
 

@@ -29,26 +29,35 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["english-line"].firstMatch.waitForExistence(timeout: 3))
     }
 
-    func testSaveReturnAndCatch() {
+    func testSaveReturnAndCatch() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food"]
         app.launch()
 
         // Tap the new word: the card opens with the meaning in this sentence.
-        let word = app.buttons["token-oishii"]
-        XCTAssertTrue(word.waitForExistence(timeout: 5))
-        word.tap()
+        // The next clip is prepared off screen and can say the same word, so tap the one on screen.
+        XCTAssertTrue(app.buttons["token-oishii"].firstMatch.waitForExistence(timeout: 5))
+        let screen = app.windows.firstMatch.frame
+        let visible = app.buttons.matching(identifier: "token-oishii").allElementsBoundByIndex
+            .map(\.frame).first { screen.contains(CGPoint(x: $0.midX, y: $0.midY)) }
+        let frame = try XCTUnwrap(visible, "no on-screen oishii")
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
         XCTAssertTrue(app.staticTexts["meaning-here"].waitForExistence(timeout: 3))
         app.buttons["save-word"].tap()
         XCTAssertTrue(app.staticTexts["meaning-here"].waitForNonExistence(timeout: 3))
 
-        // The saved word comes back two clips later: food-5 is pulled up to follow food-2 and food-3.
+        // The saved word comes back within a few clips, marked as seen before.
         let feed = app.scrollViews.firstMatch
-        for expected in ["token-asagohan", "token-mise", "token-ichiban"] {
+        // The clip after the current one is already built off screen, so only an on-screen marker counts.
+        let seenBefore = app.descendants(matching: .any).matching(identifier: "seen-before")
+        func onScreen() -> Bool { seenBefore.allElementsBoundByIndex.contains { $0.isHittable } }
+        var swipes = 0
+        while !onScreen(), swipes < 5 {
             feed.swipeUp()
-            XCTAssertTrue(app.buttons[expected].firstMatch.waitForExistence(timeout: 4), "expected \(expected)")
+            _ = seenBefore.firstMatch.waitForExistence(timeout: 2)
+            swipes += 1
         }
-        XCTAssertTrue(app.descendants(matching: .any)["seen-before"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertTrue(onScreen(), "the saved word never came back")
 
         // Let it pass without a tap: caught.
         feed.swipeUp()

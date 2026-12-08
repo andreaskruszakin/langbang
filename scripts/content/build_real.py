@@ -59,6 +59,7 @@ def main():
                      "newWord": clip["target"], "duration": clip["duration"],
                      "video": f"{clip['id']}.mp4", "glyph": clip["glyph"],
                      "voice": f"{clip['speaker']}, {clip['author']}, {clip['licence']} (Wikimedia Commons)",
+                     "realPerson": True,
                      "tokens": tokens})
         if "--video" in sys.argv:
             render(clip, OUT / "Clips" / f"{clip['id']}.mp4")
