@@ -28,8 +28,15 @@ shot() { # name, wait seconds, launch args...
 shot 01-welcome 3 -reset -muted
 shot 01b-language 3 -reset -muted -onboardingStep 1
 shot 01c-level 3 -reset -muted -onboardingStep 2
-shot 01d-topics 3 -reset -muted -onboardingStep 3
-shot 01e-try-it 4 -reset -muted -onboardingStep 4 -triedWord
-shot 02-feed 4 -reset -muted -topics food,tokyo -freezeAt 2.05
+shot 01d-why 3 -reset -muted -onboardingStep 3
+shot 01e-topics 3 -reset -muted -onboardingStep 4
+shot 01f-goal 3 -reset -muted -onboardingStep 5
+shot 01g-plan 3 -reset -muted -onboardingStep 6
+shot 01h-reminder 3 -reset -muted -onboardingStep 7
+shot 01i-try-it 4 -reset -muted -onboardingStep 8 -triedWord
+shot 02-feed 5 -reset -muted -topics food,tokyo -freezeAt 2.05
+shot 02b-new-day 1.6 -reset -muted -topics food,tokyo -freezeAt 2.05 -seedDays 4
 shot 03-word-card 5 -reset -muted -topics food,tokyo -freezeAt 2.05 -openCard
-shot 04-saved 3 -reset -muted -topics food,tokyo -seedSaved -tab saved
+shot 04-saved 3 -reset -muted -topics food,tokyo -seedSaved -seedDays 4 -tab saved
+shot 05-settings 3 -reset -muted -topics food,tokyo -tab saved -settings
+shot 04b-days 3 -reset -muted -topics food,tokyo -seedDays 4 -tab saved -days

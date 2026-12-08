@@ -40,7 +40,7 @@ struct RightRail: View {
             .simultaneousGesture(TapGesture().onEnded { model.logShare(item) })
             .accessibilityIdentifier("rail-share")
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: tick)
+        .sensoryFeedback(.impact(weight: .light), trigger: tick) { _, _ in Haptics.isEnabled }
     }
 }
 

@@ -30,13 +30,14 @@ struct FeedView: View {
             ToastView()
         }
         .heatFlash(trigger: app.caught)
+        // Topics change here or in Settings; either way the queue starts over.
+        .onChange(of: app.topics) { _, _ in model.rebuild() }
         .sheet(item: $model.card, onDismiss: { model.cardDismissed() }) { selection in
             WordCardView(selection: selection, model: model)
         }
         .sheet(isPresented: $showTopics) {
             TopicPickerView { topics in
                 app.setTopics(topics)
-                model.rebuild()
                 showTopics = false
             }
             .presentationBackground(LBColor.ink)

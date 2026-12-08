@@ -12,7 +12,14 @@ The guiding note behind it lives in agent-config: `work/job-search/migaku/2026-1
 ## What's in it
 
 - **Onboarding.** Welcome, language (Japanese live, nine more marked "Soon"), how much you know,
-  topics, and a try-it step where the first tap on a word happens on a real clip.
+  why you're learning, topics, a daily goal, your plan read back, a reminder offer, and a try-it
+  step where the first tap on a word happens on a real clip.
+- **Progress.** Top of Saved: days in a row with this week as a strip, today against the daily
+  goal, and words you know, words saved and minutes listened. Tap it for every day on a calendar.
+  The first clip of a new day drops a banner that stamps today red. A missed day starts a new
+  count; nothing threatens it.
+- **Settings.** The gear on Saved: language, level, topics, daily goal, a daily reminder,
+  subtitles and speed a clip starts with, haptics, Sources, reset progress, version.
 - **Feed.** Paging clips, timed subtitles with the spoken word lit, furigana, the new-word underline,
   a ring on a word you saved earlier, and the right rail: topic, replay, 0.75x, subtitles
   (JP, JP+EN, off), save the line, share.
@@ -38,7 +45,8 @@ xcodebuild test -project LangBang.xcodeproj -scheme LangBang \
 ```
 
 Launch arguments (`LangBang/App/LaunchOptions.swift`): `-reset`, `-topics food,tokyo`, `-seedSaved`,
-`-tab saved`, `-openCard`, `-freezeAt 2.05`, `-muted`, `-onboardingStep 0...4`, `-triedWord`.
+`-tab saved`, `-openCard`, `-freezeAt 2.05`, `-muted`, `-onboardingStep 0...8`, `-triedWord`,
+`-seedDays 4`, `-settings`, `-days`.
 
 Bundle id `com.andreaskruszakin.LangBang`. It links no packages: no Supabase, no RevenueCat.
 Everything is stored on the device in `Application Support/learner.json`, and events go to

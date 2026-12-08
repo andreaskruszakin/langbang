@@ -56,6 +56,9 @@ final class EventLog {
     }
 
     private(set) var recent: [Line] = []
+    /// Called for every event after it is written. `AppModel` uses it to count practice days and
+    /// minutes from the feed's clip views without the feed knowing about progress.
+    @ObservationIgnored var onLog: ((LearningEvent) -> Void)?
     private let fileURL: URL?
     private let logger = Logger(subsystem: "com.andreaskruszakin.LangBang", category: "events")
     private let encoder: JSONEncoder = {
@@ -71,6 +74,7 @@ final class EventLog {
     }
 
     func log(_ event: LearningEvent) {
+        defer { onLog?(event) }
         let line = Line(id: UUID(), at: .now, name: event.name, fields: event.fields)
         recent.insert(line, at: 0)
         if recent.count > 50 { recent.removeLast() }

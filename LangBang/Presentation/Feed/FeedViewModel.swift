@@ -61,7 +61,7 @@ final class FeedViewModel {
 
     init(app: AppModel) {
         self.app = app
-        subtitleMode = app.level == .new ? .both : .japanese
+        subtitleMode = app.subtitleDefault
         rebuild()
     }
 
@@ -112,14 +112,14 @@ final class FeedViewModel {
                 holdingFrame = true
                 player.freeze(at: freeze)
             } else if isVisible {
-                player.restart()
+                player.restart(slow: app.slowByDefault)
             }
             if app.options.openCard, let token = clip.tokenIndex(of: clip.newWord) {
                 open(tokenIndex: token, in: items[index])
             }
             return
         }
-        if isVisible { player.restart() }
+        if isVisible { player.restart(slow: app.slowByDefault) }
     }
 
     private func syncPlayback() {

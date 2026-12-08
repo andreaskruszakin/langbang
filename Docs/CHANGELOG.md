@@ -23,6 +23,35 @@ still could not see the real clips in the feed.
   `LANGBANG_LIVE=1`). The save, return and catch test no longer assumes a fixed clip order.
 - Clip: `exports/langbang-talk-orb-18s.mp4` (silent, the simulator recorder takes no audio).
 
+## 08-12-2026, progress, settings and a plan-making onboarding
+
+Andreas asked for the rest of the app refined the way TunnelVision does it: a streak and progress that
+feel good to look at, a settings screen, and an onboarding with TunnelVision's conversion beats.
+
+- **Progress.** `Presentation/Progress/ProgressViews.swift`: `StreakCard` (days in a row, this week as
+  a strip with each run joined into one pill, today against the daily goal), `KnowStats` (words you
+  know, words saved, minutes listened), `DaysSheet` (longest run, a month calendar) and
+  `DayStartBanner`, which drops in on a new day's first clip, stamps today red with a burst and the
+  new `Haptics.streak()`, and leaves on its own. A missed day starts a new count: no freezes, no
+  warnings, per `research-gaps.md`. The streak math is `Domain/PracticeCalendar.swift`.
+- **Tracking.** `LearnerState` gains `days` (clips and seconds per calendar day) and `preferences`,
+  with decoding that tolerates older files so nobody loses saved words. `AppModel.clipStarted` counts
+  each feed clip through a new `EventLog.onLog` hook, so the feed needed no change. Minutes credit the
+  time a learner stayed on a clip, at most its two plays.
+- **Settings.** `Presentation/Settings/SettingsView.swift`, from the gear beside Sources on Saved:
+  language, level, topics, daily goal, a daily reminder (`Core/Services/Reminders.swift`, a local
+  notification that asks permission only when switched on), subtitles and speed a clip starts with,
+  haptics (`Haptics.isEnabled`), Sources, reset progress with a confirm, version. Switches and
+  segments are drawn in white so red stays for rewards.
+- **Onboarding.** `OnboardingView` now runs welcome, language, level, why you're learning (picks the
+  first topics), topics, daily goal, your plan (`PlanStep`: the picks read back and how the method
+  works, no invented numbers), a reminder offer (`ReminderStep`: the notification as it will read and
+  five times), then try it. `-onboardingStep 0...8` jumps to any of them.
+- **Tests and stills.** `ProgressSettingsUITests` walks the whole onboarding to day one and checks
+  Settings survive a relaunch; `CoreLoopUITests` and `WalkthroughRecording` take the new steps.
+  `scripts/langbang-shots.sh` adds the new steps, the new-day banner, the calendar and Settings, with
+  new launch options `-seedDays`, `-settings` and `-days`.
+
 ## 08-12-2026, real voices
 
 Andreas asked for ElevenLabs voices instead of Apple's, and for real people in the feed.

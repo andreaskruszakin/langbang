@@ -21,7 +21,7 @@ final class WalkthroughRecording: XCTestCase {
         hold(7)
         app.buttons["get-started"].tap()
 
-        // Language, level, topics.
+        // Language, level, why, topics, daily goal, the plan, the reminder offer.
         hold(1.6)
         app.buttons["continue"].tap()
         hold(1)
@@ -29,9 +29,19 @@ final class WalkthroughRecording: XCTestCase {
         hold(1.2)
         app.buttons["continue"].tap()
         hold(1)
+        app.buttons["reason-curious"].tap()
+        hold(1.2)
+        app.buttons["continue"].tap()
+        hold(1)
         app.buttons["topic-food"].tap()
         hold(1.2)
         app.buttons["continue"].tap()
+        hold(1.2)
+        app.buttons["continue"].tap()
+        hold(3)
+        app.buttons["commit"].tap()
+        hold(2)
+        app.buttons["skip-reminder"].tap()
 
         // The first tap.
         XCTAssertTrue(app.buttons["try-word"].waitForExistence(timeout: 3))

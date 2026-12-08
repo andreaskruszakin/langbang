@@ -1,17 +1,22 @@
 import SwiftUI
 
-/// First run, in TunnelVision's first-run shape: a welcome, then four short steps with a back
-/// button and progress on top and one white pill at the bottom. Language, how much you know,
-/// topics, and a first tap on a real sentence, so the feed's one gesture is learned before it starts.
+/// First run, in TunnelVision's first-run shape: a welcome, then short steps with a back button
+/// and progress on top and one white pill at the bottom, one decision per screen. Language, how
+/// much you know, why, topics, a daily goal, the plan those add up to, a reminder offer, and a
+/// first tap on a real sentence, so the feed's one gesture is learned before it starts.
 struct OnboardingView: View {
-    enum Step: Int, CaseIterable { case welcome, language, level, topics, tryIt }
+    enum Step: Int, CaseIterable { case welcome, language, level, why, topics, goal, plan, reminder, tryIt }
 
     @Environment(AppModel.self) private var app
     @State private var step: Step = .welcome
     @State private var forward = true
     @State private var language = "ja"
     @State private var level: Level?
+    @State private var reasons: [LearningReason] = []
     @State private var topics: [String] = []
+    @State private var goal: DailyGoal = .steady
+    @State private var reminder = ReminderTime(hour: 20, minute: 0)
+    @State private var asking = false
     @State private var triedWord = false
 
     var body: some View {
@@ -36,7 +41,8 @@ struct OnboardingView: View {
             guard let start = app.options.onboardingStep, let jump = Step(rawValue: start) else { return }
             step = jump
             if jump.rawValue > Step.level.rawValue { level = .some }
-            if jump.rawValue > Step.topics.rawValue { topics = ["food"] }
+            if jump.rawValue > Step.why.rawValue { reasons = [.travel, .anime] }
+            if jump.rawValue > Step.topics.rawValue { topics = ["food", "tokyo"] }
             triedWord = app.options.triedWord
         }
         .safeAreaInset(edge: .bottom) {
@@ -89,11 +95,48 @@ struct OnboardingView: View {
                     }
                 }
             }
+        case .why:
+            StepPage(title: "Why \(app.languageName(language))?",
+                     subtitle: "Pick any. Your first clips follow from it.") {
+                VStack(spacing: 10) {
+                    ForEach(LearningReason.allCases) { option in
+                        SelectRow(selected: reasons.contains(option), identifier: "reason-\(option.rawValue)",
+                                  action: { toggle(option) }) {
+                            GlyphTile(symbol: option.icon)
+                        } label: {
+                            Text(option.title)
+                        } detail: {
+                            Text(option.detail)
+                        }
+                    }
+                }
+            }
         case .topics:
             StepPage(title: "What do you like watching?",
                      subtitle: "Pick one or two. Every clip is one real sentence about it.") {
                 TopicList(picked: $topics)
             }
+        case .goal:
+            StepPage(title: "How much a day?",
+                     subtitle: "Small and every day beats long and once a week. Change it any time.") {
+                VStack(spacing: 10) {
+                    ForEach(DailyGoal.allCases) { option in
+                        SelectRow(selected: goal == option, identifier: "goal-\(option.rawValue)",
+                                  action: { withAnimation(LBMotion.press) { goal = option } }) {
+                            GlyphTile(symbol: option.icon)
+                        } label: {
+                            Text(option.title)
+                        } detail: {
+                            Text(option.detail)
+                        }
+                    }
+                }
+            }
+        case .plan:
+            PlanStep(language: app.languageName(language), level: level ?? .some, reasons: reasons,
+                     topics: topics.compactMap { app.library.topic($0)?.name }, about: app.topicPhrase(topics), goal: goal)
+        case .reminder:
+            ReminderStep(time: $reminder, about: app.topicPhrase(topics))
         case .tryIt:
             TryItStep(tapped: $triedWord)
         }
@@ -114,11 +157,50 @@ struct OnboardingView: View {
                 .buttonStyle(PrimaryPillStyle())
                 .disabled(level == nil)
                 .accessibilityIdentifier("continue")
+        case .why:
+            Button("Continue") {
+                // Reasons pick the first topics; a learner who already chose keeps their choice.
+                if topics.isEmpty {
+                    for topic in reasons.flatMap(\.topics) where !topics.contains(topic) && topics.count < 2 {
+                        topics.append(topic)
+                    }
+                }
+                go()
+            }
+                .buttonStyle(PrimaryPillStyle())
+                .disabled(reasons.isEmpty)
+                .accessibilityIdentifier("continue")
         case .topics:
             Button("Continue") { go() }
                 .buttonStyle(PrimaryPillStyle())
                 .disabled(topics.isEmpty)
                 .accessibilityIdentifier("continue")
+        case .goal:
+            Button("Continue") { go() }
+                .buttonStyle(PrimaryPillStyle())
+                .accessibilityIdentifier("continue")
+        case .plan:
+            Button("That's my plan") { go() }
+                .buttonStyle(PrimaryPillStyle())
+                .accessibilityIdentifier("commit")
+        case .reminder:
+            Button("Remind me at \(reminder.label)") {
+                guard !asking else { return }
+                asking = true
+                Task {
+                    _ = await app.turnOnReminder(at: reminder)
+                    asking = false
+                    go()
+                }
+            }
+                .buttonStyle(PrimaryPillStyle())
+                .disabled(asking)
+                .accessibilityIdentifier("remind-me")
+            Button("Not now") { go() }
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(LBColor.textMuted)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("skip-reminder")
         case .tryIt:
             Button("Start watching") { finish() }
                 .buttonStyle(PrimaryPillStyle())
@@ -135,7 +217,13 @@ struct OnboardingView: View {
 
     private func finish() {
         withAnimation(LBMotion.arrive) {
-            app.finishOnboarding(language: language, level: level ?? .some, topics: topics)
+            app.finishOnboarding(language: language, level: level ?? .some, topics: topics, reasons: reasons, goal: goal)
+        }
+    }
+
+    private func toggle(_ reason: LearningReason) {
+        withAnimation(LBMotion.press) {
+            if let index = reasons.firstIndex(of: reason) { reasons.remove(at: index) } else { reasons.append(reason) }
         }
     }
 }

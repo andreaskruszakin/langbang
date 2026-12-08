@@ -6,17 +6,21 @@ struct SavedView: View {
     @State private var open: CardSelection?
     @State private var preview: ClipPlayer?
     @State private var showSources = false
+    @State private var showSettings = false
+    @State private var showDays = false
 
     var body: some View {
         NavigationStack {
             ZStack {
                 LBColor.ink.ignoresSafeArea()
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        header
+                    VStack(alignment: .leading, spacing: 12) {
+                        StreakCard { showDays = true }
+                        KnowStats()
                         if app.saved.isEmpty && app.savedSentences.isEmpty {
                             empty
                         } else {
+                            if !app.saved.isEmpty { sectionTitle("Saved words") }
                             VStack(spacing: 10) {
                                 ForEach(app.saved) { saved in
                                     if let clip = app.library.clip(saved.clipID),
@@ -44,25 +48,36 @@ struct SavedView: View {
                         .tint(LBColor.text)
                         .accessibilityIdentifier("sources")
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showSettings = true } label: {
+                        Image(systemName: "gearshape.fill")
+                            .font(.system(size: 16, weight: .medium))
+                    }
+                    .tint(LBColor.text)
+                    .accessibilityLabel("Settings")
+                    .accessibilityIdentifier("settings")
+                }
             }
             .navigationDestination(isPresented: $showSources) { SourcesView() }
+            .navigationDestination(isPresented: $showSettings) { SettingsView() }
         }
         .sheet(item: $open, onDismiss: { preview?.pause(); preview = nil }) { selection in
             WordCardView(selection: selection, model: nil, preview: preview)
         }
+        .sheet(isPresented: $showDays) { DaysSheet() }
+        .task {
+            if app.options.openSettings { showSettings = true }
+            // A sheet asked for while the tab view is still appearing is dropped, so wait a beat.
+            try? await Task.sleep(for: .milliseconds(400))
+            if app.options.openDays { showDays = true }
+        }
     }
 
-    private var header: some View {
-        HStack(spacing: 0) {
-            Stat(value: app.caught, label: "Caught")
-            Rectangle().fill(LBColor.hairline).frame(width: 1, height: 56)
-            Stat(value: app.saved.count, label: "Words")
-            Rectangle().fill(LBColor.hairline).frame(width: 1, height: 56)
-            Stat(value: app.savedSentences.count, label: "Lines")
-        }
-        .padding(.vertical, 18)
-        .background(LBColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(LBColor.hairline))
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(LBColor.textMuted)
+            .padding(.top, 12)
     }
 
     private var empty: some View {
@@ -83,10 +98,7 @@ struct SavedView: View {
 
     private var sentences: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Saved lines")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(LBColor.textMuted)
-                .padding(.top, 10)
+            sectionTitle("Saved lines")
             ForEach(app.savedSentences) { saved in
                 if let clip = app.library.clip(saved.clipID) {
                     Button {
@@ -118,26 +130,6 @@ struct SavedView: View {
             player.playSnippet(from: 0, to: clip.duration)
         }
         open = CardSelection(itemID: "saved-\(clip.id)", clip: clip, tokenIndex: tokenIndex)
-    }
-}
-
-private struct Stat: View {
-    let value: Int
-    let label: String
-
-    var body: some View {
-        VStack(spacing: 2) {
-            Text("\(value)")
-                .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(LBColor.text)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-            Text(label)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(LBColor.text)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
     }
 }
 
