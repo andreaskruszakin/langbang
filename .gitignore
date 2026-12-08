@@ -11,7 +11,7 @@ DerivedData/
 .vscode/
 build/
 Docs/
-Sources/
+/Sources/
 
 .cursorignore
 

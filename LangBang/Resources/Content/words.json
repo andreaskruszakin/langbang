@@ -1,0 +1,1814 @@
+[
+ {
+  "id": "ramen",
+  "lemma": "ラーメン",
+  "romaji": "rāmen",
+  "meanings": [
+   "ramen, Chinese-style noodle soup"
+  ],
+  "pos": "noun",
+  "band": 3
+ },
+ {
+  "id": "wa",
+  "lemma": "は",
+  "romaji": "wa",
+  "meanings": [
+   "topic marker: \"as for X...\""
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "hontouni",
+  "lemma": "{本当|ほんとう}に",
+  "romaji": "hontō ni",
+  "meanings": [
+   "really, truly"
+  ],
+  "pos": "adverb",
+  "gloss": "really",
+  "band": 1
+ },
+ {
+  "id": "oishii",
+  "lemma": "{美味|おい}しい",
+  "romaji": "oishii",
+  "meanings": [
+   "delicious, tasty"
+  ],
+  "pos": "i-adjective",
+  "gloss": "tasty",
+  "band": 2,
+  "example": {
+   "jp": "このパンは{美味|おい}しいね。",
+   "en": "This bread is good, huh."
+  }
+ },
+ {
+  "id": "desu",
+  "lemma": "です",
+  "romaji": "desu",
+  "meanings": [
+   "is, am, are (polite)"
+  ],
+  "pos": "copula",
+  "band": 1
+ },
+ {
+  "id": "asagohan",
+  "lemma": "{朝|あさ}ご{飯|はん}",
+  "romaji": "asagohan",
+  "meanings": [
+   "breakfast"
+  ],
+  "pos": "noun",
+  "band": 3,
+  "example": {
+   "jp": "{今日|きょう}は{朝|あさ}ご{飯|はん}を{食|た}べなかった。",
+   "en": "I skipped breakfast today."
+  }
+ },
+ {
+  "id": "ni",
+  "lemma": "に",
+  "romaji": "ni",
+  "meanings": [
+   "at, in, to, for (time, place, target)"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "pan",
+  "lemma": "パン",
+  "romaji": "pan",
+  "meanings": [
+   "bread"
+  ],
+  "pos": "noun",
+  "band": 3
+ },
+ {
+  "id": "wo",
+  "lemma": "を",
+  "romaji": "o",
+  "meanings": [
+   "object marker"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "taberu",
+  "lemma": "{食|た}べる",
+  "romaji": "taberu",
+  "meanings": [
+   "to eat"
+  ],
+  "pos": "verb (ichidan)",
+  "gloss": "eat",
+  "band": 1,
+  "example": {
+   "jp": "{一緒|いっしょ}に{食|た}べよう!",
+   "en": "Let's eat together!"
+  }
+ },
+ {
+  "id": "kono",
+  "lemma": "この",
+  "romaji": "kono",
+  "meanings": [
+   "this (one here)"
+  ],
+  "pos": "pre-noun",
+  "band": 1
+ },
+ {
+  "id": "mise",
+  "lemma": "{店|みせ}",
+  "romaji": "mise",
+  "meanings": [
+   "shop, store, restaurant"
+  ],
+  "pos": "noun",
+  "band": 2,
+  "example": {
+   "jp": "あの{店|みせ}はいつも{混|こ}んでいる。",
+   "en": "That place is always packed."
+  }
+ },
+ {
+  "id": "no",
+  "lemma": "の",
+  "romaji": "no",
+  "meanings": [
+   "possessive: X's, of X"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "sushi",
+  "lemma": "{寿司|すし}",
+  "romaji": "sushi",
+  "meanings": [
+   "sushi"
+  ],
+  "pos": "noun",
+  "band": 3
+ },
+ {
+  "id": "chotto",
+  "lemma": "ちょっと",
+  "romaji": "chotto",
+  "meanings": [
+   "a little, a bit"
+  ],
+  "pos": "adverb",
+  "band": 1
+ },
+ {
+  "id": "takai",
+  "lemma": "{高|たか}い",
+  "romaji": "takai",
+  "meanings": [
+   "expensive",
+   "tall, high"
+  ],
+  "pos": "i-adjective",
+  "band": 1
+ },
+ {
+  "id": "onaka",
+  "lemma": "お{腹|なか}",
+  "romaji": "onaka",
+  "meanings": [
+   "stomach, belly"
+  ],
+  "pos": "noun",
+  "band": 3,
+  "example": {
+   "jp": "お{腹|なか}いっぱい!",
+   "en": "I'm stuffed!"
+  }
+ },
+ {
+  "id": "ga",
+  "lemma": "が",
+  "romaji": "ga",
+  "meanings": [
+   "subject marker"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "suku",
+  "lemma": "{空|す}く",
+  "romaji": "suku",
+  "meanings": [
+   "to become empty"
+  ],
+  "pos": "verb (godan)",
+  "band": 4
+ },
+ {
+  "id": "kara",
+  "lemma": "から",
+  "romaji": "kara",
+  "meanings": [
+   "because, so",
+   "from"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "nanika",
+  "lemma": "{何|なに}か",
+  "romaji": "nanika",
+  "meanings": [
+   "something"
+  ],
+  "pos": "pronoun",
+  "band": 1
+ },
+ {
+  "id": "haha",
+  "lemma": "{母|はは}",
+  "romaji": "haha",
+  "meanings": [
+   "(my) mother"
+  ],
+  "pos": "noun",
+  "band": 2
+ },
+ {
+  "id": "tsukuru",
+  "lemma": "{作|つく}る",
+  "romaji": "tsukuru",
+  "meanings": [
+   "to make, to cook"
+  ],
+  "pos": "verb (godan)",
+  "band": 1
+ },
+ {
+  "id": "karee",
+  "lemma": "カレー",
+  "romaji": "karē",
+  "meanings": [
+   "curry"
+  ],
+  "pos": "noun",
+  "band": 3
+ },
+ {
+  "id": "ichiban",
+  "lemma": "{一番|いちばん}",
+  "romaji": "ichiban",
+  "meanings": [
+   "number one, the most, the best"
+  ],
+  "pos": "adverb, noun",
+  "band": 1,
+  "example": {
+   "jp": "{夏|なつ}が{一番|いちばん}{好|す}き。",
+   "en": "Summer is my favourite."
+  }
+ },
+ {
+  "id": "maiasa",
+  "lemma": "{毎朝|まいあさ}",
+  "romaji": "maiasa",
+  "meanings": [
+   "every morning"
+  ],
+  "pos": "noun",
+  "band": 3
+ },
+ {
+  "id": "densha",
+  "lemma": "{電車|でんしゃ}",
+  "romaji": "densha",
+  "meanings": [
+   "train"
+  ],
+  "pos": "noun",
+  "band": 2
+ },
+ {
+  "id": "sugoku",
+  "lemma": "すごく",
+  "romaji": "sugoku",
+  "meanings": [
+   "really, super"
+  ],
+  "pos": "adverb",
+  "gloss": "so",
+  "band": 1
+ },
+ {
+  "id": "komu",
+  "lemma": "{混|こ}む",
+  "romaji": "komu",
+  "meanings": [
+   "to be crowded, packed"
+  ],
+  "pos": "verb (godan)",
+  "band": 3,
+  "example": {
+   "jp": "{週末|しゅうまつ}の{渋谷|しぶや}は{混|こ}んでいる。",
+   "en": "Shibuya is packed on weekends."
+  }
+ },
+ {
+  "id": "shibuya",
+  "lemma": "{渋谷|しぶや}",
+  "romaji": "Shibuya",
+  "meanings": [
+   "Shibuya (district in Tokyo)"
+  ],
+  "pos": "proper noun",
+  "band": 4
+ },
+ {
+  "id": "eki",
+  "lemma": "{駅|えき}",
+  "romaji": "eki",
+  "meanings": [
+   "station"
+  ],
+  "pos": "noun",
+  "band": 2
+ },
+ {
+  "id": "de",
+  "lemma": "で",
+  "romaji": "de",
+  "meanings": [
+   "at, in (where something happens)"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "tomodachi",
+  "lemma": "{友達|ともだち}",
+  "romaji": "tomodachi",
+  "meanings": [
+   "friend"
+  ],
+  "pos": "noun",
+  "band": 1
+ },
+ {
+  "id": "matsu",
+  "lemma": "{待|ま}つ",
+  "romaji": "matsu",
+  "meanings": [
+   "to wait (for)"
+  ],
+  "pos": "verb (godan)",
+  "band": 1,
+  "example": {
+   "jp": "ちょっと{待|ま}って!",
+   "en": "Wait a sec!"
+  }
+ },
+ {
+  "id": "shuuden",
+  "lemma": "{終電|しゅうでん}",
+  "romaji": "shūden",
+  "meanings": [
+   "last train (of the day)"
+  ],
+  "pos": "noun",
+  "band": 5,
+  "example": {
+   "jp": "{終電|しゅうでん}を{逃|のが}した。",
+   "en": "I missed the last train."
+  }
+ },
+ {
+  "id": "itsumo",
+  "lemma": "いつも",
+  "romaji": "itsumo",
+  "meanings": [
+   "always"
+  ],
+  "pos": "adverb",
+  "band": 1
+ },
+ {
+  "id": "konbini",
+  "lemma": "コンビニ",
+  "romaji": "konbini",
+  "meanings": [
+   "convenience store"
+  ],
+  "pos": "noun",
+  "band": 3,
+  "example": {
+   "jp": "コンビニのおにぎりが{好|す}き。",
+   "en": "I love convenience store onigiri."
+  }
+ },
+ {
+  "id": "kau",
+  "lemma": "{買|か}う",
+  "romaji": "kau",
+  "meanings": [
+   "to buy"
+  ],
+  "pos": "verb (godan)",
+  "band": 1
+ },
+ {
+  "id": "yoru",
+  "lemma": "{夜|よる}",
+  "romaji": "yoru",
+  "meanings": [
+   "night, evening"
+  ],
+  "pos": "noun",
+  "band": 1
+ },
+ {
+  "id": "toukyou",
+  "lemma": "{東京|とうきょう}",
+  "romaji": "Tōkyō",
+  "meanings": [
+   "Tokyo"
+  ],
+  "pos": "proper noun",
+  "band": 2
+ },
+ {
+  "id": "kirei",
+  "lemma": "きれい",
+  "romaji": "kirei",
+  "meanings": [
+   "beautiful, pretty",
+   "clean"
+  ],
+  "pos": "na-adjective",
+  "band": 1,
+  "example": {
+   "jp": "{空|そら}がきれいだね。",
+   "en": "The sky looks beautiful."
+  }
+ },
+ {
+  "id": "da",
+  "lemma": "だ",
+  "romaji": "da",
+  "meanings": [
+   "is (plain)"
+  ],
+  "pos": "copula",
+  "band": 1
+ },
+ {
+  "id": "geemu",
+  "lemma": "ゲーム",
+  "romaji": "gēmu",
+  "meanings": [
+   "game, video game"
+  ],
+  "pos": "noun",
+  "band": 2
+ },
+ {
+  "id": "mechakucha",
+  "lemma": "めちゃくちゃ",
+  "romaji": "mechakucha",
+  "meanings": [
+   "ridiculously, insanely (casual)"
+  ],
+  "pos": "adverb",
+  "band": 4
+ },
+ {
+  "id": "muzukashii",
+  "lemma": "{難|むずか}しい",
+  "romaji": "muzukashii",
+  "meanings": [
+   "difficult, hard"
+  ],
+  "pos": "i-adjective",
+  "band": 1,
+  "example": {
+   "jp": "{日本語|にほんご}は{難|むずか}しいけど{楽|たの}しい。",
+   "en": "Japanese is hard but fun."
+  }
+ },
+ {
+  "id": "shujinkou",
+  "lemma": "{主人公|しゅじんこう}",
+  "romaji": "shujinkō",
+  "meanings": [
+   "main character, protagonist"
+  ],
+  "pos": "noun",
+  "band": 5,
+  "example": {
+   "jp": "この{主人公|しゅじんこう}、{強|つよ}すぎる。",
+   "en": "This main character is way too strong."
+  }
+ },
+ {
+  "id": "tsuini",
+  "lemma": "ついに",
+  "romaji": "tsui ni",
+  "meanings": [
+   "finally, at last"
+  ],
+  "pos": "adverb",
+  "band": 3
+ },
+ {
+  "id": "kakusei",
+  "lemma": "{覚醒|かくせい}する",
+  "romaji": "kakusei suru",
+  "meanings": [
+   "to awaken (a power)"
+  ],
+  "pos": "suru verb",
+  "band": 6
+ },
+ {
+  "id": "tsugi",
+  "lemma": "{次|つぎ}",
+  "romaji": "tsugi",
+  "meanings": [
+   "next"
+  ],
+  "pos": "noun",
+  "band": 1
+ },
+ {
+  "id": "bosu",
+  "lemma": "ボス",
+  "romaji": "bosu",
+  "meanings": [
+   "boss (in a game)"
+  ],
+  "pos": "noun",
+  "band": 4
+ },
+ {
+  "id": "zettaini",
+  "lemma": "{絶対|ぜったい}に",
+  "romaji": "zettai ni",
+  "meanings": [
+   "definitely, no matter what"
+  ],
+  "pos": "adverb",
+  "band": 2
+ },
+ {
+  "id": "taosu",
+  "lemma": "{倒|たお}す",
+  "romaji": "taosu",
+  "meanings": [
+   "to defeat, to knock down"
+  ],
+  "pos": "verb (godan)",
+  "band": 3,
+  "example": {
+   "jp": "やっとラスボスを{倒|たお}した!",
+   "en": "Finally beat the final boss!"
+  }
+ },
+ {
+  "id": "to",
+  "lemma": "と",
+  "romaji": "to",
+  "meanings": [
+   "with, and"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "isshoni",
+  "lemma": "{一緒|いっしょ}に",
+  "romaji": "issho ni",
+  "meanings": [
+   "together"
+  ],
+  "pos": "adverb",
+  "band": 1,
+  "example": {
+   "jp": "{一緒|いっしょ}に{帰|かえ}ろう。",
+   "en": "Let's head home together."
+  }
+ },
+ {
+  "id": "atarashii",
+  "lemma": "{新|あたら}しい",
+  "romaji": "atarashii",
+  "meanings": [
+   "new"
+  ],
+  "pos": "i-adjective",
+  "band": 1
+ },
+ {
+  "id": "anime",
+  "lemma": "アニメ",
+  "romaji": "anime",
+  "meanings": [
+   "anime, animation"
+  ],
+  "pos": "noun",
+  "band": 3
+ },
+ {
+  "id": "miru",
+  "lemma": "{見|み}る",
+  "romaji": "miru",
+  "meanings": [
+   "to see, to watch"
+  ],
+  "pos": "verb (ichidan)",
+  "gloss": "watch",
+  "band": 1
+ },
+ {
+  "id": "kedo",
+  "lemma": "けど",
+  "romaji": "kedo",
+  "meanings": [
+   "but, although"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "katsu",
+  "lemma": "{勝|か}つ",
+  "romaji": "katsu",
+  "meanings": [
+   "to win"
+  ],
+  "pos": "verb (godan)",
+  "band": 2,
+  "example": {
+   "jp": "{次|つぎ}は{絶対|ぜったい}{勝|か}つ!",
+   "en": "Next time I'm winning for sure!"
+  }
+ },
+ {
+  "id": "saikou",
+  "lemma": "{最高|さいこう}",
+  "romaji": "saikō",
+  "meanings": [
+   "the best, supreme",
+   "最高に = as good as it gets"
+  ],
+  "pos": "na-adjective",
+  "gloss": "the best",
+  "band": 2,
+  "example": {
+   "jp": "この{景色|けしき}、{最高|さいこう}だね。",
+   "en": "This view is the best."
+  }
+ },
+ {
+  "id": "shiomusubi",
+  "lemma": "{塩|しお}むすび",
+  "romaji": "shio musubi",
+  "meanings": [
+   "rice ball seasoned only with salt"
+  ],
+  "pos": "noun",
+  "gloss": "salt rice ball",
+  "band": 6
+ },
+ {
+  "id": "dekiru",
+  "lemma": "できる",
+  "romaji": "dekiru",
+  "meanings": [
+   "to be done, to come out (ready)",
+   "can, to be able to"
+  ],
+  "pos": "verb (ichidan)",
+  "gloss": "came out",
+  "band": 1
+ },
+ {
+  "id": "yo",
+  "lemma": "よ",
+  "romaji": "yo",
+  "meanings": [
+   "sentence-end particle: telling the listener something"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "tamagokakegohan",
+  "lemma": "{卵|たまご}かけご{飯|はん}",
+  "romaji": "tamago kake gohan",
+  "meanings": [
+   "raw egg stirred into hot rice (TKG)",
+   "卵 tamago = egg, ご飯 gohan = rice"
+  ],
+  "pos": "noun",
+  "gloss": "egg on rice",
+  "band": 5
+ },
+ {
+  "id": "tte",
+  "lemma": "って",
+  "romaji": "tte",
+  "meanings": [
+   "casual topic marker, like は",
+   "quoting: \"that ...\""
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "ka",
+  "lemma": "か",
+  "romaji": "ka",
+  "meanings": [
+   "question marker at the end of a sentence"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "ano",
+  "lemma": "あの",
+  "romaji": "ano",
+  "meanings": [
+   "um, er (a filler while thinking)",
+   "that (over there)"
+  ],
+  "pos": "interjection",
+  "gloss": "um",
+  "band": 1
+ },
+ {
+  "id": "yume",
+  "lemma": "{夢|ゆめ}",
+  "romaji": "yume",
+  "meanings": [
+   "dream"
+  ],
+  "pos": "noun",
+  "gloss": "dream",
+  "band": 2,
+  "example": {
+   "jp": "{昨日|きのう}{変|へん}な{夢|ゆめ}を{見|み}た。",
+   "en": "I had a weird dream last night."
+  }
+ },
+ {
+  "id": "youna",
+  "lemma": "ような",
+  "romaji": "yō na",
+  "meanings": [
+   "like, as if (XのようなY = a Y like X)"
+  ],
+  "pos": "auxiliary",
+  "gloss": "like a",
+  "band": 2
+ },
+ {
+  "id": "kuukan",
+  "lemma": "{空間|くうかん}",
+  "romaji": "kūkan",
+  "meanings": [
+   "space, room, atmosphere"
+  ],
+  "pos": "noun",
+  "gloss": "space",
+  "band": 3
+ },
+ {
+  "id": "isshou",
+  "lemma": "{一生|いっしょう}",
+  "romaji": "isshō",
+  "meanings": [
+   "one's whole life, for the rest of one's life"
+  ],
+  "pos": "noun, adverb",
+  "gloss": "all my life",
+  "band": 2
+ },
+ {
+  "id": "wasureru",
+  "lemma": "{忘|わす}れる",
+  "romaji": "wasureru",
+  "meanings": [
+   "to forget",
+   "to leave something behind"
+  ],
+  "pos": "verb (ichidan)",
+  "gloss": "forget",
+  "band": 1,
+  "example": {
+   "jp": "{傘|かさ}を{忘|わす}れちゃった。",
+   "en": "I forgot my umbrella."
+  }
+ },
+ {
+  "id": "to-quote",
+  "lemma": "と",
+  "romaji": "to",
+  "meanings": [
+   "quote marker: \"that ...\" (before 思う, 言う)"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "omou",
+  "lemma": "{思|おも}う",
+  "romaji": "omou",
+  "meanings": [
+   "to think, to feel"
+  ],
+  "pos": "verb (godan)",
+  "gloss": "I think",
+  "band": 1
+ },
+ {
+  "id": "are",
+  "lemma": "あれ",
+  "romaji": "are",
+  "meanings": [
+   "that (the one we both know about)"
+  ],
+  "pos": "pronoun",
+  "gloss": "that one",
+  "band": 1
+ },
+ {
+  "id": "ne",
+  "lemma": "ね",
+  "romaji": "ne",
+  "meanings": [
+   "right?, you know (soft particle)"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "shuuroku",
+  "lemma": "{収録|しゅうろく}",
+  "romaji": "shūroku",
+  "meanings": [
+   "recording (a show, voice lines)",
+   "収録する = to record"
+  ],
+  "pos": "noun, suru verb",
+  "gloss": "recording",
+  "band": 4
+ },
+ {
+  "id": "boku",
+  "lemma": "{僕|ぼく}",
+  "romaji": "boku",
+  "meanings": [
+   "I, me (casual, mostly said by men)"
+  ],
+  "pos": "pronoun",
+  "gloss": "I, me",
+  "band": 1
+ },
+ {
+  "id": "mo",
+  "lemma": "も",
+  "romaji": "mo",
+  "meanings": [
+   "too, also"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "bikkuri",
+  "lemma": "びっくり",
+  "romaji": "bikkuri",
+  "meanings": [
+   "surprise",
+   "びっくりする = to be surprised"
+  ],
+  "pos": "noun, suru verb",
+  "gloss": "surprised",
+  "band": 2,
+  "example": {
+   "jp": "{急|きゅう}に{呼|よ}ばれて、びっくりした。",
+   "en": "Someone called my name out of nowhere and I jumped."
+  }
+ },
+ {
+  "id": "nanka",
+  "lemma": "なんか",
+  "romaji": "nanka",
+  "meanings": [
+   "like, kind of (a filler)",
+   "something"
+  ],
+  "pos": "adverb",
+  "gloss": "kind of",
+  "band": 1
+ },
+ {
+  "id": "zutto",
+  "lemma": "ずっと",
+  "romaji": "zutto",
+  "meanings": [
+   "all along, the whole time",
+   "by far"
+  ],
+  "pos": "adverb",
+  "gloss": "always",
+  "band": 1
+ },
+ {
+  "id": "akogare",
+  "lemma": "{憧|あこが}れ",
+  "romaji": "akogare",
+  "meanings": [
+   "someone or something you look up to, longing"
+  ],
+  "pos": "noun",
+  "gloss": "role model",
+  "band": 3,
+  "example": {
+   "jp": "{東京|とうきょう}は{子供|こども}の{頃|ころ}からの{憧|あこが}れだった。",
+   "en": "I've dreamed of Tokyo since I was a kid."
+  }
+ },
+ {
+  "id": "oniichan",
+  "lemma": "お{兄|にい}ちゃん",
+  "romaji": "onīchan",
+  "meanings": [
+   "big brother (affectionate)"
+  ],
+  "pos": "noun",
+  "gloss": "big brother",
+  "band": 2
+ },
+ {
+  "id": "sonikku",
+  "lemma": "ソニック",
+  "romaji": "sonikku",
+  "meanings": [
+   "Sonic the Hedgehog, SEGA's blue hedgehog"
+  ],
+  "pos": "noun (name)",
+  "band": 6
+ },
+ {
+  "id": "kiku",
+  "lemma": "{聞|き}く",
+  "romaji": "kiku",
+  "meanings": [
+   "to listen, to hear",
+   "to ask"
+  ],
+  "pos": "verb (godan)",
+  "gloss": "listen",
+  "band": 1
+ },
+ {
+  "id": "suru",
+  "lemma": "する",
+  "romaji": "suru",
+  "meanings": [
+   "to do"
+  ],
+  "pos": "verb (irregular)",
+  "gloss": "do",
+  "band": 1
+ },
+ {
+  "id": "to-when",
+  "lemma": "と",
+  "romaji": "to",
+  "meanings": [
+   "when, whenever (after a verb: XとY = when X, Y)"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "genki",
+  "lemma": "{元気|げんき}",
+  "romaji": "genki",
+  "meanings": [
+   "energy, good spirits",
+   "healthy, well"
+  ],
+  "pos": "na-adjective",
+  "gloss": "energy",
+  "band": 1,
+  "example": {
+   "jp": "{元気|げんき}?{久|ひさ}しぶり!",
+   "en": "How are you? Long time no see!"
+  }
+ },
+ {
+  "id": "naru",
+  "lemma": "なる",
+  "romaji": "naru",
+  "meanings": [
+   "to become"
+  ],
+  "pos": "verb (godan)",
+  "gloss": "become",
+  "band": 1
+ },
+ {
+  "id": "madamada",
+  "lemma": "まだまだ",
+  "romaji": "madamada",
+  "meanings": [
+   "still (with a lot left)",
+   "not yet, far from it"
+  ],
+  "pos": "adverb",
+  "gloss": "still",
+  "band": 2
+ },
+ {
+  "id": "wakaru",
+  "lemma": "わかる",
+  "romaji": "wakaru",
+  "meanings": [
+   "to understand, to know"
+  ],
+  "pos": "verb (godan)",
+  "gloss": "understand",
+  "band": 1
+ },
+ {
+  "id": "tokoro",
+  "lemma": "ところ",
+  "romaji": "tokoro",
+  "meanings": [
+   "place",
+   "part, point, thing"
+  ],
+  "pos": "noun",
+  "gloss": "things",
+  "band": 1
+ },
+ {
+  "id": "ippai",
+  "lemma": "いっぱい",
+  "romaji": "ippai",
+  "meanings": [
+   "a lot, plenty",
+   "full"
+  ],
+  "pos": "adverb",
+  "gloss": "lots",
+  "band": 1,
+  "example": {
+   "jp": "{今日|きょう}は{宿題|しゅくだい}がいっぱいある。",
+   "en": "I've got loads of homework today."
+  }
+ },
+ {
+  "id": "aru",
+  "lemma": "ある",
+  "romaji": "aru",
+  "meanings": [
+   "to be, to exist (for things)",
+   "to have"
+  ],
+  "pos": "verb (godan)",
+  "gloss": "there are",
+  "band": 1
+ },
+ {
+  "id": "suki",
+  "lemma": "{好|す}き",
+  "romaji": "suki",
+  "meanings": [
+   "liked, favourite",
+   "Xが好き = to like X"
+  ],
+  "pos": "na-adjective",
+  "gloss": "like",
+  "band": 1,
+  "example": {
+   "jp": "どのキャラが{一番|いちばん}{好|す}き?",
+   "en": "Which character do you like best?"
+  }
+ },
+ {
+  "id": "no-thing",
+  "lemma": "の",
+  "romaji": "no",
+  "meanings": [
+   "the one, the thing (turns a phrase into a noun)"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "bigthecat",
+  "lemma": "ビッグ・ザ・キャット",
+  "romaji": "biggu za kyatto",
+  "meanings": [
+   "Big the Cat, a big purple cat from Sonic"
+  ],
+  "pos": "noun (name)",
+  "band": 6
+ },
+ {
+  "id": "gohan",
+  "lemma": "ご{飯|はん}",
+  "romaji": "gohan",
+  "meanings": [
+   "cooked rice",
+   "a meal"
+  ],
+  "pos": "noun",
+  "band": 1,
+  "gloss": "rice",
+  "example": {
+   "jp": "{晩|ばん}ご{飯|はん}、{何|なに}にする?",
+   "en": "What shall we have for dinner?"
+  }
+ },
+ {
+  "id": "mou",
+  "lemma": "もう",
+  "romaji": "mou",
+  "meanings": [
+   "already",
+   "seriously, just (for stress)"
+  ],
+  "pos": "adverb",
+  "band": 1,
+  "gloss": "seriously"
+ },
+ {
+  "id": "umai",
+  "lemma": "うまい",
+  "romaji": "umai",
+  "meanings": [
+   "tasty, delicious (casual)",
+   "good at"
+  ],
+  "pos": "i-adjective",
+  "band": 2,
+  "gloss": "tasty",
+  "example": {
+   "jp": "このラーメン、めっちゃうまい!",
+   "en": "This ramen is so good!"
+  }
+ },
+ {
+  "id": "reshipi",
+  "lemma": "レシピ",
+  "romaji": "reshipi",
+  "meanings": [
+   "recipe"
+  ],
+  "pos": "noun",
+  "band": 3,
+  "gloss": "recipe"
+ },
+ {
+  "id": "nanode",
+  "lemma": "なので",
+  "romaji": "nanode",
+  "meanings": [
+   "so, because (a bit polite)"
+  ],
+  "pos": "conjunction",
+  "band": 2,
+  "gloss": "so"
+ },
+ {
+  "id": "otsumami",
+  "lemma": "おつまみ",
+  "romaji": "otsumami",
+  "meanings": [
+   "snacks eaten with drinks"
+  ],
+  "pos": "noun",
+  "band": 3,
+  "gloss": "bar snack",
+  "example": {
+   "jp": "ビールのおつまみに{枝豆|えだまめ}はどう?",
+   "en": "How about edamame as a snack with the beer?"
+  }
+ },
+ {
+  "id": "karaage",
+  "lemma": "{唐揚|からあ}げ",
+  "romaji": "karaage",
+  "meanings": [
+   "Japanese fried chicken"
+  ],
+  "pos": "noun",
+  "band": 2,
+  "gloss": "fried chicken",
+  "example": {
+   "jp": "{唐揚|からあ}げ{定食|ていしょく}をください。",
+   "en": "The fried chicken set meal, please."
+  }
+ },
+ {
+  "id": "yaru",
+  "lemma": "やる",
+  "romaji": "yaru",
+  "meanings": [
+   "to do, to make (casual)"
+  ],
+  "pos": "verb (godan)",
+  "band": 1,
+  "gloss": "make, do"
+ },
+ {
+  "id": "kore",
+  "lemma": "これ",
+  "romaji": "kore",
+  "meanings": [
+   "this (thing here)"
+  ],
+  "pos": "pronoun",
+  "band": 1,
+  "gloss": "this"
+ },
+ {
+  "id": "omachikane",
+  "lemma": "お{待|ま}ちかね",
+  "romaji": "omachikane",
+  "meanings": [
+   "something eagerly awaited"
+  ],
+  "pos": "noun",
+  "band": 4,
+  "gloss": "long-awaited"
+ },
+ {
+  "id": "minasan",
+  "lemma": "みなさん",
+  "romaji": "minasan",
+  "meanings": [
+   "everyone (talking to a group)"
+  ],
+  "pos": "noun",
+  "band": 1,
+  "gloss": "everyone"
+ },
+ {
+  "id": "kyou",
+  "lemma": "{今日|きょう}",
+  "romaji": "kyou",
+  "meanings": [
+   "today"
+  ],
+  "pos": "noun",
+  "band": 1,
+  "gloss": "today",
+  "example": {
+   "jp": "{今日|きょう}は{暑|あつ}いね。",
+   "en": "It's hot today, isn't it?"
+  }
+ },
+ {
+  "id": "shikou",
+  "lemma": "{至高|しこう}",
+  "romaji": "shikou",
+  "meanings": [
+   "the very best, supreme"
+  ],
+  "pos": "noun",
+  "band": 5,
+  "gloss": "ultimate"
+ },
+ {
+  "id": "hanbaagu",
+  "lemma": "ハンバーグ",
+  "romaji": "hanbaagu",
+  "meanings": [
+   "hamburg steak (a beef patty served without a bun)"
+  ],
+  "pos": "noun",
+  "band": 3,
+  "gloss": "hamburg steak"
+ },
+ {
+  "id": "hajimete",
+  "lemma": "{初|はじ}めて",
+  "romaji": "hajimete",
+  "meanings": [
+   "for the first time"
+  ],
+  "pos": "adverb",
+  "band": 1,
+  "gloss": "first time",
+  "example": {
+   "jp": "{日本|にほん}は{初|はじ}めてです。",
+   "en": "It's my first time in Japan."
+  }
+ },
+ {
+  "id": "kuru",
+  "lemma": "{来|く}る",
+  "romaji": "kuru",
+  "meanings": [
+   "to come"
+  ],
+  "pos": "verb (irregular)",
+  "band": 1,
+  "gloss": "come",
+  "example": {
+   "jp": "{明日|あした}も{来|く}る?",
+   "en": "Are you coming tomorrow too?"
+  }
+ },
+ {
+  "id": "hito",
+  "lemma": "{人|ひと}",
+  "romaji": "hito",
+  "meanings": [
+   "person, people"
+  ],
+  "pos": "noun",
+  "band": 1,
+  "gloss": "person"
+ },
+ {
+  "id": "konoyouni",
+  "lemma": "このように",
+  "romaji": "kono you ni",
+  "meanings": [
+   "like this, in this way"
+  ],
+  "pos": "adverb",
+  "band": 2,
+  "gloss": "like this"
+ },
+ {
+  "id": "kankou",
+  "lemma": "{観光|かんこう}",
+  "romaji": "kankou",
+  "meanings": [
+   "sightseeing"
+  ],
+  "pos": "noun, suru-verb",
+  "band": 2,
+  "gloss": "sightseeing",
+  "example": {
+   "jp": "{京都|きょうと}を{観光|かんこう}したい。",
+   "en": "I want to go sightseeing in Kyoto."
+  }
+ },
+ {
+  "id": "ii",
+  "lemma": "いい",
+  "romaji": "ii",
+  "meanings": [
+   "good, fine"
+  ],
+  "pos": "i-adjective",
+  "band": 1,
+  "gloss": "good"
+ },
+ {
+  "id": "mitaina",
+  "lemma": "みたいな",
+  "romaji": "mitai na",
+  "meanings": [
+   "like, kind of (softens what came before)"
+  ],
+  "pos": "auxiliary",
+  "band": 1,
+  "gloss": "like"
+ },
+ {
+  "id": "nande",
+  "lemma": "なんで",
+  "romaji": "nande",
+  "meanings": [
+   "why (casual)"
+  ],
+  "pos": "adverb",
+  "band": 1,
+  "gloss": "why"
+ },
+ {
+  "id": "anko",
+  "lemma": "あんこ",
+  "romaji": "anko",
+  "meanings": [
+   "sweet red bean paste"
+  ],
+  "pos": "noun",
+  "band": 3,
+  "gloss": "red bean paste",
+  "example": {
+   "jp": "たい{焼|や}きのあんこが{好|す}き。",
+   "en": "I love the red bean paste in taiyaki."
+  }
+ },
+ {
+  "id": "ningyouyaki",
+  "lemma": "{人形焼|にんぎょうや}き",
+  "romaji": "ningyouyaki",
+  "meanings": [
+   "small doll-shaped cakes filled with bean paste, an Asakusa speciality"
+  ],
+  "pos": "noun",
+  "band": 5,
+  "gloss": "doll cake"
+ },
+ {
+  "id": "donna",
+  "lemma": "どんな",
+  "romaji": "donna",
+  "meanings": [
+   "what kind of",
+   "any (with 〜ても)"
+  ],
+  "pos": "pre-noun",
+  "band": 1,
+  "gloss": "any, which"
+ },
+ {
+  "id": "iku",
+  "lemma": "{行|い}く",
+  "romaji": "iku",
+  "meanings": [
+   "to go"
+  ],
+  "pos": "verb (godan)",
+  "band": 1,
+  "gloss": "go",
+  "example": {
+   "jp": "{週末|しゅうまつ}、{渋谷|しぶや}に{行|い}く?",
+   "en": "Want to go to Shibuya this weekend?"
+  }
+ },
+ {
+  "id": "dakara",
+  "lemma": "だから",
+  "romaji": "dakara",
+  "meanings": [
+   "so, that's why"
+  ],
+  "pos": "conjunction",
+  "band": 1,
+  "gloss": "so"
+ },
+ {
+  "id": "mukashi",
+  "lemma": "{昔|むかし}",
+  "romaji": "mukashi",
+  "meanings": [
+   "a long time ago, back then"
+  ],
+  "pos": "noun",
+  "band": 2,
+  "gloss": "back then"
+ },
+ {
+  "id": "watashi",
+  "lemma": "{私|わたし}",
+  "romaji": "watashi",
+  "meanings": [
+   "I, me"
+  ],
+  "pos": "pronoun",
+  "band": 1,
+  "gloss": "I"
+ },
+ {
+  "id": "arubaito",
+  "lemma": "アルバイト",
+  "romaji": "arubaito",
+  "meanings": [
+   "part-time job (often shortened to バイト)"
+  ],
+  "pos": "noun, suru-verb",
+  "band": 2,
+  "gloss": "part-time job",
+  "example": {
+   "jp": "{駅前|えきまえ}のカフェでアルバイトしてる。",
+   "en": "I work part-time at a café by the station."
+  }
+ },
+ {
+  "id": "igaito",
+  "lemma": "{意外|いがい}と",
+  "romaji": "igai to",
+  "meanings": [
+   "surprisingly"
+  ],
+  "pos": "adverb",
+  "band": 2,
+  "gloss": "surprisingly"
+ },
+ {
+  "id": "machi",
+  "lemma": "{街|まち}",
+  "romaji": "machi",
+  "meanings": [
+   "town, city streets"
+  ],
+  "pos": "noun",
+  "band": 1,
+  "gloss": "streets"
+ },
+ {
+  "id": "funiki",
+  "lemma": "{雰囲気|ふんいき}",
+  "romaji": "fun'iki",
+  "meanings": [
+   "atmosphere, mood, vibe"
+  ],
+  "pos": "noun",
+  "band": 2,
+  "gloss": "vibe",
+  "example": {
+   "jp": "この{店|みせ}、{雰囲気|ふんいき}がいいね。",
+   "en": "This place has a nice vibe."
+  }
+ },
+ {
+  "id": "sono",
+  "lemma": "その",
+  "romaji": "sono",
+  "meanings": [
+   "that (near you, or just mentioned)"
+  ],
+  "pos": "pre-noun",
+  "band": 1,
+  "gloss": "that"
+ },
+ {
+  "id": "dake",
+  "lemma": "だけ",
+  "romaji": "dake",
+  "meanings": [
+   "only, just"
+  ],
+  "pos": "particle",
+  "band": 1,
+  "gloss": "only"
+ },
+ {
+  "id": "kaeru",
+  "lemma": "{帰|かえ}る",
+  "romaji": "kaeru",
+  "meanings": [
+   "to go home, to return"
+  ],
+  "pos": "verb (godan)",
+  "band": 1,
+  "gloss": "go home"
+ },
+ {
+  "id": "koto",
+  "lemma": "こと",
+  "romaji": "koto",
+  "meanings": [
+   "thing, act (turns a verb into a noun: 来ること = coming)"
+  ],
+  "pos": "noun",
+  "band": 1
+ },
+ {
+  "id": "basho",
+  "lemma": "{場所|ばしょ}",
+  "romaji": "basho",
+  "meanings": [
+   "place, spot"
+  ],
+  "pos": "noun",
+  "band": 1,
+  "gloss": "place",
+  "example": {
+   "jp": "{待|ま}ち{合|あ}わせの{場所|ばしょ}はどこ?",
+   "en": "Where's the meeting spot?"
+  }
+ },
+ {
+  "id": "sakisama",
+  "lemma": "さきさま",
+  "romaji": "Saki-sama",
+  "meanings": [
+   "Saki-sama, a fan nickname for i☆Ris member Saki Yamakita"
+  ],
+  "pos": "noun (name)",
+  "band": 6
+ },
+ {
+  "id": "otaku",
+  "lemma": "オタク",
+  "romaji": "otaku",
+  "meanings": [
+   "a devoted fan, a geek"
+  ],
+  "pos": "noun",
+  "band": 3,
+  "gloss": "fans"
+ },
+ {
+  "id": "iu",
+  "lemma": "{言|い}う",
+  "romaji": "iu",
+  "meanings": [
+   "to say",
+   "言われる = to be told"
+  ],
+  "pos": "verb (godan)",
+  "band": 1,
+  "gloss": "say"
+ },
+ {
+  "id": "ureshii",
+  "lemma": "{嬉|うれ}しい",
+  "romaji": "ureshii",
+  "meanings": [
+   "happy, glad"
+  ],
+  "pos": "i-adjective",
+  "band": 1,
+  "gloss": "happy",
+  "example": {
+   "jp": "{来|き}てくれて{嬉|うれ}しい!",
+   "en": "I'm so glad you came!"
+  }
+ },
+ {
+  "id": "kotoba",
+  "lemma": "{言葉|ことば}",
+  "romaji": "kotoba",
+  "meanings": [
+   "word, words, language"
+  ],
+  "pos": "noun",
+  "band": 1,
+  "gloss": "words"
+ },
+ {
+  "id": "nan",
+  "lemma": "{何|なん}",
+  "romaji": "nan",
+  "meanings": [
+   "what"
+  ],
+  "pos": "pronoun",
+  "band": 1,
+  "gloss": "what"
+ },
+ {
+  "id": "sugiru",
+  "lemma": "すぎる",
+  "romaji": "sugiru",
+  "meanings": [
+   "too much (after a verb stem or adjective: 食べすぎる = to overeat)"
+  ],
+  "pos": "verb (ichidan)",
+  "band": 2,
+  "gloss": "too much",
+  "example": {
+   "jp": "{昨日|きのう}は{食|た}べすぎた。",
+   "en": "I ate way too much yesterday."
+  }
+ },
+ {
+  "id": "amy",
+  "lemma": "エミー",
+  "romaji": "emii",
+  "meanings": [
+   "Amy Rose, Sonic's friend"
+  ],
+  "pos": "noun (name)",
+  "band": 6
+ },
+ {
+  "id": "mochiron",
+  "lemma": "もちろん",
+  "romaji": "mochiron",
+  "meanings": [
+   "of course"
+  ],
+  "pos": "adverb",
+  "band": 1,
+  "gloss": "of course"
+ },
+ {
+  "id": "daisuki",
+  "lemma": "{大好|だいす}き",
+  "romaji": "daisuki",
+  "meanings": [
+   "love, really like"
+  ],
+  "pos": "na-adjective",
+  "band": 1,
+  "gloss": "love",
+  "example": {
+   "jp": "{猫|ねこ}が{大好|だいす}き。",
+   "en": "I love cats."
+  }
+ },
+ {
+  "id": "tails",
+  "lemma": "テイルス",
+  "romaji": "teirusu",
+  "meanings": [
+   "Tails, Sonic's two-tailed fox friend"
+  ],
+  "pos": "noun (name)",
+  "band": 6
+ },
+ {
+  "id": "shi",
+  "lemma": "し",
+  "romaji": "shi",
+  "meanings": [
+   "and also (listing reasons)"
+  ],
+  "pos": "particle",
+  "band": 2
+ },
+ {
+  "id": "nai",
+  "lemma": "ない",
+  "romaji": "nai",
+  "meanings": [
+   "not, there isn't",
+   "(after a noun + が) to lack"
+  ],
+  "pos": "i-adjective",
+  "band": 1,
+  "gloss": "isn't"
+ },
+ {
+  "id": "kana",
+  "lemma": "かな",
+  "romaji": "kana",
+  "meanings": [
+   "I wonder"
+  ],
+  "pos": "particle",
+  "band": 1
+ },
+ {
+  "id": "toki",
+  "lemma": "{時|とき}",
+  "romaji": "toki",
+  "meanings": [
+   "time, when (X時 = when X)"
+  ],
+  "pos": "noun",
+  "band": 1,
+  "gloss": "when",
+  "example": {
+   "jp": "{暇|ひま}な{時|とき}、{何|なに}してる?",
+   "en": "What do you do when you're free?"
+  }
+ },
+ {
+  "id": "exoprimal",
+  "lemma": "エグゾプライマル",
+  "romaji": "eguzopuraimaru",
+  "meanings": [
+   "Exoprimal, a Capcom action game"
+  ],
+  "pos": "noun (name)",
+  "band": 6
+ },
+ {
+  "id": "hitokari",
+  "lemma": "{一狩|ひとか}り",
+  "romaji": "hitokari",
+  "meanings": [
+   "one hunt (Monster Hunter's catchphrase: 一狩り行こうぜ = let's go hunting)"
+  ],
+  "pos": "noun",
+  "band": 6,
+  "gloss": "one hunt"
+ },
+ {
+  "id": "ze",
+  "lemma": "ぜ",
+  "romaji": "ze",
+  "meanings": [
+   "sentence-end particle: rough, upbeat 'let's!'"
+  ],
+  "pos": "particle",
+  "band": 3
+ }
+]

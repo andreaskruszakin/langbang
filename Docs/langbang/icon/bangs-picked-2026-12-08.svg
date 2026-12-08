@@ -1,0 +1,18 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" style="--cut:#2a0507">
+  <defs>
+    <clipPath id="sqp"><rect width="1024" height="1024" rx="229"/></clipPath>
+    <linearGradient id="bgp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0507"/><stop offset="1" stop-color="#0c0102"/></linearGradient>
+    <radialGradient id="shadep" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="hsl(8 100% 72%)"/><stop offset=".55" stop-color="hsl(356 92% 46%)"/><stop offset="1" stop-color="hsl(356 90% 12%)"/></radialGradient>
+    <radialGradient id="tongue" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="hsl(4 95% 66%)"/><stop offset="1" stop-color="hsl(356 90% 40%)"/></radialGradient>
+    <radialGradient id="core" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#ffd9cf"/><stop offset="1" stop-color="hsl(8 100% 72%)" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glp" cx=".36" cy=".26" r=".42"><stop offset="0" stop-color="#fff" stop-opacity="0.3375"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <filter id="grainp" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.8800000000000001 -0.30250000000000005" result="a"/><feComposite in="a" in2="SourceGraphic" operator="in" result="dots"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="dots"/></feMerge></filter>
+    <filter id="blurp" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="70"/></filter>
+    <mask id="mp"><g transform="translate(512 512) rotate(-6) scale(0.92) translate(-512 -512)"><g transform="rotate(8 436 512)"><path d="M366,250 C366,205 506,205 506,250 L466,630 C462,664 410,664 406,630Z" fill="#fff"/><circle cx="436" cy="766" r="64" fill="#fff"/></g><g transform="rotate(180 512 512) rotate(8 436 512)"><path d="M366,250 C366,205 506,205 506,250 L466,630 C462,664 410,664 406,630Z" fill="#fff"/><circle cx="436" cy="766" r="64" fill="#fff"/></g></g></mask>
+  </defs>
+  <g clip-path="url(#sqp)">
+    <rect width="1024" height="1024" fill="url(#bgp)"/>
+    <g opacity="0.2" filter="url(#blurp)"><g transform="translate(512 512) rotate(-6) scale(0.92) translate(-512 -512)"><g transform="rotate(8 436 512)"><path d="M366,250 C366,205 506,205 506,250 L466,630 C462,664 410,664 406,630Z" fill="hsl(356 92% 46%)"/><circle cx="436" cy="766" r="64" fill="hsl(356 92% 46%)"/></g><g transform="rotate(180 512 512) rotate(8 436 512)"><path d="M366,250 C366,205 506,205 506,250 L466,630 C462,664 410,664 406,630Z" fill="hsl(356 92% 46%)"/><circle cx="436" cy="766" r="64" fill="hsl(356 92% 46%)"/></g></g></g>
+    <g transform="translate(512 512) rotate(-6) scale(0.92) translate(-512 -512)" filter="url(#grainp)"><g transform="rotate(8 436 512)"><path d="M366,250 C366,205 506,205 506,250 L466,630 C462,664 410,664 406,630Z" fill="url(#shadep)"/><circle cx="436" cy="766" r="64" fill="url(#shadep)"/></g><g transform="rotate(180 512 512) rotate(8 436 512)"><path d="M366,250 C366,205 506,205 506,250 L466,630 C462,664 410,664 406,630Z" fill="url(#shadep)"/><circle cx="436" cy="766" r="64" fill="url(#shadep)"/></g></g>
+    <rect width="1024" height="1024" fill="url(#glp)" mask="url(#mp)"/>
+  </g></svg>

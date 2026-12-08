@@ -1,0 +1,42 @@
+#!/bin/bash
+# Records the whole app, onboarding to Sources, on a simulator. Runs on a Mac with Xcode.
+#   scripts/langbang-walkthrough.sh [out.mp4]
+# Builds, opens the simulator window, runs WalkthroughRecording while simctl records, and writes an
+# H.264 master at CRF 16 to exports/ (the raw capture stays next to it in /tmp).
+# LANGBANG_DEVICE names the simulator (default "LangBang iPhone 17 Pro").
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${1:-$ROOT/exports/langbang-walkthrough.mp4}"
+NAME="${LANGBANG_DEVICE:-LangBang iPhone 17 Pro}"
+UDID=$(xcrun simctl list devices available | grep "$NAME (" | grep -oE "[0-9A-F-]{36}" | head -1)
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b >/dev/null
+# Shows the window: Xcode 27 shows simulators in DeviceHub, older Xcodes ship Simulator.app.
+HUB="$(xcode-select -p)/../Applications/DeviceHub.app"
+if [ -d "$HUB" ]; then
+  if ! pgrep -xq DeviceHub; then
+    defaults write com.apple.dt.Devices lastSelectedDeviceIdentifier \
+      -data "$(printf '"%s"' "$UDID" | xxd -p | tr -d '\n')"
+  fi
+  open -a "$HUB" 2>/dev/null || echo "DeviceHub did not open (no screen?); recording anyway."
+  echo "If DeviceHub shows another device, pick $NAME in its sidebar."
+else
+  open -a Simulator --args -CurrentDeviceUDID "$UDID" 2>/dev/null || echo "Simulator did not open; recording anyway."
+fi
+xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+
+xcodebuild build-for-testing -project "$ROOT/LangBang.xcodeproj" -scheme LangBang \
+  -destination "id=$UDID" -derivedDataPath "$ROOT/.derived" CODE_SIGNING_ALLOWED=NO -quiet
+
+RAW="/tmp/langbang-walkthrough-raw.mp4"
+xcrun simctl io "$UDID" recordVideo --codec h264 --force "$RAW" >/dev/null 2>&1 &
+REC=$!
+sleep 1
+TEST_RUNNER_LANGBANG_RECORD=1 xcodebuild test-without-building -project "$ROOT/LangBang.xcodeproj" -scheme LangBang \
+  -destination "id=$UDID" -derivedDataPath "$ROOT/.derived" CODE_SIGNING_ALLOWED=NO \
+  -only-testing:LangBangUITests/WalkthroughRecording 2>&1 | grep -E "Test Case .*(passed|failed|skipped)|error:" || true
+kill -INT "$REC"; wait "$REC" 2>/dev/null || true
+
+mkdir -p "$(dirname "$OUT")"
+ffmpeg -loglevel error -y -i "$RAW" -c:v libx264 -profile:v high -crf 16 -pix_fmt yuv420p -movflags +faststart "$OUT"
+echo "$OUT"

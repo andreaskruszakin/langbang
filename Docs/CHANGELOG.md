@@ -1,5 +1,374 @@
 # Changelog
 
+## 08-12-2026, fifteen more real people
+
+The feed had eight real clips, none of them in Tokyo life, so a Tokyo feed kept borrowing food
+clips and few words came back in a second clip.
+
+- **Clips real-9 to real-23.** Five food clips from Ryuji's cooking videos, five Tokyo clips from
+  Suit Travel's walks (Tokyo Station, Asakusa, Marunouchi, Odaiba), five anime clips from i☆Ris,
+  Jun'ichi Kanemaru and Ryozo Tsujimoto. All are CC BY on Wikimedia Commons, one sentence each,
+  2.6 to 5.2 s, cropped to 9:16 round the face and clear of burnt-in subtitles.
+- **Words that come back.** 唐揚げ, 東京 and 来る now appear in two clips inside their topic, and
+  美味しい, 本当に, 好き, 行く, 今日, 思う and others recur across topics. 57 new words in
+  `content/words.source.json`, each content word with a `gloss`.
+- **Timing.** Every token was checked against faster-whisper word times (medium model); starts sit
+  within 0.15 s, with five set by hand where the model was unsure.
+- Files: `content/real.source.json`, `content/words.source.json`, the generated `clips.json` and
+  `words.json`, `Resources/Content/Clips/real-9.mp4` to `real-23.mp4`, and the contact sheet
+  `Docs/langbang/screens/real-clips-sheet.png`. Sources lists the new speakers from the clip data,
+  so `SourcesView.swift` needed no change.
+
+## 08-12-2026, LangBang draws its own icons
+
+Andreas picked direction A ("Lets do A, its cool!"). The tab bar, the feed rail, the Caught counter
+and toast, the word cards, the Saved rows and the Settings button now use LangBang's own icons in
+place of SF Symbols, so the app stops looking stock where people look most.
+
+- `DesignSystem/Components/LBIcon.swift`: the twelve icons as one enum. `image(_:)` draws one at a
+  point size; `iconPress(_:trigger:)` plays its one move when the control is pressed (Replay turns
+  back, Share nudges out, 0.75× creeps, Line drops, the rest pop). Reduce Motion skips it.
+- `Resources/Assets.xcassets/Icons/`: template SVGs, one path each, written by
+  `Docs/langbang/icons/build.mjs` from the picker's geometry and cropped to the art so tab bar glyphs
+  match SF Symbols in size.
+- State reads by tint, never a new glyph: Line and Save word keep the same icon when saved, and the
+  subtitles button dims to gray when off instead of swapping to an outline.
+- Touched: `App/RootView.swift` (tab icons only), `Presentation/Feed/RightRail.swift`, `FeedView.swift`,
+  `ClipPage.swift`, `Presentation/Saved/SavedView.swift`, `Presentation/WordCard/WordCardView.swift`,
+  `FloatingWordCard.swift`, `DesignSystem/Components/ConfirmBadge.swift`.
+- Before and after: `Docs/langbang/icons/app/`.
+
+## 08-12-2026, three directions for LangBang's own icons
+
+The app still reads as stock SF Symbols. `Docs/langbang/icons/inventory.md` lists every symbol in
+`LangBang/` and picks the twelve worth replacing: the three tabs, the five rail buttons, Caught,
+the streak, Hear it and Settings. `Docs/langbang/icons/picker.html` draws them in three directions,
+on mock-ups of the feed and the Saved tab at 1x and 3x, at rest and selected, with dials and a Copy
+config button. A builds every icon from the ¡! mark's tapered stroke and round dot. B is chunky and
+rounded with a glass shine. C is cut in facets and tilted, like the stickers. A is recommended.
+`build.mjs` exports the SVGs to `bang/`, `glass/` and `sticker/`, and `shoot.mjs` takes the
+screenshots. Nothing in the app changes until the pick.
+## 08-12-2026, Bang talks as a glass bang (prototype)
+
+The Talk tab's red orb can now be the icon's two glass bangs, behind `-talkBang 1`. The orb stays
+the default. `Presentation/Talk/TalkBang.metal` draws the bangs from a distance field with a
+`.layerEffect` shader: bevel, the icon's gradient, a thin lit edge, a rim, one specular, a caustic
+and grain. `Presentation/Talk/TalkBang.swift` gives it three states. At rest it breathes in dark
+ruby glass. Listening, it leans in and the ¡ dot nods with your voice. Speaking, the bars stretch
+and bounce apart, the ! dot opens like a mouth, and the glass lights red with Bang's voice.
+`TalkBangDemo` fakes the loudness for stills (`-talkBang demo`, or `idle`, `listening`,
+`speaking` to hold one). `LaunchOptions.talkBang` parses the flag; `TalkView` picks the orb or the
+bang and lets the demo set the status line. Research and the recommendation:
+`Docs/langbang/talk-bang/research.md`. Building needs Xcode's Metal toolchain
+(`xcodebuild -downloadComponent MetalToolchain`).
+
+## 08-12-2026, the README is about LangBang
+
+Andreas asked for the repo's README to show the latest app and say what LangBang is and how it
+works, matched to the call with Migaku on 08-12-2026.
+
+- `README.md` now describes LangBang: why it exists (Migaku works but takes effort; LangBang aims
+  to be as easy as Duolingo and still teach), the six parts of the loop from onboarding to Talk,
+  what's real and what's a stand-in, how to run it and where things are.
+- TunnelVision's README moved to `Docs/TunnelVision.md`, with its image paths fixed.
+- `scripts/langbang-shots.sh` takes a Talk screenshot too and uses the topics that exist (food,
+  anime). Every screenshot in `Docs/langbang/screens/` is retaken from today's build.
+- Sources no longer says "59 sample words"; the dictionary has 154 after the real-clips merge.
+- Rebased on the stickers merge: the README covers the floating word card, the stickers and the
+  streak flame, and the shots add the sticker shelf (`-seedAwards`) and a landing sticker.
+
+## 08-12-2026, the word card floats in the thumb zone
+
+Andreas asked for floating variants, then picked D. In the feed, tapping a word now opens
+`Presentation/WordCard/FloatingWordCard.swift` instead of a sheet: a compact card just above the
+tab bar with the word, its one meaning in this clip, a hear-it button, and Save beside "I know this"
+under the thumb. The subtitle line with the word marked stays in view above it, and tapping
+outside closes it. The Saved tab keeps `WordCardView` as a sheet, since there is no clip behind
+it there. The other five variants and the `-cardVariant` flag are gone; their stills stay in
+`Docs/langbang/screens/word-card/`.
+
+## 08-12-2026, three word card variants to pick from
+
+The crit on the word card found that the sentence the word came from is hidden behind Save, and
+two meanings compete. Andreas picked those two to work on. `Presentation/WordCard/WordCardVariants.swift`
+has three answers behind `-cardVariant a|b|c`: A puts the sentence on top and folds the
+dictionary away, B makes the meaning the headline on a shorter sheet, C drops the sheet for a card
+over the paused clip above the real subtitles. The real `WordCardView` is unchanged until the pick.
+Stills: `Docs/langbang/screens/word-card/`.
+
+## 08-12-2026, the streak catches fire
+
+Andreas asked for "some liek fire animation or smth for the streaks like we had in tunnelvision app
+just reskinned or redevelop it".
+
+- `DesignSystem/Effects/Flame.swift`: TunnelVision's Rive flame redrawn in SwiftUI in the icon's red,
+  so LangBang takes on no Rive dependency for one effect. Three swaying tongues with side licks and a
+  curled tip, a glow, and embers. Gray while the streak waits on today; the red grows up out of the
+  gray base on TunnelVision's ignition spring.
+- The day banner lights it as today's stamp turns red and lets it burn while the banner is up. The
+  streak card on the Saved tab sits it on the number's baseline: gray until today counts, then red
+  and still. It flickers only during the banner, never at rest, and stays still under Reduce Motion.
+
+## 08-12-2026, stickers that land for every milestone, and a shelf to keep them
+
+Andreas said the "¡5! clips in a row" stamp read flat and asked for "custom stickers for each stuff
+in the row so dopamine its going high", plus awards. He picked the die-cut direction in the picker,
+tuned it, and asked that nothing be Japanese-only.
+
+- **Nine stickers.** `Domain/Award.swift` names them (5, 10 and 25 clips in a row, daily goal, first
+  save, first catch, 3 and 7 days in a row, first words) with their copy. `Presentation/Stickers/
+  Sticker.swift` draws each in code: its own die-cut silhouette, a white edge, a small tilt, red vinyl
+  or white paper, a shine band, and marks that are numbers, ¡! and symbols, never one language.
+- **The landing.** `CelebrationStamp` in `Presentation/Feed/Celebration.swift` replaces the dark box.
+  Stickers slap down on Andreas's spring (stiffness 280, damping 19), shine once, burst ¡! pieces and
+  thump; the goal stamps and squashes, the first save peels on. The big three flush the edges red.
+  It sits above the subtitles now. Reduce Motion keeps the sticker and the haptic. No sound.
+- **Earning.** `AppModel.earn(_:count:delay:)` records first-earned dates in `LearnerState.awards`
+  and lands the sticker. Streak stickers wait for the day banner, the first save waits for the card
+  to close. The first catch lands its sticker in place of the "Caught one" toast; later catches keep
+  the toast. `resetProgress` clears the shelf.
+- **The shelf.** `Presentation/Stickers/StickerShelf.swift` on the Saved tab under the stats: "Your
+  stickers, 5 of 9", earned in colour, locked as dashed outlines with their name.
+- **Not wired:** First words. Talk belongs to another session; it needs `app.earn(.firstWords)` on
+  the first user transcript.
+- Launch flags `-sticker`, `-count`, `-seedAwards`. `testStickerLandsAndGoesOnTheShelf` lands one and
+  checks the shelf; the core loop test now waits for the first-catch sticker. Brainstorm:
+  `Docs/langbang/stickers-brainstorm.md`, stills in `Docs/langbang/screens/stickers/`.
+
+## 08-12-2026, the opening hits harder in the hand
+
+Andreas wanted more vibration on load, more oomph.
+
+- `Haptics.open()` is split into `flight()`, a swell that builds to 70% while the bangs fly in, and
+  `impact()`, the heaviest pattern in the app: a sharp crack and a deep thud at full strength
+  together, a low rumble that dies over 0.3s, and two aftershocks as the bangs settle.
+- `Preloader.play()` fires `impact()` on the frame the bangs meet instead of scheduling it from
+  the start, so a late frame can't put the hit out of step with the picture. `Haptics.warmUp()`
+  starts the engine while the app loads, so the first beat isn't late either.
+
+## 08-12-2026, the bangs slam in from the sides
+
+Andreas wanted the two exclamation marks to fly in from left and right and bang together, then
+get out of the way, with no dark background over the app.
+
+- **Fly-in.** `Presentation/Preloader.swift` cuts the glass picture into its two bangs along their
+  own outlines (`BangsShape`, one part each) and flies them in from the screen edges on a short arc,
+  speeding up into each other over 0.24s. The black launch colour clears under them, so they land
+  on the live feed. The portal and the dark centre are gone.
+- **Impact.** They squash wide for 60ms and spring back, `bangBurst` throws red pieces, and
+  `Haptics.open()` now swells during the flight, hits hard on contact and rebounds lightly.
+- **Exit.** After about 0.4s they shrink back into the screen and fade over 0.2s.
+- **Launch screen.** It is plain black now (`LaunchBackground` colour), since the bangs start off
+  screen. `LaunchMark` is rendered at 960px for the larger 320pt bangs.
+- **Steadier start.** The preloader waits for ten smooth frames instead of three. With three, a
+  second freeze while the first clip loaded swallowed the whole flight in testing.
+
+## 08-12-2026, a sharp window onto a dim feed
+
+Andreas wanted a dark overlay in the middle while the app shows through, so the opening feels
+more immersive and less blurry.
+
+- **Sharp edges.** The cut-out was the 600px launch picture scaled 30 times, so its edges went
+  soft. `BangsShape` in `Presentation/Preloader.swift` draws the icon's own vector path at full
+  size on every frame, so the window stays crisp however large it grows.
+- **Dark centre.** A radial shade (70% black in the middle, clear at the edges) sits over the
+  feed while the bangs open and lifts over 0.6s from 0.4s in, so the feed brightens from the
+  middle out.
+- Clip and frame sheet re-cut.
+
+## 08-12-2026, the opening breathes in, then pushes through
+
+Andreas said the preloader felt stiff and the phone should buzz a little.
+
+- **Wind-up.** `Preloader.play()` pulls the bangs in to 90% with a 4 degree tilt over 140ms
+  before they open, so the move has somewhere to come from.
+- **Even zoom.** A new `Zoom` modifier scales by 30 to the power of the progress, so the growth
+  looks constant to the eye instead of slow then sudden. It runs on a damped spring (0.62s,
+  0.92), the lit red fades over 0.2s and the black melts over 0.45s.
+- **Haptic.** `Haptics.open()` in `DesignSystem/Effects/Bang.swift` is a soft rising rumble that
+  lands on one firm tap as the bangs open. Reduced motion keeps the haptic and fades.
+- `exports/langbang-preloader-3s.mp4` and `Docs/langbang/screens/preloader-frames.png` re-cut
+  from the new build.
+
+## 08-12-2026, the app opens through its own bangs
+
+Andreas asked for a preloader like TunnelVision's, smoother, with the glass bangs from the icon
+rather than flat ones.
+
+- **Launch screen.** `scripts/render-icon.mjs` also writes `Assets.xcassets/LaunchMark`, the
+  icon's glass bangs with their gloss at 200 points, from the same picked SVG. The system launch
+  screen shows it on black (`INFOPLIST_KEY_UILaunchScreen_UIImageName`).
+- **Preloader.** `Presentation/Preloader.swift` starts on that same picture, so the hand-off is
+  invisible. It waits until the app has finished loading its first clip (three quick frames in a
+  row), because an animation started while the main thread is busy gets skipped. Then the bangs
+  become a cut-out and grow on one ease-out curve (0.22, 1, 0.36, 1 over 0.9 s) while the red fades
+  in 0.22 s, so the app shows through them. Reduce Motion fades instead; `-freezeAt` stills skip it.
+  Mounted in `LangBangApp`, hit testing off.
+- Clip: `exports/langbang-preloader-3s.mp4`. Frames: `Docs/langbang/screens/preloader-frames.png`.
+- Phone builds: signing uses the personal team `7D4HR3NVBC`, passed on the command line, not stored
+  in the project.
+
+## 08-12-2026, real people only, English under every word, and rewards that land
+
+Andreas asked to drop the synthetic clips, make the feed "more dopamine", and show an easier
+English preview.
+
+- **Real people only.** `build_real.py` now writes only the real clips; the 15 voiced clips and their
+  mp4s are gone. A topic shows only once it has clips (`ContentLibrary.bundled`), so Tokyo life is
+  hidden until real Tokyo footage lands (an agent is sourcing more). `FeedOrder` plays the picked
+  topics first, then the rest, so a small topic still has a feed. Try it, the Saved seed and the
+  onboarding jump now use real clips.
+- **English under every word.** With English on, each word carries a short label under it
+  (`Word.gloss` in `words.source.json`, else the first sense of its meaning here), and the full line
+  sits in a dark box below. English is now on by default unless the level is "I can follow along".
+- **Rewards.** `Presentation/Feed/Celebration.swift`: a ring in the top bar fills with today's clips
+  and pops on each one, turning red with a check at the goal. Every fifth clip a "¡5! clips in a row"
+  stamp springs in with ¡! pieces, an edge flush and a thump; the goal gets a louder red stamp. The
+  wordmark left the top bar to make room.
+- **Counting bug.** Today's clips jumped by two to four per swipe: `MainView` built a new
+  `FeedViewModel` on every root redraw, and each throwaway model reported the first clip as viewed.
+  The model is now created once, the feed reports a visit once, and `testSaveReturnAndCatch` fails
+  if opening a card counts a clip again. The old 1.5 s dedupe in `AppModel.clipStarted` is gone.
+- Tests follow the real clips: the return loop saves 僕, said in two anime clips.
+- Walkthrough: `exports/langbang-walkthrough-real-105s.mp4`.
+
+## 08-12-2026, talk tab and real people up front
+
+Andreas asked for a third tab with an agent to talk to, "like a globe glowing red", and then said he
+still could not see the real clips in the feed.
+
+- **Talk tab.** `Presentation/Talk/TalkView.swift` is one red orb, the start button and the saved
+  words Bang will use. `Core/Services/Conversation.swift` talks to a public ElevenLabs agent
+  (`agent_7601m9bgd43kfrbb7g9xg21am35q`, Fumi's voice, no key in the app) over one WebSocket: mic in
+  as 16 kHz PCM16 with echo cancellation, Bang's reply played through a player node, captions from
+  the agent and transcript events. The orb sits still at rest, breathes while a call is live and
+  swells with whoever is talking; Reduce Motion keeps it still. The agent asks short questions with
+  the learner's saved words and level, which go in as dynamic variables. Microphone string in the
+  build settings, `-tab talk` launch flag, credit on the Sources page.
+- **Real people lead the feed.** They were queued after five voiced clips per topic, and Tokyo life
+  had none, so a Tokyo feed never reached one. `FeedOrder` now alternates voiced and real clips from
+  the second swipe, and a topic without real clips borrows them from the others. Clips carry
+  `realPerson` (written by `build_real.py`).
+- **Word helpers.** `Word.written` and `Word.reading` replace the ruby parsing repeated in views; the
+  Talk chips showed raw `{美味|おい}しい` markup before.
+- **Tests.** `TalkLive` calls the real agent and waits for Bang to speak (skipped unless
+  `LANGBANG_LIVE=1`). The save, return and catch test no longer assumes a fixed clip order.
+- Clip: `exports/langbang-talk-orb-18s.mp4` (silent, the simulator recorder takes no audio).
+
+## 08-12-2026, progress, settings and a plan-making onboarding
+
+Andreas asked for the rest of the app refined the way TunnelVision does it: a streak and progress that
+feel good to look at, a settings screen, and an onboarding with TunnelVision's conversion beats.
+
+- **Progress.** `Presentation/Progress/ProgressViews.swift`: `StreakCard` (days in a row, this week as
+  a strip with each run joined into one pill, today against the daily goal), `KnowStats` (words you
+  know, words saved, minutes listened), `DaysSheet` (longest run, a month calendar) and
+  `DayStartBanner`, which drops in on a new day's first clip, stamps today red with a burst and the
+  new `Haptics.streak()`, and leaves on its own. A missed day starts a new count: no freezes, no
+  warnings, per `research-gaps.md`. The streak math is `Domain/PracticeCalendar.swift`.
+- **Tracking.** `LearnerState` gains `days` (clips and seconds per calendar day) and `preferences`,
+  with decoding that tolerates older files so nobody loses saved words. `AppModel.clipStarted` counts
+  each feed clip through a new `EventLog.onLog` hook, so the feed needed no change. Minutes credit the
+  time a learner stayed on a clip, at most its two plays.
+- **Settings.** `Presentation/Settings/SettingsView.swift`, from the gear beside Sources on Saved:
+  language, level, topics, daily goal, a daily reminder (`Core/Services/Reminders.swift`, a local
+  notification that asks permission only when switched on), subtitles and speed a clip starts with,
+  haptics (`Haptics.isEnabled`), Sources, reset progress with a confirm, version. Switches and
+  segments are drawn in white so red stays for rewards.
+- **Onboarding.** `OnboardingView` now runs welcome, language, level, why you're learning (picks the
+  first topics), topics, daily goal, your plan (`PlanStep`: the picks read back and how the method
+  works, no invented numbers), a reminder offer (`ReminderStep`: the notification as it will read and
+  five times), then try it. `-onboardingStep 0...8` jumps to any of them.
+- **Tests and stills.** `ProgressSettingsUITests` walks the whole onboarding to day one and checks
+  Settings survive a relaunch; `CoreLoopUITests` and `WalkthroughRecording` take the new steps.
+  `scripts/langbang-shots.sh` adds the new steps, the new-day banner, the calendar and Settings, with
+  new launch options `-seedDays`, `-settings` and `-days`.
+
+## 08-12-2026, real voices
+
+Andreas asked for ElevenLabs voices instead of Apple's, and for real people in the feed.
+
+- **Voices.** `scripts/content/tts_elevenlabs.py` speaks every sentence with an ElevenLabs voice per
+  topic (Fumi, Ishibashi, Kano), sending the kana reading so no kanji is misread, and writes the same
+  `.caf` and marks files as `tts.swift`. Word timings come from ElevenLabs' character timestamps.
+  `build_clips.py` takes the voice credit from the marks file. Checked by transcribing every clip back
+  with Whisper medium.
+- **Real people.** Eight one-sentence clips from Wikimedia Commons (a cooking YouTuber, two SEGA voice
+  actors), hand-tokenised with furigana, 40 new dictionary words. `content/real.source.json` and
+  `scripts/content/build_real.py`, which runs after `build_clips.py`. Credited on the Sources screen.
+
+## 08-12-2026, calmer red and the walkthrough
+
+Andreas said the red must not get cheap, and asked for a full walkthrough recording and more research.
+
+- **Red, less of it.** At rest red marks only the new word's underline, a picked check, the Save pill
+  and a caught word's tag. The spoken word is white again, the Caught count and Saved numbers are
+  white, a picked row is the raised gray card, "That word again" is neutral glass, and an active rail
+  control goes white. Red still bursts when something is earned. Files: `SubtitleBlock`, `ClipPage`,
+  `RightRail`, `FeedView`, `SavedView`, `TopicPickerView`, `ConfirmBadge`.
+- **Walkthrough.** `LangBangUITests/WalkthroughRecording.swift` drives the whole app at a watchable
+  pace (skipped unless `LANGBANG_RECORD=1`), and `scripts/langbang-walkthrough.sh` records it into
+  `exports/`. It opens DeviceHub on Xcode 27 so the run is visible on the Mac.
+- **Research.** `Docs/langbang/research-gaps.md`: the ten gaps that matter most, quick wins, and what
+  not to build.
+
+## 08-12-2026, red leads
+
+Andreas asked for the icon's red to lead the app, with effects in the flow that feel rewarding.
+
+- **Accent.** `LBColor.accent` is the icon red (0.90, 0.06, 0.12) with white on it; `accentText` is the
+  icon's highlight for red text on black; `oxblood` for the edges of a celebration. Green is gone.
+- **Effects.** New `DesignSystem/Effects/Bang.swift`: `Haptics` (Core Haptics patterns for a tap, a save
+  and a catch), `BangBurst` (red pieces and little ¡ and ! flying out once) and `HeatFlash` (the screen
+  edges flush red once). Used on pick marks, the try-it word, the red Save pill, the Caught count and
+  the catch. Reduce Motion drops the pieces.
+- **Research and table of moments** in `Docs/langbang/brand-brainstorm.md`.
+
+## 08-12-2026, the icon and the welcome
+
+Andreas asked for the welcome's language chips to change languages like cards, with a real person
+talking, from a library of real clips.
+
+- **Welcome.** `WelcomeStep` now plays real people talking, muted and dimmed, behind the chip cloud.
+  A chip flips over to another language every 0.42s, and the green chip, fourth in the third row so
+  it lands mid-screen, names the language the person on screen speaks. Reduce Motion stops the flips and holds the first frame.
+- **Talking clips.** `TalkClip` in `Core/Services/TalkLibrary.swift` reads `talk.json`. Fifteen
+  six-second cuts from Wikimedia Commons (CC BY and CC BY-SA), all ten languages, 9.1 MB, in
+  `Resources/Content/Talk/`, each checked for language with Whisper.
+  `SourcesView` credits each one. No Instagram or YouTube downloads.
+- **App icon.** Andreas picked I from the second icon round: ! and ¡ pressed together top to tail,
+  red and grainy on oxblood. Printers call ! a bang, and Spanish writes the upside-down one. It is an
+  Icon Composer document, `LangBang/Resources/AppIcon.icon`, rendered from
+  `Docs/langbang/icon/bangs-picked-2026-12-08.svg` by `scripts/render-icon.sh`, and replaces
+  `AppIcon.appiconset`. A placeholder until the real brand.
+- **Fix.** `.gitignore` ignored every folder named `Sources/`, so `SourcesView.swift` never reached
+  git and a clean clone didn't build. The rule now covers the repo root only.
+- **Brand brainstorm.** `Docs/langbang/brand-brainstorm.md`: the cheeky direction, seven icon
+  options, four ways for the word card to arrive with their haptics, and sources. The live pickers
+  are on the tailnet preview under `/brand/`.
+
+## 08-12-2026
+
+LangBang v0: a short-video feed for learning Japanese, built in this repo beside TunnelVision.
+
+Andreas asked for a base to iterate on before Migaku's design exercise: a TikTok-style feed of Japanese
+sentences tied to a topic, a right rail of actions, and a card that explains the word you don't know.
+He then asked for it to look like TunnelVision's clean design, and for a proper onboarding that treats
+LangBang as an app for many languages.
+
+- **App.** New `LangBang.xcodeproj` with one app target and a UI test target, bundle id
+  `com.andreaskruszakin.LangBang`. It links no packages, so it can't reach TunnelVision's Supabase.
+- **Look.** TunnelVision's ground, cards, white pill buttons, native glass tab bar and copied
+  `GlassModifier`; `Spacing.swift` copied from its tokens. One green (`LBColor.accent`) marks the new
+  word, the spoken word and Caught.
+- **Onboarding.** `OnboardingView`, `WelcomeStep`, `TryItStep`: language, level, topics and a first tap.
+- **Feed.** `FeedViewModel`, `ClipPlayer`, `ClipPage`, `SubtitleBlock`, `RightRail`.
+- **Word card and Saved.** `WordCardView`, `SentenceShapeStrip`, `SavedView`, `SourcesView`.
+- **Placeholder rule.** `ReturnRule` brings a saved word back two clips later.
+- **Content.** 15 clips in three topics, Kyoko voice with word timings from the synthesizer's markers
+  (`scripts/content/`), 59 hand-written dictionary entries.
+- **Tests.** `CoreLoopUITests`: onboarding to feed, save then return then caught, subtitle modes.
+
 ## 08-12-2026
 
 The README tells the project's story.
