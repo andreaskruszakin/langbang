@@ -86,10 +86,10 @@ struct WordCardView: View {
             }
             Spacer(minLength: 0)
             HStack(spacing: 8) {
-                CardIconButton(icon: "speaker.wave.2.fill", label: "Play word") {
+                CardIconButton(icon: .hear, label: "Play word") {
                     Speaker.shared.say(word.reading)
                 }
-                CardIconButton(icon: "play.fill", label: "Play it in the clip") {
+                CardIconButton(icon: .watch, label: "Play it in the clip") {
                     if let model { model.playSnippet(selection) } else {
                         preview?.playSnippet(from: selection.token.start - 0.15, to: selection.token.end + 0.2)
                     }
@@ -138,7 +138,7 @@ struct WordCardView: View {
                     dismiss()
                 }
             } label: {
-                Label(saved ? "Saved" : "Save word", systemImage: saved ? "checkmark.circle.fill" : "plus.circle.fill")
+                Label { Text(saved ? "Saved" : "Save word") } icon: { LBIcon.saved.image(18) }
             }
             .buttonStyle(PrimaryPillStyle(bang: true))
             .disabled(saved || model == nil)
@@ -241,14 +241,18 @@ struct SentenceLine: View {
 }
 
 private struct CardIconButton: View {
-    let icon: String
+    let icon: LBIcon
     let label: String
     let action: () -> Void
+    @State private var presses = 0
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
+        Button {
+            presses += 1
+            action()
+        } label: {
+            icon.image(20)
+                .iconPress(icon, trigger: presses)
                 .foregroundStyle(LBColor.text)
                 .frame(width: 44, height: 44)
                 .glassEffect(cornerRadius: 22, tint: .white.opacity(0.08), isInteractive: true)

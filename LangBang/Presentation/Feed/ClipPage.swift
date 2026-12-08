@@ -26,8 +26,7 @@ struct ClipPage: View {
                 .accessibilityHidden(true)
 
             if let player, player.userPaused || player.isWaiting, isActive, model.card == nil {
-                Image(systemName: player.isWaiting ? "arrow.counterclockwise" : "play.fill")
-                    .font(.system(size: 44, weight: .semibold))
+                (player.isWaiting ? LBIcon.replay : LBIcon.watch).image(52)
                     .foregroundStyle(.white.opacity(0.85))
                     .frame(maxHeight: .infinity)
                     .allowsHitTesting(false)
@@ -74,8 +73,7 @@ private struct ClipBackdrop: View {
 private struct ReturnBadge: View {
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "arrow.uturn.backward.circle.fill")
-                .font(.system(size: 14, weight: .semibold))
+            LBIcon.replay.image(16)
             Text("That word again")
                 .font(.system(size: 14, weight: .semibold))
         }

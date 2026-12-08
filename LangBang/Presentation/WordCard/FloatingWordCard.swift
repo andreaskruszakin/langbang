@@ -14,6 +14,7 @@ struct FloatingWordCard: View {
     @State private var shown = false
     @State private var tick = 0
     @State private var confirmed = false
+    @State private var hears = 0
 
     private var word: Word? { selection.token.word.flatMap { app.library.words[$0] } }
 
@@ -54,9 +55,9 @@ struct FloatingWordCard: View {
                         .foregroundStyle(LBColor.textMuted)
                 }
                 Spacer(minLength: 0)
-                Button { model.playSnippet(selection) } label: {
-                    Image(systemName: "speaker.wave.2.fill")
-                        .font(.system(size: 15, weight: .semibold))
+                Button { model.playSnippet(selection); hears += 1 } label: {
+                    LBIcon.hear.image(20)
+                        .iconPress(.hear, trigger: hears)
                         .foregroundStyle(LBColor.text)
                         .frame(width: 40, height: 40)
                         .background(LBColor.sheetRow, in: Circle())
@@ -93,7 +94,7 @@ struct FloatingWordCard: View {
                     close()
                 }
             } label: {
-                Label(saved ? "Saved" : "Save word", systemImage: saved ? "checkmark.circle.fill" : "plus.circle.fill")
+                Label { Text(saved ? "Saved" : "Save word") } icon: { LBIcon.saved.image(18) }
             }
             .buttonStyle(PrimaryPillStyle(bang: true))
             .disabled(saved)

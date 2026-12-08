@@ -75,8 +75,7 @@ private struct FeedTopBar: View {
             Spacer(minLength: 0)
             TodayRing()
             HStack(spacing: 5) {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 15, weight: .semibold))
+                LBIcon.caught.image(18)
                 Text("\(app.caught)")
                     .font(.system(size: 17, weight: .bold))
                     .contentTransition(.numericText())
@@ -108,7 +107,7 @@ private struct ToastView: View {
     var body: some View {
         ZStack {
             if let shown {
-                ConfirmBadge(title: shown, icon: "checkmark.seal.fill")
+                ConfirmBadge(title: shown, icon: .caught)
                     .transition(.asymmetric(insertion: .scale(scale: 0.9).combined(with: .opacity),
                                             removal: .opacity))
                     .accessibilityIdentifier("caught-toast")

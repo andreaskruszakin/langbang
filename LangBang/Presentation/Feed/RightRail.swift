@@ -9,6 +9,7 @@ struct RightRail: View {
     let isSlow: Bool
     let onTopic: () -> Void
     @State private var tick = 0
+    @State private var shares = 0
 
     var body: some View {
         let sentenceSaved = app.isSentenceSaved(item.clip.id)
@@ -19,25 +20,24 @@ struct RightRail: View {
             .accessibilityLabel("Topic: \(app.library.topic(item.clip.topic)?.name ?? "")")
             .padding(.bottom, 4)
 
-            RailButton(icon: "arrow.counterclockwise", label: "Replay", id: "rail-replay") {
+            RailButton(icon: .replay, label: "Replay", id: "rail-replay") {
                 model.replay(item); tick += 1
             }
-            RailButton(icon: "tortoise.fill", label: "0.75×", id: "rail-slow", active: isSlow) {
+            RailButton(icon: .slow, label: "0.75×", id: "rail-slow", active: isSlow) {
                 model.slow(item); tick += 1
             }
-            RailButton(icon: model.subtitleMode == .off ? "captions.bubble" : "captions.bubble.fill",
-                       label: model.subtitleMode.railLabel, id: "rail-subs") {
+            RailButton(icon: .subtitles, label: model.subtitleMode.railLabel, id: "rail-subs",
+                       dimmed: model.subtitleMode == .off) {
                 withAnimation(LBMotion.press) { model.cycleSubtitles() }
                 tick += 1
             }
-            RailButton(icon: sentenceSaved ? "bookmark.fill" : "bookmark",
-                       label: sentenceSaved ? "Saved" : "Line", id: "rail-save-line", active: sentenceSaved) {
+            RailButton(icon: .line, label: sentenceSaved ? "Saved" : "Line", id: "rail-save-line", active: sentenceSaved) {
                 model.toggleSentence(item); tick += 1
             }
             ShareLink(item: model.shareText(item.clip)) {
-                RailLabel(icon: "arrowshape.turn.up.right.fill", label: "Share", active: false)
+                RailLabel(icon: .share, label: "Share", active: false, presses: shares)
             }
-            .simultaneousGesture(TapGesture().onEnded { model.logShare(item) })
+            .simultaneousGesture(TapGesture().onEnded { model.logShare(item); shares += 1 })
             .accessibilityIdentifier("rail-share")
         }
         .sensoryFeedback(.impact(weight: .light), trigger: tick) { _, _ in Haptics.isEnabled }
@@ -57,15 +57,20 @@ private struct TopicAvatar: View {
 }
 
 private struct RailButton: View {
-    let icon: String
+    let icon: LBIcon
     let label: String
     let id: String
     var active = false
+    var dimmed = false
     let action: () -> Void
+    @State private var presses = 0
 
     var body: some View {
-        Button(action: action) {
-            RailLabel(icon: icon, label: label, active: active)
+        Button {
+            presses += 1
+            action()
+        } label: {
+            RailLabel(icon: icon, label: label, active: active, dimmed: dimmed, presses: presses)
         }
         .buttonStyle(RailPressStyle())
         .accessibilityLabel(label)
@@ -73,16 +78,20 @@ private struct RailButton: View {
     }
 }
 
+/// One rail control. Selected shows as the white disc with a black icon; an option that is
+/// switched off (subtitles) dims its icon to gray. The icon itself never changes.
 private struct RailLabel: View {
-    let icon: String
+    let icon: LBIcon
     let label: String
     let active: Bool
+    var dimmed = false
+    let presses: Int
 
     var body: some View {
         VStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(active ? LBColor.onPrimary : LBColor.text)
+            icon.image(22)
+                .iconPress(icon, trigger: presses)
+                .foregroundStyle(active ? LBColor.onPrimary : dimmed ? LBColor.textMuted : LBColor.text)
                 .frame(width: 46, height: 46)
                 .glassEffect(cornerRadius: 23, tint: active ? LBColor.primary : .black.opacity(0.25))
             Text(label)
