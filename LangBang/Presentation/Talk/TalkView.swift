@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The third tab: say your saved words out loud to Bang, a voice agent, and hear them back in use.
-/// One red orb carries the screen. It sits still until a conversation starts, then swells with
-/// whoever is talking. `-talkBang` swaps the orb for the glass bang character (`TalkBang`).
+/// Bang himself carries the screen, the icon's two glass bangs (`TalkBang`). There is no title: the
+/// tab bar already says where you are, and the character is the heading.
 struct TalkView: View {
     @Environment(AppModel.self) private var app
     @State private var conversation = Conversation()
@@ -10,40 +10,33 @@ struct TalkView: View {
     @State private var demo = TalkBangDemo(option: LaunchOptions.current.talkBang)
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                LBColor.ink.ignoresSafeArea()
-                VStack(spacing: 0) {
-                    Spacer(minLength: 12)
-                    character
-                        .accessibilityHidden(true)
-                    status
-                        .padding(.top, 28)
-                    Spacer(minLength: 12)
-                    lines
-                        .frame(height: 150, alignment: .top)
-                    button
-                        .padding(.bottom, 110)
-                }
-                .padding(.horizontal, DSSpacing.screenPadding)
+        ZStack {
+            LBColor.ink.ignoresSafeArea()
+            VStack(spacing: 0) {
+                Spacer(minLength: 12)
+                character
+                    .frame(width: 300, height: 330)
+                    .accessibilityHidden(true)
+                status
+                    .padding(.top, 28)
+                Spacer(minLength: 12)
+                lines
+                    .frame(height: 150, alignment: .top)
+                button
+                    .padding(.bottom, 110)
             }
-            .navigationTitle("Talk")
+            .padding(.horizontal, DSSpacing.screenPadding)
         }
         .onDisappear { conversation.stop() }
         .task { await demo?.run() }
     }
 
-    /// The orb, or the glass bang behind `-talkBang`.
+    /// Bang, following the call, or the demo when one runs.
     @ViewBuilder private var character: some View {
         if let demo {
-            TalkBang(mood: demo.mood, level: demo.level)
-                .frame(width: 300, height: 330)
-        } else if let flag = app.options.talkBang, flag != "0" {
-            TalkBang(mood: mood(conversation.phase), level: conversation.level)
-                .frame(width: 300, height: 330)
+            TalkBang(mood: demo.mood, level: demo.level, voice: demo.heardNow)
         } else {
-            TalkOrb(level: conversation.level, live: conversation.isLive)
-                .frame(width: 230, height: 230)
+            TalkBang(mood: mood(conversation.phase), level: conversation.level, voice: conversation.heardNow)
         }
     }
 
@@ -178,52 +171,5 @@ struct TalkView: View {
             level: app.level.title,
             savedWords: words.isEmpty ? "none yet, use everyday food words" : words,
             firstLine: "今日は何を食べた？")
-    }
-}
-
-/// A glowing red sphere. Still at rest; while live it breathes slowly and swells with `level`.
-/// Reduce Motion keeps it still and lets only the glow follow the voice.
-private struct TalkOrb: View {
-    let level: Double
-    let live: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        if live && !reduceMotion {
-            TimelineView(.animation) { context in
-                sphere(time: context.date.timeIntervalSinceReferenceDate)
-            }
-        } else {
-            sphere(time: 0)
-        }
-    }
-
-    private func sphere(time: Double) -> some View {
-        let breath = live && !reduceMotion ? sin(time * 1.6) * 0.02 : 0
-        let swell = reduceMotion ? 0 : level * 0.14
-        let glow = live ? 0.35 + level * 0.55 : 0.18
-        return ZStack {
-            Circle()
-                .fill(LBColor.accent)
-                .blur(radius: 46)
-                .opacity(glow)
-                .scaleEffect(1.05 + level * 0.25)
-            Circle()
-                .fill(RadialGradient(
-                    colors: [Color(red: 1.0, green: 0.30, blue: 0.28), LBColor.accent, LBColor.oxblood],
-                    center: UnitPoint(x: 0.5 + sin(time * 0.7) * 0.05, y: 0.46 + cos(time * 0.5) * 0.05),
-                    startRadius: 2, endRadius: 125))
-                .blur(radius: 2)
-            // A soft inner light, not a specular dot: it should read as a glow, not a ball.
-            Circle()
-                .fill(RadialGradient(colors: [Color(red: 1.0, green: 0.55, blue: 0.5).opacity(0.45), .clear],
-                                     center: .center, startRadius: 0, endRadius: 90))
-                .blur(radius: 12)
-                .blendMode(.screen)
-        }
-        .scaleEffect(1 + breath + swell)
-        .animation(.easeOut(duration: 0.1), value: level)
-        .opacity(live ? 1 : 0.82)
-        .animation(LBMotion.arrive, value: live)
     }
 }
