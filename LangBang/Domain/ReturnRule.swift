@@ -26,14 +26,14 @@ enum ReturnRule {
 }
 
 /// The order clips play in. Topics alternate so a two-topic feed doesn't run one topic dry first,
-/// and every other clip is a real person talking, so they show up from the second swipe. A topic
+/// and the feed opens on a real person talking, then alternates them with voiced clips. A topic
 /// with no real clips of its own borrows them from the other topics rather than going without.
 enum FeedOrder {
     static func clips(for topics: [String], in library: ContentLibrary) -> [Clip] {
         let voiced = alternate(topics.map { topic in library.clips.filter { $0.topic == topic && !$0.isRealPerson } })
         let picked = alternate(topics.map { topic in library.clips.filter { $0.topic == topic && $0.isRealPerson } })
         let borrowed = library.clips.filter { $0.isRealPerson && !topics.contains($0.topic) }
-        return alternate([voiced, picked + borrowed])
+        return alternate([picked + borrowed, voiced])
     }
 
     /// Round-robin through the lanes until every one runs out.
