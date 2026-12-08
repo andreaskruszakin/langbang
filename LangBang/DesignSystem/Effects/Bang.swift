@@ -25,11 +25,23 @@ enum Haptics {
               .rumble(0.21, 0.45, 0.15, 0.18)])
     }
 
-    /// The app opening: a swell that rises while the bangs fly in, one hard hit as they slam
-    /// together, and a light rebound as they settle.
-    static func open() {
-        play([.rumble(0, 0.15, 0.1, 0.08), .rumble(0.08, 0.3, 0.15, 0.08), .rumble(0.16, 0.45, 0.2, 0.08),
-              .tap(0.24, 1.0, 0.85), .rumble(0.24, 0.5, 0.1, 0.1), .tap(0.4, 0.35, 0.5)])
+    /// Starts the haptic engine ahead of a pattern that has to land on an exact frame, so the first
+    /// beat isn't late by the engine's start-up time.
+    static func warmUp() {
+        guard let engine, isEnabled else { return }
+        try? engine.start()
+    }
+
+    /// The app opening, part one: a swell that builds while the bangs fly in.
+    static func flight() {
+        play([.rumble(0, 0.25, 0.1, 0.08), .rumble(0.08, 0.45, 0.15, 0.08), .rumble(0.16, 0.7, 0.2, 0.08)])
+    }
+
+    /// The app opening, part two, on the frame the bangs meet: the heaviest hit the app has. A sharp
+    /// crack and a deep thud at once, a low rumble that dies away, and two aftershocks as they settle.
+    static func impact() {
+        play([.tap(0, 1.0, 1.0), .tap(0, 1.0, 0.2), .rumble(0, 1.0, 0.05, 0.1), .rumble(0.1, 0.6, 0.05, 0.1),
+              .rumble(0.2, 0.3, 0.05, 0.1), .tap(0.12, 0.7, 0.4), .tap(0.26, 0.4, 0.4)])
     }
 
     /// A crisp tick: a word tapped.
