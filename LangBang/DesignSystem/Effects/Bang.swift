@@ -25,6 +25,13 @@ enum Haptics {
               .rumble(0.21, 0.45, 0.15, 0.18)])
     }
 
+    /// The app opening: a low swell while the bangs wind up, a firm hit as they burst open, and a
+    /// soft tail that fades as the app shows through.
+    static func open() {
+        play([.rumble(0, 0.18, 0.1, 0.05), .rumble(0.05, 0.32, 0.15, 0.05), .rumble(0.1, 0.48, 0.2, 0.04),
+              .tap(0.14, 0.9, 0.55), .rumble(0.14, 0.35, 0.05, 0.22)])
+    }
+
     /// A crisp tick: a word tapped.
     static func tap() { play([.tap(0, 0.5, 0.7)]) }
 

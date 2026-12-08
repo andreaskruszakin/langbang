@@ -1,5 +1,19 @@
 # Changelog
 
+## 08-12-2026, the opening breathes in, then pushes through
+
+Andreas said the preloader felt stiff and the phone should buzz a little.
+
+- **Wind-up.** `Preloader.play()` pulls the bangs in to 90% with a 4 degree tilt over 140ms
+  before they open, so the move has somewhere to come from.
+- **Even zoom.** A new `Zoom` modifier scales by 30 to the power of the progress, so the growth
+  looks constant to the eye instead of slow then sudden. It runs on a damped spring (0.62s,
+  0.92), the lit red fades over 0.2s and the black melts over 0.45s.
+- **Haptic.** `Haptics.open()` in `DesignSystem/Effects/Bang.swift` is a soft rising rumble that
+  lands on one firm tap as the bangs open. Reduced motion keeps the haptic and fades.
+- `exports/langbang-preloader-3s.mp4` and `Docs/langbang/screens/preloader-frames.png` re-cut
+  from the new build.
+
 ## 08-12-2026, the app opens through its own bangs
 
 Andreas asked for a preloader like TunnelVision's, smoother, with the glass bangs from the icon
