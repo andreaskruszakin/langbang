@@ -10,6 +10,34 @@ config button. A builds every icon from the ¡! mark's tapered stroke and round 
 rounded with a glass shine. C is cut in facets and tilted, like the stickers. A is recommended.
 `build.mjs` exports the SVGs to `bang/`, `glass/` and `sticker/`, and `shoot.mjs` takes the
 screenshots. Nothing in the app changes until the pick.
+## 08-12-2026, Bang talks as a glass bang (prototype)
+
+The Talk tab's red orb can now be the icon's two glass bangs, behind `-talkBang 1`. The orb stays
+the default. `Presentation/Talk/TalkBang.metal` draws the bangs from a distance field with a
+`.layerEffect` shader: bevel, the icon's gradient, a thin lit edge, a rim, one specular, a caustic
+and grain. `Presentation/Talk/TalkBang.swift` gives it three states. At rest it breathes in dark
+ruby glass. Listening, it leans in and the ¡ dot nods with your voice. Speaking, the bars stretch
+and bounce apart, the ! dot opens like a mouth, and the glass lights red with Bang's voice.
+`TalkBangDemo` fakes the loudness for stills (`-talkBang demo`, or `idle`, `listening`,
+`speaking` to hold one). `LaunchOptions.talkBang` parses the flag; `TalkView` picks the orb or the
+bang and lets the demo set the status line. Research and the recommendation:
+`Docs/langbang/talk-bang/research.md`. Building needs Xcode's Metal toolchain
+(`xcodebuild -downloadComponent MetalToolchain`).
+
+## 08-12-2026, the README is about LangBang
+
+Andreas asked for the repo's README to show the latest app and say what LangBang is and how it
+works, matched to the call with Migaku on 08-12-2026.
+
+- `README.md` now describes LangBang: why it exists (Migaku works but takes effort; LangBang aims
+  to be as easy as Duolingo and still teach), the six parts of the loop from onboarding to Talk,
+  what's real and what's a stand-in, how to run it and where things are.
+- TunnelVision's README moved to `Docs/TunnelVision.md`, with its image paths fixed.
+- `scripts/langbang-shots.sh` takes a Talk screenshot too and uses the topics that exist (food,
+  anime). Every screenshot in `Docs/langbang/screens/` is retaken from today's build.
+- Sources no longer says "59 sample words"; the dictionary has 98.
+- Rebased on the stickers merge: the README covers the floating word card, the stickers and the
+  streak flame, and the shots add the sticker shelf (`-seedAwards`) and a landing sticker.
 
 ## 08-12-2026, the word card floats in the thumb zone
 

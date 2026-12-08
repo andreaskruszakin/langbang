@@ -2,10 +2,12 @@ import SwiftUI
 
 /// The third tab: say your saved words out loud to Bang, a voice agent, and hear them back in use.
 /// One red orb carries the screen. It sits still until a conversation starts, then swells with
-/// whoever is talking.
+/// whoever is talking. `-talkBang` swaps the orb for the glass bang character (`TalkBang`).
 struct TalkView: View {
     @Environment(AppModel.self) private var app
     @State private var conversation = Conversation()
+    /// Plays the bang without a call (`-talkBang demo` and friends); nil in normal use.
+    @State private var demo = TalkBangDemo(option: LaunchOptions.current.talkBang)
 
     var body: some View {
         NavigationStack {
@@ -13,8 +15,7 @@ struct TalkView: View {
                 LBColor.ink.ignoresSafeArea()
                 VStack(spacing: 0) {
                     Spacer(minLength: 12)
-                    TalkOrb(level: conversation.level, live: conversation.isLive)
-                        .frame(width: 230, height: 230)
+                    character
                         .accessibilityHidden(true)
                     status
                         .padding(.top, 28)
@@ -29,6 +30,38 @@ struct TalkView: View {
             .navigationTitle("Talk")
         }
         .onDisappear { conversation.stop() }
+        .task { await demo?.run() }
+    }
+
+    /// The orb, or the glass bang behind `-talkBang`.
+    @ViewBuilder private var character: some View {
+        if let demo {
+            TalkBang(mood: demo.mood, level: demo.level)
+                .frame(width: 300, height: 330)
+        } else if let flag = app.options.talkBang, flag != "0" {
+            TalkBang(mood: mood(conversation.phase), level: conversation.level)
+                .frame(width: 300, height: 330)
+        } else {
+            TalkOrb(level: conversation.level, live: conversation.isLive)
+                .frame(width: 230, height: 230)
+        }
+    }
+
+    private func mood(_ phase: Conversation.Phase) -> TalkBang.Mood {
+        switch phase {
+        case .listening: .listening
+        case .speaking: .speaking
+        default: .idle
+        }
+    }
+
+    /// The phase the words describe: the demo's when it runs, so stills read true.
+    private var phase: Conversation.Phase {
+        switch demo?.mood {
+        case .listening: .listening
+        case .speaking: .speaking
+        case .idle, nil: conversation.phase
+        }
     }
 
     private var status: some View {
@@ -44,7 +77,7 @@ struct TalkView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 300)
         }
-        .animation(LBMotion.press, value: conversation.phase)
+        .animation(LBMotion.press, value: phase)
     }
 
     @ViewBuilder private var lines: some View {
@@ -114,7 +147,7 @@ struct TalkView: View {
     }
 
     private var statusTitle: String {
-        switch conversation.phase {
+        switch phase {
         case .idle: "Say it out loud"
         case .connecting: "Calling Bang"
         case .listening: "Your turn"
@@ -124,7 +157,7 @@ struct TalkView: View {
     }
 
     private var statusDetail: String {
-        switch conversation.phase {
+        switch phase {
         case .idle: "Bang asks short questions with the words you saved. Answer in Japanese, or in English if you get stuck."
         case .connecting: "One moment."
         case .listening: "Answer in Japanese. Talk over Bang any time."
