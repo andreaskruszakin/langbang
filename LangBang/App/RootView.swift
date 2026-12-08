@@ -36,14 +36,14 @@ private struct MainTabs: View {
     var body: some View {
         GeometryReader { proxy in
             TabView(selection: $app.tab) {
-                Tab("Watch", systemImage: "play.rectangle.fill", value: AppModel.Tab.watch) {
+                Tab("Watch", image: LBIcon.watch.name, value: AppModel.Tab.watch) {
                     FeedView(model: feed)
                 }
-                Tab("Saved", systemImage: "bookmark.fill", value: AppModel.Tab.saved) {
+                Tab("Saved", image: LBIcon.saved.name, value: AppModel.Tab.saved) {
                     SavedView()
                 }
                 .badge(app.saved.count)
-                Tab("Talk", systemImage: "waveform", value: AppModel.Tab.talk) {
+                Tab("Talk", image: LBIcon.talk.name, value: AppModel.Tab.talk) {
                     TalkView()
                 }
             }

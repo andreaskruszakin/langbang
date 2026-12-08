@@ -499,7 +499,19 @@ var LBIcons = (function () {
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"' + (size ? ' width="' + size + '" height="' + size + '"' : '') + ' aria-hidden="true">' + body + '</svg>';
   }
 
-  return { ICONS: ICONS, DIRECTIONS: DIRECTIONS, defaults: defaults, svgBody: svgBody, svg: svg };
+  // One path, no mask, for the app's asset catalog: solid shapes wind clockwise and cut-outs
+  // counter-clockwise, so the default nonzero fill unions the solids and punches the holes.
+  // Holds while no cut-out spans two solids and the highlight is off, which is true for direction A.
+  function flatSvg(name, kind, v, box) {
+    var area = function (q) { var s = 0; for (var i = 0; i < q.length; i++) { var j = (i + 1) % q.length; s += q[i][0] * q[j][1] - q[j][0] * q[i][1]; } return s; };
+    var d = outlines(name, kind, v).map(function (op) {
+      var cw = area(op.pts) > 0;
+      return toPath(cw === !op.cut ? op.pts : op.pts.slice().reverse());
+    }).join('');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (box || '0 0 24 24') + '" width="24" height="24"><path d="' + d + '" fill="#000"/></svg>';
+  }
+
+  return { ICONS: ICONS, DIRECTIONS: DIRECTIONS, defaults: defaults, svgBody: svgBody, svg: svg, flatSvg: flatSvg };
 })();
 if (typeof module !== 'undefined') module.exports = LBIcons;
 </script>

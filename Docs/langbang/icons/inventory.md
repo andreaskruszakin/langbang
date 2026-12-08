@@ -1,5 +1,10 @@
 # SF Symbols in LangBang, and which ones to replace
 
+Status: Andreas picked direction A on 08-12-2026, and it is wired in. The art is
+`LangBang/Resources/Assets.xcassets/Icons/`, exported by `build.mjs`, and `LBIcon` in
+`LangBang/DesignSystem/Components/LBIcon.swift` is how views use it. The streak icon is drawn but not
+placed yet: the animated `Flame` still covers every streak moment.
+
 Taken from `grep -rn 'systemImage\|Image(systemName' LangBang` and the symbol names passed through
 `icon:` and `symbol:` parameters, on `feat/langbang-feed-v0` at 60c9764 (08-12-2026).
 
@@ -24,14 +29,14 @@ character.
 | Hear it | `speaker.wave.2.fill` | Word card (`WordCardView.swift:89`), floating word card (`Presentation/WordCard/FloatingWordCard.swift:58`) | Every word card has it, and the word card is the core loop |
 | Settings | `gearshape.fill` | Saved tab header, `Presentation/Saved/SavedView.swift:54` | One per session, but it sits beside the title on a screen people open daily. Sliders fit the line and dot language better than a gear |
 
+Also swapped when the set landed: the Save word button (`plus.circle.fill` and `checkmark.circle.fill`, which swapped glyph to show state) now carries the Saved bookmark, and the "That word again" badge (`arrow.uturn.backward.circle.fill`) carries Replay.
+
 ## Keep as SF Symbols
 
 | Symbol | Where | Why keep it |
 |---|---|---|
 | `chevron.down`, `chevron.right`, `chevron.left` | Topic chip, Settings rows, Progress, Onboarding back | System navigation. People read these without looking |
 | `checkmark`, `plus` | Topic picker rows, the today ring, `Presentation/Feed/Celebration.swift:21` | Tiny state marks inside controls. Custom ones would cost more than they say |
-| `arrow.uturn.backward.circle.fill` | Clip replay overlay, `ClipPage.swift:77` | Rare. Swap it for the new Replay once the set is wired |
-| `checkmark.circle.fill`, `plus.circle.fill` | Save word button, word cards | Keep for now, but the button swaps glyph to show state. When the set lands, it takes the Saved bookmark and shows state by tint |
 | `ear` | "Ears only. Brave." label, `Presentation/Feed/SubtitleBlock.swift:17` | One line of copy, playful already |
 | Settings rows: `globe`, `chart.bar.fill`, `square.grid.2x2.fill`, `target`, `bell.fill`, `clock.fill`, `gear`, `hand.tap.fill`, `text.book.closed.fill`, `info.circle.fill` | `SettingsView.swift:18` to `:74` | A settings list is where people expect system icons. Its own hand is fine, since one hand holds per list |
 | Onboarding and topic glyphs: `leaf.fill`, `flame.fill`, `bolt.fill`, `cup.and.saucer.fill`, `tram.fill`, `gamecontroller.fill`, `briefcase.fill`, `heart.fill`, `house.fill`, `sparkles` | `Core/Models/Language.swift:52`, `Core/Models/LearnerModels.swift:99` to `:140` | Seen once, during onboarding. Worth a second pass only after the main set ships |

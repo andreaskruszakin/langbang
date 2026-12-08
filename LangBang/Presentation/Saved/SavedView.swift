@@ -51,8 +51,7 @@ struct SavedView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showSettings = true } label: {
-                        Image(systemName: "gearshape.fill")
-                            .font(.system(size: 16, weight: .medium))
+                        LBIcon.settings.image(22)
                     }
                     .tint(LBColor.text)
                     .accessibilityLabel("Settings")
@@ -159,8 +158,7 @@ private struct SavedWordRow: View {
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 8) {
                     StatusChip(status: saved.status)
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 13, weight: .bold))
+                    LBIcon.watch.image(16)
                         .foregroundStyle(LBColor.textMuted)
                 }
             }

@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// The confirmation that pops in when a word is saved or caught: a check and a short line on glass.
+/// The confirmation that pops in when a word is saved or caught: an icon and a short line on glass.
 struct ConfirmBadge: View {
     var title: String
-    var icon: String = "checkmark.circle.fill"
+    var icon: LBIcon = .saved
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 20, weight: .semibold))
+            icon.image(22)
                 .foregroundStyle(LBColor.text)
             Text(title)
                 .font(.system(size: 17, weight: .semibold))

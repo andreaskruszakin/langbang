@@ -1,5 +1,24 @@
 # Changelog
 
+## 08-12-2026, LangBang draws its own icons
+
+Andreas picked direction A ("Lets do A, its cool!"). The tab bar, the feed rail, the Caught counter
+and toast, the word cards, the Saved rows and the Settings button now use LangBang's own icons in
+place of SF Symbols, so the app stops looking stock where people look most.
+
+- `DesignSystem/Components/LBIcon.swift`: the twelve icons as one enum. `image(_:)` draws one at a
+  point size; `iconPress(_:trigger:)` plays its one move when the control is pressed (Replay turns
+  back, Share nudges out, 0.75× creeps, Line drops, the rest pop). Reduce Motion skips it.
+- `Resources/Assets.xcassets/Icons/`: template SVGs, one path each, written by
+  `Docs/langbang/icons/build.mjs` from the picker's geometry and cropped to the art so tab bar glyphs
+  match SF Symbols in size.
+- State reads by tint, never a new glyph: Line and Save word keep the same icon when saved, and the
+  subtitles button dims to gray when off instead of swapping to an outline.
+- Touched: `App/RootView.swift` (tab icons only), `Presentation/Feed/RightRail.swift`, `FeedView.swift`,
+  `ClipPage.swift`, `Presentation/Saved/SavedView.swift`, `Presentation/WordCard/WordCardView.swift`,
+  `FloatingWordCard.swift`, `DesignSystem/Components/ConfirmBadge.swift`.
+- Before and after: `Docs/langbang/icons/app/`.
+
 ## 08-12-2026, three directions for LangBang's own icons
 
 The app still reads as stock SF Symbols. `Docs/langbang/icons/inventory.md` lists every symbol in
