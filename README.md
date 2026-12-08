@@ -9,7 +9,8 @@ it without help, it's yours.
   <tr>
     <td><img src="Docs/langbang/screens/01-welcome.png" width="160" alt="Welcome: learn any language by scrolling"></td>
     <td><img src="Docs/langbang/screens/02-feed.png" width="160" alt="The feed: a real person, the sentence in Japanese with English under each word"></td>
-    <td><img src="Docs/langbang/screens/03-word-card.png" width="160" alt="A word card for 最高, with Save word"></td>
+    <td><img src="Docs/langbang/screens/03-word-card.png" width="160" alt="The word card floating over the clip, with Save word"></td>
+    <td><img src="Docs/langbang/screens/07-sticker.png" width="160" alt="A sticker landing: ten clips in a row"></td>
     <td><img src="Docs/langbang/screens/04-saved.png" width="160" alt="Saved: days in a row, today's goal and saved words with their status"></td>
     <td><img src="Docs/langbang/screens/06-talk.png" width="160" alt="Talk: say it out loud with Bang, using the words you saved"></td>
   </tr>
@@ -40,21 +41,26 @@ brand agency's system doesn't exist yet.
    furigana above the kanji and English under every word. One new word per clip is underlined in
    red. The rail on the right has the topic, Replay, 0.75× speed, subtitles (Japanese, Japanese
    plus English, or off), save the line, and Share.
-3. **The word card.** Tap any word and the clip pauses under a card: the reading, the word spoken
-   alone and in the clip, what it means in this sentence, the dictionary meaning, how common it is,
-   one more example, then Save or "I know this".
+3. **The word card.** Tap any word and the clip pauses. A small card floats just above the tab bar
+   with the word, its meaning in this sentence and a button to hear it, then Save word or "I know
+   this" under your thumb. The subtitle line stays in view above it. On the Saved tab the full card
+   opens instead: the dictionary meaning, how common the word is, the line it came from and one more
+   example.
 4. **The return.** A saved word comes back inside a later clip. If you don't tap it that time, it
    counts as caught. The rule in this build, "two clips later", is a placeholder until Lucas's
    real rule replaces it.
 5. **Saved and progress.** Words you saved and where each one stands (Coming back, Caught), days
-   in a row, a calendar of every day you watched, today against your goal, and minutes listened. A
-   missed day starts a new run, and nothing threatens you about it.
+   in a row with a flame that lights once today counts, a calendar of every day you watched, today
+   against your goal, minutes listened, and a shelf of the stickers you've earned. A missed day
+   starts a new run, and nothing threatens you about it.
 6. **Talk.** A voice call with Bang, an AI voice agent. It asks short questions in Japanese built
    from the words you saved. You answer out loud, in Japanese, or in English when you get stuck.
    This is the part where vocabulary turns into sentences you can actually say.
 
-Reward moments are the only place red shows up: a caught word, a goal met, five clips in a row,
-each with a haptic you feel at the moment you see it. The app opens with the two glass bangs from
+Reward moments are the only place red shows up. Nine die-cut stickers land on the screen for
+milestones: 5, 10 and 25 clips in a row, the daily goal, the first save, the first catch, 3 and 7
+days in a row. Each one slaps down with a burst and a haptic you feel at the moment you see it,
+then goes on the shelf. The app opens with the two glass bangs from
 the icon flying in from the sides and slamming together over the feed.
 
 <table>

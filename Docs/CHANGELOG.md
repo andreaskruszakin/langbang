@@ -12,6 +12,9 @@ works, matched to the call with Migaku on 08-12-2026.
 - `scripts/langbang-shots.sh` takes a Talk screenshot too and uses the topics that exist (food,
   anime). Every screenshot in `Docs/langbang/screens/` is retaken from today's build.
 - Sources no longer says "59 sample words"; the dictionary has 98.
+- Rebased on the stickers merge: the README covers the floating word card, the stickers and the
+  streak flame, and the shots add the sticker shelf (`-seedAwards`) and a landing sticker.
+
 ## 08-12-2026, the word card floats in the thumb zone
 
 Andreas asked for floating variants, then picked D. In the feed, tapping a word now opens

@@ -37,7 +37,8 @@ shot 01i-try-it 4 -reset -muted -onboardingStep 8 -triedWord
 shot 02-feed 5 -reset -muted -topics food,anime -freezeAt 2.05
 shot 02b-new-day 1.6 -reset -muted -topics food,anime -freezeAt 2.05 -seedDays 4
 shot 03-word-card 5 -reset -muted -topics food,anime -freezeAt 2.05 -openCard
-shot 04-saved 3 -reset -muted -topics food,anime -seedSaved -seedDays 4 -tab saved
+shot 04-saved 3 -reset -muted -topics food,anime -seedSaved -seedDays 4 -seedAwards -tab saved
 shot 05-settings 3 -reset -muted -topics food,anime -tab saved -settings
 shot 04b-days 3 -reset -muted -topics food,anime -seedDays 4 -tab saved -days
 shot 06-talk 3 -reset -muted -topics food -seedSaved -tab talk -freezeAt 0
+shot 07-sticker 7 -reset -muted -topics food,anime -sticker tenInARow -count 10
