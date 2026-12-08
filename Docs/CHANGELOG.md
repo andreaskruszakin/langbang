@@ -58,6 +58,68 @@ tuned it, and asked that nothing be Japanese-only.
   checks the shelf; the core loop test now waits for the first-catch sticker. Brainstorm:
   `Docs/langbang/stickers-brainstorm.md`, stills in `Docs/langbang/screens/stickers/`.
 
+## 08-12-2026, the bangs slam in from the sides
+
+Andreas wanted the two exclamation marks to fly in from left and right and bang together, then
+get out of the way, with no dark background over the app.
+
+- **Fly-in.** `Presentation/Preloader.swift` cuts the glass picture into its two bangs along their
+  own outlines (`BangsShape`, one part each) and flies them in from the screen edges on a short arc,
+  speeding up into each other over 0.24s. The black launch colour clears under them, so they land
+  on the live feed. The portal and the dark centre are gone.
+- **Impact.** They squash wide for 60ms and spring back, `bangBurst` throws red pieces, and
+  `Haptics.open()` now swells during the flight, hits hard on contact and rebounds lightly.
+- **Exit.** After about 0.4s they shrink back into the screen and fade over 0.2s.
+- **Launch screen.** It is plain black now (`LaunchBackground` colour), since the bangs start off
+  screen. `LaunchMark` is rendered at 960px for the larger 320pt bangs.
+- **Steadier start.** The preloader waits for ten smooth frames instead of three. With three, a
+  second freeze while the first clip loaded swallowed the whole flight in testing.
+
+## 08-12-2026, a sharp window onto a dim feed
+
+Andreas wanted a dark overlay in the middle while the app shows through, so the opening feels
+more immersive and less blurry.
+
+- **Sharp edges.** The cut-out was the 600px launch picture scaled 30 times, so its edges went
+  soft. `BangsShape` in `Presentation/Preloader.swift` draws the icon's own vector path at full
+  size on every frame, so the window stays crisp however large it grows.
+- **Dark centre.** A radial shade (70% black in the middle, clear at the edges) sits over the
+  feed while the bangs open and lifts over 0.6s from 0.4s in, so the feed brightens from the
+  middle out.
+- Clip and frame sheet re-cut.
+
+## 08-12-2026, the opening breathes in, then pushes through
+
+Andreas said the preloader felt stiff and the phone should buzz a little.
+
+- **Wind-up.** `Preloader.play()` pulls the bangs in to 90% with a 4 degree tilt over 140ms
+  before they open, so the move has somewhere to come from.
+- **Even zoom.** A new `Zoom` modifier scales by 30 to the power of the progress, so the growth
+  looks constant to the eye instead of slow then sudden. It runs on a damped spring (0.62s,
+  0.92), the lit red fades over 0.2s and the black melts over 0.45s.
+- **Haptic.** `Haptics.open()` in `DesignSystem/Effects/Bang.swift` is a soft rising rumble that
+  lands on one firm tap as the bangs open. Reduced motion keeps the haptic and fades.
+- `exports/langbang-preloader-3s.mp4` and `Docs/langbang/screens/preloader-frames.png` re-cut
+  from the new build.
+
+## 08-12-2026, the app opens through its own bangs
+
+Andreas asked for a preloader like TunnelVision's, smoother, with the glass bangs from the icon
+rather than flat ones.
+
+- **Launch screen.** `scripts/render-icon.mjs` also writes `Assets.xcassets/LaunchMark`, the
+  icon's glass bangs with their gloss at 200 points, from the same picked SVG. The system launch
+  screen shows it on black (`INFOPLIST_KEY_UILaunchScreen_UIImageName`).
+- **Preloader.** `Presentation/Preloader.swift` starts on that same picture, so the hand-off is
+  invisible. It waits until the app has finished loading its first clip (three quick frames in a
+  row), because an animation started while the main thread is busy gets skipped. Then the bangs
+  become a cut-out and grow on one ease-out curve (0.22, 1, 0.36, 1 over 0.9 s) while the red fades
+  in 0.22 s, so the app shows through them. Reduce Motion fades instead; `-freezeAt` stills skip it.
+  Mounted in `LangBangApp`, hit testing off.
+- Clip: `exports/langbang-preloader-3s.mp4`. Frames: `Docs/langbang/screens/preloader-frames.png`.
+- Phone builds: signing uses the personal team `7D4HR3NVBC`, passed on the command line, not stored
+  in the project.
+
 ## 08-12-2026, real people only, English under every word, and rewards that land
 
 Andreas asked to drop the synthetic clips, make the feed "more dopamine", and show an easier
