@@ -1,5 +1,18 @@
 # Changelog
 
+## 08-12-2026, the streak catches fire
+
+Andreas asked for "some liek fire animation or smth for the streaks like we had in tunnelvision app
+just reskinned or redevelop it".
+
+- `DesignSystem/Effects/Flame.swift`: TunnelVision's Rive flame redrawn in SwiftUI in the icon's red,
+  so LangBang takes on no Rive dependency for one effect. Three swaying tongues with side licks and a
+  curled tip, a glow, and embers. Gray while the streak waits on today; the red grows up out of the
+  gray base on TunnelVision's ignition spring.
+- The day banner lights it as today's stamp turns red and lets it burn while the banner is up. The
+  streak card on the Saved tab sits it on the number's baseline: gray until today counts, then red
+  and still. It flickers only during the banner, never at rest, and stays still under Reduce Motion.
+
 ## 08-12-2026, stickers that land for every milestone, and a shelf to keep them
 
 Andreas said the "¡5! clips in a row" stamp read flat and asked for "custom stickers for each stuff
