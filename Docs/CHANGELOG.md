@@ -1,5 +1,18 @@
 # Changelog
 
+## 08-12-2026, a sharp window onto a dim feed
+
+Andreas wanted a dark overlay in the middle while the app shows through, so the opening feels
+more immersive and less blurry.
+
+- **Sharp edges.** The cut-out was the 600px launch picture scaled 30 times, so its edges went
+  soft. `BangsShape` in `Presentation/Preloader.swift` draws the icon's own vector path at full
+  size on every frame, so the window stays crisp however large it grows.
+- **Dark centre.** A radial shade (70% black in the middle, clear at the edges) sits over the
+  feed while the bangs open and lifts over 0.6s from 0.4s in, so the feed brightens from the
+  middle out.
+- Clip and frame sheet re-cut.
+
 ## 08-12-2026, the opening breathes in, then pushes through
 
 Andreas said the preloader felt stiff and the phone should buzz a little.
