@@ -1,5 +1,17 @@
 # Changelog
 
+## 08-12-2026, the README is about LangBang
+
+Andreas asked for the repo's README to show the latest app and say what LangBang is and how it
+works, matched to the call with Migaku on 08-12-2026.
+
+- `README.md` now describes LangBang: why it exists (Migaku works but takes effort; LangBang aims
+  to be as easy as Duolingo and still teach), the six parts of the loop from onboarding to Talk,
+  what's real and what's a stand-in, how to run it and where things are.
+- TunnelVision's README moved to `Docs/TunnelVision.md`, with its image paths fixed.
+- `scripts/langbang-shots.sh` takes a Talk screenshot too and uses the topics that exist (food,
+  anime). Every screenshot in `Docs/langbang/screens/` is retaken from today's build.
+- Sources no longer says "59 sample words"; the dictionary has 98.
 ## 08-12-2026, the word card floats in the thumb zone
 
 Andreas asked for floating variants, then picked D. In the feed, tapping a word now opens

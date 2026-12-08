@@ -25,7 +25,7 @@ struct SourcesView: View {
                 }
             }
             Section("Dictionary") {
-                Credit(title: "Meanings", detail: "Written by hand for the 59 sample words. The real app would use JMdict (EDRDG, CC BY-SA 4.0), credited here.")
+                Credit(title: "Meanings", detail: "Written by hand for the sample words. The real app would use JMdict (EDRDG, CC BY-SA 4.0), credited here.")
                 Credit(title: "Examples", detail: "Written by hand. Tatoeba sentences (CC BY 2.0 FR) would replace them, credited per sentence.")
                 Credit(title: "Frequency bands", detail: "Estimated by hand. Not from a corpus yet.")
             }
