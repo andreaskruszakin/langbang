@@ -1,8 +1,8 @@
 # LangBang exercise v1: word cards as a card game
 
 The plan for the cards, drawn first as a mock that plays. Open `cards.html` in this folder in a
-browser: it is version 4. `cards-v3.html`, `cards-v2.html` and `cards-v1.html` are the versions before it. Nothing
-here is built in Swift yet.
+browser: it is version 4. `cards-v3.html`, `cards-v2.html` and `cards-v1.html` are the versions before it.
+Everything is picked, and "The build" below says who builds what.
 
 ![The four moments](cards-moments.jpg)
 
@@ -35,10 +35,15 @@ Then, on the sticker and the red line of a card going Legendary: "remove these t
 neccessary in the experience tbh". And: "generally dont put stickers and this red text thereo n the
 cards"
 
+09-12-2026, on version 4, picking what a card shows in place of a photo: "I think B is great, lets
+continue"
+
 ## Decided
 
 - **B: you earn the status.** A card starts Common and moves up as its word is answered right.
-- **No clip photos on cards.** A drawing or type takes the photo's place.
+- **No clip photos on cards.** A drawing takes the photo's place.
+- **B: a big drawing, no panel.** The drawing sits bare on the paper and the rest is type. A and C
+  stay in the mock's tabs as the record of what it was picked over.
 - **Blur, never a flat dark layer,** behind a card that has the stage.
 - **Thin edges.** The frame is 2px on a large card and 1.5px on a small one.
 - **A card turns like a card.** It lands face down, lifts, turns and settles, with a shadow under
@@ -47,10 +52,9 @@ cards"
 - **No stickers and no red lines.** Nothing is stuck on a card and no line of red text sits under
   one. The card's own face says what happened.
 
-## Waiting on Andreas
+## What the card shows in place of a photo
 
-**What the card shows in place of a photo.** Three ways, tabs in the mock. Recommended: B, a big
-drawing with no panel.
+Three ways were drawn, tabs in the mock. Andreas picked B.
 
 ![A, B and C on a new card and in the collection](cards-art-directions.jpg)
 
@@ -124,7 +128,9 @@ content half adds a `kind` key per word.
 | Describing | sparkle (`anime`) |
 | Time | clock (`session`) |
 
-Drawings. Eight are drawn, as pen code in `cards-icons.js`: `w_oishii` (a face licking its lips),
+Drawings. Eight are drawn, as pen code in `Docs/langbang/icons/picker.html`, and exported with the
+suits and the status icons into the app's assets as `icon-w_<word id>`, `icon-food`, `icon-place`,
+`icon-thing` and `icon-st1` to `icon-st4`: `w_oishii` (a face licking its lips),
 `w_saikou` (a peak with a flag), `w_karaage` (a drumstick with a bite out), `w_kuukan` (a cube),
 `w_taberu` (a mouth and a morsel), `w_shiomusubi` (a rice ball with salt), `w_akogare` (a heart on
 a string), `w_gohan` (a steaming bowl). The order for the rest: every word shows its kind's drawing
@@ -239,6 +245,36 @@ Looked at in the mock: 塩むすび (four characters, a two-line definition) fit
   every still and fails above zero.
 - Stills of all four moments beside `cards-moments.jpg`, in light, at the same size.
 - A recording of one round on a phone, with the haptics felt by hand, since no test can feel them.
+
+## The build
+
+Three pieces. The first two run at the same time, the third starts when the second has merged,
+because the Mac builds one branch at a time.
+
+| Piece | Runs on | Owns | Branch |
+| --- | --- | --- | --- |
+| 1. Card data and dictionary data | The devbox | `scripts/content/`, `LangBang/Resources/Content/`, `content.md`, `Docs/langbang/icons/`, the icon assets | `feat/cards-and-dictionary-data` |
+| 2. The card game | The Mac | Every Swift file and test | `feat/word-cards-game` |
+| 3. The narrative gaps | The Mac | Every Swift file and test | `feat/study-flow-gaps` |
+
+Piece 2 is this document in SwiftUI: the status rules, the card (B), the four moments, the turn,
+the stamped drawings, the foil shaders, the blur and the haptics. It also makes the card speak on
+arrival (gap 3 in `STUDY-FLOW-AUDIT.md`), since that is the card's own behaviour. Piece 3 is the
+rest of the audit: the test plays its clip before it asks, "Unique words seen" sits under the
+level bar, the planner's opening rule is ported from `content.md`, and the dictionary gets pitch
+accent, kanji details and a grammar breakdown.
+
+New keys, all optional, so the app decodes the files before and after piece 1 merges:
+
+| File | Key | Shape | For |
+| --- | --- | --- | --- |
+| `words.json`, a word | `cardKind` | `food`, `place`, `thing`, `feeling`, `doing`, `describing` or `time` | The card's top row and its drawing when the word has none of its own |
+| `words.json`, a word | `art` | An icon name without its prefix, such as `w_oishii` | The word's own drawing |
+| `words.json`, a word | `pitch` | `{ "morae": ["お","い","し","い"], "drop": 0 }`, where `drop` is the mora the pitch falls after and 0 is flat | The pitch accent line in the dictionary |
+| `words.json`, a kanji | `strokes`, `radical`, `frequency`, `examples`, `partOf`, `strokePaths` | A count; `{ "char", "meaning" }`; a rank; `[{ "word", "reading", "meaning" }]`; a list of kanji; SVG path data on a 109 grid, in stroke order | The Kanji tab |
+| `clips.json`, a line | `grammar` | `{ "summary": "…", "parts": [{ "from": 0, "to": 2, "label": "…", "note": "…" }] }`, `from` and `to` being token indexes in the clip | The Grammar tab |
+
+A word with no `cardKind` falls back to Doing or Describing from its `pos`, and to Thing.
 
 ## Checked in the mock, and not
 
