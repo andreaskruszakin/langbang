@@ -3,7 +3,12 @@
 #   scripts/langbang-walkthrough.sh [out.mp4]
 # Builds, opens the simulator window, runs one WalkthroughRecording take while simctl records, and
 # writes an H.264 master at CRF 16 to exports/ (the raw capture stays next to it in /tmp).
-# LANGBANG_TAKE picks the take: Round (default, one whole round) or Onboarding (the fourteen screens).
+# LANGBANG_TAKE picks the take: Round (default, one whole round), Onboarding (the fourteen screens),
+# Talk (a live call with Bang) or FullRun (onboarding, the round it leads into, then the call).
+# Talk and FullRun call the real voice agent, so they need the network, and Bang talks out of the
+# Mac's speakers. Answer him out loud at the Mac and the take stays for his reply. The Mac cannot
+# answer for you: the call cancels echo, which removes sound the Mac itself plays. The recording
+# has no sound.
 # LANGBANG_DEVICE names the simulator (default "LangBang iPhone 17 Pro").
 # LANGBANG_NO_WINDOW=1 records without opening the simulator window.
 set -euo pipefail
@@ -34,6 +39,11 @@ xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --ba
 
 xcodebuild build-for-testing -project "$ROOT/LangBang.xcodeproj" -scheme LangBang \
   -destination "id=$UDID" -derivedDataPath "$ROOT/.derived" CODE_SIGNING_ALLOWED=NO -quiet
+
+# The call needs the microphone, and a permission prompt would stop the take.
+if [ "$TAKE" = "FullRun" ] || [ "$TAKE" = "Talk" ]; then
+  xcrun simctl privacy "$UDID" grant microphone com.andreaskruszakin.LangBang
+fi
 
 RAW="/tmp/langbang-$TAKE-raw.mp4"
 xcrun simctl io "$UDID" recordVideo --codec h264 --force "$RAW" >/dev/null 2>&1 &

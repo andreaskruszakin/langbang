@@ -1,8 +1,9 @@
 import XCTest
 
-/// Drives the app at a watchable pace while the simulator records, for hand-backs and demos. Two
-/// takes: the fourteen onboarding screens, and one whole round with the dictionary, More, Words and
-/// Talk. It is a script, not a test: it skips unless LANGBANG_RECORD=1 is set for the test runner
+/// Drives the app at a watchable pace while the simulator records, for hand-backs and demos. Four
+/// takes: the fourteen onboarding screens, one whole round with the dictionary, More, Words and
+/// Talk, a live call with Bang, and the full run, which is all three in one go. It is a script,
+/// not a test: it skips unless LANGBANG_RECORD=1 is set for the test runner
 /// (`TEST_RUNNER_LANGBANG_RECORD=1 xcodebuild test ... -only-testing:LangBangUITests/WalkthroughRecording/testRound`).
 /// `scripts/langbang-walkthrough.sh` records it.
 final class WalkthroughRecording: XCTestCase {
@@ -16,7 +17,35 @@ final class WalkthroughRecording: XCTestCase {
     func testOnboarding() {
         app.launchArguments = ["-reset", "-muted"]
         app.launch()
+        walkOnboarding()
+        hold(3)
+    }
 
+    /// The whole app in one take: onboarding from its first screen with Food picked, the round it
+    /// leads into, then a call with Bang. The call is live, so this take needs the network and a
+    /// microphone, and the simulator must already be allowed the microphone
+    /// (`scripts/langbang-walkthrough.sh` grants it).
+    func testFullRun() {
+        app.launchArguments = ["-reset", "-muted", "-markRight", "-seed", "7"]
+        app.launch()
+        walkOnboarding(topics: ["food"])
+        walkRound()
+        walkTalk()
+        app.tabBars.buttons["Watch"].tap()
+        hold(2)
+    }
+
+    /// The call with Bang alone, from a learner with a few words: the last part of the full run.
+    func testTalk() {
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seedWords"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        walkTalk()
+    }
+
+    /// The fourteen onboarding screens, up to the first new-word card. `topics` leaves exactly those
+    /// topics picked on the topics screen; nil keeps the ones the reasons picked.
+    private func walkOnboarding(topics: [String]? = nil) {
         // Hello: the word pills drift through glass Bang.
         XCTAssertTrue(app.buttons["get-started"].waitForExistence(timeout: 5))
         hold(3.5)
@@ -35,10 +64,13 @@ final class WalkthroughRecording: XCTestCase {
         app.buttons["continue"].tap()
         XCTAssertTrue(app.staticTexts["placement-question"].waitForExistence(timeout: 3))
         hold(2)
-        app.buttons["eat"].tap()
+        // The first word, ご飯, answered right, then a miss on 唐揚げ, which ends the check by itself.
+        app.buttons["rice"].tap()
+        XCTAssertTrue(app.buttons["fried chicken"].waitForExistence(timeout: 4))
         hold(2)
-        app.buttons["placement-answer-0"].tap()
-        // A right answer asks the next word, so skip from there; a miss ends the test by itself.
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'placement-answer-' AND label != 'fried chicken'"))
+            .firstMatch.tap()
+        // Should the check ask on, skip from there.
         if !app.buttons["reason-anime"].waitForExistence(timeout: 2.5) { app.buttons["skip-placement"].tap() }
         XCTAssertTrue(app.buttons["reason-anime"].waitForExistence(timeout: 8))
         hold(1)
@@ -53,6 +85,20 @@ final class WalkthroughRecording: XCTestCase {
         hold(4.5)
         app.buttons["got-it"].tap()
         hold(1.5)
+        if let topics {
+            // Picks first, so the screen never has nothing picked.
+            let chips = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'topic-' AND NOT identifier BEGINSWITH 'topic-soon-'"))
+            let all = chips.allElementsBoundByIndex
+            for chip in all where topics.contains(String(chip.identifier.dropFirst(6))) && !chip.isSelected {
+                chip.tap()
+                hold(0.8)
+            }
+            for chip in all where !topics.contains(String(chip.identifier.dropFirst(6))) && chip.isSelected {
+                chip.tap()
+                hold(0.8)
+            }
+            hold(0.8)
+        }
         app.buttons["continue"].tap()
         hold(1)
         app.buttons["goal-3"].tap()
@@ -71,7 +117,6 @@ final class WalkthroughRecording: XCTestCase {
         hold(2.5)
         app.buttons["start-watching"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 6))
-        hold(3)
     }
 
     /// One whole round as the app starts: the cards on their countdown, each clip repeating until
@@ -81,6 +126,15 @@ final class WalkthroughRecording: XCTestCase {
     func testRound() {
         app.launchArguments = ["-reset", "-muted", "-markRight", "-topics", "food", "-seed", "7"]
         app.launch()
+        walkRound()
+        app.tabBars.buttons["Talk"].tap()
+        hold(3)
+        app.tabBars.buttons["Watch"].tap()
+        hold(2)
+    }
+
+    /// One round from its new-word card to the next round's, then a card and the dictionary from Words.
+    private func walkRound() {
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 5))
         // The cards move on by themselves; the first clip then plays.
         // The tests page loads below the last clip before it is in front, so go by the clip in front.
@@ -139,10 +193,37 @@ final class WalkthroughRecording: XCTestCase {
         hold(2.5)
         app.swipeDown(velocity: .fast)
         hold(1.5)
+    }
+
+    /// A live call from the Talk tab: Bang calls and asks his first question, and the call ends.
+    /// If someone at the Mac answers out loud in the six seconds after he asks, the take stays for
+    /// Bang's reply. The take goes by the bubble's words: in a recording on the simulator the
+    /// status did not reach "Your turn" within thirty seconds of the question.
+    private func walkTalk() {
         app.tabBars.buttons["Talk"].tap()
-        hold(3)
-        app.tabBars.buttons["Watch"].tap()
+        hold(2.5)
+        let button = app.buttons["talk-button"]
+        button.tap()
+        let bubble = app.staticTexts["talk-bubble"]
+        XCTAssertTrue(bubble.waitForExistence(timeout: 10), "The call never opened")
+        XCTAssertTrue(changes(bubble, from: "…", within: 25), "Bang never said anything")
+        let asked = bubble.label
+        // Long enough for Bang to finish his question out loud.
+        hold(4)
+        let heard = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'You:'")).firstMatch
+        if heard.waitForExistence(timeout: 6), changes(bubble, from: asked, within: 20) {
+            // Bang's reply, said out loud.
+            hold(7)
+        }
+        button.tap()
+        XCTAssertTrue(app.staticTexts["Say it out loud"].waitForExistence(timeout: 5))
         hold(2)
+    }
+
+    /// True once `element`'s label reads something other than `text`.
+    private func changes(_ element: XCUIElement, from text: String, within seconds: TimeInterval) -> Bool {
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", text), object: element)
+        return XCTWaiter.wait(for: [moved], timeout: seconds) == .completed
     }
 
     /// The onboarding stills a launch argument can't reach: a row picked and Bang answering it, the

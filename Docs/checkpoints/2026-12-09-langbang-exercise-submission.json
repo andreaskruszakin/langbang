@@ -2,15 +2,44 @@
   "date": "2026-12-09",
   "topic": "LangBang exercise: the build that goes out tonight",
   "decisions": [
-    { "what": "Art direction B for the cards: a big stamped drawing, no panel", "by": "Andreas", "why": "\"I think B is great, lets continue\"" },
-    { "what": "No stickers and no red text on cards", "by": "Andreas", "why": "\"generally dont put stickers and this red text thereo n the cards\"" },
-    { "what": "The submission goes out on 9 December, so piece 3 shrank to the opening rule, a check that plays before it asks, and the Unique words seen counter", "by": "Andreas, through the Chief of Staff thread", "why": "\"I have to finish the app for Yannick today\"" },
-    { "what": "The dictionary's new details (pitch accent, stroke order and kanji details, grammar by segment) are cut from this build; their data ships in the bundle", "by": "planner", "why": "They did not fit before tonight, and the brief said to drop them and say so" },
-    { "what": "The first three rounds are tuned for placement results 1 and 2 only", "by": "planner", "why": "content.md's opening rule picks 美味しい, 食べる and うまい for them; result 3 has no word that comes back yet" },
-    { "what": "The hear button moved to the card's right edge and the round was recorded again before the submission", "by": "planner", "why": "It sat on the drawing and could not be read, and the brief names the audio button" }
+    {
+      "what": "Art direction B for the cards: a big stamped drawing, no panel",
+      "by": "Andreas",
+      "why": "\"I think B is great, lets continue\""
+    },
+    {
+      "what": "No stickers and no red text on cards",
+      "by": "Andreas",
+      "why": "\"generally dont put stickers and this red text thereo n the cards\""
+    },
+    {
+      "what": "The submission goes out on 9 December, so piece 3 shrank to the opening rule, a check that plays before it asks, and the Unique words seen counter",
+      "by": "Andreas, through the Chief of Staff thread",
+      "why": "\"I have to finish the app for Yannick today\""
+    },
+    {
+      "what": "The dictionary's new details (pitch accent, stroke order and kanji details, grammar by segment) are cut from this build; their data ships in the bundle",
+      "by": "planner",
+      "why": "They did not fit before tonight, and the brief said to drop them and say so"
+    },
+    {
+      "what": "The first three rounds are tuned for placement results 1 and 2 only",
+      "by": "planner",
+      "why": "content.md's opening rule picks 美味しい, 食べる and うまい for them; result 3 has no word that comes back yet"
+    },
+    {
+      "what": "The hear button moved to the card's right edge and the round was recorded again before the submission",
+      "by": "planner",
+      "why": "It sat on the drawing and could not be read, and the brief names the audio button"
+    },
+    {
+      "what": "The recording also shows the whole onboarding and a call with Bang, as one continuous take",
+      "by": "Andreas",
+      "why": "\"It should also record with talking to Bang, and the whole onboarding flow as well\""
+    }
   ],
   "open": [
-    "Andreas watches exports/langbang-study-round-141s.mp4 before anything is sent; the email is his to send",
+    "Andreas watches exports/langbang-full-run-215s.mp4 and exports/langbang-study-round-141s.mp4 before anything is sent; the email is his to send",
     "The dictionary's new tabs and details, as their own iteration",
     "A first round for placement result 3 whose new word comes back",
     "The lower half of the screen is black while a check's clip plays",
@@ -18,7 +47,8 @@
     "From round 2 on, the ten clips after a card can repeat a watched clip",
     "Never felt on a phone: the five card haptics and the tilt. Never run: VoiceOver on the card moments",
     "Model-written and unread: the grammar notes, the newer clips' word timings, the English glosses",
-    "Install on the iPhone needs the Mac password through request_secret and the phone in reach"
+    "Install on the iPhone needs the Mac password through request_secret and the phone in reach",
+    "The call in the full run is one-sided. For a two-sided one, someone answers Bang out loud at the Mac while LANGBANG_TAKE=FullRun (or Talk) records; whether the simulator hears a person at the desk is not confirmed"
   ],
   "files": [
     "README.md",
@@ -28,6 +58,9 @@
     "exports/langbang-study-round-141s.mp4",
     "LangBang/Domain/StudyRound.swift",
     "LangBang/Domain/CardStatus.swift",
-    "LangBang/Presentation/Cards/"
+    "LangBang/Presentation/Cards/",
+    "exports/langbang-full-run-215s.mp4",
+    "LangBangUITests/WalkthroughRecording.swift",
+    "scripts/langbang-walkthrough.sh"
   ]
 }
