@@ -1,5 +1,14 @@
 # Changelog
 
+## 09-12-2026, the plan for glass and the real Bang in onboarding
+
+Andreas kept the thirteen onboarding screens and their copy as drawn and asked for them at a higher
+level of craft: glass that refracts, and the real Bang icon on the notification.
+`Docs/langbang/exercise-v1/ONBOARDING.md` gets a "Craft pass" section: the real app icon replaces
+the text mark on Reminder, Hello and Ready, `TalkBang` stands over the drifting pills on Hello so the
+words bend through him, `TalkBang.metal` gets a light-ground path, and the tiles and buttons use the
+existing `glassEffect`. No app code changed.
+
 ## 09-12-2026, research on component libraries and crafted motion in SwiftUI
 
 Andreas asked for deep research on high quality Swift component libraries and on resources for
