@@ -2,13 +2,15 @@ import SwiftUI
 
 /// The five tests at the end of a round, one after another on one page. Each replays a clip that
 /// counted, holds its sentence with the tested word lit, and asks on a paper sheet what that word
-/// means. After a pick the right answer tints green, a wrong pick red, and a result row shows the
-/// word's new level; 1.5 seconds later the next test comes.
+/// means. After a pick the right answer tints green and a wrong pick red, and the word's small card
+/// pops out over the sheet (CARDS.md, "What moves", Right answer); 1.5 seconds later the next test
+/// comes while the card finishes its moment.
 struct TestPage: View {
     @Environment(AppModel.self) private var app
     let model: FeedViewModel
     let page: FeedViewModel.Page
     let isActive: Bool
+    @State private var pop: RightAnswerPop.Moment?
 
     var body: some View {
         GeometryReader { proxy in
@@ -32,8 +34,17 @@ struct TestPage: View {
                         .id(test.id)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
+                if let pop {
+                    RightAnswerPop(moment: pop, page: proxy.size) { if self.pop?.id == pop.id { self.pop = nil } }
+                        .id(pop.id)
+                }
             }
             .animation(LBMotion.arrive, value: model.test?.id)
+        }
+        .onChange(of: model.round?.picked) { _, picked in
+            guard picked != nil, let test = model.test, let change = model.round?.change,
+                  let content = app.card(for: test.wordID, token: test.clip.tokens[test.tokenIndex]) else { return }
+            pop = RightAnswerPop.Moment(content: content, change: change, right: picked == test.answer)
         }
         .ignoresSafeArea()
         .clipped()
@@ -42,8 +53,7 @@ struct TestPage: View {
     }
 }
 
-/// The paper sheet of one test: its number, the question, four answers and, once answered, the
-/// result row and the cheeky line.
+/// The paper sheet of one test: its number, the question and four answers.
 private struct TestSheet: View {
     @Environment(AppModel.self) private var app
     let model: FeedViewModel
@@ -66,16 +76,9 @@ private struct TestSheet: View {
                 ForEach(Array(test.choices.enumerated()), id: \.offset) { index, choice in
                     AnswerButton(text: choice, state: state(of: index)) { model.answer(index) }
                         .disabled(picked != nil)
-                        .accessibilityIdentifier("answer-\(index)")
+                        .accessibilityIdentifier(LaunchOptions.current.markRight && index == test.answer
+                                                 ? "answer-\(index)-right" : "answer-\(index)")
                 }
-            }
-            if let picked, let change = round?.change {
-                ResultRow(test: test, change: change, right: picked == test.answer)
-                    .transition(.opacity.combined(with: .offset(y: 8)))
-                Text(picked == test.answer ? "Nice, repetition is the key to banging." : "Not that one. It'll be back.")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(LBColor.accentOnPaper)
-                    .transition(.opacity)
             }
             Spacer(minLength: 0)
         }
@@ -85,9 +88,12 @@ private struct TestSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(LBColor.paper, in: UnevenRoundedRectangle(topLeadingRadius: 34, topTrailingRadius: 34, style: .continuous))
         .animation(LBMotion.arrive, value: picked)
+        .onChange(of: picked) { _, new in
+            if let new, new == test.answer { CardHaptic.yes.play() }
+        }
         .sensoryFeedback(trigger: picked) { _, new in
-            guard let new else { return nil }
-            return new == test.answer ? .success : .error
+            guard let new, new != test.answer else { return nil }
+            return .error
         }
     }
 
@@ -133,53 +139,118 @@ private struct AnswerButton: View {
     }
 }
 
-/// The word just tested: its clip frame, the word, its pips and level, and "+20 EXP" when right.
-/// A move up pops the pips once.
-private struct ResultRow: View {
+/// A test answered: the word's small card pops up over the sheet. Right, it turns over into its next
+/// status, a pill names it ("美味しい is Rare now", "Right once"), and the card flies into the level
+/// pill, where "+20 EXP" shows as it lands. Wrong, the pill reads "Needs a refresh" and the card drops
+/// back. The timings are the mock's.
+struct RightAnswerPop: View {
+    struct Moment: Identifiable {
+        let id = UUID()
+        let content: CardContent
+        let change: LevelChange
+        let right: Bool
+    }
+
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let test: TestQuestion
-    let change: LevelChange
-    let right: Bool
-    @State private var popped = false
+    @Environment(\.cardsStill) private var still
+    let moment: Moment
+    let page: CGSize
+    let onDone: () -> Void
+
+    @State private var shown = false
+    @State private var status: CardStatus = .common
+    @State private var angle: Double = 0
+    @State private var fresh = false
+    @State private var pill = false
+    @State private var gone = false
+    @State private var burst = 0
+
+    private var rest: CGPoint { CGPoint(x: page.width / 2, y: page.height * 0.3) }
+    /// The level pill's centre in the top bar: second from the right, under the status bar.
+    private var levelPill: CGSize {
+        CGSize(width: page.width - DSSpacing.screenPadding - 128 - rest.x, height: 82 - rest.y)
+    }
 
     var body: some View {
-        let token = test.clip.tokens[test.tokenIndex]
-        HStack(spacing: 10) {
-            ClipFrame(url: app.library.videoURL(for: test.clip), seconds: token.start + 0.05)
-                .frame(width: 46, height: 46)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(app.library.words[test.wordID]?.written ?? token.plain)
-                    .font(LBFont.japanese(16, weight: .bold))
-                    .lineLimit(1)
-                HStack(spacing: 7) {
-                    Pips(level: change.to, hot: change.movedUp)
-                        .scaleEffect(popped && !reduceMotion ? 1.15 : 1, anchor: .leading)
-                    Text(change.movedUp ? "Now level \(change.to)" : "Still level \(change.to)")
-                        .contentTransition(.numericText())
-                }
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(LBColor.paperMuted)
-            }
-            Spacer(minLength: 8)
-            if right {
-                Text("+\(Exp.rightAnswer) EXP")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(LBColor.accentOnPaper)
+        let content = { var card = moment.content; card.status = status; card.needsRefresh = false; return card }()
+        VStack(spacing: 14) {
+            WordCardFace(content: content, size: .small, fresh: fresh)
+                .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: LBCard.perspective)
+                .shadow(color: LBColor.cardShadow, radius: 14, y: 10)
+                .bangBurst(trigger: burst, pieces: LBCard.rightBurst, reach: 90)
+                .scaleEffect(gone ? 0.2 : (shown ? 1 : 0.4))
+                .offset(gone && moment.right ? levelPill : CGSize(width: 0, height: gone ? 60 : (shown || still ? 0 : 90)))
+                .opacity(gone ? 0 : (shown ? 1 : 0))
+            pillView
+                .opacity(pill && !gone ? 1 : 0)
+                .offset(y: pill || still ? 0 : 8)
+        }
+        .position(x: rest.x, y: rest.y + 40)
+        .allowsHitTesting(false)
+        .task { await play() }
+    }
+
+    private var pillView: some View {
+        let word = moment.content.written
+        let title = !moment.right ? CardStatus.needsRefresh
+            : moment.change.statusUp ? "\(word) is \(moment.change.toStatus.title) now" : "\(word) is \(moment.change.toStatus.title)"
+        return VStack(spacing: 1) {
+            Text(title)
+                .font(.system(size: 16, weight: .semibold))
+            if moment.right {
+                Text(moment.change.toStatus.earned)
+                    .font(.system(size: 13))
+                    .foregroundStyle(LBColor.cardMuted)
             }
         }
-        .padding(.leading, 7)
-        .padding(.trailing, 12)
-        .padding(.vertical, 7)
-        .background(Color.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .foregroundStyle(LBColor.paperInk)
+        .multilineTextAlignment(.center)
+        .lineLimit(2)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 9)
+        .background(LBColor.cardPaper, in: Capsule())
+        .shadow(color: LBColor.cardShadow.opacity(0.5), radius: 10, y: 6)
+        .padding(.horizontal, 32)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("test-result")
-        .task {
-            guard change.movedUp else { return }
-            withAnimation(LBMotion.pop) { popped = true }
-            try? await Task.sleep(for: .milliseconds(260))
-            withAnimation(LBMotion.arrive) { popped = false }
+        .accessibilityIdentifier("status-pill")
+    }
+
+    private func play() async {
+        let change = moment.change
+        status = change.fromStatus
+        let time = still ? { (_: Double) in 0.15 } : { (seconds: Double) in seconds }
+        withAnimation(still ? LBMotion.leave : LBMotion.cardArrive) { shown = true }
+        if moment.right && change.statusUp {
+            await wait(time(LBCard.Time.popTurnAt))
+            if still {
+                status = change.toStatus
+            } else {
+                withAnimation(.easeIn(duration: LBCard.Time.popTurn / 2)) { angle = 90 }
+                await wait(LBCard.Time.popTurn / 2)
+                status = change.toStatus
+                angle = -90
+                withAnimation(.easeOut(duration: LBCard.Time.popTurn / 2)) { angle = 0 }
+                CardHaptic.thud.play()
+                burst += 1
+            }
+            fresh = true
+            await wait(time(max(0, LBCard.Time.pillAt - LBCard.Time.popTurnAt - (still ? 0 : LBCard.Time.popTurn / 2))))
+        } else {
+            status = change.toStatus
+            await wait(time(LBCard.Time.pillAt))
         }
+        withAnimation(LBMotion.arrive) { pill = true }
+        await wait(time(LBCard.Time.popLeaveAt - LBCard.Time.pillAt))
+        withAnimation(still ? LBMotion.leave : LBMotion.cardTake) { gone = true }
+        if moment.right {
+            await wait(time(LBCard.Time.popLeave) * 0.86)
+            app.expGain = AppModel.ExpGain(amount: Exp.rightAnswer)
+        }
+        await wait(time(LBCard.Time.popLeave) * 0.3)
+        onDone()
+    }
+
+    private func wait(_ seconds: Double) async {
+        try? await Task.sleep(for: .seconds(seconds))
     }
 }

@@ -153,6 +153,10 @@ struct TiltReader<Content: View>: View {
                 content(CardFinish.stillTilt)
             } else if source.isLive {
                 content(source.value)
+            } else if LaunchOptions.current.traceHaptics {
+                // The UI tests run on a simulator with no motion: a card that never stops swaying
+                // keeps the app from going idle, and every query waits on that.
+                content(CardFinish.stillTilt)
             } else {
                 TimelineView(.animation) { timeline in
                     let t = timeline.date.timeIntervalSinceReferenceDate

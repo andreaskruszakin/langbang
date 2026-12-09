@@ -27,6 +27,7 @@ import Foundation
 ///   -count 10              the clips-in-a-row number for -sticker
 ///   -traceHaptics          write each card haptic to a hidden `haptic-trace` line for UI tests
 ///   -reduceMotion          play the word cards as Reduce Motion does, whatever the phone says
+///   -markRight             name each test's right answer `answer-N-right`, so a UI test can pick it
 ///   -talkBang demo         Talk plays Bang without a call: `demo` loops idle, listening and
 ///                          speaking, and `idle`, `listening` or `speaking` holds one of them
 struct LaunchOptions {
@@ -53,6 +54,7 @@ struct LaunchOptions {
     let talkBang: String?
     let traceHaptics: Bool
     let reduceMotion: Bool
+    let markRight: Bool
 
     static let current = LaunchOptions(arguments: ProcessInfo.processInfo.arguments)
 
@@ -83,5 +85,6 @@ struct LaunchOptions {
         talkBang = value("-talkBang")
         traceHaptics = arguments.contains("-traceHaptics")
         reduceMotion = arguments.contains("-reduceMotion")
+        markRight = arguments.contains("-markRight")
     }
 }

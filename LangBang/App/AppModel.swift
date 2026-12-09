@@ -217,14 +217,14 @@ final class AppModel {
     var missed: [String] { state.missed }
     var watched: Set<String> { state.watched }
 
-    /// Every word met, newest first, for Your words.
+    /// Every word met, newest first, for Your words. Grammar words make no card.
     var collection: [CollectedWord] {
         state.metWords.compactMap { id -> CollectedWord? in
-            guard let word = library.words[id], let level = levelOf(id) else { return nil }
+            guard let word = library.words[id], !word.isGrammar, let level = levelOf(id) else { return nil }
             let record = state.words[id]
             let clipID = record?.clipID ?? library.clips.first { $0.contains(id) }?.id
-            return CollectedWord(word: word, level: level, number: record?.number, clipID: clipID,
-                                 metAt: record?.metAt ?? .distantPast)
+            return CollectedWord(word: word, level: level, status: record?.status ?? .common, number: record?.number,
+                                 clipID: clipID, metAt: record?.metAt ?? .distantPast)
         }
         .sorted { ($0.number ?? 0, $0.metAt) > ($1.number ?? 0, $1.metAt) }
     }
@@ -242,6 +242,18 @@ final class AppModel {
         if let reminder = state.preferences.reminder { setReminder(reminder) }
     }
 
+    /// The new-word card flew into the words counter: the counter counts its word.
+    func see(_ wordID: String) {
+        state.seenWords.insert(wordID)
+    }
+
+    /// `-jump legendary`: the word starts the round two right answers in, on an Epic card.
+    func startEpic(_ wordID: String) {
+        var record = state.words[wordID] ?? WordRecord(level: 3)
+        record.rightAnswers = 2
+        state.words[wordID] = record
+    }
+
     /// The learner stayed for 80% of a clip.
     func countClip(_ clip: Clip) {
         state.countClip(clip)
@@ -249,11 +261,12 @@ final class AppModel {
         events.log(.clipCounted(clip: clip.id))
     }
 
-    /// A test answered. Returns how the word moved, for the result row and the level-up pop.
+    /// A test answered. Returns how the word and its card moved, for the card that pops out of the
+    /// answer. A right answer's "+20 EXP" shows when that card lands in the level pill, so the card
+    /// moment sets `expGain` itself.
     func answer(_ test: TestQuestion, choice: Int) -> LevelChange {
         let right = choice == test.answer
         let change = state.answer(test.wordID, right: right, current: levelOf(test.wordID), in: test.clip.id)
-        if right { expGain = ExpGain(amount: Exp.rightAnswer) }
         events.log(.answer(clip: test.clip.id, word: test.wordID, right: right))
         if change.to == StudyRules.topLevel, change.movedUp { earn(.firstCatch, delay: .seconds(1.6)) }
         return change
@@ -294,14 +307,19 @@ final class AppModel {
         events.log(.report(clip: clipID, reason: reason))
     }
 
-    /// A few words at every level, so Your words and the cards have something to show.
+    /// Every word a card can be made of: all but grammar. Your words counts against it.
+    var collectible: [Word] { library.words.values.filter { !$0.isGrammar }.sorted { $0.id < $1.id } }
+
+    /// A few words at every level and status, one needing a refresh, so Your words and the cards
+    /// have something to show.
     private func seedWords() {
         let picks: [(String, Int)] = [("saikou", 1), ("shiomusubi", 2), ("gohan", 3), ("oishii", 4),
                                       ("karaage", 1), ("issho", 2)]
         for (offset, pick) in picks.enumerated() where library.words[pick.0] != nil {
             let clipID = library.clips.first { $0.contains(pick.0) }?.id
             state.words[pick.0] = WordRecord(level: pick.1, number: offset + 1, clipID: clipID,
-                                             metAt: .now.addingTimeInterval(Double(-offset) * 3600))
+                                             metAt: .now.addingTimeInterval(Double(-offset) * 3600),
+                                             rightAnswers: pick.1 - 1, needsRefresh: pick.0 == "issho")
             state.seenWords.insert(pick.0)
         }
         state.exp = 640
@@ -331,6 +349,7 @@ struct CollectedWord: Identifiable, Hashable {
     var id: String { word.id }
     let word: Word
     let level: Int
+    let status: CardStatus
     /// The order it was collected in; nil for a word that started known.
     let number: Int?
     let clipID: String?

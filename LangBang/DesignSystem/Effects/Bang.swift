@@ -125,6 +125,8 @@ struct BangBurst: ViewModifier {
     let trigger: Int
     var pieces = 14
     var reach: CGFloat = 110
+    /// The two colours the pieces alternate: red by default, gold for a card going Legendary.
+    var colours = (LBColor.accentText, LBColor.accent)
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bursts: [Int] = []
@@ -134,7 +136,7 @@ struct BangBurst: ViewModifier {
             .overlay {
                 ZStack {
                     ForEach(bursts, id: \.self) { id in
-                        Burst(seed: id, pieces: pieces, reach: reach)
+                        Burst(seed: id, pieces: pieces, reach: reach, colours: colours)
                     }
                 }
                 .allowsHitTesting(false)
@@ -153,6 +155,7 @@ struct BangBurst: ViewModifier {
         let seed: Int
         let pieces: Int
         let reach: CGFloat
+        let colours: (Color, Color)
         @State private var fired = false
         @State private var faded = false
 
@@ -161,7 +164,7 @@ struct BangBurst: ViewModifier {
         var body: some View {
             ZStack {
                 ForEach(0..<pieces, id: \.self) { index in
-                    let piece = Piece(index: index, of: pieces, seed: seed, reach: reach)
+                    let piece = Piece(index: index, of: pieces, seed: seed, reach: reach, colours: colours)
                     piece.shape
                         .rotationEffect(.degrees(fired ? piece.spin : 0))
                         .scaleEffect(fired ? 1.15 : 0.4)
@@ -183,13 +186,13 @@ struct BangBurst: ViewModifier {
         let spin: Double
         let shape: AnyView
 
-        init(index: Int, of count: Int, seed: Int, reach: CGFloat) {
+        init(index: Int, of count: Int, seed: Int, reach: CGFloat, colours: (Color, Color)) {
             var rng = SplitMix(seed: UInt64(seed &* 977 &+ index &* 131))
             let angle = (Double(index) / Double(count)) * 2 * .pi + Double.random(in: -0.25...0.25, using: &rng)
             let distance = reach * CGFloat.random(in: 0.55...1.0, using: &rng)
             end = CGSize(width: cos(angle) * distance, height: sin(angle) * distance)
             spin = Double.random(in: -200...200, using: &rng)
-            let colour = index % 3 == 0 ? LBColor.accentText : LBColor.accent
+            let colour = index % 3 == 0 ? colours.0 : colours.1
             switch index % 4 {
             case 0:
                 shape = AnyView(Text(index % 8 == 0 ? "!" : "¡")
@@ -247,8 +250,9 @@ struct HeatFlash: ViewModifier {
 }
 
 extension View {
-    func bangBurst(trigger: Int, pieces: Int = 14, reach: CGFloat = 110) -> some View {
-        modifier(BangBurst(trigger: trigger, pieces: pieces, reach: reach))
+    func bangBurst(trigger: Int, pieces: Int = 14, reach: CGFloat = 110,
+                   colours: (Color, Color) = (LBColor.accentText, LBColor.accent)) -> some View {
+        modifier(BangBurst(trigger: trigger, pieces: pieces, reach: reach, colours: colours))
     }
 
     func heatFlash(trigger: Int) -> some View { modifier(HeatFlash(trigger: trigger)) }

@@ -475,3 +475,12 @@ extension CardStatus {
         return stops.map { Gradient.Stop(color: hex($0.0), location: $0.1) }
     }
 }
+
+extension View {
+    /// A small card drawn at its own size and scaled to fill a space of another width, such as a grid
+    /// cell on the smallest iPhone.
+    func fitted(_ scale: CGFloat) -> some View {
+        let small = LBCard.Size.small
+        return scaleEffect(scale).frame(width: small.width * scale, height: small.height * scale)
+    }
+}

@@ -52,7 +52,7 @@ final class FeedViewModel {
         var change: LevelChange?
         var right = 0
         var missed: [String] = []
-        /// Words that moved up a level in the tests, for the round end.
+        /// Cards that moved up a status in the tests, for the round end's hand and its showcase.
         var movedUp: [LevelChange] = []
     }
 
@@ -92,6 +92,8 @@ final class FeedViewModel {
     @ObservationIgnored private var pendingStart: String?
     /// `-freezeAt` holds the first frame still until the learner scrolls.
     @ObservationIgnored private var holdingFrame = false
+    /// The meaning waiting to be said after the word, so a second hear doesn't say it twice.
+    @ObservationIgnored private var speaking: Task<Void, Never>?
 
     /// `visible` is false when the app opens on another tab, so nothing counts until Watch shows.
     init(app: AppModel, visible: Bool = true) {
@@ -285,13 +287,12 @@ final class FeedViewModel {
 
     // MARK: Cards
 
-    /// A card lands: its word is collected at level 1, the clip holds the frame where it is said,
-    /// and the word is spoken once.
+    /// A card lands: its word is collected at level 1 and the clip holds the frame where it is said.
+    /// The card speaks once it is face up.
     private func showCard(_ wordID: String, in clip: Clip, _ player: ClipPlayer) {
         app.collect(wordID, from: clip.id)
         guard let index = clip.tokenIndex(of: wordID) else { return }
         player.freeze(at: clip.tokens[index].start + 0.05)
-        sayWord(wordID, in: clip)
     }
 
     /// The card on screen is done: the next card comes, or the opening clip plays.
@@ -307,11 +308,19 @@ final class FeedViewModel {
         }
     }
 
-    /// Says the word once, cut from the clip's own audio between the token's start and end.
-    func sayWord(_ wordID: String, in clip: Clip) {
+    /// The card speaks: the word as it was said, cut from the clip's own audio between the token's
+    /// start and end, then its meaning in the system voice once the word has finished.
+    func sayCard(_ wordID: String, in clip: Clip) {
         guard let activeID, let player = players[activeID], let index = clip.tokenIndex(of: wordID) else { return }
         let token = clip.tokens[index]
         player.playSnippet(from: token.start, to: token.end)
+        let meaning = token.gloss ?? app.library.words[wordID]?.shortMeaning
+        speaking?.cancel()
+        speaking = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(token.end - token.start + 0.2))
+            guard !Task.isCancelled, card == wordID, let meaning else { return }
+            Speaker.shared.say(meaning)
+        }
     }
 
     // MARK: Tests
@@ -333,7 +342,7 @@ final class FeedViewModel {
         round.change = change
         if choice == test.answer {
             round.right += 1
-            if change.movedUp { round.movedUp.append(change) }
+            if change.statusUp { round.movedUp.append(change) }
         } else {
             round.missed.append(test.wordID)
         }
@@ -444,7 +453,9 @@ final class FeedViewModel {
 
     /// `-jump` puts the feed at one state of the round for screenshots and UI tests: `clip` past
     /// the cards, `landscape` on a landscape clip, `tests` with every clip counted, `end` with every
-    /// test answered right. `-dictionary` opens the dictionary on the first page's first word.
+    /// test answered right, `legendary` the same with the first tested word starting Epic, so the
+    /// round end brings it to Legendary. `-dictionary` opens the dictionary on the first page's first
+    /// word.
     private func applyJump() {
         guard let jump = app.options.jump else { return openDictionaryOnLaunch() }
         guard var round else { return }
@@ -456,7 +467,7 @@ final class FeedViewModel {
             if let clip = app.library.clipOrder(for: app.topics).first(where: \.isLandscape) {
                 pages.insert(Page(id: "0-\(clip.id)", kind: .clip(clip)), at: 0)
             }
-        case "tests", "end":
+        case "tests", "end", "legendary":
             let clips = pages.compactMap(\.clip)
             clips.forEach(app.countClip)
             self.round?.counted = clips
@@ -465,7 +476,8 @@ final class FeedViewModel {
                 activeID = tests.id
                 activate(tests.id)
             }
-            if jump == "end" {
+            if jump == "legendary", let first = test { app.startEpic(first.wordID) }
+            if jump == "end" || jump == "legendary" {
                 while let test { answer(test.answer); nextTest() }
             }
             return

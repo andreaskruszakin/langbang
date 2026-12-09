@@ -40,8 +40,9 @@ enum LBCard {
     /// The mark on the back of a large and a small card.
     static let backMark: CGFloat = 120
 
-    /// Where the large card sits under the top bar on the new-word moment.
-    static let stageTop: CGFloat = 128
+    /// How far the large card sits below the top of the safe area on the new-word moment, under the
+    /// top bar: the mock's 128 from the top of a 390 by 844 screen.
+    static let stageTop: CGFloat = 70
 
     /// Blur behind a card that has the stage: over a clip, and over the collection.
     static let blurOverClip: CGFloat = 24

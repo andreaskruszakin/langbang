@@ -58,16 +58,20 @@ enum CardHaptic: String {
     }
 }
 
-/// The card haptics fired since launch, in order. `-traceHaptics` puts them on screen as one hidden
-/// line, `haptic-trace`, for the UI tests.
+/// The card haptics fired since launch, in order, each with the milliseconds since the first one.
+/// `-traceHaptics` puts them on screen as one hidden line, `haptic-trace`, such as
+/// "whoosh@0 thud@858", for the UI tests: a test can't watch a 700ms turn, but it can read its timing.
 @Observable
 final class CardHapticTrace {
     static let shared = CardHapticTrace()
-    private(set) var fired: [CardHaptic] = []
+    private(set) var fired: [(haptic: CardHaptic, at: Int)] = []
+    @ObservationIgnored private var start: Date?
 
     func record(_ haptic: CardHaptic) {
         guard LaunchOptions.current.traceHaptics else { return }
-        fired.append(haptic)
+        let start = start ?? .now
+        self.start = start
+        fired.append((haptic, Int(Date.now.timeIntervalSince(start) * 1000)))
     }
 }
 
@@ -77,7 +81,7 @@ struct CardHapticTraceView: View {
 
     var body: some View {
         if LaunchOptions.current.traceHaptics {
-            let line = trace.fired.map(\.rawValue).joined(separator: " ")
+            let line = trace.fired.map { "\($0.haptic.rawValue)@\($0.at)" }.joined(separator: " ")
             Text(line.isEmpty ? "none" : line)
                 .font(.system(size: 1))
                 .opacity(0.01)

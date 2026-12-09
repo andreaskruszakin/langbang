@@ -46,9 +46,9 @@ struct ReadyStep: View {
             FlipCard(angle: flow.flipped ? 180 : 0, still: reduceMotion) {
                 CardBack(deep: false)
             } face: {
-                if let first = firstWord {
-                    MiniWordCard(word: first.word, level: 1, clipID: first.clipID, isNew: true)
-                        .frame(width: LBOnboard.cardBack.width)
+                if let first = firstWord, let content = app.card(for: first.word.id) {
+                    WordCardFace(content: content, size: .small)
+                        .fitted(LBOnboard.cardBack.width / LBCard.Size.small.width)
                 }
             }
             .scaleEffect(flow.flipped ? 1.1 : 1)

@@ -57,9 +57,10 @@ struct StageCard: View {
                 .allowsHitTesting(false)
         }
         .frame(width: size.width, height: size.height)
-        .offset(taken ? takeTo : .zero)
+        // Shrink and turn about the card's own centre first, so the flight lands on `takeTo`.
         .scaleEffect(taken ? 0.1 : 1)
         .rotationEffect(.degrees(taken ? 24 : 0))
+        .offset(taken ? takeTo : .zero)
         .opacity(taken ? 0.2 : (shown ? 1 : 0))
         .animation(LBMotion.cardTake, value: taken)
         .accessibilityElement(children: .contain)
