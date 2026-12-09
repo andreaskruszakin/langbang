@@ -1,5 +1,18 @@
 # Changelog
 
+## 09-12-2026, a round's new word comes back in the clips after it
+
+The study flow is meant to go: meet a word, keep running into it, then prove it. On main each round's
+new word was in one clip of 50, so a learner heard it once and was tested on it after ten clips that
+never said it. Now the first three rounds teach 美味しい, 食べる and うまい, and each is said in the
+opening clip and in 4 to 10 of the ten clips after it, for a learner placed at 1 and at 2. Three
+changes: a new opening rule in `scripts/content/check_rounds.py` (open on the word that opens up the
+most clips, at least 4), written in `content.md` for the app to port; 美味しい, うまい and 食べる moved
+to band 3 and めっちゃ to band 1, with ご飯 and 唐揚げ as the first two placement words; and 15 short
+clips, real-51 to real-65, from the same Ryuji and Suit Travel videos, with 3 new words (全部, かける,
+非常に) and 4 kanji. A beginner's first round now opens on a 2-word clip and no clip in it runs past 7
+words. `check_rounds.py` checks all of that and prints the numbers.
+
 ## 09-12-2026, the study flow builds and runs: tab bar, right rail, clips that repeat, How it works
 
 PR #7 had never been compiled. It now builds on the Mac with no warnings, `swift test` passes 18

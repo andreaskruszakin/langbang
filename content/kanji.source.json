@@ -115,5 +115,9 @@
  "方": {"meaning": "direction, side, person", "on": ["ホウ"], "kun": ["かた"]},
  "麺": {"meaning": "noodles", "on": ["メン"], "kun": []},
  "実": {"meaning": "truth, fruit, real", "on": ["ジツ"], "kun": ["み", "みの"]},
- "際": {"meaning": "occasion, edge", "on": ["サイ"], "kun": ["きわ"]}
+ "際": {"meaning": "occasion, edge", "on": ["サイ"], "kun": ["きわ"]},
+ "全": {"meaning": "all, whole", "on": ["ゼン"], "kun": ["まった", "すべ"]},
+ "部": {"meaning": "part, section", "on": ["ブ"], "kun": []},
+ "非": {"meaning": "not, wrong", "on": ["ヒ"], "kun": []},
+ "常": {"meaning": "usual, always", "on": ["ジョウ"], "kun": ["つね"]}
 }

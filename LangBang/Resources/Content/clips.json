@@ -4873,6 +4873,759 @@
      "end": 1.21
     }
    ]
+  },
+  {
+   "id": "real-51",
+   "topic": "food",
+   "english": "It's delicious.",
+   "newWord": "oishii",
+   "duration": 2.0,
+   "video": "real-51.mp4",
+   "glyph": "美",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "{美味|おい}しい",
+     "start": 0.47,
+     "end": 1.05,
+     "word": "oishii",
+     "role": "other",
+     "romaji": "oishii",
+     "gloss": "tasty"
+    },
+    {
+     "text": "です",
+     "start": 1.05,
+     "end": 1.42,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 1.42,
+     "end": 1.44
+    }
+   ]
+  },
+  {
+   "id": "real-52",
+   "topic": "food",
+   "english": "It's already delicious, see.",
+   "newWord": "oishii",
+   "duration": 1.16,
+   "video": "real-52.mp4",
+   "glyph": "美",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "もう",
+     "start": 0.04,
+     "end": 0.35,
+     "word": "mou",
+     "role": "other",
+     "romaji": "mō",
+     "gloss": "already"
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 0.35,
+     "end": 0.85,
+     "word": "oishii",
+     "role": "other",
+     "romaji": "oishii",
+     "gloss": "tasty"
+    },
+    {
+     "text": "ので",
+     "start": 0.85,
+     "end": 1.05,
+     "word": "node",
+     "role": "other",
+     "romaji": "node",
+     "gloss": "(so)"
+    },
+    {
+     "text": "ね",
+     "start": 1.05,
+     "end": 1.14,
+     "word": "ne",
+     "role": "other",
+     "romaji": "ne",
+     "gloss": "(you see)"
+    }
+   ]
+  },
+  {
+   "id": "real-53",
+   "topic": "travel",
+   "english": "This place is delicious, you know.",
+   "newWord": "oishii",
+   "duration": 1.55,
+   "video": "real-53.mp4",
+   "glyph": "麺",
+   "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "ここ",
+     "start": 0.05,
+     "end": 0.3,
+     "word": "koko",
+     "role": "topic",
+     "romaji": "koko",
+     "gloss": "here"
+    },
+    {
+     "text": "は",
+     "start": 0.3,
+     "end": 0.43,
+     "word": "wa",
+     "role": "topic",
+     "romaji": "wa",
+     "gloss": "(topic)"
+    },
+    {
+     "text": "ね",
+     "start": 0.43,
+     "end": 0.55,
+     "word": "ne",
+     "role": "topic",
+     "romaji": "ne",
+     "gloss": "(you see)"
+    },
+    {
+     "text": "、",
+     "start": 0.55,
+     "end": 0.57
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 0.57,
+     "end": 1.0,
+     "word": "oishii",
+     "role": "other",
+     "romaji": "oishii",
+     "gloss": "tasty"
+    },
+    {
+     "text": "んです",
+     "start": 1.0,
+     "end": 1.25,
+     "word": "desu",
+     "role": "other",
+     "romaji": "n desu",
+     "gloss": "it is",
+     "form": {
+      "label": "explaining",
+      "rule": "ん + です"
+     }
+    },
+    {
+     "text": "よ",
+     "start": 1.25,
+     "end": 1.37,
+     "word": "yo",
+     "role": "other",
+     "romaji": "yo",
+     "gloss": "(I tell you)"
+    },
+    {
+     "text": "ね",
+     "start": 1.37,
+     "end": 1.5,
+     "word": "ne",
+     "role": "other",
+     "romaji": "ne",
+     "gloss": "(right?)"
+    }
+   ]
+  },
+  {
+   "id": "real-54",
+   "topic": "food",
+   "english": "It's very delicious.",
+   "newWord": "oishii",
+   "duration": 1.85,
+   "video": "real-54.mp4",
+   "glyph": "美",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "{非常|ひじょう}に",
+     "start": 0.1,
+     "end": 0.9,
+     "word": "hijouni",
+     "role": "other",
+     "romaji": "hijō ni",
+     "gloss": "very"
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 0.95,
+     "end": 1.5,
+     "word": "oishii",
+     "role": "other",
+     "romaji": "oishii",
+     "gloss": "tasty"
+    },
+    {
+     "text": "です",
+     "start": 1.5,
+     "end": 1.75,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 1.75,
+     "end": 1.77
+    }
+   ]
+  },
+  {
+   "id": "real-55",
+   "topic": "travel",
+   "english": "It sure was delicious.",
+   "newWord": "oishii",
+   "duration": 1.4,
+   "video": "real-55.mp4",
+   "glyph": "栗",
+   "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "{確|たし}かに",
+     "start": 0.15,
+     "end": 0.8,
+     "word": "tashikani",
+     "role": "other",
+     "romaji": "tashika ni",
+     "gloss": "sure"
+    },
+    {
+     "text": "{美味|おい}しかった",
+     "start": 0.8,
+     "end": 1.23,
+     "word": "oishii",
+     "role": "other",
+     "romaji": "oishikatta",
+     "gloss": "was tasty",
+     "form": {
+      "label": "past",
+      "rule": "美味しい → 美味しかった"
+     }
+    },
+    {
+     "text": "です",
+     "start": 1.23,
+     "end": 1.38,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "(polite)"
+    }
+   ]
+  },
+  {
+   "id": "real-56",
+   "topic": "travel",
+   "english": "It was all delicious.",
+   "newWord": "oishii",
+   "duration": 1.95,
+   "video": "real-56.mp4",
+   "glyph": "蕎",
+   "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "{全部|ぜんぶ}",
+     "start": 0.05,
+     "end": 0.36,
+     "word": "zenbu",
+     "role": "other",
+     "romaji": "zenbu",
+     "gloss": "all of it"
+    },
+    {
+     "text": "{美味|おい}しかった",
+     "start": 0.36,
+     "end": 0.98,
+     "word": "oishii",
+     "role": "other",
+     "romaji": "oishikatta",
+     "gloss": "was tasty",
+     "form": {
+      "label": "past",
+      "rule": "美味しい → 美味しかった"
+     }
+    },
+    {
+     "text": "です",
+     "start": 0.98,
+     "end": 1.32,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "(polite)"
+    },
+    {
+     "text": "。",
+     "start": 1.32,
+     "end": 1.34
+    }
+   ]
+  },
+  {
+   "id": "real-57",
+   "topic": "food",
+   "english": "It's delicious poured on, too.",
+   "newWord": "oishii",
+   "duration": 1.7,
+   "video": "real-57.mp4",
+   "glyph": "卵",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "かけて",
+     "start": 0.15,
+     "end": 0.55,
+     "word": "kakeru",
+     "role": "other",
+     "romaji": "kakete",
+     "gloss": "pour on",
+     "form": {
+      "label": "te form",
+      "rule": "かける + て"
+     }
+    },
+    {
+     "text": "も",
+     "start": 0.55,
+     "end": 0.68,
+     "word": "mo",
+     "role": "other",
+     "romaji": "mo",
+     "gloss": "(even)"
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 0.68,
+     "end": 1.0,
+     "word": "oishii",
+     "role": "other",
+     "romaji": "oishii",
+     "gloss": "tasty"
+    },
+    {
+     "text": "です",
+     "start": 1.0,
+     "end": 1.28,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 1.28,
+     "end": 1.3
+    }
+   ]
+  },
+  {
+   "id": "real-58",
+   "topic": "food",
+   "english": "Delicious, huh.",
+   "newWord": "oishii",
+   "duration": 1.6,
+   "video": "real-58.mp4",
+   "glyph": "麺",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "{美味|おい}しい",
+     "start": 0.06,
+     "end": 1.3,
+     "word": "oishii",
+     "role": "other",
+     "romaji": "oishii",
+     "gloss": "tasty"
+    },
+    {
+     "text": "ね",
+     "start": 1.3,
+     "end": 1.55,
+     "word": "ne",
+     "role": "other",
+     "romaji": "ne",
+     "gloss": "(right?)"
+    }
+   ]
+  },
+  {
+   "id": "real-59",
+   "topic": "food",
+   "english": "Really tasty.",
+   "newWord": "umai",
+   "duration": 2.0,
+   "video": "real-59.mp4",
+   "glyph": "旨",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "ほんとに",
+     "start": 0.08,
+     "end": 0.73,
+     "word": "hontouni",
+     "role": "other",
+     "romaji": "honto ni",
+     "gloss": "really",
+     "form": {
+      "label": "casual",
+      "rule": "本当に → ほんとに"
+     }
+    },
+    {
+     "text": "うまい",
+     "start": 0.87,
+     "end": 1.25,
+     "word": "umai",
+     "role": "other",
+     "romaji": "umai",
+     "gloss": "tasty"
+    }
+   ]
+  },
+  {
+   "id": "real-60",
+   "topic": "food",
+   "english": "This is tasty.",
+   "newWord": "umai",
+   "duration": 1.63,
+   "video": "real-60.mp4",
+   "glyph": "旨",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "これ",
+     "start": 0.06,
+     "end": 0.53,
+     "word": "kore",
+     "role": "subject",
+     "romaji": "kore",
+     "gloss": "this"
+    },
+    {
+     "text": "が",
+     "start": 0.53,
+     "end": 0.78,
+     "word": "ga",
+     "role": "subject",
+     "romaji": "ga",
+     "gloss": "(subject)"
+    },
+    {
+     "text": "うまい",
+     "start": 0.78,
+     "end": 1.53,
+     "word": "umai",
+     "role": "other",
+     "romaji": "umai",
+     "gloss": "tasty"
+    }
+   ]
+  },
+  {
+   "id": "real-61",
+   "topic": "food",
+   "english": "This part is tasty too, you know.",
+   "newWord": "umai",
+   "duration": 2.0,
+   "video": "real-61.mp4",
+   "glyph": "旨",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "ここ",
+     "start": 0.03,
+     "end": 0.3,
+     "word": "koko",
+     "role": "topic",
+     "romaji": "koko",
+     "gloss": "here"
+    },
+    {
+     "text": "も",
+     "start": 0.3,
+     "end": 0.45,
+     "word": "mo",
+     "role": "topic",
+     "romaji": "mo",
+     "gloss": "(too)"
+    },
+    {
+     "text": "ね",
+     "start": 0.45,
+     "end": 0.58,
+     "word": "ne",
+     "role": "topic",
+     "romaji": "ne",
+     "gloss": "(you see)"
+    },
+    {
+     "text": "、",
+     "start": 0.58,
+     "end": 0.6
+    },
+    {
+     "text": "うまい",
+     "start": 0.6,
+     "end": 0.98,
+     "word": "umai",
+     "role": "other",
+     "romaji": "umai",
+     "gloss": "tasty"
+    },
+    {
+     "text": "んです",
+     "start": 0.98,
+     "end": 1.2,
+     "word": "desu",
+     "role": "other",
+     "romaji": "n desu",
+     "gloss": "it is",
+     "form": {
+      "label": "explaining",
+      "rule": "ん + です"
+     }
+    },
+    {
+     "text": "よ",
+     "start": 1.2,
+     "end": 1.3,
+     "word": "yo",
+     "role": "other",
+     "romaji": "yo",
+     "gloss": "(I tell you)"
+    },
+    {
+     "text": "ね",
+     "start": 1.3,
+     "end": 1.4,
+     "word": "ne",
+     "role": "other",
+     "romaji": "ne",
+     "gloss": "(right?)"
+    }
+   ]
+  },
+  {
+   "id": "real-62",
+   "topic": "food",
+   "english": "I eat it.",
+   "newWord": "taberu",
+   "duration": 1.25,
+   "video": "real-62.mp4",
+   "glyph": "食",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "{食|た}べます",
+     "start": 0.1,
+     "end": 0.84,
+     "word": "taberu",
+     "role": "verb",
+     "romaji": "tabemasu",
+     "gloss": "eat",
+     "form": {
+      "label": "polite",
+      "rule": "食べる + ます"
+     }
+    },
+    {
+     "text": "。",
+     "start": 0.84,
+     "end": 0.86
+    }
+   ]
+  },
+  {
+   "id": "real-63",
+   "topic": "travel",
+   "english": "Okay, want to eat?",
+   "newWord": "taberu",
+   "duration": 1.58,
+   "video": "real-63.mp4",
+   "glyph": "兎",
+   "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "はい",
+     "start": 0.05,
+     "end": 0.33,
+     "word": "hai",
+     "role": "other",
+     "romaji": "hai",
+     "gloss": "okay"
+    },
+    {
+     "text": "、",
+     "start": 0.33,
+     "end": 0.35
+    },
+    {
+     "text": "{食|た}べます",
+     "start": 0.37,
+     "end": 0.93,
+     "word": "taberu",
+     "role": "verb",
+     "romaji": "tabemasu",
+     "gloss": "eat",
+     "form": {
+      "label": "polite",
+      "rule": "食べる + ます"
+     }
+    },
+    {
+     "text": "?",
+     "start": 0.93,
+     "end": 0.95
+    }
+   ]
+  },
+  {
+   "id": "real-64",
+   "topic": "travel",
+   "english": "Eat up, okay?",
+   "newWord": "taberu",
+   "duration": 2.0,
+   "video": "real-64.mp4",
+   "glyph": "鹿",
+   "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "{食|た}べて",
+     "start": 0.39,
+     "end": 0.72,
+     "word": "taberu",
+     "role": "verb",
+     "romaji": "tabete",
+     "gloss": "eat",
+     "form": {
+      "label": "te form",
+      "rule": "食べる + て"
+     }
+    },
+    {
+     "text": "ね",
+     "start": 0.72,
+     "end": 0.88,
+     "word": "ne",
+     "role": "verb",
+     "romaji": "ne",
+     "gloss": "(okay?)"
+    }
+   ]
+  },
+  {
+   "id": "real-65",
+   "topic": "food",
+   "english": "I'd like to start eating.",
+   "newWord": "taberu",
+   "duration": 1.45,
+   "video": "real-65.mp4",
+   "glyph": "生",
+   "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "{食|た}べて",
+     "start": 0.05,
+     "end": 0.5,
+     "word": "taberu",
+     "role": "verb",
+     "romaji": "tabete",
+     "gloss": "eat",
+     "form": {
+      "label": "te form",
+      "rule": "食べる + て"
+     }
+    },
+    {
+     "text": "いきたい",
+     "start": 0.5,
+     "end": 0.75,
+     "word": "iku",
+     "role": "verb",
+     "romaji": "ikitai",
+     "gloss": "want to go on",
+     "form": {
+      "label": "want to",
+      "rule": "いく + たい"
+     }
+    },
+    {
+     "text": "と",
+     "start": 0.75,
+     "end": 0.83,
+     "word": "to-quote",
+     "role": "verb",
+     "romaji": "to",
+     "gloss": "(that)"
+    },
+    {
+     "text": "{思|おも}います",
+     "start": 0.83,
+     "end": 1.15,
+     "word": "omou",
+     "role": "verb",
+     "romaji": "omoimasu",
+     "gloss": "I think",
+     "form": {
+      "label": "polite",
+      "rule": "思う + ます"
+     }
+    },
+    {
+     "text": "ね",
+     "start": 1.15,
+     "end": 1.35,
+     "word": "ne",
+     "role": "verb",
+     "romaji": "ne",
+     "gloss": "(you see)"
+    }
+   ]
   }
  ]
 }
