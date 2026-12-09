@@ -1,5 +1,35 @@
 # Changelog
 
+## 09-12-2026, onboarding gets Bang as its host, and the fun and craft passes
+
+Andreas wanted an onboarding that is fun to go through, with Bang in it instead of a text mark.
+This builds `ONBOARDING.md`'s "Fun pass" and "Craft pass" in voice A, "Bang talks back", against
+`exercise-v1/onboarding-v2.html`.
+
+- Bang hosts every screen: `OnboardingHost` and `BangCharacter` in `OnboardingBang.swift` draw one
+  Bang above the steps. He flies between his places on a spring, talks when a screen opens, hops on
+  a pick and shakes his head at a refusal. His line sits in a bubble beside him
+  (`OnboardingFlow.say`, VoiceOver reads it out). The keyframes are the mock's (`BangPose`).
+- The glossy mark: `BangArt.swift` draws the icon's two bangs as vector shapes (`BangFigure`,
+  `BangMark`), and the text mark "¡!" is gone. On Hello the word pills drift through glass Bang,
+  `TalkBang` on a paper path: `talkBang` in `TalkBang.metal` takes `bendStrength`, `through`,
+  `paper`, `centre` and `box`, and their defaults leave Talk as it was (14 and 28%).
+- Copy is voice A: each screen has Bang's opening line and an answer per pick
+  (`OnboardingCopy`). Result reads "You're 92% ready to bang Japanese", the same for everyone, and
+  Bang does the sum from the daily pick (`DailyGoal.wordsPerMonth`, tested in `DailyGoalTests`).
+- Craft: headlines land word by word (`OnboardingHeadline`, a `TextRenderer`), rows rise in 45 ms
+  apart, a pick punches to 1.04 and ticks, the main button sleeps in gray until a pick and wakes with
+  a pop, and the track warms the flame from gray to red. The dials live in `LBOnboard.Dials`.
+- Moments: bursts of small bangs on Hello, a right answer and Ready (`OnboardingBursts`); the Good
+  news card drops in; Result counts up to 92; the reminder banner slides onto the lock screen;
+  Ready's card turns over when the last button is held, with a rising buzz (`Haptics.startRise`).
+  Six named haptics go through the haptics setting (`OnboardHaptic`).
+- Eleven new icons (levels, reasons, daily goals) are in `Docs/langbang/icons/picker.html` and the
+  asset catalogue. The reminder banner shows the real app icon (`AppIconArt`).
+- Tests: `OnboardingUITests` walks the fourteen screens in voice A and checks Level's button stays
+  asleep until a pick and that Bang's line changes. `WalkthroughRecording.testPickedStills` takes
+  the stills that need taps, and `scripts/langbang-shots.sh` runs it.
+
 ## 09-12-2026, the study flow builds and runs: tab bar, right rail, clips that repeat, How it works
 
 PR #7 had never been compiled. It now builds on the Mac with no warnings, `swift test` passes 18

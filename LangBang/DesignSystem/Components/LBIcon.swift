@@ -9,6 +9,9 @@ enum LBIcon: String {
     /// The study flow's eight, added 09-12-2026: the like button, Report, autoplay, EXP, words seen,
     /// the test, a word moving up a level, and More.
     case banger, report, auto, level, seen, test, levelup, more
+    /// Onboarding's eleven, added 09-12-2026: one to four bangs for Level, the five reasons on Why
+    /// (the fifth is `streak`), and the three daily goals.
+    case lv1, lv2, lv3, lv4, trip, anime, crush, work, quick, session, night
 
     /// The asset name, for APIs that take one, such as `Tab`.
     var name: String { "icon-\(rawValue)" }

@@ -114,6 +114,8 @@ enum DailyGoal: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     var rounds: Int { rawValue }
     var minutes: Int { rounds * 2 }
+    /// One new word a round, every day for thirty days: 30, 90 or 180. Onboarding's Result says it.
+    var wordsPerMonth: Int { rounds * 30 }
 
     /// "3 rounds", or "1 round".
     var label: String { Self.count(rounds) }

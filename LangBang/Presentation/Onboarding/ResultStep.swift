@@ -1,28 +1,65 @@
 import SwiftUI
 
-/// Result: the Daily answer as arithmetic (one new word a round, thirty days), and two curves that
-/// draw themselves, cramming in gray first and then meeting words again in red, with a dot landing
-/// at the red one's end. TunnelVision's compound growth chart. The curves are a sketch of the method
-/// and carry no numbers.
+/// Result: "You're 92% ready to bang Japanese", a joke number the same for everyone, counting up
+/// from 0 in about a second, then a pop, a thud and a hop from Bang. He says the real arithmetic
+/// (one new word a round, thirty days). Under it the red curve of meeting words again draws over
+/// 1.3 seconds beside a flat gray one for cramming, and its dot lands. TunnelVision's compound
+/// growth chart; the curves are a sketch of the method and carry no numbers. Under Reduce Motion
+/// the number shows 92 at once and the curves stand drawn.
 struct ResultStep: View {
-    let goal: DailyGoal
+    let flow: OnboardingFlow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var gray: CGFloat = 0
+    @State private var count = 0
+    @State private var pop: Double = 0
     @State private var red: CGFloat = 0
     @State private var dot = false
 
     var body: some View {
-        OnboardingPage(title: OnboardingCopy.ResultStep.title(goal), subtitle: OnboardingCopy.ResultStep.subtitle) {
+        QuestionPage(headline: OnboardingHeadline(words: words, pop: pop)) {
             VStack(spacing: 12) {
                 chart
-                Text(OnboardingCopy.ResultStep.fine(goal))
+                    .onboardingRise(1)
+                Text(OnboardingCopy.ResultStep.fine(flow.goal))
                     .font(.system(size: 14))
                     .foregroundStyle(LBColor.paperMuted)
                     .multilineTextAlignment(.center)
+                    .onboardingRise(2)
             }
-            .padding(.top, 8)
         }
+        .task { await countUp() }
         .task { await draw() }
+    }
+
+    /// The headline, with the number in red. Single digits get a figure space in front, so the
+    /// line doesn't rewrap while it counts.
+    private var words: [HeadlineWord] {
+        let shown = count < 10 ? "\u{2007}\(count)" : "\(count)"
+        let title = OnboardingCopy.ResultStep.title(percent: 0)
+        return title.before.split(separator: " ").map { HeadlineWord(text: String($0)) }
+            + [HeadlineWord(text: "\(shown)%", accent: true)]
+            + title.after.split(separator: " ").map { HeadlineWord(text: String($0)) }
+    }
+
+    /// 0 to 92 over 950 ms, easing out, then the pop.
+    private func countUp() async {
+        let target = OnboardingCopy.ResultStep.readiness
+        guard !reduceMotion else {
+            count = target
+            return
+        }
+        let start = Date.now
+        while !Task.isCancelled {
+            let progress = min(1, Date.now.timeIntervalSince(start) / 0.95)
+            count = Int((Double(target) * (1 - pow(1 - progress, 3))).rounded())
+            if progress >= 1 { break }
+            try? await Task.sleep(for: .milliseconds(16))
+        }
+        guard !Task.isCancelled else { return }
+        OnboardHaptic.thud.play()
+        flow.act(.hop)
+        withAnimation(.easeOut(duration: 0.14)) { pop = 1 }
+        try? await Task.sleep(for: .milliseconds(140))
+        withAnimation(.spring(duration: 0.3, bounce: 0.4)) { pop = 0 }
     }
 
     private var chart: some View {
@@ -38,7 +75,6 @@ struct ResultStep: View {
                         .stroke(LBColor.paperEdge, style: StrokeStyle(lineWidth: 1, dash: [3, 5]))
                     }
                     Curve(kind: .cramming)
-                        .trim(from: 0, to: gray)
                         .stroke(LBColor.paperMuted.opacity(0.45), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                     Curve(kind: .spaced)
                         .trim(from: 0, to: red)
@@ -81,18 +117,17 @@ struct ResultStep: View {
         }
     }
 
-    /// Gray, then red, then the dot. On an ease-out the last fifth of each draw barely moves, so
-    /// the next piece starts there rather than waiting out the full 1.3 seconds.
+    /// The red curve after a short wait, then the dot where it ends.
     private func draw() async {
         guard !reduceMotion else {
-            gray = 1; red = 1; dot = true
+            red = 1
+            dot = true
             return
         }
-        withAnimation(LBMotion.draw) { gray = 1 }
-        try? await Task.sleep(for: .milliseconds(1000))
+        try? await Task.sleep(for: .milliseconds(350))
         withAnimation(LBMotion.draw) { red = 1 }
-        try? await Task.sleep(for: .milliseconds(1100))
-        withAnimation(LBMotion.pop) { dot = true }
+        try? await Task.sleep(for: .milliseconds(1050))
+        withAnimation(.spring(duration: 0.5, bounce: 0.4)) { dot = true }
     }
 }
 

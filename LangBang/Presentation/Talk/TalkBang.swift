@@ -85,7 +85,11 @@ struct TalkBang: View {
 
 /// Hands the character's state to the shader. Animatable, so a spring on `level` or a change of
 /// mood is interpolated frame by frame instead of jumping.
-private struct BangGlass: ViewModifier, Animatable {
+///
+/// The last five values have Talk's defaults, so Talk draws exactly as before. Onboarding's Hello
+/// sets the light-ground path and its own place: Bang over the drifting word pills, which bend as
+/// they pass through him.
+struct BangGlass: ViewModifier, Animatable {
     var time: Double
     var level: Double
     var listen: Double
@@ -94,6 +98,16 @@ private struct BangGlass: ViewModifier, Animatable {
     var motion: Double
     /// Already timed per frame, so it isn't animated again.
     var mouth: SIMD2<Double>
+    /// How far the glass bends what is behind it.
+    var bend: Double = 14
+    /// How much of what is behind shows through, 0...1.
+    var through: Double = 0.28
+    /// 1 on a light ground (paper), 0 on Talk's black.
+    var light: Double = 0
+    /// Where Bang stands and how tall a box he is drawn in, in points. Nil is the middle of the
+    /// view and its full height.
+    var centre: CGPoint?
+    var box: CGFloat?
 
     var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
         get { AnimatablePair(AnimatablePair(level, listen), AnimatablePair(speak, heat)) }
@@ -106,8 +120,10 @@ private struct BangGlass: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View {
-        content.visualEffect { [time, level, listen, speak, heat, motion, mouth] view, proxy in
-            view.layerEffect(
+        content.visualEffect { [time, level, listen, speak, heat, motion, mouth, bend, through, light, centre, box] view, proxy in
+            // Talk keeps its 16; the light path bends further, up to four times `bend` at the rim.
+            let reach = light > 0 ? bend * 4 : 16
+            return view.layerEffect(
                 ShaderLibrary.talkBang(
                     .float2(proxy.size),
                     .float(time),
@@ -116,8 +132,13 @@ private struct BangGlass: ViewModifier, Animatable {
                     .float(speak),
                     .float(heat),
                     .float(motion),
-                    .float2(mouth.x, mouth.y)),
-                maxSampleOffset: CGSize(width: 16, height: 16))
+                    .float2(mouth.x, mouth.y),
+                    .float(bend),
+                    .float(through),
+                    .float(light),
+                    .float2(centre ?? CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)),
+                    .float(box ?? proxy.size.height)),
+                maxSampleOffset: CGSize(width: reach, height: reach))
         }
     }
 }

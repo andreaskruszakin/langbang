@@ -17,13 +17,16 @@ final class WalkthroughRecording: XCTestCase {
         app.launchArguments = ["-reset", "-muted"]
         app.launch()
 
-        // Hello: the word pills drift behind the headline.
+        // Hello: the word pills drift through glass Bang.
         XCTAssertTrue(app.buttons["get-started"].waitForExistence(timeout: 5))
         hold(3.5)
         app.buttons["get-started"].tap()
 
-        // Language, level, Check (one word right, then a miss), why, good news, how it works,
-        // topics, daily, building, the curve, reviews, the reminder offer, and Ready's card turning.
+        // Language (Bang poked once), level, Check (one word right, then a miss), why, good news,
+        // how it works, topics, daily, building, the number, reviews, the reminder offer, and
+        // Ready's last button held, then the card turning.
+        hold(2)
+        app.buttons["bang"].tap()
         hold(1.6)
         app.buttons["continue"].tap()
         hold(1)
@@ -62,8 +65,11 @@ final class WalkthroughRecording: XCTestCase {
         app.buttons["continue"].tap()
         hold(2.5)
         app.buttons["skip-reminder"].tap()
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 4))
         hold(2)
-        app.buttons["start"].tap()
+        app.buttons["start"].press(forDuration: 1.1)
+        hold(2.5)
+        app.buttons["start-watching"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 6))
         hold(3)
     }
@@ -134,6 +140,43 @@ final class WalkthroughRecording: XCTestCase {
         hold(3)
         app.tabBars.buttons["Watch"].tap()
         hold(2)
+    }
+
+    /// The onboarding stills a launch argument can't reach: a row picked and Bang answering it, the
+    /// longest bubble, and Ready's card turned over. Writes PNGs to LANGBANG_STILLS, a folder on the
+    /// Mac (`scripts/langbang-shots.sh` passes it).
+    func testPickedStills() throws {
+        let folder = try XCTUnwrap(ProcessInfo.processInfo.environment["LANGBANG_STILLS"])
+        func still(_ name: String, after seconds: TimeInterval = 1.4) {
+            hold(seconds)
+            try? XCUIScreen.main.screenshot().pngRepresentation
+                .write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+        }
+        func open(_ step: Int) {
+            app.terminate()
+            app.launchArguments = ["-reset", "-muted", "-onboardingStep", "\(step)"]
+            app.launch()
+            XCTAssertTrue(app.buttons["back"].waitForExistence(timeout: 5))
+            hold(1.6)
+        }
+        open(2)
+        app.buttons["level-fewWords"].tap()
+        still("onboarding-03-level-picked")
+        open(4)
+        app.buttons["reason-anime"].tap()
+        hold(0.5)
+        app.buttons["reason-people"].tap()
+        still("onboarding-05-why-picked")
+        open(8)
+        app.buttons["goal-6"].tap()
+        still("onboarding-09-daily-picked")
+        app.buttons["continue"].tap()
+        XCTAssertTrue(app.buttons["commit"].waitForExistence(timeout: 8))
+        still("onboarding-11-result-all-night", after: 2.5)
+        open(13)
+        app.buttons["start"].press(forDuration: 1.1)
+        XCTAssertTrue(app.buttons["start-watching"].waitForExistence(timeout: 4))
+        still("onboarding-14-ready-turned")
     }
 
     /// The rail exists once per page in the feed; this is the copy on the page in view.

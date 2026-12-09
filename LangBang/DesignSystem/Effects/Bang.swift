@@ -57,6 +57,37 @@ enum Haptics {
         play([.tap(0, 0.4, 0.6), .tap(0.09, 0.7, 0.8), .tap(0.2, 1.0, 0.9), .rumble(0.2, 0.5, 0.2, 0.12)])
     }
 
+    /// Onboarding's last button while it is held: a buzz that climbs from 0.2 to full over 1.2
+    /// seconds and holds there until `stopRise`. Core Haptics, because the impact generators only
+    /// tap.
+    static func startRise() {
+        stopRise()
+        guard let engine, isEnabled else { return }
+        do {
+            try engine.start()
+            let buzz = CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 1),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.35),
+            ], relativeTime: 0, duration: 4)
+            let climb = CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: [
+                .init(relativeTime: 0, value: 0.2),
+                .init(relativeTime: 1.2, value: 1),
+            ], relativeTime: 0)
+            let player = try engine.makeAdvancedPlayer(with: CHHapticPattern(events: [buzz], parameterCurves: [climb]))
+            try player.start(atTime: CHHapticTimeImmediate)
+            rising = player
+        } catch {
+            rising = nil
+        }
+    }
+
+    static func stopRise() {
+        try? rising?.stop(atTime: CHHapticTimeImmediate)
+        rising = nil
+    }
+
+    private static var rising: CHHapticAdvancedPatternPlayer?
+
     private enum Beat {
         case tap(TimeInterval, Float, Float)
         case rumble(TimeInterval, Float, Float, TimeInterval)

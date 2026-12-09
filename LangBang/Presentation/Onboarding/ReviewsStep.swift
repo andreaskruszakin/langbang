@@ -1,18 +1,22 @@
 import SwiftUI
 
-/// Reviews: a rating, a head count and two reviews. TunnelVision's paywall social proof, with no
-/// paywall after it. Every number and review here is a sample (`OnboardingSamples`).
+/// Reviews: a rating, a head count and two reviews, rising in one after another while Bang says
+/// "Don't take my word for it". TunnelVision's paywall social proof, with no paywall after it.
+/// Every number and review here is a sample (`OnboardingSamples`).
 struct ReviewsStep: View {
     var body: some View {
-        OnboardingPage(title: OnboardingCopy.Reviews.title) {
+        QuestionPage(title: OnboardingCopy.Reviews.title) {
             VStack(spacing: 10) {
                 HStack(alignment: .top, spacing: LBOnboard.optionGap) {
                     fact(OnboardingSamples.rating, OnboardingSamples.ratingLine, stars: true)
+                        .onboardingRise(1)
                     fact(OnboardingSamples.learners, OnboardingSamples.learnersLine, stars: false)
+                        .onboardingRise(2)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                ForEach(OnboardingSamples.reviews) { review in
+                ForEach(Array(OnboardingSamples.reviews.enumerated()), id: \.element.id) { index, review in
                     ReviewCard(review: review)
+                        .onboardingRise(index + 3)
                 }
             }
         }
