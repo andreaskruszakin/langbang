@@ -10,6 +10,7 @@ struct SourcesView: View {
                 Credit(title: "Clips", detail: "Every clip is a real person, cut from a freely licensed video on Wikimedia Commons. Each one is credited below.")
                 Credit(title: "Sentences and timings", detail: "Transcribed and timed by hand, then checked against a speech-to-text pass.")
                 Credit(title: "Talk", detail: "Bang is an ElevenLabs conversational agent speaking with Fumi's voice. What you say goes to ElevenLabs to be heard and answered, and nothing is kept in the app.")
+                Credit(title: "Word voice", detail: "The new-word card and the dictionary say each word, then what it means, in Fumi's voice from ElevenLabs. Every line was recorded once and ships inside the app, so hearing a word sends nothing anywhere.")
             }
             Section("Real people in the feed") {
                 ForEach(app.library.clips.filter { $0.id.hasPrefix("real-") }) { clip in

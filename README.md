@@ -80,6 +80,10 @@ Portrait and landscape clips both play: 42 of the 65 clips are landscape.
   credited under Sources.
 - **Written by a model, read by nobody yet.** The word timings of the newer clips, the English
   glosses and the grammar notes. `Docs/langbang/exercise-v1/content.md` lists them.
+- **Word voice.** The new-word card and the dictionary say the word in Japanese, then its meaning
+  in English, in Fumi's voice from ElevenLabs, the voice Bang talks in. The 511 lines were recorded
+  once by `scripts/content/voice_words.py` and ship in the app, so hearing a word needs no network
+  and no key.
 - **Talk.** A live ElevenLabs conversational agent over a WebSocket. It needs a network connection
   and a microphone, and nothing is kept in the app.
 - **Storage.** Everything stays on the phone. No account and no backend.

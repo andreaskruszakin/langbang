@@ -83,8 +83,9 @@ under "The build" in `CARDS.md`: gap 3 with the card game, gaps 1, 4, 5 and 6 af
 Two lines of the narrative can be read two ways. This is how the plan reads them.
 
 - "the audio pronunciation of the word, along with the translation, is played automatically": both
-  are spoken, the word from the clip and the meaning in English by the system voice. It could also
-  mean the translation is only shown.
+  are spoken, the word in Japanese and then the meaning in English, both recorded in Fumi's voice
+  from ElevenLabs (until 09-12-2026 the word came from the clip and the meaning from the system
+  voice). It could also mean the translation is only shown.
 - "a subtle on-screen pop-up" for a word level up: the pop stays small while a clip or a check is on
   screen. In `CARDS.md` that pop is the word's small card turning over once. The large turn-over
   with a burst plays only at the round end, and only when a card reached Legendary.

@@ -46,6 +46,8 @@ struct Token: Codable, Hashable {
 
     var segments: [RubySegment] { RubySegment.parse(text) }
     var plain: String { segments.map(\.base).joined() }
+    /// The token as it is read, all kana: おいしそうな.
+    var reading: String { segments.map { $0.ruby ?? $0.base }.joined() }
 }
 
 /// How a word changed from its dictionary form in one sentence.

@@ -1,5 +1,33 @@
 # Changelog
 
+## 09-12-2026, the card and the dictionary say the word, then its meaning, in Bang's voice
+
+Andreas asked: "the word pronunciation should use elevenlabs model as well for the dictionary cards",
+and then: "also while you press listen it plays first japense word and then english translation of it
+so you remember it better as well". The card cut the word out of its clip, where it runs into the
+words around it, then read the meaning in the iPhone's own voice. The dictionary's hear button
+played only the clip snippet, with no meaning at all.
+
+- `scripts/content/voice_words.py` records every line the app can say with ElevenLabs: each word's
+  dictionary form and each form a clip says it in, in kana, and each short English meaning. It reads
+  the voice off the Talk agent, so the words come in Fumi's voice, the one Bang talks in. 511 lines,
+  6.2MB of mono AAC in `LangBang/Resources/Voice/`, mapped in `LangBang/Resources/Content/voice.json`.
+  The key stays in the environment of that one run. The app holds no key and calls nothing.
+- `LangBang/Core/Services/WordVoice.swift` plays the Japanese, waits 0.35s, then plays the English.
+  A line with no recording falls back to the system voice (`Speaker`, which now queues lines).
+- The card (`FeedViewModel.sayCard`) says the word as its clip says it, then the card's meaning. The
+  dictionary (`DictionarySheet`) says the headword's reading, then its short meaning, on both the
+  feed and Your words.
+- Removed: the clip-snippet path the old hear buttons used (`ClipPlayer.playSnippet`,
+  `FeedViewModel.playToken`, the player Your words kept for it, the sheet's `onHear`).
+- Sources credits the voice under Clips.
+- `check_content.py` fails when a word the app can say has no recording.
+  `CardGameUITests.testHearSaysTheWordThenItsMeaning` checks the order (a Japanese recording, then an
+  English one, none from the system voice) on landing, on the card's hear button and in the dictionary.
+- Checked: the 9 card tests and the dictionary test pass on the iPhone 17 Pro simulator, the content
+  check passes, and every one of the 511 files is 0.6 to 3.6 seconds long. Not checked: how it
+  sounds on the phone, and whether a few readings come out wrong.
+
 ## 09-12-2026, a finger carries the card around the screen
 
 Andreas asked: "allow to move the card around with my finger on the screen so I can preview it

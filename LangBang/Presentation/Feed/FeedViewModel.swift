@@ -95,7 +95,6 @@ final class FeedViewModel {
     /// `-freezeAt` holds the first frame still until the learner scrolls.
     @ObservationIgnored private var holdingFrame = false
     /// The meaning waiting to be said after the word, so a second hear doesn't say it twice.
-    @ObservationIgnored private var speaking: Task<Void, Never>?
 
     /// `visible` is false when the app opens on another tab, so nothing counts until Watch shows.
     init(app: AppModel, visible: Bool = true) {
@@ -318,19 +317,12 @@ final class FeedViewModel {
         }
     }
 
-    /// The card speaks: the word as it was said, cut from the clip's own audio between the token's
-    /// start and end, then its meaning in the system voice once the word has finished.
+    /// The card speaks: the word in Japanese as the clip says it, then its meaning in English, both
+    /// in Fumi's voice, so the sound and the meaning arrive together.
     func sayCard(_ wordID: String, in clip: Clip) {
-        guard let activeID, let player = players[activeID], let index = clip.tokenIndex(of: wordID) else { return }
+        guard let index = clip.tokenIndex(of: wordID) else { return }
         let token = clip.tokens[index]
-        player.playSnippet(from: token.start, to: token.end)
-        let meaning = token.gloss ?? app.library.words[wordID]?.shortMeaning
-        speaking?.cancel()
-        speaking = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(token.end - token.start + 0.2))
-            guard !Task.isCancelled, card == wordID, let meaning else { return }
-            Speaker.shared.say(meaning)
-        }
+        WordVoice.shared.say(token.reading, meaning: token.gloss ?? app.library.words[wordID]?.shortMeaning)
     }
 
     // MARK: Tests
@@ -429,11 +421,6 @@ final class FeedViewModel {
         Haptics.tap()
         app.events.log(.tokenTap(clip: clip.id, word: word))
         dictionary = DictionarySelection(pageID: page.id, clip: clip, tokenIndex: tokenIndex)
-    }
-
-    /// Plays one token from the clip behind the dictionary.
-    func playToken(_ token: Token, on pageID: String) {
-        players[pageID]?.playSnippet(from: token.start - 0.15, to: token.end + 0.2)
     }
 
     // MARK: More

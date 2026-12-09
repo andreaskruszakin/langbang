@@ -31,6 +31,7 @@ import cards
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "LangBang/Resources/Content"
 ICONS = ROOT / "LangBang/Resources/Assets.xcassets/Icons"
+VOICE = ROOT / "LangBang/Resources/Voice"
 
 POS = {
     "noun", "proper noun", "pronoun", "noun, suru verb", "noun, adverb", "suru verb",
@@ -248,6 +249,35 @@ def coverage(clips, words):
         before, now = size_on_main(name), (OUT / name).stat().st_size
         print(f"{name}: {before if before is not None else '?'} bytes on origin/main, {now} now")
 
+def short_meaning(w):
+    """The cut `Word.shortMeaning` makes: the feed label, else the first sense up to a comma or bracket."""
+    if w.get("gloss"):
+        return w["gloss"]
+    first = (w.get("meanings") or [""])[0]
+    return first.split("(")[0].split(",")[0].strip()
+
+def check_voice(clips, words):
+    """Every word the card or the dictionary can say has its recording in voice.json and on disk.
+    English lines that start with a bracket, such as "(who)", are left to the system voice."""
+    path = OUT / "voice.json"
+    if not path.exists():
+        fail("voice.json", "missing; run scripts/content/voice_words.py")
+        return
+    voice = json.loads(path.read_text())
+    said = {("ja", reading(w["lemma"])) for w in words.values()}
+    said |= {("en", short_meaning(w)) for w in words.values()}
+    for clip in clips:
+        for t in clip["tokens"]:
+            if t.get("word"):
+                said.add(("ja", reading(t["text"])))
+                said.add(("en", t.get("gloss") or ""))
+    said = {(lang, line) for lang, line in said if line and not line.startswith("(")}
+    for lang, line in sorted(said):
+        name = voice.get(lang, {}).get(line)
+        if not name or not (VOICE / f"{name}.m4a").exists():
+            fail(f"voice {lang}", f"{line!r} has no recording")
+    print(f"voice: {len(said)} lines the app can say, in {voice.get('credit', '?')}")
+
 def main():
     clips = json.loads((OUT / "clips.json").read_text())["clips"]
     words = check_words(json.loads((OUT / "words.json").read_text()))
@@ -260,6 +290,7 @@ def main():
     print(f"{len(clips)} clips ({landscape} landscape, {multi} with two or three lines), "
           f"{tokens} word tokens, {len(words)} words")
     coverage(clips, words)
+    check_voice(clips, words)
     for p in problems:
         print("FAIL", p)
     print("check_content: " + ("passed" if not problems else f"{len(problems)} problems"))

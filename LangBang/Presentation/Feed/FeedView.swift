@@ -54,7 +54,7 @@ struct FeedView: View {
         // Topics change here or in Settings; either way the feed starts over.
         .onChange(of: app.topics) { _, _ in model.restart() }
         .sheet(item: $model.dictionary) { selection in
-            DictionarySheet(selection: selection) { model.playToken($0, on: selection.pageID) }
+            DictionarySheet(selection: selection)
         }
         .task(id: model.activePage?.id) {
             guard app.options.openMore, !openedMore, let clip = model.activePage?.clip else { return }
