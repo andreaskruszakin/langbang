@@ -1,5 +1,16 @@
 # Changelog
 
+## 09-12-2026, the plan for an onboarding that is fun
+
+Andreas found the onboarding bare: no fun, no custom icons, no movement, no vibration, and a voice
+that was too tame. `Docs/langbang/exercise-v1/onboarding-v2.html` is a mock that plays: Bang, the
+real mark, hosts every screen and answers each pick, rows and headlines spring in, the top bar warms
+up, and the last button throws a burst of small bangs. `Docs/langbang/exercise-v1/ONBOARDING.md`
+gets a "Fun pass" section with the copy, eleven new icons
+(`Docs/langbang/exercise-v1/onboarding-icons.js`), every move with its values, seven haptics and the
+awkward cases. It is built together with the craft pass, after the first build merges. No app code
+changed.
+
 ## 09-12-2026, the plan after the first run on the phone
 
 Andreas ran the first build on his iPhone and was confused: the tab bar was gone, clips moved on by
