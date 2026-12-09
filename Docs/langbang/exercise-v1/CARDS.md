@@ -1,7 +1,7 @@
 # LangBang exercise v1: word cards as a card game
 
 The plan for the cards, drawn first as a mock that plays. Open `cards.html` in this folder in a
-browser: it is version 3. `cards-v2.html` and `cards-v1.html` are the versions before it. Nothing
+browser: it is version 4. `cards-v3.html`, `cards-v2.html` and `cards-v1.html` are the versions before it. Nothing
 here is built in Swift yet.
 
 ![The four moments](cards-moments.jpg)
@@ -28,12 +28,24 @@ has to be fun and premium feeling"
 09-12-2026, after version 2: "I would refine cars urther, I dont think they do look as polished as
 they could and alos make the stroke on edges smaller tbh"
 
+09-12-2026, after version 3: "the flip animation still sucks and I think the icons could be embossed
+on the cards so it looks liek real cards. you know?"
+
+Then, on the sticker and the red line of a card going Legendary: "remove these they are not
+neccessary in the experience tbh". And: "generally dont put stickers and this red text thereo n the
+cards"
+
 ## Decided
 
 - **B: you earn the status.** A card starts Common and moves up as its word is answered right.
 - **No clip photos on cards.** A drawing or type takes the photo's place.
 - **Blur, never a flat dark layer,** behind a card that has the stage.
 - **Thin edges.** The frame is 2px on a large card and 1.5px on a small one.
+- **A card turns like a card.** It lands face down, lifts, turns and settles, with a shadow under
+  it and an edge you can see.
+- **Drawings are stamped.** Each stands off the paper in its status's material.
+- **No stickers and no red lines.** Nothing is stuck on a card and no line of red text sits under
+  one. The card's own face says what happened.
 
 ## Waiting on Andreas
 
@@ -69,10 +81,10 @@ answers, capped at 3.
 
 | Status | Icon | Earned by | Card | Line on the card |
 | --- | --- | --- | --- | --- |
-| Common | token (`st1`) | Meeting the word | White, 2px ink frame | New |
-| Rare | gem (`st2`) | 1 right answer | 2px red frame, sheen | Right once |
-| Epic | star (`st3`) | 2 right answers | 2.5px rainbow frame, a band of shifting colour across the paper | Right twice |
-| Legendary | crown (`st4`) | 3 right answers | Black card, 2px gold frame with a gold hairline inside it, everything printed in gold, glitter | Right 3 times |
+| Common | token (`st1`) | Meeting the word | Warm white paper, 2px ink frame, drawing in raised black ink | New |
+| Rare | gem (`st2`) | 1 right answer | 2px red frame, sheen, drawing in red foil | Right once |
+| Epic | star (`st3`) | 2 right answers | 2.5px rainbow frame, a band of shifting colour across the paper, drawing in holo foil | Right twice |
+| Legendary | crown (`st4`) | 3 right answers | Black card, 2px gold frame with a gold hairline inside it, everything printed in gold, glitter, drawing in gold foil | Right 3 times |
 
 The four icons sit in a row at the bottom of every card, the earned ones solid, so a card shows
 what comes next.
@@ -82,16 +94,22 @@ what comes next.
 ## The card
 
 - Top row: an icon for the kind of word, the kind, and the status with its icon.
-- The drawing (under A and B), with the hear button beside it. A new card's stamp is a red sticker
-  in the empty corner above the hear button, clear of the text.
+- The drawing (under A and B), with the hear button beside it. The drawing is stamped: it stands
+  off the paper with a rim of light on its upper left and a small shadow on its lower right, and a
+  streak of shine crosses it as the card tilts. Common is raised black ink, the glossy kind on a
+  good business card. Rare is red foil, Epic holo foil, Legendary gold foil.
 - The reading, the word as it was said, the meaning in bold.
 - A hairline, then two rows: dictionary form, and what it means.
 - Bottom row: the ladder of four status icons, the line that says what earned it, and the card's
   number in the corner.
 - One small text size, 13.5pt, for everything that is not the word or the meaning. Labels are the
   second gray, values are ink.
-- Padding is 18pt, the corner 22pt, the shadow one soft drop under a hairline ring.
-- The back is red with the white mark and a 1px line inside its edge.
+- Padding is 18pt, the corner 22pt. The paper is a warm white (`#FCFBF8`) with a little grain.
+- The card is 3pt thick, with a cream edge. Its shadow lies on the table: it stays put
+  while the card turns and spreads when the card lifts.
+- The back is red with the white mark, raised like the drawings, and a 1px line inside its edge.
+
+![The four materials: raised ink, red foil, holo foil, gold foil](cards-stamped.jpg)
 
 Kinds, from `words.json`. `pos` gives Doing and Describing; the noun kinds are set by hand, so the
 content half adds a `kind` key per word.
@@ -119,19 +137,33 @@ Values are the mock's defaults, on its dials. Copy config gives them as JSON.
 
 | Moment | What happens | Values |
 | --- | --- | --- |
-| New word | The card flies in from a deck off the bottom right, face down, spins and turns over in flight, lands with an overshoot. The stamp slams on a beat later. The clip behind it is blurred | Flight 720ms, 1 spin, stamp at flight + 140ms, blur 24px |
-| Countdown | The hairline along the card's top fills. At zero, or on "Play the clip", the card shrinks and flies into the words counter, which pops and counts up. The blur clears and the clip plays | 5s, flight out 500ms, blur out 500ms |
+| New word | The card flies in from a deck off the bottom right, face down, spinning once, and lands still face down. A beat later it turns over. The clip behind it is blurred | Flight 560ms, 1 spin, turn starts at flight + 90ms and takes 620ms, blur 24px |
+| Countdown | Starts once the card is face up. The hairline along the card's top fills. At zero, or on "Play the clip", the card shrinks and flies into the words counter, which pops and counts up. The blur clears and the clip plays | 5s, flight out 500ms, blur out 500ms |
 | Right answer | The word's small card pops out of the answer, turns over once into its next status with a few bangs, a pill names it ("美味しい is Rare now. Right once"), and it flies into the level pill as "+20 EXP" | In 500ms, turn 800ms, leaves at 3.1s |
-| Round end | "5 of 5 right", the round's cards dealt into a hand. If one reached Legendary this round it comes forward over a blur, turns over with a flash and a burst of gold bangs, and is stamped | 110ms apart, fan 24°, turn 900ms, burst of 28 |
+| Round end | "5 of 5 right", the round's cards dealt into a hand. If one reached Legendary this round it comes forward over a blur and changes status in three beats: over onto its back, a charged tremble with a gold line lit on the back, round again as the gold card with a flash and a burst of gold bangs | 110ms apart, fan 24°, back at 0, tremble at 640ms, turn at 1080ms, burst at 1720ms, burst of 28 |
 | Your words | The collection deals itself into rows of three. Words not met yet lie face down in gray. A card that is touched is dealt up large over a blur of the grid | 45ms apart |
-| At rest | A large card sways a few degrees, as a phone does in a hand, and the foil slides with it. A tap turns it over | Up to 8° |
+| At rest | A large card sways a few degrees, as a phone does in a hand, and the foil slides with it. A tap turns it over, the same turn as above | Up to 8° |
+
+The turn, the same wherever a large card turns over. Version 3 spun and turned in one move and
+bounced on the way out, so the eye never saw a card land.
+
+![The turn, frame by frame: face down, lifted, on its edge, round, settled](cards-flip.jpg)
+
+| Beat | At | What the card does |
+| --- | --- | --- |
+| Lift | 0 to 18% | Rises to 1.07 and leans 2°, still face down. Its shadow slides 14pt down, spreads and fades to 60% |
+| Turn | 18 to 70% | Goes round to 9° past flat, at 1.09. The face is dimmed up to 28% while it faces away from the light, and the cream edge shows for the frames it is side-on |
+| Settle | 70 to 100% | Comes back through 3° the other way at 0.985, then rests flat at 1 |
+
+620ms on `cubic-bezier(.45, 0, .2, 1)`. In SwiftUI this is a keyframe animation on `rotation3DEffect`
+and `scaleEffect`, with the two faces swapped at 90°.
 
 The right answer stays small because the narrative asks for "a subtle on-screen pop-up" and the
 check moves on by itself. The round end is the one loud moment of a round, and only when a card
 reached Legendary.
 
 Reduced motion: no flight, no spin, no sway, no burst. A card fades in where it rests, a status
-change swaps the face, and the haptics and the stamp stay.
+change swaps the face, and the haptics stay.
 
 ## Foil and blur
 
@@ -164,21 +196,20 @@ fades in with the card and out as the card leaves.
 
 | Name | When | iOS |
 | --- | --- | --- |
-| Whoosh | A card flies in: a short buzz that fades over the flight, then a tap as it lands | `CHHapticEngine`, continuous, intensity 0.5 to 0 |
-| Thud | A card turns over into its next status | `UIImpactFeedbackGenerator` `.heavy` |
-| Tick | The stamp, a card leaving, each card of the hand | `UISelectionFeedbackGenerator` |
+| Whoosh | A card flies in: a short buzz that fades over the flight | `CHHapticEngine`, continuous, intensity 0.5 to 0 |
+| Thud | A card's face comes round | `UIImpactFeedbackGenerator` `.heavy` |
+| Rise | A card charges up, face down, before it changes status: a buzz that climbs | `CHHapticEngine`, continuous, intensity 0.2 to 0.8 |
+| Tick | A card going onto its back, a card leaving, each card of the hand | `UISelectionFeedbackGenerator` |
 | Yes | A right answer, and a card going Legendary | `UINotificationFeedbackGenerator` `.success` |
 
 ## Copy
 
 | Where | Line |
 | --- | --- |
-| Stamp on a new card | New word! |
-| Under a new card | Ooh, a tasty one. |
-| Button | Play the clip |
+| Button under a new card | Play the clip |
 | After a right answer | 美味しい is Rare now. Right once |
-| Round end | Round done. 5 of 5 right. Five cards moved up. Clean round. That banged. |
-| A card goes Legendary | Legendary! Legendary. Look at you. Keep going |
+| Round end | Round done. 5 of 5 right. Five cards moved up. |
+| A card goes Legendary | Keep going |
 | A card that slipped | Needs a refresh |
 | Your words | 8 of 207 collected. 1 Legendary. |
 
@@ -203,6 +234,9 @@ Looked at in the mock: 塩むすび (four characters, a two-line definition) fit
 - UI test: the card reaches rest and the words counter goes up by one after "Play the clip".
 - UI test: a right answer shows the status pill and the EXP.
 - UI test with reduced motion on: the card is on screen with no flight.
+- UI test: a new card is face down when it lands and face up 700ms later.
+- No view in the card moments is a sticker or a line of red text. The mock's replay counts both on
+  every still and fails above zero.
 - Stills of all four moments beside `cards-moments.jpg`, in light, at the same size.
 - A recording of one round on a phone, with the haptics felt by hand, since no test can feel them.
 
@@ -211,14 +245,28 @@ Looked at in the mock: 塩むすび (four characters, a two-line definition) fit
 Played in headless Chromium at 1180 wide and 390 wide: all three art directions through all four
 moments, the countdown ending by itself, the status pill and EXP after a right answer, the
 Legendary showcase and its close, four cards opened from the collection and one turned over, a dial
-by keyboard, Copy config. No page errors, no sideways scroll at 390. Not checked: Safari, a real
-phone's tilt and haptics, and any of it in SwiftUI.
+by keyboard, Copy config. No page errors, no sideways scroll at 390, no sticker or red line on any
+still. The turn was read frame by frame, with every animation paused and set to one time, at twelve
+points from 120ms to 1270ms. Not checked: Safari, a real phone's tilt and haptics, how the turn
+feels at full speed on a 120Hz screen, and any of it in SwiftUI.
 
 ## Versions, for the record
 
+![Version 3 beside version 4: a new card, an Epic card, a card going Legendary](cards-v3-v4.jpg)
+
+Version 4 (`cards.html`) answers "the flip animation still sucks" and "the icons could be embossed":
+the card lands face down and then turns, with a lift, a shadow that stays on the table, a dimmed
+face and a visible edge; a status change is three beats; the drawings are stamped in ink or foil;
+the paper is warm with a little grain. It also drops the stickers and the red lines: "New word!",
+"Legendary!", "Ooh, a tasty one.", "Clean round. That banged." and "Legendary. Look at you."
+
+One thing the mock taught that the build should keep: the shadow cannot sit just behind the card
+in the same 3D space. A card on its edge is 150pt deep, so it cut through a shadow 2pt behind it
+and half the face went gray. The shadow sits 200pt back, scaled up to cancel the perspective.
+
 ![Version 2 beside version 3: a new card, an Epic card, the collection](cards-v2-v3.jpg)
 
-Version 3 (`cards.html`) is the polish pass asked for after version 2: the frame went from 4 to 5px
+Version 3 (`cards-v3.html`) is the polish pass asked for after version 2: the frame went from 4 to 5px
 down to 2px, the small text became one size, a hairline splits the word from its facts, the card's
 number moved to the bottom corner, the stamp became a solid sticker beside the drawing, Epic kept
 its ink black, Legendary got a second gold hairline, and the shadows and the sway got smaller.
