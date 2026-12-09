@@ -1,5 +1,18 @@
 # Changelog
 
+## 09-12-2026, the card's hear button moves off the drawing
+
+The new-word card's hear button sat on the drawing's right edge. Its black icon ran into the black
+ring of the drawing, so the button read as a gray smudge and the icon could not be made out. The
+brief asks for an audio button that says the word again, so it has to be seen.
+
+- `WordCardFace.large` in `LangBang/Presentation/Cards/WordCard.swift`: the drawing's row now spans
+  the card's width, so the button the row overlays lands at the card's right edge, 18pt in, where
+  `cards.html` has it. The row was only as wide as the drawing.
+- `CardGameUITests.testHearButtonSitsClearOfTheDrawing` fails when the button's left edge is left
+  of the card's middle or its right edge is within 8pt of the card's edge.
+- Stills: `Docs/langbang/exercise-v1/stills/before-hear-first-card.jpg` and `after-hear-first-card.jpg`.
+
 ## 09-12-2026, the first card, the day banner and a landscape clip stop overlapping the top bar
 
 The three overlaps PR 28 left under "Known rough".

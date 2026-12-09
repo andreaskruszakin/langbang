@@ -123,8 +123,9 @@ struct WordCardFace: View {
             .font(.system(size: LBCard.small, weight: .semibold))
             .frame(height: LBCard.topRow)
 
+            // The row spans the card, so the hear button sits at the card's right edge, clear of the drawing.
             StampedDrawing(art: content.art, status: content.status, size: LBCard.Size.large.drawing, tilt: tilt)
-                .frame(height: LBCard.drawingRow, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: LBCard.drawingRow, maxHeight: LBCard.drawingRow, alignment: .leading)
                 .padding(.leading, -4)
                 .padding(.top, 10)
                 .overlay(alignment: .trailing) { hearButton }
