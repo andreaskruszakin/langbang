@@ -1,5 +1,23 @@
 # Changelog
 
+## 09-12-2026, word cards get their kind and four more drawings
+
+Piece 1 of the card build in `Docs/langbang/exercise-v1/CARDS.md`, the card half. Data and drawings
+only, no Swift.
+
+- `scripts/content/cards.py` (new) sets `cardKind` on all 165 words a card can show, and `art` on
+  the 12 words with a drawing of their own. `build_real.py` calls `cards.apply()` in `build_words`,
+  so a rebuild keeps both keys in `LangBang/Resources/Content/words.json`.
+- Four new drawings for words that open rounds 1 to 6 and had none: `w_umai` (a fork with a
+  sparkle), `w_reshipi` (a recipe card), `w_madamada` (an hourglass with sand still on top) and
+  `w_tonikaku` (an arrow that hops a block). Pen code in `Docs/langbang/icons/picker.html`, exported
+  by `build.mjs` to `icon-w_<id>.imageset`.
+- The Thing suit (`ICONS.thing`) is a luggage tag now. As a gem block it read as the Rare gem.
+- `Docs/langbang/icons/sheet.mjs` (new) draws every word drawing, suit and status icon at 128pt and
+  46pt into `Docs/langbang/icons/cards-sheet.png`.
+- `check_content.py` fails on a card word with no `cardKind`, a kind outside the seven, and an
+  `art` with no matching imageset.
+
 ## 09-12-2026, word cards: B is picked, the card icons are in the app's assets, and the build is split
 
 Andreas on version 4: "I think B is great, lets continue". Docs and assets only, no Swift.

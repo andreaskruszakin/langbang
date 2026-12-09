@@ -605,9 +605,10 @@ var LBIcons = (function () {
     p.shape([[6.2, 12.2], [17.8, 12.2], [12, 21.8]], { rk: 0.5 });
     p.dot([12, 9.4], 1.2, true);
   } };
+  // A luggage tag with its hole and string. It was a gem block, which read as the Rare gem (st2).
   ICONS.thing = { label: 'Thing', where: 'Word card suit', draw: function (p) {
-    p.shape([[12, 2.8], [20.6, 9.6], [12, 21.4], [3.4, 9.6]], { rk: 0.9 });
-    p.stroke(line([3.4, 9.6], [20.6, 9.6]), { always: true, taper: [0.34, 0.34], caps: [0, 0], cut: true });
+    p.shape([[2.8, 12], [8.6, 5.4], [21.2, 5.4], [21.2, 18.6], [8.6, 18.6]], { rk: 1.1 });
+    p.dot([8.4, 12], 0.85, true);
   } };
   /* Card statuses: a token, a gem, a star, a crown. Earned in that order. */
   ICONS.st1 = { label: 'Common', where: 'Word card status', draw: function (p) {
@@ -672,6 +673,32 @@ var LBIcons = (function () {
     p.stroke(line([8.6, 21.8], [15.4, 21.8]), { always: true, taper: [0.7, 0.7] });
     p.stroke(cubic([9.4, 5], [8.2, 3.8], [10.4, 2.8], [9.2, 1.4]), { always: true, taper: [0.4, 0.2] });
     p.stroke(cubic([14.6, 5], [13.4, 3.8], [15.6, 2.8], [14.4, 1.4]), { always: true, taper: [0.4, 0.2] });
+  } };
+  // A fork with a sparkle off its tines: good food, said the casual way.
+  ICONS.w_umai = { label: 'Tasty', where: 'Word card art', draw: function (p) {
+    p.shape([[3.4, 7.6], [16.6, 7.6], [16.6, 9.8], [12.2, 13.8], [12.2, 22.4], [7.8, 22.4], [7.8, 13.8], [3.4, 9.8]], { rk: 1.3 });
+    [4.5, 10, 15.5].forEach(function (x) { p.stroke(line([x, 9], [x, 2]), { always: true, taper: [0.95, 0.95], caps: [0, 1] }); });
+    p.shape([[19.4, 9.4], [20.4, 12.6], [23.4, 13.6], [20.4, 14.6], [19.4, 17.8], [18.4, 14.6], [15.4, 13.6], [18.4, 12.6]], { rk: 0.25 });
+  } };
+  // A recipe card with a folded corner and its lines cut out.
+  ICONS.w_reshipi = { label: 'Recipe', where: 'Word card art', draw: function (p) {
+    p.shape([[3.2, 1.2], [13.4, 1.2], [13.4, 8.6], [20.8, 8.6], [20.8, 22.8], [3.2, 22.8]], { rk: 1.2 });
+    p.shape([[15.2, 1.4], [20.6, 6.8], [15.2, 6.8]], { rk: 0.5 });
+    p.dot([7.6, 11.2], 0.62, true); p.stroke(line([10.6, 11.2], [16.8, 11.2]), { always: true, taper: [0.5, 0.5], cut: true });
+    p.dot([7.6, 15.4], 0.62, true); p.stroke(line([10.6, 15.4], [16.8, 15.4]), { always: true, taper: [0.5, 0.5], cut: true });
+    p.dot([7.6, 19.6], 0.62, true); p.stroke(line([10.6, 19.6], [14.4, 19.6]), { always: true, taper: [0.5, 0.5], cut: true });
+  } };
+  // An hourglass with sand still in the top: not done yet, still more to go.
+  ICONS.w_madamada = { label: 'Still more', where: 'Word card art', draw: function (p) {
+    p.shape([[3.6, 0.8], [20.4, 0.8], [20.4, 3.6], [13.6, 12], [20.4, 20.4], [20.4, 23.2], [3.6, 23.2], [3.6, 20.4], [10.4, 12], [3.6, 3.6]], { rk: 0.9 });
+    p.shape([[7.2, 3.8], [16.8, 3.8], [14.4, 6.8], [9.6, 6.8]], { rk: 0.4, cut: true });
+    p.shape([[12, 15.4], [17.6, 20.4], [6.4, 20.4]], { rk: 0.5, cut: true });
+  } };
+  // An arrow that hops over a block and carries on: whatever happens, anyway.
+  ICONS.w_tonikaku = { label: 'Anyway', where: 'Word card art', draw: function (p) {
+    p.shape([[7.6, 15.4], [14.4, 15.4], [14.4, 22.2], [7.6, 22.2]], { rk: 1 });
+    p.stroke(cubic([1.6, 20.6], [2.6, 5.2], [16.6, 2.2], [18.4, 13.4], 40), { always: true, taper: [0.95, 1.25], caps: [1, 0] });
+    p.shape([[13.8, 12.6], [22.6, 12.4], [18.6, 20.2]], { rk: 0.6 });
   } };
   return { ICONS: ICONS, DIRECTIONS: DIRECTIONS, defaults: defaults, svgBody: svgBody, svg: svg, flatSvg: flatSvg };
 })();

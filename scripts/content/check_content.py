@@ -14,12 +14,17 @@ What it checks:
 - `pos` comes from the one list below
 - clips' credits are complete and under a licence the app may use
 - study.json names six placement words, commonest first
+- every word a card can show has a `cardKind` from the seven in cards.py, and an `art` names an
+  icon-<art>.imageset in the app's assets
 """
 import json, re, subprocess, sys
 from pathlib import Path
 
+import cards
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "LangBang/Resources/Content"
+ICONS = ROOT / "LangBang/Resources/Assets.xcassets/Icons"
 
 POS = {
     "noun", "proper noun", "pronoun", "noun, suru verb", "noun, adverb", "suru verb",
@@ -75,7 +80,17 @@ def check_words(words):
                     fail(at, f"kanji entry {k.get('char')} needs meaning, on and kun")
         if "grammar" in w and not isinstance(w["grammar"], str):
             fail(at, "grammar is not a string")
+        check_card(at, w)
     return {w["id"]: w for w in words if "id" in w}
+
+def check_card(at, w):
+    kind = w.get("cardKind")
+    if kind is None and isinstance(w.get("pos"), str) and cards.has_card(w):
+        fail(at, "a card word with no cardKind")
+    if kind is not None and kind not in cards.KINDS:
+        fail(at, f"cardKind {kind!r} is not one of {', '.join(cards.KINDS)}")
+    if "art" in w and not (ICONS / f"icon-{w['art']}.imageset").is_dir():
+        fail(at, f"art {w['art']!r} has no icon-{w['art']}.imageset")
 
 def check_clips(clips, words, sources):
     seen = set()
