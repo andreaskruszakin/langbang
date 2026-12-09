@@ -1,0 +1,133 @@
+# LangBang exercise v1: the content
+
+What the clip bundle holds for the study flow in `PLAN.md`, how to add to it and how to check it.
+The content half of the plan owns `content/`, `scripts/content/` and `LangBang/Resources/Content/`.
+
+## The files
+
+| File | Edited by | What it is |
+| --- | --- | --- |
+| `content/real.source.json` | hand | Every clip: where it is cut from, its credits, its tokens and timings |
+| `content/words.source.json` | hand | The dictionary, one word per line |
+| `content/kanji.source.json` | hand | One entry per kanji used in a lemma |
+| `content/study.source.json` | hand | The placement test |
+| `LangBang/Resources/Content/clips.json`, `words.json`, `study.json` | `build_real.py` | What the app reads. Never edit these by hand |
+| `LangBang/Resources/Content/Clips/real-*.mp4` | `build_real.py --video` | The cut clips, H.264 at CRF 26, AAC 128k |
+
+## The new keys
+
+All of them are additions. Nothing the app on `main` already decodes was renamed, retyped or removed.
+
+`clips.json`, per clip:
+
+- `width`, `height`: the mp4's pixel size, read off the file by `ffprobe` when the bundle is built.
+  Portrait is 720 by 1280, landscape 1280 by 720.
+- `lines` (optional): `[{ "english": "...", "from": 0, "to": 8 }]`. Ranges into `tokens`, `to` not
+  included, covering every token once, punctuation included. Left out, the clip is one line and
+  `english` is its translation. When present, `english` still holds the whole clip's translation.
+
+`clips.json`, per token with a `word`:
+
+- `romaji`: the token as it is said, in Hepburn with macrons (`saikō ni`, `dekimashita`). Particles
+  are written as said: は is `wa`, を is `o`.
+- `gloss`: what the token means in this sentence, 14 characters at most. A particle gets its job in
+  brackets: `(subject)`, `(topic)`, `(you know)`.
+- `form` (optional): `{ "label": "polite past", "rule": "できる + ました" }`, on tokens that are a
+  conjugated or built-up form of their word.
+
+`words.json`, per word:
+
+- `definitionJa`: one plain Japanese sentence, for the 日本語 tab.
+- `kanji`: `[{ "char", "meaning", "on", "kun" }]`, one entry per kanji in the lemma, empty for a
+  kana word. Built from `content/kanji.source.json`, so a kanji is written once however many words
+  use it.
+- `grammar` (optional): one or two sentences on how the word behaves. Written for particles, the
+  copula, auxiliaries and a few verbs that do grammar work.
+- `pos`: now from one list, one spelling per kind:
+
+  noun, proper noun, pronoun, noun, suru verb, noun, adverb, suru verb, verb (godan),
+  verb (ichidan), verb (irregular), i-adjective, na-adjective, adverb, pre-noun, particle, copula,
+  auxiliary, conjunction, interjection.
+
+  `noun (name)` became `proper noun`, `noun, suru-verb` became `noun, suru verb`, and
+  `adverb, noun` became `noun, adverb`. `suru verb` stays for a verb whose lemma ends in する
+  (覚醒する); `noun, suru verb` is a noun that takes する (収録).
+
+`study.json` (new):
+
+```json
+{ "placement": { "questions": ["taberu", "oishii", "reshipi", "shuuroku", "shikou", "shiomusubi"], "defaultResult": 2 } }
+```
+
+One word per frequency band, 1 to 6, commonest first.
+
+Some romaji in `words.json` were changed to match the Hepburn-with-macrons style the rest already
+used: kyou is now kyō, and so on for kankō, hanbāgu, mō, shikō, ningyōyaki, kono yō ni. Names are
+capitalised (Sonikku, Emī, Teirusu, Biggu za Kyatto, Eguzopuraimaru). These are values, not keys.
+
+## How to add a clip
+
+1. Find a Japanese video on Wikimedia Commons under CC BY, CC BY-SA or CC0, with a person speaking.
+   Copy its file page URL (`sourceURL`) and the URL of a transcode (`derivativeURL`, the
+   `.../transcoded/...webm.1080p.vp9.webm` or `720p` one).
+2. Find a stretch of 2 to 9 seconds with one to three short spoken lines. Draft the words and their
+   times with a speech-to-text tool if you like, installed in a virtual environment outside the
+   repo.
+3. Add the clip to `content/real.source.json`: id, topic, `en`, `target` (the word the clip
+   teaches), glyph, speaker, author, licence, licenceURL, sourceURL, derivativeURL, `start` (seconds
+   into the Commons video), `duration`, `crop` (a 9:16 box for portrait, or `null`), optional
+   `landscape: true` for a 1280 by 720 cut, optional `lines`, and `tokens`. A token is
+   `[text, word id or null, role or null, start, end, optional meaningHere, {romaji, gloss, form}]`.
+   `python3 scripts/content/kana.py "{思|おも}います"` drafts the romaji.
+4. Add any new word to `content/words.source.json`, with `definitionJa`, and any new kanji to
+   `content/kanji.source.json`.
+5. `python3 scripts/content/build_real.py --video` cuts every clip again, one Commons request at a
+   time. Without `--video` it only rebuilds the JSON from the mp4s already there.
+6. Look at the cut: frames at each token's start, and the speech against the timings.
+7. Run the checks below.
+
+## How to run the checks
+
+```sh
+python3 scripts/content/build_real.py      # rebuild clips.json, words.json, study.json
+python3 scripts/content/check_content.py   # the bundle against the plan's data rules
+```
+
+`check_content.py` prints the clip count and one line per problem, and exits 1 when there is any.
+It checks the keys the app already decodes, romaji and gloss on every word token (gloss 14
+characters at most), every form, `definitionJa` and a kanji entry for every kanji in every lemma,
+`width` and `height` against `ffprobe`, sound in every mp4, durations, line ranges, `pos` against
+the list above, credits and licences, and the placement words.
+
+## Sources and licences
+
+Every clip is cut from a video on Wikimedia Commons. Each clip's own credit (speaker, author,
+licence, licence URL, Commons file page) is in `content/real.source.json`, and the app shows it on
+Sources.
+
+| Clips | Speaker | Author on Commons | Licence |
+| --- | --- | --- | --- |
+| real-1, real-2, real-9 to real-13 | Ryuji (cooking YouTuber) | 料理研究家リュウジのバズレシピ (Ryuji) | CC BY 4.0 |
+| real-3, real-5 | Aoi Yuki (voice actor) | SEGA | CC BY 3.0 |
+| real-4, real-6 to real-8, real-21, real-22 | Jun'ichi Kanemaru (voice of Sonic) | SEGA | CC BY 3.0 |
+| real-14 to real-18 | Suit (travel YouTuber) | Suit Travel | CC BY 3.0 |
+| real-19, real-20 | A member of i☆Ris (voice actor) | i☆Ris 公式チャンネル | CC BY 3.0 |
+| real-23 | Ryozo Tsujimoto (Monster Hunter producer) | Capcom France | CC BY 3.0 |
+
+## What is written by a model, and what nobody has checked
+
+The Japanese definitions (`definitionJa`), the kanji meanings and readings, the grammar notes, the
+glosses, the forms and the romaji were written by a model (Claude), with no licensed dictionary
+behind them. The frequency bands were already estimates by hand. None of it has been checked by a
+native speaker. Entries a native speaker should look at first:
+
+- `definitionJa` for `tte`, `no-thing`, `to-when`, `mitaina` and `youna`: grammar words are hard to
+  define in one plain sentence, and these may read stiff or slightly off.
+- `sakisama`: the definition says Saki-sama is the fan name for i☆Ris member Saki Yamakita, which
+  repeats what v0 assumed and was not checked.
+- Kanji readings: only the common on and kun readings are listed, not every reading. 渋 (ジュウ),
+  憧 (ショウ, ドウ) and 狩 (シュ) are the ones most worth a second look.
+- `form` rules are written as a learner's shorthand (`思う + ます` for 思います, `言う + われる + て`
+  for 言われて), not as a linguist's stem analysis.
+- Glosses for fillers and sentence-end particles (`(you know)`, `(you see)`, `(right?)`) are one
+  reading among several.
