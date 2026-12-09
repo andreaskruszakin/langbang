@@ -120,7 +120,9 @@ final class WalkthroughRecording: XCTestCase {
         XCTAssertTrue(roundEnd.waitForExistence(timeout: 5))
         hold(3)
         app.buttons["next-word"].tap()
-        hold(3)
+        // The next round opens on its new-word card, which hides the tab bar until its countdown runs out.
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        hold(2)
 
         app.tabBars.buttons["Words"].tap()
         hold(2.5)

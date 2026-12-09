@@ -7,6 +7,8 @@
 # LANGBANG_DEVICE names the simulator (default "LangBang iPhone 17 Pro").
 # LANGBANG_NO_WINDOW=1 records without opening the simulator window.
 set -euo pipefail
+# ffmpeg comes from Homebrew, which a non-login shell over ssh leaves off the path.
+export PATH="/opt/homebrew/bin:$PATH"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TAKE="${LANGBANG_TAKE:-Round}"
 OUT="${1:-$ROOT/exports/langbang-$(echo "$TAKE" | tr '[:upper:]' '[:lower:]').mp4}"

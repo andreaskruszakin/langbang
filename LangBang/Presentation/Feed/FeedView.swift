@@ -9,6 +9,7 @@ struct FeedView: View {
     @State private var showTopics = false
     @State private var showProgress = false
     @State private var more: Clip?
+    @State private var openedMore = false
 
     var body: some View {
         // The tab bar's top edge, read before the pages ignore the safe area, so a clip's bottom
@@ -53,6 +54,11 @@ struct FeedView: View {
         .onChange(of: app.topics) { _, _ in model.restart() }
         .sheet(item: $model.dictionary) { selection in
             DictionarySheet(selection: selection) { model.playToken($0, on: selection.pageID) }
+        }
+        .task(id: model.activePage?.id) {
+            guard app.options.openMore, !openedMore, let clip = model.activePage?.clip else { return }
+            openedMore = true
+            more = clip
         }
         .sheet(item: $more) { clip in
             MoreSheet(model: model, clip: clip)

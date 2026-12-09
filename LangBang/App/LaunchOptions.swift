@@ -35,6 +35,8 @@ struct LaunchOptions {
     let openProgress: Bool
     let jump: String?
     let openDictionary: Bool
+    /// `-more`: the More sheet opens on the first clip, for the still of the hands-free switch.
+    let openMore: Bool
     let seed: UInt64?
     let freezeAt: Double?
     let muted: Bool
@@ -62,6 +64,7 @@ struct LaunchOptions {
         openProgress = arguments.contains("-progress") || arguments.contains("-days")
         jump = value("-jump")
         openDictionary = arguments.contains("-dictionary")
+        openMore = arguments.contains("-more")
         seed = value("-seed").flatMap(UInt64.init)
         freezeAt = value("-freezeAt").flatMap(Double.init)
         muted = arguments.contains("-muted")

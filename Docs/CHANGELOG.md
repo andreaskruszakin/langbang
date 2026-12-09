@@ -1,5 +1,46 @@
 # Changelog
 
+## 09-12-2026, the study flow builds and runs: tab bar, right rail, clips that repeat, How it works
+
+PR #7 had never been compiled. It now builds on the Mac with no warnings, `swift test` passes 18
+engine tests, and the UI tests pass on an iPhone 17 Pro simulator. After the first run on his phone
+Andreas asked for "this nice navigation we had before", the buttons on the right ("That was good
+UX"), a progress bar "like on Instagram above the action bar", and a Talk screen that "has to be
+fun". This brings them in.
+
+- Tab bar: `MainTabs` in `RootView.swift` is a `TabView` with Watch, Words and Talk, and
+  `AppModel.tab` picks the tab. `FeedViewModel.hidesTabBar` hides it on the new-word card, the
+  tests and the round end. The feed reads the bar's height through `feedBottomInset`, so the bottom
+  row sits above the bar and the progress line runs along its top edge. `YourWordsView` keeps
+  Settings and loses its Talk button; `-words`, `-settings` and `-talk` open their tab.
+- Right rail: `RightRail.swift` brings back Banger, Replay, 0.75x, Subtitles, Share and More as a
+  column of glass buttons. `ClipPage` shows only the speaker and topic in its bottom row, and a
+  landscape clip sits higher so the rail clears it.
+- Clips repeat until a swipe: `ClipPlayer.repeats`, `onMark` and `markShare` count a clip once at
+  80% and give its EXP once (`FeedViewModel.count`). Hands-free (`LearnerPreferences.handsFree`,
+  off by default, a switch in `MoreSheet` and Settings) plays each clip once and moves on. The old
+  `autoplay` value is not read, so nobody starts hands-free. `NewWordCard` always counts down and
+  holds while touched; a test moves on 1.5 seconds after an answer; with hands-free off the round
+  end waits for Next word.
+- Onboarding has fourteen screens: `HowItWorksStep` after Good news, copy in
+  `OnboardingCopy.HowItWorks`. Travel is a live topic on Topics (`OnboardingSamples.soonTopics`
+  keeps Music and Comedy).
+- Talk: once a conversation starts, Bang moves closer and the status and word chips fade, leaving a
+  speech bubble with Bang's line (`TalkView`).
+- Names: a proper noun reads "Name" on the new-word card and "name" in the dictionary
+  (`Word.kind`, `DictionarySheet`).
+- Fixes: answer buttons, the test page and the round end keep their own accessibility ids
+  (`.accessibilityElement(children: .contain)`); a hidden feed no longer counts a clip; word cards
+  in Your words stop catching taps meant for the filters (`contentShape`); the Ready step's level
+  line no longer warns.
+- Tests: `testThreeFullRoundsOnTheBundledContent` plays three rounds on the real `clips.json` from
+  the default placement; `testHandsFreeStartsOffEvenWhenTheFirstBuildSavedItOn`. The whole-round UI
+  test swipes between clips, `testHandsFreeFromMoreMovesOnByItself` is new, and the onboarding tests
+  walk fourteen screens. `-more` opens the More sheet for a still.
+- Stills in `Docs/langbang/screens/exercise-v1/` from `scripts/langbang-shots.sh`, recordings in
+  `exports/langbang-round.mp4` and `exports/langbang-onboarding.mp4` from
+  `scripts/langbang-walkthrough.sh` (`LANGBANG_TAKE=Round` or `Onboarding`).
+
 ## 09-12-2026, onboarding v2: thirteen steps on paper, and a daily goal in rounds
 
 Andreas asked for the onboarding to be redone on TunnelVision's structure, with reviews, and more
