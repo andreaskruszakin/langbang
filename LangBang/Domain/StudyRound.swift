@@ -16,6 +16,8 @@ enum StudyRules {
     static let countdown: Double = 5
     /// Seconds a test waits after the answer before the next one.
     static let afterAnswer: Double = 1.5
+    /// A round opens on a new word that at least this many later clips say, when one exists.
+    static let comesBack = 4
 
     /// The learner stayed long enough on a clip for it to count.
     static func counts(stayed seconds: Double, duration: Double) -> Bool {
@@ -80,8 +82,13 @@ struct RoundPlanner {
         clip.wordIDs.filter { words[$0] != nil && levels($0) == nil }
     }
 
-    /// Opens on the unwatched clip with exactly one unknown word, the commonest such word first, then
-    /// clip order. Without one, the unwatched clip with the fewest unknown words. Without any, no card.
+    /// The opening rule in content.md, "How a round picks its new word". Among unwatched clips with
+    /// exactly one unknown word, where that word is a noun, verb or adjective, count the other such
+    /// clips whose only unknown word is the same one: the clips it opens up once learned. Open on the
+    /// clip with the highest count, at least `StudyRules.comesBack`; ties go to the commoner word, the
+    /// shorter clip, then clip order. With none, the commonest single unknown word, then clip order;
+    /// else the clip with the fewest unknown words. Without any unknown word, no card.
+    /// `scripts/content/check_rounds.py` plays the same rule on the bundle.
     func opening(watched: Set<String>) -> Clip? {
         let candidates = clips.enumerated().compactMap { offset, clip -> (offset: Int, clip: Clip, unknown: [String])? in
             guard !watched.contains(clip.id) else { return nil }
@@ -89,10 +96,19 @@ struct RoundPlanner {
             return unknown.isEmpty ? nil : (offset, clip, unknown)
         }
         let single = candidates.filter { $0.unknown.count == 1 }
+        func band(_ id: String) -> Int { words[id]?.band.rawValue ?? Int.max }
+        let opensUp = single.compactMap { candidate -> (key: [Int], clip: Clip)? in
+            let word = candidate.unknown[0]
+            guard words[word]?.isContentWord == true else { return nil }
+            let count = single.filter { $0.clip.id != candidate.clip.id && $0.unknown[0] == word }.count
+            guard count >= StudyRules.comesBack else { return nil }
+            let size = candidate.clip.tokens.filter { $0.word != nil }.count
+            return ([-count, band(word), size, candidate.offset], candidate.clip)
+        }
+        if let best = opensUp.min(by: { $0.key.lexicographicallyPrecedes($1.key) }) { return best.clip }
         if !single.isEmpty {
             return single.min { a, b in
-                let bandA = words[a.unknown[0]]?.band.rawValue ?? Int.max
-                let bandB = words[b.unknown[0]]?.band.rawValue ?? Int.max
+                let bandA = band(a.unknown[0]), bandB = band(b.unknown[0])
                 return bandA != bandB ? bandA < bandB : a.offset < b.offset
             }?.clip
         }
