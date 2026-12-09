@@ -61,6 +61,10 @@ enum LBColor {
     static let lockScreen = Color(white: 0.043)
     static let lockBanner = Color.white.opacity(0.16)
     /// The card back under the top one on Ready: the accent mixed 55% with black.
+    /// The light red among onboarding's thrown bangs.
+    static let burstLight = Color(red: 1.0, green: 0.541, blue: 0.451)
+    /// Check's right answer: the green at 26% over the card.
+    static let rightOnPaper = Color(red: 0.774, green: 0.896, blue: 0.825)
     static let cardBackDeep = Color(red: 0.495, green: 0.033, blue: 0.066)
 }
 
@@ -91,20 +95,26 @@ enum LBMotion {
     /// A countdown hairline: linear, so its length reads as time left.
     static func countdown(_ seconds: Double) -> Animation { .linear(duration: seconds) }
 
-    // Onboarding (ONBOARDING.md, "Behaviour the mock cannot show").
-    /// The gap between a step's heading and its options as they rise in.
-    static let stagger = 0.04
-    /// Reviews sliding in on Good news, 80 ms apart.
-    static let review = Animation.spring(response: 0.6, dampingFraction: 0.82)
-    static let reviewGap = 0.08
-    /// The reminder banner springing onto the lock screen.
-    static let banner = Animation.spring(response: 0.5, dampingFraction: 0.7)
+    // Onboarding (ONBOARDING.md, "Fun pass"). One spring for every arrival: the mock's
+    // `cubic-bezier(.3, 1.56, .45, 1)` over 380 ms peaks about 10% past its target, and a SwiftUI
+    // spring with a bounce of 0.4 overshoots by the same amount, which matched it by eye.
+    static let onboard = Animation.spring(duration: LBOnboard.Dials.pageMove, bounce: 0.4)
+    /// Bang flying between his places.
+    static let bangFly = Animation.spring(duration: 0.56, bounce: 0.4)
+    /// The screen that is leaving: 160 ms, faster than anything arriving.
+    static let screenLeave = Animation.easeIn(duration: 0.16)
+    /// A picked row's red tint filling from the left.
+    static let tintFill = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.32)
+    /// Reviews sliding in on Good news, 160 ms apart.
+    static let reviewGap = 0.16
+    /// The reminder banner springing up onto the lock screen.
+    static let banner = Animation.spring(duration: 0.62, bounce: 0.4)
     /// A curve drawing itself on Result: ease-out over 1.3 seconds.
     static let draw = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 1.3)
     /// How long each line holds on Building before it rolls up into the next.
-    static let buildingLine: Duration = .milliseconds(900)
+    static let buildingLine: Duration = .milliseconds(860)
     /// Ready's top card turning over.
-    static let flip = Animation.spring(response: 0.55, dampingFraction: 0.78)
+    static let flip = Animation.spring(duration: 0.85, bounce: 0.4)
 }
 
 /// TunnelVision's primary button: a white pill with a black label. `bang` makes it red, for the one

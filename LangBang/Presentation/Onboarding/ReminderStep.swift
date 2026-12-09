@@ -1,22 +1,23 @@
 import SwiftUI
 
-/// Reminder: a lock screen with the reminder on it, shown before the phone asks. The banner springs
-/// on half a second after the step arrives. The times under it pick when it comes; the dock's red
-/// button asks the phone and schedules it, and "Not now" asks for nothing. TunnelVision's
-/// notification step.
+/// Reminder: a lock screen with the reminder on it, shown before the phone asks. The banner, glass
+/// with the real app icon, springs up onto it 700 ms after the step arrives and lands with a thud.
+/// The times under it pick when it comes; the dock's red button asks the phone and schedules it,
+/// and "Not now" asks for nothing. TunnelVision's notification step.
 struct ReminderStep: View {
     @Binding var time: ReminderTime
     /// The newest word, which the reminder names. Nil before the first card.
     let word: String?
-    let onPick: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bannerIn = false
 
     var body: some View {
-        OnboardingPage(title: OnboardingCopy.Reminder.title, subtitle: OnboardingCopy.Reminder.subtitle) {
+        QuestionPage(title: OnboardingCopy.Reminder.title) {
             VStack(spacing: 14) {
                 lockScreen
+                    .onboardingRise(1)
                 times
+                    .onboardingRise(2)
             }
         }
         .task {
@@ -24,8 +25,11 @@ struct ReminderStep: View {
                 withAnimation(.easeOut(duration: 0.25)) { bannerIn = true }
                 return
             }
-            try? await Task.sleep(for: .milliseconds(500))
+            try? await Task.sleep(for: .milliseconds(700))
             withAnimation(LBMotion.banner) { bannerIn = true }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            OnboardHaptic.thud.play()
         }
     }
 
@@ -51,15 +55,14 @@ struct ReminderStep: View {
         .foregroundStyle(Color.white)
         .frame(maxWidth: .infinity, minHeight: LBOnboard.lockHeight)
         .background(LBColor.lockScreen, in: RoundedRectangle(cornerRadius: LBOnboard.lockCorner, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: LBOnboard.lockCorner, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview: at \(time.label), LangBang says: \(Reminders.message(word: word))")
     }
 
     private var banner: some View {
         HStack(spacing: 11) {
-            BangMark(size: 20, color: LBColor.onAccent)
-                .frame(width: 40, height: 40)
-                .background(LBColor.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            AppIconArt(size: 40)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(OnboardingCopy.Reminder.app).font(.system(size: 14.5, weight: .semibold))
@@ -73,9 +76,9 @@ struct ReminderStep: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(LBColor.lockBanner, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .scaleEffect(bannerIn || reduceMotion ? 1 : 0.94)
-        .offset(y: bannerIn || reduceMotion ? 0 : 24)
+        .glassEffect(cornerRadius: 22, tint: LBColor.lockBanner)
+        .scaleEffect(bannerIn || reduceMotion ? 1 : 0.9)
+        .offset(y: bannerIn || reduceMotion ? 0 : 120)
         .opacity(bannerIn ? 1 : 0)
     }
 
@@ -85,8 +88,8 @@ struct ReminderStep: View {
             ForEach(ReminderTime.presets, id: \.time) { preset in
                 let picked = preset.time == time
                 Button {
-                    onPick()
-                    withAnimation(LBMotion.arrive) { time = preset.time }
+                    OnboardHaptic.tick.play()
+                    withAnimation(LBMotion.onboard) { time = preset.time }
                 } label: {
                     Text(preset.time.label)
                         .font(.system(size: 15, weight: picked ? .semibold : .medium))

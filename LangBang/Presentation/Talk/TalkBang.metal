@@ -127,13 +127,21 @@ using namespace talkbang;
 /// - heat: how much of the icon's red shows. Low at rest; red belongs to the moments that matter.
 /// - motion: 1 normally, 0 under Reduce Motion (the shape holds still, the light still follows).
 /// - mouth: the ! dot's width and height as multiples of its rest size, from the vowel Bang is saying.
+/// - bend: how far the glass bends what is behind it. Talk uses 14.
+/// - through: how much of what is behind shows through the glass, 0...1. Talk uses 0.28.
+/// - paper: 0 on Talk's black ground; 1 on paper, where a glow would vanish, so the paper around
+///   the glass is tinted toward red instead and nothing fades at the view's edge.
+/// - centre, box: where Bang stands in the view and the height of the box he is drawn in, in
+///   points. Talk passes the view's middle and height; onboarding's Hello draws him over a wider
+///   layer of word pills.
 [[ stitchable ]] half4 talkBang(float2 position, SwiftUI::Layer layer, float2 size, float time,
                                 float level, float listen, float speak, float heat, float motion,
-                                float2 mouth) {
-    // Points to icon units: the mark (about 630 units tall) fills three quarters of the height,
+                                float2 mouth, float bendStrength, float through, float paper,
+                                float2 centre, float box) {
+    // Points to icon units: the mark (about 630 units tall) fills three quarters of the box,
     // leaving room for the glow and for squash and stretch.
-    float unitsPerPoint = 840.0 / size.y;
-    float2 p = (position - size * 0.5) * unitsPerPoint;
+    float unitsPerPoint = 840.0 / box;
+    float2 p = (position - centre) * unitsPerPoint;
 
     float breath = sin(time * 1.5);
     Pose pose;
@@ -157,7 +165,10 @@ using namespace talkbang;
     // Everything outside the glass fades out before the view's edge, so no box shows.
     float2 edge = min(position, size - position);
     float fade = smoothstep(0.0, 64.0, edge.x) * smoothstep(0.0, 64.0, edge.y);
-    half4 outside = (behind + half4(glowColor * glowAmount, glowAmount)) * half(fade);
+    half4 onDark = (behind + half4(glowColor * glowAmount, glowAmount)) * half(fade);
+    // On paper the glow would add light to a ground that is already light, so it tints instead.
+    half4 onLight = half4(mix(behind.rgb, glowColor * behind.a, half(min(glowAmount * 1.6, 0.6))), behind.a);
+    half4 outside = mix(onDark, onLight, half(paper));
 
     if (coverage <= 0.0) return outside;
 
@@ -172,7 +183,7 @@ using namespace talkbang;
     float3 n = normalize(float3(grad * slope, 1.0));
 
     // Refraction: the layer behind bends toward the rim.
-    float2 bend = n.xy * 14.0 * (1 - n.z) / max(n.z, 0.2);
+    float2 bend = n.xy * bendStrength * (1 - n.z) / max(n.z, 0.2);
     half4 refracted = layer.sample(position - bend);
 
     // Body colour from the icon's gradient, in the piece's own box. At rest it is dark ruby glass,
@@ -186,7 +197,7 @@ using namespace talkbang;
     body += half3(1.0, 0.36, 0.28) * half(speak * level * 0.3 * inside);
 
     // Glass lets some of what is behind through.
-    half3 glass = mix(refracted.rgb, body, half(0.72));
+    half3 glass = mix(refracted.rgb, body, half(1 - through));
 
     // Light from up and to the left, like the icon's gloss.
     float3 light = normalize(float3(-0.55, -0.7, 0.9));
