@@ -18,7 +18,7 @@ up from Common to Rare, Epic and Legendary as you get its word right.
 
 Two recordings from the simulator, both without sound:
 
-- `exports/langbang-full-run-215s.mp4`: the whole app in one take. Onboarding from its first
+- `exports/langbang-full-run-210s.mp4`: the whole app in one take. Onboarding from its first
   screen, the round it leads into, Your words, then a call with Bang.
 - `exports/langbang-study-round-141s.mp4`: one round alone.
 
