@@ -1,5 +1,14 @@
 # Changelog
 
+## 09-12-2026, the plan for a longer, cheekier onboarding
+
+Andreas asked for the onboarding to be redone on TunnelVision's structure, with reviews, and in a
+voice that is on the nose ("Ready to bang?", "language learning with benefits").
+`Docs/langbang/exercise-v1/onboarding.html` draws thirteen screens in two voices, and
+`Docs/langbang/exercise-v1/ONBOARDING.md` sets the flow, the copy, what each screen takes from
+TunnelVision, the motion, and the checks. The reviews, rating and learner count are made up for the
+demo and the plan says so. No app code changed.
+
 ## 09-12-2026, eight clips show their whole wide frame
 
 The study flow shows clips of both shapes, and the bundle had only portrait crops. real-11,
