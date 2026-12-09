@@ -121,6 +121,7 @@ struct YourWordsView: View {
                 Button { open(entry) } label: {
                     MiniWordCard(word: entry.word, level: entry.level, clipID: entry.clipID,
                                  isNew: entry.level == 1, ground: .white)
+                        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityIdentifier("word-\(entry.word.id)")
