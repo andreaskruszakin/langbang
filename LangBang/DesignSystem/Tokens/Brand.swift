@@ -66,6 +66,33 @@ enum LBColor {
     /// Check's right answer: the green at 26% over the card.
     static let rightOnPaper = Color(red: 0.774, green: 0.896, blue: 0.825)
     static let cardBackDeep = Color(red: 0.495, green: 0.033, blue: 0.066)
+
+    // Word cards (exercise-v1/cards.html, version 4).
+    /// The card's warm white paper, #FCFBF8.
+    static let cardPaper = Color(red: 0.988, green: 0.984, blue: 0.973)
+    /// Labels on a card: the mock's second gray, #6B6862.
+    static let cardMuted = Color(red: 0.420, green: 0.408, blue: 0.384)
+    /// The cream edge seen while a card is side-on, #E4E0D6.
+    static let cardEdge = Color(red: 0.894, green: 0.878, blue: 0.839)
+    /// The table shadow under a card, rgba(20,20,20,.42).
+    static let cardShadow = paperInk.opacity(0.42)
+    /// Legendary's black card, #0E0E0E, and its pale labels, #DCD7CE.
+    static let legendaryCard = Color(white: 0.055)
+    static let legendaryMuted = Color(red: 0.863, green: 0.843, blue: 0.808)
+    /// Legendary's gold frame, #C9A02C.
+    static let gold = Color(red: 0.788, green: 0.627, blue: 0.173)
+    static let goldLight = Color(red: 0.953, green: 0.812, blue: 0.388)
+    /// Epic's chip and violet, #6A4CF0 on #EFEBFF.
+    static let epic = Color(red: 0.416, green: 0.298, blue: 0.941)
+    static let epicChip = Color(red: 0.937, green: 0.922, blue: 1.0)
+    /// Epic's rainbow frame, in order round the card.
+    static let epicFrame: [Color] = [
+        Color(red: 0.482, green: 0.361, blue: 1.0), Color(red: 0.098, green: 0.761, blue: 0.910),
+        Color(red: 0.239, green: 0.863, blue: 0.518), Color(red: 1.0, green: 0.824, blue: 0.247),
+        Color(red: 1.0, green: 0.361, blue: 0.541), Color(red: 0.482, green: 0.361, blue: 1.0),
+    ]
+    /// The faint gray of a card not met yet in the collection.
+    static let cardUnmet = paperInk.opacity(0.06)
 }
 
 /// System type throughout, as in TunnelVision: bold titles, regular body, Hiragino for Japanese.
@@ -115,6 +142,18 @@ enum LBMotion {
     static let buildingLine: Duration = .milliseconds(860)
     /// Ready's top card turning over.
     static let flip = Animation.spring(duration: 0.85, bounce: 0.4)
+
+    // Word cards (exercise-v1/cards.html, version 4).
+    /// The arrival spring of the mock, `cubic-bezier(.3, 1.56, .45, 1)`.
+    static let cardArrive = Animation.spring(duration: 0.5, bounce: 0.4)
+    /// The turn, every segment on `cubic-bezier(.45, 0, .2, 1)`.
+    static let turnCurve = UnitCurve.bezier(startControlPoint: UnitPoint(x: 0.45, y: 0),
+                                            endControlPoint: UnitPoint(x: 0.2, y: 1))
+    /// A card leaving into a counter or a pill.
+    static let cardTake = Animation.timingCurve(0.5, 0, 0.3, 1, duration: LBCard.Time.take)
+    /// The table shadow settling back after a lift, and the blur coming and going.
+    static let cardShadow = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.3)
+    static let backdrop = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.5)
 }
 
 /// TunnelVision's primary button: a white pill with a black label. `bang` makes it red, for the one

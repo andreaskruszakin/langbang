@@ -103,6 +103,7 @@ private extension FeedViewModel.Page {
 /// pill opens Your words.
 private struct FeedTopBar: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.cardsStill) private var still
     let onTopics: () -> Void
     let onProgress: () -> Void
     let onWords: () -> Void
@@ -133,9 +134,10 @@ private struct FeedTopBar: View {
             }
             .buttonStyle(PressStyle())
             .fixedSize()
-            .overlay(alignment: .bottom) { ExpPop() }
             .accessibilityLabel("Level \(app.expLevel), \(app.exp) EXP")
             .accessibilityIdentifier("level-pill")
+            // Outside the button's own element, so VoiceOver and the UI tests can read the pop.
+            .overlay(alignment: .bottom) { ExpPop() }
 
             Button(action: onWords) {
                 HStack(spacing: 6) {
@@ -148,6 +150,13 @@ private struct FeedTopBar: View {
             }
             .buttonStyle(PressStyle())
             .fixedSize()
+            // A new word's card lands here: the pill takes it with a small bump.
+            .keyframeAnimator(initialValue: 1.0, trigger: app.wordsSeen) { pill, scale in
+                pill.scaleEffect(still ? 1 : scale)
+            } keyframes: { _ in
+                CubicKeyframe(1.16, duration: 0.12)
+                SpringKeyframe(1, duration: 0.36, spring: .bouncy)
+            }
             .accessibilityLabel("\(app.wordsSeen) words seen. Your words")
             .accessibilityIdentifier("words-seen")
         }

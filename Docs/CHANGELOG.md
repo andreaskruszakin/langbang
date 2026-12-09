@@ -1,5 +1,37 @@
 # Changelog
 
+## 09-12-2026, word cards play as a card game: status, the turn, foil and four moments
+
+Piece 2 of `Docs/langbang/exercise-v1/CARDS.md`, built from `cards.html` version 4, art direction B.
+A card used to be a clip frame with a red line under it. Now it is a card you collect.
+
+- Status: `LangBang/Domain/CardStatus.swift` (`CardStatus`, `CardKind`). A word's card is Common,
+  then Rare, Epic and Legendary after one, two and three right answers. `WordRecord` gains
+  `rightAnswers` and `needsRefresh`, read with defaults so saved records still load.
+  `LevelChange` carries `fromStatus`, `toStatus`, `statusUp` and `reachedLegendary`.
+- The card: `Presentation/Cards/WordCard.swift` (`WordCardFace`, `WordCardBack`, `UnmetCard`,
+  `StampedDrawing`), sized and timed by `DesignSystem/Tokens/Cards.swift` (`LBCard`). New colours
+  in `LBColor` and curves in `LBMotion`.
+- The turn and the deal: `StageCard.swift`. The card flies in face down, turns over in 620ms and
+  sways with the phone. Its shadow stays on the table.
+- Foil: `CardFinish.metal` and `CardFinish.swift`. All four statuses run on shaders: paper grain,
+  red sheen, holo and gold foil, lit by `TiltSource`.
+- The moments: `NewWordCard.swift` (the card speaks, then flies into the words counter, which only
+  counts it then), `TestPage.swift` (`RightAnswerPop`), `RoundEndPage.swift` (the hand and
+  `LegendaryShowcase`) and `YourWordsView.swift` (status chips, unmet cards, a card dealt up large).
+- Haptics: `CardHaptics.swift`, five of them (whoosh, thud, rise, tick, yes). `-traceHaptics`
+  writes each one with its time to a hidden line for the UI tests.
+- Reduce Motion, or `-reduceMotion`, sets `cardsStill`: cards fade in where they rest, with no
+  flight, sway or burst.
+- Gone: `MiniWordCard`, the test's result row with its clip frame, and the cheeky lines on the
+  test sheet, the new-word card and the round end.
+- Tests: `CardStatusTests` and `CardGameUITests`. `CoreLoopUITests` now waits on the status pill
+  and opens the dictionary from the dealt-up card. `OnboardingUITests.placementAnswers` reads the
+  placement words study.json asks now (rice, fried chicken), which had failed on main too.
+- Fixed on the way: `ClipBlurBackdrop` sized its stack to the clip frame, which pushed cards and
+  buttons off the screen, and a card's stamped drawing caught taps meant for the filters above the
+  grid (`WordCardFace` now has a content shape).
+
 ## 09-12-2026, the dictionary gets pitch accent, kanji details and a grammar note for every line
 
 Piece 1 of the card build, the dictionary half, for gap 5 in `STUDY-FLOW-AUDIT.md`. Data only, no

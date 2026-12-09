@@ -150,6 +150,12 @@ struct Word: Codable, Identifiable, Hashable {
     let kanji: [KanjiEntry]?
     /// One or two sentences on how the word behaves, for the Grammar tab.
     let grammar: String?
+    /// The kind of word on its card, a `CardKind` raw value. Left out by older content; `CardKind`
+    /// then works it out from `pos`. Kept as a string so a kind this build doesn't know still loads.
+    let cardKind: String?
+    /// The word's own drawing, an icon name without its prefix such as `w_oishii`. Left out when the
+    /// word shows its kind's drawing.
+    let art: String?
 
     /// The kind of word without its detail: "verb (godan)" and "noun, suru verb" give "verb" and "noun".
     /// A proper noun reads "name", the word a learner uses for Tokyo or Sonic.

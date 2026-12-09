@@ -10,6 +10,27 @@ struct WordRecord: Codable, Hashable {
     /// The clip the learner met it in, for the frame on its card.
     var clipID: String?
     var metAt: Date?
+    /// Right answers about the word in checks, capped at `CardStatus.rightAnswersToTop`. Its card's
+    /// status is this plus one. Never goes down.
+    var rightAnswers = 0
+    /// The last check on the word went wrong: its card says "Needs a refresh" until the next right
+    /// answer. The status stays where it was.
+    var needsRefresh = false
+}
+
+extension WordRecord {
+    /// Records saved before cards earned a status load as Common with nothing to refresh.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        level = try values.decode(Int.self, forKey: .level)
+        number = try values.decodeIfPresent(Int.self, forKey: .number)
+        clipID = try values.decodeIfPresent(String.self, forKey: .clipID)
+        metAt = try values.decodeIfPresent(Date.self, forKey: .metAt)
+        rightAnswers = try values.decodeIfPresent(Int.self, forKey: .rightAnswers) ?? 0
+        needsRefresh = try values.decodeIfPresent(Bool.self, forKey: .needsRefresh) ?? false
+    }
+
+    var status: CardStatus { CardStatus(rightAnswers: rightAnswers) }
 }
 
 /// Everything the learner has done that outlives a session. Stored as one JSON file on the device.

@@ -75,10 +75,11 @@ final class WalkthroughRecording: XCTestCase {
     }
 
     /// One whole round as the app starts: the cards on their countdown, each clip repeating until
-    /// it has counted and the take swipes on, the dictionary and More on the way, five tests, the
-    /// round end, then the Words and Talk tabs.
+    /// it has counted and the take swipes on, the dictionary and More on the way, five tests answered
+    /// right so each card pops up a status, the round end's hand, then a card dealt up from Words and
+    /// the Talk tab.
     func testRound() {
-        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seed", "7"]
+        app.launchArguments = ["-reset", "-muted", "-markRight", "-topics", "food", "-seed", "7"]
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 5))
         // The cards move on by themselves; the first clip then plays.
@@ -114,17 +115,17 @@ final class WalkthroughRecording: XCTestCase {
         }
         XCTAssertTrue(tests.waitForExistence(timeout: 5))
         let roundEnd = app.descendants(matching: .any)["round-end"].firstMatch
-        let open = app.buttons.matching(NSPredicate(format: "identifier == 'answer-0' AND enabled == true")).firstMatch
+        let right = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-right' AND enabled == true")).firstMatch
         var answered = 0
         while !roundEnd.exists, answered < 5 {
-            XCTAssertTrue(open.waitForExistence(timeout: 20))
+            XCTAssertTrue(right.waitForExistence(timeout: 20))
             hold(1.6)
-            app.buttons.matching(NSPredicate(format: "identifier == 'answer-\(answered % 4)' AND enabled == true")).firstMatch.tap()
+            right.tap()
             answered += 1
             hold(2.2)
         }
         XCTAssertTrue(roundEnd.waitForExistence(timeout: 5))
-        hold(3)
+        hold(4)
         app.buttons["next-word"].tap()
         // The next round opens on its new-word card, which hides the tab bar until its countdown runs out.
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
@@ -133,7 +134,9 @@ final class WalkthroughRecording: XCTestCase {
         app.tabBars.buttons["Words"].tap()
         hold(2.5)
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'word-'")).firstMatch.tap()
-        hold(3)
+        hold(2.5)
+        app.buttons["open-dictionary"].tap()
+        hold(2.5)
         app.swipeDown(velocity: .fast)
         hold(1.5)
         app.tabBars.buttons["Talk"].tap()
@@ -177,6 +180,91 @@ final class WalkthroughRecording: XCTestCase {
         app.buttons["start"].press(forDuration: 1.1)
         XCTAssertTrue(app.buttons["start-watching"].waitForExistence(timeout: 4))
         still("onboarding-14-ready-turned")
+    }
+
+    /// The four card moments for the hand-back, before and after: a new word, a right answer, the
+    /// round end and Your words. Runs on any build of the app, so the same script takes the stills
+    /// from `main` and from a branch. LANGBANG_STILLS is the folder; LANGBANG_END_JUMP=end stops at
+    /// the plain round end, for a build without word cards, which has no Legendary showcase.
+    func testCardStills() throws {
+        let environment = ProcessInfo.processInfo.environment
+        let folder = try XCTUnwrap(environment["LANGBANG_STILLS"])
+        func still(_ name: String) {
+            try? XCUIScreen.main.screenshot().pngRepresentation
+                .write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+        }
+        func launch(_ arguments: [String]) {
+            app.terminate()
+            app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seed", "7"] + arguments
+            app.launch()
+        }
+
+        launch([])
+        XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 6))
+        hold(2.6)
+        still("cards-1-new-word")
+
+        launch(["-jump", "tests"])
+        for index in 0..<4 {
+            let answer = app.buttons.matching(NSPredicate(format: "identifier == 'answer-\(index)' AND enabled == true")).firstMatch
+            XCTAssertTrue(answer.waitForExistence(timeout: 10))
+            answer.tap()
+            if (app.buttons["answer-\(index)"].value as? String) == "Right" {
+                hold(1.7)
+                still("cards-2-right-answer")
+                break
+            }
+            hold(1.8)
+        }
+
+        launch(["-jump", "end"])
+        XCTAssertTrue(app.descendants(matching: .any)["round-end"].firstMatch.waitForExistence(timeout: 8))
+        hold(1.8)
+        still("cards-3-round-end")
+        // A build without word cards has no showcase; the before run stops at the plain round end.
+        if environment["LANGBANG_END_JUMP"] != "end" {
+            launch(["-jump", "legendary"])
+            // "Keep going" waits, faded and disabled, until the card has come round gold.
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'keep-going' AND enabled == true"))
+                .firstMatch.waitForExistence(timeout: 12))
+            hold(0.6)
+            still("cards-3-round-end-legendary")
+        }
+
+        launch(["-seedWords", "-words"])
+        XCTAssertTrue(app.descendants(matching: .any)["your-words"].firstMatch.waitForExistence(timeout: 6))
+        hold(2)
+        still("cards-4-your-words")
+        // A build without word cards stops here; the awkward cases need the new cards.
+        guard environment["LANGBANG_END_JUMP"] != "end" else { return }
+        for word in ["mechakucha", "konbini"] {
+            app.buttons["word-\(word)"].tap()
+            XCTAssertTrue(app.buttons["open-dictionary"].waitForExistence(timeout: 3))
+            hold(1.4)
+            still("case-long-\(word)")
+            app.descendants(matching: .any)["close-card"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+            XCTAssertTrue(app.buttons["open-dictionary"].waitForNonExistence(timeout: 3))
+        }
+
+        launch(["-words"])
+        XCTAssertTrue(app.descendants(matching: .any)["your-words"].firstMatch.waitForExistence(timeout: 6))
+        hold(1)
+        still("case-empty-collection")
+
+        // Every test answered wrong: the hand is dealt and nothing comes forward.
+        launch(["-jump", "tests", "-markRight"])
+        let wrong = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'answer-' AND NOT identifier ENDSWITH '-right' AND enabled == true")).firstMatch
+        let roundEnd = app.descendants(matching: .any)["round-end"].firstMatch
+        var answered = 0
+        while !roundEnd.exists, answered < 5 {
+            XCTAssertTrue(wrong.waitForExistence(timeout: 10))
+            wrong.tap()
+            answered += 1
+            _ = wrong.waitForNonExistence(timeout: 2)
+        }
+        XCTAssertTrue(roundEnd.waitForExistence(timeout: 8))
+        hold(2)
+        still("case-nothing-moved-up")
     }
 
     /// The rail exists once per page in the feed; this is the copy on the page in view.

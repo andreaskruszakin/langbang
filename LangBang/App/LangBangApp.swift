@@ -18,8 +18,11 @@ struct LangBangApp: App {
                 .overlay {
                     if opening { Preloader { opening = false } }
                 }
+                .overlay(alignment: .topLeading) { CardHapticTraceView() }
+                .modifier(CardsStillFromSystem())
                 .environment(app)
                 .preferredColorScheme(.dark)
+                .task { await CardFinish.warmUp() }
         }
     }
 }

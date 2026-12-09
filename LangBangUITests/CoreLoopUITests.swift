@@ -33,17 +33,18 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(tests.waitForExistence(timeout: 5), "No tests after \(swipes) clips")
 
         let roundEnd = app.descendants(matching: .any)["round-end"].firstMatch
-        let result = app.descendants(matching: .any)["test-result"].firstMatch
+        let pill = app.descendants(matching: .any)["status-pill"].firstMatch
         // The sheet of the test before slides out with its answers disabled; tap the new one.
         let open = app.buttons.matching(NSPredicate(format: "identifier == 'answer-0' AND enabled == true")).firstMatch
         var answered = 0
         while !roundEnd.exists, answered < 5 {
             XCTAssertTrue(open.waitForExistence(timeout: 5), "No open answer on test \(answered + 1)")
             open.tap()
-            XCTAssertTrue(result.waitForExistence(timeout: 3), "No result on test \(answered + 1)")
+            // The word's card pops out of the answer with a pill naming its status.
+            XCTAssertTrue(pill.waitForExistence(timeout: 3), "No card after test \(answered + 1)")
             answered += 1
             // The next test comes 1.5 seconds after the answer.
-            _ = result.waitForNonExistence(timeout: 4)
+            _ = open.waitForNonExistence(timeout: 1)
         }
         XCTAssertTrue(roundEnd.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["round-score"].label.hasSuffix("of \(answered) right"), app.staticTexts["round-score"].label)
@@ -109,8 +110,9 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertEqual(know.label, "You know this one")
     }
 
-    /// The words seen pill opens the Words tab: Your words filters by level, a card opens the
-    /// dictionary, Settings sits in its header, and the bar reaches Talk and back to Watch.
+    /// The words seen pill opens the Words tab: Your words filters by status, a card deals up large
+    /// and opens the dictionary, Settings sits in its header, and the bar reaches Talk and back to
+    /// Watch.
     func testWordsTabFiltersAndHoldsSettings() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seedWords", "-jump", "clip"]
@@ -122,15 +124,20 @@ final class CoreLoopUITests: XCTestCase {
         let count = app.staticTexts["words-count"]
         XCTAssertTrue(count.label.contains("collected"), count.label)
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'word-'"))
+        // The grid deals itself in, 45ms apart; count once the six seeded cards are down.
+        XCTAssertTrue(settles(cards) { $0 >= 6 }, "The grid never dealt")
         let all = cards.count
         XCTAssertGreaterThan(all, 0)
-        app.buttons["filter-Top level"].tap()
-        XCTAssertTrue(settles(cards) { $0 < all }, "Top level shows every word")
+        app.buttons["filter-Rare"].tap()
+        XCTAssertTrue(settles(cards) { $0 < all }, "Rare shows every word")
         let top = cards.count
         app.buttons["filter-All"].tap()
-        // The grid is lazy, so All shows more cards than Top level, not always the first count.
-        XCTAssertTrue(settles(cards) { $0 > top }, "All shows no more than Top level")
+        // The grid is lazy, so All shows more cards than Rare, not always the first count.
+        XCTAssertTrue(settles(cards) { $0 > top }, "All shows no more than Rare")
         cards.firstMatch.tap()
+        let dictionary = app.buttons["open-dictionary"]
+        XCTAssertTrue(dictionary.waitForExistence(timeout: 3), "The card never dealt up")
+        dictionary.tap()
         // The dictionary's first tab; the sheet over Words keeps the grid's identifier.
         XCTAssertTrue(app.buttons["Meaning"].waitForExistence(timeout: 3))
         app.swipeDown(velocity: .fast)
