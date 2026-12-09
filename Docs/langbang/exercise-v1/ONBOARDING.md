@@ -337,13 +337,18 @@ These replace the three in "Behaviour the mock cannot show". All respect the hap
 
 | Name | When | What you feel | iOS |
 | --- | --- | --- | --- |
-| Tick | A pick, back, tapping Bang | One light tap | `UISelectionFeedbackGenerator` |
-| Ba-bang | Every main button | Two taps 70 ms apart, soft then firm | `UIImpactFeedbackGenerator`, `.soft` then `.rigid` |
-| Yes | A right answer | Three rising taps | `UINotificationFeedbackGenerator`, `.success` |
-| Nope | A miss, a sleeping button, a language or topic that is not ready | Two dull taps | `UINotificationFeedbackGenerator`, `.warning` |
-| Thud | The big card lands, the banner lands, the number stops, the card flips | One heavy tap | `UIImpactFeedbackGenerator`, `.heavy` |
-| Roll | Each line on Building | One faint tap | `UIImpactFeedbackGenerator`, `.light` at 0.4 |
+| Tick | A pick, back, tapping Bang | One crisp tap | tap 0.6, sharpness 0.85 |
+| Ba-bang | Every main button | Two taps 70 ms apart, soft then firm | tap 0.55 / 0.3, then 1.0 / 0.75 at 70 ms |
+| Yes | A right answer | Three rising taps | taps 0.55, 0.75, 1.0, 80 ms apart |
+| Nope | A miss, a sleeping button, a language or topic that is not ready | Two dull taps | taps 0.85 and 0.65 at sharpness 0.1, 130 ms apart |
+| Thud | The big card lands, the banner lands, the number stops, the card flips | One heavy hit | tap 1.0 / 0.35 over a 120 ms rumble at 0.7 |
+| Roll | Each line on Building, each row on How it works | One light tap | tap 0.4 / 0.55 |
 | Rise | Holding the last button | A buzz that climbs, then Thud on release | `CHHapticEngine`, continuous, intensity 0.2 to 1 over 1.2 s |
+
+All seven play through `CHHapticEngine` (09-12-2026). The first six used UIKit's feedback
+generators, and on Andreas's iPhone they could not be felt: "add nice vibrations on the onboarding as
+for now I cannot feel them there". The generators are faint, and the System Haptics setting silences
+them, while the feed's Core Haptics patterns came through.
 
 No sound.
 

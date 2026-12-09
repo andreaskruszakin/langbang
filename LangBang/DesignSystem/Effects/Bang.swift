@@ -88,7 +88,8 @@ enum Haptics {
 
     private static var rising: CHHapticAdvancedPatternPlayer?
 
-    private enum Beat {
+    /// One beat of a pattern: a tap, or a rumble that lasts `length` seconds.
+    enum Beat {
         case tap(TimeInterval, Float, Float)
         case rumble(TimeInterval, Float, Float, TimeInterval)
 
@@ -108,7 +109,7 @@ enum Haptics {
         }
     }
 
-    private static func play(_ beats: [Beat]) {
+    static func play(_ beats: [Beat]) {
         guard let engine, isEnabled, !LaunchOptions.current.muted else { return }
         do {
             try engine.start()
