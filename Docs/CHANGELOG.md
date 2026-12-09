@@ -1,5 +1,22 @@
 # Changelog
 
+## 09-12-2026, the dictionary gets pitch accent, kanji details and a grammar note for every line
+
+Piece 1 of the card build, the dictionary half, for gap 5 in `STUDY-FLOW-AUDIT.md`. Data only, no
+Swift.
+
+- `scripts/content/fetch_dictionaries.py` (new) downloads Kanjium's `accents.txt`, KANJIDIC2,
+  JMdict, KRADFILE and KanjiVG into a git-ignored `scripts/content/cache/` and writes
+  `scripts/content/dictionary.json`. `scripts/content/dictionary.py` (new) merges it in on every
+  `build_real.py` run.
+- `words.json`: `pitch` on 135 of 165 card words; on every kanji entry `strokes`, `radical`,
+  `strokePaths` (121 of 121), `frequency` (120), `examples` (117) and `partOf` (22).
+- `clips.json`: `grammar` on all 79 lines, written in `scripts/content/grammar.json`. The 52 clips
+  that had no `lines` got one line over all their tokens, which is what the app already showed.
+- `check_content.py` checks pitch against the reading, strokes against paths, grammar parts against
+  their line and the length limits, and prints the coverage and file sizes.
+- `content.md` lists each dataset with its version, licence and attribution line.
+
 ## 09-12-2026, word cards get their kind and four more drawings
 
 Piece 1 of the card build in `Docs/langbang/exercise-v1/CARDS.md`, the card half. Data and drawings
