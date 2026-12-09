@@ -3,6 +3,7 @@
 #   scripts/langbang-shots.sh [out-dir]
 # LANGBANG_DEVICE names the simulator (default "LangBang iPhone 17 Pro", created if missing).
 # LANGBANG_ONBOARDING_ONLY=1 stops after the onboarding stills.
+# LANGBANG_DICTIONARY_ONLY=1 takes only the dictionary stills, one per tab.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/shots}"
@@ -26,6 +27,17 @@ shot() { # name, wait seconds, launch args...
   xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null 2>&1
   echo "$OUT/$name.png"
 }
+# The dictionary, one still per tab. 高い has a pitch drop; 至高 has two kanji that are parts of
+# others; 美味しい sits in the second of real-12's two lines; real-40 has three, the most any clip has.
+dictionary_shots() {
+  local base=(-reset -muted -topics food,anime -jump clip -freezeAt 2.05)
+  shot dictionary-1-meaning 5 "${base[@]}" -dictionaryAt real-16:4 -dictionaryTab meaning
+  shot dictionary-2-japanese 5 "${base[@]}" -dictionaryAt real-16:4 -dictionaryTab japanese
+  shot dictionary-3-kanji 5 "${base[@]}" -dictionaryAt real-13:8 -dictionaryTab kanji
+  shot dictionary-4-grammar 5 "${base[@]}" -dictionaryAt real-12:6 -dictionaryTab grammar
+  shot dictionary-5-three-lines 5 "${base[@]}" -dictionaryAt real-40:11 -dictionaryTab grammar
+}
+if [ -n "${LANGBANG_DICTIONARY_ONLY:-}" ]; then dictionary_shots; exit 0; fi
 # Onboarding, the fourteen steps in order (Docs/langbang/exercise-v1/ONBOARDING.md, plus How it works).
 shot onboarding-01-hello 3 -reset -muted
 shot onboarding-02-language 3 -reset -muted -onboardingStep 1

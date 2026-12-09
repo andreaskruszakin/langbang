@@ -61,6 +61,28 @@ struct ClipLine: Codable, Hashable {
     let english: String
     let from: Int
     let to: Int
+    /// The line taken apart for the dictionary's Grammar tab. Left out by older content.
+    var grammar: LineGrammar? = nil
+}
+
+/// A line's grammar: one short summary of how the sentence is built, and the line cut into parts
+/// that cover it end to end, each with a name and a note.
+struct LineGrammar: Codable, Hashable {
+    let summary: String
+    let parts: [GrammarPart]
+
+    /// The part that holds the token, by its index into the clip's tokens.
+    func part(holding tokenIndex: Int) -> Int? {
+        parts.firstIndex { $0.from <= tokenIndex && tokenIndex < $0.to }
+    }
+}
+
+/// A run of a line's tokens (`to` not included) that does one job in the sentence.
+struct GrammarPart: Codable, Hashable {
+    let from: Int
+    let to: Int
+    let label: String
+    let note: String
 }
 
 /// One clip in the feed: a real person saying one to three lines, a few seconds long.
@@ -158,6 +180,8 @@ struct Word: Codable, Identifiable, Hashable {
     /// The word's own drawing, an icon name without its prefix such as `w_oishii`. Left out when the
     /// word shows its kind's drawing.
     let art: String?
+    /// Where the pitch falls, from Kanjium. Left out for words Kanjium doesn't list.
+    let pitch: PitchAccent?
 
     /// The kind of word without its detail: "verb (godan)" and "noun, suru verb" give "verb" and "noun".
     /// A proper noun reads "name", the word a learner uses for Tokyo or Sonic.
@@ -195,12 +219,52 @@ struct Word: Codable, Identifiable, Hashable {
     var reading: String { RubySegment.parse(lemma).map { $0.ruby ?? $0.base }.joined() }
 }
 
-/// One kanji of a lemma, for the dictionary's Kanji tab.
+/// A word's pitch accent in standard Tokyo Japanese: the word cut into morae, and `drop`, the
+/// mora after which the pitch falls. 0 means it never falls, so a particle after it stays high.
+struct PitchAccent: Codable, Hashable {
+    let morae: [String]
+    let drop: Int
+
+    /// High or low for each mora, then one more for a particle said after the word, which is how a
+    /// word that falls on its last mora tells itself apart from one that never falls. The first mora
+    /// is low unless the fall comes right after it.
+    var highs: [Bool] {
+        (0...morae.count).map { index in
+            if drop == 1 { return index == 0 }
+            if index == 0 { return false }
+            return drop == 0 || index < drop
+        }
+    }
+}
+
+/// One kanji of a lemma, for the dictionary's Kanji tab. Everything past the readings comes from
+/// KANJIDIC2, KRADFILE, JMdict and KanjiVG, and is left out where those have nothing.
 struct KanjiEntry: Codable, Hashable {
     let char: String
     let meaning: String
     let on: [String]
     let kun: [String]
+    let strokes: Int?
+    let radical: Radical?
+    /// Rank among the 2,500 kanji newspapers use most, 1 the commonest. nil for a rarer kanji.
+    let frequency: Int?
+    /// Common words written with this kanji.
+    let examples: [KanjiExample]?
+    /// Kanji that hold this one as a part.
+    let partOf: [String]?
+    /// KanjiVG's strokes in the order they are written, as SVG path data on a 109 by 109 box.
+    let strokePaths: [String]?
+
+    struct Radical: Codable, Hashable {
+        let char: String
+        let meaning: String
+    }
+
+    struct KanjiExample: Codable, Hashable {
+        let word: String
+        let reading: String
+        let meaning: String
+    }
 }
 
 /// `study.json`: what the placement test asks, commonest word first.

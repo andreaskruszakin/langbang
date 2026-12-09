@@ -1,5 +1,41 @@
 # Changelog
 
+## 09-12-2026, the dictionary shows everything the study flow brief lists
+
+Andreas asked to fix the dictionary gaps the checklist against Jannik's two briefs found: "lets fix
+those and ship". The Study Flow Narrative lists pitch accent on the bilingual tab; stroke order,
+radical, frequency, example words and "used as a component in" on the kanji tab; a grammar tab
+where you "tap the part of the sentence" under "a short summary"; and "a scrollable view of all
+subtitle lines". The app had none of the first three and showed only the current line and the next,
+with the next one not tappable.
+The data was already in `words.json` and `clips.json`; the app never read it in.
+
+- `LangBang/Core/Models/Content.swift`: `Word.pitch` (`PitchAccent`, with `highs` for each mora and
+  the particle after), `KanjiEntry` gains strokes, radical, frequency, examples, `partOf` and
+  `strokePaths`, and `ClipLine.grammar` (`LineGrammar`, `GrammarPart`).
+- `LangBang/Core/Models/StrokePath.swift`: reads KanjiVG's SVG path data (M, L, C, S, Z) into segments.
+- `LangBang/Presentation/Dictionary/DictionaryFigures.swift`: `PitchLine` draws a dot per mora, high
+  or low, a hollow one for the particle, and says where the pitch falls ("Falls after か").
+  `StrokeOrder` draws one square per stroke, earlier strokes gray, this one in ink, a red dot where
+  the pen starts.
+- `LangBang/Presentation/Dictionary/DictionarySheet.swift`: Meaning and 日本語 share one set of rows
+  (reading, kind of word, how common, pitch, form in this clip). Kanji adds the strokes, radical,
+  stroke count, "No. 996 of the 2,500 most used", the kanji it is part of and words with it. Grammar
+  shows the line as tappable parts, the English line and the summary, then the tapped part's name and
+  note; a tap selects the part's first word, so the line strip follows. `LineStrip` holds every line of
+  the clip, the current one in ink; the bundled clips have three lines at most, which fit, and a
+  longer clip would scroll.
+- `-dictionaryAt clip:token` and `-dictionaryTab` open the dictionary on a given word and tab, for
+  stills and UI tests. `scripts/langbang-shots.sh` takes five dictionary stills with
+  `LANGBANG_DICTIONARY_ONLY=1`.
+- Tests: `DictionaryDataTests` (pitch for each kind of fall, the stroke reader on real and joined
+  numbers, every bundled stroke parses, every bundled line has parts covering it) and
+  `DictionaryUITests` (each tab carries its rows, tapping a part changes the note, all three lines of
+  real-40 are in the strip and a word in the first moves Grammar).
+- Stills: `Docs/langbang/exercise-v1/stills/before-dictionary-*.jpg` and `after-dictionary-*.jpg`.
+- Not checked: VoiceOver on the new rows, and the grammar notes, which a model wrote and nobody has
+  read for mistakes.
+
 ## 09-12-2026, onboarding's vibrations can be felt
 
 Andreas asked: "add nice vibrations on the onboarding as for now I cannot feel them there". Every
