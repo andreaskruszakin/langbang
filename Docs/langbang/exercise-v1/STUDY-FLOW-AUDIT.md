@@ -69,7 +69,7 @@ sit in the app.
 | 1 | App child | Done. `RoundPlanner.opening` follows the rule in `content.md`, and the engine test checks the same counts `check_rounds.py` prints. A learner placed at 3 still gets a round whose word no later clip says |
 | 3 | App child | On arrival the card plays the word from the clip, then says the meaning. The button replays both |
 | 4 | App child | Done. The check plays its clip once with nothing over it, the sheet comes up when it ends, and "Play again" on the sheet replays it |
-| 5 | Content child, then app child | The data is in the bundle and credited on Sources. The three tabs were cut from the 09-12-2026 hand-in |
+| 5 | App child | Done on 09-12-2026. Pitch on Meaning and 日本語, stroke order, radical, frequency, parts and example words on Kanji, and a Grammar tab of tappable parts under a summary. The line strip shows every line of the clip |
 | 6 | App child | Done. "Unique words seen" sits under the level pill in the feed's top bar |
 | 7 | Nobody yet | Wait for Andreas |
 

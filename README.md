@@ -55,9 +55,12 @@ brand agency's system doesn't exist yet.
      status and gives 20 EXP.
    - **The round end.** The score, and the round's cards dealt into a hand. A card that reached
      Legendary this round comes forward and turns to gold.
-3. **The dictionary.** Tap any word in a subtitle and the clip pauses under a sheet with four tabs:
-   the meaning, the Japanese definition, the kanji and the grammar, with the clip's lines along the
-   top to step through.
+3. **The dictionary.** Tap any word in a subtitle and the clip pauses under a sheet with every line
+   of the clip along the top, the current one in ink, and four tabs. Meaning has the reading, the
+   kind of word, how common it is, where its pitch falls, the senses and a hear button. 日本語 has
+   the same rows with a Japanese definition. Kanji has each kanji's strokes in order, its radical,
+   how common it is, the kanji it is part of and words written with it. Grammar cuts the line into
+   parts: tap one for its note, under a short summary of how the line is built.
 4. **Your words.** The collection: every word you have met as a card, the ones you have not as
    face-down backs. A card starts Common and never moves down. A word you get wrong is marked
    "Needs a refresh" until you get it right again.
@@ -90,8 +93,7 @@ Portrait and landscape clips both play: 42 of the 65 clips are landscape.
 
 ## What is cut or rough in this build
 
-- The dictionary does not yet show the pitch accent, the kanji stroke order and details, or the
-  grammar breakdown by segment. The data for all three is in the bundle.
+- 75 of the 210 words have no pitch accent in Kanjium, so their dictionary entry has no pitch row.
 - A learner placed at the top level gets a first round whose new word no later clip says. The
   first three rounds are tuned for the two lower placements.
 - While a check's clip plays, the lower half of the screen is plain black until the answers come up.
@@ -136,7 +138,8 @@ Launch arguments are listed at the top of `LangBang/App/LaunchOptions.swift`. Us
 - `-jump clip`, `tests`, `end` or `legendary` starts the feed at that point of a round. `legendary`
   ends a round with a card going gold.
 - `-seedWords` fills Your words, and `-words` opens on it.
-- `-dictionary` opens the dictionary on the first clip's first word.
+- `-dictionary` opens the dictionary on the first clip's first word. `-dictionaryAt real-12:4` opens
+  it on that clip's fifth token, and `-dictionaryTab kanji` on that tab.
 - `-reduceMotion` plays the cards the way Reduce Motion does.
 - `-muted` turns off sound.
 

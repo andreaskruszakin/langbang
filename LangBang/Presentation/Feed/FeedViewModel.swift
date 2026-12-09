@@ -94,8 +94,6 @@ final class FeedViewModel {
     @ObservationIgnored private var pendingStart: String?
     /// `-freezeAt` holds the first frame still until the learner scrolls.
     @ObservationIgnored private var holdingFrame = false
-    /// The meaning waiting to be said after the word, so a second hear doesn't say it twice.
-
     /// `visible` is false when the app opens on another tab, so nothing counts until Watch shows.
     init(app: AppModel, visible: Bool = true) {
         self.app = app
@@ -505,7 +503,12 @@ final class FeedViewModel {
     }
 
     private func openDictionaryOnLaunch() {
-        guard app.options.openDictionary, let page = activePage, let clip = page.clip,
+        guard let page = activePage else { return }
+        if let at = app.options.dictionaryAt, let clip = app.library.clip(at.clip), clip.tokens.indices.contains(at.token) {
+            dictionary = DictionarySelection(pageID: page.id, clip: clip, tokenIndex: at.token)
+            return
+        }
+        guard app.options.openDictionary, let clip = page.clip,
               let index = clip.tokens.firstIndex(where: { $0.word != nil }) else { return }
         dictionary = DictionarySelection(pageID: page.id, clip: clip, tokenIndex: index)
     }

@@ -56,6 +56,11 @@ struct DictionarySheet: View {
         .presentationBackground(LBColor.paper)
         .presentationDragIndicator(.visible)
         .accessibilityIdentifier("dictionary")
+        .onAppear {
+            if let name = app.options.dictionaryTab, let launch = Tab.allCases.first(where: { "\($0)" == name }) {
+                tab = launch
+            }
+        }
     }
 
     // MARK: Tabs
@@ -83,41 +88,57 @@ struct DictionarySheet: View {
         }
     }
 
+    /// The reading in kana and in romaji, under the headword.
+    @ViewBuilder private func readings(_ word: Word) -> some View {
+        HStack(spacing: 10) {
+            if word.reading != word.written {
+                Text(word.reading)
+                    .font(LBFont.japanese(17, weight: .regular))
+                    .foregroundStyle(LBColor.paperInk)
+            }
+            Text(word.romaji)
+        }
+        .font(.system(size: 14))
+        .foregroundStyle(LBColor.paperMuted)
+        .padding(.top, 6)
+    }
+
+    /// The facts Meaning and 日本語 share: the kind of word, how common it is, where its pitch falls,
+    /// and how the clip changed it.
+    private func facts(_ word: Word) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 9) {
+            GridRow {
+                Text("Kind of word").foregroundStyle(LBColor.paperMuted)
+                Text(word.isName ? "name" : word.pos).fontWeight(.medium)
+            }
+            GridRow {
+                Text("How common").foregroundStyle(LBColor.paperMuted)
+                HStack(spacing: 8) {
+                    Text(word.band.short).fontWeight(.medium)
+                    CommonBars(filled: word.band.bars)
+                }
+            }
+            if let pitch = word.pitch {
+                GridRow(alignment: .center) {
+                    Text("Pitch").foregroundStyle(LBColor.paperMuted)
+                    PitchLine(pitch: pitch)
+                }
+            }
+            if let form = token.form {
+                GridRow {
+                    Text("In this clip").foregroundStyle(LBColor.paperMuted)
+                    Text("\(form.label), \(form.rule)").fontWeight(.medium)
+                }
+            }
+        }
+        .padding(.top, 16)
+    }
+
     @ViewBuilder private var meaning: some View {
         headword
         if let word {
-            HStack(spacing: 10) {
-                if word.reading != word.written {
-                    Text(word.reading)
-                        .font(LBFont.japanese(17, weight: .regular))
-                        .foregroundStyle(LBColor.paperInk)
-                }
-                Text(word.romaji)
-            }
-            .font(.system(size: 14))
-            .foregroundStyle(LBColor.paperMuted)
-            .padding(.top, 6)
-
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 9) {
-                GridRow {
-                    Text("Kind of word").foregroundStyle(LBColor.paperMuted)
-                    Text(word.isName ? "name" : word.pos).fontWeight(.medium)
-                }
-                GridRow {
-                    Text("How common").foregroundStyle(LBColor.paperMuted)
-                    HStack(spacing: 8) {
-                        Text(word.band.short).fontWeight(.medium)
-                        CommonBars(filled: word.band.bars)
-                    }
-                }
-                if let form = token.form {
-                    GridRow {
-                        Text("In this clip").foregroundStyle(LBColor.paperMuted)
-                        Text("\(form.label), \(form.rule)").fontWeight(.medium)
-                    }
-                }
-            }
-            .padding(.top, 16)
+            readings(word)
+            facts(word)
 
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(word.meanings.enumerated()), id: \.offset) { index, sense in
@@ -155,17 +176,23 @@ struct DictionarySheet: View {
         return word.meanings.firstIndex { $0.lowercased().contains(gloss) }
     }
 
+    /// The same entry as Meaning, with the definition written in Japanese.
     @ViewBuilder private var japanese: some View {
         headword
+        if let word {
+            readings(word)
+            facts(word)
+        }
         if let definition = word?.definitionJa {
             Text(definition)
                 .font(LBFont.japanese(17, weight: .regular))
                 .lineSpacing(5)
-                .padding(.top, 12)
+                .padding(.top, 16)
+                .accessibilityIdentifier("definition-ja")
         } else {
             Text("No Japanese definition for this word yet.")
                 .foregroundStyle(LBColor.paperMuted)
-                .padding(.top, 12)
+                .padding(.top, 16)
         }
         if let example = word?.example {
             VStack(alignment: .leading, spacing: 4) {
@@ -178,33 +205,12 @@ struct DictionarySheet: View {
 
     @ViewBuilder private var kanji: some View {
         if let entries = word?.kanji, !entries.isEmpty {
-            VStack(alignment: .leading, spacing: 18) {
-                ForEach(entries, id: \.char) { entry in
-                    HStack(alignment: .top, spacing: 14) {
-                        Text(entry.char)
-                            .font(LBFont.japanese(46, weight: .semibold))
-                            .frame(width: 72, height: 72)
-                            .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 5) {
-                            GridRow {
-                                Text("Means").foregroundStyle(LBColor.paperMuted)
-                                Text(entry.meaning).fontWeight(.medium)
-                            }
-                            if !entry.on.isEmpty {
-                                GridRow {
-                                    Text("Chinese reading").foregroundStyle(LBColor.paperMuted)
-                                    Text(entry.on.joined(separator: ", ")).font(LBFont.japanese(14, weight: .medium))
-                                }
-                            }
-                            if !entry.kun.isEmpty {
-                                GridRow {
-                                    Text("Japanese reading").foregroundStyle(LBColor.paperMuted)
-                                    Text(entry.kun.joined(separator: ", ")).font(LBFont.japanese(14, weight: .medium))
-                                }
-                            }
-                        }
-                        .font(.system(size: 14))
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
+                    if index > 0 {
+                        Rectangle().fill(LBColor.paperEdge).frame(height: 1).padding(.vertical, 22)
                     }
+                    KanjiDetail(entry: entry)
                 }
             }
         } else {
@@ -215,71 +221,224 @@ struct DictionarySheet: View {
         }
     }
 
+    /// The line as its parts, the one holding the selected word tinted; a short summary of how the
+    /// line is built; and the selected part's note. A tap on a part selects its first word, so the
+    /// line along the top follows.
     @ViewBuilder private var grammar: some View {
         let line = clip.line(of: tokenIndex) ?? clip.sentenceLines[0]
-        FlowLayout(spacing: 6, lineSpacing: 6) {
-            ForEach(line.from..<min(line.to, clip.tokens.count), id: \.self) { index in
-                Text(clip.tokens[index].plain)
-                    .font(LBFont.japanese(19, weight: .bold))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(index == tokenIndex ? LBColor.accent.opacity(0.16) : LBColor.paperFill,
-                                in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        if let grammar = line.grammar {
+            let selected = grammar.part(holding: tokenIndex)
+            FlowLayout(spacing: 6, lineSpacing: 6, leading: true) {
+                ForEach(Array(grammar.parts.enumerated()), id: \.offset) { index, part in
+                    Button {
+                        let first = (part.from..<part.to).first { clip.tokens[$0].word != nil } ?? part.from
+                        withAnimation(LBMotion.press) { tokenIndex = first }
+                    } label: {
+                        Text(text(of: part))
+                            .font(LBFont.japanese(19, weight: .bold))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(index == selected ? LBColor.accent.opacity(0.16) : LBColor.paperFill,
+                                        in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel("\(text(of: part)), \(part.label)")
+                    .accessibilityAddTraits(index == selected ? .isSelected : [])
+                    .accessibilityIdentifier("grammar-part-\(index)")
+                }
             }
-        }
-        VStack(alignment: .leading, spacing: 4) {
-            Text("The whole line").font(.system(size: 13, weight: .semibold)).foregroundStyle(LBColor.paperMuted)
-            Text(line.english).font(.system(size: 16))
-        }
-        .padding(.top, 18)
-        VStack(alignment: .leading, spacing: 4) {
-            Text(token.plain).font(LBFont.japanese(14, weight: .bold)).foregroundStyle(LBColor.paperMuted)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(line.english).font(.system(size: 16, weight: .medium))
+                Text(grammar.summary)
+                    .foregroundStyle(LBColor.paperMuted)
+                    .accessibilityIdentifier("grammar-summary")
+            }
+            .font(.system(size: 15))
+            .lineSpacing(2)
+            .padding(.top, 18)
+            if let selected {
+                let part = grammar.parts[selected]
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(part.label).font(.system(size: 15, weight: .semibold))
+                    Text(part.note)
+                        .font(.system(size: 16))
+                        .lineSpacing(2)
+                        .accessibilityIdentifier("grammar-note")
+                }
+                .padding(.top, 14)
+                .overlay(alignment: .top) { Rectangle().fill(LBColor.paperEdge).frame(height: 1) }
+                .padding(.top, 18)
+                .id(selected)
+                .transition(.opacity)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("The whole line").font(.system(size: 13, weight: .semibold)).foregroundStyle(LBColor.paperMuted)
+                Text(line.english).font(.system(size: 16))
+            }
             Text(word?.grammar ?? "Nothing to note on how this word is used yet.")
                 .font(.system(size: 16))
                 .foregroundStyle(word?.grammar == nil ? LBColor.paperMuted : LBColor.paperInk)
                 .lineSpacing(2)
+                .padding(.top, 16)
         }
-        .padding(.top, 16)
+    }
+
+    private func text(of part: GrammarPart) -> String {
+        clip.tokens[part.from..<min(part.to, clip.tokens.count)].map(\.plain).joined()
     }
 }
 
-/// The clip's line with every word tappable, the selected one tinted, and the next line muted.
+/// One kanji on the Kanji tab: the character with its meaning and readings, its strokes in order,
+/// its radical, how common it is, the kanji it is part of, and words written with it.
+private struct KanjiDetail: View {
+    let entry: KanjiEntry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 14) {
+                Text(entry.char)
+                    .font(LBFont.japanese(46, weight: .semibold))
+                    .frame(width: 72, height: 72)
+                    .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 5) {
+                    GridRow {
+                        Text("Means").foregroundStyle(LBColor.paperMuted)
+                        Text(entry.meaning).fontWeight(.medium)
+                    }
+                    if !entry.on.isEmpty {
+                        GridRow {
+                            Text("Chinese reading").foregroundStyle(LBColor.paperMuted)
+                            Text(entry.on.joined(separator: ", ")).font(LBFont.japanese(14, weight: .medium))
+                        }
+                    }
+                    if !entry.kun.isEmpty {
+                        GridRow {
+                            Text("Japanese reading").foregroundStyle(LBColor.paperMuted)
+                            Text(entry.kun.joined(separator: ", ")).font(LBFont.japanese(14, weight: .medium))
+                        }
+                    }
+                }
+                .font(.system(size: 14))
+            }
+
+            if let paths = entry.strokePaths, !paths.isEmpty {
+                StrokeOrder(paths: paths)
+                    .padding(.top, 18)
+                    .accessibilityElement()
+                    .accessibilityLabel("Stroke order, \(paths.count) strokes")
+                    .accessibilityIdentifier("stroke-order")
+            }
+
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 9) {
+                if let radical = entry.radical {
+                    GridRow {
+                        Text("Radical").foregroundStyle(LBColor.paperMuted)
+                        HStack(spacing: 6) {
+                            Text(radical.char).font(LBFont.japanese(16, weight: .semibold))
+                            Text(radical.meaning).fontWeight(.medium)
+                        }
+                    }
+                }
+                if let strokes = entry.strokes {
+                    GridRow {
+                        Text("Strokes").foregroundStyle(LBColor.paperMuted)
+                        Text("\(strokes)").fontWeight(.medium).monospacedDigit()
+                    }
+                }
+                GridRow {
+                    Text("How common").foregroundStyle(LBColor.paperMuted)
+                    Text(entry.frequency.map { "No. \($0.formatted()) of the 2,500 most used" } ?? "Not in the 2,500 most used")
+                        .fontWeight(.medium)
+                        .accessibilityIdentifier("kanji-frequency")
+                }
+                if let parts = entry.partOf, !parts.isEmpty {
+                    GridRow(alignment: .firstTextBaseline) {
+                        Text("Part of").foregroundStyle(LBColor.paperMuted)
+                        Text(parts.joined(separator: " "))
+                            .font(LBFont.japanese(17, weight: .medium))
+                            .accessibilityIdentifier("kanji-part-of")
+                    }
+                }
+            }
+            .font(.system(size: 15))
+            .padding(.top, 18)
+
+            if let examples = entry.examples, !examples.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Words with \(entry.char)").font(.system(size: 15, weight: .semibold))
+                    ForEach(examples, id: \.self) { example in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(example.word).font(LBFont.japanese(17, weight: .semibold))
+                            Text(example.reading)
+                                .font(LBFont.japanese(14, weight: .regular))
+                                .foregroundStyle(LBColor.paperMuted)
+                            Text(example.meaning).font(.system(size: 15))
+                        }
+                    }
+                }
+                .padding(.top, 18)
+                .accessibilityIdentifier("kanji-examples")
+            }
+        }
+    }
+}
+
+/// Every line of the clip, each word tappable, the line holding the selected word in ink and the
+/// others muted. A tap on a word in another line selects it there. The bundled clips have three
+/// lines at most, which fit; a clip whose lines run past `maxHeight` scrolls, opening on the
+/// current line.
 private struct LineStrip: View {
     let clip: Clip
     let selected: Int
     let onSelect: (Int) -> Void
 
+    /// Three one-row lines, or one line and a two-row one.
+    private let maxHeight: CGFloat = 140
+
     var body: some View {
         let lines = clip.sentenceLines
         let current = lines.firstIndex { $0.from <= selected && selected < $0.to } ?? 0
-        VStack(alignment: .leading, spacing: 7) {
-            FlowLayout(spacing: 0, lineSpacing: 2) {
-                ForEach(lines[current].from..<min(lines[current].to, clip.tokens.count), id: \.self) { index in
-                    let token = clip.tokens[index]
-                    Text(token.plain)
-                        .font(LBFont.japanese(20, weight: .bold))
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 2)
-                        .background(index == selected ? LBColor.accent.opacity(0.16) : .clear,
-                                    in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                        .contentShape(Rectangle())
-                        .onTapGesture { if token.word != nil { onSelect(index) } }
-                        .accessibilityAddTraits(token.word != nil ? .isButton : [])
-                }
-            }
-            if current + 1 < lines.count {
-                let next = lines[current + 1]
-                Text(clip.tokens[next.from..<min(next.to, clip.tokens.count)].map(\.plain).joined())
-                    .font(LBFont.japanese(16, weight: .semibold))
-                    .foregroundStyle(LBColor.paperMuted)
-                    .opacity(0.75)
-                    .lineLimit(1)
-                    .padding(.leading, 4)
+        let all = VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                self.line(line, isCurrent: index == current).id(index)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        ViewThatFits(in: .vertical) {
+            all
+            ScrollViewReader { proxy in
+                ScrollView(.vertical) { all }
+                    .scrollIndicators(.hidden)
+                    .onAppear { proxy.scrollTo(current, anchor: .top) }
+            }
+        }
+        .frame(maxHeight: maxHeight)
         .padding(.horizontal, 16)
         .padding(.bottom, 10)
+    }
+
+    private func line(_ line: ClipLine, isCurrent: Bool) -> some View {
+        FlowLayout(spacing: 0, lineSpacing: 2) {
+            ForEach(line.from..<min(line.to, clip.tokens.count), id: \.self) { index in
+                let token = clip.tokens[index]
+                let word = Text(token.plain)
+                    .font(LBFont.japanese(20, weight: .bold))
+                    .foregroundStyle(isCurrent ? LBColor.paperInk : LBColor.paperMuted)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
+                    .background(index == selected ? LBColor.accent.opacity(0.16) : .clear,
+                                in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                // Punctuation has no entry, so only words are buttons.
+                if token.word != nil {
+                    Button { onSelect(index) } label: { word }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(index == selected ? .isSelected : [])
+                } else {
+                    word.accessibilityHidden(true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 

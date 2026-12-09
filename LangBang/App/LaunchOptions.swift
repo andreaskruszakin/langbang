@@ -11,6 +11,8 @@ import Foundation
 ///                          landscape, tests, end, or legendary (end, with the first tested word
 ///                          starting Epic so the round end brings it to Legendary)
 ///   -dictionary            open the dictionary on the first clip's first word
+///   -dictionaryAt real-12:4  open the dictionary on this clip's token, over the first page
+///   -dictionaryTab kanji   open the dictionary on this tab: meaning, japanese, kanji or grammar
 ///   -seed 7                fix the order of test answers
 ///   -freezeAt 2.2          pause the first clip at this second (deterministic stills)
 ///   -muted                 no sound
@@ -39,6 +41,9 @@ struct LaunchOptions {
     let openProgress: Bool
     let jump: String?
     let openDictionary: Bool
+    /// `-dictionaryAt`: a clip id and a token index in it.
+    let dictionaryAt: (clip: String, token: Int)?
+    let dictionaryTab: String?
     /// `-more`: the More sheet opens on the first clip, for the still of the hands-free switch.
     let openMore: Bool
     let seed: UInt64?
@@ -71,6 +76,12 @@ struct LaunchOptions {
         openProgress = arguments.contains("-progress") || arguments.contains("-days")
         jump = value("-jump")
         openDictionary = arguments.contains("-dictionary")
+        dictionaryAt = value("-dictionaryAt").flatMap { at in
+            let parts = at.split(separator: ":")
+            guard parts.count == 2, let token = Int(parts[1]) else { return nil }
+            return (String(parts[0]), token)
+        }
+        dictionaryTab = value("-dictionaryTab")
         openMore = arguments.contains("-more")
         seed = value("-seed").flatMap(UInt64.init)
         freezeAt = value("-freezeAt").flatMap(Double.init)
