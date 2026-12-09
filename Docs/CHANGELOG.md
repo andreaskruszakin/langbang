@@ -1,5 +1,22 @@
 # Changelog
 
+## 09-12-2026, research: foil, holo and gold shaders for earned card statuses
+
+Andreas picked earned statuses (every card starts Common and climbs to Rare, Epic and Legendary as
+tests on its word go right) and asked to "research how to refine this better, especially the
+shaders", with drawn icons instead of clip images and a "nice blur overlay" instead of flat black.
+`Docs/langbang/research/card-foil-shaders.md` is that research, with a source on every claim.
+
+- How real foil reads, in shader terms: a highlight that follows the hand, colour that shifts with
+  tilt, and contrast between foil and not-foil. The grid at 112 pt shows each finish as a still.
+- Three original `colorEffect` shaders (`sheen`, `holo`, `goldFoil`) with a `CardFinish` modifier,
+  a precompile step and the three spots most likely to fail to compile. Nothing was compiled.
+- A `TiltSource` on gravity with time-based smoothing and a slow re-centre, switched off under
+  Reduce Motion, Low Power Mode, heat and in the background.
+- Blur: blur the grid behind a dealt-up card, and over video blur the paused frame as an image,
+  since a shader can't read the player and a material can't grow its blur. Values, accessibility
+  fallbacks, a performance budget and a "Could not open" list.
+
 ## 09-12-2026, onboarding gets Bang as its host, and the fun and craft passes
 
 Andreas wanted an onboarding that is fun to go through, with Bang in it instead of a text mark.
