@@ -12,6 +12,21 @@ brief asks for an audio button that says the word again, so it has to be seen.
 - `CardGameUITests.testHearButtonSitsClearOfTheDrawing` fails when the button's left edge is left
   of the card's middle or its right edge is within 8pt of the card's edge.
 - Stills: `Docs/langbang/exercise-v1/stills/before-hear-first-card.jpg` and `after-hear-first-card.jpg`.
+## 09-12-2026, the README describes the round as it plays now, and one whole round is on film
+
+The README still described the first build: a feed you save words from, 23 clips, launch
+arguments that no longer exist. Someone opening the repo to judge the study flow read about a
+different app.
+
+- `README.md`: rewritten around the round (the card, the clips, the checks, the round end), the
+  card statuses, what is real and what is a stand-in, a new section on what is cut or rough, and
+  the launch arguments `LangBang/App/LaunchOptions.swift` has today.
+- `exports/langbang-study-round-150s.mp4`: one whole round on the simulator from `main`, placement
+  result 2, topic Food. 1920 by 1080, 60 frames a second, H.264 High at CRF 16. It replaces
+  `exports/langbang-word-cards-round-154s.mp4` as the take to watch; that one predates the opening
+  rule and teaches おつまみ.
+- `Docs/checkpoints/2026-12-09-langbang-exercise-submission.json`: what was decided today and
+  what is still open.
 
 ## 09-12-2026, the first card, the day banner and a landscape clip stop overlapping the top bar
 
