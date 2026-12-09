@@ -8,7 +8,6 @@ struct DictionarySelection: Identifiable, Hashable {
     let clip: Clip
     let tokenIndex: Int
     var id: String { "\(pageID)#\(tokenIndex)" }
-    var token: Token { clip.tokens[tokenIndex] }
 }
 
 /// What the mark under a word shows: the round's new word gets the red bar, a word being learned
@@ -351,9 +350,8 @@ final class FeedViewModel {
     }
 
     /// Plays one token from the clip behind the dictionary.
-    func playToken(_ selection: DictionarySelection) {
-        let token = selection.token
-        players[selection.pageID]?.playSnippet(from: token.start - 0.15, to: token.end + 0.2)
+    func playToken(_ token: Token, on pageID: String) {
+        players[pageID]?.playSnippet(from: token.start - 0.15, to: token.end + 0.2)
     }
 
     // MARK: More

@@ -42,7 +42,7 @@ struct FeedView: View {
         // Topics change here or in Settings; either way the feed starts over.
         .onChange(of: app.topics) { _, _ in model.restart() }
         .sheet(item: $model.dictionary) { selection in
-            DictionarySheet(selection: selection, model: model)
+            DictionarySheet(selection: selection) { model.playToken($0, on: selection.pageID) }
         }
         .sheet(item: $more) { clip in
             MoreSheet(model: model, clip: clip)
