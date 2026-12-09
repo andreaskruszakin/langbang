@@ -1,0 +1,39 @@
+{
+  "date": "09-12-2026",
+  "branch": "feat/langbang-exercise-v1",
+  "pr": null,
+  "decisions": [
+    {
+      "what": "The feed is rebuilt as option F: bare feed, collectible word cards, today's top bar with level and EXP",
+      "why": "Andreas, 09-12-2026: \"Let's do B, but with more dopamine like the cards they shown so it feels like each words is Pokémon collectibale in some sorts. And let's go for the icons in D, I like it.\" and \"The top bar I would keep as we have just tweak slightly to include the exp part there\"",
+      "where": "Docs/langbang/exercise-v1/proposals.html, option F"
+    },
+    {
+      "what": "A round is one opening clip with one unknown word, ten clips with none, five tests, a round end",
+      "why": "The exercise's study flow, with fallbacks for when content runs short",
+      "where": "Docs/langbang/exercise-v1/PLAN.md, How the study flow works"
+    },
+    {
+      "what": "One mark rule under subtitles: red bar for the round's new word, four pips for a word being learned, nothing for a known word, brightness for time only",
+      "why": "The exercise shows underline colours and does not explain them",
+      "where": "Docs/langbang/exercise-v1/proposals.html, tab E"
+    },
+    {
+      "what": "The phone stays upright; landscape clips sit in the upper middle with subtitles under them",
+      "why": "The hard requirement names videos of both shapes, and the study video shows landscape clips this way",
+      "where": "PLAN.md, Read this way"
+    },
+    {
+      "what": "Swift changes merge only after a build on the Mac",
+      "why": "The devbox cannot compile iOS code and the tunnel to the Mac was down on 09-12-2026",
+      "where": "PLAN.md, The work, in two halves"
+    }
+  ],
+  "open": [
+    "The Mac tunnel is down (ssh mac: connection refused on port 2222). Nothing is compiled or run in a simulator until bin/mac-tunnel.sh runs on the Mac",
+    "Nothing is on Andreas's iPhone. The Mac cannot see the phone, so that build is his to run from Xcode",
+    "EXP amounts and level thresholds are placeholders",
+    "Japanese definitions, kanji readings and grammar notes are model-written and want a native check",
+    "The reply to Jannik with a submit date is Andreas's to send"
+  ]
+}

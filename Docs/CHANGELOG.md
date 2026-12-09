@@ -1,5 +1,15 @@
 # Changelog
 
+## 09-12-2026, the plan for the study flow from the design exercise
+
+Jannik's design exercise asks for a study flow the feed does not have yet: a new-word card, one clip
+with one new word, ten clips with none, five tests, then again, on clips of both shapes.
+`Docs/langbang/exercise-v1/proposals.html` holds the six options Andreas chose from. He picked B
+with collectible word cards, the icons from D and today's top bar with the level and EXP in it,
+drawn as option F. `Docs/langbang/exercise-v1/PLAN.md` turns that into rules for a round, the new
+keys in `clips.json` and `words.json`, a new `study.json`, the screens, and two halves of work with
+the checks each one has to pass. No app code changed.
+
 ## 08-12-2026, Bang's mouth says each vowel, and Talk loses its title
 
 Andreas took the talking bang recommendation and asked for the "Talk" title to go ("we dont need
