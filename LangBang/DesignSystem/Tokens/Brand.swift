@@ -75,7 +75,7 @@ enum LBMotion {
 }
 
 /// TunnelVision's primary button: a white pill with a black label. `bang` makes it red, for the one
-/// action that earns a reward on its screen (saving a word).
+/// action that earns a reward on its screen.
 struct PrimaryPillStyle: ButtonStyle {
     var bang = false
     @Environment(\.isEnabled) private var isEnabled

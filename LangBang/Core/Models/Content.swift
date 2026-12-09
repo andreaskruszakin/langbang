@@ -1,10 +1,10 @@
 import Foundation
 
-/// A topic the feed can be tied to. Picked on first launch and switched from the top chip or the rail.
+/// A topic the feed can be tied to. Picked on first launch and switched from the topic chip in the top bar.
 struct Topic: Codable, Identifiable, Hashable {
     let id: String
     let name: String
-    /// One kanji that stands for the topic on the rail avatar and the picker tile.
+    /// One kanji that stands for the topic on the picker tile.
     let glyph: String
     let kana: String
 }

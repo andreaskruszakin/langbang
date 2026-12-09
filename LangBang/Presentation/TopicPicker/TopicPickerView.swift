@@ -36,7 +36,7 @@ struct TopicList: View {
     }
 }
 
-/// The feed's topic switcher, opened from the top chip or the rail's topic avatar.
+/// The feed's topic switcher, opened from the topic chip in the top bar or from Settings.
 struct TopicPickerView: View {
     @Environment(AppModel.self) private var app
     let onDone: ([String]) -> Void

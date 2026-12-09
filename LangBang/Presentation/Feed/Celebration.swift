@@ -107,7 +107,7 @@ struct CelebrationStamp: View {
     private func haptic(_ award: Award) {
         switch award {
         case .threeDays, .sevenDays: Haptics.streak()
-        case .twentyFiveInARow, .dailyGoal, .firstCatch: Haptics.caught()
+        case .twentyFiveInARow, .dailyGoal, .firstCatch: Haptics.levelTop()
         default: Haptics.bang()
         }
     }

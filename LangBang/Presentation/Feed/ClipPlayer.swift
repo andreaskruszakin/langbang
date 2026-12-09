@@ -9,7 +9,7 @@ final class ClipPlayer {
     let player: AVPlayer
     private(set) var time: Double = 0
     private(set) var isPlaying = false
-    /// Played twice and stopped. The rail's replay starts it again.
+    /// Played up to its plays limit and stopped. Replay in the More sheet starts it again.
     private(set) var isWaiting = false
     private(set) var isSlow = false
     /// Paused by a tap on the video, as opposed to by a card or a scroll.

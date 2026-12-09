@@ -21,19 +21,25 @@ final class WalkthroughRecording: XCTestCase {
         hold(7)
         app.buttons["get-started"].tap()
 
-        // Language, level, why, topics, daily goal, the plan, the reminder offer.
+        // Language, level, the placement test, why, topics, daily goal, the plan, the reminder offer.
         hold(1.6)
         app.buttons["continue"].tap()
         hold(1)
         app.buttons["level-new"].tap()
         hold(1.2)
         app.buttons["continue"].tap()
+        XCTAssertTrue(app.staticTexts["placement-question"].waitForExistence(timeout: 3))
+        hold(2.5)
+        app.buttons["placement-answer-0"].tap()
+        hold(2.5)
+        if app.buttons["skip-placement"].exists { app.buttons["skip-placement"].tap() }
+        XCTAssertTrue(app.buttons["reason-curious"].waitForExistence(timeout: 8))
         hold(1)
         app.buttons["reason-curious"].tap()
         hold(1.2)
         app.buttons["continue"].tap()
         hold(1)
-        app.buttons["topic-anime"].tap()
+        app.buttons["topic-food"].tap()
         hold(1.2)
         app.buttons["continue"].tap()
         hold(1.2)
@@ -50,57 +56,59 @@ final class WalkthroughRecording: XCTestCase {
         hold(2.5)
         app.buttons["start"].tap()
 
-        // The feed: listen to one, then on the next tap 僕 and save it.
-        let feed = app.scrollViews.firstMatch
-        XCTAssertTrue(app.buttons["token-hontouni"].firstMatch.waitForExistence(timeout: 5))
-        hold(5)
-        feed.swipeUp()
-        XCTAssertTrue(app.buttons["token-boku"].firstMatch.waitForExistence(timeout: 4))
-        hold(3)
-        onScreen("token-boku").tap()
-        XCTAssertTrue(app.staticTexts["meaning-here"].waitForExistence(timeout: 3))
-        hold(3)
-        app.buttons["save-word"].tap()
-        XCTAssertTrue(app.staticTexts["meaning-here"].waitForNonExistence(timeout: 3))
-        hold(2)
-
-        // A few clips on, 僕 comes back (the return rule pulls its clip forward), then passes: caught.
-        let seenBefore = app.descendants(matching: .any).matching(identifier: "seen-before")
-        func returned() -> Bool { seenBefore.allElementsBoundByIndex.contains { $0.isHittable } }
-        var swipes = 0
-        while !returned(), swipes < 6 {
-            feed.swipeUp()
-            hold(3)
-            swipes += 1
+        // One full round, hands-free: the new-word cards run on their countdown, the clips play on
+        // by themselves, then five tests and the round end.
+        XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["test-page"].firstMatch.waitForExistence(timeout: 180))
+        let roundEnd = app.descendants(matching: .any)["round-end"].firstMatch
+        var answered = 0
+        while !roundEnd.exists, answered < 5 {
+            let answer = app.buttons["answer-\(answered % 4)"]
+            XCTAssertTrue(answer.waitForExistence(timeout: 20))
+            hold(2)
+            answer.tap()
+            answered += 1
+            hold(2.2)
         }
-        XCTAssertTrue(returned(), "僕 never came back")
-        hold(2)
-        feed.swipeUp()
-        XCTAssertTrue(app.descendants(matching: .any)["sticker-firstCatch"].firstMatch.waitForExistence(timeout: 6))
+        XCTAssertTrue(roundEnd.waitForExistence(timeout: 5))
+        hold(3)
+        app.buttons["next-word"].tap()
         hold(3)
 
-        // The rail: slow it down, change the subtitles.
-        onScreen("rail-slow").tap()
+        // A word in the dictionary, then the More sheet.
+        let play = app.buttons["play-clip"]
+        while play.waitForExistence(timeout: 2) { play.tap() }
+        hold(2)
+        let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'")).allElementsBoundByIndex
+        (tokens.first { $0.isHittable } ?? tokens[0]).tap()
+        hold(3)
+        app.buttons["Kanji"].tap()
+        hold(2)
+        app.buttons["Grammar"].tap()
+        hold(2)
+        app.swipeDown(velocity: .fast)
+        hold(1.5)
+        onScreen("more").tap()
         hold(2.5)
-        onScreen("rail-subs").tap()
-        hold(2)
-        onScreen("rail-subs").tap()
-        hold(2)
+        app.swipeDown(velocity: .fast)
+        hold(1)
 
-        // Saved, one word's card, and where the clips come from.
-        app.tabBars.buttons["Saved"].tap()
+        // Your words, one word's entry, Settings and where the clips come from.
+        app.buttons["words-seen"].tap()
         hold(2.5)
-        app.buttons["saved-boku"].tap()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'word-'")).firstMatch.tap()
         hold(3)
         app.swipeDown(velocity: .fast)
         hold(1.5)
-        app.buttons["Sources"].firstMatch.tap()
+        app.buttons["open-settings"].tap()
+        hold(1.5)
+        app.buttons["settings-sources"].tap()
         hold(2)
         app.swipeUp()
         hold(2.5)
     }
 
-    /// The rail exists once per page in the feed; this is the copy on the page in view.
+    /// The bottom row exists once per page in the feed; this is the copy on the page in view.
     private func onScreen(_ identifier: String) -> XCUIElement {
         let matches = app.buttons.matching(identifier: identifier).allElementsBoundByIndex
         return matches.first { $0.isHittable } ?? matches[0]

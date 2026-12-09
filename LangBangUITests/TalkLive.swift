@@ -1,6 +1,6 @@
 import XCTest
 
-/// Calls the real ElevenLabs agent from the Talk tab and checks Bang answers out loud.
+/// Calls the real ElevenLabs agent from Talk, opened through Your words and checks Bang answers out loud.
 /// Needs the network and a microphone, so it skips unless LANGBANG_LIVE=1 is set for the runner
 /// (`TEST_RUNNER_LANGBANG_LIVE=1 xcodebuild test ... -only-testing:LangBangUITests/TalkLive`).
 final class TalkLive: XCTestCase {
@@ -12,7 +12,7 @@ final class TalkLive: XCTestCase {
     }
 
     func testBangAnswers() {
-        app.launchArguments = ["-reset", "-topics", "food", "-seedSaved", "-tab", "talk"]
+        app.launchArguments = ["-reset", "-topics", "food", "-seedWords", "-talk"]
         app.launch()
 
         let button = app.buttons["talk-button"]
