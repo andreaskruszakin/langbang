@@ -50,6 +50,20 @@ final class CardGameUITests: XCTestCase {
         XCTAssertTrue(banner.waitForExistence(timeout: 6), "The day banner never came once the clip played")
     }
 
+    /// The hear button sits in the card's right half, inside its edge. The drawing fills the left
+    /// half, and the button once sat on top of it, where its icon could not be read.
+    func testHearButtonSitsClearOfTheDrawing() {
+        let app = launch([])
+        let stage = card(app, "face up")
+        XCTAssertTrue(stage.waitForExistence(timeout: 6), "The card never turned face up")
+        let hear = app.buttons["hear-it"]
+        XCTAssertTrue(hear.waitForExistence(timeout: 3), "The card has no hear button")
+        // The element's frame takes in the hidden white flash, 20pt past the card on every side.
+        let face = stage.frame.insetBy(dx: 20, dy: 20)
+        XCTAssertGreaterThan(hear.frame.minX, face.midX, "Hear button \(hear.frame) over the drawing, card \(face)")
+        XCTAssertLessThanOrEqual(hear.frame.maxX, face.maxX - 8, "Hear button \(hear.frame) off the card \(face)")
+    }
+
     /// "Play the clip" sends the card into the words counter, which counts it.
     func testPlayTheClipCountsTheWord() {
         let app = launch([])
