@@ -1,5 +1,24 @@
 # Changelog
 
+## 09-12-2026, word cards version 4: a card that turns like a card, and stamped drawings
+
+Andreas on version 3: "the flip animation still sucks and I think the icons could be embossed on
+the cards so it looks liek real cards". Then, on the sticker and the red line: "generally dont put
+stickers and this red text thereo n the cards". Docs and a mock only.
+
+- `Docs/langbang/exercise-v1/cards.html` is now version 4; version 3 moved to `cards-v3.html`. A
+  card lands face down, lifts, turns 9° past flat and settles, over 620ms. Its shadow stays on the
+  table, its face dims as it turns away and its 3pt edge shows side-on. A status change is three
+  beats: onto its back, a charged tremble, round again with the new face.
+- The drawings are stamped: raised black ink on Common, red, holo and gold foil above it, each with
+  a lit rim, a small shadow and a streak of shine that moves with the tilt. The mark on the back is
+  raised too. The paper is warm white with grain.
+- Stickers and red lines are gone from every card moment: "New word!", "Legendary!", "Ooh, a tasty
+  one.", "Clean round. That banged." and "Legendary. Look at you."
+- `Docs/langbang/exercise-v1/CARDS.md` has the turn beat by beat, the new haptic (Rise), the
+  decisions and three new stills: `cards-flip.jpg`, `cards-stamped.jpg`, `cards-v3-v4.jpg`. The
+  other stills are retaken.
+
 ## 09-12-2026, a round's new word comes back in the clips after it
 
 The study flow is meant to go: meet a word, keep running into it, then prove it. On main each round's

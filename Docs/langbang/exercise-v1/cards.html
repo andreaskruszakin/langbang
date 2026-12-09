@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>LangBang word cards v3: thinner edges, cleaner layout, quieter foil</title>
+<title>LangBang word cards v4: a real flip, and drawings stamped into the card</title>
 <style>
 
 .w{--c-card:var(--card,#fff);--c-border:var(--border,#e4e2dc);--c-fg:var(--foreground,#141414);--c-mut:var(--muted-foreground,#6b6862);--c-sec:var(--secondary,#f0eee9);--c-bg:var(--background,#fff);--c-ring:var(--ring,#8a8a8a);--ff:var(--font-sans,-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif);--rr:var(--radius,12px);
@@ -54,7 +54,7 @@
 .phw.j2{animation:jolt .13s linear 2}
 @keyframes jolt{25%{transform:translate(1.2px,-.8px)}75%{transform:translate(-1.2px,.8px)}}
 .ph{--ac:#E60F1F;--paper:#F6F4EF;--ink:#141414;--ink2:#6B6862;--gold:#C9A02C;--vio:#6A4CF0;--ok:#1E9E57;
-  --fly:720ms;--turns:1;--tilt:8;--sheen:.7;--fan:24;--blur:24px;--spr:cubic-bezier(.3,1.56,.45,1);
+  --fly:560ms;--turns:1;--tilt:8;--sheen:.7;--fan:24;--blur:24px;--spr:cubic-bezier(.3,1.56,.45,1);
   width:390px;height:844px;transform:scale(var(--s));transform-origin:0 0;border-radius:46px;overflow:hidden;background:#0B0B0B;position:relative;color:#fff;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-size:16px;line-height:1.3;-webkit-font-smoothing:antialiased;user-select:none}
 .ph *{box-sizing:border-box}
@@ -79,7 +79,6 @@
 .exp{position:absolute;right:66px;top:102px;font-size:14px;font-weight:700;color:#fff;z-index:7;animation:exp 1.3s ease-out forwards}
 @keyframes exp{0%{transform:translateY(10px);opacity:0}20%{transform:none;opacity:1}75%{opacity:1}100%{transform:translateY(-8px);opacity:0}}
 .scene{position:absolute;inset:0;perspective:1100px}
-.say{position:absolute;left:28px;right:28px;bottom:118px;font-size:17px;font-weight:600;color:#FF5560;z-index:5}
 .ph .cta{position:absolute;left:24px;right:24px;bottom:42px;height:58px;border-radius:29px;background:#fff;color:#141414;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:transform .1s;z-index:5}
 .ph .cta:active{transform:scale(.97)}
 .it{animation:it .4s var(--spr) backwards;animation-delay:calc(var(--i,0)*60ms + var(--d,0ms))}
@@ -88,31 +87,57 @@
 /* ---------- a card ---------- */
 .cw{position:absolute;left:45px;top:128px;width:300px;height:432px;transform-style:preserve-3d;z-index:4}
 .cw.deal{animation:flyx var(--fly) cubic-bezier(.2,.7,.3,1) backwards}
-.cy,.cs{width:100%;height:100%;transform-style:preserve-3d}
-.cs{transform:rotateY(var(--flip,0deg));transition:transform .5s var(--spr)}
+.cy,.cz,.cs{width:100%;height:100%;transform-style:preserve-3d}
+.cs{transform:rotateY(var(--flip,0deg))}
+/* The shadow stays on the table while the card turns above it. It sits well behind the card, so a card on its edge never cuts through it. */
+.sh{position:absolute;left:16px;right:16px;top:26px;bottom:-8px;border-radius:30px;background:rgba(20,20,20,.42);filter:blur(22px);transform:translateZ(-200px) scale(1.182);transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .3s}
+.cw.fl .sh{transform:translateZ(-200px) translateY(14px) scale(1.26);opacity:.6}
+.cw.deal .sh{animation:shin var(--fly) ease-out backwards}
+@keyframes shin{from{opacity:0}}
 .cw.deal .cy{animation:flyy var(--fly) cubic-bezier(.3,1.45,.5,1) backwards}
-.cw.deal .cs{animation:flys var(--fly) cubic-bezier(.2,.8,.3,1) backwards}
+.cw.deal .cz{animation:spin var(--fly) cubic-bezier(.2,.8,.3,1) backwards}
+@keyframes spin{from{transform:rotateZ(calc(var(--turns)*360deg + 24deg))}}
+/* The turn: lift, go through a little too far, come back, settle. It lands face down first, then turns. */
+.cw.deal .cs{animation:flipin .62s cubic-bezier(.45,0,.2,1) calc(var(--fly) + 90ms) backwards}
+.cw .cs.tofront{animation:flipin .62s cubic-bezier(.45,0,.2,1)}
+.cw .cs.toback{animation:flipout .62s cubic-bezier(.45,0,.2,1)}
+@keyframes flipin{0%{transform:rotateY(180deg) scale(1)}18%{transform:rotateY(180deg) rotateZ(-2deg) scale(1.07)}70%{transform:rotateY(-9deg) rotateZ(1deg) scale(1.09)}87%{transform:rotateY(3deg) scale(.985)}100%{transform:rotateY(0deg) scale(1)}}
+@keyframes flipout{0%{transform:rotateY(0deg) scale(1)}18%{transform:rotateY(0deg) rotateZ(2deg) scale(1.07)}70%{transform:rotateY(189deg) rotateZ(-1deg) scale(1.09)}87%{transform:rotateY(177deg) scale(.985)}100%{transform:rotateY(180deg) scale(1)}}
+/* A face loses the light as it turns away and catches it again as it lands. */
+.shd{position:absolute;inset:0;border-radius:22px;background:linear-gradient(105deg,rgba(0,0,0,.95),rgba(0,0,0,.4));opacity:0;pointer-events:none;z-index:7}
+.cw.deal .shd{animation:shade .62s cubic-bezier(.45,0,.2,1) calc(var(--fly) + 90ms) backwards}
+.cs.tofront .shd,.cs.toback .shd{animation:shade .62s cubic-bezier(.45,0,.2,1)}
+@keyframes shade{0%{opacity:0}18%{opacity:.06}48%{opacity:.28}78%{opacity:.07}100%{opacity:0}}
+/* The card has thickness: its faces sit 1.5px either side of the middle and a strip closes each long side, seen for the frames it is side-on. */
+.edge{position:absolute;top:20px;bottom:20px;width:3px;background:#E4E0D6;transform:rotateY(90deg)}
+.edge.l{left:-1.5px}
+.edge.r{right:-1.5px}
+.cfo{transform:translateZ(1.5px)}
+/* Charging up, face down, before it turns over into a new status. */
+.cw.charge .c3{animation:trem .09s linear infinite alternate}
+@keyframes trem{from{transform:rotateZ(-3.2deg) scale(1.03)}to{transform:rotateZ(-.8deg) scale(1.05)}}
+.cw.charge .cb:before{box-shadow:inset 0 0 0 2px var(--stc,#fff)}
 @keyframes flyx{from{transform:translateX(250px)}}
 @keyframes flyy{from{transform:translateY(560px) scale(.45)}}
-@keyframes flys{from{transform:rotateZ(calc(var(--turns)*360deg + 34deg)) rotateY(180deg)}}
 .cw.take{animation:take .5s cubic-bezier(.5,0,.3,1) forwards}
 @keyframes take{to{transform:translate(118px,-262px) scale(.1) rotate(24deg);opacity:.2}}
 .cw.rise{animation:rise .6s var(--spr) backwards}
 @keyframes rise{from{transform:translateY(250px) scale(.3);opacity:0}}
 .c3{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateZ(-2deg) rotateX(calc(var(--rx,0)*1deg)) rotateY(calc(var(--ry,0)*1deg))}
-.c3.up{animation:upg .9s cubic-bezier(.4,0,.2,1)}
-@keyframes upg{0%{transform:rotateZ(-2deg) scale(1)}40%{transform:rotateZ(0deg) rotateY(180deg) scale(1.16)}100%{transform:rotateZ(-2deg) rotateY(360deg) scale(1)}}
+
+
 /* .cfo is the 3D shell. .cf inside it is a flat, isolated layer, so the foil's blend modes hold while the card turns. */
 .cfo,.cb{position:absolute;inset:0;border-radius:22px;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .cb{overflow:hidden}
-.cfo{box-shadow:0 0 0 .5px rgba(20,20,20,.14),0 1px 2px rgba(20,20,20,.12),0 18px 40px -12px rgba(20,20,20,.38)}
-.cb{background:var(--ac);transform:rotateY(180deg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 .5px rgba(20,20,20,.14),0 1px 2px rgba(20,20,20,.12),0 18px 40px -12px rgba(20,20,20,.38)}
+.cfo{box-shadow:0 0 0 .5px rgba(20,20,20,.14),0 1px 2px rgba(20,20,20,.14)}
+.cb{background:var(--ac);transform:rotateY(180deg) translateZ(1.5px);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 .5px rgba(20,20,20,.14),0 1px 2px rgba(20,20,20,.14)}
 .cb:before{content:"";position:absolute;inset:8px;border-radius:15px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
-.cf{position:absolute;inset:0;border-radius:22px;overflow:hidden;isolation:isolate;background:#fff;color:#141414;padding:18px 18px 16px;display:flex;flex-direction:column;font-size:13.5px}
+.cf{position:absolute;inset:0;border-radius:22px;overflow:hidden;isolation:isolate;background:#FCFBF8;color:#141414;padding:18px 18px 16px;display:flex;flex-direction:column;font-size:13.5px}
+.cf:before,.mc:before{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");opacity:.07;mix-blend-mode:multiply;pointer-events:none;z-index:1}
 .cf:after{content:"";position:absolute;inset:0;border-radius:22px;box-shadow:inset 0 0 0 2px #141414;pointer-events:none;z-index:3}
 .cd{position:absolute;left:24px;right:24px;top:8px;height:2.5px;border-radius:2px;background:rgba(20,20,20,.1);overflow:hidden;z-index:4}
 .cd i{display:block;height:100%;width:0;background:currentColor;opacity:.75}
-.cd.run i{animation:cd 5s linear calc(var(--fly) + 300ms) forwards}
+.cd.run i{animation:cd 5s linear calc(var(--fly) + 950ms) forwards}
 @keyframes cd{to{width:100%}}
 .ct{display:flex;align-items:center;gap:6px;font-weight:600;height:24px}
 .cbm .no{margin-left:auto;color:var(--ink2);font-weight:400;font-variant-numeric:tabular-nums}
@@ -133,29 +158,23 @@
 .lad span{opacity:.2}.lad span.f{opacity:1}
 .lad span.new{color:var(--ac);animation:ladin .5s var(--spr)}
 @keyframes ladin{from{transform:scale(0)}}
-.stamp{position:absolute;right:18px;top:60px;padding:4px 10px;border-radius:8px;background:var(--ac);color:#fff;font-size:14px;font-weight:700;transform:rotate(-6deg);z-index:5}
-.cw.deal .stamp{animation:stamp .36s cubic-bezier(.3,1.7,.5,1) calc(var(--fly) + 140ms) backwards}
-.stamp.hit{animation:stamp .36s cubic-bezier(.3,1.7,.5,1)}
-@keyframes stamp{from{transform:rotate(-30deg) scale(2.6);opacity:0}}
 /* art, three ways */
 [data-art=A] .art{height:136px;border-radius:12px;background:#F4F2ED}
 [data-art=B] .art{height:136px;justify-content:flex-start;margin-left:-4px}
 [data-art=C] .art{display:none}
 [data-art=C] .rd{margin-top:22px}
-[data-art=C] .stamp{top:auto;bottom:44px}
 [data-art=C] .qt{font-size:16px}
 [data-art=C] .wd{font-size:64px}
 [data-art=C] .mn{font-size:28px;margin-top:2px}
 [data-art=B] .wd{font-size:58px}
 [data-art=A] .hear{top:140px;right:26px}
 [data-art=B] .hear{top:100px}
-[data-art=A] .stamp{right:28px;top:62px}
 [data-art=C] .hear{top:66px}
 /* status: frame and colours. 1 Common, 2 Rare, 3 Epic, 4 Legendary */
 .cf[data-st="2"]:after{box-shadow:inset 0 0 0 2px var(--ac)}
 .cf[data-st="2"] .tier{background:color-mix(in srgb,var(--ac) 10%,#fff);color:var(--ac)}
 [data-art=A] [data-st="2"] .art{background:color-mix(in srgb,var(--ac) 9%,#fff)}
-.cf[data-st="3"]{background:linear-gradient(#fff,#fff) padding-box,conic-gradient(from calc(210deg + var(--ry,0)*5deg),#7B5CFF,#19C2E8,#3DDC84,#FFD23F,#FF5C8A,#7B5CFF) border-box;border:2.5px solid transparent;padding:15.5px 15.5px 13.5px}
+.cf[data-st="3"]{background:linear-gradient(#FCFBF8,#FCFBF8) padding-box,conic-gradient(from calc(210deg + var(--ry,0)*5deg),#7B5CFF,#19C2E8,#3DDC84,#FFD23F,#FF5C8A,#7B5CFF) border-box;border:2.5px solid transparent;padding:15.5px 15.5px 13.5px}
 .cf[data-st="3"]:after{box-shadow:none}
 .cf[data-st="3"] .tier{background:#EFEBFF;color:var(--vio)}
 [data-art=A] [data-st="3"] .art{background:#F0ECFF}
@@ -168,6 +187,14 @@
 .cf[data-st="4"] .cd{background:rgba(255,255,255,.14)}
 [data-art=A] [data-st="4"] .art{background:rgba(255,255,255,.08)}
 .cf[data-st="4"] .lad span{opacity:.32}.cf[data-st="4"] .lad span.f{opacity:1}
+/* The drawing is stamped, not printed. It stands off the paper with a lit rim and a small shadow, and its shine slides with the tilt. Common is raised black ink; the others are red, holo and gold foil. */
+.cb>svg{filter:drop-shadow(1px 1.4px 0 rgba(110,0,8,.6)) drop-shadow(0 4px 5px rgba(110,0,8,.28))}
+.emb{display:block;flex:none;position:relative;z-index:4;filter:drop-shadow(-.7px -.8px 0 rgba(255,255,255,.9)) drop-shadow(.8px 1px 0 rgba(0,0,0,.32)) drop-shadow(calc(var(--ry,0)*-.25px) calc(3px + var(--rx,0)*.2px) 3px rgba(20,20,20,.22))}
+.emb i{position:absolute;inset:0;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;background:linear-gradient(115deg,#070707,#131313 43.5%,#555 47%,#131313 50.5%,#070707) calc(50% + var(--ry,0)*5%) calc(50% + var(--rx,0)*-5%)/300% 300%}
+[data-st="4"] .emb{filter:drop-shadow(-.7px -.8px 0 rgba(255,246,207,.95)) drop-shadow(.8px 1px 0 rgba(0,0,0,.85)) drop-shadow(calc(var(--ry,0)*-.25px) calc(3px + var(--rx,0)*.2px) 4px rgba(0,0,0,.6))}
+[data-st="2"] .emb i{background:linear-gradient(115deg,#A30914,#E60F1F 28%,#FF8F94 46%,#E60F1F 58%,#B00A16 80%,#E60F1F) calc(50% + var(--ry,0)*5%) calc(50% + var(--rx,0)*-5%)/300% 300%}
+[data-st="3"] .emb i{background:linear-gradient(115deg,#7B5CFF,#19A8E8 20%,#18B878 40%,#E8A400 60%,#FF4F87 80%,#7B5CFF) calc(50% + var(--ry,0)*5%) calc(50% + var(--rx,0)*-5%)/300% 300%}
+[data-st="4"] .emb i{background:linear-gradient(115deg,#9A7420,#F3CF63 26%,#FFF6CF 44%,#D9B03C 60%,#9A7420 80%,#F3CF63) calc(50% + var(--ry,0)*5%) calc(50% + var(--rx,0)*-5%)/300% 300%}
 /* foil: two layers that slide with the tilt. In the app these are Metal shaders. */
 .fl{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;z-index:2;background-size:300% 300%}
 .fl.a{background-position:calc(50% + var(--ry,0)*3.2%) calc(50% + var(--rx,0)*-3.2%)}
@@ -186,7 +213,7 @@
 @keyframes flash{20%{opacity:.85}}
 
 /* mini cards */
-.mc{position:relative;width:112px;height:150px;border-radius:13px;background:#fff;color:#141414;padding:9px 10px;overflow:hidden;box-shadow:0 0 0 .5px rgba(20,20,20,.12),0 1px 2px rgba(20,20,20,.1),0 8px 18px -8px rgba(20,20,20,.28);display:flex;flex-direction:column;flex:none}
+.mc{position:relative;width:112px;height:150px;border-radius:13px;background:#FCFBF8;color:#141414;padding:9px 10px;overflow:hidden;isolation:isolate;box-shadow:0 0 0 .5px rgba(20,20,20,.12),0 1px 2px rgba(20,20,20,.1),0 8px 18px -8px rgba(20,20,20,.28);display:flex;flex-direction:column;flex:none}
 .mc:after{content:"";position:absolute;inset:0;border-radius:13px;box-shadow:inset 0 0 0 1.5px #141414;pointer-events:none;z-index:3}
 .mc .mt{display:flex;align-items:center;justify-content:space-between}
 .mc .art{margin-top:5px;height:60px}
@@ -198,7 +225,7 @@
 [data-art=C] .mc .mn{font-size:12.5px;margin-top:3px}
 .mc[data-st="2"]:after{box-shadow:inset 0 0 0 1.5px var(--ac)}
 .mc[data-st="2"] .tr{color:var(--ac)}
-.mc[data-st="3"]{background:linear-gradient(#fff,#fff) padding-box,conic-gradient(from 210deg,#7B5CFF,#19C2E8,#3DDC84,#FFD23F,#FF5C8A,#7B5CFF) border-box;border:2px solid transparent;padding:7px 8px}
+.mc[data-st="3"]{background:linear-gradient(#FCFBF8,#FCFBF8) padding-box,conic-gradient(from 210deg,#7B5CFF,#19C2E8,#3DDC84,#FFD23F,#FF5C8A,#7B5CFF) border-box;border:2px solid transparent;padding:7px 8px}
 .mc[data-st="3"]:after{box-shadow:none}
 .mc[data-st="3"] .tr{color:var(--vio)}
 .mc[data-st="4"]{background:#0E0E0E;color:#fff}.mc[data-st="4"]:after{box-shadow:inset 0 0 0 1.5px var(--gold)}
@@ -223,7 +250,7 @@
 .pw.take{animation:ptake .5s cubic-bezier(.5,0,.3,1) forwards}
 @keyframes ptake{to{transform:translate(64px,-262px) scale(.12) rotate(20deg);opacity:.2}}
 .p3.up{animation:pup .8s cubic-bezier(.4,0,.2,1)}
-@keyframes pup{0%{transform:rotateY(0) scale(1)}49.9%{transform:rotateY(90deg) scale(1.3)}50%{transform:rotateY(-90deg) scale(1.3)}100%{transform:rotateY(0) scale(1.12)}}
+@keyframes pup{0%{transform:rotateY(0) scale(1)}20%{transform:rotateY(0) rotateZ(-3deg) scale(1.14)}50%{transform:rotateY(90deg) scale(1.3)}50.01%{transform:rotateY(-90deg) scale(1.3)}80%{transform:rotateY(8deg) rotateZ(1deg) scale(1.2)}91%{transform:rotateY(-3deg) scale(1.1)}100%{transform:rotateY(0) scale(1.12)}}
 .p3.big{transform:scale(1.12)}
 .toast{position:absolute;left:50%;top:210px;transform:translateX(-50%);height:38px;padding:0 14px 0 10px;border-radius:19px;background:#fff;color:#141414;font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap;z-index:7;animation:toast .45s var(--spr) backwards;box-shadow:0 12px 32px -8px rgba(20,20,20,.4)}
 .toast em{font-style:normal;font-weight:500;color:var(--ink2)}
@@ -255,7 +282,6 @@
 /* a card brought forward: what is behind it blurs, it does not go black */
 .ov{position:absolute;inset:0;z-index:9;background:rgba(11,11,11,.28);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.35);backdrop-filter:blur(var(--blur)) saturate(1.35);animation:ovin .35s ease-out}
 .light .ov{background:rgba(246,244,239,.5);-webkit-backdrop-filter:blur(calc(var(--blur)*.6)) saturate(1.2);backdrop-filter:blur(calc(var(--blur)*.6)) saturate(1.2)}
-.light .ov .say{color:var(--ac)}
 @keyframes ovin{from{opacity:0;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
 .ov .cw{top:150px}
 .light .ov .cta{background:#141414;color:#fff}
@@ -810,10 +836,16 @@ if (typeof module !== 'undefined') module.exports = LBIcons;
 var INIT = {};
 var IMG = {"c9": "data:image/jpeg;base64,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", "c12": "data:image/jpeg;base64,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"};
 var STEPS = ['New word', 'Right answer', 'Round end', 'Your words'];
-var state = { art: INIT.art || 'B', step: INIT.step || 0, fly: 720, turns: 1, tilt: 8, sheen: 70, blur: 24, fan: 24 };
+var state = { art: INIT.art || 'B', step: INIT.step || 0, fly: 560, turns: 1, tilt: 8, sheen: 70, blur: 24, fan: 24 };
 var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var uid = 0;
 function ic(n, s) { return LBIcons.svg(n, 'bang', { weight: 2.3, radius: 1.2, dot: 2.0, highlight: 0 }, s, 'k' + (uid++)).replace('<svg', '<svg class="ic"'); }
+/* A drawing as a mask, so its fill can be a material: ink, red foil, holo foil, gold foil. */
+var masks = {};
+function emb(n, size) {
+  if (!masks[n]) masks[n] = "url('data:image/svg+xml," + encodeURIComponent(LBIcons.svg(n, 'bang', { weight: 2.3, radius: 1.2, dot: 2.0, highlight: 0 }, 128, 'e' + n).replace(/currentColor/g, '#000')).replace(/'/g, '%27') + "')";
+  return '<span class="emb" style="width:' + size + 'px;height:' + size + 'px"><i style="-webkit-mask-image:' + masks[n] + ';mask-image:' + masks[n] + '"></i></span>';
+}
 var BP = '<path d="M366,250 C366,205 506,205 506,250 L466,630 C462,664 410,664 406,630Z"/><circle cx="436" cy="766" r="64"/>';
 function mark(h, color) { return '<svg viewBox="250 170 524 684" width="' + Math.round(h * .766) + '" height="' + h + '" style="display:block;flex:none" aria-hidden="true"><g transform="translate(512 512) rotate(-6) scale(0.92) translate(-512 -512)" fill="' + color + '"><g transform="rotate(8 436 512)">' + BP + '</g><g transform="rotate(180 512 512) rotate(8 436 512)">' + BP + '</g></g></svg>'; }
 
@@ -837,17 +869,17 @@ function face(w, st, o) {
   o = o || {}; st = st || w.st;
   return '<div class="cfo"><div class="cf" data-st="' + st + '">' + (o.cd ? '<div class="cd run"><i></i></div>' : '')
     + '<div class="ct">' + ic(w.suit, 18) + '<span>' + w.kind + '</span><span class="tier">' + ic('st' + st, 14) + TIER[st] + '</span></div>'
-    + '<div class="art">' + ic('w_' + w.id, state.art === 'B' ? 128 : 104) + '</div><button class="hear" data-hear aria-label="Hear it again">' + ic('hear', 20) + '</button>'
+    + '<div class="art">' + emb('w_' + w.id, state.art === 'B' ? 128 : 104) + '</div><button class="hear" data-hear aria-label="Hear it again">' + ic('hear', 20) + '</button>'
     + '<div class="rd">' + w.rd + '</div><div class="wd jpf">' + w.jp + '</div><div class="mn">' + w.mn + '</div>'
     + '<div class="fx2"><span>Dictionary form</span><b class="jpf">' + w.form + '</b><span>Means</span><b>' + w.def + '</b></div>'
     + (state.art === 'C' ? '<div class="qt jpf">' + w.ex + '<span>' + w.exen + '</span></div>' : '')
-    + '<div class="cbm">' + ladder(st, o.fresh) + '<span>' + (w.need && !o.fresh ? 'Needs a refresh' : EARNED[st]) + '</span><span class="no">No. ' + w.no + '</span></div>' + (o.stamp ? '<span class="stamp">' + o.stamp + '</span>' : '') + foil() + '</div></div>';
+    + '<div class="cbm">' + ladder(st, o.fresh) + '<span>' + (w.need && !o.fresh ? 'Needs a refresh' : EARNED[st]) + '</span><span class="no">No. ' + w.no + '</span></div>' + foil() + '<i class="shd"></i></div></div>';
 }
-function big(w, st, o) { o = o || {}; return '<div class="cw ' + (o.cls || 'deal') + '" data-card="' + w.id + '"><div class="cy"><div class="cs"><div class="c3">' + face(w, st, o) + '<div class="cb">' + mark(120, '#fff') + '</div></div></div></div><i class="flash"></i></div>'; }
+function big(w, st, o) { o = o || {}; return '<div class="cw ' + (o.cls || 'deal') + '" data-card="' + w.id + '"><i class="sh"></i><div class="cy"><div class="cz"><div class="cs"><div class="c3">' + face(w, st, o) + '<div class="cb">' + mark(120, '#fff') + '<i class="shd"></i></div><i class="edge l"></i><i class="edge r"></i></div></div></div></div><i class="flash"></i></div>'; }
 function mini(w, st) {
   st = st || w.st;
   return '<div class="mc" data-st="' + st + '"><div class="mt">' + ic(w.suit, 14) + '<span class="tr">' + ic('st' + st, 14) + '</span></div>'
-    + '<div class="art">' + ic('w_' + w.id, state.art === 'B' ? 56 : 46) + '</div><div class="wd jpf">' + w.jp + '</div><div class="mn">' + w.mn + '</div>' + (w.need ? '<i class="need"></i>' : '') + foil() + '</div>';
+    + '<div class="art">' + emb('w_' + w.id, state.art === 'B' ? 56 : 46) + '</div><div class="wd jpf">' + w.jp + '</div><div class="mn">' + w.mn + '</div>' + (w.need ? '<i class="need"></i>' : '') + foil() + '</div>';
 }
 var status = '<div class="st"><b>9:41</b><i></i></div>';
 function topbar(seen) { return '<div class="tb"><span class="pl">Food</span><span class="pl end" data-lvl>' + ic('level', 17) + 'Level 1</span><span class="pl" data-seen>' + ic('seen', 17) + '<b style="font-weight:600">' + seen + '</b></span></div>'; }
@@ -855,9 +887,9 @@ function clip(k, veil) { return '<div class="bgc" style="background-image:url(' 
 
 var HAND = [['oishii', 2], ['taberu', 3], ['karaage', 3], ['kuukan', 2], ['akogare', 2]];
 var SCENES = [
-  function () { return clip('c9', 1) + topbar(11) + '<div class="scene">' + big(W[0], 1, { cd: 1, stamp: 'New word!' }) + '</div><div class="say it" style="--d:900ms">Ooh, a tasty one.</div><button class="cta it" style="--d:960ms" data-take>Play the clip</button>'; },
+  function () { return clip('c9', 1) + topbar(11) + '<div class="scene">' + big(W[0], 1, { cd: 1 }) + '</div><button class="cta it" style="--d:960ms" data-take>Play the clip</button>'; },
   function () { return clip('c9') + '<div class="veil" style="--blur:3px"></div>' + topbar(12) + '<div class="sheet"><small>Check 1 of 5</small><h3>What does <span class="jpf">美味しい</span> mean?</h3><div class="ans">' + ['when', 'fried chicken', 'delicious', 'space'].map(function (a, i) { return '<button class="an" data-ans="' + i + '">' + a + '</button>'; }).join('') + '</div></div>'; },
-  function () { var n = HAND.length; return clip('c12', 1) + topbar(12) + '<div class="re"><small class="it">Round done</small><h2 class="it" style="--i:1">5 of 5 right</h2><p class="it" style="--i:2">Five cards moved up</p></div><div class="fan">' + HAND.map(function (x, i) { return '<button class="fc" data-fc style="--i:' + i + ';--a:' + ((i - (n - 1) / 2) * state.fan / 2).toFixed(1) + '">' + mini(word(x[0]), x[1]) + '</button>'; }).join('') + '</div><div class="say it" style="--d:900ms;text-align:center">Clean round. That banged.</div><button class="cta it" style="--d:960ms" data-next>Next word</button>'; },
+  function () { var n = HAND.length; return clip('c12', 1) + topbar(12) + '<div class="re"><small class="it">Round done</small><h2 class="it" style="--i:1">5 of 5 right</h2><p class="it" style="--i:2">Five cards moved up</p></div><div class="fan">' + HAND.map(function (x, i) { return '<button class="fc" data-fc style="--i:' + i + ';--a:' + ((i - (n - 1) / 2) * state.fan / 2).toFixed(1) + '">' + mini(word(x[0]), x[1]) + '</button>'; }).join('') + '</div><button class="cta it" style="--d:960ms" data-next>Next word</button>'; },
   function () { var n = 0; return '<div class="yw"><h2>Your words</h2><p>8 of 207 collected. 1 Legendary.</p><div class="chips"><span class="chip on">All</span>' + [1, 2, 3, 4].map(function (s) { return '<span class="chip">' + ic('st' + s, 15) + TIER[s] + '</span>'; }).join('') + '</div><div class="grid">' + W.map(function (w) { return '<button class="gc" data-open="' + w.id + '" style="--i:' + (n++) + ';--r:' + ((n * 37) % 30 - 15) + '">' + mini(w) + '</button>'; }).join('') + [0, 1, 2, 3].map(function () { return '<div class="gc" style="--i:' + (n++) + ';--r:' + ((n * 37) % 30 - 15) + '"><div class="mc bk">' + mark(44, 'rgba(20,20,20,.2)') + '</div></div>'; }).join('') + '</div></div><div class="tab"><span>' + ic('watch', 22) + 'Watch</span><span class="on">' + ic('saved', 22) + 'Words</span><span>' + ic('talk', 22) + 'Talk</span></div>'; }
 ];
 function vars() { return '--fly:' + state.fly + 'ms;--turns:' + state.turns + ';--tilt:' + state.tilt + ';--sheen:' + state.sheen / 100 + ';--blur:' + state.blur + 'px;--fan:' + state.fan; }
@@ -870,10 +902,11 @@ var timers = [];
 function T(ms, fn) { timers.push(setTimeout(fn, ms)); }
 function stop() { timers.forEach(clearTimeout); timers = []; }
 var HAPS = {
-  thud: { n: 'Thud', d: 'One heavy tap when a card turns over into its next status.', ios: 'UIImpactFeedbackGenerator .heavy', p: [[0, 1]] },
-  tick: { n: 'Tick', d: 'One light tap: the stamp, a card leaving, each card of the hand.', ios: 'UISelectionFeedbackGenerator', p: [[0, .38]] },
+  thud: { n: 'Thud', d: 'One heavy tap as a card’s face comes round.', ios: 'UIImpactFeedbackGenerator .heavy', p: [[0, 1]] },
+  tick: { n: 'Tick', d: 'One light tap: a card leaving, each card of the hand.', ios: 'UISelectionFeedbackGenerator', p: [[0, .38]] },
   yes: { n: 'Yes', d: 'Three rising taps on a right answer, and when a card goes Legendary.', ios: 'UINotificationFeedbackGenerator .success', p: [[0, .4], [80, .62], [160, 1]] },
-  whoosh: { n: 'Whoosh', d: 'A short buzz that fades as the card flies in, then a tap as it lands.', ios: 'CHHapticEngine, continuous, intensity 0.5 to 0 over the flight', p: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return [i * 22, .55 - i * .06]; }).concat([[200, 1]]) }
+  rise: { n: 'Rise', d: 'A buzz that climbs while a card charges up, face down.', ios: 'CHHapticEngine, continuous, intensity 0.2 to 0.8', p: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return [i * 22, .2 + i * .085]; }) },
+  whoosh: { n: 'Whoosh', d: 'A short buzz that fades as the card flies in.', ios: 'CHHapticEngine, continuous, intensity 0.5 to 0 over the flight', p: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return [i * 22, .55 - i * .06]; }).concat([[200, 1]]) }
 };
 function hap(name) {
   var h = HAPS[name], w = q('.phw'); if (w) replay(w, h.p.length > 1 ? 'j2' : 'j');
@@ -895,11 +928,26 @@ function sway(ts) {
   raf = requestAnimationFrame(sway);
 }
 function kick() { if (!raf && !reduce) raf = requestAnimationFrame(sway); }
+/* Turn a card: front true shows the face. The shadow spreads while the card is in the air. */
+function flip(cw, front) {
+  var cs = cw.querySelector('.cs'); cw.classList.remove('deal'); cs.classList.remove('tofront', 'toback'); void cs.offsetWidth;
+  cs.classList.add(front ? 'tofront' : 'toback'); cs.style.setProperty('--flip', front ? '0deg' : '180deg');
+  cw.classList.add('fl'); setTimeout(function () { cw.classList.remove('fl'); }, 430);
+}
+/* A status change: over onto its back, a charged beat, then round again with the new face. */
+var STC = ['', '#141414', '#E60F1F', '#8F7BFF', '#F3CF63'];
+function upgrade(cw, w, st, gold) {
+  cw.style.setProperty('--stc', STC[st]); flip(cw, false); hap('tick');
+  T(640, function () { cw.classList.add('charge'); hap('rise'); });
+  T(1080, function () { cw.classList.remove('charge'); cw.querySelector('.cfo').outerHTML = face(w, st, { fresh: 1 }); flip(cw, true); });
+  T(1380, function () { replay(cw.querySelector('.flash'), 'go'); hap('thud'); });
+  T(1720, function () { burst(195, 366, 28, gold); hap('yes'); });
+}
 function pop(sel) { var p = q(sel); if (p) replay(p, 'pop'); }
 function take() {
   var c = q('.cw'); if (!c || c.classList.contains('take')) return; c.classList.remove('deal'); c.classList.add('take'); hap('tick');
   T(430, function () { var p = q('[data-seen] b'); if (p) p.textContent = 12; pop('[data-seen]'); var v = q('.veil'); if (v) v.classList.add('off'); });
-  var s = q('.say'), a = q('.cta'); if (s) s.style.opacity = 0; if (a) a.style.opacity = 0;
+  var a = q('.cta'); if (a) a.style.opacity = 0;
 }
 /* A right answer: the word's card comes out of the answer, turns over once into its next status, then leaves as EXP. */
 function levelUp() {
@@ -914,15 +962,12 @@ function levelUp() {
 function showcase() {
   var w = word('karaage');
   q('.scn').insertAdjacentHTML('beforeend', '<div class="ov" data-ov><div class="scene">' + big(w, 3, { cls: 'rise' }) + '</div></div>'); kick();
-  T(760, function () {
-    var c3 = q('.ov .c3'); if (!c3) return; replay(c3, 'up'); hap('thud');
-    T(360, function () { c3.querySelector('.cfo').outerHTML = face(w, 4, { fresh: 1, stamp: 'Legendary!' }); replay(q('.ov .flash'), 'go'); var fc = $('stage').querySelectorAll('.fc')[2]; if (fc) fc.innerHTML = mini(w, 4); });
-    T(900, function () { burst(195, 366, 28, true); replay(q('.ov .stamp'), 'hit'); hap('yes'); });
-    T(1500, function () { var ov = q('.ov'); if (ov) ov.insertAdjacentHTML('beforeend', '<div class="say it" style="text-align:center">Legendary. Look at you.</div><button class="cta it" style="--d:60ms" data-close>Keep going</button>'); });
-  });
+  T(760, function () { var cw = q('.ov .cw'); if (cw) upgrade(cw, w, 4, true); });
+  T(760 + 1380, function () { var fc = $('stage').querySelectorAll('.fc')[2]; if (fc) fc.innerHTML = mini(w, 4); });
+  T(760 + 2250, function () { var ov = q('.ov'); if (ov) ov.insertAdjacentHTML('beforeend', '<button class="cta it" data-close>Keep going</button>'); });
 }
 function after(step) {
-  if (step === 0) { kick(); hap('whoosh'); T(state.fly + 140, function () { hap('tick'); }); T(state.fly + 300 + 5000, take); }
+  if (step === 0) { kick(); hap('whoosh'); T(state.fly + 390, function () { hap('thud'); }); T(state.fly + 950 + 5000, take); }
   if (step === 2) { [0, 1, 2, 3, 4].forEach(function (i) { T(260 + i * 110 + 300, function () { hap('tick'); }); }); T(2100, showcase); }
 }
 function mount() { uid = 0; stop(); $('stage').innerHTML = phone(state.step); fit(); after(state.step); }
@@ -941,9 +986,9 @@ var ARTS = {
   B: { title: 'B: A big drawing, no panel', line: 'The drawing sits bare on the paper and the rest is type. The loudest of the three at a glance.', risk: 'Risk: the status shows only in the frame, the chip and the foil.' },
   C: { title: 'C: The word is the picture', line: 'No drawing. The word is set as large as the card allows, with the line it was said in underneath. Closest to Cards Against Humanity.', risk: 'Risk: cards look alike in the collection. The upside is that nobody has to draw 207 pictures.' }
 };
-function config() { return JSON.stringify({ cards: 'v3', status: 'earned', art: ARTS[state.art].title, flightMs: state.fly, spins: state.turns, tiltDeg: state.tilt, foil: state.sheen / 100, blurPx: state.blur, fanDeg: state.fan }); }
+function config() { return JSON.stringify({ cards: 'v4', status: 'earned', art: ARTS[state.art].title, flightMs: state.fly, spins: state.turns, tiltDeg: state.tilt, foil: state.sheen / 100, blurPx: state.blur, fanDeg: state.fan }); }
 function renderPanel() {
-  $('panel').innerHTML = '<h4>Dials<span>v3</span></h4><p class="who">' + ARTS[state.art].title + '</p>' + Object.keys(DIALS).map(dial).join('')
+  $('panel').innerHTML = '<h4>Dials<span>v4</span></h4><p class="who">' + ARTS[state.art].title + '</p>' + Object.keys(DIALS).map(dial).join('')
     + '<button class="copy" id="copy">Copy config</button><div class="cfg" id="cfg"></div>'
     + '<div class="hap"><h4>Haptic<em id="hapn">None yet</em></h4><div class="hbars" id="hapb"></div><p id="hapd">Each buzz shows here, with a nudge of the phone.</p></div>';
 }
@@ -961,14 +1006,14 @@ function renderNotes() {
     + '<li>A card never goes back down. A wrong answer leaves its status alone and marks it “Needs a refresh” until the next right answer.</li>'
     + '<li>Words the placement check says you know start Common as well and earn the same way, so nobody opens the app to a deck of Legendaries.</li>'
     + '<li>The four icons along the bottom of a card are the ladder: token, gem, star, crown. The ones earned are solid.</li></ul>'
-    + '<b style="display:block;margin-top:10px">What changed in v3</b><ul><li>The frame is 2px where it was 4 to 5, and 1.5px on the small cards.</li><li>One small text size on the card. A hairline splits the word from its facts, and the card’s number moved to the bottom corner.</li><li>The stamp is a solid sticker in the empty corner beside the drawing, clear of the text.</li><li>Epic keeps its ink black: the colour is one band on the paper. Legendary gets a second gold hairline inside its frame.</li><li>Softer shadows, less sway.</li></ul><b style="display:block;margin-top:10px">What each moment does</b><ul>'
-    + '<li>New word: the card flies in from the deck, face down, spins once, turns over and lands. The clip behind it blurs while the card has the stage and clears when the card flies into the words counter.</li>'
+    + '<b style="display:block;margin-top:10px">What changed in v4</b><ul><li>The turn. A card now lands face down, lifts, turns a little past flat and settles back. Its shadow stays on the table and spreads while it is in the air, the face dims as it turns away, and its edge shows for the frames it is side-on. Version 3 spun and turned in one blur and bounced on the way out.</li><li>A status change is three beats: over onto its back, a charged tremble with the new colour on the back, then round again with the new face.</li><li>The drawing is stamped. It stands off the paper with a rim of light and a small shadow, and its shine slides as the card tilts. Common is raised black ink, the glossy kind on a good business card. Rare, Epic and Legendary are red, holo and gold foil. The mark on the back is raised too.</li><li>No stickers and no red lines. “New word!”, “Legendary!”, “Ooh, a tasty one.”, “Clean round. That banged.” and “Legendary. Look at you.” are gone. The card says it.</li><li>The paper has a little warmth and grain.</li></ul><b style="display:block;margin-top:10px">What each moment does</b><ul>'
+    + '<li>New word: the card flies in from the deck face down, spinning once, lands, then turns over. The clip behind it blurs while the card has the stage and clears when the card flies into the words counter.</li>'
     + '<li>Right answer: the word’s card pops out of the answer, turns over into its next status, and leaves as EXP. Small on purpose, since the check moves on by itself.</li>'
     + '<li>Round end: the round’s cards are dealt into a hand. If one reached Legendary it comes forward over a blur and turns over with the burst. That is the one loud moment of a round.</li>'
     + '<li>Your words: the collection deals itself into rows, and words not met yet lie face down. A card you touch is dealt up large over a blur.</li>'
     + '<li>A large card sways as a phone does in the hand, and leans toward your finger. Rare has a sheen, Epic has a band of shifting colour that crosses the paper, Legendary prints in gold with glitter.</li></ul>';
   $('note2').innerHTML = '<b>Haptics, by moment</b><table>' + Object.keys(HAPS).map(function (k) { var h = HAPS[k]; return '<tr><td>' + h.n + '</td><td>' + h.d + '</td><td>' + h.ios + '</td></tr>'; }).join('') + '</table>'
-    + '<ul><li>The eight words are real ones from the app. Their statuses, the example lines under C and “8 of 207 collected” are samples.</li><li>The foil here is layered CSS. The app draws it with Metal shaders (Docs/langbang/research/card-foil-shaders.md). The tilt and blur defaults are that research’s: 8° of sway, 24px of blur over a clip and 14px over the collection.</li><li>Reduced motion: no flight, no spin, no sway, no burst. A card fades in where it rests, and the haptics and the stamp stay.</li></ul>';
+    + '<ul><li>The eight words are real ones from the app. Their statuses, the example lines under C and “8 of 207 collected” are samples.</li><li>The foil here is layered CSS. The app draws it with Metal shaders (Docs/langbang/research/card-foil-shaders.md). The tilt and blur defaults are that research’s: 8° of sway, 24px of blur over a clip and 14px over the collection.</li><li>Reduced motion: no flight, no spin, no sway, no burst. A card fades in where it rests, and the haptics stay.</li></ul>';
 }
 function render() { renderPanel(); renderChrome(); renderNotes(); mount(); }
 
@@ -982,7 +1027,7 @@ document.addEventListener('click', function (e) {
     var show = function () { var el = $('cfg'); el.style.display = 'block'; el.textContent = cf; };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cf).then(done, show); else show();
   }
-  else if ('hear' in d) { hap('tick'); var i = q('.cd'); if (i && state.step === 0 && !q('.cw.take')) { replay(i, 'run'); stop(); T(5300 + state.fly, take); } }
+  else if ('hear' in d) { hap('tick'); var i = q('.cd'); if (i && state.step === 0 && !q('.cw.take')) { replay(i, 'run'); stop(); T(state.fly + 950 + 5000, take); } }
   else if ('take' in d) { stop(); take(); }
   else if ('ans' in d) {
     if (q('.an.ok')) return;
@@ -990,10 +1035,10 @@ document.addEventListener('click', function (e) {
     hap('yes'); T(260, levelUp);
   }
   else if ('fc' in d) { var was = t.classList.contains('up'); $('stage').querySelectorAll('.fc').forEach(function (n) { n.classList.remove('up'); }); if (!was) { t.classList.add('up'); hap('tick'); } }
-  else if ('open' in d) { q('.scn').insertAdjacentHTML('beforeend', '<div class="ov" data-ov><div class="scene">' + big(word(d.open)) + '</div></div>'); kick(); hap('whoosh'); }
+  else if ('open' in d) { q('.scn').insertAdjacentHTML('beforeend', '<div class="ov" data-ov><div class="scene">' + big(word(d.open)) + '</div></div>'); kick(); hap('whoosh'); setTimeout(function () { if (q('.ov')) hap('thud'); }, state.fly + 390); }
   else if ('close' in d) { var ov = q('.ov'); if (ov) ov.remove(); hap('tick'); }
   else if ('next' in d) { hap('tick'); state.step = 0; mount(); renderChrome(); }
-  else if ('card' in d) { var cs = t.querySelector('.cs'), f = cs.style.getPropertyValue('--flip') === '180deg'; cs.style.setProperty('--flip', f ? '0deg' : '180deg'); hap('thud'); }
+  else if ('card' in d) { if (t.classList.contains('charge')) return; flip(t, t.querySelector('.cs').style.getPropertyValue('--flip') === '180deg'); setTimeout(function () { hap('thud'); }, 300); }
   else if ('ov' in d) { t.remove(); }
 });
 document.addEventListener('pointermove', function (e) {
