@@ -290,7 +290,7 @@ final class WalkthroughRecording: XCTestCase {
 
         launch(["-jump", "tests"])
         XCTAssertTrue(app.descendants(matching: .any)["test-page"].firstMatch.waitForExistence(timeout: 6))
-        hold(0.8)
+        // The first check's clip runs two seconds, so the shot is taken the moment the page shows.
         still("flow-2-check-start")
         XCTAssertTrue(app.buttons["answer-0"].waitForExistence(timeout: 10))
         hold(1.2)
