@@ -2,19 +2,25 @@ import Foundation
 
 /// Launch arguments for screenshots, recordings and UI tests. None of them ship in a release flow.
 ///
-///   -reset                 start from a clean device: no topics, nothing saved
+///   -reset                 start from a clean device: no topics, no words
 ///   -topics food,tokyo     skip the picker with these topics
 ///   -seedWords             a few words at every level and some EXP, so Your words has content
-///   -tab saved             open on the Saved tab (or talk for the Talk tab)
-///   -openCard              open the word card for the first clip's new word after launch
+///   -words                 open on Your words (with -talk, on Talk)
+///   -talk                  open Talk from Your words
+///   -jump tests            start the feed at one state of the round: clip (past the cards),
+///                          landscape, tests, or end
+///   -dictionary            open the dictionary on the first clip's first word
+///   -seed 7                fix the order of test answers
 ///   -freezeAt 2.2          pause the first clip at this second (deterministic stills)
 ///   -muted                 no sound
-///   -onboardingStep 2      open onboarding on this step: 0 welcome, 1 language, 2 level, 3 why,
-///                          4 topics, 5 daily goal, 6 your plan, 7 reminder, 8 try it
+///   -onboardingStep 2      open onboarding on this step: 0 welcome, 1 language, 2 level,
+///                          3 placement test, 4 why, 5 topics, 6 daily goal, 7 your plan, 8 reminder,
+///                          9 try it
 ///   -triedWord             on the try-it step, show the card as if the word was tapped
 ///   -seedDays 4            practised 4 days in a row up to yesterday, plus an older run
-///   -settings              open Settings from the Saved tab (with -tab saved)
-///   -days                  open the calendar of days from the Saved tab (with -tab saved)
+///   -settings              open Settings from Your words
+///   -days                  open the calendar of days from Progress (with -progress)
+///   -progress              open Progress over the feed
 ///   -seedAwards            put a few stickers on the shelf
 ///   -sticker fiveInARow    land this sticker over the feed a few seconds after launch (any Award
 ///                          raw value; fiveInARow, tenInARow and twentyFiveInARow take -count)
@@ -25,9 +31,12 @@ struct LaunchOptions {
     let reset: Bool
     let topics: [String]?
     let seedWords: Bool
-    let startOnSaved: Bool
-    let startOnTalk: Bool
-    let openCard: Bool
+    let openWords: Bool
+    let openTalk: Bool
+    let openProgress: Bool
+    let jump: String?
+    let openDictionary: Bool
+    let seed: UInt64?
     let freezeAt: Double?
     let muted: Bool
     let onboardingStep: Int?
@@ -50,9 +59,12 @@ struct LaunchOptions {
         reset = arguments.contains("-reset")
         topics = value("-topics")?.split(separator: ",").map(String.init)
         seedWords = arguments.contains("-seedWords")
-        startOnSaved = value("-tab") == "saved"
-        startOnTalk = value("-tab") == "talk"
-        openCard = arguments.contains("-openCard")
+        openWords = arguments.contains("-words") || arguments.contains("-talk") || arguments.contains("-settings")
+        openTalk = arguments.contains("-talk")
+        openProgress = arguments.contains("-progress") || arguments.contains("-days")
+        jump = value("-jump")
+        openDictionary = arguments.contains("-dictionary")
+        seed = value("-seed").flatMap(UInt64.init)
         freezeAt = value("-freezeAt").flatMap(Double.init)
         muted = arguments.contains("-muted")
         onboardingStep = value("-onboardingStep").flatMap(Int.init)

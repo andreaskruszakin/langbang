@@ -2,90 +2,146 @@ import AVFoundation
 import Foundation
 import Observation
 
-/// How the subtitle line shows. Cycled from the rail.
-enum SubtitleMode: String, CaseIterable {
-    case japanese, both, off
-
-    var railLabel: String {
-        switch self {
-        case .japanese: "JP"
-        case .both: "JP+EN"
-        case .off: "Off"
-        }
-    }
-
-    var next: SubtitleMode {
-        let all = Self.allCases
-        return all[(all.firstIndex(of: self)! + 1) % all.count]
-    }
-}
-
-/// The word card's subject: one token in one clip.
-struct CardSelection: Identifiable, Hashable {
-    let itemID: String
+/// The dictionary's subject: one token in one clip.
+struct DictionarySelection: Identifiable, Hashable {
+    let pageID: String
     let clip: Clip
     let tokenIndex: Int
-    var id: String { "\(itemID)#\(tokenIndex)" }
+    var id: String { "\(pageID)#\(tokenIndex)" }
     var token: Token { clip.tokens[tokenIndex] }
 }
 
-/// What a token shows in the subtitle line.
-enum TokenMark { case plain, newWord, returning }
+/// What the mark under a word shows: the round's new word gets the red bar, a word being learned
+/// its level as pips, a known word nothing.
+enum TokenMark: Equatable { case none, newWord, learning(Int) }
 
-/// Owns the feed: which clips play in which order, which one is active, its player, the
-/// subtitle mode, the open card, and the return moment (through the placeholder `ReturnRule`).
+/// Owns the feed as a run of study rounds (PLAN.md, "One round"): the pages in order, which one
+/// is on screen, its player, the new-word cards, the tests and the round end. The rules come from
+/// `RoundPlanner`; what the learner did goes to `AppModel`.
 @Observable
 final class FeedViewModel {
-    struct Item: Identifiable, Hashable {
+    /// One page of the vertical feed. Cards, tests and the round end sit over a clip page or on
+    /// their own page, so the feed stays one swipe per thing.
+    struct Page: Identifiable, Hashable {
+        enum Kind: Hashable {
+            case clip(Clip)
+            case tests
+            case roundEnd
+        }
         let id: String
-        let clip: Clip
+        let kind: Kind
+
+        var clip: Clip? { if case .clip(let clip) = kind { clip } else { nil } }
     }
 
-    private(set) var items: [Item] = []
-    var activeID: String?
-    var subtitleMode: SubtitleMode = .japanese
-    var card: CardSelection? {
-        didSet { if let card { lastCard = card } }
+    /// The round in play.
+    struct Round {
+        let number: Int
+        let plan: RoundPlan
+        /// The page the opening clip plays on, where the cards show.
+        let openingPageID: String?
+        /// New words whose card has not shown yet. The first one is on screen.
+        var cardsLeft: [String]
+        /// Clips that counted this round, in the order they did.
+        var counted: [Clip] = []
+        /// Clips swiped away too soon and already put back once.
+        var requeued: Set<String> = []
+        var tests: [TestQuestion] = []
+        var testIndex = 0
+        /// The answer picked for the test on screen, and how its word moved.
+        var picked: Int?
+        var change: LevelChange?
+        var right = 0
+        var missed: [String] = []
+        /// Words that moved up a level in the tests, for the round end.
+        var movedUp: [LevelChange] = []
     }
-    /// The feed tab is on screen. Off-screen, nothing plays.
+
+    private(set) var pages: [Page] = []
+    var activeID: String?
+    private(set) var round: Round?
+    var subtitleMode: SubtitleMode = .japanese
+    var dictionary: DictionarySelection? {
+        didSet { syncPlayback() }
+    }
+    /// "Too fast. That one didn't count." over the feed, cleared by the view after it shows.
+    var notice: String?
+    /// The feed is on screen. Covered by Your words or a sheet, nothing plays.
     var isVisible = true { didSet { syncPlayback() } }
 
     private let app: AppModel
     @ObservationIgnored private var players: [String: ClipPlayer] = [:]
-    @ObservationIgnored private var tappedReturning: Set<String> = []
-    @ObservationIgnored private var round = 0
-    /// The feed item last reported as viewed. The scroll position re-reports the same item when a
-    /// card closes or the view settles, and one visit must count once toward today's clips.
+    @ObservationIgnored private var rounds = 0
+    @ObservationIgnored private var generator: SeededGenerator
+    /// The page last reported as viewed. The scroll position re-reports the same page when a sheet
+    /// closes or the view settles, and one visit must count once toward today's clips.
     @ObservationIgnored private var lastViewed: String?
     @ObservationIgnored private var didApplyLaunchOptions = false
-    @ObservationIgnored private var lastCard: CardSelection?
     /// `-freezeAt` holds the first frame still until the learner scrolls.
     @ObservationIgnored private var holdingFrame = false
 
     init(app: AppModel) {
         self.app = app
+        generator = SeededGenerator(seed: app.options.seed ?? UInt64(Date.now.timeIntervalSince1970))
         subtitleMode = app.subtitleDefault
-        rebuild()
+        restart()
+        applyJump()
     }
 
-    var activeIndex: Int? { items.firstIndex { $0.id == activeID } }
-    var activeClip: Clip? { activeIndex.map { items[$0].clip } }
+    var activeIndex: Int? { pages.firstIndex { $0.id == activeID } }
+    var activePage: Page? { activeIndex.map { pages[$0] } }
 
-    /// Rebuilds the queue for the current topics and starts at the top.
-    func rebuild() {
+    /// The word whose new-word card is showing over the opening clip.
+    var card: String? {
+        guard let round, let id = round.openingPageID, activeID == id else { return nil }
+        return round.cardsLeft.first
+    }
+
+    /// The test on screen, once the tests page is active.
+    var test: TestQuestion? {
+        guard let round, activePage?.kind == .tests, round.testIndex < round.tests.count else { return nil }
+        return round.tests[round.testIndex]
+    }
+
+    /// Cards, tests and the round end hold the feed still until they are done.
+    var locksScroll: Bool {
+        card != nil || activePage?.kind == .tests || activePage?.kind == .roundEnd
+    }
+
+    /// Starts the feed over for the current topics. The first time, nothing is on screen yet to
+    /// report the change, so the first page starts here; after that the view's `onChange` starts it.
+    func restart() {
+        let first = pages.isEmpty
         players.values.forEach { $0.pause() }
         players = [:]
-        round = 0
-        items = makeRound()
-        activeID = items.first?.id
-        activate(activeID)
+        pages = []
+        round = nil
+        startRound()
+        activeID = pages.first?.id
+        if first { activate(activeID) }
     }
 
-    func player(for item: Item) -> ClipPlayer? {
-        if let player = players[item.id] { return player }
-        guard isNear(item.id), let url = app.library.videoURL(for: item.clip) else { return nil }
+    /// Plans the next round and appends its pages: the opening clip, the clips after it, and the
+    /// tests page.
+    private func startRound() {
+        rounds += 1
+        let plan = RoundPlanner.plan(clips: app.library.clipOrder(for: app.topics), words: app.library.words,
+                                     levels: app.levelOf, watched: app.watched)
+        let clips = [plan.opening].compactMap { $0 } + plan.clips
+        let added = clips.map { Page(id: "\(rounds)-\($0.id)", kind: .clip($0)) }
+        round = Round(number: rounds, plan: plan, openingPageID: plan.opening == nil ? nil : added.first?.id,
+                      cardsLeft: plan.newWords)
+        pages += added
+        pages.append(Page(id: "\(rounds)-tests", kind: .tests))
+    }
+
+    func player(for page: Page) -> ClipPlayer? {
+        if let player = players[page.id] { return player }
+        guard let clip = page.clip ?? (page.kind == .tests ? test?.clip : nil), isNear(page.id),
+              let url = app.library.videoURL(for: clip) else { return nil }
         let player = ClipPlayer(url: url, muted: app.options.muted)
-        players[item.id] = player
+        player.onFinish = { [weak self] in self?.clipFinished(page.id) }
+        players[page.id] = player
         return player
     }
 
@@ -93,158 +149,292 @@ final class FeedViewModel {
 
     func activeChanged(from oldID: String?, to newID: String?) {
         guard oldID != newID else { return }
-        if let oldID, let old = items.first(where: { $0.id == oldID }) {
-            settleReturns(in: old.clip)
+        if let oldID, let old = pages.first(where: { $0.id == oldID }) {
             players[oldID]?.pause()
+            if let clip = old.clip { leave(clip, pageID: oldID) }
         }
         activate(newID)
     }
 
+    /// Moves the feed to the next page, the way autoplay and the countdowns do. The view's
+    /// `onChange` of `activeID` then runs `activeChanged`, as it does for a swipe.
+    func advance() {
+        guard let index = activeIndex, index + 1 < pages.count else { return }
+        activeID = pages[index + 1].id
+    }
+
     private func activate(_ id: String?) {
-        tappedReturning = []
         if didApplyLaunchOptions { holdingFrame = false }
-        guard let id, let index = items.firstIndex(where: { $0.id == id }) else { return }
-        let clip = items[index].clip
-        if lastViewed != id {
+        guard let id, let index = pages.firstIndex(where: { $0.id == id }) else { return }
+        let page = pages[index]
+        if page.kind == .tests { beginTests() }
+        if let clip = page.clip, lastViewed != id {
             lastViewed = id
             app.events.log(.clipView(clip: clip.id))
         }
-        if index >= items.count - 3 { items += makeRound() }
         players = players.filter { isNear($0.key) }
-        guard let player = player(for: items[index]) else { return }
+        guard let player = player(for: page) else { return }
         if !didApplyLaunchOptions {
             didApplyLaunchOptions = true
             if let freeze = app.options.freezeAt {
                 holdingFrame = true
                 player.freeze(at: freeze)
-            } else if isVisible {
-                player.restart(slow: app.slowByDefault)
+                return
             }
-            if app.options.openCard, let token = clip.tokenIndex(of: clip.newWord) {
-                open(tokenIndex: token, in: items[index])
-            }
+        }
+        start(page, player)
+    }
+
+    /// Plays the page's clip: a test plays its clip once and holds the last frame; a card holds
+    /// the frame where its word is said until the card is done.
+    private func start(_ page: Page, _ player: ClipPlayer) {
+        guard isVisible, dictionary == nil else { return }
+        if let word = card, let clip = page.clip {
+            showCard(word, in: clip, player)
             return
         }
-        if isVisible { player.restart(slow: app.slowByDefault) }
+        if page.kind == .tests {
+            player.restart(plays: 1)
+            return
+        }
+        player.restart(slow: app.slowByDefault, plays: app.autoplay ? 1 : 2)
     }
 
     private func syncPlayback() {
-        guard !holdingFrame, let activeID, let player = players[activeID] else { return }
-        if isVisible, card == nil { player.play() } else { player.pause() }
+        guard !holdingFrame, let activeID, let player = players[activeID], card == nil else { return }
+        if isVisible, dictionary == nil {
+            if !player.isWaiting { player.play() }
+        } else {
+            player.pause()
+        }
     }
 
-    // MARK: Tokens and the card
+    // MARK: What counts
 
-    func mark(for token: Token, in clip: Clip) -> TokenMark {
-        guard let word = token.word else { return .plain }
-        if ReturnRule.returning(in: clip, saved: app.saved).contains(where: { $0.wordID == word }) { return .returning }
-        if word == clip.newWord, !app.isKnown(word), app.savedWord(word) == nil { return .newWord }
-        return .plain
+    /// A clip played to its end. With autoplay on, the feed moves on.
+    private func clipFinished(_ pageID: String) {
+        guard pageID == activeID, activePage?.clip != nil, app.autoplay, dictionary == nil else { return }
+        advance()
     }
 
-    /// Readings show over every word, except for learners who get by, who keep them for
-    /// less common words and the words being learned.
-    /// The few English words shown under a word while English is on: the word's own label,
-    /// else its meaning in this sentence, cut to its first sense. Particles and names get none.
+    /// The learner left a clip. It counts at 80% of its length, once per round; sooner, it gives no
+    /// EXP and comes back two pages later, once. A clip skipped on the way into the tests has no page
+    /// left to come back on, so it stays missed.
+    private func leave(_ clip: Clip, pageID: String) {
+        guard let player = players[pageID], var round, !round.counted.contains(clip) else { return }
+        if StudyRules.counts(stayed: player.furthest, duration: clip.duration) {
+            round.counted.append(clip)
+            self.round = round
+            app.countClip(clip)
+            return
+        }
+        notice = "Too fast. That one didn't count."
+        app.events.log(.tooFast(clip: clip.id))
+        guard !round.requeued.contains(clip.id), let tests = pages.lastIndex(where: { $0.kind == .tests }),
+              let active = activeIndex, active < tests else { return }
+        round.requeued.insert(clip.id)
+        self.round = round
+        pages.insert(Page(id: "\(round.number)-\(clip.id)-again", kind: .clip(clip)), at: min(tests, active + 2))
+    }
+
+    // MARK: Cards
+
+    /// A card lands: its word is collected at level 1, the clip holds the frame where it is said,
+    /// and the word is spoken once.
+    private func showCard(_ wordID: String, in clip: Clip, _ player: ClipPlayer) {
+        app.collect(wordID, from: clip.id)
+        guard let index = clip.tokenIndex(of: wordID) else { return }
+        player.freeze(at: clip.tokens[index].start + 0.05)
+        sayWord(wordID, in: clip)
+    }
+
+    /// The card on screen is done: the next card comes, or the opening clip plays.
+    func nextCard() {
+        guard var round, !round.cardsLeft.isEmpty, let opening = round.plan.opening,
+              let page = activePage, let player = players[page.id] else { return }
+        round.cardsLeft.removeFirst()
+        self.round = round
+        if let next = round.cardsLeft.first {
+            showCard(next, in: opening, player)
+        } else {
+            player.restart(slow: app.slowByDefault, plays: app.autoplay ? 1 : 2)
+        }
+    }
+
+    /// Says the word once, cut from the clip's own audio between the token's start and end.
+    func sayWord(_ wordID: String, in clip: Clip) {
+        guard let activeID, let player = players[activeID], let index = clip.tokenIndex(of: wordID) else { return }
+        let token = clip.tokens[index]
+        player.playSnippet(from: token.start, to: token.end)
+    }
+
+    // MARK: Tests
+
+    private func beginTests() {
+        guard var round, round.tests.isEmpty else { return }
+        let planner = RoundPlanner(clips: app.library.clips, words: app.library.words, levels: app.levelOf)
+        round.tests = planner.tests(newWords: round.plan.newWords, missed: app.missed, counted: round.counted,
+                                    using: &generator)
+        self.round = round
+        if round.tests.isEmpty { finishTests() }
+    }
+
+    /// The learner picked an answer. The next test comes 1.5 seconds later.
+    func answer(_ choice: Int) {
+        guard var round, round.picked == nil, let test else { return }
+        let change = app.answer(test, choice: choice)
+        round.picked = choice
+        round.change = change
+        if choice == test.answer {
+            round.right += 1
+            if change.movedUp { round.movedUp.append(change) }
+        } else {
+            round.missed.append(test.wordID)
+        }
+        self.round = round
+        let index = round.testIndex
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(StudyRules.afterAnswer))
+            guard let self, self.round?.testIndex == index, self.round?.number == round.number else { return }
+            self.nextTest()
+        }
+    }
+
+    private func nextTest() {
+        guard var round else { return }
+        round.testIndex += 1
+        round.picked = nil
+        round.change = nil
+        self.round = round
+        guard round.testIndex < round.tests.count else { return finishTests() }
+        if let activeID {
+            players[activeID] = nil
+            if let page = activePage, let player = player(for: page) { player.restart(plays: 1) }
+        }
+    }
+
+    private func finishTests() {
+        guard let round else { return }
+        app.finishRound(missed: round.missed)
+        pages.append(Page(id: "\(round.number)-end", kind: .roundEnd))
+        advance()
+    }
+
+    /// The round end's countdown ran out or "Next word" was pressed.
+    func nextRound() {
+        startRound()
+        advance()
+    }
+
+    // MARK: Words and the dictionary
+
+    func mark(for token: Token) -> TokenMark {
+        guard let word = token.word, let level = app.levelOf(word) else { return .none }
+        if round?.plan.newWords.contains(word) == true, level == 1 { return .newWord }
+        return level < StudyRules.topLevel ? .learning(level) : .none
+    }
+
+    /// The meaning under a word: the content's gloss for this token, else the word's own label.
+    /// Grammar words with no gloss get none.
     func gloss(for token: Token) -> String? {
-        guard let word = token.word.flatMap({ app.library.words[$0] }) else { return nil }
-        if let gloss = word.gloss { return gloss }
-        let skipped = ["particle", "copula", "auxiliary", "interjection", "name"]
-        guard !skipped.contains(where: word.pos.contains) else { return nil }
-        let meaning = token.meaningHere ?? word.meanings.first ?? ""
-        let first = meaning.split(separator: "(").first?.split(separator: ",").first ?? ""
-        let short = first.trimmingCharacters(in: .whitespaces)
-        return short.isEmpty || short.count > 16 ? nil : short
+        if let gloss = token.gloss { return gloss }
+        guard let word = token.word.flatMap({ app.library.words[$0] }), !word.isGrammar else { return nil }
+        let short = word.shortMeaning
+        return short.isEmpty || short.count > 14 ? nil : short
     }
 
-    func showsReading(_ token: Token, mark: TokenMark) -> Bool {
-        guard app.level == .getBy, mark == .plain, let word = token.word.flatMap({ app.library.words[$0] }) else { return true }
-        return word.band.rawValue >= FrequencyBand.top5k.rawValue
-    }
-
-    func returningWords(in clip: Clip) -> [SavedWord] { ReturnRule.returning(in: clip, saved: app.saved) }
-
-    func open(tokenIndex: Int, in item: Item) {
-        guard let word = item.clip.tokens[tokenIndex].word else { return }
+    func openDictionary(tokenIndex: Int, in page: Page) {
+        guard let clip = page.clip ?? test?.clip, let word = clip.tokens[tokenIndex].word else { return }
         Haptics.tap()
-        players[item.id]?.pause()
-        app.events.log(.tokenTap(clip: item.clip.id, word: word))
-        app.events.log(.cardOpen(clip: item.clip.id, word: word))
-        if returningWords(in: item.clip).contains(where: { $0.wordID == word }), !tappedReturning.contains(word) {
-            tappedReturning.insert(word)
-            app.returnTapped(word, in: item.clip.id)
-        }
-        card = CardSelection(itemID: item.id, clip: item.clip, tokenIndex: tokenIndex)
+        app.events.log(.tokenTap(clip: clip.id, word: word))
+        dictionary = DictionarySelection(pageID: page.id, clip: clip, tokenIndex: tokenIndex)
     }
 
-    /// The card closed: the clip picks up from the start of its sentence.
-    func cardDismissed() {
-        guard isVisible, let selection = lastCard, selection.itemID == activeID else { return }
-        players[selection.itemID]?.restart()
-    }
-
-    func save(_ selection: CardSelection) {
-        guard let word = selection.token.word else { return }
-        app.save(word, from: selection.clip.id)
-        if let index = items.firstIndex(where: { $0.id == selection.itemID }) {
-            ReturnRule.pullForward(&items, wordID: word, after: index, clip: \.clip)
-        }
-    }
-
-    func markKnown(_ selection: CardSelection) {
-        guard let word = selection.token.word else { return }
-        app.markKnown(word, in: selection.clip.id)
-    }
-
-    func playSnippet(_ selection: CardSelection) {
+    /// Plays one token from the clip behind the dictionary.
+    func playToken(_ selection: DictionarySelection) {
         let token = selection.token
-        players[selection.itemID]?.playSnippet(from: token.start - 0.15, to: token.end + 0.2)
+        players[selection.pageID]?.playSnippet(from: token.start - 0.15, to: token.end + 0.2)
     }
 
-    func playSentence(_ selection: CardSelection) {
-        players[selection.itemID]?.playSnippet(from: 0, to: selection.clip.duration)
+    // MARK: More
+
+    func replay(_ page: Page) {
+        guard let clip = page.clip else { return }
+        app.events.log(.replay(clip: clip.id))
+        players[page.id]?.restart(plays: app.autoplay ? 1 : 2)
     }
 
-    // MARK: Rail
-
-    func replay(_ item: Item) {
-        app.events.log(.replay(clip: item.clip.id))
-        players[item.id]?.restart()
+    func slow(_ page: Page) {
+        guard let clip = page.clip else { return }
+        app.events.log(.slow(clip: clip.id))
+        players[page.id]?.restart(slow: true, plays: app.autoplay ? 1 : 2)
     }
 
-    func slow(_ item: Item) {
-        app.events.log(.slow(clip: item.clip.id))
-        players[item.id]?.restart(slow: true)
+    func setSubtitles(_ mode: SubtitleMode) {
+        subtitleMode = mode
+        app.events.log(.subtitleMode(mode.rawValue))
     }
 
-    func cycleSubtitles() {
-        subtitleMode = subtitleMode.next
-        app.events.log(.subtitleMode(subtitleMode.rawValue))
+    func setAutoplay(_ on: Bool) {
+        app.setAutoplay(on)
+        app.events.log(.autoplay(on))
     }
 
-    func toggleSentence(_ item: Item) { app.toggleSentence(item.clip.id) }
-    func logShare(_ item: Item) { app.events.log(.share(clip: item.clip.id)) }
+    func logShare(_ clip: Clip) { app.events.log(.share(clip: clip.id)) }
 
     func shareText(_ clip: Clip) -> String {
-        "\(clip.plainSentence)\n\(clip.english)\n\nCaught on LangBang"
+        "\(clip.plainSentence)\n\(clip.english)\n\nHeard on LangBang"
+    }
+
+    // MARK: Launch options
+
+    /// `-jump` puts the feed at one state of the round for screenshots and UI tests: `clip` past
+    /// the cards, `landscape` on a landscape clip, `tests` with every clip counted, `end` with every
+    /// test answered right. `-dictionary` opens the dictionary on the first page's first word.
+    private func applyJump() {
+        guard let jump = app.options.jump else { return openDictionaryOnLaunch() }
+        guard var round else { return }
+        for word in round.cardsLeft { app.collect(word, from: round.plan.opening?.id ?? "") }
+        round.cardsLeft = []
+        self.round = round
+        switch jump {
+        case "landscape":
+            if let clip = app.library.clipOrder(for: app.topics).first(where: \.isLandscape) {
+                pages.insert(Page(id: "0-\(clip.id)", kind: .clip(clip)), at: 0)
+            }
+        case "tests", "end":
+            let clips = pages.compactMap(\.clip)
+            clips.forEach(app.countClip)
+            self.round?.counted = clips
+            if let tests = pages.first(where: { $0.kind == .tests }) {
+                didApplyLaunchOptions = true
+                activeID = tests.id
+                activate(tests.id)
+            }
+            if jump == "end" {
+                while let test { answer(test.answer); nextTest() }
+            }
+            return
+        default:
+            break
+        }
+        players = [:]
+        didApplyLaunchOptions = false
+        activeID = pages.first?.id
+        activate(activeID)
+        openDictionaryOnLaunch()
+    }
+
+    private func openDictionaryOnLaunch() {
+        guard app.options.openDictionary, let page = activePage, let clip = page.clip,
+              let index = clip.tokens.firstIndex(where: { $0.word != nil }) else { return }
+        dictionary = DictionarySelection(pageID: page.id, clip: clip, tokenIndex: index)
     }
 
     // MARK: Helpers
 
-    /// Words that came back in `clip` and passed without a tap are caught. Placeholder rule.
-    private func settleReturns(in clip: Clip) {
-        for saved in returningWords(in: clip) where !tappedReturning.contains(saved.wordID) {
-            app.returnRecognised(saved.wordID, in: clip.id)
-        }
-    }
-
     private func isNear(_ id: String) -> Bool {
-        guard let active = activeIndex, let index = items.firstIndex(where: { $0.id == id }) else { return false }
+        guard let active = activeIndex, let index = pages.firstIndex(where: { $0.id == id }) else { return false }
         return abs(active - index) <= 1
-    }
-
-    private func makeRound() -> [Item] {
-        defer { round += 1 }
-        return FeedOrder.clips(for: app.topics, in: app.library).map { Item(id: "\(round)-\($0.id)", clip: $0) }
     }
 }

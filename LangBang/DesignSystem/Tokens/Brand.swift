@@ -32,6 +32,22 @@ enum LBColor {
     static let primary = Color.white
     static let onPrimary = Color.black
 
+    // Paper: every card and sheet in the study flow (option F in exercise-v1/proposals.html).
+    static let paper = Color(red: 0.965, green: 0.957, blue: 0.937)
+    static let paperInk = Color(red: 0.078, green: 0.078, blue: 0.078)
+    static let paperMuted = Color(red: 0.416, green: 0.416, blue: 0.416)
+    /// Answers, chips and tab tracks on paper.
+    static let paperFill = Color.black.opacity(0.06)
+    /// Empty pips on paper.
+    static let paperPip = Color.black.opacity(0.14)
+    /// The red for text on paper, where the bright accent falls under 4.5:1: the cheeky line, +EXP.
+    static let accentOnPaper = Color(red: 0.769, green: 0.047, blue: 0.102)
+    /// The top bar's pills and the bottom row's buttons over a clip.
+    static let pill = Color(red: 0.173, green: 0.173, blue: 0.180).opacity(0.66)
+    static let pillOnClip = Color(white: 0.118).opacity(0.55)
+    /// A right answer.
+    static let right = Color(red: 0.13, green: 0.60, blue: 0.33)
+
     static func role(_ role: SentenceRole) -> (fill: Color, ink: Color) {
         switch role {
         case .topic: (Color(red: 0.16, green: 0.20, blue: 0.30), Color(red: 0.70, green: 0.80, blue: 1.0))
@@ -64,6 +80,10 @@ enum LBMotion {
     static let pop = Animation.spring(response: 0.3, dampingFraction: 0.7)
     static let leave = Animation.easeIn(duration: 0.16)
     static let fly = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.42)
+    /// The one shine across a new-word card as it lands, after a short wait.
+    static let sheen = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 1.1).delay(0.3)
+    /// A countdown hairline: linear, so its length reads as time left.
+    static func countdown(_ seconds: Double) -> Animation { .linear(duration: seconds) }
 }
 
 /// TunnelVision's primary button: a white pill with a black label. `bang` makes it red, for the one

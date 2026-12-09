@@ -48,9 +48,12 @@ struct SettingsView: View {
                     }
                 }
 
-                SettingsGroup("Watching", footer: "Clips start this way. The buttons on the right of a clip still change it.") {
+                SettingsGroup("Watching", footer: "Clips start this way. More on a clip still changes it.") {
+                    SwitchRow(icon: "forward.fill", title: "Hands-free",
+                              isOn: Binding(get: { app.autoplay }, set: { app.setAutoplay($0) }),
+                              id: "settings-autoplay")
                     SegmentRow(icon: "captions.bubble.fill", title: "Subtitles",
-                               options: [(SubtitleMode.japanese, "JP"), (.both, "JP+EN"), (.off, "Off")],
+                               options: [(SubtitleMode.all, "All"), (.japanese, "JP"), (.off, "Off")],
                                selection: Binding(get: { app.subtitleDefault }, set: { app.setSubtitles($0) }),
                                id: "settings-subtitles")
                     SegmentRow(icon: "tortoise.fill", title: "Speed",
@@ -63,13 +66,16 @@ struct SettingsView: View {
                 }
 
                 SettingsGroup("About") {
+                    NavRow(icon: "chart.line.uptrend.xyaxis", title: "Your progress", value: nil, id: "settings-progress") {
+                        ProgressPage()
+                    }
                     NavRow(icon: "text.book.closed.fill", title: "Sources", value: nil, id: "settings-sources") {
                         SourcesView()
                     }
                     RowLabel(icon: "info.circle.fill", title: "Version", value: version)
                 }
 
-                SettingsGroup(footer: "Clears saved words, words you know and the days you watched. Your settings stay.") {
+                SettingsGroup(footer: "Clears your words, their levels, your EXP and the days you watched. Your settings stay.") {
                     Button { confirmReset = true } label: {
                         RowLabel(icon: "arrow.counterclockwise", title: "Reset progress")
                     }
@@ -79,7 +85,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, DSSpacing.screenPadding)
             .padding(.top, 8)
-            .padding(.bottom, 110)
+            .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
         .background(LBColor.ink.ignoresSafeArea())
@@ -99,7 +105,7 @@ struct SettingsView: View {
             Button("Reset", role: .destructive) { app.resetProgress() }
             Button("Keep it", role: .cancel) {}
         } message: {
-            Text("Saved words, words you know and your days go. This can't be undone.")
+            Text("Your words, their levels, your EXP and your days go. This can't be undone.")
         }
     }
 

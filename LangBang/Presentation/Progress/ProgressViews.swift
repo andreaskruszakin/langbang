@@ -5,7 +5,7 @@ import SwiftUI
 // never threatened: a missed day starts a new count, with no freezes and no warnings.
 // Red marks one thing at rest, today's stamp once today counts.
 
-/// The top of the Saved tab: days in a row, this week, and today against the daily goal.
+/// The top of Your progress: days in a row, this week, and today against the daily goal.
 struct StreakCard: View {
     @Environment(AppModel.self) private var app
     let onOpen: () -> Void
@@ -444,5 +444,43 @@ struct DayStartBanner: View {
                 withAnimation(LBMotion.leave) { shown = nil }
             }
         }
+    }
+}
+
+/// Your progress: the streak, what the learner knows, and the sticker shelf. Opened from the level
+/// pill over the feed (`ProgressSheet`) and from Settings.
+struct ProgressPage: View {
+    @Environment(AppModel.self) private var app
+    @State private var showDays = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                StreakCard { showDays = true }
+                KnowStats()
+                StickerShelf()
+            }
+            .padding(.horizontal, DSSpacing.screenPadding)
+            .padding(.bottom, 32)
+        }
+        .scrollIndicators(.hidden)
+        .background(LBColor.ink.ignoresSafeArea())
+        .navigationTitle("Your progress")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showDays) { DaysSheet() }
+        .task {
+            // A sheet asked for while the page is still appearing is dropped, so wait a beat.
+            try? await Task.sleep(for: .milliseconds(400))
+            if app.options.openDays { showDays = true }
+        }
+    }
+}
+
+/// Your progress as a sheet over the feed.
+struct ProgressSheet: View {
+    var body: some View {
+        NavigationStack { ProgressPage() }
+            .presentationBackground(LBColor.ink)
+            .presentationDragIndicator(.visible)
     }
 }

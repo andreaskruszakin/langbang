@@ -1,8 +1,9 @@
 import AVFoundation
 import Observation
 
-/// Plays one clip: loops once, then waits. Publishes the playhead so subtitles can light the
-/// spoken word, and can play a short snippet for the word card.
+/// Plays one clip: once with autoplay on, then tells the feed; twice with it off, then waits.
+/// Publishes the playhead so subtitles can light the spoken word, remembers how far the learner got
+/// (for the 80% rule), and can play a short snippet for a card or the dictionary.
 @Observable
 final class ClipPlayer {
     let player: AVPlayer
@@ -11,10 +12,16 @@ final class ClipPlayer {
     /// Played twice and stopped. The rail's replay starts it again.
     private(set) var isWaiting = false
     private(set) var isSlow = false
-    /// Paused by a tap on the video, as opposed to by the card or a scroll.
+    /// Paused by a tap on the video, as opposed to by a card or a scroll.
     private(set) var userPaused = false
+    /// The furthest the playhead got since the last restart, in seconds. A full play counts as the
+    /// whole duration.
+    private(set) var furthest: Double = 0
+    /// Called when the clip stops after its plays: the feed moves on when autoplay is on.
+    @ObservationIgnored var onFinish: (() -> Void)?
 
     private var plays = 0
+    private var playsBeforeStop = 2
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var snippetObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
@@ -26,7 +33,11 @@ final class ClipPlayer {
         player.actionAtItemEnd = .pause
         player.isMuted = muted
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] time in
-            MainActor.assumeIsolated { self?.time = time.seconds }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.time = time.seconds
+                self.furthest = max(self.furthest, time.seconds)
+            }
         }
         endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
                                                              object: item, queue: .main) { [weak self] _ in
@@ -60,11 +71,14 @@ final class ClipPlayer {
         userPaused = !isPlaying
     }
 
-    /// Starts the sentence again from the top at normal speed, with a fresh loop.
-    func restart(slow: Bool = false) {
+    /// Starts the sentence again from the top, with a fresh count of plays: one when the feed moves
+    /// on by itself, two when it waits.
+    func restart(slow: Bool = false, plays limit: Int = 2) {
         plays = 0
+        playsBeforeStop = limit
         isSlow = slow
         time = 0
+        furthest = 0
         player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
         play()
     }
@@ -98,14 +112,17 @@ final class ClipPlayer {
     }
 
     private func handleEnd() {
+        guard snippetObserver == nil else { return }
         plays += 1
         isSlow = false
-        if plays < 2 {
+        furthest = max(furthest, player.currentItem?.duration.seconds ?? furthest)
+        if plays < playsBeforeStop {
             player.seek(to: .zero)
             play()
         } else {
             isPlaying = false
             isWaiting = true
+            onFinish?()
         }
     }
 }
