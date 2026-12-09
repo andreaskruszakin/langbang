@@ -1,5 +1,17 @@
 # Changelog
 
+## 09-12-2026, the round is recorded again with the card's hear button in view
+
+The first recording of the round showed the new-word card with its hear button hidden on the
+drawing's edge. That was fixed the same day, so the recording was out of date an hour after it landed.
+
+- `exports/langbang-study-round-141s.mp4` replaces `exports/langbang-study-round-150s.mp4`: one
+  whole round on the simulator with the hear button fix in, placement result 2, topic Food. 1920 by
+  1080, 60 frames a second, H.264 High at CRF 16. It is nine seconds shorter because the home
+  screen before the app opens and after it closes is cut.
+- `README.md`: the first still is `after-hear-first-card.jpg`, and the line about the hidden audio
+  button is gone from "What is cut or rough in this build".
+
 ## 09-12-2026, the card's hear button moves off the drawing
 
 The new-word card's hear button sat on the drawing's right edge. Its black icon ran into the black

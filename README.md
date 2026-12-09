@@ -7,7 +7,7 @@ up from Common to Rare, Epic and Legendary as you get its word right.
 
 <table>
   <tr>
-    <td><img src="Docs/langbang/exercise-v1/stills/after-overlap-first-card.jpg" width="160" alt="A new word arrives as a card over a blur of its clip"></td>
+    <td><img src="Docs/langbang/exercise-v1/stills/after-hear-first-card.jpg" width="160" alt="A new word arrives as a card over a blur of its clip"></td>
     <td><img src="Docs/langbang/exercise-v1/stills/after-flow-4-level-and-counter.jpg" width="160" alt="A clip with its sentence, a reading above each word and its meaning under it"></td>
     <td><img src="Docs/langbang/exercise-v1/stills/after-flow-3-check-asking.jpg" width="160" alt="A check: the clip has played and four meanings come up"></td>
     <td><img src="Docs/langbang/exercise-v1/stills/after-cards-2-right-answer.jpg" width="160" alt="A right answer: the word's card moves up to Rare"></td>
@@ -16,7 +16,7 @@ up from Common to Rare, Epic and Legendary as you get its word right.
   </tr>
 </table>
 
-One whole round, recorded on the simulator: `exports/langbang-study-round-150s.mp4`.
+One whole round, recorded on the simulator: `exports/langbang-study-round-141s.mp4`.
 
 ## Why it exists
 
@@ -89,8 +89,6 @@ Portrait and landscape clips both play: 42 of the 65 clips are landscape.
 - While a check's clip plays, the lower half of the screen is plain black until the answers come up.
 - From round 2 on, the ten clips after a card can include one you have already watched.
 - On an iPhone 17e, a landscape clip's bottom edge touches the top button of the side rail.
-- The new-word card's audio button sits on the edge of the drawing and is hard to make out. The
-  fix is in https://github.com/andreaskruszakin/langbang/pull/30 and is not in the recording yet.
 - Haptics and the card's tilt have not been felt on a phone. On the simulator the cards sway on a
   slow loop, since it has no motion sensor.
 - No VoiceOver pass on the new card moments.

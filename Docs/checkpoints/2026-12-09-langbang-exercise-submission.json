@@ -10,7 +10,7 @@
     { "what": "The hear button moved to the card's right edge before the recording was shown", "by": "planner", "why": "It sat on the drawing and could not be read, and the brief names the audio button" }
   ],
   "open": [
-    "Andreas watches exports/langbang-study-round-150s.mp4 before anything is sent; the email is his to send",
+    "Andreas watches exports/langbang-study-round-141s.mp4 before anything is sent; the email is his to send",
     "The dictionary's new tabs and details, as their own iteration",
     "A first round for placement result 3 whose new word comes back",
     "The lower half of the screen is black while a check's clip plays",
@@ -25,7 +25,7 @@
     "Docs/langbang/exercise-v1/CARDS.md",
     "Docs/langbang/exercise-v1/STUDY-FLOW-AUDIT.md",
     "Docs/langbang/exercise-v1/content.md",
-    "exports/langbang-study-round-150s.mp4",
+    "exports/langbang-study-round-141s.mp4",
     "LangBang/Domain/StudyRound.swift",
     "LangBang/Domain/CardStatus.swift",
     "LangBang/Presentation/Cards/"
