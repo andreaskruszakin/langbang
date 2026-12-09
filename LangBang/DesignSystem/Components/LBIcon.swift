@@ -6,6 +6,9 @@ import SwiftUI
 /// A selected state reads by tint and colour, never by swapping to another icon.
 enum LBIcon: String {
     case watch, saved, talk, replay, slow, subtitles, line, share, caught, streak, hear, settings
+    /// The study flow's eight, added 09-12-2026: the like button, Report, autoplay, EXP, words seen,
+    /// the test, a word moving up a level, and More.
+    case banger, report, auto, level, seen, test, levelup, more
 
     /// The asset name, for APIs that take one, such as `Tab`.
     var name: String { "icon-\(rawValue)" }
@@ -27,6 +30,9 @@ enum LBIcon: String {
         case .share: IconPose(x: 3, y: -1)
         case .slow: IconPose(x: -2)
         case .line, .saved: IconPose(y: 2)
+        case .auto: IconPose(x: 3)
+        case .levelup: IconPose(y: -3)
+        case .banger: IconPose(turn: 22.5, scale: 1.18)
         default: IconPose(scale: 1.14)
         }
     }
