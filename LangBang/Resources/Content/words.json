@@ -68,7 +68,7 @@
   ],
   "pos": "i-adjective",
   "gloss": "tasty",
-  "band": 2,
+  "band": 3,
   "example": {
    "jp": "このパンは{美味|おい}しいね。",
    "en": "This bread is good, huh."
@@ -196,7 +196,7 @@
   ],
   "pos": "verb (ichidan)",
   "gloss": "eat",
-  "band": 1,
+  "band": 3,
   "example": {
    "jp": "{一緒|いっしょ}に{食|た}べよう!",
    "en": "Let's eat together!"
@@ -2192,7 +2192,7 @@
    "good at"
   ],
   "pos": "i-adjective",
-  "band": 2,
+  "band": 3,
   "gloss": "tasty",
   "example": {
    "jp": "このラーメン、めっちゃうまい!",
@@ -4276,7 +4276,7 @@
   ],
   "pos": "adverb",
   "gloss": "super",
-  "band": 2,
+  "band": 1,
   "definitionJa": "とても。くだけた言い方。",
   "kanji": []
  },
@@ -4401,6 +4401,84 @@
     ],
     "kun": [
      "きわ"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "zenbu",
+  "lemma": "{全部|ぜんぶ}",
+  "romaji": "zenbu",
+  "meanings": [
+   "all, everything"
+  ],
+  "pos": "noun, adverb",
+  "gloss": "all of it",
+  "band": 1,
+  "definitionJa": "あるものすべて。",
+  "kanji": [
+   {
+    "char": "全",
+    "meaning": "all, whole",
+    "on": [
+     "ゼン"
+    ],
+    "kun": [
+     "まった",
+     "すべ"
+    ]
+   },
+   {
+    "char": "部",
+    "meaning": "part, section",
+    "on": [
+     "ブ"
+    ],
+    "kun": []
+   }
+  ]
+ },
+ {
+  "id": "kakeru",
+  "lemma": "かける",
+  "romaji": "kakeru",
+  "meanings": [
+   "to pour on, to put on (a sauce, a topping)"
+  ],
+  "pos": "verb (ichidan)",
+  "gloss": "pour on",
+  "band": 1,
+  "definitionJa": "上から注いだり、のせたりする。",
+  "kanji": []
+ },
+ {
+  "id": "hijouni",
+  "lemma": "{非常|ひじょう}に",
+  "romaji": "hijō ni",
+  "meanings": [
+   "very, extremely"
+  ],
+  "pos": "adverb",
+  "gloss": "very",
+  "band": 2,
+  "definitionJa": "ふつうよりずっと。とても。",
+  "kanji": [
+   {
+    "char": "非",
+    "meaning": "not, wrong",
+    "on": [
+     "ヒ"
+    ],
+    "kun": []
+   },
+   {
+    "char": "常",
+    "meaning": "usual, always",
+    "on": [
+     "ジョウ"
+    ],
+    "kun": [
+     "つね"
     ]
    }
   ]

@@ -57,10 +57,11 @@ All of them are additions. Nothing the app on `main` already decodes was renamed
 `study.json` (new):
 
 ```json
-{ "placement": { "questions": ["taberu", "oishii", "reshipi", "shuuroku", "shikou", "shiomusubi"], "defaultResult": 2 } }
+{ "placement": { "questions": ["gohan", "karaage", "reshipi", "shuuroku", "shikou", "shiomusubi"], "defaultResult": 2 } }
 ```
 
-One word per frequency band, 1 to 6, commonest first.
+One word per band, 1 to 6, commonest first. 食べる and 美味しい used to be the first two; they moved
+to band 3 with うまい (see "How a round picks its new word"), so ご飯 and 唐揚げ took their place.
 
 Some romaji in `words.json` were changed to match the Hepburn-with-macrons style the rest already
 used: kyou is now kyō, and so on for kankō, hanbāgu, mō, shikō, ningyōyaki, kono yō ni. Names are
@@ -101,12 +102,36 @@ characters at most), every form, `definitionJa` and a kanji entry for every kanj
 `width` and `height` against `ffprobe`, sound in every mp4, durations, line ranges, `pos` against
 the list above, credits and licences, and the placement words.
 
-`check_rounds.py` follows "How the study flow works" in PLAN.md rule for rule, with a learner who
-stays for every clip and answers every test right. From the default placement result it plays three
-rounds and fails unless each is full (an opening clip, ten clips with no unknown word, five tests)
-with no clip used twice, and round one holds two landscape clips or more. Results 1 and 3 must each
-give one full round. It leaves particles, the copula and auxiliaries out of tests, a choice the plan
+`check_rounds.py` follows "How the study flow works" in PLAN.md, with the opening rule below in
+place of the plan's, and a learner who stays for every clip and answers every test right. For the
+default placement result (2) and for result 1 it plays three rounds and fails unless each is full (an
+opening clip, ten clips with no unknown word, five tests) with no clip used twice; each round's new
+word is one noun, verb or adjective, said in the opening clip and in at least 4 of the ten clips
+after it; result 1's first opening clip has 5 word tokens or fewer and every clip after it 8 or fewer;
+and the default's round one holds two landscape clips or more. Result 3 must give one full round. It
+prints, per round, the new word, how many clips after the opener hold it, and the median clip length
+in word tokens. It leaves particles, the copula and auxiliaries out of tests, a choice the plan
 does not make; the app's engine should decide it on purpose.
+
+## How a round picks its new word
+
+The opening rule, for the app to port. A clip's unknown words are the words in its tokens the learner
+has no level for. Among the clips the learner has not watched that have exactly one unknown word, and
+where that word is a noun, verb or adjective (its `pos` starts with `noun`, `verb`, `i-adjective` or
+`na-adjective`, but not `pronoun` or `proper noun`), count for each clip how many other unwatched
+clips have that same word as their only unknown word: those are the clips the word opens up once it
+is learned. Keep the clips whose count is 4 or more, and open on the one with the highest count; on a
+tie, the word with the lower `band`, then the clip with fewer word tokens (tokens that carry a `word`),
+then clip order in `clips.json`. If no clip has a count of 4, fall back to the plan's rule: among
+clips with exactly one unknown word, the lowest band, then clip order; else the clip with the fewest
+unknown words. The ten clips after the opener keep the plan's order, which already puts the clips that
+hold the new word first, so a word that opens up four clips is heard at least five times in its round.
+
+The bands moved to make the rule bite. 美味しい (oishii), うまい (umai) and 食べる (taberu) are in
+band 3 now, though they are among the commonest words in the bundle: band is the order a learner meets
+words in, and these three are the ones the clips say over and over, so a learner placed at 1 or 2
+should learn them from the clips rather than skip them at placement. めっちゃ (meccha) moved from 2 to 1,
+which frees real-44 for a beginner. The other bands are the hand estimates they were.
 
 ## Which clips are landscape
 
@@ -131,15 +156,15 @@ Sources.
 | real-14 to real-18 | Suit (travel YouTuber) | Suit Travel | CC BY 3.0 |
 | real-19, real-20 | A member of i☆Ris (voice actor) | i☆Ris 公式チャンネル | CC BY 3.0 |
 | real-23 | Ryozo Tsujimoto (Monster Hunter producer) | Capcom France | CC BY 3.0 |
-| real-24 to real-29, real-41 to real-46 | Ryuji (cooking YouTuber) | 料理研究家リュウジのバズレシピ (Ryuji) | CC BY 4.0 |
-| real-30 to real-40, real-47 to real-50 | Suit (travel YouTuber) | Suit Travel | CC BY 3.0 |
+| real-24 to real-29, real-41 to real-46, real-51, real-52, real-54, real-57 to real-62, real-65 | Ryuji (cooking YouTuber) | 料理研究家リュウジのバズレシピ (Ryuji) | CC BY 4.0 |
+| real-30 to real-40, real-47 to real-50, real-53, real-55, real-56, real-63, real-64 | Suit (travel YouTuber) | Suit Travel | CC BY 3.0 |
 
-real-24 to real-50 come from nine more Commons videos: Ryuji's 至高のカレー, 至高の生姜焼き,
+real-24 to real-65 come from nine more Commons videos: Ryuji's 至高のカレー, 至高の生姜焼き,
 至高のオムライス and 至高のフレンチトースト, and Suit Travel's trips to Nara park, Ōkunoshima (the
 rabbit island), Jigokudani's monkey hot spring, and Sendai and Morioka on the Tohoku Shinkansen.
 Each clip's file page is its `sourceURL`.
 
-## How the new clips were timed (real-24 to real-50)
+## How the new clips were timed (real-24 to real-65)
 
 Nobody listened to these clips. The child that cut them is a model and cannot hear. Each one was
 transcribed three times with faster-whisper (small over the whole video, then large-v3 and medium
@@ -152,6 +177,14 @@ timings are called checked. Lines the models disagreed on were dropped, not gues
 real-45 to real-50 are short lines made only of everyday words (とにかく美味しい, かわいいね,
 実際美味しいですからね). They exist so the third round, and a learner placed at band 1, still find
 ten clips with no new word in them. All six are kept whole at 1280 by 720.
+
+real-51 to real-65 are the same kind, cut so the round's new word comes back: eight say 美味しい,
+three say うまい and four say 食べる, each next to words a beginner knows (ほんとに, これが, です, ね).
+They are kept whole at 1280 by 720. Several run under two seconds (real-52 is 1.16) because the
+speaker carries straight on into the next sentence; the cut ends before the next word starts.
+A caption burned into the video says the same words in real-51, real-58, real-60 and real-61
+(where it also settles ここもね over the そこもね one model heard). Frames are in
+`content/contact-sheets/word-comes-back.jpg`.
 
 The topic list in `clips.json` gained `travel` (Travel, 旅, たび) for the clips outside Tokyo:
 deer in Nara, rabbits on Ōkunoshima, and Sendai station. `build_real.py` keeps the topics already in
@@ -177,6 +210,10 @@ native speaker. Entries a native speaker should look at first:
 - real-49: the speaker may say ほんとに rather than ほんとうに; the clip writes 本当に and the
   romaji `hontō ni`.
 - real-45: the cut ends on 大丈夫, before a word the models disagreed on (だと思います or not).
+- real-53 and real-55: the two models put the first word up to 0.6 seconds apart. The cut sits
+  between their guesses and the token times are the middle; these two need an ear most of all.
+- real-59: written ほんとに (`hontouni`, romaji `honto ni`, form casual) because all three models
+  heard the short form.
 - real-42: いや before こんなにうまい was heard by two models of three.
 - real-30: ちっちゃい is written `chitchai` (Hepburn for っち), which reads oddly to some learners.
 - Frequency bands for the new words are estimates, made so that everyday words (かわいい, すごい,
