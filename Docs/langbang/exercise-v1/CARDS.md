@@ -1,8 +1,8 @@
 # LangBang exercise v1: word cards as a card game
 
 The plan for the cards, drawn first as a mock that plays. Open `cards.html` in this folder in a
-browser. `cards-v1.html` is the first version, the one Andreas picked from. Nothing here is built
-in Swift yet.
+browser: it is version 3. `cards-v2.html` and `cards-v1.html` are the versions before it. Nothing
+here is built in Swift yet.
 
 ![The four moments](cards-moments.jpg)
 
@@ -25,11 +25,15 @@ words as that looks quite cheap"
 And: "and also instead flat black overlay use nice blur overlay so it feels more premium remeber it
 has to be fun and premium feeling"
 
+09-12-2026, after version 2: "I would refine cars urther, I dont think they do look as polished as
+they could and alos make the stroke on edges smaller tbh"
+
 ## Decided
 
 - **B: you earn the status.** A card starts Common and moves up as its word is answered right.
 - **No clip photos on cards.** A drawing or type takes the photo's place.
 - **Blur, never a flat dark layer,** behind a card that has the stage.
+- **Thin edges.** The frame is 2px on a large card and 1.5px on a small one.
 
 ## Waiting on Andreas
 
@@ -65,10 +69,10 @@ answers, capped at 3.
 
 | Status | Icon | Earned by | Card | Line on the card |
 | --- | --- | --- | --- | --- |
-| Common | token (`st1`) | Meeting the word | White, ink frame | New |
-| Rare | gem (`st2`) | 1 right answer | Red frame, sheen | Right once |
-| Epic | star (`st3`) | 2 right answers | Rainbow frame, drawing and word in shifting colour | Right twice |
-| Legendary | crown (`st4`) | 3 right answers | Black card, gold frame, everything printed in gold, glitter | Right 3 times |
+| Common | token (`st1`) | Meeting the word | White, 2px ink frame | New |
+| Rare | gem (`st2`) | 1 right answer | 2px red frame, sheen | Right once |
+| Epic | star (`st3`) | 2 right answers | 2.5px rainbow frame, a band of shifting colour across the paper | Right twice |
+| Legendary | crown (`st4`) | 3 right answers | Black card, 2px gold frame with a gold hairline inside it, everything printed in gold, glitter | Right 3 times |
 
 The four icons sit in a row at the bottom of every card, the earned ones solid, so a card shows
 what comes next.
@@ -77,12 +81,17 @@ what comes next.
 
 ## The card
 
-- Top row: an icon for the kind of word, the kind, the card's number, the status with its icon.
-- The drawing (under A and B), with the hear button beside it.
+- Top row: an icon for the kind of word, the kind, and the status with its icon.
+- The drawing (under A and B), with the hear button beside it. A new card's stamp is a red sticker
+  in the empty corner above the hear button, clear of the text.
 - The reading, the word as it was said, the meaning in bold.
-- Two rows: dictionary form, and what it means.
-- The ladder of four status icons and the line that says what earned it.
-- The back is red with the white mark.
+- A hairline, then two rows: dictionary form, and what it means.
+- Bottom row: the ladder of four status icons, the line that says what earned it, and the card's
+  number in the corner.
+- One small text size, 13.5pt, for everything that is not the word or the meaning. Labels are the
+  second gray, values are ink.
+- Padding is 18pt, the corner 22pt, the shadow one soft drop under a hairline ring.
+- The back is red with the white mark and a 1px line inside its edge.
 
 Kinds, from `words.json`. `pos` gives Doing and Describing; the noun kinds are set by hand, so the
 content half adds a `kind` key per word.
@@ -110,12 +119,12 @@ Values are the mock's defaults, on its dials. Copy config gives them as JSON.
 
 | Moment | What happens | Values |
 | --- | --- | --- |
-| New word | The card flies in from a deck off the bottom right, face down, spins and turns over in flight, lands with an overshoot. The stamp slams on a beat later. The clip behind it is blurred | Flight 720ms, 1 spin, stamp at flight + 140ms, blur 22px |
+| New word | The card flies in from a deck off the bottom right, face down, spins and turns over in flight, lands with an overshoot. The stamp slams on a beat later. The clip behind it is blurred | Flight 720ms, 1 spin, stamp at flight + 140ms, blur 24px |
 | Countdown | The hairline along the card's top fills. At zero, or on "Play the clip", the card shrinks and flies into the words counter, which pops and counts up. The blur clears and the clip plays | 5s, flight out 500ms, blur out 500ms |
 | Right answer | The word's small card pops out of the answer, turns over once into its next status with a few bangs, a pill names it ("美味しい is Rare now. Right once"), and it flies into the level pill as "+20 EXP" | In 500ms, turn 800ms, leaves at 3.1s |
 | Round end | "5 of 5 right", the round's cards dealt into a hand. If one reached Legendary this round it comes forward over a blur, turns over with a flash and a burst of gold bangs, and is stamped | 110ms apart, fan 24°, turn 900ms, burst of 28 |
 | Your words | The collection deals itself into rows of three. Words not met yet lie face down in gray. A card that is touched is dealt up large over a blur of the grid | 45ms apart |
-| At rest | A large card sways a few degrees, as a phone does in a hand, and the foil slides with it. A tap turns it over | Up to 14° |
+| At rest | A large card sways a few degrees, as a phone does in a hand, and the foil slides with it. A tap turns it over | Up to 8° |
 
 The right answer stays small because the narrative asks for "a subtle on-screen pop-up" and the
 check moves on by itself. The round end is the one loud moment of a round, and only when a card
@@ -127,21 +136,29 @@ change swaps the face, and the haptics and the stamp stay.
 ## Foil and blur
 
 In the mock the foil is two CSS layers that slide with the tilt. In the app each is a Metal shader
-through SwiftUI's `Shader`, driven by `CMMotionManager`. That research is running
-(`Docs/langbang/research/card-foil-shaders.md` when it lands) and its values replace these.
+through SwiftUI's `Shader`: `sheen`, `holo` and `goldFoil` in
+`Docs/langbang/research/card-foil-shaders.md`, with a `TiltSource` that reads gravity. That code
+has never been compiled. Where the research and the mock differed, version 3 took the research:
+
+- Epic colours the paper only. Version 2 also coloured the ink of the drawing and the word, and a
+  green word is harder to read than a black one.
+- A resting card sways 8°. The research's example turns 6°; the mock keeps a dial for it.
+- Blur is 24 over a clip and 14 over the collection. Over video the app blurs a still of the paused
+  frame, because a shader cannot read the player.
+- A small card shows its finish as a still picture. Motion at that size is wasted.
 
 | Status | Layer 1 | Layer 2 |
 | --- | --- | --- |
 | Rare | A faint red and blue-gray band on the paper | A white band across the ink and the frame |
-| Epic | Pastel rainbow on the paper | Saturated rainbow in the ink of the drawing and the word, and nowhere near the small text |
+| Epic | One band of pastel rainbow that crosses the paper as the card tilts | A white band across the ink and the frame |
 | Legendary | A gold gradient that every white mark prints through | Scattered glitter and a soft glare |
 
 A lesson from the mock that the build should keep: the foil has to blend inside a flat layer. On
 the 3D-turned card itself the blend modes switched off and the foil covered the card.
 
-Blur: a card that has the stage sits on a blur of what is behind it, 22px with the colour pushed up
-a little, over a 30% dark tint on a clip and a 50% paper tint on the collection. It fades in with
-the card and out as the card leaves.
+Blur: a card that has the stage sits on a blur of what is behind it, with the colour pushed up a
+little: 24px under a 28% dark tint on a clip, 14px under a 50% paper tint on the collection. It
+fades in with the card and out as the card leaves.
 
 ## Haptics
 
@@ -197,9 +214,19 @@ Legendary showcase and its close, four cards opened from the collection and one 
 by keyboard, Copy config. No page errors, no sideways scroll at 390. Not checked: Safari, a real
 phone's tilt and haptics, and any of it in SwiftUI.
 
-## Version 1, for the record
+## Versions, for the record
 
-`cards-v1.html` set three status rules side by side on cards that carried a frame from the clip:
+![Version 2 beside version 3: a new card, an Epic card, the collection](cards-v2-v3.jpg)
+
+Version 3 (`cards.html`) is the polish pass asked for after version 2: the frame went from 4 to 5px
+down to 2px, the small text became one size, a hairline splits the word from its facts, the card's
+number moved to the bottom corner, the stamp became a solid sticker beside the drawing, Epic kept
+its ink black, Legendary got a second gold hairline, and the shadows and the sway got smaller.
+
+Version 2 (`cards-v2.html`) brought the earned status, the status icons, the drawings in place of
+clip photos, the layered foil and the blur.
+
+Version 1: `cards-v1.html` set three status rules side by side on cards that carried a frame from the clip:
 A, status from how rare the word is; B, status earned; C, frame from the word and finish from you.
 Andreas picked B. The research would have picked a form of C, for the two holes named above; the
 rules in "How a card earns its status" answer them inside B.

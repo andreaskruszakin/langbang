@@ -1,5 +1,19 @@
 # Changelog
 
+## 09-12-2026, word cards version 3: thinner edges and a cleaner card
+
+Andreas on version 2: "I dont think they do look as polished as they could and alos make the stroke
+on edges smaller". Docs and a mock only.
+
+- `Docs/langbang/exercise-v1/cards.html` is now version 3; version 2 moved to `cards-v2.html`. The
+  frame is 2px (1.5px on small cards), the small text is one size, a hairline splits the word from
+  its facts, the card's number sits in the bottom corner, the stamp is a solid sticker beside the
+  drawing, and the shadow is one soft drop.
+- Values taken from `Docs/langbang/research/card-foil-shaders.md`: Epic colours the paper only, a
+  resting card sways 8°, blur is 24 over a clip and 14 over the collection.
+- `Docs/langbang/exercise-v1/CARDS.md` carries the new values, the ask word for word and
+  `cards-v2-v3.jpg`, the two versions side by side. The other stills are retaken.
+
 ## 09-12-2026, research: foil, holo and gold shaders for earned card statuses
 
 Andreas picked earned statuses (every card starts Common and climbs to Rare, Epic and Legendary as
