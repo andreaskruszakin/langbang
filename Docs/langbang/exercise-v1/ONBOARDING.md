@@ -9,14 +9,14 @@ On 09-12-2026, word for word: "redo the onboarding from the original repo of tun
 there was more stuff like user testimonials etc. Also it should be more on the nose the onboarding
 like:"Ready to bang?" Or like "language learning with benefits""
 
-The answer is drawn in `Docs/langbang/exercise-v1/onboarding.html`. Open it in a browser: thirteen
+The answer is drawn in `Docs/langbang/exercise-v1/onboarding.html`. Open it in a browser: fourteen
 screens, two voices. Build the voice called "On the nose" on the paper ground at the page's default
 sizes (headline 34, button 56, option corner 16) unless Andreas has sent a different config. The
 page is the look the build has to match.
 
 ## The flow
 
-A short splash (the ¡! mark, as today), then thirteen screens. The back button and progress bar show
+A short splash (the ¡! mark, as today), then fourteen screens. The back button and progress bar show
 on every screen but the first. Progress runs from 12% on Language to 100% on Ready, in equal steps.
 
 | # | Screen | What it does | Taken from TunnelVision |
@@ -27,13 +27,14 @@ on every screen but the first. Progress runs from 12% on Language to 100% on Rea
 | 4 | Check | The placement test from `PLAN.md`: six words, easiest first, stops at the first miss. | New |
 | 5 | Why | Pick any. | `MultiSelectionStepView` |
 | 6 | Good news | A small card settles behind a big one, then two reviews slide in. | `StackingResultsView`, the review card in `RoutineSatisfactionInsightView` |
-| 7 | Topics | Pick one or two. Topics with no clips say "soon". | `MultiSelectionStepView` |
-| 8 | Daily | One choice of three: 1, 3 or 6 rounds a day. | `SelectionStepView` |
-| 9 | Building | Four lines roll past, a bar fills, and it moves on by itself after about 3.6 seconds. | `PersonalizationSetupView` |
-| 10 | Result | Two curves draw themselves under a headline worked out from the Daily answer. | `CompoundGrowthView` |
-| 11 | Reviews | A rating, a head count and two reviews. | `AuthPaywallSocialProofSection` |
-| 12 | Reminder | A lock screen with the reminder on it, shown before the phone asks. | `AuthNotificationView` |
-| 13 | Ready | The plan read back, and the first word as a face-down card. | New |
+| 7 | How it works | Three rows, each a small moving picture with two lines beside it: the card, the clip, the check. | New |
+| 8 | Topics | Pick one or two. Topics with no clips say "soon". | `MultiSelectionStepView` |
+| 9 | Daily | One choice of three: 1, 3 or 6 rounds a day. | `SelectionStepView` |
+| 10 | Building | Four lines roll past, a bar fills, and it moves on by itself after about 3.6 seconds. | `PersonalizationSetupView` |
+| 11 | Result | Two curves draw themselves under a headline worked out from the Daily answer. | `CompoundGrowthView` |
+| 12 | Reviews | A rating, a head count and two reviews. | `AuthPaywallSocialProofSection` |
+| 13 | Reminder | A lock screen with the reminder on it, shown before the phone asks. | `AuthNotificationView` |
+| 14 | Ready | The plan read back, and the first word as a face-down card. | New |
 
 What goes: the Try it step, and the Plan step (Ready reads the plan back). What stays out: accounts,
 the paywall, friends, app limits and the founders' note. Nothing in LangBang stands behind them.
@@ -54,6 +55,7 @@ One file, `OnboardingCopy.swift`, holds every line, so a change of voice is one 
 | Check | Prove it | Six words, easiest first. We stop at your first miss. | Skip, we just met |
 | Why | What's it for? | Pick any. Your first clips follow. | A trip / Anime with no subtitles / Someone special / Work / The thrill of it |
 | Good news | Small card: You're not bad at languages. Big card: Good news. Drills are boring. Here you only watch. | | Continue |
+| How it works | Here's how it goes down | Under the rows: That's one round. About two minutes. | Got it |
 | Topics | What are you into? | Pick one or two. We won't tell. | Continue |
 | Daily | How long can you last? | Short and every day beats long and once a week. | A quickie, 1 round, about 2 minutes / A proper session, 3 rounds, about 6 minutes / All night, 6 rounds, about 12 minutes |
 | Building | Sizing you up, Picking your first word, Lining up your clips, Getting you in the mood | | |
@@ -69,6 +71,28 @@ One file, `OnboardingCopy.swift`, holds every line, so a change of voice is one 
   there is a word, "Your first word misses you. Got two minutes?"
 - The curve's labels: "Words that stay", "30 days", "Meeting a word again in clips", "Cramming".
   Under it: "One new word a round, {rounds} rounds a day."
+
+## How it works, the screen that explains the app
+
+Added on 09-12-2026 after Andreas ran the first build on his phone: "also in onboarding, like
+explanation of the UI a bit, like how does it work, what does it benefit the user. I think right now
+this is not present at all and it's confusing me even more." The first version asked questions for
+thirteen screens and never showed the loop.
+
+It sits after Good news, which says why ("Here you only watch"), and before Daily, which asks for a
+number of rounds, so a round is explained before it is counted. Three rows on one screen:
+
+| Row | Title | Under it | The picture |
+| --- | --- | --- | --- |
+| 1 | Meet one new word | It lands on a card, and the card is yours to keep. | A small word card with its red frame drops in, tilted, and its first pip fills. |
+| 2 | Watch it in action | Short clips you can follow, with your word in them. They repeat until you swipe on. | A subtitle word on black: reading, word, red bar, meaning. The word lights as if spoken. |
+| 3 | Prove it stuck | Five quick checks. Get one right and that word moves up a level. | Four answer boxes; one tints green, then the second pip fills in red. |
+
+The rows arrive one after another, 300 ms apart, and each picture plays once as its row lands, then
+all three replay together every six seconds. Under reduced motion they stand in their end state. The
+pictures are the app's own parts at small size (the small word card, the subtitle column, the pips),
+so what the learner sees here is what they meet a minute later. No row tells the learner to tap
+anything on this screen.
 
 ## Sample content, said plainly
 
@@ -120,9 +144,9 @@ The reviews, as in the mock:
 
 ## Checks
 
-- The onboarding UI test walks all thirteen screens, asserts each headline, takes the Skip path on
+- The onboarding UI test walks all fourteen screens, asserts each headline, takes the Skip path on
   Check once and the six-word path once, and ends on the first new-word card in the feed.
-- Screenshots of all thirteen screens in the simulator, set beside the mock's sheet.
+- Screenshots of all fourteen screens in the simulator, set beside the mock's sheet.
 - Looked at in the simulator: the smallest iPhone the app supports, Dynamic Type one step up,
   reduced motion, a three-line headline, notification permission refused.
 - The same build rule as `PLAN.md`: no Swift merges without a build on the Mac.
