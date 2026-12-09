@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-09",
+  "branch": "main",
+  "pr": "https://github.com/andreaskruszakin/langbang/pull/14",
+  "decisions": [
+    {
+      "what": "Onboarding gets a fun pass, voice A: Bang hosts every screen and answers each pick.",
+      "why": "Andreas ran the first build on his phone and found the onboarding bare and tame. He picked A from the mock: 'Lets do A this is fire!!!'",
+      "where": "Docs/langbang/exercise-v1/ONBOARDING.md, section 'Fun pass'; mock Docs/langbang/exercise-v1/onboarding-v2.html"
+    },
+    {
+      "what": "The voice is suggestive and never explicit. 'Horny' stays out of the app.",
+      "why": "The icon was held to the same rule, and Jannik's team reads this as a work sample.",
+      "where": "ONBOARDING.md, 'The voice'"
+    },
+    {
+      "what": "The fun pass and the craft pass (glass, real Bang) are built as one PR after PR 7 merges.",
+      "why": "The onboarding code only exists on PR 7's branch, and a PR never stacks on an unmerged one.",
+      "where": "ONBOARDING.md"
+    },
+    {
+      "what": "The tab bar is back (Watch, Words, Talk) and a clip repeats until the learner swipes on; hands-free is a switch that starts off.",
+      "why": "Andreas was lost without the tab bar and clips moved on before he could read them.",
+      "where": "Docs/langbang/exercise-v1/PLAN.md"
+    },
+    {
+      "what": "Content is done for the exercise: 50 clips, 27 landscape, 13 with two or three lines, four topics (food, anime, tokyo, travel).",
+      "why": "Three rounds need 33 clips with the right words; check_rounds plays them.",
+      "where": "scripts/content/check_content.py, scripts/content/check_rounds.py"
+    }
+  ],
+  "open": [
+    "PR 7 (first Mac build of the study flow and onboarding) is open and conflicts with main; its child merges main and lands it.",
+    "After PR 7: build the fun pass and the craft pass as one PR, then install on Andreas's iPhone (needs the Mac login password through the private card).",
+    "After Andreas has run A on his phone: plan the rest of the app (feed, new-word card, tests, round end) in the same interactive style. His words: 'After that is implemented lets redesign rest of the app experience in this new interactive format and animations'.",
+    "'92% ready' is a joke number. If it reads as a claim once built, fall back to the v1 headline.",
+    "No clip timing was checked by ear, and no native speaker has read the Japanese definitions.",
+    "Andreas has not answered: a thin row of round marks under the top bar, and whether long subtitles are too dense.",
+    "The X part of the motion research still needs 'cursor-agent mcp login x' from ~ on the devbox.",
+    "The reply to Jannik with a submit date is Andreas's to send. Deadline: ideally 13-12-2026, at most 16-12-2026."
+  ]
+}

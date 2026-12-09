@@ -262,7 +262,7 @@ Only what differs from the copy table above. Everything else stays.
 | Why | What's got you so keen? | Pick any. I'll line up clips to match. | "Pack light. Bring verbs." / "A person of culture." / "Ooh. Who?" / "Sure. 'Work.'" / "My kind of trouble." |
 | Good news | (card) You were bored. Here you only watch. | | |
 | How it works | Here's how it goes down | That's one round. Two minutes, tops. | |
-| Topics | What are you into? | Pick one or two. I won't tell. | "Hungry. Same." / "City type. Noted." / "Called it." A topic that is not ready: "Soon. I'm working on it." |
+| Topics | What are you into? | Pick one or two. I won't tell. | "Hungry. Same." / "City type. Noted." / "Called it." / Travel: "Window seat. Obviously." A topic that is not ready: "Soon. I'm working on it." |
 | Daily | How long can you last? | Little and often beats one long night. | "In and out. Respect." / "Now we're talking." / "Stamina. Noted." |
 | Result | You're 92% ready to bang Japanese | The other 8% is showing up. 3 rounds a day is 90 new words a month. | |
 | Reviews | Everyone's doing it | Don't take my word for it. | |
@@ -296,7 +296,9 @@ catalog the way the feed icons are.
 | `session` | Daily, A proper session | A clock, open at the top with a dot in the gap |
 | `night` | Daily, All night | A crescent moon and a dot |
 
-Icons sit bare at 28 points in front of the label, in near-black. Topics keep their kanji.
+Icons sit bare at 28 points in front of the label, in near-black. Topics keep their kanji. Travel
+(旅) is a live topic since the content grew to 50 clips on 09-12-2026, so four topics can be picked
+and Music and Comedy say "soon".
 
 ### What moves
 
