@@ -42,8 +42,10 @@ final class CardGameUITests: XCTestCase {
         let banner = app.descendants(matching: .any)["day-banner"]
         XCTAssertFalse(banner.exists, "The day banner showed over the card")
         let seen = app.buttons["words-seen"]
-        XCTAssertFalse(stage.frame.intersects(seen.frame), "Card \(stage.frame) under counter \(seen.frame)")
-        XCTAssertGreaterThanOrEqual(stage.frame.minY - seen.frame.maxY, 12, "Card \(stage.frame), counter \(seen.frame)")
+        // The element's frame takes in the hidden white flash, 20pt past the card on every side.
+        let face = stage.frame.insetBy(dx: 20, dy: 20)
+        XCTAssertFalse(face.intersects(seen.frame), "Card \(face) under counter \(seen.frame)")
+        XCTAssertGreaterThanOrEqual(face.minY - seen.frame.maxY, 12, "Card \(face), counter \(seen.frame)")
         app.buttons["play-clip"].tap()
         XCTAssertTrue(banner.waitForExistence(timeout: 6), "The day banner never came once the clip played")
     }
