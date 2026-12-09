@@ -126,3 +126,55 @@ The reviews, as in the mock:
 - Looked at in the simulator: the smallest iPhone the app supports, Dynamic Type one step up,
   reduced motion, a three-line headline, notification permission refused.
 - The same build rule as `PLAN.md`: no Swift merges without a build on the Mac.
+
+## Craft pass: glass and the real Bang
+
+Asked for by Andreas on 09-12-2026, word for word: "lets do on the nose version again highcraft using
+the glass refractions on the icons and real icon of bang for the notifications etc", and then "I
+meant dont redo these for now these are good". So the thirteen screens and the on the nose copy stay
+exactly as drawn. This pass changes what they are made of. It is its own small PR, after the first
+build of the study flow has merged.
+
+The first build draws the mark as the text "¡!" in three places. That was a stand-in.
+
+**The real Bang, everywhere the mark shows**
+
+- The notification on the Reminder screen carries the real app icon, as the phone will show it: the
+  oxblood ground with the two glossy bangs, cut to the app icon's corner. Add one image for it to
+  the asset catalog, made from `Docs/langbang/icon/AppIcon-1024.png`.
+- The LangBang line on Hello gets the same small icon in front of the name.
+- The card backs on Ready are the icon's art: its ground and its two bangs, inside the thin inset
+  frame, with one sheen pass when the screen arrives.
+- No screen draws the mark in type any more. Delete the text mark and move every caller over.
+
+**Glass that bends what is behind it**
+
+- Hello: Bang himself, the glass bangs from the Talk screen (`TalkBang` and `TalkBang.metal`), about
+  260 points tall, centred over the drifting word pills, so the words bend as they pass through
+  him. This is the shader's refraction doing visible work for the first time, because here there is
+  something behind the glass.
+- Building: the same Bang, small, in his speaking pose, pulsing once with each line that rolls past.
+- `TalkBang.metal` was tuned for black. On paper its glow adds light to a ground that is already
+  light and disappears. Give the shader a light-ground path: outside the glass, tint the paper
+  toward red where the glow was, and show the icon's full red inside (heat at 1). Make the bend
+  strength and how much shows through two parameters with today's values as defaults (14 and 28%),
+  so Talk looks exactly as it does now. Check Talk still matches `Docs/langbang/talk-bang/states.png`.
+- Controls: the icon tiles on option rows and topic chips, the back button and the main button are
+  glass through the existing `glassEffect` modifier (real Liquid Glass on iOS 26, the material
+  fallback on iOS 18). A picked tile and the main button take the red tint. An unpicked tile stays
+  clear. The Reminder banner is glass over the lock screen, as the system's own banners are.
+- Reduced motion: Bang holds still and the pills stand still; the glass and its bend stay.
+- One shader view per screen, drawn only while that screen is in front.
+
+**How I read "glass refractions on the icons"**, since it could mean two things: Bang drawn as glass
+that refracts, and the small icon tiles and controls in system glass. This pass does both. If it
+meant redrawing the twenty feed icons as glass, that is a different piece of work and is not in here.
+
+**Checks**
+
+- A still of Hello where a word is visibly bent inside Bang, and one of the same frame under reduced
+  motion.
+- Stills of Reminder with the real icon, Ready with the icon-art card backs, and one option screen
+  with a picked and an unpicked tile, on iOS 26 and on an iOS 18.4 simulator if one is installed.
+- Talk before and after, side by side, unchanged.
+- The build, `swift test` and the UI tests pass on the Mac before the merge.
