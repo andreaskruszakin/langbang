@@ -1,5 +1,27 @@
 # Changelog
 
+## 09-12-2026, a finger carries the card around the screen
+
+Andreas asked: "allow to move the card around with my finger on the screen so I can preview it
+nicely". The card only moved with the phone's tilt, so there was no way to turn it in the light by
+hand, and none at all on a simulator.
+
+- `LangBang/Presentation/Cards/StageCard.swift`: a drag picks the card up once the finger has gone
+  10pt. It grows to 1.04, follows the finger, and leans the way it is pulled, up to 10 degrees at
+  130pt from rest, which also moves the finish the way a tilt does. Letting go springs it home.
+  A tap still turns the card and the hear button still works, since neither travels 10pt.
+- The card stays put while it is landing, turning, charging or flying into the counter.
+- One tick when it leaves the table. No new haptic and no sound.
+- Tokens: `LBCard.heldScale`, `carryReach` and `carryTurn` in `Cards.swift`, `LBMotion.cardDrop` in
+  `Brand.swift`.
+- `CardGameUITests.testAFingerCarriesTheCardAndItComesHome` presses, drags 150pt and holds: the
+  card ticks, follows more than 120pt of it, comes back within 2pt of where it rested, and is
+  still face up.
+- Checked on the iPhone 17 Pro simulator: the 8 card tests and the 25 unit tests pass, and stills
+  taken during the drag show the card up and to the right of its place, leaning, then home
+  (`Docs/langbang/exercise-v1/stills/card-carried.jpg`). Not checked: how it feels under a real
+  finger, the haptic, and a drag started on the hear button.
+
 ## 09-12-2026, one command installs the app on the iPhone, with no password
 
 Every install on Andreas's phone needed his Mac login password, asked for each time, because

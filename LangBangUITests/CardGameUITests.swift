@@ -64,6 +64,29 @@ final class CardGameUITests: XCTestCase {
         XCTAssertLessThanOrEqual(hear.frame.maxX, face.maxX - 8, "Hear button \(hear.frame) off the card \(face)")
     }
 
+    /// A finger carries the card and lets go: it leaves the table (the tick), follows the finger most
+    /// of the 150pt the finger went, comes back to where it rested, and is still face up, since a
+    /// drag is not a tap.
+    func testAFingerCarriesTheCardAndItComesHome() throws {
+        let app = launch([])
+        let stage = card(app, "face up")
+        XCTAssertTrue(stage.waitForExistence(timeout: 6), "The card never turned face up")
+        let rest = stage.frame
+        let from = stage.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        from.press(forDuration: 0.2, thenDragTo: from.withOffset(CGVector(dx: 90, dy: -120)),
+                   withVelocity: .slow, thenHoldForDuration: 1)
+        let names = traced(app).map(\.name)
+        let picked = try XCTUnwrap(names.firstIndex(of: "tick"), "The card was never picked up: \(names)")
+        let dropped = try XCTUnwrap(names.firstIndex(of: "dropped"), "The card was never let go: \(names)")
+        XCTAssertLessThan(picked, dropped, "\(names)")
+        let carried = names.compactMap { $0.hasPrefix("carried") ? Int($0.dropFirst(7)) : nil }.first
+        XCTAssertGreaterThan(try XCTUnwrap(carried, "\(names)"), 120, "The card did not follow the finger")
+        let home = NSPredicate { _, _ in abs(stage.frame.midX - rest.midX) < 2 && abs(stage.frame.midY - rest.midY) < 2 }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: home, object: nil)], timeout: 3),
+                       .completed, "The card rests at \(stage.frame), not \(rest)")
+        XCTAssertTrue(card(app, "face up").exists, "Carrying the card turned it over")
+    }
+
     /// "Play the clip" sends the card into the words counter, which counts it.
     func testPlayTheClipCountsTheWord() {
         let app = launch([])
