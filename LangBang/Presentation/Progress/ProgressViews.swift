@@ -30,7 +30,7 @@ struct StreakCard: View {
                         .padding(.top, -10)
                 }
                 WeekStrip(days: app.practisedDays)
-                GoalBar(done: app.today.clips, goal: app.goal.clips)
+                GoalBar(done: app.today.rounds, goal: app.goal.rounds)
             }
             .padding(18)
             .background(LBColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -175,7 +175,7 @@ private struct DayDot: View {
     }
 }
 
-/// Today against the daily goal, as a line and a thin white bar.
+/// Today's finished rounds against the daily goal, as a line and a thin white bar.
 struct GoalBar: View {
     let done: Int
     let goal: Int
@@ -199,9 +199,9 @@ struct GoalBar: View {
 
     private var line: String {
         switch done {
-        case 0: "Today's goal is \(goal) clips"
-        case goal...: "\(done) clips today. Goal done."
-        default: "\(done) of \(goal) clips today"
+        case 0: "Today's goal is \(DailyGoal.count(goal))"
+        case goal...: "\(DailyGoal.count(done)) today. Goal done."
+        default: "\(done) of \(DailyGoal.count(goal)) today"
         }
     }
 }

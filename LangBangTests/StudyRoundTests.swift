@@ -242,4 +242,31 @@ final class StudyRoundTests: XCTestCase {
         let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: encoder.encode(state)) as? [String: Any])
         XCTAssertNil(raw["saved"])
     }
+
+    // MARK: The daily goal
+
+    /// The goal used to count clips (10, 25 or 50 a day) and now counts rounds of ten clips. A saved
+    /// goal loads as the nearest of 1, 3 and 6 rounds, and a saved day with no round count has none.
+    func testAClipGoalFromBeforeLoadsAsTheNearestRoundGoal() throws {
+        func goal(_ saved: Int) throws -> DailyGoal {
+            let json = #"{"topics":["food"],"preferences":{"goal":\#(saved)},"days":{"2026-12-08":{"clips":12,"seconds":60}}}"#
+            let state = try JSONDecoder().decode(LearnerState.self, from: Data(json.utf8))
+            XCTAssertEqual(state.days["2026-12-08"], PracticeDay(clips: 12, seconds: 60, rounds: 0))
+            return state.preferences.goal
+        }
+        XCTAssertEqual(try goal(10), .one)
+        XCTAssertEqual(try goal(25), .three)
+        XCTAssertEqual(try goal(50), .six)
+        XCTAssertEqual(try goal(1), .one)
+        XCTAssertEqual(try goal(3), .three)
+        XCTAssertEqual(try goal(6), .six)
+
+        // Written back, the goal is its number of rounds.
+        var state = LearnerState()
+        state.preferences.goal = .six
+        let again = try JSONDecoder().decode(LearnerState.self, from: JSONEncoder().encode(state))
+        XCTAssertEqual(again.preferences.goal, .six)
+        let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(state.preferences)) as? [String: Any])
+        XCTAssertEqual(raw["goal"] as? Int, 6)
+    }
 }

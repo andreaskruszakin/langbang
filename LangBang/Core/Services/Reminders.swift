@@ -21,20 +21,21 @@ enum Reminders {
     }
 
     /// Replaces any reminder with one at `time` every day, or removes it when `time` is nil.
-    static func schedule(_ time: ReminderTime?, about topics: String?) {
+    static func schedule(_ time: ReminderTime?, word: String?) {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [id])
         guard let time else { return }
         let content = UNMutableNotificationContent()
         content.title = "LangBang"
-        content.body = message(about: topics)
+        content.body = message(word: word)
         let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: time.hour, minute: time.minute),
                                                     repeats: true)
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 
-    /// What the reminder says. Onboarding previews the same line.
-    static func message(about topics: String?) -> String {
-        topics.map { "Today's clips about \($0) are ready." } ?? "Today's clips are ready. One new word in each."
+    /// What the reminder says: the newest word, written as the learner met it, misses them.
+    /// Onboarding previews the same line before there is a word.
+    static func message(word: String?) -> String {
+        "\(word ?? "Your first word") misses you. Got two minutes?"
     }
 }

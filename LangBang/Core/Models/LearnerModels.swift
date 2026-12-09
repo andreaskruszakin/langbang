@@ -87,35 +87,68 @@ extension LearnerState {
     }
 }
 
-/// One day of watching: how many clips started and roughly how long the learner listened.
+/// One day of watching: how many clips started, roughly how long the learner listened, and how
+/// many rounds they finished, which is what the daily goal counts.
 struct PracticeDay: Codable, Hashable {
     var clips = 0
     var seconds: Double = 0
+    var rounds = 0
 }
 
-/// How many clips a day the learner means to watch. A clip plays twice in about eight seconds,
-/// so the minutes in `detail` are what the clips add up to.
-enum DailyGoal: Int, Codable, CaseIterable, Identifiable {
-    case light = 10, steady = 25, deep = 50
-    var id: Int { rawValue }
-    var clips: Int { rawValue }
-
-    var title: String { "\(rawValue) clips a day" }
-
-    var detail: String {
-        switch self {
-        case .light: "About a minute, while the kettle boils"
-        case .steady: "About three minutes, a bus ride"
-        case .deep: "About seven minutes, a whole commute"
-        }
+extension PracticeDay {
+    /// A day saved before rounds were counted loads with none.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        clips = try values.decodeIfPresent(Int.self, forKey: .clips) ?? clips
+        seconds = try values.decodeIfPresent(Double.self, forKey: .seconds) ?? seconds
+        rounds = try values.decodeIfPresent(Int.self, forKey: .rounds) ?? rounds
     }
+}
+
+/// How many rounds a day the learner means to finish. A round is ten clips and five tests, about
+/// two minutes. Rounds are the one unit of the goal everywhere: onboarding, today's bar, the
+/// sticker and Settings.
+enum DailyGoal: Int, CaseIterable, Identifiable {
+    case one = 1, three = 3, six = 6
+    var id: Int { rawValue }
+    var rounds: Int { rawValue }
+    var minutes: Int { rounds * 2 }
+
+    /// "3 rounds", or "1 round".
+    var label: String { Self.count(rounds) }
+    var title: String { "\(label) a day" }
+    var detail: String { "About \(minutes) minutes" }
 
     var icon: String {
         switch self {
-        case .light: "cup.and.saucer.fill"
-        case .steady: "tram.fill"
-        case .deep: "headphones"
+        case .one: "cup.and.saucer.fill"
+        case .three: "tram.fill"
+        case .six: "moon.stars.fill"
         }
+    }
+
+    /// "1 round", "3 rounds": one of a thing reads without a plural.
+    static func count(_ rounds: Int) -> String { rounds == 1 ? "1 round" : "\(rounds) rounds" }
+
+    /// The goal closest to a number of rounds a day.
+    static func nearest(rounds: Double) -> DailyGoal {
+        allCases.min { abs(Double($0.rounds) - rounds) < abs(Double($1.rounds) - rounds) } ?? .three
+    }
+}
+
+/// Saved as its number of rounds. A goal saved before rounds existed was a number of clips (10, 25
+/// or 50), none of which is a round count, so it loads as the goal nearest the same clips in rounds:
+/// 10 clips is 1 round, 25 is 3, 50 is 6.
+extension DailyGoal: Codable {
+    init(from decoder: Decoder) throws {
+        let saved = try decoder.singleValueContainer().decode(Int.self)
+        self = DailyGoal(rawValue: saved) ?? .nearest(rounds: Double(saved) / Double(StudyRules.clipsPerRound))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
     }
 }
 
@@ -195,7 +228,7 @@ extension ReminderTime {
 
 /// What the learner set in onboarding and Settings.
 struct Preferences: Codable, Equatable {
-    var goal: DailyGoal = .steady
+    var goal: DailyGoal = .three
     var reasons: [LearningReason] = []
     /// nil means no reminder.
     var reminder: ReminderTime?

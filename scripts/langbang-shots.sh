@@ -25,16 +25,21 @@ shot() { # name, wait seconds, launch args...
   xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null 2>&1
   echo "$OUT/$name.png"
 }
-shot 01-welcome 3 -reset -muted
+# Onboarding, the thirteen steps in order (Docs/langbang/exercise-v1/ONBOARDING.md).
+shot 01a-hello 3 -reset -muted
 shot 01b-language 3 -reset -muted -onboardingStep 1
 shot 01c-level 3 -reset -muted -onboardingStep 2
-shot 01d-placement 3 -reset -muted -onboardingStep 3 -seed 7
+shot 01d-check 3 -reset -muted -onboardingStep 3 -seed 7
 shot 01e-why 3 -reset -muted -onboardingStep 4
-shot 01f-topics 3 -reset -muted -onboardingStep 5
-shot 01g-goal 3 -reset -muted -onboardingStep 6
-shot 01h-plan 3 -reset -muted -onboardingStep 7
-shot 01i-reminder 3 -reset -muted -onboardingStep 8
-shot 01j-try-it 4 -reset -muted -onboardingStep 9 -triedWord
+shot 01f-good-news 4 -reset -muted -onboardingStep 5
+shot 01g-topics 3 -reset -muted -onboardingStep 6
+shot 01h-daily 3 -reset -muted -onboardingStep 7
+# Building moves on by itself about 3.6 seconds in, so its still is taken early.
+shot 01i-building 2 -reset -muted -onboardingStep 8
+shot 01j-result 4.5 -reset -muted -onboardingStep 9
+shot 01k-reviews 3 -reset -muted -onboardingStep 10
+shot 01l-reminder 3 -reset -muted -onboardingStep 11
+shot 01m-ready 3 -reset -muted -onboardingStep 12
 shot 02-new-word-card 4 -reset -muted -topics food,anime -seed 7
 shot 03-portrait 5 -reset -muted -topics food,anime -jump clip -freezeAt 2.05
 shot 03b-landscape 5 -reset -muted -topics food,anime -jump landscape -freezeAt 2.05

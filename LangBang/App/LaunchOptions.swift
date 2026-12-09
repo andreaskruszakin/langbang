@@ -13,10 +13,9 @@ import Foundation
 ///   -seed 7                fix the order of test answers
 ///   -freezeAt 2.2          pause the first clip at this second (deterministic stills)
 ///   -muted                 no sound
-///   -onboardingStep 2      open onboarding on this step: 0 welcome, 1 language, 2 level,
-///                          3 placement test, 4 why, 5 topics, 6 daily goal, 7 your plan, 8 reminder,
-///                          9 try it
-///   -triedWord             on the try-it step, show the card as if the word was tapped
+///   -onboardingStep 2      open onboarding on this step: 0 hello, 1 language, 2 level, 3 check,
+///                          4 why, 5 good news, 6 topics, 7 daily, 8 building, 9 result,
+///                          10 reviews, 11 reminder, 12 ready
 ///   -seedDays 4            practised 4 days in a row up to yesterday, plus an older run
 ///   -settings              open Settings from Your words
 ///   -days                  open the calendar of days from Progress (with -progress)
@@ -40,7 +39,6 @@ struct LaunchOptions {
     let freezeAt: Double?
     let muted: Bool
     let onboardingStep: Int?
-    let triedWord: Bool
     let seedDays: Int?
     let openSettings: Bool
     let openDays: Bool
@@ -68,7 +66,6 @@ struct LaunchOptions {
         freezeAt = value("-freezeAt").flatMap(Double.init)
         muted = arguments.contains("-muted")
         onboardingStep = value("-onboardingStep").flatMap(Int.init)
-        triedWord = arguments.contains("-triedWord")
         seedDays = value("-seedDays").flatMap(Int.init)
         openSettings = arguments.contains("-settings")
         openDays = arguments.contains("-days")

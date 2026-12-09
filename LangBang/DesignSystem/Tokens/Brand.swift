@@ -47,6 +47,21 @@ enum LBColor {
     static let pillOnClip = Color(white: 0.118).opacity(0.55)
     /// A right answer.
     static let right = Color(red: 0.13, green: 0.60, blue: 0.33)
+
+    // Onboarding, drawn on paper (exercise-v1/onboarding.html, "On the nose" on paper).
+    /// Option rows, chips, reviews and the plan card on paper.
+    static let paperCard = Color.white
+    /// A picked option or chip: the accent at 11% over the card.
+    static let paperPicked = Color(red: 0.989, green: 0.897, blue: 0.903)
+    /// The hairline ring of a floating card on paper.
+    static let paperEdge = paperInk.opacity(0.1)
+    /// The ink a floating card's drop shadow is mixed from.
+    static let paperShadow = paperInk.opacity(0.14)
+    /// The lock screen in the reminder preview, and the glass of the banner on it.
+    static let lockScreen = Color(white: 0.043)
+    static let lockBanner = Color.white.opacity(0.16)
+    /// The card back under the top one on Ready: the accent mixed 55% with black.
+    static let cardBackDeep = Color(red: 0.495, green: 0.033, blue: 0.066)
 }
 
 /// System type throughout, as in TunnelVision: bold titles, regular body, Hiragino for Japanese.
@@ -56,6 +71,9 @@ enum LBFont {
     static func japanese(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
         .system(size: size, weight: weight)
     }
+
+    /// Onboarding's headlines: heavy, set tight.
+    static func headline(_ size: CGFloat) -> Font { .system(size: size, weight: .heavy) }
 
     static let body = Font.system(size: 15, weight: .regular)
     static let caption = Font.system(size: 12, weight: .regular)
@@ -72,6 +90,21 @@ enum LBMotion {
     static let sheen = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 1.1).delay(0.3)
     /// A countdown hairline: linear, so its length reads as time left.
     static func countdown(_ seconds: Double) -> Animation { .linear(duration: seconds) }
+
+    // Onboarding (ONBOARDING.md, "Behaviour the mock cannot show").
+    /// The gap between a step's heading and its options as they rise in.
+    static let stagger = 0.04
+    /// Reviews sliding in on Good news, 80 ms apart.
+    static let review = Animation.spring(response: 0.6, dampingFraction: 0.82)
+    static let reviewGap = 0.08
+    /// The reminder banner springing onto the lock screen.
+    static let banner = Animation.spring(response: 0.5, dampingFraction: 0.7)
+    /// A curve drawing itself on Result: ease-out over 1.3 seconds.
+    static let draw = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 1.3)
+    /// How long each line holds on Building before it rolls up into the next.
+    static let buildingLine: Duration = .milliseconds(900)
+    /// Ready's top card turning over.
+    static let flip = Animation.spring(response: 0.55, dampingFraction: 0.78)
 }
 
 /// TunnelVision's primary button: a white pill with a black label. `bang` makes it red, for the one

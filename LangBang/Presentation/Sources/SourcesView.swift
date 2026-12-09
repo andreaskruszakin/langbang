@@ -17,7 +17,7 @@ struct SourcesView: View {
                 }
             }
             if !TalkClip.bundled.isEmpty {
-                Section("People on the welcome screen") {
+                Section("Talking clips in the app") {
                     ForEach(TalkClip.bundled) { clip in
                         Credit(title: "\(Language.named(clip.language)?.name ?? clip.language): \(clip.author)",
                                detail: "\(clip.title). \(clip.licence), from Wikimedia Commons, cut to six seconds.")
@@ -34,6 +34,7 @@ struct SourcesView: View {
                 Credit(title: "Rounds", detail: "Each round opens on a clip with a new word, plays ten clips with words you are learning, then checks five of them. A right answer moves a word up a level, four levels in all. These are the planner's placeholder numbers, not a tested scheduler.")
                 Credit(title: "Placement", detail: "Six words, commonest first, stopping at the first miss. Every word as common as the last one you got right starts at the top level, and so do particles. \(skipLine)")
                 Credit(title: "EXP", detail: "10 for a clip you watch most of, 20 for a right answer, 50 for a finished round. Placeholder numbers too.")
+                Credit(title: "Reviews", detail: "The reviews, the rating and the learner count in onboarding are made up for this demo.")
             }
             Section("Logged on this phone (\(app.events.recent.count))") {
                 if app.events.recent.isEmpty {

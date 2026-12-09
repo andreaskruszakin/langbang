@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// Lays children out left to right and wraps them, centred per line. Japanese has no spaces,
-/// so subtitles wrap between tokens rather than between words.
+/// Lays children out left to right and wraps them, centred per line unless `leading` is set, as
+/// for onboarding's topic chips. Japanese has no spaces, so subtitles wrap between tokens rather
+/// than between words.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 0
     var lineSpacing: CGFloat = 6
+    var leading = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let lines = arrange(width: proposal.width ?? .infinity, subviews: subviews)
@@ -16,7 +18,7 @@ struct FlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
         for line in arrange(width: bounds.width, subviews: subviews) {
-            var x = bounds.minX + (bounds.width - line.width) / 2
+            var x = bounds.minX + (leading ? 0 : (bounds.width - line.width) / 2)
             for index in line.indices {
                 let size = subviews[index].sizeThatFits(.unspecified)
                 subviews[index].place(at: CGPoint(x: x, y: y + line.height - size.height), proposal: .unspecified)

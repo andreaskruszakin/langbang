@@ -1,46 +1,10 @@
 import XCTest
 
-/// Walks the study flow with real taps: onboarding with the placement test, a whole round from
-/// its first card to its round end, the subtitle modes, the dictionary, and Your words.
+/// Walks the study flow with real taps: a whole round from its first card to its round end, the
+/// subtitle modes, the dictionary, and Your words. Onboarding has its own tests.
 final class CoreLoopUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
-    }
-
-    func testOnboardingLeadsToFeed() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted"]
-        app.launch()
-        app.buttons["get-started"].tap()
-        // Only live languages can be picked.
-        XCTAssertFalse(app.buttons["language-ko"].isEnabled)
-        app.buttons["continue"].tap()
-        XCTAssertFalse(app.buttons["continue"].isEnabled)
-        app.buttons["level-new"].tap()
-        app.buttons["continue"].tap()
-        // The placement test asks its first word; skipping takes the default from study.json.
-        XCTAssertTrue(app.staticTexts["placement-question"].waitForExistence(timeout: 3))
-        app.buttons["skip-placement"].tap()
-        // "Just because" picks no topics, so the topic step starts empty.
-        XCTAssertTrue(app.buttons["reason-curious"].waitForExistence(timeout: 3))
-        app.buttons["reason-curious"].tap()
-        app.buttons["continue"].tap()
-        XCTAssertFalse(app.buttons["continue"].isEnabled)
-        app.buttons["topic-food"].tap()
-        app.buttons["continue"].tap()
-        app.buttons["continue"].tap()
-        app.buttons["commit"].tap()
-        app.buttons["skip-reminder"].tap()
-        app.buttons["try-word"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["try-card"].firstMatch.waitForExistence(timeout: 3))
-        app.buttons["start"].tap()
-
-        // The round opens on a new word's card, numbered one.
-        XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["card-number"].label, "No. 1")
-        playPastCards(app)
-        // "Brand new" turns the English line on.
-        XCTAssertTrue(app.staticTexts["english-line"].firstMatch.waitForExistence(timeout: 5))
     }
 
     /// One round from end to end with hands-free on: the cards, the clips playing on by themselves,

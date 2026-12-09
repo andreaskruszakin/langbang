@@ -16,44 +16,49 @@ final class WalkthroughRecording: XCTestCase {
         app.launchArguments = ["-reset"]
         app.launch()
 
-        // Welcome: two speakers go by while the chips turn over.
+        // Hello: the word pills drift behind the headline.
         XCTAssertTrue(app.buttons["get-started"].waitForExistence(timeout: 5))
-        hold(7)
+        hold(4)
         app.buttons["get-started"].tap()
 
-        // Language, level, the placement test, why, topics, daily goal, the plan, the reminder offer.
+        // Language, level, Check (one word right, then a miss), why, good news, topics, daily,
+        // building, the curve, reviews, the reminder offer, and Ready's card turning over.
         hold(1.6)
         app.buttons["continue"].tap()
         hold(1)
-        app.buttons["level-new"].tap()
+        app.buttons["level-fewWords"].tap()
         hold(1.2)
         app.buttons["continue"].tap()
         XCTAssertTrue(app.staticTexts["placement-question"].waitForExistence(timeout: 3))
-        hold(2.5)
+        hold(2)
+        app.buttons["eat"].tap()
+        hold(2)
         app.buttons["placement-answer-0"].tap()
-        hold(2.5)
-        if app.buttons["skip-placement"].exists { app.buttons["skip-placement"].tap() }
-        XCTAssertTrue(app.buttons["reason-curious"].waitForExistence(timeout: 8))
+        // A right answer asks the next word, so skip from there; a miss ends the test by itself.
+        if !app.buttons["reason-anime"].waitForExistence(timeout: 2.5) { app.buttons["skip-placement"].tap() }
+        XCTAssertTrue(app.buttons["reason-anime"].waitForExistence(timeout: 8))
         hold(1)
-        app.buttons["reason-curious"].tap()
-        hold(1.2)
-        app.buttons["continue"].tap()
-        hold(1)
-        app.buttons["topic-food"].tap()
-        hold(1.2)
-        app.buttons["continue"].tap()
+        app.buttons["reason-anime"].tap()
+        hold(0.6)
+        app.buttons["reason-people"].tap()
         hold(1.2)
         app.buttons["continue"].tap()
         hold(3)
-        app.buttons["commit"].tap()
-        hold(2)
-        app.buttons["skip-reminder"].tap()
-
-        // The first tap.
-        XCTAssertTrue(app.buttons["try-word"].waitForExistence(timeout: 3))
+        app.buttons["continue"].tap()
         hold(1.5)
-        app.buttons["try-word"].tap()
+        app.buttons["continue"].tap()
+        hold(1)
+        app.buttons["goal-3"].tap()
+        hold(1.2)
+        app.buttons["continue"].tap()
+        XCTAssertTrue(app.buttons["commit"].waitForExistence(timeout: 6))
+        hold(3)
+        app.buttons["commit"].tap()
+        hold(3)
+        app.buttons["continue"].tap()
         hold(2.5)
+        app.buttons["skip-reminder"].tap()
+        hold(2)
         app.buttons["start"].tap()
 
         // One full round, hands-free: the new-word cards run on their countdown, the clips play on

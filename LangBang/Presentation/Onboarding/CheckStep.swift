@@ -1,18 +1,20 @@
 import SwiftUI
 
-/// The placement test in onboarding, on the same paper sheet as the round's tests: up to six
-/// words from `study.json`, commonest first, each "What does X mean?" with four answers. It stops
-/// at the first miss. The result is the band of the last word answered right, or 0 when the first
-/// is wrong, and every word at or below that band starts at the top level. `onDone` gets the band;
-/// skipping is the onboarding's own button.
-struct PlacementStep: View {
+/// Check, the placement test (PLAN.md): up to six words from `study.json`, commonest first, each
+/// "What does X mean?" with four answers. It stops at the first miss. The result is the band of the
+/// last word answered right, or 0 when the first is wrong, and every word at or below that band
+/// starts at the top level. `onDone` gets the band; skipping is the dock's own button.
+struct CheckStep: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onDone: (Int) -> Void
     @State private var questions: [Question] = []
     @State private var index = 0
     @State private var picked: Int?
     /// The band of the last word answered right.
     @State private var passed = 0
+    /// Bumped on each right answer, for the success haptic.
+    @State private var rights = 0
 
     struct Question: Identifiable {
         let word: Word
@@ -22,34 +24,37 @@ struct PlacementStep: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            StepHeading(title: "Let's see what you know",
-                        subtitle: "A few words, commonest first. Stop at the first one you don't know.")
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-            if index < questions.count {
-                sheet(questions[index])
-                    .id(questions[index].id)
-                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                            removal: .opacity))
-                    .padding(.horizontal, 16)
+        OnboardingPage(title: OnboardingCopy.Check.title, subtitle: OnboardingCopy.Check.subtitle) {
+            ZStack(alignment: .topLeading) {
+                if index < questions.count {
+                    sheet(questions[index])
+                        .id(questions[index].id)
+                        .transition(.asymmetric(insertion: reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity),
+                                                removal: .opacity.animation(LBMotion.leave)))
+                }
             }
-            Spacer(minLength: 0)
+            .padding(.top, 14)
         }
         .animation(LBMotion.arrive, value: index)
+        .sensoryFeedback(.success, trigger: rights) { _, _ in Haptics.isEnabled }
         .onAppear { if questions.isEmpty { questions = makeQuestions() } }
         .accessibilityIdentifier("placement")
     }
 
     private func sheet(_ question: Question) -> some View {
-        VStack(alignment: .leading, spacing: 13) {
-            Text("Check \(index + 1) of \(questions.count)")
-                .font(.system(size: 13, weight: .medium))
+        VStack(alignment: .leading, spacing: 0) {
+            Text(OnboardingCopy.Check.counter(index + 1, of: questions.count))
+                .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(LBColor.paperMuted)
-            Text("What does \(Text(question.word.written).font(LBFont.japanese(22, weight: .bold))) mean?")
-                .font(.system(size: 22, weight: .semibold))
+                .padding(.bottom, 8)
+            Text("\(OnboardingCopy.Check.question.0)\(Text(question.word.written).font(LBFont.japanese(26, weight: .bold)))\(OnboardingCopy.Check.question.1)")
+                .font(.system(size: 26, weight: .bold))
+                .tracking(-0.26)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("placement-question")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: LBOnboard.optionGap),
+                                GridItem(.flexible(), spacing: LBOnboard.optionGap)],
+                      spacing: LBOnboard.optionGap) {
                 ForEach(Array(question.choices.enumerated()), id: \.offset) { choice, meaning in
                     Button { pick(choice, in: question) } label: {
                         Text(meaning)
@@ -57,21 +62,21 @@ struct PlacementStep: View {
                             .multilineTextAlignment(.center)
                             .lineLimit(2)
                             .minimumScaleFactor(0.8)
-                            .foregroundStyle(tinted(choice, question) ? Color.white : LBColor.paperInk)
-                            .padding(.horizontal, 14)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 72)
-                            .background(fill(choice, question), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .foregroundStyle(tinted(choice, question) ? LBColor.onAccent : LBColor.paperInk)
+                            .padding(.horizontal, 12)
+                            .frame(maxWidth: .infinity, minHeight: LBOnboard.answer)
+                            .background(fill(choice, question),
+                                        in: RoundedRectangle(cornerRadius: LBOnboard.optionCorner, style: .continuous))
+                            .contentShape(RoundedRectangle(cornerRadius: LBOnboard.optionCorner, style: .continuous))
                     }
                     .buttonStyle(PressStyle())
                     .disabled(picked != nil)
                     .accessibilityIdentifier("placement-answer-\(choice)")
                 }
             }
+            .padding(.top, 18)
         }
         .foregroundStyle(LBColor.paperInk)
-        .padding(20)
-        .background(LBColor.paper, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .animation(LBMotion.arrive, value: picked)
     }
 
@@ -80,16 +85,19 @@ struct PlacementStep: View {
     }
 
     private func fill(_ choice: Int, _ question: Question) -> Color {
-        guard let picked else { return LBColor.paperFill }
+        guard let picked else { return LBColor.paperCard }
         if choice == question.answer { return LBColor.right }
-        return choice == picked ? LBColor.accent : LBColor.paperFill
+        return choice == picked ? LBColor.accent : LBColor.paperCard
     }
 
     /// Shows the answer, then the next word after a beat, or the result on the first miss.
     private func pick(_ choice: Int, in question: Question) {
         picked = choice
         let right = choice == question.answer
-        if right { passed = question.word.band.rawValue }
+        if right {
+            passed = question.word.band.rawValue
+            rights += 1
+        }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1))
             if right, index + 1 < questions.count {

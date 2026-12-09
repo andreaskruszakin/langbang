@@ -24,7 +24,7 @@ struct SettingsView: View {
                     NavRow(icon: "square.grid.2x2.fill", title: "Topics", value: topicNames, id: "settings-topics") {
                         TopicsPage()
                     }
-                    NavRow(icon: "target", title: "Daily goal", value: "\(app.goal.clips) clips", id: "settings-goal") {
+                    NavRow(icon: "target", title: "Daily goal", value: app.goal.label, id: "settings-goal") {
                         GoalPage()
                     }
                 }
@@ -120,7 +120,7 @@ struct SettingsView: View {
 
     private var reminderFooter: String {
         if reminderDenied { return "Notifications are off for LangBang. Turn them on in iPhone Settings first." }
-        return "One notification a day at this time, when today's clips are ready. Nothing else."
+        return "One notification a day at this time, naming your newest word. Nothing else."
     }
 
     /// The phone is asked only when the switch goes on. If it says no, the switch goes back off.

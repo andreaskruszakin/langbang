@@ -94,8 +94,6 @@ final class AppModel {
             // After the day banner has had its moment.
             if streak == 3 { earn(.threeDays, delay: .seconds(3.4)) }
             if streak == 7 { earn(.sevenDays, delay: .seconds(3.4)) }
-        } else if day.clips == goal.clips {
-            earn(.dailyGoal)
         } else if sessionClips % 5 == 0 {
             earn(.inARow(sessionClips), count: sessionClips)
         }
@@ -149,16 +147,14 @@ final class AppModel {
 
     func setReminder(_ time: ReminderTime?) {
         state.preferences.reminder = time
-        Reminders.schedule(time, about: topicPhrase(topics))
+        Reminders.schedule(time, word: newestWord?.written)
     }
 
-    /// Topics as they read inside a sentence: "food and Tokyo life". Nil for no topics.
-    func topicPhrase(_ ids: [String]) -> String? {
-        let names = ids.compactMap { id in
-            library.topic(id).map { $0.name.hasPrefix("Tokyo") ? $0.name : $0.name.lowercased() }
-        }
-        guard let last = names.last else { return nil }
-        return names.count == 1 ? last : names.dropLast().joined(separator: ", ") + " and " + last
+    /// The word collected last, which the reminder names. Nil before the first card.
+    var newestWord: Word? {
+        state.words.filter { $0.value.number != nil }
+            .max { ($0.value.number ?? 0) < ($1.value.number ?? 0) }
+            .flatMap { library.words[$0.key] }
     }
 
     /// Clears what the learner has learned and the days they watched. Settings and the placement
@@ -195,8 +191,6 @@ final class AppModel {
     func setTopics(_ topics: [String]) {
         state.topics = topics
         events.log(.topicsChanged(topics))
-        // The reminder's line names the topics.
-        if let reminder = state.preferences.reminder { setReminder(reminder) }
     }
 
     // MARK: Study
@@ -238,6 +232,8 @@ final class AppModel {
     func collect(_ wordID: String, from clipID: String) {
         state.collect(wordID, from: clipID)
         events.log(.collect(clip: clipID, word: wordID))
+        // The reminder names the newest word.
+        if let reminder = state.preferences.reminder { setReminder(reminder) }
     }
 
     /// The learner stayed for 80% of a clip.
@@ -257,11 +253,18 @@ final class AppModel {
         return change
     }
 
-    func finishRound(missed: [String]) {
+    /// The round's tests are done. The round counts toward today's goal, and the goal's sticker
+    /// lands on the round that reaches it.
+    func finishRound(missed: [String], at now: Date = .now) {
         state.finishRound(missed: missed)
+        let key = PracticeCalendar.key(now)
+        var day = state.days[key] ?? PracticeDay()
+        day.rounds += 1
+        state.days[key] = day
         expGain = ExpGain(amount: Exp.round)
         events.log(.roundEnd(missed: missed.count))
         earn(.firstSave, delay: .seconds(1))
+        if day.rounds == goal.rounds { earn(.dailyGoal, delay: .seconds(1)) }
     }
 
     /// "I know this word" in the dictionary.
@@ -311,7 +314,8 @@ final class AppModel {
         let offsets = Array(1...max(count, 1)) + [count + 4, count + 5, count + 6]
         for offset in offsets {
             guard let date = calendar.date(byAdding: .day, value: -offset, to: .now) else { continue }
-            state.days[PracticeCalendar.key(date)] = PracticeDay(clips: 20 + offset % 7 * 3, seconds: 150 + Double(offset % 5) * 30)
+            state.days[PracticeCalendar.key(date)] = PracticeDay(clips: 20 + offset % 7 * 3, seconds: 150 + Double(offset % 5) * 30,
+                                                                 rounds: 1 + offset % 4)
         }
     }
 }
