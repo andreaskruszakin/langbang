@@ -749,6 +749,884 @@
    ["ぜ", "ze", "verb", 2.26, 2.4, {"romaji": "ze", "gloss": "(let's!)"}],
    ["!", null, null, 2.4, 2.54]
  ]
+},
+{
+ "id": "real-24",
+ "topic": "food",
+ "en": "Okay, well then, it's done, so let's start eating. Let's eat!",
+ "target": "itadakimasu",
+ "glyph": "食",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E6%88%91%E3%81%8C%E5%AE%B6%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%81%8C%E3%81%93%E3%82%8C%E3%81%AB%E3%81%AA%E3%81%A3%E3%81%A6%E3%81%97%E3%81%BE%E3%81%A3%E3%81%9F%E3%81%A8%E4%BD%95%E5%BA%A6%E3%82%82%E8%A8%80%E3%82%8F%E3%82%8C%E3%81%9F%E3%81%BB%E3%81%A9%E3%82%A6%E3%83%9E%E3%81%84%E3%80%81%E5%B8%82%E8%B2%A9%E3%81%AE%E3%83%AB%E3%83%BC%E3%81%A7%E4%BD%9C%E3%82%8B%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%80%91%E3%80%8EUltimate_curry_rice%E3%80%8F.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/df/%E6%88%91%E3%81%8C%E5%AE%B6%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%81%8C%E3%81%93%E3%82%8C%E3%81%AB%E3%81%AA%E3%81%A3%E3%81%A6%E3%81%97%E3%81%BE%E3%81%A3%E3%81%9F%E3%81%A8%E4%BD%95%E5%BA%A6%E3%82%82%E8%A8%80%E3%82%8F%E3%82%8C%E3%81%9F%E3%81%BB%E3%81%A9%E3%82%A6%E3%83%9E%E3%81%84%E3%80%81%E5%B8%82%E8%B2%A9%E3%81%AE%E3%83%AB%E3%83%BC%E3%81%A7%E4%BD%9C%E3%82%8B%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%80%91%E3%80%8EUltimate_curry_rice%E3%80%8F.webm/%E6%88%91%E3%81%8C%E5%AE%B6%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%81%8C%E3%81%93%E3%82%8C%E3%81%AB%E3%81%AA%E3%81%A3%E3%81%A6%E3%81%97%E3%81%BE%E3%81%A3%E3%81%9F%E3%81%A8%E4%BD%95%E5%BA%A6%E3%82%82%E8%A8%80%E3%82%8F%E3%82%8C%E3%81%9F%E3%81%BB%E3%81%A9%E3%82%A6%E3%83%9E%E3%81%84%E3%80%81%E5%B8%82%E8%B2%A9%E3%81%AE%E3%83%AB%E3%83%BC%E3%81%A7%E4%BD%9C%E3%82%8B%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%80%91%E3%80%8EUltimate_curry_rice%E3%80%8F.webm.1080p.vp9.webm",
+ "start": 754.45,
+ "duration": 3.6,
+ "crop": {
+  "w": 608,
+  "h": 1080,
+  "x": 656,
+  "y": 0
+ },
+ "lines": [
+  {
+   "english": "Okay, well then, it's done, so let's start eating.",
+   "from": 0,
+   "to": 13
+  },
+  {
+   "english": "Let's eat!",
+   "from": 13,
+   "to": 15
+  }
+ ],
+ "tokens": [
+   ["はい", "hai", "other", 0.15, 0.51, {"romaji": "hai", "gloss": "okay"}],
+   ["、", null, null, 0.51, 0.55],
+   ["それでは", "soredewa", "other", 0.57, 0.91, {"romaji": "sore de wa", "gloss": "well then"}],
+   ["です", "desu", "other", 0.91, 1.13, {"romaji": "desu", "gloss": "(polite)"}],
+   ["ね", "ne", "other", 1.13, 1.35, {"romaji": "ne", "gloss": "(you see)"}],
+   ["、", null, null, 1.35, 1.39],
+   ["できました", "dekiru", "subject", 1.45, 1.83, {"romaji": "dekimashita", "gloss": "it's done", "form": {"label": "polite past", "rule": "できる + ました"}}],
+   ["ので", "node", "subject", 1.83, 1.95, {"romaji": "node", "gloss": "(so)"}],
+   ["{食|た}べて", "taberu", "verb", 1.95, 2.25, {"romaji": "tabete", "gloss": "eat", "form": {"label": "te form", "rule": "食べる + て"}}],
+   ["いきたい", "iku", "verb", 2.25, 2.43, {"romaji": "ikitai", "gloss": "want to go on", "form": {"label": "want to", "rule": "いく + たい"}}],
+   ["と", "to-quote", "verb", 2.43, 2.51, {"romaji": "to", "gloss": "(that)"}],
+   ["{思|おも}います", "omou", "verb", 2.51, 2.75, {"romaji": "omoimasu", "gloss": "I think", "form": {"label": "polite", "rule": "思う + ます"}}],
+   ["。", null, null, 2.75, 2.79],
+   ["いただきます", "itadakimasu", "other", 2.85, 3.47, {"romaji": "itadakimasu", "gloss": "let's eat"}],
+   ["!", null, null, 3.47, 3.51]
+ ]
+},
+{
+ "id": "real-25",
+ "topic": "food",
+ "en": "Wow, this is tasty no matter how many times I eat it.",
+ "target": "nando",
+ "glyph": "度",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E6%88%91%E3%81%8C%E5%AE%B6%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%81%8C%E3%81%93%E3%82%8C%E3%81%AB%E3%81%AA%E3%81%A3%E3%81%A6%E3%81%97%E3%81%BE%E3%81%A3%E3%81%9F%E3%81%A8%E4%BD%95%E5%BA%A6%E3%82%82%E8%A8%80%E3%82%8F%E3%82%8C%E3%81%9F%E3%81%BB%E3%81%A9%E3%82%A6%E3%83%9E%E3%81%84%E3%80%81%E5%B8%82%E8%B2%A9%E3%81%AE%E3%83%AB%E3%83%BC%E3%81%A7%E4%BD%9C%E3%82%8B%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%80%91%E3%80%8EUltimate_curry_rice%E3%80%8F.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/df/%E6%88%91%E3%81%8C%E5%AE%B6%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%81%8C%E3%81%93%E3%82%8C%E3%81%AB%E3%81%AA%E3%81%A3%E3%81%A6%E3%81%97%E3%81%BE%E3%81%A3%E3%81%9F%E3%81%A8%E4%BD%95%E5%BA%A6%E3%82%82%E8%A8%80%E3%82%8F%E3%82%8C%E3%81%9F%E3%81%BB%E3%81%A9%E3%82%A6%E3%83%9E%E3%81%84%E3%80%81%E5%B8%82%E8%B2%A9%E3%81%AE%E3%83%AB%E3%83%BC%E3%81%A7%E4%BD%9C%E3%82%8B%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%80%91%E3%80%8EUltimate_curry_rice%E3%80%8F.webm/%E6%88%91%E3%81%8C%E5%AE%B6%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%81%8C%E3%81%93%E3%82%8C%E3%81%AB%E3%81%AA%E3%81%A3%E3%81%A6%E3%81%97%E3%81%BE%E3%81%A3%E3%81%9F%E3%81%A8%E4%BD%95%E5%BA%A6%E3%82%82%E8%A8%80%E3%82%8F%E3%82%8C%E3%81%9F%E3%81%BB%E3%81%A9%E3%82%A6%E3%83%9E%E3%81%84%E3%80%81%E5%B8%82%E8%B2%A9%E3%81%AE%E3%83%AB%E3%83%BC%E3%81%A7%E4%BD%9C%E3%82%8B%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%80%91%E3%80%8EUltimate_curry_rice%E3%80%8F.webm.1080p.vp9.webm",
+ "start": 774.15,
+ "duration": 3.85,
+ "crop": {
+  "w": 608,
+  "h": 1080,
+  "x": 696,
+  "y": 0
+ },
+ "tokens": [
+   ["わー", "waa", "other", 0.11, 0.91, {"romaji": "wā", "gloss": "wow"}],
+   ["これ", "kore", "topic", 1.45, 1.83, {"romaji": "kore", "gloss": "this"}],
+   ["{何度|なんど}", "nando", "other", 1.83, 2.47, {"romaji": "nando", "gloss": "how many times"}],
+   ["{食|く}っても", "kuu", "verb", 2.47, 3.05, {"romaji": "kutte mo", "gloss": "even eating", "form": {"label": "even if", "rule": "食う + ても"}}],
+   ["うまい", "umai", "verb", 3.05, 3.53, {"romaji": "umai", "gloss": "tasty"}],
+   ["ね", "ne", "verb", 3.53, 3.75, {"romaji": "ne", "gloss": "(right?)"}],
+   ["。", null, null, 3.75, 3.79]
+ ]
+},
+{
+ "id": "real-26",
+ "topic": "food",
+ "en": "This curry is really good.",
+ "target": "karee",
+ "glyph": "辛",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E6%88%91%E3%81%8C%E5%AE%B6%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%81%8C%E3%81%93%E3%82%8C%E3%81%AB%E3%81%AA%E3%81%A3%E3%81%A6%E3%81%97%E3%81%BE%E3%81%A3%E3%81%9F%E3%81%A8%E4%BD%95%E5%BA%A6%E3%82%82%E8%A8%80%E3%82%8F%E3%82%8C%E3%81%9F%E3%81%BB%E3%81%A9%E3%82%A6%E3%83%9E%E3%81%84%E3%80%81%E5%B8%82%E8%B2%A9%E3%81%AE%E3%83%AB%E3%83%BC%E3%81%A7%E4%BD%9C%E3%82%8B%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%80%91%E3%80%8EUltimate_curry_rice%E3%80%8F.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/df/%E6%88%91%E3%81%8C%E5%AE%B6%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%81%8C%E3%81%93%E3%82%8C%E3%81%AB%E3%81%AA%E3%81%A3%E3%81%A6%E3%81%97%E3%81%BE%E3%81%A3%E3%81%9F%E3%81%A8%E4%BD%95%E5%BA%A6%E3%82%82%E8%A8%80%E3%82%8F%E3%82%8C%E3%81%9F%E3%81%BB%E3%81%A9%E3%82%A6%E3%83%9E%E3%81%84%E3%80%81%E5%B8%82%E8%B2%A9%E3%81%AE%E3%83%AB%E3%83%BC%E3%81%A7%E4%BD%9C%E3%82%8B%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%80%91%E3%80%8EUltimate_curry_rice%E3%80%8F.webm/%E6%88%91%E3%81%8C%E5%AE%B6%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%81%8C%E3%81%93%E3%82%8C%E3%81%AB%E3%81%AA%E3%81%A3%E3%81%A6%E3%81%97%E3%81%BE%E3%81%A3%E3%81%9F%E3%81%A8%E4%BD%95%E5%BA%A6%E3%82%82%E8%A8%80%E3%82%8F%E3%82%8C%E3%81%9F%E3%81%BB%E3%81%A9%E3%82%A6%E3%83%9E%E3%81%84%E3%80%81%E5%B8%82%E8%B2%A9%E3%81%AE%E3%83%AB%E3%83%BC%E3%81%A7%E4%BD%9C%E3%82%8B%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%BC%E3%80%91%E3%80%8EUltimate_curry_rice%E3%80%8F.webm.1080p.vp9.webm",
+ "start": 823.2,
+ "duration": 2.35,
+ "crop": {
+  "w": 608,
+  "h": 1080,
+  "x": 666,
+  "y": 0
+ },
+ "tokens": [
+   ["この", "kono", "topic", 0.19, 0.46, {"romaji": "kono", "gloss": "this"}],
+   ["カレー", "karee", "topic", 0.46, 1.1, {"romaji": "karē", "gloss": "curry"}],
+   ["は", "wa", "topic", 1.1, 1.3, {"romaji": "wa", "gloss": "(topic)"}],
+   ["{本当|ほんとう}に", "hontouni", "other", 1.46, 1.9, {"romaji": "hontō ni", "gloss": "really"}],
+   ["うまい", "umai", "verb", 1.9, 2.17, {"romaji": "umai", "gloss": "tasty"}],
+   ["。", null, null, 2.17, 2.2]
+ ]
+},
+{
+ "id": "real-27",
+ "topic": "food",
+ "en": "Oh, nice. Oh, nice. Like this, like this.",
+ "target": "konna",
+ "glyph": "焼",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%81%93%E3%82%8C%E4%BB%A5%E4%B8%8A%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%82%92%E7%9F%A5%E3%82%89%E3%81%AA%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%80%91.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d2/%E3%81%93%E3%82%8C%E4%BB%A5%E4%B8%8A%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%82%92%E7%9F%A5%E3%82%89%E3%81%AA%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%80%91.webm/%E3%81%93%E3%82%8C%E4%BB%A5%E4%B8%8A%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%82%92%E7%9F%A5%E3%82%89%E3%81%AA%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%80%91.webm.1080p.vp9.webm",
+ "start": 268.75,
+ "duration": 2.7,
+ "crop": null,
+ "landscape": true,
+ "lines": [
+  {
+   "english": "Oh, nice. Oh, nice.",
+   "from": 0,
+   "to": 8
+  },
+  {
+   "english": "Like this, like this.",
+   "from": 8,
+   "to": 12
+  }
+ ],
+ "tokens": [
+   ["あ", "aa", "other", 0.15, 0.43, {"romaji": "a", "gloss": "oh"}],
+   ["、", null, null, 0.43, 0.45],
+   ["いい", "ii", "other", 0.45, 0.61, {"romaji": "ii", "gloss": "good"}],
+   ["ですね", "desu", "other", 0.61, 0.97, {"romaji": "desu ne", "gloss": "is, right?"}],
+   ["あ", "aa", "other", 1.15, 1.31, {"romaji": "a", "gloss": "oh"}],
+   ["、", null, null, 1.31, 1.33],
+   ["いい", "ii", "other", 1.33, 1.41, {"romaji": "ii", "gloss": "good"}],
+   ["ですね", "desu", "other", 1.41, 1.65, {"romaji": "desu ne", "gloss": "is, right?"}],
+   ["こんな", "konna", "other", 1.75, 1.95, {"romaji": "konna", "gloss": "like this"}],
+   ["{感|かん}じ", "kanji", "other", 1.95, 2.15, {"romaji": "kanji", "gloss": "feel"}],
+   ["こんな", "konna", "other", 2.19, 2.35, {"romaji": "konna", "gloss": "like this"}],
+   ["{感|かん}じ", "kanji", "other", 2.35, 2.59, {"romaji": "kanji", "gloss": "feel"}]
+ ]
+},
+{
+ "id": "real-28",
+ "topic": "food",
+ "en": "Okay, well then, it's done, so let's start eating.",
+ "target": "soredewa",
+ "glyph": "生",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%81%93%E3%82%8C%E4%BB%A5%E4%B8%8A%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%82%92%E7%9F%A5%E3%82%89%E3%81%AA%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%80%91.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d2/%E3%81%93%E3%82%8C%E4%BB%A5%E4%B8%8A%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%82%92%E7%9F%A5%E3%82%89%E3%81%AA%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%80%91.webm/%E3%81%93%E3%82%8C%E4%BB%A5%E4%B8%8A%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%82%92%E7%9F%A5%E3%82%89%E3%81%AA%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%80%91.webm.1080p.vp9.webm",
+ "start": 404.55,
+ "duration": 2.65,
+ "crop": {
+  "w": 608,
+  "h": 1080,
+  "x": 656,
+  "y": 0
+ },
+ "tokens": [
+   ["はい", "hai", "other", 0.15, 0.45, {"romaji": "hai", "gloss": "okay"}],
+   ["、", null, null, 0.45, 0.49],
+   ["それでは", "soredewa", "other", 0.49, 0.87, {"romaji": "sore de wa", "gloss": "well then"}],
+   ["です", "desu", "other", 0.87, 1.01, {"romaji": "desu", "gloss": "(polite)"}],
+   ["ね", "ne", "other", 1.01, 1.15, {"romaji": "ne", "gloss": "(you see)"}],
+   ["、", null, null, 1.15, 1.19],
+   ["できました", "dekiru", "subject", 1.19, 1.49, {"romaji": "dekimashita", "gloss": "it's done", "form": {"label": "polite past", "rule": "できる + ました"}}],
+   ["ので", "node", "subject", 1.49, 1.61, {"romaji": "node", "gloss": "(so)"}],
+   ["{食|た}べて", "taberu", "verb", 1.61, 1.91, {"romaji": "tabete", "gloss": "eat", "form": {"label": "te form", "rule": "食べる + て"}}],
+   ["いきたい", "iku", "verb", 1.91, 2.11, {"romaji": "ikitai", "gloss": "want to go on", "form": {"label": "want to", "rule": "いく + たい"}}],
+   ["と", "to-quote", "verb", 2.11, 2.19, {"romaji": "to", "gloss": "(that)"}],
+   ["{思|おも}います", "omou", "verb", 2.19, 2.55, {"romaji": "omoimasu", "gloss": "I think", "form": {"label": "polite", "rule": "思う + ます"}}]
+ ]
+},
+{
+ "id": "real-29",
+ "topic": "food",
+ "en": "Even if you do that, it's super tasty.",
+ "target": "sugoku",
+ "glyph": "肉",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%81%93%E3%82%8C%E4%BB%A5%E4%B8%8A%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%82%92%E7%9F%A5%E3%82%89%E3%81%AA%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%80%91.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d2/%E3%81%93%E3%82%8C%E4%BB%A5%E4%B8%8A%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%82%92%E7%9F%A5%E3%82%89%E3%81%AA%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%80%91.webm/%E3%81%93%E3%82%8C%E4%BB%A5%E4%B8%8A%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%82%92%E7%9F%A5%E3%82%89%E3%81%AA%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D%E3%80%91.webm.1080p.vp9.webm",
+ "start": 535.0,
+ "duration": 2.35,
+ "crop": null,
+ "landscape": true,
+ "tokens": [
+   ["やっても", "yaru", "verb", 0.1, 0.78, {"romaji": "yatte mo", "gloss": "even doing", "form": {"label": "even if", "rule": "やる + ても"}}],
+   ["ね", "ne", "verb", 0.78, 0.98, {"romaji": "ne", "gloss": "(you see)"}],
+   ["、", null, null, 0.98, 1.0],
+   ["すごく", "sugoku", "other", 1.0, 1.4, {"romaji": "sugoku", "gloss": "super"}],
+   ["{美味|おい}しい", "oishii", "other", 1.4, 1.86, {"romaji": "oishii", "gloss": "tasty"}]
+ ]
+},
+{
+ "id": "real-30",
+ "topic": "travel",
+ "en": "So cute! So tiny! Oh, it went in.",
+ "target": "kawaii",
+ "glyph": "兎",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/63/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm.1080p.vp9.webm",
+ "start": 6.85,
+ "duration": 3.0,
+ "crop": null,
+ "landscape": true,
+ "lines": [
+  {
+   "english": "So cute! So tiny!",
+   "from": 0,
+   "to": 6
+  },
+  {
+   "english": "Oh, it went in.",
+   "from": 6,
+   "to": 9
+  }
+ ],
+ "tokens": [
+   ["かわいい", "kawaii", "other", 0.21, 0.77, {"romaji": "kawaii", "gloss": "cute"}],
+   ["ね", "ne", "other", 0.77, 0.95, {"romaji": "ne", "gloss": "(right?)"}],
+   ["!", null, null, 0.95, 0.97],
+   ["ちっちゃい", "chiisai", "other", 0.97, 1.33, {"romaji": "chitchai", "gloss": "tiny", "form": {"label": "casual", "rule": "小さい → ちっちゃい"}}],
+   ["ね", "ne", "other", 1.33, 1.53, {"romaji": "ne", "gloss": "(right?)"}],
+   ["!", null, null, 1.53, 1.55],
+   ["あ", "aa", "other", 1.8, 2.02, {"romaji": "a", "gloss": "oh"}],
+   ["、", null, null, 2.02, 2.05],
+   ["{入|はい}っちゃいました", "hairu", "verb", 2.16, 2.77, {"romaji": "haitchaimashita", "gloss": "went in", "form": {"label": "went and did", "rule": "入る + ちゃう + ました"}}]
+ ]
+},
+{
+ "id": "real-31",
+ "topic": "travel",
+ "en": "Oh, they said it's fine. Okay, let's eat.",
+ "target": "kyoka",
+ "glyph": "許",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/63/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm.1080p.vp9.webm",
+ "start": 379.95,
+ "duration": 2.45,
+ "crop": null,
+ "landscape": true,
+ "lines": [
+  {
+   "english": "Oh, they said it's fine.",
+   "from": 0,
+   "to": 8
+  },
+  {
+   "english": "Okay, let's eat.",
+   "from": 8,
+   "to": 11
+  }
+ ],
+ "tokens": [
+   ["あ", "aa", "other", 0.1, 0.25, {"romaji": "a", "gloss": "oh"}],
+   ["、", null, null, 0.25, 0.27],
+   ["いい", "ii", "object", 0.34, 0.47, {"romaji": "ii", "gloss": "okay"}],
+   ["と", "to-quote", "object", 0.47, 0.61, {"romaji": "to", "gloss": "(that)"}],
+   ["{許可|きょか}", "kyoka", "object", 0.61, 0.89, {"romaji": "kyoka", "gloss": "permission"}],
+   ["を", "wo", "object", 0.89, 0.99, {"romaji": "o", "gloss": "(object)"}],
+   ["もらいました", "morau", "verb", 0.99, 1.33, {"romaji": "moraimashita", "gloss": "got", "form": {"label": "polite past", "rule": "もらう + ました"}}],
+   ["。", null, null, 1.33, 1.35],
+   ["はい", "hai", "other", 1.43, 1.65, {"romaji": "hai", "gloss": "okay"}],
+   ["、", null, null, 1.65, 1.67],
+   ["{食|た}べましょう", "taberu", "verb", 1.67, 2.31, {"romaji": "tabemashō", "gloss": "let's eat", "form": {"label": "let's", "rule": "食べる + ましょう"}}]
+ ]
+},
+{
+ "id": "real-32",
+ "topic": "food",
+ "en": "Anyway, these are pretty tasty.",
+ "target": "tomokaku",
+ "glyph": "菓",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/63/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm.1080p.vp9.webm",
+ "start": 743.25,
+ "duration": 2.05,
+ "crop": {
+  "w": 608,
+  "h": 1080,
+  "x": 230,
+  "y": 0
+ },
+ "tokens": [
+   ["まあ", "maa", "other", 0.2, 0.37, {"romaji": "mā", "gloss": "well"}],
+   ["ともかく", "tomokaku", "other", 0.37, 0.75, {"romaji": "tomokaku", "gloss": "anyway"}],
+   ["ね", "ne", "other", 0.75, 0.89, {"romaji": "ne", "gloss": "(you see)"}],
+   ["、", null, null, 0.89, 0.9],
+   ["これ", "kore", "topic", 0.9, 1.03, {"romaji": "kore", "gloss": "this"}],
+   ["{美味|おい}しい", "oishii", "other", 1.03, 1.29, {"romaji": "oishii", "gloss": "tasty"}],
+   ["んです", "desu", "other", 1.29, 1.39, {"romaji": "n desu", "gloss": "it is", "form": {"label": "explaining", "rule": "ん + です"}}],
+   ["よ", "yo", "other", 1.39, 1.47, {"romaji": "yo", "gloss": "(you know)"}],
+   ["なかなか", "nakanaka", "other", 1.47, 1.8, {"romaji": "nakanaka", "gloss": "pretty"}]
+ ]
+},
+{
+ "id": "real-33",
+ "topic": "food",
+ "en": "Mm, that's good.",
+ "target": "wa-end",
+ "glyph": "旨",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/63/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm.1080p.vp9.webm",
+ "start": 853.45,
+ "duration": 2.0,
+ "crop": {
+  "w": 608,
+  "h": 1080,
+  "x": 520,
+  "y": 0
+ },
+ "tokens": [
+   ["{美味|おい}しい", "oishii", "other", 0.23, 0.71, {"romaji": "oishii", "gloss": "tasty"}],
+   ["わ", "wa-end", "other", 0.71, 1.0, {"romaji": "wa", "gloss": "(feeling)"}]
+ ]
+},
+{
+ "id": "real-34",
+ "topic": "travel",
+ "en": "Whoa, whoa, whoa!",
+ "target": "sugoi",
+ "glyph": "凄",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/63/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm.1080p.vp9.webm",
+ "start": 1245.35,
+ "duration": 2.1,
+ "crop": null,
+ "landscape": true,
+ "tokens": [
+   ["すごい", "sugoi", "other", 0.13, 0.65, {"romaji": "sugoi", "gloss": "wow"}],
+   ["すごい", "sugoi", "other", 0.65, 1.1, {"romaji": "sugoi", "gloss": "wow"}],
+   ["すごい", "sugoi", "other", 1.1, 1.77, {"romaji": "sugoi", "gloss": "wow"}],
+   ["!", null, null, 1.77, 1.8]
+ ]
+},
+{
+ "id": "real-35",
+ "topic": "food",
+ "en": "This stuff is really delicious.",
+ "target": "oishii",
+ "glyph": "栗",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E9%95%B7%E9%87%8E1%E6%B3%8A2%E6%97%A5%E3%80%91%E3%82%B5%E3%83%AB%E3%81%AE%E5%85%A5%E6%B5%B4%E3%81%99%E3%82%8B%E6%B8%A9%E6%B3%89%E3%81%AB%E8%A1%8C%E3%81%A3%E3%81%A6%E3%81%8D%E3%81%9F%EF%BC%88%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91%EF%BC%89_3-10-101.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e4/%E3%80%90%E9%95%B7%E9%87%8E1%E6%B3%8A2%E6%97%A5%E3%80%91%E3%82%B5%E3%83%AB%E3%81%AE%E5%85%A5%E6%B5%B4%E3%81%99%E3%82%8B%E6%B8%A9%E6%B3%89%E3%81%AB%E8%A1%8C%E3%81%A3%E3%81%A6%E3%81%8D%E3%81%9F%EF%BC%88%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91%EF%BC%89_3-10-101.webm/%E3%80%90%E9%95%B7%E9%87%8E1%E6%B3%8A2%E6%97%A5%E3%80%91%E3%82%B5%E3%83%AB%E3%81%AE%E5%85%A5%E6%B5%B4%E3%81%99%E3%82%8B%E6%B8%A9%E6%B3%89%E3%81%AB%E8%A1%8C%E3%81%A3%E3%81%A6%E3%81%8D%E3%81%9F%EF%BC%88%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91%EF%BC%89_3-10-101.webm.1080p.vp9.webm",
+ "start": 1139.56,
+ "duration": 2.04,
+ "crop": null,
+ "landscape": true,
+ "tokens": [
+   ["これ", "kore", "topic", 0.09, 0.3, {"romaji": "kore", "gloss": "this"}],
+   ["ね", "ne", "topic", 0.3, 0.44, {"romaji": "ne", "gloss": "(you see)"}],
+   ["、", null, null, 0.44, 0.46],
+   ["{本当|ほんとう}に", "hontouni", "other", 0.68, 1.06, {"romaji": "hontō ni", "gloss": "really"}],
+   ["{美味|おい}しい", "oishii", "other", 1.06, 1.24, {"romaji": "oishii", "gloss": "tasty"}],
+   ["んです", "desu", "other", 1.24, 1.36, {"romaji": "n desu", "gloss": "it is", "form": {"label": "explaining", "rule": "ん + です"}}],
+   ["よ", "yo", "other", 1.36, 1.51, {"romaji": "yo", "gloss": "(you know)"}]
+ ]
+},
+{
+ "id": "real-36",
+ "topic": "food",
+ "en": "For a tourist spot, that's really cheap, right?",
+ "target": "kankouchi",
+ "glyph": "蕎",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E9%95%B7%E9%87%8E1%E6%B3%8A2%E6%97%A5%E3%80%91%E3%82%B5%E3%83%AB%E3%81%AE%E5%85%A5%E6%B5%B4%E3%81%99%E3%82%8B%E6%B8%A9%E6%B3%89%E3%81%AB%E8%A1%8C%E3%81%A3%E3%81%A6%E3%81%8D%E3%81%9F%EF%BC%88%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91%EF%BC%89_3-10-101.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e4/%E3%80%90%E9%95%B7%E9%87%8E1%E6%B3%8A2%E6%97%A5%E3%80%91%E3%82%B5%E3%83%AB%E3%81%AE%E5%85%A5%E6%B5%B4%E3%81%99%E3%82%8B%E6%B8%A9%E6%B3%89%E3%81%AB%E8%A1%8C%E3%81%A3%E3%81%A6%E3%81%8D%E3%81%9F%EF%BC%88%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91%EF%BC%89_3-10-101.webm/%E3%80%90%E9%95%B7%E9%87%8E1%E6%B3%8A2%E6%97%A5%E3%80%91%E3%82%B5%E3%83%AB%E3%81%AE%E5%85%A5%E6%B5%B4%E3%81%99%E3%82%8B%E6%B8%A9%E6%B3%89%E3%81%AB%E8%A1%8C%E3%81%A3%E3%81%A6%E3%81%8D%E3%81%9F%EF%BC%88%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91%EF%BC%89_3-10-101.webm.1080p.vp9.webm",
+ "start": 1577.55,
+ "duration": 2.2,
+ "crop": null,
+ "landscape": true,
+ "tokens": [
+   ["{観光地|かんこうち}", "kankouchi", "other", 0.15, 0.67, {"romaji": "kankōchi", "gloss": "tourist spot"}],
+   ["にしては", "nishitewa", "other", 0.67, 1.11, {"romaji": "ni shite wa", "gloss": "(for a)"}],
+   ["すごい", "sugoi", "other", 1.11, 1.37, {"romaji": "sugoi", "gloss": "really"}],
+   ["{安|やす}い", "yasui", "other", 1.37, 1.73, {"romaji": "yasui", "gloss": "cheap"}],
+   ["です", "desu", "other", 1.73, 1.85, {"romaji": "desu", "gloss": "is"}],
+   ["よ", "yo", "other", 1.85, 1.95, {"romaji": "yo", "gloss": "(you know)"}],
+   ["ね", "ne", "other", 1.95, 2.05, {"romaji": "ne", "gloss": "(right?)"}],
+   ["。", null, null, 2.05, 2.07]
+ ]
+},
+{
+ "id": "real-37",
+ "topic": "travel",
+ "en": "Hello! This is Sendai, on the Tohoku Shinkansen.",
+ "target": "shinkansen",
+ "glyph": "駅",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:(%EF%BC%95)%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/87/%28%EF%BC%95%29%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm/%28%EF%BC%95%29%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm.1080p.vp9.webm",
+ "start": 0.35,
+ "duration": 2.65,
+ "crop": null,
+ "landscape": true,
+ "tokens": [
+   ["こんにちは", "konnichiwa", "other", 0.21, 0.67, {"romaji": "konnichiwa", "gloss": "hello"}],
+   ["、", null, null, 0.67, 0.69],
+   ["ここ", "koko", "topic", 0.75, 0.95, {"romaji": "koko", "gloss": "here"}],
+   ["は", "wa", "topic", 0.95, 1.09, {"romaji": "wa", "gloss": "(topic)"}],
+   ["{東北|とうほく}", "touhoku", "other", 1.09, 1.35, {"romaji": "Tōhoku", "gloss": "Tohoku"}],
+   ["{新幹線|しんかんせん}", "shinkansen", "other", 1.35, 1.81, {"romaji": "shinkansen", "gloss": "bullet train"}],
+   ["の", "no", "other", 1.81, 1.95, {"romaji": "no", "gloss": "(of)"}],
+   ["{仙台|せんだい}", "sendai", "other", 1.95, 2.27, {"romaji": "Sendai", "gloss": "Sendai"}],
+   ["です", "desu", "other", 2.27, 2.53, {"romaji": "desu", "gloss": "is"}],
+   ["。", null, null, 2.53, 2.55]
+ ]
+},
+{
+ "id": "real-38",
+ "topic": "food",
+ "en": "Well, this much is fine. Like this.",
+ "target": "daijoubu",
+ "glyph": "腹",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:(%EF%BC%95)%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/87/%28%EF%BC%95%29%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm/%28%EF%BC%95%29%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm.1080p.vp9.webm",
+ "start": 439.25,
+ "duration": 2.6,
+ "crop": null,
+ "landscape": true,
+ "lines": [
+  {
+   "english": "Well, this much is fine.",
+   "from": 0,
+   "to": 6
+  },
+  {
+   "english": "Like this.",
+   "from": 6,
+   "to": 9
+  }
+ ],
+ "tokens": [
+   ["まあ", "maa", "other", 0.15, 0.49, {"romaji": "mā", "gloss": "well"}],
+   ["これ", "kore", "topic", 0.49, 0.63, {"romaji": "kore", "gloss": "this"}],
+   ["ぐらい", "gurai", "topic", 0.63, 0.83, {"romaji": "gurai", "gloss": "(this much)"}],
+   ["は", "wa", "topic", 0.83, 0.97, {"romaji": "wa", "gloss": "(topic)"}],
+   ["{大丈夫|だいじょうぶ}", "daijoubu", "other", 0.97, 1.55, {"romaji": "daijōbu", "gloss": "fine"}],
+   ["。", null, null, 1.55, 1.59],
+   ["こんな", "konna", "other", 1.9, 2.05, {"romaji": "konna", "gloss": "like this"}],
+   ["{感|かん}じ", "kanji", "other", 2.05, 2.23, {"romaji": "kanji", "gloss": "feel"}],
+   ["ですね", "desu", "other", 2.23, 2.55, {"romaji": "desu ne", "gloss": "is, right?"}]
+ ]
+},
+{
+ "id": "real-39",
+ "topic": "food",
+ "en": "Anyway, it's delicious. Why is Morioka reimen so good?",
+ "target": "tonikaku",
+ "glyph": "麺",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:(%EF%BC%95)%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/87/%28%EF%BC%95%29%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm/%28%EF%BC%95%29%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm.1080p.vp9.webm",
+ "start": 826.0,
+ "duration": 3.65,
+ "crop": null,
+ "landscape": true,
+ "lines": [
+  {
+   "english": "Anyway, it's delicious.",
+   "from": 0,
+   "to": 5
+  },
+  {
+   "english": "Why is Morioka reimen so good?",
+   "from": 5,
+   "to": 14
+  }
+ ],
+ "tokens": [
+   ["とにかく", "tonikaku", "other", 0.08, 0.8, {"romaji": "tonikaku", "gloss": "anyway"}],
+   ["{美味|おい}しい", "oishii", "other", 0.8, 1.1, {"romaji": "oishii", "gloss": "tasty"}],
+   ["んです", "desu", "other", 1.1, 1.18, {"romaji": "n desu", "gloss": "it is", "form": {"label": "explaining", "rule": "ん + です"}}],
+   ["よ", "yo", "other", 1.18, 1.24, {"romaji": "yo", "gloss": "(you know)"}],
+   ["、", null, null, 1.24, 1.26],
+   ["なんで", "nande", "other", 1.28, 1.6, {"romaji": "nande", "gloss": "why"}],
+   ["{盛岡|もりおか}", "morioka", "topic", 1.6, 1.96, {"romaji": "Morioka", "gloss": "Morioka"}],
+   ["{冷麺|れいめん}", "reimen", "topic", 1.96, 2.2, {"romaji": "reimen", "gloss": "cold noodles"}],
+   ["って", "tte", "topic", 2.2, 2.24, {"romaji": "tte", "gloss": "(as for)"}],
+   ["こんなに", "konnani", "other", 2.24, 2.66, {"romaji": "konna ni", "gloss": "this"}],
+   ["{美味|おい}しい", "oishii", "other", 2.66, 3.3, {"romaji": "oishii", "gloss": "tasty"}],
+   ["んです", "desu", "other", 3.3, 3.38, {"romaji": "n desu", "gloss": "it is", "form": {"label": "explaining", "rule": "ん + です"}}],
+   ["か", "ka", "other", 3.38, 3.54, {"romaji": "ka", "gloss": "(question)"}],
+   ["ね", "ne", "other", 3.54, 3.58, {"romaji": "ne", "gloss": "(I wonder)"}]
+ ]
+},
+{
+ "id": "real-40",
+ "topic": "travel",
+ "en": "Ah, no eating that! Don't eat it! No eating! Ah, it ate it.",
+ "target": "dame",
+ "glyph": "鹿",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E5%A5%88%E8%89%AF%E5%85%AC%E5%9C%92%E3%80%91%E9%B9%BF%E3%81%9B%E3%82%93%E3%81%B9%E3%81%84%E3%81%AE%E5%A3%B2%E4%B8%8A%E3%81%8C%E6%B8%9B%E5%B0%91%E3%81%97%E3%81%9F%E3%81%A8%E8%81%9E%E3%81%8D%E3%80%81%E6%95%A3%E5%B8%83%E3%81%97%E3%81%A6%E3%81%8D%E3%81%9F.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/77/%E3%80%90%E5%A5%88%E8%89%AF%E5%85%AC%E5%9C%92%E3%80%91%E9%B9%BF%E3%81%9B%E3%82%93%E3%81%B9%E3%81%84%E3%81%AE%E5%A3%B2%E4%B8%8A%E3%81%8C%E6%B8%9B%E5%B0%91%E3%81%97%E3%81%9F%E3%81%A8%E8%81%9E%E3%81%8D%E3%80%81%E6%95%A3%E5%B8%83%E3%81%97%E3%81%A6%E3%81%8D%E3%81%9F.webm/%E3%80%90%E5%A5%88%E8%89%AF%E5%85%AC%E5%9C%92%E3%80%91%E9%B9%BF%E3%81%9B%E3%82%93%E3%81%B9%E3%81%84%E3%81%AE%E5%A3%B2%E4%B8%8A%E3%81%8C%E6%B8%9B%E5%B0%91%E3%81%97%E3%81%9F%E3%81%A8%E8%81%9E%E3%81%8D%E3%80%81%E6%95%A3%E5%B8%83%E3%81%97%E3%81%A6%E3%81%8D%E3%81%9F.webm.1080p.vp9.webm",
+ "start": 56.5,
+ "duration": 4.05,
+ "crop": null,
+ "landscape": true,
+ "lines": [
+  {
+   "english": "Ah, no eating that!",
+   "from": 0,
+   "to": 5
+  },
+  {
+   "english": "Don't eat it! No eating!",
+   "from": 5,
+   "to": 10
+  },
+  {
+   "english": "Ah, it ate it.",
+   "from": 10,
+   "to": 12
+  }
+ ],
+ "tokens": [
+   ["あー", "aa", "other", 0.1, 0.22, {"romaji": "ā", "gloss": "ah"}],
+   ["{食|た}べちゃ", "taberu", "object", 0.22, 0.7, {"romaji": "tabecha", "gloss": "eating", "form": {"label": "casual", "rule": "食べて + は → 食べちゃ"}}],
+   ["ダメ", "dame", "other", 0.7, 1.16, {"romaji": "dame", "gloss": "not allowed"}],
+   ["だ", "da", "other", 1.16, 1.26, {"romaji": "da", "gloss": "is"}],
+   ["ぞ", "zo", "other", 1.26, 1.41, {"romaji": "zo", "gloss": "(I'm telling)"}],
+   ["{食|た}べる", "taberu", "verb", 1.9, 2.1, {"romaji": "taberu", "gloss": "eat"}],
+   ["な", "na-dont", "verb", 2.1, 2.24, {"romaji": "na", "gloss": "(don't)"}],
+   ["{食|た}べちゃ", "taberu", "object", 2.24, 2.6, {"romaji": "tabecha", "gloss": "eating", "form": {"label": "casual", "rule": "食べて + は → 食べちゃ"}}],
+   ["ダメ", "dame", "other", 2.6, 2.82, {"romaji": "dame", "gloss": "not allowed"}],
+   ["だ", "da", "other", 2.82, 2.94, {"romaji": "da", "gloss": "is"}],
+   ["あー", "aa", "other", 2.94, 3.06, {"romaji": "ā", "gloss": "ah"}],
+   ["{食|た}べちゃった", "taberu", "verb", 3.06, 3.62, {"romaji": "tabechatta", "gloss": "ate it", "form": {"label": "went and did", "rule": "食べる + ちゃう + た"}}]
+ ]
+},
+{
+ "id": "real-41",
+ "topic": "food",
+ "en": "Okay, so let's dig right in. Let's eat!",
+ "target": "sassoku",
+ "glyph": "卵",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%80%81%E8%AA%B0%E3%82%82%E8%A6%8B%E3%81%9F%E4%BA%8B%E3%81%AE%E7%84%A1%E3%81%84%E6%9C%80%E9%AB%98%E3%81%AE%E4%B8%80%E7%9A%BF%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AA%E3%83%A0%E3%83%A9%E3%82%A4%E3%82%B9%E3%80%91%E3%80%8Esupreme_creamy_rice_omelet%E3%80%8F.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0d/%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%80%81%E8%AA%B0%E3%82%82%E8%A6%8B%E3%81%9F%E4%BA%8B%E3%81%AE%E7%84%A1%E3%81%84%E6%9C%80%E9%AB%98%E3%81%AE%E4%B8%80%E7%9A%BF%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AA%E3%83%A0%E3%83%A9%E3%82%A4%E3%82%B9%E3%80%91%E3%80%8Esupreme_creamy_rice_omelet%E3%80%8F.webm/%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%80%81%E8%AA%B0%E3%82%82%E8%A6%8B%E3%81%9F%E4%BA%8B%E3%81%AE%E7%84%A1%E3%81%84%E6%9C%80%E9%AB%98%E3%81%AE%E4%B8%80%E7%9A%BF%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AA%E3%83%A0%E3%83%A9%E3%82%A4%E3%82%B9%E3%80%91%E3%80%8Esupreme_creamy_rice_omelet%E3%80%8F.webm.1080p.vp9.webm",
+ "start": 609.45,
+ "duration": 2.7,
+ "crop": {
+  "w": 608,
+  "h": 1080,
+  "x": 656,
+  "y": 0
+ },
+ "lines": [
+  {
+   "english": "Okay, so let's dig right in.",
+   "from": 0,
+   "to": 9
+  },
+  {
+   "english": "Let's eat!",
+   "from": 9,
+   "to": 11
+  }
+ ],
+ "tokens": [
+   ["はい", "hai", "other", 0.13, 0.47, {"romaji": "hai", "gloss": "okay"}],
+   ["、", null, null, 0.47, 0.51],
+   ["ということで", "toiukotode", "other", 0.51, 0.97, {"romaji": "to iu koto de", "gloss": "so"}],
+   ["{早速|さっそく}", "sassoku", "other", 0.97, 1.35, {"romaji": "sassoku", "gloss": "right away"}],
+   ["{食|た}べて", "taberu", "verb", 1.35, 1.61, {"romaji": "tabete", "gloss": "eat", "form": {"label": "te form", "rule": "食べる + て"}}],
+   ["いきたい", "iku", "verb", 1.61, 1.75, {"romaji": "ikitai", "gloss": "want to go on", "form": {"label": "want to", "rule": "いく + たい"}}],
+   ["と", "to-quote", "verb", 1.75, 1.81, {"romaji": "to", "gloss": "(that)"}],
+   ["{思|おも}います", "omou", "verb", 1.81, 2.05, {"romaji": "omoimasu", "gloss": "I think", "form": {"label": "polite", "rule": "思う + ます"}}],
+   ["。", null, null, 2.05, 2.07],
+   ["いただきます", "itadakimasu", "other", 2.1, 2.55, {"romaji": "itadakimasu", "gloss": "let's eat"}],
+   ["!", null, null, 2.55, 2.57]
+ ]
+},
+{
+ "id": "real-42",
+ "topic": "food",
+ "en": "Seriously tasty! No, this tasty...",
+ "target": "konnani",
+ "glyph": "旨",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E6%AD%A3%E7%9B%B4%E3%80%81%E8%A1%A8%E5%8F%82%E9%81%93%E3%81%A71200%E5%86%86%E3%81%8F%E3%82%89%E3%81%84%E3%81%A7%E5%A3%B2%E3%81%A3%E3%81%A6%E3%82%8B%E3%83%A4%E3%83%84%E3%82%88%E3%82%8A%E6%97%A8%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%83%95%E3%83%AC%E3%83%B3%E3%83%81%E3%83%88%E3%83%BC%E3%82%B9%E3%83%88%E3%80%91%E3%80%8EFrench_toast%E3%80%8F.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/97/%E6%AD%A3%E7%9B%B4%E3%80%81%E8%A1%A8%E5%8F%82%E9%81%93%E3%81%A71200%E5%86%86%E3%81%8F%E3%82%89%E3%81%84%E3%81%A7%E5%A3%B2%E3%81%A3%E3%81%A6%E3%82%8B%E3%83%A4%E3%83%84%E3%82%88%E3%82%8A%E6%97%A8%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%83%95%E3%83%AC%E3%83%B3%E3%83%81%E3%83%88%E3%83%BC%E3%82%B9%E3%83%88%E3%80%91%E3%80%8EFrench_toast%E3%80%8F.webm/%E6%AD%A3%E7%9B%B4%E3%80%81%E8%A1%A8%E5%8F%82%E9%81%93%E3%81%A71200%E5%86%86%E3%81%8F%E3%82%89%E3%81%84%E3%81%A7%E5%A3%B2%E3%81%A3%E3%81%A6%E3%82%8B%E3%83%A4%E3%83%84%E3%82%88%E3%82%8A%E6%97%A8%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%83%95%E3%83%AC%E3%83%B3%E3%83%81%E3%83%88%E3%83%BC%E3%82%B9%E3%83%88%E3%80%91%E3%80%8EFrench_toast%E3%80%8F.webm.1080p.vp9.webm",
+ "start": 425.15,
+ "duration": 3.4,
+ "crop": null,
+ "landscape": true,
+ "lines": [
+  {
+   "english": "Seriously tasty!",
+   "from": 0,
+   "to": 3
+  },
+  {
+   "english": "No, this tasty...",
+   "from": 3,
+   "to": 6
+  }
+ ],
+ "tokens": [
+   ["ほんと", "honto", "other", 0.21, 0.91, {"romaji": "honto", "gloss": "really"}],
+   ["うまい", "umai", "other", 0.91, 1.56, {"romaji": "umai", "gloss": "tasty"}],
+   ["!", null, null, 1.56, 1.58],
+   ["いや", "iya", "other", 2.08, 2.53, {"romaji": "iya", "gloss": "no"}],
+   ["こんなに", "konnani", "other", 2.53, 3.01, {"romaji": "konna ni", "gloss": "this"}],
+   ["うまい", "umai", "other", 3.01, 3.32, {"romaji": "umai", "gloss": "tasty"}]
+ ]
+},
+{
+ "id": "real-43",
+ "topic": "food",
+ "en": "It's that delicious.",
+ "target": "sore",
+ "glyph": "甘",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E6%AD%A3%E7%9B%B4%E3%80%81%E8%A1%A8%E5%8F%82%E9%81%93%E3%81%A71200%E5%86%86%E3%81%8F%E3%82%89%E3%81%84%E3%81%A7%E5%A3%B2%E3%81%A3%E3%81%A6%E3%82%8B%E3%83%A4%E3%83%84%E3%82%88%E3%82%8A%E6%97%A8%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%83%95%E3%83%AC%E3%83%B3%E3%83%81%E3%83%88%E3%83%BC%E3%82%B9%E3%83%88%E3%80%91%E3%80%8EFrench_toast%E3%80%8F.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/97/%E6%AD%A3%E7%9B%B4%E3%80%81%E8%A1%A8%E5%8F%82%E9%81%93%E3%81%A71200%E5%86%86%E3%81%8F%E3%82%89%E3%81%84%E3%81%A7%E5%A3%B2%E3%81%A3%E3%81%A6%E3%82%8B%E3%83%A4%E3%83%84%E3%82%88%E3%82%8A%E6%97%A8%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%83%95%E3%83%AC%E3%83%B3%E3%83%81%E3%83%88%E3%83%BC%E3%82%B9%E3%83%88%E3%80%91%E3%80%8EFrench_toast%E3%80%8F.webm/%E6%AD%A3%E7%9B%B4%E3%80%81%E8%A1%A8%E5%8F%82%E9%81%93%E3%81%A71200%E5%86%86%E3%81%8F%E3%82%89%E3%81%84%E3%81%A7%E5%A3%B2%E3%81%A3%E3%81%A6%E3%82%8B%E3%83%A4%E3%83%84%E3%82%88%E3%82%8A%E6%97%A8%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%83%95%E3%83%AC%E3%83%B3%E3%83%81%E3%83%88%E3%83%BC%E3%82%B9%E3%83%88%E3%80%91%E3%80%8EFrench_toast%E3%80%8F.webm.1080p.vp9.webm",
+ "start": 454.85,
+ "duration": 2.05,
+ "crop": {
+  "w": 608,
+  "h": 1080,
+  "x": 656,
+  "y": 0
+ },
+ "tokens": [
+   ["それ", "sore", "other", 0.17, 0.55, {"romaji": "sore", "gloss": "that"}],
+   ["ぐらい", "gurai", "other", 0.55, 0.81, {"romaji": "gurai", "gloss": "(that much)"}],
+   ["{美味|おい}しい", "oishii", "other", 0.81, 1.09, {"romaji": "oishii", "gloss": "tasty"}],
+   ["です", "desu", "other", 1.09, 1.33, {"romaji": "desu", "gloss": "is"}]
+ ]
+},
+{
+ "id": "real-44",
+ "topic": "food",
+ "en": "This one's tastier. It's super, super tasty, this.",
+ "target": "meccha",
+ "glyph": "旨",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E6%AD%A3%E7%9B%B4%E3%80%81%E8%A1%A8%E5%8F%82%E9%81%93%E3%81%A71200%E5%86%86%E3%81%8F%E3%82%89%E3%81%84%E3%81%A7%E5%A3%B2%E3%81%A3%E3%81%A6%E3%82%8B%E3%83%A4%E3%83%84%E3%82%88%E3%82%8A%E6%97%A8%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%83%95%E3%83%AC%E3%83%B3%E3%83%81%E3%83%88%E3%83%BC%E3%82%B9%E3%83%88%E3%80%91%E3%80%8EFrench_toast%E3%80%8F.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/97/%E6%AD%A3%E7%9B%B4%E3%80%81%E8%A1%A8%E5%8F%82%E9%81%93%E3%81%A71200%E5%86%86%E3%81%8F%E3%82%89%E3%81%84%E3%81%A7%E5%A3%B2%E3%81%A3%E3%81%A6%E3%82%8B%E3%83%A4%E3%83%84%E3%82%88%E3%82%8A%E6%97%A8%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%83%95%E3%83%AC%E3%83%B3%E3%83%81%E3%83%88%E3%83%BC%E3%82%B9%E3%83%88%E3%80%91%E3%80%8EFrench_toast%E3%80%8F.webm/%E6%AD%A3%E7%9B%B4%E3%80%81%E8%A1%A8%E5%8F%82%E9%81%93%E3%81%A71200%E5%86%86%E3%81%8F%E3%82%89%E3%81%84%E3%81%A7%E5%A3%B2%E3%81%A3%E3%81%A6%E3%82%8B%E3%83%A4%E3%83%84%E3%82%88%E3%82%8A%E6%97%A8%E3%81%84%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%83%95%E3%83%AC%E3%83%B3%E3%83%81%E3%83%88%E3%83%BC%E3%82%B9%E3%83%88%E3%80%91%E3%80%8EFrench_toast%E3%80%8F.webm.1080p.vp9.webm",
+ "start": 386.2,
+ "duration": 3.85,
+ "crop": null,
+ "landscape": true,
+ "lines": [
+  {
+   "english": "This one's tastier.",
+   "from": 0,
+   "to": 5
+  },
+  {
+   "english": "It's super, super tasty, this.",
+   "from": 5,
+   "to": 10
+  }
+ ],
+ "tokens": [
+   ["これ", "kore", "subject", 0.18, 0.6, {"romaji": "kore", "gloss": "this"}],
+   ["の{方|ほう}", "hou", "subject", 0.6, 0.86, {"romaji": "no hō", "gloss": "(the one)"}],
+   ["が", "ga", "subject", 0.86, 1.0, {"romaji": "ga", "gloss": "(subject)"}],
+   ["うまい", "umai", "other", 1.0, 1.46, {"romaji": "umai", "gloss": "tasty"}],
+   ["。", null, null, 1.46, 1.5],
+   ["めっちゃ", "meccha", "other", 1.66, 2.11, {"romaji": "metcha", "gloss": "super"}],
+   ["めちゃ", "meccha", "other", 2.47, 3.04, {"romaji": "mecha", "gloss": "super", "form": {"label": "casual", "rule": "めっちゃ → めちゃ"}}],
+   ["うまい", "umai", "other", 3.04, 3.4, {"romaji": "umai", "gloss": "tasty"}],
+   ["です", "desu", "other", 3.4, 3.56, {"romaji": "desu", "gloss": "is"}],
+   ["これ", "kore", "other", 3.56, 3.74, {"romaji": "kore", "gloss": "this"}]
+ ]
+},
+{
+ "id": "real-45",
+ "topic": "food",
+ "en": "Okay, like this is fine.",
+ "target": "daijoubu",
+ "glyph": "大",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%80%81%E8%AA%B0%E3%82%82%E8%A6%8B%E3%81%9F%E4%BA%8B%E3%81%AE%E7%84%A1%E3%81%84%E6%9C%80%E9%AB%98%E3%81%AE%E4%B8%80%E7%9A%BF%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AA%E3%83%A0%E3%83%A9%E3%82%A4%E3%82%B9%E3%80%91%E3%80%8Esupreme_creamy_rice_omelet%E3%80%8F.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0d/%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%80%81%E8%AA%B0%E3%82%82%E8%A6%8B%E3%81%9F%E4%BA%8B%E3%81%AE%E7%84%A1%E3%81%84%E6%9C%80%E9%AB%98%E3%81%AE%E4%B8%80%E7%9A%BF%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AA%E3%83%A0%E3%83%A9%E3%82%A4%E3%82%B9%E3%80%91%E3%80%8Esupreme_creamy_rice_omelet%E3%80%8F.webm/%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%80%81%E8%AA%B0%E3%82%82%E8%A6%8B%E3%81%9F%E4%BA%8B%E3%81%AE%E7%84%A1%E3%81%84%E6%9C%80%E9%AB%98%E3%81%AE%E4%B8%80%E7%9A%BF%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AA%E3%83%A0%E3%83%A9%E3%82%A4%E3%82%B9%E3%80%91%E3%80%8Esupreme_creamy_rice_omelet%E3%80%8F.webm.1080p.vp9.webm",
+ "start": 229.32,
+ "duration": 2.0,
+ "crop": null,
+ "landscape": true,
+ "tokens": [
+   ["はい", "hai", "other", 0.68, 1.04, {"romaji": "hai", "gloss": "okay"}],
+   ["、", null, null, 1.04, 1.08],
+   ["こんな", "konna", "other", 1.13, 1.38, {"romaji": "konna", "gloss": "like this"}],
+   ["{感|かん}じ", "kanji", "other", 1.38, 1.6, {"romaji": "kanji", "gloss": "feel"}],
+   ["で", "de", "other", 1.6, 1.72, {"romaji": "de", "gloss": "(like)"}],
+   ["{大丈夫|だいじょうぶ}", "daijoubu", "other", 1.72, 1.98, {"romaji": "daijōbu", "gloss": "fine"}]
+ ]
+},
+{
+ "id": "real-46",
+ "topic": "food",
+ "en": "Anyway, it's delicious.",
+ "target": "tonikaku",
+ "glyph": "美",
+ "speaker": "Ryuji (cooking YouTuber)",
+ "author": "料理研究家リュウジのバズレシピ (Ryuji)",
+ "licence": "CC BY 4.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/4.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%80%81%E8%AA%B0%E3%82%82%E8%A6%8B%E3%81%9F%E4%BA%8B%E3%81%AE%E7%84%A1%E3%81%84%E6%9C%80%E9%AB%98%E3%81%AE%E4%B8%80%E7%9A%BF%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AA%E3%83%A0%E3%83%A9%E3%82%A4%E3%82%B9%E3%80%91%E3%80%8Esupreme_creamy_rice_omelet%E3%80%8F.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0d/%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%80%81%E8%AA%B0%E3%82%82%E8%A6%8B%E3%81%9F%E4%BA%8B%E3%81%AE%E7%84%A1%E3%81%84%E6%9C%80%E9%AB%98%E3%81%AE%E4%B8%80%E7%9A%BF%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AA%E3%83%A0%E3%83%A9%E3%82%A4%E3%82%B9%E3%80%91%E3%80%8Esupreme_creamy_rice_omelet%E3%80%8F.webm/%E6%96%99%E7%90%86%E7%A0%94%E7%A9%B6%E5%AE%B6%E3%81%8C%E8%BE%BF%E3%82%8A%E7%9D%80%E3%81%84%E3%81%9F%E3%80%81%E8%AA%B0%E3%82%82%E8%A6%8B%E3%81%9F%E4%BA%8B%E3%81%AE%E7%84%A1%E3%81%84%E6%9C%80%E9%AB%98%E3%81%AE%E4%B8%80%E7%9A%BF%E3%80%90%E8%87%B3%E9%AB%98%E3%81%AE%E3%82%AA%E3%83%A0%E3%83%A9%E3%82%A4%E3%82%B9%E3%80%91%E3%80%8Esupreme_creamy_rice_omelet%E3%80%8F.webm.1080p.vp9.webm",
+ "start": 740.15,
+ "duration": 2.0,
+ "crop": null,
+ "landscape": true,
+ "tokens": [
+   ["とにかく", "tonikaku", "other", 0.65, 1.33, {"romaji": "tonikaku", "gloss": "anyway"}],
+   ["{美味|おい}しい", "oishii", "other", 1.33, 1.72, {"romaji": "oishii", "gloss": "tasty"}],
+   ["。", null, null, 1.72, 1.75]
+ ]
+},
+{
+ "id": "real-47",
+ "topic": "travel",
+ "en": "So cute, huh!",
+ "target": "kawaii",
+ "glyph": "兎",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/63/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm.1080p.vp9.webm",
+ "start": 1239.2,
+ "duration": 2.0,
+ "crop": null,
+ "landscape": true,
+ "tokens": [
+   ["かわいい", "kawaii", "other", 0.4, 0.85, {"romaji": "kawaii", "gloss": "cute"}],
+   ["ね", "ne", "other", 0.85, 1.08, {"romaji": "ne", "gloss": "(right?)"}],
+   ["!", null, null, 1.08, 1.1]
+ ]
+},
+{
+ "id": "real-48",
+ "topic": "travel",
+ "en": "Aw, so cute.",
+ "target": "na-end",
+ "glyph": "兎",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/63/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm/%E3%80%90%EF%BC%91%E6%B3%8A%EF%BC%92%E6%97%A5%E3%80%91%E3%82%A6%E3%82%B5%E3%82%AE%E3%81%AE%E5%B3%B6_%E5%A4%A7%E4%B9%85%E9%87%8E%E5%B3%B6%E6%BB%9E%E5%9C%A8%E8%A8%98_11-21-101.webm.1080p.vp9.webm",
+ "start": 1492.85,
+ "duration": 2.05,
+ "crop": null,
+ "landscape": true,
+ "tokens": [
+   ["かわいい", "kawaii", "other", 0.45, 0.95, {"romaji": "kawaii", "gloss": "cute"}],
+   ["なぁ", "na-end", "other", 0.95, 1.2, {"romaji": "nā", "gloss": "(aw)", "form": {"label": "stretched", "rule": "な → なぁ"}}]
+ ]
+},
+{
+ "id": "real-49",
+ "topic": "travel",
+ "en": "Because it's really delicious.",
+ "target": "oishii",
+ "glyph": "麺",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:(%EF%BC%95)%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/87/%28%EF%BC%95%29%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm/%28%EF%BC%95%29%E7%9B%9B%E5%B2%A1%E9%A7%85%E3%81%A7%E9%80%94%E4%B8%AD%E4%B8%8B%E8%BB%8A%E3%81%97%E3%81%A6%E5%86%B7%E9%BA%BA%E3%82%92%E9%A3%9F%E3%81%B9%E3%82%8B%E3%80%90%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A%E3%82%B0%E3%83%AB%E3%83%A1%E6%97%85%E8%A1%8C%E3%81%9D%E3%81%AE%EF%BC%95%E3%80%91_%E4%BB%99%E5%8F%B0%E9%A7%85%E2%86%92%E6%96%B0%E9%9D%92%E6%A3%AE%E9%A7%85_12-3-105.webm.1080p.vp9.webm",
+ "start": 814.93,
+ "duration": 2.0,
+ "crop": null,
+ "landscape": true,
+ "tokens": [
+   ["{本当|ほんとう}に", "hontouni", "other", 0.07, 0.47, {"romaji": "hontō ni", "gloss": "really"}],
+   ["{美味|おい}しい", "oishii", "other", 0.47, 0.77, {"romaji": "oishii", "gloss": "tasty"}],
+   ["です", "desu", "other", 0.77, 0.93, {"romaji": "desu", "gloss": "is"}],
+   ["から", "kara", "other", 0.93, 1.07, {"romaji": "kara", "gloss": "(because)"}],
+   ["。", null, null, 1.07, 1.09]
+ ]
+},
+{
+ "id": "real-50",
+ "topic": "travel",
+ "en": "Because it actually tastes good, you know.",
+ "target": "jissai",
+ "glyph": "実",
+ "speaker": "Suit (travel YouTuber)",
+ "author": "Suit Travel",
+ "licence": "CC BY 3.0",
+ "licenceURL": "https://creativecommons.org/licenses/by/3.0",
+ "sourceURL": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E9%95%B7%E9%87%8E1%E6%B3%8A2%E6%97%A5%E3%80%91%E3%82%B5%E3%83%AB%E3%81%AE%E5%85%A5%E6%B5%B4%E3%81%99%E3%82%8B%E6%B8%A9%E6%B3%89%E3%81%AB%E8%A1%8C%E3%81%A3%E3%81%A6%E3%81%8D%E3%81%9F%EF%BC%88%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91%EF%BC%89_3-10-101.webm",
+ "derivativeURL": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e4/%E3%80%90%E9%95%B7%E9%87%8E1%E6%B3%8A2%E6%97%A5%E3%80%91%E3%82%B5%E3%83%AB%E3%81%AE%E5%85%A5%E6%B5%B4%E3%81%99%E3%82%8B%E6%B8%A9%E6%B3%89%E3%81%AB%E8%A1%8C%E3%81%A3%E3%81%A6%E3%81%8D%E3%81%9F%EF%BC%88%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91%EF%BC%89_3-10-101.webm/%E3%80%90%E9%95%B7%E9%87%8E1%E6%B3%8A2%E6%97%A5%E3%80%91%E3%82%B5%E3%83%AB%E3%81%AE%E5%85%A5%E6%B5%B4%E3%81%99%E3%82%8B%E6%B8%A9%E6%B3%89%E3%81%AB%E8%A1%8C%E3%81%A3%E3%81%A6%E3%81%8D%E3%81%9F%EF%BC%88%E5%9C%B0%E7%8D%84%E8%B0%B7%E9%87%8E%E7%8C%BF%E5%85%AC%E8%8B%91%EF%BC%89_3-10-101.webm.1080p.vp9.webm",
+ "start": 1683.05,
+ "duration": 2.05,
+ "crop": null,
+ "landscape": true,
+ "tokens": [
+   ["{実際|じっさい}", "jissai", "other", 0.03, 0.37, {"romaji": "jissai", "gloss": "actually"}],
+   ["{美味|おい}しい", "oishii", "other", 0.37, 0.67, {"romaji": "oishii", "gloss": "tasty"}],
+   ["です", "desu", "other", 0.67, 0.81, {"romaji": "desu", "gloss": "is"}],
+   ["から", "kara", "other", 0.81, 0.99, {"romaji": "kara", "gloss": "(because)"}],
+   ["ね", "ne", "other", 0.99, 1.19, {"romaji": "ne", "gloss": "(you know)"}],
+   ["。", null, null, 1.19, 1.21]
+ ]
 }
  ]
 }
