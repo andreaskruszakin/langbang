@@ -7,7 +7,8 @@ Inputs:  content/real.source.json (one to three spoken lines per clip, cut from 
          content/words.source.json (the dictionary, which holds the words these clips add) and
          content/kanji.source.json (one entry per kanji used in a lemma).
 Outputs: the clips in LangBang/Resources/Content/clips.json, a fresh words.json and study.json,
-         and with --video the Clips/real-*.mp4 files. Each word gains the card keys from cards.py.
+         and with --video the Clips/real-*.mp4 files. Each word gains the card keys from cards.py, and
+         dictionary.py adds pitch, kanji details and each line's grammar.
 
 A source token is [text, word id or null, role or null, start, end, optional meaningHere,
 optional {romaji, gloss, form}], with times in seconds from the start of the cut. `start` is the
@@ -22,7 +23,7 @@ cutting to those clips. Usage: python3 scripts/content/build_real.py [--video [-
 import json, re, subprocess, sys, time
 from pathlib import Path
 
-import cards
+import cards, dictionary
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "LangBang/Resources/Content"
@@ -68,7 +69,7 @@ def kanji_of(lemma):
 def build_words(words, kanji):
     for word in words:
         word["kanji"] = [{"char": c, **kanji[c]} for c in kanji_of(word["lemma"]) if c in kanji]
-    return cards.apply(words)
+    return dictionary.apply_words(cards.apply(words))
 
 def main():
     source = json.loads((ROOT / "content/real.source.json").read_text())["clips"]
@@ -108,7 +109,7 @@ def main():
         real.append(out)
         print(clip["id"], clip["duration"], "".join(t["text"] for t in tokens))
 
-    bundle["clips"] = real
+    bundle["clips"] = dictionary.apply_clips(real)
     (OUT / "clips.json").write_text(json.dumps(bundle, ensure_ascii=False, indent=1))
     (OUT / "words.json").write_text(json.dumps(build_words(words, kanji), ensure_ascii=False, indent=1))
     (OUT / "study.json").write_text(json.dumps(study, ensure_ascii=False, indent=1))

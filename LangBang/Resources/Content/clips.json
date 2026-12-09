@@ -112,6 +112,36 @@
      "start": 3.9,
      "end": 3.95
     }
+   ],
+   "lines": [
+    {
+     "english": "The salt rice ball came out looking supremely delicious!",
+     "from": 0,
+     "to": 7,
+     "grammar": {
+      "summary": "A description, then the thing, then が and the verb: the salt rice ball came out.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "How it looks",
+        "note": "最高に makes 最高 work like an adverb. 美味しそうな is 美味しい + そう: it looks tasty. な joins it to the noun."
+       },
+       {
+        "from": 2,
+        "to": 4,
+        "label": "What it is",
+        "note": "塩むすび is the subject, marked by が."
+       },
+       {
+        "from": 4,
+        "to": 7,
+        "label": "What happened",
+        "note": "できました is the polite past of できる: it is done, it came out. よ tells the listener something new."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -171,6 +201,30 @@
      "text": "?",
      "start": 2.27,
      "end": 2.3
+    }
+   ],
+   "lines": [
+    {
+     "english": "Do you eat raw egg on rice?",
+     "from": 0,
+     "to": 5,
+     "grammar": {
+      "summary": "Topic first with って, then a polite verb and か to make it a question.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "The topic",
+        "note": "って is a casual は: as for egg on rice."
+       },
+       {
+        "from": 2,
+        "to": 5,
+        "label": "The question",
+        "note": "食べます is polite eat. か at the end turns the sentence into a question."
+       }
+      ]
+     }
     }
    ]
   },
@@ -309,6 +363,42 @@
      "start": 5.2,
      "end": 5.22
     }
+   ],
+   "lines": [
+    {
+     "english": "It really was like a dream, and I don't think I'll ever forget it.",
+     "from": 0,
+     "to": 13,
+     "grammar": {
+      "summary": "Two halves joined by で: it was like a dream, and I think I will never forget it.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Opening words",
+        "note": "本当に means really. あの is a filler, like um."
+       },
+       {
+        "from": 2,
+        "to": 8,
+        "label": "Like a dream",
+        "note": "夢のような means like a dream and describes 空間, the space. で here means and, joining the two halves."
+       },
+       {
+        "from": 8,
+        "to": 10,
+        "label": "Never forgetting",
+        "note": "一生 is all my life. 忘れられない is can't forget, from 忘れる."
+       },
+       {
+        "from": 10,
+        "to": 13,
+        "label": "I think",
+        "note": "と marks what is thought, and 思います is polite I think."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -416,6 +506,36 @@
      "start": 4.75,
      "end": 4.8
     }
+   ],
+   "lines": [
+    {
+     "english": "That one, I was really surprised while recording it.",
+     "from": 0,
+     "to": 10,
+     "grammar": {
+      "summary": "Topic with は, then what was going on, then who felt what and how much.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 4,
+        "label": "The topic",
+        "note": "あれ is that one, marked as the topic by は. ね softens it, like you see."
+       },
+       {
+        "from": 4,
+        "to": 5,
+        "label": "While recording",
+        "note": "収録していて is する in its ongoing te form: while we were recording."
+       },
+       {
+        "from": 5,
+        "to": 10,
+        "label": "How I felt",
+        "note": "僕も is me too. すごく is very. びっくりしました is the polite past of びっくりする, to be surprised."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -499,6 +619,36 @@
      "meaningHere": "…, though (trailing off)",
      "romaji": "kedo",
      "gloss": "but"
+    }
+   ],
+   "lines": [
+    {
+     "english": "He's kind of always been the big brother I look up to.",
+     "from": 0,
+     "to": 7,
+     "grammar": {
+      "summary": "A noun built up with の, then なんです to explain and けど to trail off.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Soft openers",
+        "note": "なんか is kind of. ずっと is always, all along."
+       },
+       {
+        "from": 2,
+        "to": 5,
+        "label": "Big brother",
+        "note": "憧れのお兄ちゃん is the big brother I look up to. の lets one noun describe another."
+       },
+       {
+        "from": 5,
+        "to": 7,
+        "label": "It is, but",
+        "note": "なんです is です with a sense of explaining. けど means but and leaves the line open."
+       }
+      ]
+     }
     }
    ]
   },
@@ -616,6 +766,36 @@
       "rule": "なる + てくる"
      }
     }
+   ],
+   "lines": [
+    {
+     "english": "Watching and listening to Sonic, I start to feel energized.",
+     "from": 0,
+     "to": 9,
+     "grammar": {
+      "summary": "When I do X and Y, I start to feel Z: a たり list, then と for when.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "The object",
+        "note": "ソニック is the thing watched, marked by を."
+       },
+       {
+        "from": 2,
+        "to": 6,
+        "label": "Doing things",
+        "note": "見たり聞いたり lists actions: things like watching and listening. している makes it ongoing. と means when."
+       },
+       {
+        "from": 6,
+        "to": 9,
+        "label": "Getting energy",
+        "note": "元気になる is to become energetic. てくる adds starting to: I start to feel it."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -699,6 +879,30 @@
      "text": "。",
      "start": 2.8,
      "end": 2.85
+    }
+   ],
+   "lines": [
+    {
+     "english": "There are still lots of things I don't know.",
+     "from": 0,
+     "to": 7,
+     "grammar": {
+      "summary": "A description in front of a noun, then the amount and あります for there are.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "Things I don't get",
+        "note": "まだまだ is still. わからない is the plain negative of わかる and describes ところ, the points."
+       },
+       {
+        "from": 3,
+        "to": 7,
+        "label": "There are lots",
+        "note": "って marks the topic. いっぱい is lots. あります is polite there are, for things."
+       }
+      ]
+     }
     }
    ]
   },
@@ -787,6 +991,36 @@
      "text": "。",
      "start": 3.0,
      "end": 3.05
+    }
+   ],
+   "lines": [
+    {
+     "english": "The one I like is, for me, Big the Cat.",
+     "from": 0,
+     "to": 9,
+     "grammar": {
+      "summary": "The one I like は, then the answer with です: the classic A is B.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "The one I like",
+        "note": "好きな describes の, which stands in for a noun: the one I like. は makes it the topic."
+       },
+       {
+        "from": 3,
+        "to": 6,
+        "label": "For me",
+        "note": "僕ね is for me, you see. ね softens it."
+       },
+       {
+        "from": 6,
+        "to": 9,
+        "label": "The answer",
+        "note": "ビッグ・ザ・キャット is the answer and です is is."
+       }
+      ]
+     }
     }
    ]
   },
@@ -880,6 +1114,36 @@
      "romaji": "yo",
      "gloss": "(you know)"
     }
+   ],
+   "lines": [
+    {
+     "english": "It's really delicious with rice, too.",
+     "from": 0,
+     "to": 8,
+     "grammar": {
+      "summary": "Even if you eat it with rice, it is tasty: ても gives even if.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "With rice",
+        "note": "ご飯と一緒に is together with rice. と means with."
+       },
+       {
+        "from": 3,
+        "to": 4,
+        "label": "Even eating",
+        "note": "食べても is 食べる + ても: even if you eat it."
+       },
+       {
+        "from": 4,
+        "to": 8,
+        "label": "It's tasty",
+        "note": "本当に美味しいです is it is really tasty. よ tells the listener."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -953,6 +1217,30 @@
      "role": "verb",
      "romaji": "na node",
      "gloss": "so"
+    }
+   ],
+   "lines": [
+    {
+     "english": "It's honestly the tastiest recipe, so...",
+     "from": 0,
+     "to": 6,
+     "grammar": {
+      "summary": "Words stack up in front of the noun レシピ, then なので for so.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 4,
+        "label": "How tasty",
+        "note": "本当に and もう add force. 最高に is supremely. うまい is tasty and describes the next word."
+       },
+       {
+        "from": 4,
+        "to": 6,
+        "label": "The recipe, so",
+        "note": "レシピ is recipe. なので means so, and leaves the rest unsaid."
+       }
+      ]
+     }
     }
    ]
   },
@@ -1052,6 +1340,30 @@
       "rule": "やる + ます"
      }
     }
+   ],
+   "lines": [
+    {
+     "english": "My favourite snack with drinks: fried chicken. Let's make it.",
+     "from": 0,
+     "to": 9,
+     "grammar": {
+      "summary": "A long description ends on a noun, then the thing itself with を and the verb.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 6,
+        "label": "My favourite snack",
+        "note": "僕が一番好きな is the one I like most. It describes おつまみ, a snack with drinks."
+       },
+       {
+        "from": 6,
+        "to": 9,
+        "label": "Let's make it",
+        "note": "唐揚げ is the object, marked by を. やります is polite do: I will make it."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -1069,12 +1381,52 @@
     {
      "english": "Really tasty fried chicken.",
      "from": 0,
-     "to": 4
+     "to": 4,
+     "grammar": {
+      "summary": "An adjective right before a noun: tasty fried chicken.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Really tasty",
+        "note": "本当に is really. 美味しい goes straight in front of the noun it describes."
+       },
+       {
+        "from": 2,
+        "to": 4,
+        "label": "Fried chicken",
+        "note": "唐揚げ is the noun. No verb is needed for a line like this."
+       }
+      ]
+     }
     },
     {
      "english": "This is some really tasty fried chicken.",
      "from": 4,
-     "to": 10
+     "to": 10,
+     "grammar": {
+      "summary": "This is X, said with なんです to explain, and けども to trail off.",
+      "parts": [
+       {
+        "from": 4,
+        "to": 6,
+        "label": "This one",
+        "note": "本当に is really. これ is this."
+       },
+       {
+        "from": 6,
+        "to": 8,
+        "label": "Tasty fried chicken",
+        "note": "美味しい sits right before 唐揚げ and describes it."
+       },
+       {
+        "from": 8,
+        "to": 10,
+        "label": "It is, but",
+        "note": "なんです is です with an explaining feel. けども means but and leaves it open."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -1187,12 +1539,46 @@
     {
      "english": "I bet you've all been waiting for this, everyone.",
      "from": 0,
-     "to": 6
+     "to": 6,
+     "grammar": {
+      "summary": "X だと思います is I think it is X. Then he calls out to everyone.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 4,
+        "label": "I think",
+        "note": "お待ちかね is long-awaited. だ is plain is. と marks what is thought, 思います is I think."
+       },
+       {
+        "from": 4,
+        "to": 6,
+        "label": "Calling everyone",
+        "note": "みなさん is everyone, said to the viewers."
+       }
+      ]
+     }
     },
     {
      "english": "Today it's the ultimate hamburg steak!",
      "from": 6,
-     "to": 12
+     "to": 12,
+     "grammar": {
+      "summary": "Topic with は, then a noun built with の.",
+      "parts": [
+       {
+        "from": 6,
+        "to": 8,
+        "label": "Today's topic",
+        "note": "今日 is today, the topic, marked by は."
+       },
+       {
+        "from": 8,
+        "to": 12,
+        "label": "The dish",
+        "note": "至高のハンバーグ is the ultimate hamburg steak. の lets 至高 describe the noun."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -1422,6 +1808,36 @@
      "romaji": "mitai na",
      "gloss": "kind of"
     }
+   ],
+   "lines": [
+    {
+     "english": "Like, here's how you could see the sights if it's your first time in Tokyo.",
+     "from": 0,
+     "to": 10,
+     "grammar": {
+      "summary": "Who it is for, then how to do it, then a casual if you do X, it's good.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 6,
+        "label": "Who it's for",
+        "note": "初めて東京に来た人 is a person who came to Tokyo for the first time. 来た describes 人. は makes it the topic."
+       },
+       {
+        "from": 6,
+        "to": 8,
+        "label": "If you tour",
+        "note": "このように is like this. 観光すれば is 観光する in its if form: if you see the sights."
+       },
+       {
+        "from": 8,
+        "to": 10,
+        "label": "It's good, right",
+        "note": "いいんじゃない is isn't it good? みたいな means like, and keeps it casual."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -1583,6 +1999,36 @@
      "romaji": "desu",
      "gloss": "is"
     }
+   ],
+   "lines": [
+    {
+     "english": "Why can I eat red bean paste now? Because the bean paste in this ningyo-yaki was so good.",
+     "from": 0,
+     "to": 15,
+     "grammar": {
+      "summary": "Why can I eat X? Because Y was tasty: a question, then から for the reason.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 7,
+        "label": "Why I eat it",
+        "note": "なんで is why. 食べられる is can eat. ようになった means came to: I came to be able to. かって asks it."
+       },
+       {
+        "from": 7,
+        "to": 12,
+        "label": "This bean paste",
+        "note": "この人形焼きのあんこ is the bean paste of this doll cake, the subject with が."
+       },
+       {
+        "from": 12,
+        "to": 15,
+        "label": "Because it was tasty",
+        "note": "おいしかった is the past of 美味しい. から means because, and です makes it polite."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -1600,12 +2046,52 @@
     {
      "english": "Wherever you go, it's expensive.",
      "from": 0,
-     "to": 8
+     "to": 8,
+     "grammar": {
+      "summary": "Wherever you go, it's expensive: ても gives even if, then んです to explain.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 4,
+        "label": "Wherever you go",
+        "note": "どんなところ is any place. 行っても is 行く + ても: even if you go."
+       },
+       {
+        "from": 4,
+        "to": 8,
+        "label": "It's pricey",
+        "note": "高い is expensive. んです explains. よ tells the listener."
+       }
+      ]
+     }
     },
     {
      "english": "So, back then I had a part-time job at Tokyo Station, actually.",
      "from": 8,
-     "to": 17
+     "to": 17,
+     "grammar": {
+      "summary": "So, back then, where and what I did, said with んです to explain.",
+      "parts": [
+       {
+        "from": 8,
+        "to": 11,
+        "label": "So, back then",
+        "note": "だから is so. 昔 is back then. 私 is I."
+       },
+       {
+        "from": 11,
+        "to": 14,
+        "label": "Where it was",
+        "note": "東京駅で is at Tokyo Station. で marks where something happens."
+       },
+       {
+        "from": 14,
+        "to": 17,
+        "label": "What I did",
+        "note": "アルバイトしてた is a casual was doing: I had a part-time job. んです explains, けど trails off."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -1921,6 +2407,36 @@
      "romaji": "ne",
      "gloss": "(right?)"
     }
+   ],
+   "lines": [
+    {
+     "english": "The streets feel surprisingly lovely, so just take in the mood and head home.",
+     "from": 0,
+     "to": 13,
+     "grammar": {
+      "summary": "The mood is pretty, so just look and go home: ので for so, ば for if.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 6,
+        "label": "The mood is nice",
+        "note": "意外と is surprisingly. 街の雰囲気 is the feel of the streets, subject with が. 綺麗なんで is pretty, so."
+       },
+       {
+        "from": 6,
+        "to": 10,
+        "label": "Just look",
+        "note": "その雰囲気だけ is only that mood. 見て is see, and then."
+       },
+       {
+        "from": 10,
+        "to": 13,
+        "label": "Head home",
+        "note": "帰れば is if you go home. ね asks the listener to agree."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -2048,6 +2564,36 @@
      "role": "verb",
      "romaji": "ne",
      "gloss": "(right?)"
+    }
+   ],
+   "lines": [
+    {
+     "english": "But it's a place you can't get to unless you mean to go.",
+     "from": 0,
+     "to": 11,
+     "grammar": {
+      "summary": "Unless you mean to go, you can't come: a long description, then the noun 場所.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "Unless you mean to",
+        "note": "行こう is let's go or I'll go. と思わなければ is unless you think it: unless you mean to go."
+       },
+       {
+        "from": 3,
+        "to": 7,
+        "label": "You can't come",
+        "note": "来ること is coming. はできない is can't do: you can't come."
+       },
+       {
+        "from": 7,
+        "to": 11,
+        "label": "It's a place",
+        "note": "場所です is it is a place. から is because, ね asks the listener to agree."
+       }
+      ]
+     }
     }
    ]
   },
@@ -2179,6 +2725,36 @@
      "start": 4.91,
      "end": 5.06
     }
+   ],
+   "lines": [
+    {
+     "english": "What words from her fans make Saki-sama happiest?",
+     "from": 0,
+     "to": 12,
+     "grammar": {
+      "summary": "Words that make her happy は, then 何でしょうか: what might they be?",
+      "parts": [
+       {
+        "from": 0,
+        "to": 5,
+        "label": "Being told",
+        "note": "さきさまが is Saki-sama as the subject. オタクに言われて is being told by fans. に marks who does it."
+       },
+       {
+        "from": 5,
+        "to": 9,
+        "label": "The happiest words",
+        "note": "一番嬉しい言葉 is the words that make her happiest. は makes it the topic."
+       },
+       {
+        "from": 9,
+        "to": 12,
+        "label": "What are they",
+        "note": "何 is what. でしょうか is a polite, guessing question."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -2233,6 +2809,30 @@
      "form": {
       "label": "too much",
       "rule": "する + すぎる + て"
+     }
+    }
+   ],
+   "lines": [
+    {
+     "english": "I was kind of way too surprised.",
+     "from": 0,
+     "to": 4,
+     "grammar": {
+      "summary": "Softeners, then a noun and すぎる: too surprised.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Soft openers",
+        "note": "なんか is kind of. ちょっと is a bit."
+       },
+       {
+        "from": 2,
+        "to": 4,
+        "label": "Too surprised",
+        "note": "びっくり is surprise. しすぎて is する + すぎる: did it too much. The て leaves the line open."
+       }
+      ]
      }
     }
    ]
@@ -2354,6 +2954,30 @@
      "romaji": "shi",
      "gloss": "(and also)"
     }
+   ],
+   "lines": [
+    {
+     "english": "Of course I love Amy, and I like Tails too.",
+     "from": 0,
+     "to": 12,
+     "grammar": {
+      "summary": "X も is X too. Two short claims, joined by し: and also.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 6,
+        "label": "Amy too",
+        "note": "エミーも is Amy too. もちろん is of course. 大好き is love. よ tells the listener."
+       },
+       {
+        "from": 6,
+        "to": 12,
+        "label": "Tails too",
+        "note": "あの is um. テイルスも好きです is I like Tails too. し adds one more reason."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -2455,6 +3079,36 @@
      "romaji": "nanka",
      "gloss": "such as"
     }
+   ],
+   "lines": [
+    {
+     "english": "On days when I wonder if I'm a bit low on energy...",
+     "from": 0,
+     "to": 9,
+     "grammar": {
+      "summary": "A whole thought in front of 時: times when I wonder if I have no energy.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Today's topic",
+        "note": "今日は is today, as the topic."
+       },
+       {
+        "from": 2,
+        "to": 6,
+        "label": "No energy, I wonder",
+        "note": "元気がない is I have no energy. かな is I wonder."
+       },
+       {
+        "from": 6,
+        "to": 9,
+        "label": "Times like that",
+        "note": "っていう quotes the thought. 時 is times when. なんか is such as."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -2533,6 +3187,30 @@
      "start": 2.4,
      "end": 2.54
     }
+   ],
+   "lines": [
+    {
+     "english": "Let's go on a hunt in Exoprimal too!",
+     "from": 0,
+     "to": 7,
+     "grammar": {
+      "summary": "Where with で, then a volitional verb: let's go hunting.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "In Exoprimal too",
+        "note": "エグゾプライマルで is in Exoprimal. も adds too."
+       },
+       {
+        "from": 3,
+        "to": 7,
+        "label": "Let's go hunt",
+        "note": "一狩り is one hunt. 行こう is let's go. ぜ is a rough, upbeat ending."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -2550,12 +3228,46 @@
     {
      "english": "Okay, well then, it's done, so let's start eating.",
      "from": 0,
-     "to": 13
+     "to": 13,
+     "grammar": {
+      "summary": "It's done, so I want to start eating: ので gives the reason, と思います softens it.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 6,
+        "label": "Okay, well then",
+        "note": "はい is okay. それでは is well then. ですね is a polite filler here."
+       },
+       {
+        "from": 6,
+        "to": 8,
+        "label": "It's done, so",
+        "note": "できました is it's done. ので means so."
+       },
+       {
+        "from": 8,
+        "to": 13,
+        "label": "I'd like to eat",
+        "note": "食べていきたい is I want to go on eating. と思います softens it: I think I'd like to."
+       }
+      ]
+     }
     },
     {
      "english": "Let's eat!",
      "from": 13,
-     "to": 15
+     "to": 15,
+     "grammar": {
+      "summary": "One set phrase said before every meal.",
+      "parts": [
+       {
+        "from": 13,
+        "to": 15,
+        "label": "Before eating",
+        "note": "いただきます is said before a meal. It means I humbly receive."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -2771,6 +3483,36 @@
      "start": 3.75,
      "end": 3.79
     }
+   ],
+   "lines": [
+    {
+     "english": "Wow, this is tasty no matter how many times I eat it.",
+     "from": 0,
+     "to": 7,
+     "grammar": {
+      "summary": "However many times I eat it, it's tasty: 何度 + ても gives however many times.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Wow, this",
+        "note": "わー is wow. これ is this, the thing being talked about."
+       },
+       {
+        "from": 2,
+        "to": 4,
+        "label": "However many times",
+        "note": "何度食っても is even if I eat it any number of times. 食う is a rough eat."
+       },
+       {
+        "from": 4,
+        "to": 7,
+        "label": "It's tasty",
+        "note": "うまい is tasty. ね asks the listener to agree."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -2835,6 +3577,30 @@
      "start": 2.17,
      "end": 2.2
     }
+   ],
+   "lines": [
+    {
+     "english": "This curry is really good.",
+     "from": 0,
+     "to": 6,
+     "grammar": {
+      "summary": "Topic with は, then an adjective as the whole comment.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "This curry",
+        "note": "このカレー is this curry, the topic with は."
+       },
+       {
+        "from": 3,
+        "to": 6,
+        "label": "Really tasty",
+        "note": "本当にうまい is really tasty. An adjective can end a sentence on its own."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -2852,12 +3618,46 @@
     {
      "english": "Oh, nice. Oh, nice.",
      "from": 0,
-     "to": 8
+     "to": 8,
+     "grammar": {
+      "summary": "The same short reaction twice: oh, good, isn't it.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 4,
+        "label": "Oh, nice",
+        "note": "あ is oh. いいですね is that's good, isn't it. ね asks for agreement."
+       },
+       {
+        "from": 4,
+        "to": 8,
+        "label": "Oh, nice again",
+        "note": "The same words again, as people do when they like what they see."
+       }
+      ]
+     }
     },
     {
      "english": "Like this, like this.",
      "from": 8,
-     "to": 12
+     "to": 12,
+     "grammar": {
+      "summary": "こんな感じ twice: like this, like this.",
+      "parts": [
+       {
+        "from": 8,
+        "to": 10,
+        "label": "Like this",
+        "note": "こんな is this kind of. 感じ is feel. Together: like this."
+       },
+       {
+        "from": 10,
+        "to": 12,
+        "label": "Like this again",
+        "note": "Said again while showing it."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -3091,6 +3891,36 @@
       "rule": "思う + ます"
      }
     }
+   ],
+   "lines": [
+    {
+     "english": "Okay, well then, it's done, so let's start eating.",
+     "from": 0,
+     "to": 12,
+     "grammar": {
+      "summary": "It's done, so I want to start eating: ので gives the reason, と思います softens it.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 6,
+        "label": "Okay, well then",
+        "note": "はい is okay. それでは is well then. ですね is a polite filler here."
+       },
+       {
+        "from": 6,
+        "to": 8,
+        "label": "It's done, so",
+        "note": "できました is it's done. ので means so."
+       },
+       {
+        "from": 8,
+        "to": 12,
+        "label": "I'd like to eat",
+        "note": "食べていきたい is I want to go on eating. と思います softens it: I think I'd like to."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -3150,6 +3980,30 @@
      "romaji": "oishii",
      "gloss": "tasty"
     }
+   ],
+   "lines": [
+    {
+     "english": "Even if you do that, it's super tasty.",
+     "from": 0,
+     "to": 5,
+     "grammar": {
+      "summary": "Even if you do it, it's tasty: ても gives even if.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "Even doing it",
+        "note": "やっても is やる + ても: even if you do it. ね softens it."
+       },
+       {
+        "from": 3,
+        "to": 5,
+        "label": "Super tasty",
+        "note": "すごく is very. 美味しい ends the line on its own."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -3167,12 +4021,46 @@
     {
      "english": "So cute! So tiny!",
      "from": 0,
-     "to": 6
+     "to": 6,
+     "grammar": {
+      "summary": "Two adjectives, each with ね: cute, right? tiny, right?",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "So cute",
+        "note": "かわいい is cute. ね asks the listener to agree."
+       },
+       {
+        "from": 3,
+        "to": 6,
+        "label": "So tiny",
+        "note": "ちっちゃい is a casual 小さい, small. ね again."
+       }
+      ]
+     }
     },
     {
      "english": "Oh, it went in.",
      "from": 6,
-     "to": 9
+     "to": 9,
+     "grammar": {
+      "summary": "Oh, then a verb with ちゃう: it went in, and that's that.",
+      "parts": [
+       {
+        "from": 6,
+        "to": 8,
+        "label": "A small oh",
+        "note": "あ is oh, a small surprise."
+       },
+       {
+        "from": 8,
+        "to": 9,
+        "label": "It went in",
+        "note": "入っちゃいました is 入る + ちゃう, polite past: it went in, done and dusted."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -3270,12 +4158,46 @@
     {
      "english": "Oh, they said it's fine.",
      "from": 0,
-     "to": 8
+     "to": 8,
+     "grammar": {
+      "summary": "Quote with と, then the thing received with を and もらう.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 4,
+        "label": "It's okay",
+        "note": "あ is oh. いい is okay. と marks what was said."
+       },
+       {
+        "from": 4,
+        "to": 8,
+        "label": "We got permission",
+        "note": "許可をもらいました is we got permission. を marks what we got."
+       }
+      ]
+     }
     },
     {
      "english": "Okay, let's eat.",
      "from": 8,
-     "to": 11
+     "to": 11,
+     "grammar": {
+      "summary": "Okay, then ましょう: let's.",
+      "parts": [
+       {
+        "from": 8,
+        "to": 10,
+        "label": "Okay then",
+        "note": "はい is okay."
+       },
+       {
+        "from": 10,
+        "to": 11,
+        "label": "Let's eat",
+        "note": "食べましょう is 食べる + ましょう: let's eat."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -3469,6 +4391,36 @@
      "romaji": "nakanaka",
      "gloss": "pretty"
     }
+   ],
+   "lines": [
+    {
+     "english": "Anyway, these are pretty tasty.",
+     "from": 0,
+     "to": 9,
+     "grammar": {
+      "summary": "Anyway, this is tasty, with んです to explain and なかなか added at the end.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 4,
+        "label": "Well, anyway",
+        "note": "まあ is well. ともかく is anyway. ね softens it."
+       },
+       {
+        "from": 4,
+        "to": 8,
+        "label": "This is tasty",
+        "note": "これ美味しいんですよ is this is tasty, I tell you. んです explains."
+       },
+       {
+        "from": 8,
+        "to": 9,
+        "label": "Pretty much",
+        "note": "なかなか is pretty, quite. Here it comes after the rest, as people do in speech."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -3500,6 +4452,24 @@
      "role": "other",
      "romaji": "wa",
      "gloss": "(feeling)"
+    }
+   ],
+   "lines": [
+    {
+     "english": "Mm, that's good.",
+     "from": 0,
+     "to": 2,
+     "grammar": {
+      "summary": "An adjective and an ending that adds feeling.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Tasty, with feeling",
+        "note": "美味しい is tasty. わ adds feeling to it."
+       }
+      ]
+     }
     }
    ]
   },
@@ -3546,6 +4516,24 @@
      "text": "!",
      "start": 1.77,
      "end": 1.8
+    }
+   ],
+   "lines": [
+    {
+     "english": "Whoa, whoa, whoa!",
+     "from": 0,
+     "to": 4,
+     "grammar": {
+      "summary": "One adjective said three times as a reaction.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 4,
+        "label": "Wow, wow, wow",
+        "note": "すごい is amazing. Said alone and repeated, it works like wow."
+       }
+      ]
+     }
     }
    ]
   },
@@ -3623,6 +4611,30 @@
      "role": "other",
      "romaji": "yo",
      "gloss": "(you know)"
+    }
+   ],
+   "lines": [
+    {
+     "english": "This stuff is really delicious.",
+     "from": 0,
+     "to": 7,
+     "grammar": {
+      "summary": "This, then really tasty, with んです to explain and よ to tell.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "This one",
+        "note": "これ is this. ね softens it, like you see."
+       },
+       {
+        "from": 3,
+        "to": 7,
+        "label": "Really tasty",
+        "note": "本当に美味しい is really tasty. んです explains. よ tells the listener."
+       }
+      ]
+     }
     }
    ]
   },
@@ -3705,6 +4717,30 @@
      "text": "。",
      "start": 2.05,
      "end": 2.07
+    }
+   ],
+   "lines": [
+    {
+     "english": "For a tourist spot, that's really cheap, right?",
+     "from": 0,
+     "to": 8,
+     "grammar": {
+      "summary": "For a tourist spot, it's cheap: にしては gives for a.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "For a tourist spot",
+        "note": "観光地にしては is for a tourist spot, given that it is one."
+       },
+       {
+        "from": 2,
+        "to": 8,
+        "label": "It's cheap",
+        "note": "すごい安い is really cheap. です is polite. よね is you know, right?"
+       }
+      ]
+     }
     }
    ]
   },
@@ -3802,6 +4838,36 @@
      "start": 2.53,
      "end": 2.55
     }
+   ],
+   "lines": [
+    {
+     "english": "Hello! This is Sendai, on the Tohoku Shinkansen.",
+     "from": 0,
+     "to": 10,
+     "grammar": {
+      "summary": "Hello, then the classic X は Y です: here is Sendai.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Saying hello",
+        "note": "こんにちは is hello."
+       },
+       {
+        "from": 2,
+        "to": 4,
+        "label": "This place",
+        "note": "ここ is here, the topic with は."
+       },
+       {
+        "from": 4,
+        "to": 10,
+        "label": "Which station",
+        "note": "東北新幹線の仙台 is Sendai on the Tohoku Shinkansen. の links the two. です is is."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -3819,12 +4885,52 @@
     {
      "english": "Well, this much is fine.",
      "from": 0,
-     "to": 6
+     "to": 6,
+     "grammar": {
+      "summary": "This much は, then fine: no verb needed.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "Well then",
+        "note": "まあ is well."
+       },
+       {
+        "from": 1,
+        "to": 4,
+        "label": "This much",
+        "note": "これぐらい is about this much. は makes it the topic."
+       },
+       {
+        "from": 4,
+        "to": 6,
+        "label": "It's fine",
+        "note": "大丈夫 is fine, okay."
+       }
+      ]
+     }
     },
     {
      "english": "Like this.",
      "from": 6,
-     "to": 9
+     "to": 9,
+     "grammar": {
+      "summary": "こんな感じ, then ですね.",
+      "parts": [
+       {
+        "from": 6,
+        "to": 8,
+        "label": "Like this",
+        "note": "こんな感じ is like this."
+       },
+       {
+        "from": 8,
+        "to": 9,
+        "label": "Isn't it",
+        "note": "ですね is polite is, with ね asking for agreement."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -3922,12 +5028,52 @@
     {
      "english": "Anyway, it's delicious.",
      "from": 0,
-     "to": 5
+     "to": 5,
+     "grammar": {
+      "summary": "Anyway, tasty, with んです to explain.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "Anyway first",
+        "note": "とにかく is anyway, whatever else is true."
+       },
+       {
+        "from": 1,
+        "to": 5,
+        "label": "It's tasty",
+        "note": "美味しいんですよ is it's tasty, I tell you."
+       }
+      ]
+     }
     },
     {
      "english": "Why is Morioka reimen so good?",
      "from": 5,
-     "to": 14
+     "to": 14,
+     "grammar": {
+      "summary": "Why is X so tasty? なんで asks why, んですか asks for the reason.",
+      "parts": [
+       {
+        "from": 5,
+        "to": 9,
+        "label": "Why Morioka reimen",
+        "note": "なんで is why. 盛岡冷麺 is Morioka's cold noodles. って marks the topic."
+       },
+       {
+        "from": 9,
+        "to": 11,
+        "label": "So tasty",
+        "note": "こんなに is this much. 美味しい is tasty."
+       },
+       {
+        "from": 11,
+        "to": 14,
+        "label": "I wonder",
+        "note": "んですか asks for an explanation. ね adds I wonder."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -4078,17 +5224,68 @@
     {
      "english": "Ah, no eating that!",
      "from": 0,
-     "to": 5
+     "to": 5,
+     "grammar": {
+      "summary": "ちゃダメ means you must not: eating is not allowed.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "A cry of ah",
+        "note": "あー is ah."
+       },
+       {
+        "from": 1,
+        "to": 5,
+        "label": "No eating",
+        "note": "食べちゃダメ is you must not eat. だ is is. ぞ makes it firm."
+       }
+      ]
+     }
     },
     {
      "english": "Don't eat it! No eating!",
      "from": 5,
-     "to": 10
+     "to": 10,
+     "grammar": {
+      "summary": "A plain verb with な means don't, then the same rule again.",
+      "parts": [
+       {
+        "from": 5,
+        "to": 7,
+        "label": "Don't eat",
+        "note": "食べるな is the plain verb + な: don't eat."
+       },
+       {
+        "from": 7,
+        "to": 10,
+        "label": "No eating",
+        "note": "食べちゃダメだ is eating is not allowed."
+       }
+      ]
+     }
     },
     {
      "english": "Ah, it ate it.",
      "from": 10,
-     "to": 12
+     "to": 12,
+     "grammar": {
+      "summary": "Ah, then a verb with ちゃった: it went and ate it.",
+      "parts": [
+       {
+        "from": 10,
+        "to": 11,
+        "label": "A cry of ah",
+        "note": "あー is ah, a groan."
+       },
+       {
+        "from": 11,
+        "to": 12,
+        "label": "It ate it",
+        "note": "食べちゃった is 食べる + ちゃう in the past: it went and ate it."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -4229,12 +5426,40 @@
     {
      "english": "Okay, so let's dig right in.",
      "from": 0,
-     "to": 9
+     "to": 9,
+     "grammar": {
+      "summary": "So, right away, I'd like to eat: と思います softens the want.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 4,
+        "label": "Okay, so",
+        "note": "はい is okay. ということで is so, with that. 早速 is right away."
+       },
+       {
+        "from": 4,
+        "to": 9,
+        "label": "I'd like to eat",
+        "note": "食べていきたい is I want to go on eating. と思います softens it."
+       }
+      ]
+     }
     },
     {
      "english": "Let's eat!",
      "from": 9,
-     "to": 11
+     "to": 11,
+     "grammar": {
+      "summary": "One set phrase said before every meal.",
+      "parts": [
+       {
+        "from": 9,
+        "to": 11,
+        "label": "Before eating",
+        "note": "いただきます is said before a meal. It means I humbly receive."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -4354,12 +5579,40 @@
     {
      "english": "Seriously tasty!",
      "from": 0,
-     "to": 3
+     "to": 3,
+     "grammar": {
+      "summary": "Really, then tasty: two words make the whole line.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "Seriously tasty",
+        "note": "ほんと is really, the casual short form. うまい is tasty."
+       }
+      ]
+     }
     },
     {
      "english": "No, this tasty...",
      "from": 3,
-     "to": 6
+     "to": 6,
+     "grammar": {
+      "summary": "No, then this much and tasty, the thought left open.",
+      "parts": [
+       {
+        "from": 3,
+        "to": 4,
+        "label": "No way",
+        "note": "いや is no, here like no way."
+       },
+       {
+        "from": 4,
+        "to": 6,
+        "label": "This tasty",
+        "note": "こんなにうまい is this tasty. The line stops before its end."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -4463,6 +5716,30 @@
      "romaji": "desu",
      "gloss": "is"
     }
+   ],
+   "lines": [
+    {
+     "english": "It's that delicious.",
+     "from": 0,
+     "to": 4,
+     "grammar": {
+      "summary": "That much, tasty, is: ぐらい gives about that much.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "That much",
+        "note": "それぐらい is about that much."
+       },
+       {
+        "from": 2,
+        "to": 4,
+        "label": "It's tasty",
+        "note": "美味しいです is it is tasty, said politely."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -4480,12 +5757,46 @@
     {
      "english": "This one's tastier.",
      "from": 0,
-     "to": 5
+     "to": 5,
+     "grammar": {
+      "summary": "Comparing: これの方が means this one, compared with the other.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "This one",
+        "note": "これの方 is this side, this one. が marks it as the subject."
+       },
+       {
+        "from": 3,
+        "to": 5,
+        "label": "Is tastier",
+        "note": "うまい is tasty. With の方が it means tastier."
+       }
+      ]
+     }
     },
     {
      "english": "It's super, super tasty, this.",
      "from": 5,
-     "to": 10
+     "to": 10,
+     "grammar": {
+      "summary": "Super tasty, then これ added after: this one.",
+      "parts": [
+       {
+        "from": 5,
+        "to": 7,
+        "label": "Super super",
+        "note": "めっちゃ and めちゃ are casual very."
+       },
+       {
+        "from": 7,
+        "to": 10,
+        "label": "Tasty, this",
+        "note": "うまいです is it is tasty. これ comes after, as people do in speech."
+       }
+      ]
+     }
     }
    ],
    "tokens": [
@@ -4643,6 +5954,36 @@
      "romaji": "daijōbu",
      "gloss": "fine"
     }
+   ],
+   "lines": [
+    {
+     "english": "Okay, like this is fine.",
+     "from": 0,
+     "to": 6,
+     "grammar": {
+      "summary": "Like this, で, fine: this way is okay.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Okay then",
+        "note": "はい is okay."
+       },
+       {
+        "from": 2,
+        "to": 5,
+        "label": "Like this",
+        "note": "こんな感じで is in this way. で marks how."
+       },
+       {
+        "from": 5,
+        "to": 6,
+        "label": "It's fine",
+        "note": "大丈夫 is fine."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -4679,6 +6020,30 @@
      "text": "。",
      "start": 1.72,
      "end": 1.75
+    }
+   ],
+   "lines": [
+    {
+     "english": "Anyway, it's delicious.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "Anyway, tasty: two words.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "Anyway first",
+        "note": "とにかく is anyway, whatever else is true."
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "label": "It's tasty",
+        "note": "美味しい ends the line on its own."
+       }
+      ]
+     }
     }
    ]
   },
@@ -4717,6 +6082,24 @@
      "start": 1.08,
      "end": 1.1
     }
+   ],
+   "lines": [
+    {
+     "english": "So cute, huh!",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "An adjective with ね: cute, right?",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "So cute",
+        "note": "かわいい is cute. ね asks the listener to agree."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -4751,6 +6134,24 @@
      "form": {
       "label": "stretched",
       "rule": "な → なぁ"
+     }
+    }
+   ],
+   "lines": [
+    {
+     "english": "Aw, so cute.",
+     "from": 0,
+     "to": 2,
+     "grammar": {
+      "summary": "An adjective with なぁ, said to yourself.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Aw, cute",
+        "note": "かわいい is cute. なぁ is a long な, said half to yourself."
+       }
+      ]
      }
     }
    ]
@@ -4807,6 +6208,30 @@
      "text": "。",
      "start": 1.07,
      "end": 1.09
+    }
+   ],
+   "lines": [
+    {
+     "english": "Because it's really delicious.",
+     "from": 0,
+     "to": 5,
+     "grammar": {
+      "summary": "X ですから: because it is X.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Really tasty",
+        "note": "本当に美味しい is really tasty."
+       },
+       {
+        "from": 2,
+        "to": 5,
+        "label": "Because it is",
+        "note": "です is polite is. から means because."
+       }
+      ]
+     }
     }
    ]
   },
@@ -4872,6 +6297,30 @@
      "start": 1.19,
      "end": 1.21
     }
+   ],
+   "lines": [
+    {
+     "english": "Because it actually tastes good, you know.",
+     "from": 0,
+     "to": 6,
+     "grammar": {
+      "summary": "X ですから: because it is X, with ね at the end.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Actually tasty",
+        "note": "実際 is actually. 美味しい is tasty."
+       },
+       {
+        "from": 2,
+        "to": 6,
+        "label": "Because it is",
+        "note": "ですから is because it is. ね is you know."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -4908,6 +6357,24 @@
      "text": "。",
      "start": 1.42,
      "end": 1.44
+    }
+   ],
+   "lines": [
+    {
+     "english": "It's delicious.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "An adjective and です: the shortest polite sentence.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 3,
+        "label": "It's tasty",
+        "note": "美味しいです is it is tasty. です makes an adjective polite."
+       }
+      ]
+     }
     }
    ]
   },
@@ -4958,6 +6425,30 @@
      "role": "other",
      "romaji": "ne",
      "gloss": "(you see)"
+    }
+   ],
+   "lines": [
+    {
+     "english": "It's already delicious, see.",
+     "from": 0,
+     "to": 4,
+     "grammar": {
+      "summary": "Already tasty, so: ので leaves the rest unsaid.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Already tasty",
+        "note": "もう is already. 美味しい is tasty."
+       },
+       {
+        "from": 2,
+        "to": 4,
+        "label": "So, you see",
+        "note": "ので is so. ね softens it."
+       }
+      ]
+     }
     }
    ]
   },
@@ -5045,6 +6536,30 @@
      "romaji": "ne",
      "gloss": "(right?)"
     }
+   ],
+   "lines": [
+    {
+     "english": "This place is delicious, you know.",
+     "from": 0,
+     "to": 8,
+     "grammar": {
+      "summary": "Here は, then tasty with んです to explain.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 4,
+        "label": "This place",
+        "note": "ここ is here, the topic with は. ね softens it."
+       },
+       {
+        "from": 4,
+        "to": 8,
+        "label": "It's tasty",
+        "note": "美味しいんです is it's tasty. よね is I tell you, right?"
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -5091,6 +6606,30 @@
      "start": 1.75,
      "end": 1.77
     }
+   ],
+   "lines": [
+    {
+     "english": "It's very delicious.",
+     "from": 0,
+     "to": 4,
+     "grammar": {
+      "summary": "Very, tasty, is.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Very tasty",
+        "note": "非常に is very, a formal word."
+       },
+       {
+        "from": 2,
+        "to": 4,
+        "label": "It is",
+        "note": "です makes it polite."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -5135,6 +6674,30 @@
      "role": "other",
      "romaji": "desu",
      "gloss": "(polite)"
+    }
+   ],
+   "lines": [
+    {
+     "english": "It sure was delicious.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "Sure enough, then the past of an adjective: かった.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "Sure enough",
+        "note": "確かに is sure enough, indeed."
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "label": "It was tasty",
+        "note": "美味しかった is the past of 美味しい. です makes it polite."
+       }
+      ]
+     }
     }
    ]
   },
@@ -5185,6 +6748,30 @@
      "text": "。",
      "start": 1.32,
      "end": 1.34
+    }
+   ],
+   "lines": [
+    {
+     "english": "It was all delicious.",
+     "from": 0,
+     "to": 4,
+     "grammar": {
+      "summary": "All of it, then the past of an adjective: かった.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "All of it",
+        "note": "全部 is all of it."
+       },
+       {
+        "from": 1,
+        "to": 4,
+        "label": "Was tasty",
+        "note": "美味しかったです is it was tasty, said politely."
+       }
+      ]
+     }
     }
    ]
   },
@@ -5245,6 +6832,30 @@
      "start": 1.28,
      "end": 1.3
     }
+   ],
+   "lines": [
+    {
+     "english": "It's delicious poured on, too.",
+     "from": 0,
+     "to": 5,
+     "grammar": {
+      "summary": "Te form + も gives even if: even poured on, it's tasty.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Poured on too",
+        "note": "かけて is the te form of かける, pour on. も adds even, too."
+       },
+       {
+        "from": 2,
+        "to": 5,
+        "label": "It's tasty",
+        "note": "美味しいです is it is tasty."
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -5276,6 +6887,24 @@
      "role": "other",
      "romaji": "ne",
      "gloss": "(right?)"
+    }
+   ],
+   "lines": [
+    {
+     "english": "Delicious, huh.",
+     "from": 0,
+     "to": 2,
+     "grammar": {
+      "summary": "An adjective with ね: tasty, right?",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Tasty, right",
+        "note": "美味しい is tasty. ね asks the listener to agree."
+       }
+      ]
+     }
     }
    ]
   },
@@ -5312,6 +6941,24 @@
      "role": "other",
      "romaji": "umai",
      "gloss": "tasty"
+    }
+   ],
+   "lines": [
+    {
+     "english": "Really tasty.",
+     "from": 0,
+     "to": 2,
+     "grammar": {
+      "summary": "Really, tasty: two words.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Really tasty",
+        "note": "ほんとに is a casual 本当に, really. うまい is tasty."
+       }
+      ]
+     }
     }
    ]
   },
@@ -5353,6 +7000,30 @@
      "role": "other",
      "romaji": "umai",
      "gloss": "tasty"
+    }
+   ],
+   "lines": [
+    {
+     "english": "This is tasty.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "This が tasty: が points at this one in particular.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "This one",
+        "note": "これ is this. が marks it as the one that is tasty."
+       },
+       {
+        "from": 2,
+        "to": 3,
+        "label": "Is tasty",
+        "note": "うまい is tasty."
+       }
+      ]
+     }
     }
    ]
   },
@@ -5440,6 +7111,30 @@
      "romaji": "ne",
      "gloss": "(right?)"
     }
+   ],
+   "lines": [
+    {
+     "english": "This part is tasty too, you know.",
+     "from": 0,
+     "to": 8,
+     "grammar": {
+      "summary": "Here も, then tasty with んです to explain.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 4,
+        "label": "Here too",
+        "note": "ここも is here too. ね softens it."
+       },
+       {
+        "from": 4,
+        "to": 8,
+        "label": "It's tasty",
+        "note": "うまいんです is it's tasty. よね is I tell you, right?"
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -5471,6 +7166,24 @@
      "text": "。",
      "start": 0.84,
      "end": 0.86
+    }
+   ],
+   "lines": [
+    {
+     "english": "I eat it.",
+     "from": 0,
+     "to": 2,
+     "grammar": {
+      "summary": "A polite verb alone is a whole sentence.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "I eat",
+        "note": "食べます is polite eat. Who eats is left unsaid, as it often is."
+       }
+      ]
+     }
     }
    ]
   },
@@ -5518,6 +7231,30 @@
      "start": 0.93,
      "end": 0.95
     }
+   ],
+   "lines": [
+    {
+     "english": "Okay, want to eat?",
+     "from": 0,
+     "to": 4,
+     "grammar": {
+      "summary": "A polite verb said as a question by its tone.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Okay then",
+        "note": "はい is okay."
+       },
+       {
+        "from": 2,
+        "to": 4,
+        "label": "Want to eat",
+        "note": "食べます with a rising voice asks: will you eat?"
+       }
+      ]
+     }
+    }
    ]
   },
   {
@@ -5553,6 +7290,24 @@
      "role": "verb",
      "romaji": "ne",
      "gloss": "(okay?)"
+    }
+   ],
+   "lines": [
+    {
+     "english": "Eat up, okay?",
+     "from": 0,
+     "to": 2,
+     "grammar": {
+      "summary": "Te form + ね: a soft request.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Eat up",
+        "note": "食べて is the te form, a soft please eat. ね asks, okay?"
+       }
+      ]
+     }
     }
    ]
   },
@@ -5624,6 +7379,30 @@
      "role": "verb",
      "romaji": "ne",
      "gloss": "(you see)"
+    }
+   ],
+   "lines": [
+    {
+     "english": "I'd like to start eating.",
+     "from": 0,
+     "to": 5,
+     "grammar": {
+      "summary": "I want to go on eating, softened with と思います.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Want to eat",
+        "note": "食べていきたい is 食べる + いく + たい: I want to start eating."
+       },
+       {
+        "from": 2,
+        "to": 5,
+        "label": "I think",
+        "note": "と思います softens it: I think I'd like to. ね is you see."
+       }
+      ]
+     }
     }
    ]
   }

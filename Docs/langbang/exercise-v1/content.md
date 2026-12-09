@@ -63,6 +63,30 @@ All of them are additions. Nothing the app on `main` already decodes was renamed
   The drawings are pen code in `Docs/langbang/icons/picker.html`, exported by `build.mjs`. A word
   without one shows its kind's drawing.
 
+- `pitch` (optional): `{ "morae": ["お","い","し","い"], "drop": 0 }`. `drop` is the mora the
+  pitch falls after; 0 is flat. From Kanjium's `accents.txt`, on card words only. A word matches
+  the line with its spelling and reading when there is exactly one; a kana-only word (かわいい,
+  filed under 可愛い) matches by reading only when every line with that reading agrees. Where a line
+  gives two accents, the first is kept. 30 card words have none: the list does not have them
+  (できる, いただきます, 塩むすび) or their homophones disagree.
+- On each `kanji` entry (optional each): `strokes` (a count) and `frequency` (newspaper rank, 1 is
+  commonest) from KANJIDIC2; `radical` (`{ "char", "meaning" }`), the classical radical from
+  KANJIDIC2 with its character and English name from the Unicode Kangxi Radicals block;
+  `strokePaths`, SVG path data per stroke in order on KanjiVG's 109 grid; `examples`, up to three
+  `{ "word", "reading", "meaning" }`, first other words in `words.json` that use the kanji, then the
+  commonest JMdict words (by their newspaper band) written with it; `partOf`, up to six kanji whose
+  KRADFILE components include this one, commonest first, leaving out kanji with no frequency rank.
+
+`clips.json`, per line:
+
+- `grammar` (optional): `{ "summary", "parts": [{ "from", "to", "label", "note" }] }`. `from` and
+  `to` are token indexes into the clip's `tokens`, `to` not included, inside the line, in order,
+  covering each token of the line once, punctuation included. Summary 120 characters at most, note
+  140, label two to four words. Written by hand in `scripts/content/grammar.json`.
+- A clip that had no `lines` now has one, from 0 to its token count, with the clip's own `english`,
+  so its `grammar` has somewhere to live. `Clip.sentenceLines` already gives exactly that line for
+  such a clip, so nothing on screen changes.
+
 `study.json` (new):
 
 ```json
@@ -100,6 +124,7 @@ capitalised (Sonikku, Emī, Teirusu, Biggu za Kyatto, Eguzopuraimaru). These are
 ## How to run the checks
 
 ```sh
+python3 scripts/content/fetch_dictionaries.py  # only when the dictionaries should be refreshed
 python3 scripts/content/build_real.py      # rebuild clips.json, words.json, study.json
 python3 scripts/content/check_content.py   # the bundle against the plan's data rules
 python3 scripts/content/check_rounds.py    # plays study rounds on the bundle (--verbose lists the clips)
@@ -110,7 +135,18 @@ It checks the keys the app already decodes, romaji and gloss on every word token
 characters at most), every form, `definitionJa` and a kanji entry for every kanji in every lemma,
 `width` and `height` against `ffprobe`, sound in every mp4, durations, line ranges, `pos` against
 the list above, credits and licences, the placement words, a `cardKind` from the seven on every
-card word, and an imageset in `Assets.xcassets/Icons` for every `art`.
+card word, an imageset in `Assets.xcassets/Icons` for every `art`, every `pitch` against the word's
+reading, `strokePaths` against `strokes`, and every line's `grammar` against its tokens and the
+length limits. It ends with the coverage of the dictionary keys and the size of `words.json` and
+`clips.json` on `origin/main` and now.
+
+## How the dictionary data is made
+
+`fetch_dictionaries.py` downloads the datasets below into `scripts/content/cache/` (git ignores it)
+and writes the facts the app needs to `scripts/content/dictionary.json`, which is committed.
+`build_real.py` merges that file and `grammar.json` into the bundle through `dictionary.py`, so a
+rebuild needs no network. Run the fetch again with `--refresh` to take newer data; KanjiVG and
+Kanjium are pinned to one commit each in the script.
 
 ## How to add a word's drawing
 
@@ -186,6 +222,21 @@ real-24 to real-65 come from nine more Commons videos: Ryuji's 至高のカレ�
 rabbit island), Jigokudani's monkey hot spring, and Sendai and Morioka on the Tohoku Shinkansen.
 Each clip's file page is its `sourceURL`.
 
+### The dictionary data
+
+The app's Sources screen should show each line below, as the licences ask. All of them allow the
+data to ship inside the app, as long as it is credited and the derived data stays under the same
+licence (share-alike).
+
+| Dataset | Version | Licence | Gives | Attribution line |
+| --- | --- | --- | --- | --- |
+| Kanjium `accents.txt`, by Uros O. | commit `9ebca45` (https://github.com/mifunetoshiro/kanjium) | CC BY-SA 4.0 | `pitch` | The pitch accent notation was provided by Uros O. through his free database, Kanjium. |
+| KANJIDIC2, EDRDG | database version 2026-343, made 09-12-2026 | CC BY-SA 4.0 (EDRDG licence) | `strokes`, `radical` number, `frequency` | This app uses the KANJIDIC2 file, the property of the Electronic Dictionary Research and Development Group, used in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html). |
+| JMdict (English), EDRDG | made 09-12-2026 | CC BY-SA 4.0 (EDRDG licence) | JMdict `examples` | This app uses the JMdict dictionary file, the property of the Electronic Dictionary Research and Development Group, used in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html). |
+| KRADFILE and KRADFILE2, Michael Raine, James Breen and EDRDG | `kradzip.zip`, fetched 09-12-2026 | CC BY-SA 4.0 (EDRDG licence) | `partOf` | This app uses the KRADFILE files, copyright Michael Raine, James Breen and the Electronic Dictionary Research and Development Group, used in conformance with the Group's licence. |
+| KanjiVG, by Ulrich Apel | commit `9b39713` (https://github.com/KanjiVG/kanjivg) | CC BY-SA 3.0 | `strokePaths` | Stroke order data from KanjiVG (https://kanjivg.tagaini.net), copyright Ulrich Apel, CC BY-SA 3.0. |
+| Unicode Character Database, through Python's `unicodedata` | Python 3's built-in copy | Unicode licence | the radical's character and English name | none needed |
+
 ## How the new clips were timed (real-24 to real-65)
 
 Nobody listened to these clips. The child that cut them is a model and cannot hear. Each one was
@@ -240,6 +291,13 @@ native speaker. Entries a native speaker should look at first:
 - real-30: ちっちゃい is written `chitchai` (Hepburn for っち), which reads oddly to some learners.
 - Frequency bands for the new words are estimates, made so that everyday words (かわいい, すごい,
   大丈夫, だめ, いただきます) sit in band 1. A real frequency list should replace them.
+- Every line's `grammar` (summary, labels and notes in `scripts/content/grammar.json`) was written
+  by a model for beginners. It explains the line the way a learner's guide would, and a native
+  speaker or teacher should read it before it is called right. The ones worth a second look: the
+  role of って in real-2 and real-39, ちゃう in real-30 and real-40, and real-63, where the question
+  is carried only by the voice.
+- A radical's meaning is its Unicode name (`cave` for 穴, `hand` for 手), which is short and
+  sometimes not the meaning a learner's book gives.
 - `cardKind` on nouns and pronouns was set by hand by a model. A few are judgment calls: 夢 and
   雰囲気 are `feeling`, 終電 and お兄ちゃん are `thing`, 一番 and 至高 are `describing`.
 - Glosses for fillers and sentence-end particles (`(you know)`, `(you see)`, `(right?)`) are one
