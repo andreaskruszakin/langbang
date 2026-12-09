@@ -12,6 +12,7 @@ to band 3 and めっちゃ to band 1, with ご飯 and 唐揚げ as the first two
 clips, real-51 to real-65, from the same Ryuji and Suit Travel videos, with 3 new words (全部, かける,
 非常に) and 4 kanji. A beginner's first round now opens on a 2-word clip and no clip in it runs past 7
 words. `check_rounds.py` checks all of that and prints the numbers.
+
 ## 09-12-2026, word cards version 3: thinner edges and a cleaner card
 
 Andreas on version 2: "I dont think they do look as polished as they could and alos make the stroke
