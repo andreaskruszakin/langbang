@@ -16,6 +16,7 @@ struct FeedView: View {
         // row and progress line sit just above the bar.
         GeometryReader { proxy in
             feed.environment(\.feedBottomInset, proxy.safeAreaInsets.bottom)
+                .environment(\.feedTopInset, proxy.safeAreaInsets.top)
         }
         .toolbar(model.hidesTabBar ? .hidden : .visible, for: .tabBar)
         .animation(LBMotion.arrive, value: model.hidesTabBar)
@@ -86,6 +87,8 @@ extension EnvironmentValues {
     /// How far above the screen's bottom edge the feed's bottom row and progress line sit: the tab
     /// bar's height while it shows, the home indicator's when it hides.
     @Entry var feedBottomInset: CGFloat = 34
+    /// The status bar's height over the feed, under which the top bar starts.
+    @Entry var feedTopInset: CGFloat = 59
 }
 
 private extension FeedViewModel.Page {
