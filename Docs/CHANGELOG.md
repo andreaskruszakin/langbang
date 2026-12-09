@@ -1,5 +1,14 @@
 # Changelog
 
+## 09-12-2026, eight clips show their whole wide frame
+
+The study flow shows clips of both shapes, and the bundle had only portrait crops. real-11,
+real-14 to real-18, real-19 and real-20 are cut again from their Commons transcode at 1280 by 720
+with no crop, so the Tokyo walks show the city and the i☆Ris clips show all three members. Their
+`width` and `height` in `clips.json` now read 1280 and 720; ids, sentences and token timings did
+not change (the new audio matches the old cut exactly). `build_real.py` takes `"landscape": true`
+on a source clip and `--only=` to cut a few clips. Contact sheets are in `content/contact-sheets/`.
+
 ## 09-12-2026, the clip data carries what the study flow needs
 
 The study flow in `Docs/langbang/exercise-v1/PLAN.md` needs more from each clip and word than v0
