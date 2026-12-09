@@ -959,8 +959,8 @@
    "video": "real-11.mp4",
    "glyph": "酒",
    "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
-   "width": 720,
-   "height": 1280,
+   "width": 1280,
+   "height": 720,
    "tokens": [
     {
      "text": "{僕|ぼく}",
@@ -1308,8 +1308,8 @@
    "video": "real-14.mp4",
    "glyph": "観",
    "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
-   "width": 720,
-   "height": 1280,
+   "width": 1280,
+   "height": 720,
    "tokens": [
     {
      "text": "{初|はじ}めて",
@@ -1427,8 +1427,8 @@
    "video": "real-15.mp4",
    "glyph": "餡",
    "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
-   "width": 720,
-   "height": 1280,
+   "width": 1280,
+   "height": 720,
    "tokens": [
     {
      "text": "なんで",
@@ -1588,8 +1588,8 @@
    "video": "real-16.mp4",
    "glyph": "働",
    "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
-   "width": 720,
-   "height": 1280,
+   "width": 1280,
+   "height": 720,
    "lines": [
     {
      "english": "Wherever you go, it's expensive.",
@@ -1784,8 +1784,8 @@
    "video": "real-17.mp4",
    "glyph": "雰",
    "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
-   "width": 720,
-   "height": 1280,
+   "width": 1280,
+   "height": 720,
    "tokens": [
     {
      "text": "{意外|いがい}と",
@@ -1926,8 +1926,8 @@
    "video": "real-18.mp4",
    "glyph": "場",
    "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
-   "width": 720,
-   "height": 1280,
+   "width": 1280,
+   "height": 720,
    "tokens": [
     {
      "text": "{行|い}こう",
@@ -2054,8 +2054,8 @@
    "video": "real-19.mp4",
    "glyph": "嬉",
    "voice": "A member of i☆Ris (voice actor), i☆Ris 公式チャンネル, CC BY 3.0 (Wikimedia Commons)",
-   "width": 720,
-   "height": 1280,
+   "width": 1280,
+   "height": 720,
    "tokens": [
     {
      "text": "さきさま",
@@ -2184,8 +2184,8 @@
    "video": "real-20.mp4",
    "glyph": "過",
    "voice": "A member of i☆Ris (voice actor), i☆Ris 公式チャンネル, CC BY 3.0 (Wikimedia Commons)",
-   "width": 720,
-   "height": 1280,
+   "width": 1280,
+   "height": 720,
    "tokens": [
     {
      "text": "なんか",

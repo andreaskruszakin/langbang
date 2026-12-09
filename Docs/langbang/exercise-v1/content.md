@@ -12,7 +12,8 @@ The content half of the plan owns `content/`, `scripts/content/` and `LangBang/R
 | `content/kanji.source.json` | hand | One entry per kanji used in a lemma |
 | `content/study.source.json` | hand | The placement test |
 | `LangBang/Resources/Content/clips.json`, `words.json`, `study.json` | `build_real.py` | What the app reads. Never edit these by hand |
-| `LangBang/Resources/Content/Clips/real-*.mp4` | `build_real.py --video` | The cut clips, H.264 at CRF 26, AAC 128k |
+| `LangBang/Resources/Content/Clips/real-*.mp4` | `build_real.py --video` | The cut clips, H.264 at CRF 26, AAC 128k: 720 by 1280 cropped, or 1280 by 720 uncropped for a clip with `"landscape": true` |
+| `content/contact-sheets/` | by hand | One frame per clip, for a PR to show what changed |
 
 ## The new keys
 
@@ -98,6 +99,15 @@ It checks the keys the app already decodes, romaji and gloss on every word token
 characters at most), every form, `definitionJa` and a kanji entry for every kanji in every lemma,
 `width` and `height` against `ffprobe`, sound in every mp4, durations, line ranges, `pos` against
 the list above, credits and licences, and the placement words.
+
+## Which clips are landscape
+
+real-11, real-14 to real-18, real-19 and real-20 are 1280 by 720 and uncropped. In the Tokyo walks
+(14 to 18) the wide frame shows the street, the station and the buildings the crop cut away; in
+the i☆Ris clips (19, 20) it shows all three members; in real-11 it shows Ryuji's whole kitchen. The
+Sonic and Capcom interviews stay portrait because their wide frame has English or French subtitles
+burned in, which would sit under ours and give the answer away. real-1 was a vertical short to begin
+with.
 
 ## Sources and licences
 

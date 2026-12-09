@@ -28,6 +28,24 @@ in the top bar.
 
 Written on the devbox without Xcode. Nothing here has been compiled for iOS yet; see PR #7.
 
+## 09-12-2026, the plan for a longer, cheekier onboarding
+
+Andreas asked for the onboarding to be redone on TunnelVision's structure, with reviews, and in a
+voice that is on the nose ("Ready to bang?", "language learning with benefits").
+`Docs/langbang/exercise-v1/onboarding.html` draws thirteen screens in two voices, and
+`Docs/langbang/exercise-v1/ONBOARDING.md` sets the flow, the copy, what each screen takes from
+TunnelVision, the motion, and the checks. The reviews, rating and learner count are made up for the
+demo and the plan says so. No app code changed.
+
+## 09-12-2026, eight clips show their whole wide frame
+
+The study flow shows clips of both shapes, and the bundle had only portrait crops. real-11,
+real-14 to real-18, real-19 and real-20 are cut again from their Commons transcode at 1280 by 720
+with no crop, so the Tokyo walks show the city and the i☆Ris clips show all three members. Their
+`width` and `height` in `clips.json` now read 1280 and 720; ids, sentences and token timings did
+not change (the new audio matches the old cut exactly). `build_real.py` takes `"landscape": true`
+on a source clip and `--only=` to cut a few clips. Contact sheets are in `content/contact-sheets/`.
+
 ## 09-12-2026, the clip data carries what the study flow needs
 
 The study flow in `Docs/langbang/exercise-v1/PLAN.md` needs more from each clip and word than v0

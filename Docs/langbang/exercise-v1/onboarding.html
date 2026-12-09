@@ -1,0 +1,637 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>LangBang onboarding</title>
+<style>
+.w{font-family:var(--font-sans);color:var(--foreground);font-size:13px;line-height:1.45}
+.w *{box-sizing:border-box}
+.top{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.stage{flex:1 1 360px;min-width:0;display:flex;justify-content:center;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.panel{flex:0 0 204px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px}
+@media (max-width:600px){.panel{flex:1 1 100%}}
+.panel h4{margin:0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.panel h4 span{margin-left:auto;font-weight:500;font-size:12px;color:var(--muted-foreground);background:var(--secondary);border-radius:6px;padding:1px 7px}
+.panel .who{margin:4px 0 10px;color:var(--muted-foreground);font-size:12px}
+.dial{position:relative;height:30px;border-radius:7px;background:var(--secondary);margin-bottom:6px;overflow:hidden;cursor:ew-resize;touch-action:none;user-select:none;outline:none}
+.dial:focus-visible{box-shadow:0 0 0 2px var(--ring)}
+.dial i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--foreground) 12%,transparent)}
+.dial b,.dial em{position:absolute;top:0;line-height:30px;font-size:12px;font-style:normal}
+.dial b{left:9px;font-weight:500}.dial em{right:9px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.sw{display:flex;gap:6px;margin-bottom:6px}
+.sw button{flex:1;height:30px;border:0;border-radius:7px;background:var(--secondary);color:var(--foreground);font:500 12px var(--font-sans);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.sw button i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 .5px rgba(128,128,128,.6)}
+.sw button.on{background:color-mix(in srgb,var(--foreground) 14%,transparent);font-weight:600}
+.copy{width:100%;height:32px;border:0;border-radius:8px;background:var(--foreground);color:var(--background);font:600 12px var(--font-sans);cursor:pointer;margin-top:4px}
+.cfg{margin-top:8px;font:11px/1.4 var(--font-sans);color:var(--muted-foreground);word-break:break-all;display:none}
+.seg{display:flex;gap:4px;background:var(--secondary);border-radius:10px;padding:4px;margin-top:12px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;min-height:32px;border:0;border-radius:7px;background:transparent;color:var(--muted-foreground);font:500 12.5px var(--font-sans);cursor:pointer;padding:4px 10px;white-space:nowrap}
+.seg button.on{background:var(--background);color:var(--foreground);font-weight:600;box-shadow:0 0 0 .5px var(--border)}
+.rows{margin-top:12px;display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(150px,200px) 1fr;gap:4px 14px;padding:9px 10px;border-radius:8px;cursor:pointer}
+@media (max-width:600px){.row{grid-template-columns:1fr}}
+.row.on{background:var(--secondary)}
+.row h5{margin:0;font-size:13px;font-weight:600}
+.row p{margin:0}.row .risk{color:var(--muted-foreground)}
+.note{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--secondary)}
+.note b{font-weight:600}
+.note ul{margin:6px 0 0;padding-left:18px}.note li{margin:2px 0}
+.rec{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--accent-surface,var(--secondary))}
+.rec b{font-weight:600}
+
+/* ---------- the phone ---------- */
+.phw{width:calc(390px*var(--s));height:calc(844px*var(--s));flex:none}
+.ph{--ac:#E60F1F;--bg:#F6F4EF;--ink:#141414;--ink2:#6B6862;--cardc:#FFFFFF;--soft:rgba(20,20,20,.07);--edge:rgba(20,20,20,.1);--h:34px;--bh:56px;--rad:16px;
+  width:390px;height:844px;transform:scale(var(--s));transform-origin:0 0;border-radius:46px;overflow:hidden;background:var(--bg);position:relative;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-size:16px;line-height:1.3;-webkit-font-smoothing:antialiased}
+.ph.dark{--bg:#000;--ink:#fff;--ink2:#A6A6A6;--cardc:#1B1B1B;--soft:rgba(255,255,255,.12);--edge:rgba(255,255,255,.14)}
+.ph *{box-sizing:border-box}
+.jpf{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",sans-serif}
+.ic{display:block;flex:none}
+.st{position:absolute;top:0;left:0;right:0;height:50px;z-index:5}
+.st b{position:absolute;left:44px;top:17px;font-size:16px;font-weight:600}
+.st i{position:absolute;right:38px;top:20px;width:25px;height:12px;border-radius:4px;background:var(--ink);opacity:.9}
+.hm{position:absolute;bottom:8px;left:128px;width:134px;height:5px;border-radius:3px;background:var(--ink);opacity:.8;z-index:6}
+.bar{position:absolute;top:58px;left:20px;right:20px;height:40px;display:flex;align-items:center;gap:14px}
+.bk{width:40px;height:40px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;flex:none}
+.trk{flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.trk i{display:block;height:100%;border-radius:3px;background:var(--ink)}
+.hd{position:absolute;top:122px;left:24px;right:24px}
+.hd h1{margin:0;font-size:var(--h);line-height:1.06;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+.hd p{margin:10px 0 0;font-size:16px;line-height:1.35;color:var(--ink2);text-wrap:pretty}
+.body{position:absolute;left:20px;right:20px}
+.dock{position:absolute;left:20px;right:20px;bottom:38px;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.cta{height:var(--bh);border-radius:calc(var(--bh)/2);background:var(--ac);color:#fff;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;letter-spacing:-.01em}
+.txt{height:40px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;color:var(--ink2)}
+.ops{display:grid;gap:8px}
+.op{min-height:58px;border-radius:var(--rad);background:var(--cardc);padding:10px 18px;display:flex;align-items:center;gap:12px;font-size:17px;font-weight:500}
+.op small{display:block;font-size:13.5px;font-weight:400;color:var(--ink2);margin-top:1px}
+.op .end{margin-left:auto;color:var(--ink2);font-size:13.5px;font-weight:500;display:flex}
+.op.on{background:color-mix(in srgb,var(--ac) 11%,var(--cardc));font-weight:600}
+.op.on .end{color:var(--ac)}
+.op.off{opacity:.55}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:48px;padding:0 18px;border-radius:24px;background:var(--cardc);display:flex;align-items:center;gap:8px;font-size:16px;font-weight:500}
+.chip.on{background:color-mix(in srgb,var(--ac) 11%,var(--cardc));font-weight:600}
+.chip.off{opacity:.55}
+.chip b{font-size:18px;font-weight:700}
+
+/* hero */
+.pills{position:absolute;top:64px;left:0;right:0;height:396px;overflow:hidden;display:grid;gap:10px;align-content:start;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.prow{display:flex;gap:10px;width:max-content;animation:slide 38s linear infinite}
+.prow:nth-child(even){animation-direction:reverse;animation-duration:46s}
+.prow:nth-child(3){animation-duration:52s}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.prow{animation:none}.roll i{animation:none}}
+.pill{height:48px;padding:0 16px;border-radius:24px;background:var(--cardc);display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2);white-space:nowrap}
+.pill b{font-size:19px;font-weight:700;color:var(--ink)}
+.pill.r{background:var(--ac);color:rgba(255,255,255,.85)}.pill.r b{color:#fff}
+.mark{font-weight:900;color:var(--ac);letter-spacing:-.06em;line-height:1}
+.hero{position:absolute;left:24px;right:24px;bottom:124px}
+.hero .wm{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;margin-bottom:14px}
+.hero h1{margin:0;font-size:calc(var(--h) + 10px);line-height:1.0;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+.hero p{margin:14px 0 0;font-size:17px;line-height:1.35;color:var(--ink2);text-wrap:pretty}
+
+/* test */
+.q{font-size:26px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.q small{display:block;font-size:14px;font-weight:500;color:var(--ink2);margin-bottom:8px;letter-spacing:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.an{min-height:72px;border-radius:var(--rad);background:var(--cardc);display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 12px;font-size:16px;font-weight:500}
+
+/* insight */
+.stk{border-radius:24px;background:var(--cardc);padding:20px 22px}
+.stk.back{position:absolute;left:44px;right:44px;top:0;transform:scale(.9);transform-origin:50% 0;opacity:.5;padding:14px 18px;font-size:16px;font-weight:600;filter:blur(.6px)}
+.stk.front{position:absolute;left:0;right:0;top:48px}
+.stk.front span{display:block;font-size:17px;font-weight:600;color:var(--ink2)}
+.stk.front b{display:block;margin-top:4px;font-size:27px;line-height:1.1;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+.stk.front b em{font-style:normal;color:var(--ac)}
+.rv{border-radius:20px;background:var(--cardc);padding:14px 16px;box-shadow:0 0 0 .5px var(--edge),0 12px 32px -8px rgba(20,20,20,.18)}
+.rv h6{margin:0;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.rv h6 span{margin-left:auto;font-size:12.5px;font-weight:400;color:var(--ink2)}
+.rv p{margin:6px 0 0;font-size:14.5px;line-height:1.38}
+.stars{display:flex;gap:2px;color:var(--ac);margin-top:5px}
+
+/* loader */
+.roll{position:absolute;left:0;right:0;top:372px;text-align:center}
+.roll span{display:block;font-size:17px;font-weight:500;color:var(--ink2);opacity:.35;filter:blur(1px)}
+.roll b{display:block;font-size:24px;font-weight:700;letter-spacing:-.01em;margin:12px 0}
+.cap{position:absolute;left:96px;right:96px;top:500px;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.cap i{display:block;height:100%;width:52%;border-radius:4px;background:var(--ac)}
+
+/* result */
+.chart{border-radius:24px;background:var(--cardc);padding:16px 16px 14px}
+.chart svg{display:block;width:100%;height:auto}
+.lg{display:flex;gap:16px;margin-top:8px;font-size:13.5px;color:var(--ink2)}
+.lg span{display:flex;align-items:center;gap:6px}.lg i{width:14px;height:4px;border-radius:2px}
+.fine{margin-top:12px;font-size:14px;color:var(--ink2);text-align:center}
+
+/* reviews */
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fact{border-radius:20px;background:var(--cardc);padding:14px 16px}
+.fact b{display:block;font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.fact span{display:block;font-size:13.5px;color:var(--ink2);margin-top:6px}
+
+/* reminder */
+.lock{border-radius:32px;background:#0B0B0B;color:#fff;height:300px;position:relative;overflow:hidden}
+.lock .d{position:absolute;top:26px;left:0;right:0;text-align:center;font-size:15px;font-weight:500;opacity:.8}
+.lock .t{position:absolute;top:46px;left:0;right:0;text-align:center;font-size:76px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.bn{position:absolute;left:12px;right:12px;bottom:18px;border-radius:22px;background:rgba(255,255,255,.16);padding:12px 14px;display:flex;gap:11px;align-items:center}
+.bn .ai{width:40px;height:40px;border-radius:10px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;letter-spacing:-.06em;flex:none}
+.bn b{display:flex;font-size:14.5px;font-weight:600}.bn b span{margin-left:auto;font-weight:400;opacity:.6;font-size:13px}
+.bn p{margin:1px 0 0;font-size:14.5px;line-height:1.3}
+
+/* ready */
+.deal{position:relative;height:250px}
+.cb{position:absolute;left:50%;top:10px;width:150px;height:210px;margin-left:-75px;border-radius:18px;background:var(--ac);transform:rotate(-6deg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 .5px var(--edge),0 12px 32px -8px rgba(230,15,31,.45)}
+.cb:before{content:"";position:absolute;inset:7px;border-radius:12px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}
+.cb b{font-size:78px;font-weight:900;letter-spacing:-.06em;color:#fff}
+.cb.b2{transform:rotate(5deg) translate(26px,8px);background:color-mix(in srgb,var(--ac) 55%,#000);box-shadow:none}
+.cb.b2 b{opacity:0}
+.plan{border-radius:20px;background:var(--cardc);padding:6px 18px}
+.plan div{display:grid;grid-template-columns:116px 1fr;padding:9px 0;font-size:15.5px}
+.plan div span{color:var(--ink2)}.plan div b{font-weight:500}
+.sheetgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:100%}
+.sheetgrid .phw{--s:.5}
+</style>
+</head>
+<body>
+<div class="w" id="w">
+  <div class="top">
+    <div class="stage" id="stage"></div>
+    <aside class="panel" id="panel"></aside>
+  </div>
+  <div class="seg" id="steps" role="tablist" aria-label="Screens"></div>
+  <div class="seg" id="tabs" role="tablist" aria-label="Voice"></div>
+  <div class="rows" id="rows"></div>
+  <div class="rec" id="rec"></div>
+  <div class="note" id="note"></div>
+</div>
+
+<script>
+/* The icon geometry, shared by the picker and by build.mjs, which exports the SVGs.
+   Every icon is drawn on a 24 by 24 grid as an ordered list of solid shapes and cut-outs.
+   The three directions draw the same twelve ideas with different hands:
+   bang (tapered strokes and round dots, from the ¡! mark), glass (chunky rounded solids
+   with a soft shine) and sticker (shapes cut with scissors into facets, slightly tilted). */
+var LBIcons = (function () {
+  var rad = function (d) { return d * Math.PI / 180; };
+  // Angles run clockwise from twelve o'clock.
+  var polar = function (cx, cy, r, a) { return [cx + r * Math.sin(rad(a)), cy - r * Math.cos(rad(a))]; };
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+  function line(a, b, n) { n = n || 16; var o = []; for (var i = 0; i <= n; i++) o.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]); return o; }
+  function arc(cx, cy, r, a0, a1, n) { n = n || 48; var o = []; for (var i = 0; i <= n; i++) o.push(polar(cx, cy, r, lerp(a0, a1, i / n))); return o; }
+  function spiral(cx, cy, r0, r1, a0, a1, n) { n = n || 120; var o = []; for (var i = 0; i <= n; i++) { var t = i / n; o.push(polar(cx, cy, lerp(r0, r1, t), lerp(a0, a1, t))); } return o; }
+  function cubic(p0, p1, p2, p3, n) {
+    n = n || 24; var o = [];
+    for (var i = 0; i <= n; i++) {
+      var t = i / n, u = 1 - t;
+      o.push([u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0], u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]]);
+    }
+    return o;
+  }
+  function join() { var o = []; for (var i = 0; i < arguments.length; i++) { var s = arguments[i]; o = o.concat(o.length ? s.slice(1) : s); } return o; }
+  function circle(c, r) { var n = Math.max(24, Math.round(r * 18)); return arc(c[0], c[1], r, 0, 360, n).slice(0, -1); }
+
+  // A filled outline around a centre line whose width follows w(t), with caps that bulge
+  // by a share of the half width (1 is a full round cap, 0 is flat).
+  function stroke(pts, w, capStart, capEnd) {
+    var L = [0];
+    for (var i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    var total = L[L.length - 1] || 1, left = [], right = [], tan = [];
+    for (var j = 0; j < pts.length; j++) {
+      var a = pts[Math.max(0, j - 1)], b = pts[Math.min(pts.length - 1, j + 1)];
+      var dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1;
+      var tx = dx / m, ty = dy / m, nx = -ty, ny = tx, h = w(L[j] / total) / 2;
+      tan.push([tx, ty, nx, ny, h]);
+      left.push([pts[j][0] + nx * h, pts[j][1] + ny * h]);
+      right.push([pts[j][0] - nx * h, pts[j][1] - ny * h]);
+    }
+    function cap(p, t, sign, depth) {
+      var o = [];
+      for (var k = 1; k < 12; k++) {
+        var th = Math.PI * k / 12, c = Math.cos(th), s = Math.sin(th);
+        o.push([p[0] + sign * (t[2] * c * t[4] + t[0] * s * t[4] * depth), p[1] + sign * (t[3] * c * t[4] + t[1] * s * t[4] * depth)]);
+      }
+      return o;
+    }
+    var e = pts.length - 1;
+    return left.concat(cap(pts[e], tan[e], 1, capEnd), right.reverse(), cap(pts[0], tan[0], -1, capStart));
+  }
+
+  // Rounds the corners of a polygon (closed) or a polyline (open) by r.
+  function rounded(v, r, closed) {
+    if (closed === undefined) closed = true;
+    if (!r) return v.slice();
+    var o = [], n = v.length;
+    for (var i = 0; i < n; i++) {
+      if (!closed && (i === 0 || i === n - 1)) { o.push(v[i]); continue; }
+      var p = v[(i - 1 + n) % n], c = v[i], q = v[(i + 1) % n];
+      var d1 = Math.hypot(p[0] - c[0], p[1] - c[1]), d2 = Math.hypot(q[0] - c[0], q[1] - c[1]);
+      var d = Math.min(r, d1 / 2, d2 / 2);
+      var a = [c[0] + (p[0] - c[0]) / d1 * d, c[1] + (p[1] - c[1]) / d1 * d];
+      var b = [c[0] + (q[0] - c[0]) / d2 * d, c[1] + (q[1] - c[1]) / d2 * d];
+      for (var k = 0; k <= 8; k++) {
+        var t = k / 8, u = 1 - t;
+        o.push([u*u*a[0] + 2*u*t*c[0] + t*t*b[0], u*u*a[1] + 2*u*t*c[1] + t*t*b[1]]);
+      }
+    }
+    return o;
+  }
+
+  // Ramer-Douglas-Peucker on a closed outline: curves become straight scissor cuts.
+  function simplify(pts, eps) {
+    function rdp(a) {
+      if (a.length < 3) return a;
+      var s = a[0], e = a[a.length - 1], dx = e[0] - s[0], dy = e[1] - s[1], m = Math.hypot(dx, dy) || 1e-9, best = 0, idx = 0;
+      for (var i = 1; i < a.length - 1; i++) {
+        var d = Math.abs(dy * a[i][0] - dx * a[i][1] + e[0] * s[1] - e[1] * s[0]) / m;
+        if (d > best) { best = d; idx = i; }
+      }
+      if (best <= eps) return [s, e];
+      return rdp(a.slice(0, idx + 1)).slice(0, -1).concat(rdp(a.slice(idx)));
+    }
+    var far = 0, fi = 0;
+    for (var i = 1; i < pts.length; i++) { var d = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]); if (d > far) { far = d; fi = i; } }
+    var a = rdp(pts.slice(0, fi + 1)), b = rdp(pts.slice(fi).concat([pts[0]]));
+    return a.slice(0, -1).concat(b.slice(0, -1));
+  }
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h; }
+  function rotate(pts, deg, c) { c = c || [12, 12]; var s = Math.sin(rad(deg)), k = Math.cos(rad(deg)); return pts.map(function (p) { var x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * k - y * s, c[1] + x * s + y * k]; }); }
+
+  // The brand mark's body, from Docs/langbang/icon/bangs-picked-2026-12-08.svg.
+  var BODY = join(cubic([366, 250], [366, 205], [506, 205], [506, 250], 20), line([506, 250], [466, 630], 8), cubic([466, 630], [462, 664], [410, 664], [406, 630], 16), line([406, 630], [366, 250], 8)).slice(0, -1);
+
+  // Pen: the drawing hand of one direction. Strokes taper only in the bang direction,
+  // unless a stroke asks to taper everywhere (a quote mark's tail).
+  function Pen(kind, v) {
+    this.kind = kind; this.v = v; this.ops = [];
+  }
+  Pen.prototype.add = function (pts, cut) { this.ops.push({ cut: !!cut, pts: pts }); return this; };
+  Pen.prototype.stroke = function (pts, o) {
+    o = o || {};
+    var W = this.v.weight, tp = o.taper || [1, 1], bang = this.kind === 'bang';
+    var w;
+    if (bang || o.always) w = o.shape ? function (t) { return W * o.shape(t); } : function (t) { return W * lerp(tp[0], tp[1], t); };
+    else { var u = o.solid || 1; w = function () { return W * u; }; }
+    var cs = o.caps ? o.caps[0] : 1, ce = o.caps ? o.caps[1] : 1;
+    if (!bang && !o.always) { cs = 1; ce = 1; }
+    return this.add(stroke(o.round ? rounded(pts, o.round, false) : pts, w, cs, ce), o.cut);
+  };
+  Pen.prototype.dot = function (c, k, cut) { return this.add(circle(c, this.v.dot * (k || 1)), cut); };
+  Pen.prototype.shape = function (verts, o) { o = o || {}; var r = o.r !== undefined ? o.r : this.v.radius * (o.rk || 1); return this.add(rounded(verts, r, true), o.cut); };
+
+  var ICONS = {
+    watch: { label: 'Watch', where: 'Tab bar', draw: function (p) {
+      if (p.kind === 'bang') { p.stroke(line([4.6, 12], [14.4, 12]), { taper: [4.9, 1.15], caps: [0.32, 1] }); p.dot([19.3, 12], 1); }
+      else p.shape([[5.6, 4], [5.6, 20], [19.8, 12]], { rk: 1.1 });
+    } },
+    saved: { label: 'Saved', where: 'Tab bar', draw: function (p) {
+      if (p.kind === 'bang') { p.shape([[5.2, 2.8], [18.8, 2.8], [16.6, 21.4], [12, 17.2], [7.4, 21.4]], { rk: 1.2 }); p.dot([12, 8.4], 0.9, true); }
+      else p.shape([[5.5, 2.8], [18.5, 2.8], [18.5, 21.2], [12, 16.4], [5.5, 21.2]]);
+    } },
+    talk: { label: 'Talk', where: 'Tab bar', draw: function (p) {
+      if (p.kind === 'bang') {
+        var s = 0.0335, wx = p.v.weight / 2.3, dk = p.v.dot / 2;
+        var bang = function (flip) {
+          var body = BODY.map(function (q) { return [436 + (q[0] - 436) * wx, q[1]]; });
+          var dot = circle([436, 766], 64 * dk).map(function (q) { return q; });
+          return [body, dot].map(function (poly) {
+            var r = rotate(poly, 8, [436, 512]);
+            if (flip) r = rotate(r, 180, [512, 512]);
+            r = rotate(r, -6, [512, 512]);
+            return r.map(function (q) { return [12 + (q[0] - 512) * 0.92 * s, 12 + (q[1] - 512) * 0.92 * s]; });
+          });
+        };
+        bang(false).concat(bang(true)).forEach(function (poly) { p.add(poly); });
+      } else {
+        p.stroke(line([9.3, 3.8], [9.3, 13.2]), { solid: 1.45 }); p.dot([9.3, 19.2], 1);
+        p.stroke(line([14.7, 10.8], [14.7, 20.2]), { solid: 1.45 }); p.dot([14.7, 4.8], 1);
+      }
+    } },
+    replay: { label: 'Replay', where: 'Feed rail', draw: function (p) {
+      var a = arc(12, 12.8, 7.4, 300, 14, 64);
+      p.stroke(a, { taper: [0.5, 1.25], caps: [1, 0.2] });
+      var e = a[a.length - 1], f = a[a.length - 2], tx = e[0] - f[0], ty = e[1] - f[1], m = Math.hypot(tx, ty);
+      tx /= m; ty /= m;
+      var h = p.kind === 'bang' ? 3.5 : 2.4 + p.v.weight * 0.45, L = h * 1.15;
+      p.shape([[e[0] + tx * L, e[1] + ty * L], [e[0] - ty * h - tx * 0.4, e[1] + tx * h - ty * 0.4], [e[0] + ty * h - tx * 0.4, e[1] - tx * h - ty * 0.4]], { rk: 0.45 });
+    } },
+    slow: { label: '0.75×', where: 'Feed rail', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(spiral(10.6, 11, 6.3, 1.2, 215, 215 + 520), { taper: [1.35, 0.5] });
+        p.stroke(cubic([3.2, 19.2], [9, 19.4], [17, 19.6], [20, 15.6]), { taper: [0.45, 1.5], caps: [1, 1] });
+        p.stroke(line([19.8, 15], [20.5, 11.2]), { taper: [0.75, 0.4] });
+        p.dot([20.7, 9.7], 0.62);
+      } else {
+        p.dot([10.6, 11.2], 3.05 * 2.3 / p.v.dot);
+        p.stroke(spiral(10.6, 11.2, 4.6, 0.6, 215, 215 + 380), { solid: 0.42, cut: true });
+        p.stroke(cubic([3.4, 19.3], [9, 19.4], [17, 19.6], [20, 15.8]), { solid: 0.95 });
+        p.stroke(line([19.9, 15.2], [20.5, 11.6]), { solid: 0.5 });
+        p.dot([20.6, 10.2], 0.5);
+      }
+    } },
+    subtitles: { label: 'JP', where: 'Feed rail', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([4.2, 8.6], [20, 8.6]), { taper: [1.3, 0.45], caps: [0.6, 1] });
+        p.stroke(line([4.2, 15.4], [13.8, 15.4]), { taper: [1.3, 0.5], caps: [0.6, 1] });
+        p.dot([18.4, 15.4], 0.82);
+      } else {
+        p.shape([[2.5, 4], [21.5, 4], [21.5, 17.4], [11, 17.4], [6.6, 21.4], [6.6, 17.4], [2.5, 17.4]]);
+        p.stroke(line([6.8, 9], [17.2, 9]), { solid: 0.6, cut: true });
+        p.stroke(line([6.8, 12.8], [12.2, 12.8]), { solid: 0.6, cut: true });
+        p.stroke(line([15.2, 12.8], [17.2, 12.8]), { solid: 0.6, cut: true });
+      }
+    } },
+    line: { label: 'Line', where: 'Feed rail', draw: function (p) {
+      var k = p.kind === 'bang' ? 1.2 : 1.15;
+      [7.6, 16.4].forEach(function (x) {
+        p.dot([x, 8.6], k);
+        p.stroke(cubic([x + 0.9, 8.8], [x + 2.4, 11.4], [x + 1.2, 15], [x - 2.6, 17.2]), { always: true, taper: [p.v.dot * 1.55 / p.v.weight, 0.28], caps: [0.2, 1] });
+      });
+    } },
+    share: { label: 'Share', where: 'Feed rail', draw: function (p) {
+      p.stroke(cubic([4, 20.2], [4.4, 13.4], [8.4, 10.4], [14, 10.4]), { taper: [0.5, 1.45], solid: 1.2, caps: [1, 0] });
+      p.shape([[20.8, 10.4], [13.2, 3.8], [13.2, 17]], { rk: 0.6 });
+    } },
+    caught: { label: 'Caught', where: 'Top bar and toast', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([19.6, 4.8], [10.2, 17.8]), { taper: [1.5, 0.3], caps: [0.7, 1] });
+        p.stroke(line([4.4, 11.6], [10.2, 17.8]), { taper: [1.3, 0.3], caps: [0.7, 1] });
+      } else {
+        var seal = []; for (var i = 0; i < 144; i++) { var a = i * 2.5; seal.push(polar(12, 12, 9.6 + 0.85 * Math.cos(rad(a * 12)), a)); }
+        p.add(seal);
+        p.stroke([[7.8, 12.3], [10.7, 15.1], [16.4, 9.1]], { solid: 0.62, cut: true, round: 0.8 });
+      }
+    } },
+    streak: { label: 'Streak', where: 'Saved tab and day banner', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(cubic([12.4, 16.6], [11, 12.6], [16.6, 9.6], [14, 2.8]), { shape: function (t) { return lerp(4.1, 0.2, Math.pow(t, 0.75)); }, caps: [1, 1] });
+        p.dot([7.4, 7.6], 0.85);
+      } else {
+        p.add(join(
+          cubic([12, 21.6], [8.2, 21.6], [4.8, 19], [4.8, 14.8]),
+          cubic([4.8, 14.8], [4.8, 11.8], [6.6, 10], [8.2, 9.2]),
+          cubic([8.2, 9.2], [8.4, 11.4], [9.4, 12.6], [10.6, 12.6]),
+          cubic([10.6, 12.6], [10, 8.6], [11, 5.2], [13.4, 2.4]),
+          cubic([13.4, 2.4], [17.6, 6.4], [19.4, 10.8], [19.2, 14.8]),
+          cubic([19.2, 14.8], [19, 19], [15.8, 21.6], [12, 21.6])
+        ).slice(0, -1));
+      }
+    } },
+    hear: { label: 'Hear it', where: 'Word card and Saved rows', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([3.4, 12], [11, 12]), { taper: [1.7, 5.6], caps: [0.4, 0.15] });
+        p.stroke(arc(11, 12, 4.9, 52, 128), { shape: function (t) { return 0.35 + 0.85 * Math.sin(Math.PI * t); } });
+        p.stroke(arc(11, 12, 8.6, 48, 132), { shape: function (t) { return 0.35 + 0.85 * Math.sin(Math.PI * t); } });
+      } else {
+        p.shape([[2.8, 8.6], [6.8, 8.6], [11.8, 4], [11.8, 20], [6.8, 15.4], [2.8, 15.4]], { rk: 0.6 });
+        p.stroke(arc(11.8, 12, 4.4, 55, 125), { solid: 0.8 });
+        p.stroke(arc(11.8, 12, 8.2, 50, 130), { solid: 0.8 });
+      }
+    } },
+    settings: { label: 'Settings', where: 'Saved tab', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([3.4, 7.6], [11.6, 7.6]), { taper: [1.25, 0.5], caps: [0.6, 1] });
+        p.stroke(line([18.7, 7.6], [20.6, 7.6]), { taper: [0.55, 0.45] });
+        p.dot([15.1, 7.6], 1.15);
+        p.stroke(line([3.4, 16.4], [5.4, 16.4]), { taper: [1.25, 1.1], caps: [0.6, 1] });
+        p.stroke(line([12.4, 16.4], [20.6, 16.4]), { taper: [1.0, 0.45] });
+        p.dot([8.9, 16.4], 1.15);
+      } else {
+        p.stroke(line([3.6, 7.6], [20.4, 7.6]), { solid: 0.78 });
+        p.dot([15.1, 7.6], 1.15 + 1.2 / p.v.dot, true); p.dot([15.1, 7.6], 1.15);
+        p.stroke(line([3.6, 16.4], [20.4, 16.4]), { solid: 0.78 });
+        p.dot([8.9, 16.4], 1.15 + 1.2 / p.v.dot, true); p.dot([8.9, 16.4], 1.15);
+      }
+    } }
+  };
+
+  var DIRECTIONS = {
+    bang: { name: 'A: Strokes that taper into a dot', folder: 'bang',
+      line: 'Every icon is built from the mark itself: a stroke that thins out, and a round dot.',
+      tradeoff: 'Most its own. The thin ends need the 18pt rail size; below 16pt they fade.',
+      dials: { weight: [2.3, 1.6, 3.2, 0.05, 'Stroke weight'], radius: [1.2, 0, 3, 0.1, 'Corner radius'], dot: [2.0, 1.4, 2.8, 0.05, 'Dot size'], highlight: [0, 0, 0.6, 0.01, 'Highlight strength'] } },
+    glass: { name: 'B: Chunky with a glass shine', folder: 'glass',
+      line: 'Heavy rounded solids with a soft shine top left, like the icon’s glass.',
+      tradeoff: 'Reads at any size and sits with Liquid Glass, but stands closest to SF Symbols.',
+      dials: { weight: [3.0, 2.2, 4, 0.05, 'Stroke weight'], radius: [2.4, 0.5, 4, 0.1, 'Corner radius'], dot: [2.4, 1.6, 3.2, 0.05, 'Dot size'], highlight: [0.5, 0, 0.8, 0.01, 'Highlight strength'] } },
+    sticker: { name: 'C: Cut with scissors, a little tilted', folder: 'sticker',
+      line: 'Each shape is cut in straight facets and set at a small tilt, like the milestone stickers.',
+      tradeoff: 'Has the most character and matches the stickers, but a tilted nav can read as untidy.',
+      dials: { weight: [2.6, 1.8, 3.6, 0.05, 'Stroke weight'], radius: [0.75, 0.1, 1.4, 0.01, 'Cut size'], dot: [2.2, 1.5, 3, 0.05, 'Dot size'], highlight: [0.22, 0, 0.6, 0.01, 'Highlight strength'], tilt: [6, 0, 12, 0.5, 'Tilt'], rough: [0.45, 0, 0.9, 0.01, 'Roughness'] } }
+  };
+
+  function defaults(kind) { var o = {}, d = DIRECTIONS[kind].dials; for (var k in d) o[k] = d[k][0]; return o; }
+  var f = function (n) { return Math.round(n * 100) / 100; };
+  function toPath(pts) { return 'M' + pts.map(function (q) { return f(q[0]) + ' ' + f(q[1]); }).join('L') + 'Z'; }
+
+  // The finished outlines of one icon in one direction.
+  function outlines(name, kind, v) {
+    var p = new Pen(kind, v);
+    ICONS[name].draw(p);
+    var ops = p.ops;
+    if (kind === 'sticker') {
+      var r = rng(hash(name)), tilt = (r() < 0.5 ? -1 : 1) * v.tilt * (0.6 + 0.4 * r());
+      ops = ops.map(function (op) {
+        var s = simplify(op.pts, v.radius).map(function (q) { return [q[0] + (r() - 0.5) * v.rough, q[1] + (r() - 0.5) * v.rough]; });
+        return { cut: op.cut, pts: rotate(s, tilt) };
+      });
+    }
+    return ops;
+  }
+
+  // An SVG string. ID is swapped per instance, so many copies can live in one page.
+  function svgBody(name, kind, v) {
+    var ops = outlines(name, kind, v), h = v.highlight || 0;
+    var mask = ops.map(function (op) { return '<path d="' + toPath(op.pts) + '" fill="' + (op.cut ? '#000' : '#fff') + '"/>'; }).join('');
+    var defs = '<mask id="m-ID" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#000"/>' + mask + '</mask>';
+    var shine = '';
+    if (h > 0 && kind === 'sticker') {
+      shine = '<path d="M0 9.5L9.5 0H12.5L0 12.5Z" fill="#fff" fill-opacity="' + f(h) + '"/>';
+    } else if (h > 0) {
+      defs += '<radialGradient id="g-ID" cx="0.34" cy="0.24" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="' + f(h) + '"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+        + '<linearGradient id="s-ID" x1="0" y1="0" x2="0" y2="1"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="' + f(h * 0.45) + '"/></linearGradient>';
+      shine = '<rect width="24" height="24" fill="url(#g-ID)"/><rect width="24" height="24" fill="url(#s-ID)"/>';
+    }
+    return '<defs>' + defs + '</defs><g mask="url(#m-ID)"><rect width="24" height="24" fill="currentColor"/>' + shine + '</g>';
+  }
+  function svg(name, kind, v, size, id) {
+    var body = svgBody(name, kind, v).replace(/ID/g, id || (kind + '-' + name));
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"' + (size ? ' width="' + size + '" height="' + size + '"' : '') + ' aria-hidden="true">' + body + '</svg>';
+  }
+
+  // One path, no mask, for the app's asset catalog: solid shapes wind clockwise and cut-outs
+  // counter-clockwise, so the default nonzero fill unions the solids and punches the holes.
+  // Holds while no cut-out spans two solids and the highlight is off, which is true for direction A.
+  function flatSvg(name, kind, v, box) {
+    var area = function (q) { var s = 0; for (var i = 0; i < q.length; i++) { var j = (i + 1) % q.length; s += q[i][0] * q[j][1] - q[j][0] * q[i][1]; } return s; };
+    var d = outlines(name, kind, v).map(function (op) {
+      var cw = area(op.pts) > 0;
+      return toPath(cw === !op.cut ? op.pts : op.pts.slice().reverse());
+    }).join('');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (box || '0 0 24 24') + '" width="24" height="24"><path d="' + d + '" fill="#000"/></svg>';
+  }
+
+  return { ICONS: ICONS, DIRECTIONS: DIRECTIONS, defaults: defaults, svgBody: svgBody, svg: svg, flatSvg: flatSvg };
+})();
+if (typeof module !== 'undefined') module.exports = LBIcons;
+</script>
+<script>
+(function () {
+var INIT = {};
+var STEPS = ['Hello', 'Language', 'Level', 'Check', 'Why', 'Good news', 'Topics', 'Daily', 'Building', 'Result', 'Reviews', 'Reminder', 'Ready'];
+var state = { voice: INIT.voice || 'nose', step: INIT.step || 0, ground: INIT.ground || 'paper', h: 34, bh: 56, rad: 16 };
+var uid = 0;
+function ic(n, s) { return LBIcons.svg(n, 'bang', { weight: 2.3, radius: 1.2, dot: 2.0, highlight: 0 }, s, 'k' + (uid++)).replace('<svg', '<svg class="ic"'); }
+var star = '<svg width="13" height="13" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.6l2.8 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.8 3.3 1.3-6.5L2.6 9.4l6.6-.8z"/></svg>';
+var stars = '<span class="stars">' + star + star + star + star + star + '</span>';
+var chev = '<svg width="10" height="17" viewBox="0 0 10 17"><path d="M8.5 1.5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* Two voices for the same screens. `nose` is the one Andreas asked for. */
+var COPY = {
+  nose: {
+    hello: ['Language learning with benefits', 'Real people, real sentences, one new word at a time. No drills. No strings.', 'Let’s bang'],
+    language: ['Who do you want to get to know?', 'Japanese is ready now. The others are still getting dressed.'],
+    level: ['How far have you two gone?', 'No judgement. We check in a second.', ['We just met', 'A few words in', 'We can hold a conversation', 'It’s getting serious']],
+    check: ['Prove it', 'Six words, easiest first. We stop at your first miss.', 'Skip, we just met'],
+    why: ['What’s it for?', 'Pick any. Your first clips follow.', ['A trip', 'Anime with no subtitles', 'Someone special', 'Work', 'The thrill of it']],
+    news: ['You’re not bad at languages.', 'Good news.', 'Drills are boring. <em>Here you only watch.</em>'],
+    topics: ['What are you into?', 'Pick one or two. We won’t tell.'],
+    daily: ['How long can you last?', 'Short and every day beats long and once a week.', [['A quickie', '1 round, about 2 minutes'], ['A proper session', '3 rounds, about 6 minutes'], ['All night', '6 rounds, about 12 minutes']]],
+    building: ['Sizing you up', 'Picking your first word', 'Lining up your clips', 'Getting you in the mood'],
+    result: ['3 rounds a day is 90 new words a month', 'Each one comes back in ten more clips, so it stays.', 'I can do that'],
+    reviews: ['Everyone’s doing it', 'Continue'],
+    reminder: ['Want us to text you?', 'One message a day, at the time you pick. Your phone asks first.', '最高に misses you. Got two minutes?', 'Text me at 20:00'],
+    ready: ['Ready to bang?', 'Your first word is face down. Flip it.', 'Bang']
+  },
+  calm: {
+    hello: ['Learn a language by watching', 'Real people, real sentences, one new word at a time.', 'Get started'],
+    language: ['What do you want to learn?', 'Japanese is live. The rest are on the way.'],
+    level: ['How much Japanese do you know?', 'This sets where you start. We check in a second.', ['None yet', 'A few words', 'I get by', 'A lot']],
+    check: ['Let’s see what you know', 'Six words, easiest first. We stop at your first miss.', 'Skip, I’m new to this'],
+    why: ['Why Japanese?', 'Pick any. Your first clips follow.', ['A trip', 'Anime with no subtitles', 'Someone I know', 'Work', 'Just because']],
+    news: ['Most people quit language apps.', 'Good news.', 'Drills are boring. <em>Here you only watch.</em>'],
+    topics: ['What do you like watching?', 'Pick one or two.'],
+    daily: ['How much a day?', 'Short and every day beats long and once a week.', [['One round', 'about 2 minutes'], ['Three rounds', 'about 6 minutes'], ['Six rounds', 'about 12 minutes']]],
+    building: ['Reading your answers', 'Picking your first word', 'Lining up your clips', 'Building your plan'],
+    result: ['3 rounds a day is 90 new words a month', 'Each one comes back in ten more clips, so it stays.', 'Sounds good'],
+    reviews: ['People stick with it', 'Continue'],
+    reminder: ['Want a daily reminder?', 'One message a day, at the time you pick. Your phone asks first.', 'Your word for today is waiting. Two minutes?', 'Remind me at 20:00'],
+    ready: ['You’re set', 'Your first word is waiting.', 'Start watching']
+  }
+};
+var VOICES = {
+  nose: { title: 'On the nose', line: 'The voice you asked for: “Language learning with benefits” opens it and “Ready to bang?” closes it, with the same joke carried through the questions.', risk: 'Risk: thirteen screens of innuendo can wear thin, and “How far have you two gone?” has to be read twice before it means your level.' },
+  calm: { title: 'Dialled back', line: 'Same screens with plain questions. The bang stays in the name, the mark and the last button.', risk: 'Risk: it reads like any language app until the first card.' }
+};
+
+var status = '<div class="st"><b>9:41</b><i></i></div>';
+function bar(n) { return '<div class="bar"><span class="bk">' + chev + '</span><span class="trk"><i style="width:' + Math.round(12 + 88 * n / 11) + '%"></i></span></div>'; }
+function head(t, s) { return '<div class="hd"><h1>' + t + '</h1>' + (s ? '<p>' + s + '</p>' : '') + '</div>'; }
+function dock(label, text) { return '<div class="dock">' + (text ? '<div class="txt">' + text + '</div>' : '') + (label ? '<div class="cta">' + label + '</div>' : '') + '</div><div class="hm"></div>'; }
+function op(label, sub, on, end, off) { return '<div class="op ' + (on ? 'on' : '') + (off ? ' off' : '') + '"><span>' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="end">' + (on ? ic('caught', 20) : (end || '')) + '</span></div>'; }
+function mk(size) { return '<span class="mark" style="font-size:' + size + 'px">¡!</span>'; }
+var WORDS = [['最高', 'the best'], ['美味しい', 'delicious'], ['ご飯', 'rice'], ['大好き', 'love it'], ['びっくり', 'surprised'], ['元気', 'lively'], ['雰囲気', 'the vibe'], ['嬉しい', 'happy'], ['今日', 'today'], ['唐揚げ', 'fried chicken'], ['場所', 'place'], ['うまい', 'tasty'], ['忘れる', 'to forget'], ['憧れ', 'longing'], ['観光', 'sightseeing'], ['いっぱい', 'lots']];
+function pills() {
+  var rows = '';
+  for (var r = 0; r < 7; r++) {
+    var one = '';
+    for (var i = 0; i < 8; i++) { var w = WORDS[(r * 3 + i) % WORDS.length]; one += '<span class="pill' + ((r * 8 + i) % 7 === 3 ? ' r' : '') + '"><b class="jpf">' + w[0] + '</b>' + w[1] + '</span>'; }
+    rows += '<div class="prow" style="margin-left:' + (-40 - r * 34) + 'px">' + one + one + '</div>';
+  }
+  return '<div class="pills">' + rows + '</div>';
+}
+function review(title, who, text, style) { return '<div class="rv" style="' + (style || '') + '"><h6>' + title + '<span>' + who + '</span></h6>' + stars + '<p>' + text + '</p></div>'; }
+
+var SCREENS = [
+  function (c) { return pills() + status + '<div class="hero"><div class="wm">' + mk(24) + 'LangBang</div><h1>' + c.hello[0] + '</h1><p>' + c.hello[1] + '</p></div>' + dock(c.hello[2]); },
+  function (c) { return status + bar(0) + head(c.language[0], c.language[1]) + '<div class="body" style="top:268px"><div class="ops">' + op('<span class="jpf">日本語</span>&nbsp; Japanese', '', true) + op('Español&nbsp; Spanish', '', false, 'Soon', true) + op('<span class="jpf">한국어</span>&nbsp; Korean', '', false, 'Soon', true) + op('Français&nbsp; French', '', false, 'Soon', true) + op('Deutsch&nbsp; German', '', false, 'Soon', true) + '</div></div>' + dock('Continue'); },
+  function (c) { return status + bar(1) + head(c.level[0], c.level[1]) + '<div class="body" style="top:250px"><div class="ops">' + c.level[2].map(function (l, i) { return op(l, '', i === 1); }).join('') + '</div></div>' + dock('Continue'); },
+  function (c) { return status + bar(2) + head(c.check[0], c.check[1]) + '<div class="body" style="top:262px"><div class="q"><small>Word 2 of 6</small>What does <span class="jpf">美味しい</span> mean?</div><div class="grid2"><div class="an">expensive</div><div class="an">delicious</div><div class="an">early</div><div class="an">lively</div></div></div>' + dock('', c.check[2]); },
+  function (c) { return status + bar(3) + head(c.why[0], c.why[1]) + '<div class="body" style="top:226px"><div class="ops">' + c.why[2].map(function (l, i) { return op(l, '', i === 1 || i === 2); }).join('') + '</div></div>' + dock('Continue'); },
+  function (c) { return status + bar(4) + '<div class="body" style="top:128px;height:560px"><div class="stk back">' + c.news[0] + '</div><div class="stk front"><span>' + c.news[1] + '</span><b>' + c.news[2] + '</b></div>'
+      + review('Finally stuck', 'Nov 3, mika_learns', 'Three apps and two textbooks before this. Turns out I just needed to watch people talk about food.', 'position:absolute;left:0;right:18px;top:246px;transform:rotate(-3deg)')
+      + review('Dangerously watchable', 'Oct 21, tomdoesjapan', 'Opened it for five minutes on the train. Missed my stop. Learned <span class="jpf">塩むすび</span>.', 'position:absolute;left:22px;right:0;top:386px;transform:rotate(2deg)') + '</div>' + dock('Continue'); },
+  function (c) { return status + bar(5) + head(c.topics[0], c.topics[1]) + '<div class="body" style="top:' + (c.topics[1].length > 22 ? 236 : 236) + 'px"><div class="chips"><span class="chip on"><b class="jpf">食</b>Food</span><span class="chip on"><b class="jpf">街</b>Tokyo life</span><span class="chip"><b class="jpf">遊</b>Anime and games</span><span class="chip off"><b class="jpf">音</b>Music, soon</span><span class="chip off"><b class="jpf">旅</b>Travel, soon</span><span class="chip off"><b class="jpf">笑</b>Comedy, soon</span></div></div>' + dock('Continue'); },
+  function (c) { return status + bar(6) + head(c.daily[0], c.daily[1]) + '<div class="body" style="top:250px"><div class="ops">' + c.daily[2].map(function (l, i) { return op(l[0], l[1], i === 1); }).join('') + '</div></div>' + dock('Continue'); },
+  function (c) { return status + bar(7) + '<div style="position:absolute;left:0;right:0;top:250px;text-align:center">' + mk(64) + '</div><div class="roll"><span>' + c.building[0] + '</span><b>' + c.building[1] + '</b><span>' + c.building[2] + '</span></div><div class="cap"><i></i></div><div class="hm"></div>'; },
+  function (c) { return status + bar(8) + head(c.result[0], c.result[1]) + '<div class="body" style="top:' + (state.h > 36 ? 330 : 300) + 'px"><div class="chart"><svg viewBox="0 0 318 190"><g stroke="var(--edge)" stroke-width="1" stroke-dasharray="3 5">' + [38, 76, 114, 152].map(function (y) { return '<path d="M0 ' + y + 'H318"/>'; }).join('') + '</g><path d="M4 172 C70 168 130 160 190 156 S280 152 314 151" fill="none" stroke="var(--ink2)" stroke-width="3.5" stroke-linecap="round" opacity=".45"/><path d="M4 172 C80 166 140 138 200 92 S286 26 314 14" fill="none" stroke="var(--ac)" stroke-width="4.5" stroke-linecap="round"/><circle cx="314" cy="14" r="6.5" fill="var(--ac)"/><text x="4" y="14" font-size="12" fill="var(--ink2)" font-family="inherit">Words that stay</text><text x="314" y="186" font-size="12" fill="var(--ink2)" text-anchor="end" font-family="inherit">30 days</text></svg><div class="lg"><span><i style="background:var(--ac)"></i>Meeting a word again in clips</span><span><i style="background:var(--ink2);opacity:.45"></i>Cramming</span></div></div><div class="fine">One new word a round, 3 rounds a day.</div></div>' + dock(c.result[2]); },
+  function (c) { return status + bar(9) + head(c.reviews[0], '') + '<div class="body" style="top:' + (182 + (state.h - 34)) + 'px"><div class="facts"><div class="fact"><b>4.9</b>' + stars + '<span>out of 5 on the App Store</span></div><div class="fact"><b>12,000</b><span style="margin-top:23px">people learning this week</span></div></div><div style="height:10px"></div>'
+      + review('The only app I open on purpose', 'Hana K.', 'I have quit every language app I ever paid for. This one I just kept scrolling, and one day I understood a whole ramen review without looking anything up.')
+      + '<div style="height:10px"></div>' + review('My commute is in Japanese now', 'Sep 12, devon.w', 'Ten clips, one new word, a little test. It never feels like studying.') + '</div>' + dock(c.reviews[1]); },
+  function (c) { return status + bar(10) + head(c.reminder[0], c.reminder[1]) + '<div class="body" style="top:' + (270 + (state.h - 34) * 2) + 'px"><div class="lock"><div class="d">Wednesday 9 December</div><div class="t">20:00</div><div class="bn"><span class="ai">¡!</span><span style="flex:1;min-width:0"><b>LangBang<span>now</span></b><p>' + c.reminder[2].replace('最高に', '<span class="jpf">最高に</span>') + '</p></span></div></div></div>' + dock(c.reminder[3], 'Not now'); },
+  function (c) { return status + bar(11) + head(c.ready[0], c.ready[1]) + '<div class="body" style="top:' + (216 + (state.h - 34)) + 'px"><div class="deal"><div class="cb b2"><b>¡!</b></div><div class="cb"><b>¡!</b></div></div><div class="plan"><div><span>Learning</span><b>Japanese</b></div><div><span>Starting from</span><b>' + c.level[2][1] + '</b></div><div><span>Each day</span><b>3 rounds, about 6 minutes</b></div><div><span>Reminder</span><b>20:00</b></div></div></div>' + dock(c.ready[2]); }
+];
+function phone(step) {
+  var style = '--h:' + state.h + 'px;--bh:' + state.bh + 'px;--rad:' + state.rad + 'px';
+  return '<div class="phw"><div class="ph ' + (state.ground === 'black' ? 'dark' : '') + '" style="' + style + '">' + SCREENS[step](COPY[state.voice]) + '</div></div>';
+}
+
+var $ = function (id) { return document.getElementById(id); };
+var DIALS = {
+  h: { label: 'Headline size', min: 28, max: 40, step: 1, unit: 'pt' },
+  bh: { label: 'Button height', min: 48, max: 62, step: 1, unit: 'pt' },
+  rad: { label: 'Option corner', min: 10, max: 24, step: 1, unit: 'pt' }
+};
+function dial(k) {
+  var d = DIALS[k], v = state[k];
+  return '<div class="dial" role="slider" tabindex="0" aria-label="' + d.label + '" aria-valuemin="' + d.min + '" aria-valuemax="' + d.max + '" aria-valuenow="' + v + '" data-k="' + k + '"><i style="width:' + (v - d.min) / (d.max - d.min) * 100 + '%"></i><b>' + d.label + '</b><em>' + v + d.unit + '</em></div>';
+}
+function config() { return JSON.stringify({ onboarding: 'v2', voice: state.voice, ground: state.ground, headlineSize: state.h, buttonHeight: state.bh, optionCorner: state.rad }); }
+function renderPanel() {
+  $('panel').innerHTML = '<h4>Dials<span>v1</span></h4><p class="who">' + VOICES[state.voice].title + '</p>' + dial('h') + dial('bh') + dial('rad')
+    + '<div class="sw"><button data-g="paper" class="' + (state.ground === 'paper' ? 'on' : '') + '"><i style="background:#F6F4EF"></i>Paper</button><button data-g="black" class="' + (state.ground === 'black' ? 'on' : '') + '"><i style="background:#000"></i>Black</button></div>'
+    + '<button class="copy" id="copy">Copy config</button><div class="cfg" id="cfg"></div>';
+}
+function fit() { var w = $('stage').clientWidth - 32; $('stage').style.setProperty('--s', Math.max(.5, Math.min(.8, w / 390))); }
+function renderStage() {
+  uid = 0;
+  if (INIT.sheet) { $('stage').innerHTML = '<div class="sheetgrid">' + SCREENS.map(function (_, i) { return phone(i); }).join('') + '</div>'; return; }
+  $('stage').innerHTML = phone(state.step); fit();
+}
+function renderChrome() {
+  $('steps').innerHTML = STEPS.map(function (s, i) { return '<button role="tab" aria-selected="' + (i === state.step) + '" data-step="' + i + '" class="' + (i === state.step ? 'on' : '') + '">' + s + '</button>'; }).join('');
+  var keys = ['nose', 'calm'];
+  $('tabs').innerHTML = keys.map(function (k) { return '<button role="tab" aria-selected="' + (k === state.voice) + '" data-voice="' + k + '" class="' + (k === state.voice ? 'on' : '') + '">' + VOICES[k].title + '</button>'; }).join('');
+  $('rows').innerHTML = keys.map(function (k) { var o = VOICES[k]; return '<div class="row ' + (k === state.voice ? 'on' : '') + '" data-voice="' + k + '"><h5>' + o.title + '</h5><p>' + o.line + ' <span class="risk">' + o.risk + '</span></p></div>'; }).join('');
+  $('rec').innerHTML = '<b>My pick: On the nose, on paper.</b> It is what you asked for, and paper matches the word cards, so the first card feels like it belongs. I would keep “How far have you two gone?” only if it tests well on someone who has not seen the app; the plain question is one tap away in Dialled back.';
+  $('note').innerHTML = '<b>Where each screen comes from</b><ul>'
+    + '<li>From TunnelVision: the word pills drifting behind the opening, the back button with a progress bar, the stacked “good news” card with reviews sliding in, the “building your plan” wait, the curve, the reviews with a rating and a head count, the lock screen that shows the reminder before the phone asks.</li>'
+    + '<li>New for LangBang: the six-word check that sets your level, rounds as the daily goal, and the face-down first card on the last screen that flips into your first new word.</li>'
+    + '<li>Left out: the account, the paywall, friends, app limits and the founders’ note. None of them has anything behind it here.</li>'
+    + '<li>Made up for the demo: both reviews on “Good news”, both on “Reviews”, the 4.9 and the 12,000. LangBang has no users yet. Sources in the app will say so, and they have to go before anything public.</li>'
+    + '<li>The curve is a sketch of the method, with no numbers on it. “90 new words a month” is arithmetic: one new word a round, three rounds a day, thirty days.</li></ul>';
+}
+function render() { renderStage(); renderPanel(); renderChrome(); }
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-voice],[data-step],[data-g],#copy'); if (!t) return;
+  if (t.dataset.voice) { state.voice = t.dataset.voice; render(); }
+  else if (t.dataset.step) { state.step = +t.dataset.step; render(); }
+  else if (t.dataset.g) { state.ground = t.dataset.g; renderStage(); renderPanel(); }
+  else if (t.id === 'copy') {
+    var c = config(), done = function () { t.textContent = 'Copied'; setTimeout(function () { t.textContent = 'Copy config'; }, 1200); };
+    var show = function () { var el = $('cfg'); el.style.display = 'block'; el.textContent = c; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(done, show); else show();
+  }
+});
+function setDial(el, x) {
+  var k = el.dataset.k, d = DIALS[k], r = el.getBoundingClientRect(), v = d.min + Math.max(0, Math.min(1, (x - r.left) / r.width)) * (d.max - d.min);
+  state[k] = Math.round(v / d.step) * d.step; paint(el, k);
+}
+function paint(el, k) { var d = DIALS[k], v = state[k]; el.querySelector('i').style.width = (v - d.min) / (d.max - d.min) * 100 + '%'; el.querySelector('em').textContent = v + d.unit; el.setAttribute('aria-valuenow', v); renderStage(); }
+var drag = null;
+document.addEventListener('pointerdown', function (e) { var el = e.target.closest('.dial'); if (!el) return; drag = el; el.setPointerCapture(e.pointerId); setDial(el, e.clientX); });
+document.addEventListener('pointermove', function (e) { if (drag) setDial(drag, e.clientX); });
+document.addEventListener('pointerup', function () { drag = null; });
+document.addEventListener('keydown', function (e) {
+  var el = e.target.closest && e.target.closest('.dial'); if (!el) return;
+  var k = el.dataset.k, d = DIALS[k], dir = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0; if (!dir) return;
+  e.preventDefault(); state[k] = Math.max(d.min, Math.min(d.max, state[k] + dir * d.step)); paint(el, k);
+});
+window.addEventListener('resize', fit);
+render();
+})();
+</script>
+</body>
+</html>
