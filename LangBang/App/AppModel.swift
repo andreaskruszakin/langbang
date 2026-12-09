@@ -311,15 +311,17 @@ final class AppModel {
     var collectible: [Word] { library.words.values.filter { !$0.isGrammar }.sorted { $0.id < $1.id } }
 
     /// A few words at every level and status, one needing a refresh, so Your words and the cards
-    /// have something to show.
+    /// have something to show. めちゃくちゃ and konbini are the awkward ones: the longest word a card
+    /// shows, and a meaning of two words.
     private func seedWords() {
         let picks: [(String, Int)] = [("saikou", 1), ("shiomusubi", 2), ("gohan", 3), ("oishii", 4),
-                                      ("karaage", 1), ("issho", 2)]
+                                      ("karaage", 1), ("isshoni", 2),
+                                      ("mechakucha", 1), ("konbini", 2)]
         for (offset, pick) in picks.enumerated() where library.words[pick.0] != nil {
             let clipID = library.clips.first { $0.contains(pick.0) }?.id
             state.words[pick.0] = WordRecord(level: pick.1, number: offset + 1, clipID: clipID,
                                              metAt: .now.addingTimeInterval(Double(-offset) * 3600),
-                                             rightAnswers: pick.1 - 1, needsRefresh: pick.0 == "issho")
+                                             rightAnswers: pick.1 - 1, needsRefresh: pick.0 == "isshoni")
             state.seenWords.insert(pick.0)
         }
         state.exp = 640

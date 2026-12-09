@@ -20,17 +20,17 @@ final class CardGameUITests: XCTestCase {
             .matching(NSPredicate(format: "identifier == 'stage-card' AND value == %@", value)).firstMatch
     }
 
-    /// The card lands face down and has turned face up about 700ms later. A test can't watch a turn
-    /// that short, so it reads the haptics: the whoosh as the deal starts, no tick (the card was never
-    /// turned onto its back, so it landed face down), and the thud halfway through the turn, at the
-    /// flight's 560ms plus 90ms plus half of the 620ms turn.
+    /// The card lands face down and has turned face up about 700ms later: a 90ms beat and the 620ms
+    /// turn. A test can't watch a turn that short, so it reads the trace the card leaves: the whoosh of
+    /// the deal, the landing, no tick (it was never turned onto its back, so it landed face down), the
+    /// thud halfway round, and the face coming up.
     func testCardLandsFaceDownThenTurns() {
         let app = launch([])
         XCTAssertTrue(card(app, "face up").waitForExistence(timeout: 6), "The card never turned face up")
         let trace = traced(app)
-        XCTAssertEqual(Array(trace.map(\.name).prefix(2)), ["whoosh", "thud"], "\(trace)")
-        let thud = trace[1].at - trace[0].at
-        XCTAssertEqual(Double(thud), 560 + 90 + 0.48 * 620, accuracy: 250, "The turn came round at \(thud)ms")
+        XCTAssertEqual(Array(trace.map(\.name).prefix(4)), ["whoosh", "landed", "thud", "faceUp"], "\(trace)")
+        let turn = trace[3].at - trace[1].at
+        XCTAssertEqual(Double(turn), 90 + 620, accuracy: 120, "Face up \(turn)ms after it landed")
     }
 
     /// "Play the clip" sends the card into the words counter, which counts it.
@@ -83,7 +83,13 @@ final class CardGameUITests: XCTestCase {
         check(app, "the new word")
         app.terminate()
         app = launch(["-jump", "legendary"])
-        XCTAssertTrue(app.buttons["keep-going"].waitForExistence(timeout: 12), "No Legendary showcase")
+        let keepGoing = app.buttons.matching(NSPredicate(format: "identifier == 'keep-going' AND enabled == true")).firstMatch
+        XCTAssertTrue(keepGoing.waitForExistence(timeout: 12), "No Legendary showcase")
+        let gold = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'stage-card'")).firstMatch
+        XCTAssertTrue(gold.descendants(matching: .any).matching(NSPredicate(format: "value == 'Legendary'")).firstMatch.exists,
+                      "The showcase card never came round gold")
+        XCTAssertTrue(app.staticTexts["haptic-trace"].label.contains("rise"), "No climbing buzz before the turn")
         check(app, "the round end")
         app.terminate()
         app = launch(["-seedWords", "-words"])

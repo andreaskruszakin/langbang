@@ -172,7 +172,8 @@ private struct LegendaryShowcase: View {
                           fresh: status == .legendary)
                     .bangBurst(trigger: burst, pieces: LBCard.legendaryBurst, reach: 260,
                                colours: (LBColor.goldLight, LBColor.gold))
-                    .padding(.top, LBCard.stageTop + 30)
+                    // The round end runs under the status bar, so the card stands lower than a new word's.
+                    .padding(.top, LBCard.stageTop + 84)
             }
             Spacer(minLength: 0)
             Button("Keep going", action: onClose)

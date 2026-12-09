@@ -9,18 +9,19 @@ struct ClipBlurBackdrop: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        ZStack {
-            LBColor.ink
-            if reduceTransparency {
-                LBColor.ink.opacity(0.9)
-            } else {
-                ClipFrame(url: url, seconds: seconds)
-                    .blur(radius: LBCard.blurOverClip, opaque: true)
-                    .saturation(1.35)
-                    .overlay { LBColor.ink.opacity(LBCard.tintOverClip) }
+        // The ground sets the size; a filled frame inside a stack would make the stack as wide as the
+        // frame and push the card and its button off the screen.
+        LBColor.ink
+            .overlay {
+                if !reduceTransparency {
+                    ClipFrame(url: url, seconds: seconds)
+                        .blur(radius: LBCard.blurOverClip, opaque: true)
+                        .saturation(1.35)
+                        .overlay { LBColor.ink.opacity(LBCard.tintOverClip) }
+                }
             }
-        }
-        .ignoresSafeArea()
+            .clipped()
+            .ignoresSafeArea()
         .accessibilityHidden(true)
     }
 }

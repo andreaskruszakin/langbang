@@ -102,6 +102,9 @@ struct WordCardFace: View {
         .cardFinish(status, tilt: tilt)
         .overlay { CardFrame(status: status, size: size, tilt: tilt) }
         .clipShape(shape)
+        // Clipping only cuts the drawing: the stamped drawing's material is three times its size, and
+        // without this a card in the grid caught taps meant for the filters above it.
+        .contentShape(shape)
         // A small card reads as one element; a large one keeps its hear button reachable.
         .accessibilityElement(children: size == .small ? .ignore : .contain)
         .accessibilityLabel(content.spoken)
@@ -331,8 +334,10 @@ struct StatusLadder: View {
             }
         }
         .accessibilityHidden(true)
-        .onAppear {
-            guard fresh else { return }
+        // A card can turn into its status while it is on screen, so the pop follows `fresh`, not the
+        // ladder's first appearance.
+        .onChange(of: fresh, initial: true) { _, new in
+            guard new else { return }
             withAnimation(LBMotion.cardArrive) { popped = true }
         }
     }

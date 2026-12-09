@@ -202,6 +202,7 @@ struct StageCard: View {
             Task {
                 try? await Task.sleep(for: .seconds(flight))
                 landed = true
+                CardHapticTrace.shared.mark("landed")
                 try? await Task.sleep(for: .seconds(LBCard.Time.turnDelay))
                 turned += 1
                 performTurn()
@@ -241,7 +242,7 @@ struct StageCard: View {
             if toFront { CardHaptic.thud.play() }
             try? await Task.sleep(for: .seconds(LBCard.Time.turn * 0.52))
             settled = true
-            if toFront { onFaceUp() }
+            if toFront { CardHapticTrace.shared.mark("faceUp"); onFaceUp() }
         }
     }
 
