@@ -7,7 +7,9 @@
    "ramen, Chinese-style noodle soup"
   ],
   "pos": "noun",
-  "band": 3
+  "band": 3,
+  "definitionJa": "中華風のめんをスープに入れた料理。",
+  "kanji": []
  },
  {
   "id": "wa",
@@ -17,7 +19,10 @@
    "topic marker: \"as for X...\""
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "文の話題を示す助詞。",
+  "grammar": "Marks what the sentence is about. Written は, said wa.",
+  "kanji": []
  },
  {
   "id": "hontouni",
@@ -28,7 +33,31 @@
   ],
   "pos": "adverb",
   "gloss": "really",
-  "band": 1
+  "band": 1,
+  "definitionJa": "うそではなく、まったくそのとおりであるようす。",
+  "kanji": [
+   {
+    "char": "本",
+    "meaning": "book, origin, true",
+    "on": [
+     "ホン"
+    ],
+    "kun": [
+     "もと"
+    ]
+   },
+   {
+    "char": "当",
+    "meaning": "hit, right, this",
+    "on": [
+     "トウ"
+    ],
+    "kun": [
+     "あたる",
+     "あてる"
+    ]
+   }
+  ]
  },
  {
   "id": "oishii",
@@ -43,7 +72,32 @@
   "example": {
    "jp": "このパンは{美味|おい}しいね。",
    "en": "This bread is good, huh."
-  }
+  },
+  "definitionJa": "食べ物の味がよい。",
+  "kanji": [
+   {
+    "char": "美",
+    "meaning": "beauty",
+    "on": [
+     "ビ",
+     "ミ"
+    ],
+    "kun": [
+     "うつくしい"
+    ]
+   },
+   {
+    "char": "味",
+    "meaning": "taste",
+    "on": [
+     "ミ"
+    ],
+    "kun": [
+     "あじ",
+     "あじわう"
+    ]
+   }
+  ]
  },
  {
   "id": "desu",
@@ -53,7 +107,10 @@
    "is, am, are (polite)"
   ],
   "pos": "copula",
-  "band": 1
+  "band": 1,
+  "definitionJa": "「だ」のていねいな言い方。",
+  "grammar": "Polite ending for nouns and na-adjectives. After an i-adjective it only adds politeness.",
+  "kanji": []
  },
  {
   "id": "asagohan",
@@ -67,7 +124,30 @@
   "example": {
    "jp": "{今日|きょう}は{朝|あさ}ご{飯|はん}を{食|た}べなかった。",
    "en": "I skipped breakfast today."
-  }
+  },
+  "definitionJa": "朝に食べる食事。",
+  "kanji": [
+   {
+    "char": "朝",
+    "meaning": "morning",
+    "on": [
+     "チョウ"
+    ],
+    "kun": [
+     "あさ"
+    ]
+   },
+   {
+    "char": "飯",
+    "meaning": "meal, cooked rice",
+    "on": [
+     "ハン"
+    ],
+    "kun": [
+     "めし"
+    ]
+   }
+  ]
  },
  {
   "id": "ni",
@@ -77,7 +157,10 @@
    "at, in, to, for (time, place, target)"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "時や場所、動作の相手などを示す助詞。",
+  "grammar": "Marks a time, a place someone goes to or is at, or the person something is done to.",
+  "kanji": []
  },
  {
   "id": "pan",
@@ -87,7 +170,9 @@
    "bread"
   ],
   "pos": "noun",
-  "band": 3
+  "band": 3,
+  "definitionJa": "小麦粉をこねて焼いた食べ物。",
+  "kanji": []
  },
  {
   "id": "wo",
@@ -97,7 +182,10 @@
    "object marker"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "動作の対象を示す助詞。",
+  "grammar": "Marks the thing an action is done to. Written を, said o.",
+  "kanji": []
  },
  {
   "id": "taberu",
@@ -112,7 +200,22 @@
   "example": {
    "jp": "{一緒|いっしょ}に{食|た}べよう!",
    "en": "Let's eat together!"
-  }
+  },
+  "definitionJa": "食べ物を口に入れてかみ、のみこむ。",
+  "kanji": [
+   {
+    "char": "食",
+    "meaning": "eat, food",
+    "on": [
+     "ショク",
+     "ジキ"
+    ],
+    "kun": [
+     "たべる",
+     "くう"
+    ]
+   }
+  ]
  },
  {
   "id": "kono",
@@ -122,7 +225,9 @@
    "this (one here)"
   ],
   "pos": "pre-noun",
-  "band": 1
+  "band": 1,
+  "definitionJa": "話し手の近くにあるものを指す言葉。",
+  "kanji": []
  },
  {
   "id": "mise",
@@ -136,7 +241,20 @@
   "example": {
    "jp": "あの{店|みせ}はいつも{混|こ}んでいる。",
    "en": "That place is always packed."
-  }
+  },
+  "definitionJa": "品物を売ったり、料理を出したりする所。",
+  "kanji": [
+   {
+    "char": "店",
+    "meaning": "shop",
+    "on": [
+     "テン"
+    ],
+    "kun": [
+     "みせ"
+    ]
+   }
+  ]
  },
  {
   "id": "no",
@@ -146,7 +264,10 @@
    "possessive: X's, of X"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "前の言葉が後の言葉にかかることを示す助詞。",
+  "grammar": "Joins two nouns: AのB is B of A, or A's B.",
+  "kanji": []
  },
  {
   "id": "sushi",
@@ -156,7 +277,30 @@
    "sushi"
   ],
   "pos": "noun",
-  "band": 3
+  "band": 3,
+  "definitionJa": "酢で味をつけたご飯に魚などをのせた料理。",
+  "kanji": [
+   {
+    "char": "寿",
+    "meaning": "long life",
+    "on": [
+     "ジュ"
+    ],
+    "kun": [
+     "ことぶき"
+    ]
+   },
+   {
+    "char": "司",
+    "meaning": "be in charge",
+    "on": [
+     "シ"
+    ],
+    "kun": [
+     "つかさどる"
+    ]
+   }
+  ]
  },
  {
   "id": "chotto",
@@ -166,7 +310,9 @@
    "a little, a bit"
   ],
   "pos": "adverb",
-  "band": 1
+  "band": 1,
+  "definitionJa": "数や量が少しであるようす。",
+  "kanji": []
  },
  {
   "id": "takai",
@@ -177,7 +323,20 @@
    "tall, high"
   ],
   "pos": "i-adjective",
-  "band": 1
+  "band": 1,
+  "definitionJa": "値段が多くかかる。また、上のほうにある。",
+  "kanji": [
+   {
+    "char": "高",
+    "meaning": "tall, high, expensive",
+    "on": [
+     "コウ"
+    ],
+    "kun": [
+     "たかい"
+    ]
+   }
+  ]
  },
  {
   "id": "onaka",
@@ -191,7 +350,20 @@
   "example": {
    "jp": "お{腹|なか}いっぱい!",
    "en": "I'm stuffed!"
-  }
+  },
+  "definitionJa": "体の、胸の下にある腹の部分。",
+  "kanji": [
+   {
+    "char": "腹",
+    "meaning": "belly",
+    "on": [
+     "フク"
+    ],
+    "kun": [
+     "はら"
+    ]
+   }
+  ]
  },
  {
   "id": "ga",
@@ -201,7 +373,10 @@
    "subject marker"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "文の主語を示す助詞。",
+  "grammar": "Marks who or what does something, or what is liked, wanted or possible: 卵が好き.",
+  "kanji": []
  },
  {
   "id": "suku",
@@ -211,7 +386,23 @@
    "to become empty"
   ],
   "pos": "verb (godan)",
-  "band": 4
+  "band": 4,
+  "definitionJa": "中にあるものが少なくなる。",
+  "kanji": [
+   {
+    "char": "空",
+    "meaning": "sky, empty",
+    "on": [
+     "クウ"
+    ],
+    "kun": [
+     "そら",
+     "あく",
+     "から",
+     "すく"
+    ]
+   }
+  ]
  },
  {
   "id": "kara",
@@ -222,7 +413,10 @@
    "from"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "理由や、物事の始まる所を示す助詞。",
+  "grammar": "After a sentence: because. After a noun: from.",
+  "kanji": []
  },
  {
   "id": "nanika",
@@ -232,7 +426,21 @@
    "something"
   ],
   "pos": "pronoun",
-  "band": 1
+  "band": 1,
+  "definitionJa": "はっきりわからない物事を指す言葉。",
+  "kanji": [
+   {
+    "char": "何",
+    "meaning": "what",
+    "on": [
+     "カ"
+    ],
+    "kun": [
+     "なに",
+     "なん"
+    ]
+   }
+  ]
  },
  {
   "id": "haha",
@@ -242,7 +450,20 @@
    "(my) mother"
   ],
   "pos": "noun",
-  "band": 2
+  "band": 2,
+  "definitionJa": "自分の母親。",
+  "kanji": [
+   {
+    "char": "母",
+    "meaning": "mother",
+    "on": [
+     "ボ"
+    ],
+    "kun": [
+     "はは"
+    ]
+   }
+  ]
  },
  {
   "id": "tsukuru",
@@ -252,7 +473,21 @@
    "to make, to cook"
   ],
   "pos": "verb (godan)",
-  "band": 1
+  "band": 1,
+  "definitionJa": "材料に手を加えて、新しい物を生み出す。",
+  "kanji": [
+   {
+    "char": "作",
+    "meaning": "make",
+    "on": [
+     "サク",
+     "サ"
+    ],
+    "kun": [
+     "つくる"
+    ]
+   }
+  ]
  },
  {
   "id": "karee",
@@ -262,7 +497,9 @@
    "curry"
   ],
   "pos": "noun",
-  "band": 3
+  "band": 3,
+  "definitionJa": "香辛料を使ったソースをご飯にかけた料理。",
+  "kanji": []
  },
  {
   "id": "ichiban",
@@ -271,12 +508,35 @@
   "meanings": [
    "number one, the most, the best"
   ],
-  "pos": "adverb, noun",
+  "pos": "noun, adverb",
   "band": 1,
   "example": {
    "jp": "{夏|なつ}が{一番|いちばん}{好|す}き。",
    "en": "Summer is my favourite."
-  }
+  },
+  "definitionJa": "順位が最初であること。もっとも。",
+  "kanji": [
+   {
+    "char": "一",
+    "meaning": "one",
+    "on": [
+     "イチ",
+     "イツ"
+    ],
+    "kun": [
+     "ひと",
+     "ひとつ"
+    ]
+   },
+   {
+    "char": "番",
+    "meaning": "number, turn",
+    "on": [
+     "バン"
+    ],
+    "kun": []
+   }
+  ]
  },
  {
   "id": "maiasa",
@@ -286,7 +546,28 @@
    "every morning"
   ],
   "pos": "noun",
-  "band": 3
+  "band": 3,
+  "definitionJa": "どの朝も。毎日の朝。",
+  "kanji": [
+   {
+    "char": "毎",
+    "meaning": "every",
+    "on": [
+     "マイ"
+    ],
+    "kun": []
+   },
+   {
+    "char": "朝",
+    "meaning": "morning",
+    "on": [
+     "チョウ"
+    ],
+    "kun": [
+     "あさ"
+    ]
+   }
+  ]
  },
  {
   "id": "densha",
@@ -296,7 +577,28 @@
    "train"
   ],
   "pos": "noun",
-  "band": 2
+  "band": 2,
+  "definitionJa": "電気の力で線路の上を走る乗り物。",
+  "kanji": [
+   {
+    "char": "電",
+    "meaning": "electricity",
+    "on": [
+     "デン"
+    ],
+    "kun": []
+   },
+   {
+    "char": "車",
+    "meaning": "car, wheel",
+    "on": [
+     "シャ"
+    ],
+    "kun": [
+     "くるま"
+    ]
+   }
+  ]
  },
  {
   "id": "sugoku",
@@ -307,7 +609,9 @@
   ],
   "pos": "adverb",
   "gloss": "so",
-  "band": 1
+  "band": 1,
+  "definitionJa": "程度がとても大きいようす。",
+  "kanji": []
  },
  {
   "id": "komu",
@@ -321,7 +625,21 @@
   "example": {
    "jp": "{週末|しゅうまつ}の{渋谷|しぶや}は{混|こ}んでいる。",
    "en": "Shibuya is packed on weekends."
-  }
+  },
+  "definitionJa": "人や物がたくさん集まって、いっぱいになる。",
+  "kanji": [
+   {
+    "char": "混",
+    "meaning": "mix, crowded",
+    "on": [
+     "コン"
+    ],
+    "kun": [
+     "まじる",
+     "こむ"
+    ]
+   }
+  ]
  },
  {
   "id": "shibuya",
@@ -331,7 +649,32 @@
    "Shibuya (district in Tokyo)"
   ],
   "pos": "proper noun",
-  "band": 4
+  "band": 4,
+  "definitionJa": "東京にある、若者が多く集まる町。",
+  "kanji": [
+   {
+    "char": "渋",
+    "meaning": "astringent",
+    "on": [
+     "ジュウ"
+    ],
+    "kun": [
+     "しぶ",
+     "しぶい"
+    ]
+   },
+   {
+    "char": "谷",
+    "meaning": "valley",
+    "on": [
+     "コク"
+    ],
+    "kun": [
+     "たに",
+     "や"
+    ]
+   }
+  ]
  },
  {
   "id": "eki",
@@ -341,7 +684,18 @@
    "station"
   ],
   "pos": "noun",
-  "band": 2
+  "band": 2,
+  "definitionJa": "電車が止まり、人が乗り降りする所。",
+  "kanji": [
+   {
+    "char": "駅",
+    "meaning": "station",
+    "on": [
+     "エキ"
+    ],
+    "kun": []
+   }
+  ]
  },
  {
   "id": "de",
@@ -351,7 +705,10 @@
    "at, in (where something happens)"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "動作が行われる場所や手段を示す助詞。",
+  "grammar": "Marks where an action happens (駅で, at the station) or what it is done with.",
+  "kanji": []
  },
  {
   "id": "tomodachi",
@@ -361,7 +718,30 @@
    "friend"
   ],
   "pos": "noun",
-  "band": 1
+  "band": 1,
+  "definitionJa": "親しく付き合っている人。",
+  "kanji": [
+   {
+    "char": "友",
+    "meaning": "friend",
+    "on": [
+     "ユウ"
+    ],
+    "kun": [
+     "とも"
+    ]
+   },
+   {
+    "char": "達",
+    "meaning": "reach, plural",
+    "on": [
+     "タツ"
+    ],
+    "kun": [
+     "たち"
+    ]
+   }
+  ]
  },
  {
   "id": "matsu",
@@ -375,7 +755,20 @@
   "example": {
    "jp": "ちょっと{待|ま}って!",
    "en": "Wait a sec!"
-  }
+  },
+  "definitionJa": "人や物事が来るのを、時間をかけて待ち受ける。",
+  "kanji": [
+   {
+    "char": "待",
+    "meaning": "wait",
+    "on": [
+     "タイ"
+    ],
+    "kun": [
+     "まつ"
+    ]
+   }
+  ]
  },
  {
   "id": "shuuden",
@@ -389,7 +782,29 @@
   "example": {
    "jp": "{終電|しゅうでん}を{逃|のが}した。",
    "en": "I missed the last train."
-  }
+  },
+  "definitionJa": "その日の最後に出る電車。",
+  "kanji": [
+   {
+    "char": "終",
+    "meaning": "end",
+    "on": [
+     "シュウ"
+    ],
+    "kun": [
+     "おわる",
+     "おえる"
+    ]
+   },
+   {
+    "char": "電",
+    "meaning": "electricity",
+    "on": [
+     "デン"
+    ],
+    "kun": []
+   }
+  ]
  },
  {
   "id": "itsumo",
@@ -399,7 +814,9 @@
    "always"
   ],
   "pos": "adverb",
-  "band": 1
+  "band": 1,
+  "definitionJa": "どんなときでも。",
+  "kanji": []
  },
  {
   "id": "konbini",
@@ -413,7 +830,9 @@
   "example": {
    "jp": "コンビニのおにぎりが{好|す}き。",
    "en": "I love convenience store onigiri."
-  }
+  },
+  "definitionJa": "一日中開いている、小さなスーパー。",
+  "kanji": []
  },
  {
   "id": "kau",
@@ -423,7 +842,20 @@
    "to buy"
   ],
   "pos": "verb (godan)",
-  "band": 1
+  "band": 1,
+  "definitionJa": "お金をはらって物を自分のものにする。",
+  "kanji": [
+   {
+    "char": "買",
+    "meaning": "buy",
+    "on": [
+     "バイ"
+    ],
+    "kun": [
+     "かう"
+    ]
+   }
+  ]
  },
  {
   "id": "yoru",
@@ -433,7 +865,21 @@
    "night, evening"
   ],
   "pos": "noun",
-  "band": 1
+  "band": 1,
+  "definitionJa": "日が沈んでから、朝になるまでの間。",
+  "kanji": [
+   {
+    "char": "夜",
+    "meaning": "night",
+    "on": [
+     "ヤ"
+    ],
+    "kun": [
+     "よ",
+     "よる"
+    ]
+   }
+  ]
  },
  {
   "id": "toukyou",
@@ -443,7 +889,29 @@
    "Tokyo"
   ],
   "pos": "proper noun",
-  "band": 2
+  "band": 2,
+  "definitionJa": "日本の首都。",
+  "kanji": [
+   {
+    "char": "東",
+    "meaning": "east",
+    "on": [
+     "トウ"
+    ],
+    "kun": [
+     "ひがし"
+    ]
+   },
+   {
+    "char": "京",
+    "meaning": "capital",
+    "on": [
+     "キョウ",
+     "ケイ"
+    ],
+    "kun": []
+   }
+  ]
  },
  {
   "id": "kirei",
@@ -458,7 +926,9 @@
   "example": {
    "jp": "{空|そら}がきれいだね。",
    "en": "The sky looks beautiful."
-  }
+  },
+  "definitionJa": "見た目が美しい。また、よごれがない。",
+  "kanji": []
  },
  {
   "id": "da",
@@ -468,7 +938,10 @@
    "is (plain)"
   ],
   "pos": "copula",
-  "band": 1
+  "band": 1,
+  "definitionJa": "物事を言い切る言葉。",
+  "grammar": "The plain form of です. Often dropped in casual speech.",
+  "kanji": []
  },
  {
   "id": "geemu",
@@ -478,7 +951,9 @@
    "game, video game"
   ],
   "pos": "noun",
-  "band": 2
+  "band": 2,
+  "definitionJa": "ルールにしたがって遊ぶもの。テレビゲームなど。",
+  "kanji": []
  },
  {
   "id": "mechakucha",
@@ -488,7 +963,9 @@
    "ridiculously, insanely (casual)"
   ],
   "pos": "adverb",
-  "band": 4
+  "band": 4,
+  "definitionJa": "程度がふつうではないようす。",
+  "kanji": []
  },
  {
   "id": "muzukashii",
@@ -502,7 +979,21 @@
   "example": {
    "jp": "{日本語|にほんご}は{難|むずか}しいけど{楽|たの}しい。",
    "en": "Japanese is hard but fun."
-  }
+  },
+  "definitionJa": "わかったり、したりするのが大変である。",
+  "kanji": [
+   {
+    "char": "難",
+    "meaning": "difficult",
+    "on": [
+     "ナン"
+    ],
+    "kun": [
+     "むずかしい",
+     "かたい"
+    ]
+   }
+  ]
  },
  {
   "id": "shujinkou",
@@ -516,7 +1007,43 @@
   "example": {
    "jp": "この{主人公|しゅじんこう}、{強|つよ}すぎる。",
    "en": "This main character is way too strong."
-  }
+  },
+  "definitionJa": "物語の中心になる人物。",
+  "kanji": [
+   {
+    "char": "主",
+    "meaning": "master, main",
+    "on": [
+     "シュ",
+     "ス"
+    ],
+    "kun": [
+     "ぬし",
+     "おも"
+    ]
+   },
+   {
+    "char": "人",
+    "meaning": "person",
+    "on": [
+     "ジン",
+     "ニン"
+    ],
+    "kun": [
+     "ひと"
+    ]
+   },
+   {
+    "char": "公",
+    "meaning": "public",
+    "on": [
+     "コウ"
+    ],
+    "kun": [
+     "おおやけ"
+    ]
+   }
+  ]
  },
  {
   "id": "tsuini",
@@ -526,7 +1053,9 @@
    "finally, at last"
   ],
   "pos": "adverb",
-  "band": 3
+  "band": 3,
+  "definitionJa": "長い時間のあとで、とうとう。",
+  "kanji": []
  },
  {
   "id": "kakusei",
@@ -536,7 +1065,31 @@
    "to awaken (a power)"
   ],
   "pos": "suru verb",
-  "band": 6
+  "band": 6,
+  "definitionJa": "眠っていた力や意識が目を覚ます。",
+  "kanji": [
+   {
+    "char": "覚",
+    "meaning": "wake, remember",
+    "on": [
+     "カク"
+    ],
+    "kun": [
+     "おぼえる",
+     "さめる"
+    ]
+   },
+   {
+    "char": "醒",
+    "meaning": "awaken",
+    "on": [
+     "セイ"
+    ],
+    "kun": [
+     "さめる"
+    ]
+   }
+  ]
  },
  {
   "id": "tsugi",
@@ -546,7 +1099,22 @@
    "next"
   ],
   "pos": "noun",
-  "band": 1
+  "band": 1,
+  "definitionJa": "すぐあとに続くもの。",
+  "kanji": [
+   {
+    "char": "次",
+    "meaning": "next",
+    "on": [
+     "ジ",
+     "シ"
+    ],
+    "kun": [
+     "つぎ",
+     "つぐ"
+    ]
+   }
+  ]
  },
  {
   "id": "bosu",
@@ -556,7 +1124,9 @@
    "boss (in a game)"
   ],
   "pos": "noun",
-  "band": 4
+  "band": 4,
+  "definitionJa": "ゲームで最後や区切りに出てくる強い敵。",
+  "kanji": []
  },
  {
   "id": "zettaini",
@@ -566,7 +1136,30 @@
    "definitely, no matter what"
   ],
   "pos": "adverb",
-  "band": 2
+  "band": 2,
+  "definitionJa": "どんなことがあっても、必ず。",
+  "kanji": [
+   {
+    "char": "絶",
+    "meaning": "cut off, absolute",
+    "on": [
+     "ゼツ"
+    ],
+    "kun": [
+     "たえる",
+     "たつ"
+    ]
+   },
+   {
+    "char": "対",
+    "meaning": "versus, opposite",
+    "on": [
+     "タイ",
+     "ツイ"
+    ],
+    "kun": []
+   }
+  ]
  },
  {
   "id": "taosu",
@@ -580,7 +1173,21 @@
   "example": {
    "jp": "やっとラスボスを{倒|たお}した!",
    "en": "Finally beat the final boss!"
-  }
+  },
+  "definitionJa": "相手を負かす。立っているものを横にする。",
+  "kanji": [
+   {
+    "char": "倒",
+    "meaning": "fall, topple",
+    "on": [
+     "トウ"
+    ],
+    "kun": [
+     "たおれる",
+     "たおす"
+    ]
+   }
+  ]
  },
  {
   "id": "to",
@@ -590,7 +1197,10 @@
    "with, and"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "いっしょに動作をする相手を示す助詞。",
+  "grammar": "Joins two nouns (AとB, A and B) or marks who you do something with.",
+  "kanji": []
  },
  {
   "id": "isshoni",
@@ -604,7 +1214,33 @@
   "example": {
    "jp": "{一緒|いっしょ}に{帰|かえ}ろう。",
    "en": "Let's head home together."
-  }
+  },
+  "definitionJa": "同じ時に、同じことをするようす。",
+  "kanji": [
+   {
+    "char": "一",
+    "meaning": "one",
+    "on": [
+     "イチ",
+     "イツ"
+    ],
+    "kun": [
+     "ひと",
+     "ひとつ"
+    ]
+   },
+   {
+    "char": "緒",
+    "meaning": "cord, beginning",
+    "on": [
+     "ショ",
+     "チョ"
+    ],
+    "kun": [
+     "お"
+    ]
+   }
+  ]
  },
  {
   "id": "atarashii",
@@ -614,7 +1250,21 @@
    "new"
   ],
   "pos": "i-adjective",
-  "band": 1
+  "band": 1,
+  "definitionJa": "できたばかりである。今までにない。",
+  "kanji": [
+   {
+    "char": "新",
+    "meaning": "new",
+    "on": [
+     "シン"
+    ],
+    "kun": [
+     "あたらしい",
+     "あらた"
+    ]
+   }
+  ]
  },
  {
   "id": "anime",
@@ -624,7 +1274,9 @@
    "anime, animation"
   ],
   "pos": "noun",
-  "band": 3
+  "band": 3,
+  "definitionJa": "絵を動かして作った映像作品。",
+  "kanji": []
  },
  {
   "id": "miru",
@@ -635,7 +1287,22 @@
   ],
   "pos": "verb (ichidan)",
   "gloss": "watch",
-  "band": 1
+  "band": 1,
+  "definitionJa": "目で物の形や色をとらえる。",
+  "kanji": [
+   {
+    "char": "見",
+    "meaning": "see",
+    "on": [
+     "ケン"
+    ],
+    "kun": [
+     "みる",
+     "みえる",
+     "みせる"
+    ]
+   }
+  ]
  },
  {
   "id": "kedo",
@@ -645,7 +1312,10 @@
    "but, although"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "前と後ろが逆の内容であることを示す言葉。",
+  "grammar": "Joins two clauses that pull against each other. At the end it trails off politely.",
+  "kanji": []
  },
  {
   "id": "katsu",
@@ -659,7 +1329,20 @@
   "example": {
    "jp": "{次|つぎ}は{絶対|ぜったい}{勝|か}つ!",
    "en": "Next time I'm winning for sure!"
-  }
+  },
+  "definitionJa": "相手より強くて、勝負に負けない。",
+  "kanji": [
+   {
+    "char": "勝",
+    "meaning": "win",
+    "on": [
+     "ショウ"
+    ],
+    "kun": [
+     "かつ"
+    ]
+   }
+  ]
  },
  {
   "id": "saikou",
@@ -675,7 +1358,30 @@
   "example": {
    "jp": "この{景色|けしき}、{最高|さいこう}だね。",
    "en": "This view is the best."
-  }
+  },
+  "definitionJa": "いちばん良いこと。",
+  "kanji": [
+   {
+    "char": "最",
+    "meaning": "most",
+    "on": [
+     "サイ"
+    ],
+    "kun": [
+     "もっとも"
+    ]
+   },
+   {
+    "char": "高",
+    "meaning": "tall, high, expensive",
+    "on": [
+     "コウ"
+    ],
+    "kun": [
+     "たかい"
+    ]
+   }
+  ]
  },
  {
   "id": "shiomusubi",
@@ -686,7 +1392,20 @@
   ],
   "pos": "noun",
   "gloss": "salt rice ball",
-  "band": 6
+  "band": 6,
+  "definitionJa": "塩だけで味をつけたおにぎり。",
+  "kanji": [
+   {
+    "char": "塩",
+    "meaning": "salt",
+    "on": [
+     "エン"
+    ],
+    "kun": [
+     "しお"
+    ]
+   }
+  ]
  },
  {
   "id": "dekiru",
@@ -698,7 +1417,10 @@
   ],
   "pos": "verb (ichidan)",
   "gloss": "came out",
-  "band": 1
+  "band": 1,
+  "definitionJa": "物事が完成する。また、することが可能である。",
+  "grammar": "Also the potential of する: 来ることはできない, cannot come.",
+  "kanji": []
  },
  {
   "id": "yo",
@@ -708,7 +1430,10 @@
    "sentence-end particle: telling the listener something"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "相手に何かを知らせる気持ちを表す、文の終わりの言葉。",
+  "grammar": "At the end of a sentence it tells the listener something new, with some push.",
+  "kanji": []
  },
  {
   "id": "tamagokakegohan",
@@ -720,7 +1445,30 @@
   ],
   "pos": "noun",
   "gloss": "egg on rice",
-  "band": 5
+  "band": 5,
+  "definitionJa": "温かいご飯に生の卵をかけた料理。",
+  "kanji": [
+   {
+    "char": "卵",
+    "meaning": "egg",
+    "on": [
+     "ラン"
+    ],
+    "kun": [
+     "たまご"
+    ]
+   },
+   {
+    "char": "飯",
+    "meaning": "meal, cooked rice",
+    "on": [
+     "ハン"
+    ],
+    "kun": [
+     "めし"
+    ]
+   }
+  ]
  },
  {
   "id": "tte",
@@ -731,7 +1479,10 @@
    "quoting: \"that ...\""
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "話題を示す、くだけた言い方。",
+  "grammar": "A casual stand-in for は, or for という when quoting.",
+  "kanji": []
  },
  {
   "id": "ka",
@@ -741,7 +1492,10 @@
    "question marker at the end of a sentence"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "質問の気持ちを表す、文の終わりの言葉。",
+  "grammar": "At the end of a sentence it turns it into a question.",
+  "kanji": []
  },
  {
   "id": "ano",
@@ -753,7 +1507,9 @@
   ],
   "pos": "interjection",
   "gloss": "um",
-  "band": 1
+  "band": 1,
+  "definitionJa": "言葉が出てこないときに、間をつなぐ言葉。",
+  "kanji": []
  },
  {
   "id": "yume",
@@ -768,7 +1524,20 @@
   "example": {
    "jp": "{昨日|きのう}{変|へん}な{夢|ゆめ}を{見|み}た。",
    "en": "I had a weird dream last night."
-  }
+  },
+  "definitionJa": "眠っている間に見るもの。また、実現したい願い。",
+  "kanji": [
+   {
+    "char": "夢",
+    "meaning": "dream",
+    "on": [
+     "ム"
+    ],
+    "kun": [
+     "ゆめ"
+    ]
+   }
+  ]
  },
  {
   "id": "youna",
@@ -779,7 +1548,10 @@
   ],
   "pos": "auxiliary",
   "gloss": "like a",
-  "band": 2
+  "band": 2,
+  "definitionJa": "例えを示す言葉。",
+  "grammar": "XのようなY: a Y like X. Before a verb or adjective it becomes ように.",
+  "kanji": []
  },
  {
   "id": "kuukan",
@@ -790,7 +1562,35 @@
   ],
   "pos": "noun",
   "gloss": "space",
-  "band": 3
+  "band": 3,
+  "definitionJa": "何もないところ。物や人がいる場所の広がり。",
+  "kanji": [
+   {
+    "char": "空",
+    "meaning": "sky, empty",
+    "on": [
+     "クウ"
+    ],
+    "kun": [
+     "そら",
+     "あく",
+     "から",
+     "すく"
+    ]
+   },
+   {
+    "char": "間",
+    "meaning": "interval, space",
+    "on": [
+     "カン",
+     "ケン"
+    ],
+    "kun": [
+     "あいだ",
+     "ま"
+    ]
+   }
+  ]
  },
  {
   "id": "isshou",
@@ -801,7 +1601,35 @@
   ],
   "pos": "noun, adverb",
   "gloss": "all my life",
-  "band": 2
+  "band": 2,
+  "definitionJa": "生まれてから死ぬまでの間。",
+  "kanji": [
+   {
+    "char": "一",
+    "meaning": "one",
+    "on": [
+     "イチ",
+     "イツ"
+    ],
+    "kun": [
+     "ひと",
+     "ひとつ"
+    ]
+   },
+   {
+    "char": "生",
+    "meaning": "life, birth, raw",
+    "on": [
+     "セイ",
+     "ショウ"
+    ],
+    "kun": [
+     "いきる",
+     "うまれる",
+     "なま"
+    ]
+   }
+  ]
  },
  {
   "id": "wasureru",
@@ -817,7 +1645,20 @@
   "example": {
    "jp": "{傘|かさ}を{忘|わす}れちゃった。",
    "en": "I forgot my umbrella."
-  }
+  },
+  "definitionJa": "覚えていたことが、思い出せなくなる。",
+  "kanji": [
+   {
+    "char": "忘",
+    "meaning": "forget",
+    "on": [
+     "ボウ"
+    ],
+    "kun": [
+     "わすれる"
+    ]
+   }
+  ]
  },
  {
   "id": "to-quote",
@@ -827,7 +1668,10 @@
    "quote marker: \"that ...\" (before 思う, 言う)"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "考えや言葉の内容を示す助詞。",
+  "grammar": "Comes after what is thought or said, before 思う or 言う: 行こうと思う, I think I'll go.",
+  "kanji": []
  },
  {
   "id": "omou",
@@ -838,7 +1682,20 @@
   ],
   "pos": "verb (godan)",
   "gloss": "I think",
-  "band": 1
+  "band": 1,
+  "definitionJa": "心の中で考える。感じる。",
+  "kanji": [
+   {
+    "char": "思",
+    "meaning": "think",
+    "on": [
+     "シ"
+    ],
+    "kun": [
+     "おもう"
+    ]
+   }
+  ]
  },
  {
   "id": "are",
@@ -849,7 +1706,9 @@
   ],
   "pos": "pronoun",
   "gloss": "that one",
-  "band": 1
+  "band": 1,
+  "definitionJa": "話し手と聞き手がどちらも知っているものを指す言葉。",
+  "kanji": []
  },
  {
   "id": "ne",
@@ -859,7 +1718,10 @@
    "right?, you know (soft particle)"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "相手に同意を求めたり、やわらかく伝えたりする言葉。",
+  "grammar": "At the end of a sentence it asks for agreement or softens it, like right? or you know.",
+  "kanji": []
  },
  {
   "id": "shuuroku",
@@ -871,7 +1733,28 @@
   ],
   "pos": "noun, suru verb",
   "gloss": "recording",
-  "band": 4
+  "band": 4,
+  "definitionJa": "番組や声などを録音、録画すること。",
+  "kanji": [
+   {
+    "char": "収",
+    "meaning": "collect",
+    "on": [
+     "シュウ"
+    ],
+    "kun": [
+     "おさめる"
+    ]
+   },
+   {
+    "char": "録",
+    "meaning": "record",
+    "on": [
+     "ロク"
+    ],
+    "kun": []
+   }
+  ]
  },
  {
   "id": "boku",
@@ -882,7 +1765,20 @@
   ],
   "pos": "pronoun",
   "gloss": "I, me",
-  "band": 1
+  "band": 1,
+  "definitionJa": "男の人が自分を指す言葉。",
+  "kanji": [
+   {
+    "char": "僕",
+    "meaning": "I (male), servant",
+    "on": [
+     "ボク"
+    ],
+    "kun": [
+     "しもべ"
+    ]
+   }
+  ]
  },
  {
   "id": "mo",
@@ -892,7 +1788,10 @@
    "too, also"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "同じものがほかにもあることを示す助詞。",
+  "grammar": "Takes the place of は or が to mean also: 僕も, me too.",
+  "kanji": []
  },
  {
   "id": "bikkuri",
@@ -908,7 +1807,9 @@
   "example": {
    "jp": "{急|きゅう}に{呼|よ}ばれて、びっくりした。",
    "en": "Someone called my name out of nowhere and I jumped."
-  }
+  },
+  "definitionJa": "思いがけないことに驚くこと。",
+  "kanji": []
  },
  {
   "id": "nanka",
@@ -920,7 +1821,9 @@
   ],
   "pos": "adverb",
   "gloss": "kind of",
-  "band": 1
+  "band": 1,
+  "definitionJa": "はっきり言わずに、やわらかく言うときの言葉。",
+  "kanji": []
  },
  {
   "id": "zutto",
@@ -932,7 +1835,9 @@
   ],
   "pos": "adverb",
   "gloss": "always",
-  "band": 1
+  "band": 1,
+  "definitionJa": "長い間、同じ状態が続くようす。",
+  "kanji": []
  },
  {
   "id": "akogare",
@@ -947,7 +1852,21 @@
   "example": {
    "jp": "{東京|とうきょう}は{子供|こども}の{頃|ころ}からの{憧|あこが}れだった。",
    "en": "I've dreamed of Tokyo since I was a kid."
-  }
+  },
+  "definitionJa": "ある人や物事に強く心がひかれること。",
+  "kanji": [
+   {
+    "char": "憧",
+    "meaning": "long for",
+    "on": [
+     "ショウ",
+     "ドウ"
+    ],
+    "kun": [
+     "あこがれる"
+    ]
+   }
+  ]
  },
  {
   "id": "oniichan",
@@ -958,17 +1877,33 @@
   ],
   "pos": "noun",
   "gloss": "big brother",
-  "band": 2
+  "band": 2,
+  "definitionJa": "年上の兄を、親しみをこめて呼ぶ言葉。",
+  "kanji": [
+   {
+    "char": "兄",
+    "meaning": "older brother",
+    "on": [
+     "ケイ",
+     "キョウ"
+    ],
+    "kun": [
+     "あに"
+    ]
+   }
+  ]
  },
  {
   "id": "sonikku",
   "lemma": "ソニック",
-  "romaji": "sonikku",
+  "romaji": "Sonikku",
   "meanings": [
    "Sonic the Hedgehog, SEGA's blue hedgehog"
   ],
-  "pos": "noun (name)",
-  "band": 6
+  "pos": "proper noun",
+  "band": 6,
+  "definitionJa": "セガのゲームに出てくる、青いハリネズミ。",
+  "kanji": []
  },
  {
   "id": "kiku",
@@ -980,7 +1915,21 @@
   ],
   "pos": "verb (godan)",
   "gloss": "listen",
-  "band": 1
+  "band": 1,
+  "definitionJa": "音や声を耳で受けとる。",
+  "kanji": [
+   {
+    "char": "聞",
+    "meaning": "hear, ask",
+    "on": [
+     "ブン",
+     "モン"
+    ],
+    "kun": [
+     "きく"
+    ]
+   }
+  ]
  },
  {
   "id": "suru",
@@ -991,7 +1940,10 @@
   ],
   "pos": "verb (irregular)",
   "gloss": "do",
-  "band": 1
+  "band": 1,
+  "definitionJa": "ある動作や行いをする。",
+  "grammar": "Turns many nouns into verbs: 収録する, びっくりする.",
+  "kanji": []
  },
  {
   "id": "to-when",
@@ -1001,7 +1953,10 @@
    "when, whenever (after a verb: XとY = when X, Y)"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "ある動作のあとに、別のことが起こることを示す助詞。",
+  "grammar": "After a plain verb: XとY means when X happens, Y follows.",
+  "kanji": []
  },
  {
   "id": "genki",
@@ -1017,7 +1972,30 @@
   "example": {
    "jp": "{元気|げんき}?{久|ひさ}しぶり!",
    "en": "How are you? Long time no see!"
-  }
+  },
+  "definitionJa": "体や心に力があふれているようす。",
+  "kanji": [
+   {
+    "char": "元",
+    "meaning": "origin",
+    "on": [
+     "ゲン",
+     "ガン"
+    ],
+    "kun": [
+     "もと"
+    ]
+   },
+   {
+    "char": "気",
+    "meaning": "spirit, air",
+    "on": [
+     "キ",
+     "ケ"
+    ],
+    "kun": []
+   }
+  ]
  },
  {
   "id": "naru",
@@ -1028,7 +2006,10 @@
   ],
   "pos": "verb (godan)",
   "gloss": "become",
-  "band": 1
+  "band": 1,
+  "definitionJa": "ある状態から別の状態に変わる。",
+  "grammar": "After an adverb form: 元気になる, to get energetic. ようになる means to come to do something.",
+  "kanji": []
  },
  {
   "id": "madamada",
@@ -1040,7 +2021,9 @@
   ],
   "pos": "adverb",
   "gloss": "still",
-  "band": 2
+  "band": 2,
+  "definitionJa": "まだ、終わるまでにたくさん残っているようす。",
+  "kanji": []
  },
  {
   "id": "wakaru",
@@ -1051,7 +2034,9 @@
   ],
   "pos": "verb (godan)",
   "gloss": "understand",
-  "band": 1
+  "band": 1,
+  "definitionJa": "意味や内容を理解する。",
+  "kanji": []
  },
  {
   "id": "tokoro",
@@ -1063,7 +2048,9 @@
   ],
   "pos": "noun",
   "gloss": "things",
-  "band": 1
+  "band": 1,
+  "definitionJa": "場所。また、物事の部分。",
+  "kanji": []
  },
  {
   "id": "ippai",
@@ -1079,7 +2066,9 @@
   "example": {
    "jp": "{今日|きょう}は{宿題|しゅくだい}がいっぱいある。",
    "en": "I've got loads of homework today."
-  }
+  },
+  "definitionJa": "数や量がたくさんあるようす。",
+  "kanji": []
  },
  {
   "id": "aru",
@@ -1091,7 +2080,10 @@
   ],
   "pos": "verb (godan)",
   "gloss": "there are",
-  "band": 1
+  "band": 1,
+  "definitionJa": "物がその場所に存在する。",
+  "grammar": "For things that do not move. For people and animals use いる.",
+  "kanji": []
  },
  {
   "id": "suki",
@@ -1107,7 +2099,21 @@
   "example": {
    "jp": "どのキャラが{一番|いちばん}{好|す}き?",
    "en": "Which character do you like best?"
-  }
+  },
+  "definitionJa": "心がひかれて、気に入っている。",
+  "kanji": [
+   {
+    "char": "好",
+    "meaning": "like",
+    "on": [
+     "コウ"
+    ],
+    "kun": [
+     "すき",
+     "このむ"
+    ]
+   }
+  ]
  },
  {
   "id": "no-thing",
@@ -1117,17 +2123,22 @@
    "the one, the thing (turns a phrase into a noun)"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "前の言葉を名詞のように使う助詞。",
+  "grammar": "Turns a phrase into a noun: 好きなの, the one I like.",
+  "kanji": []
  },
  {
   "id": "bigthecat",
   "lemma": "ビッグ・ザ・キャット",
-  "romaji": "biggu za kyatto",
+  "romaji": "Biggu za Kyatto",
   "meanings": [
    "Big the Cat, a big purple cat from Sonic"
   ],
-  "pos": "noun (name)",
-  "band": 6
+  "pos": "proper noun",
+  "band": 6,
+  "definitionJa": "ソニックのゲームに出てくる、大きな紫色のネコ。",
+  "kanji": []
  },
  {
   "id": "gohan",
@@ -1143,19 +2154,34 @@
   "example": {
    "jp": "{晩|ばん}ご{飯|はん}、{何|なに}にする?",
    "en": "What shall we have for dinner?"
-  }
+  },
+  "definitionJa": "米をたいたもの。また、食事。",
+  "kanji": [
+   {
+    "char": "飯",
+    "meaning": "meal, cooked rice",
+    "on": [
+     "ハン"
+    ],
+    "kun": [
+     "めし"
+    ]
+   }
+  ]
  },
  {
   "id": "mou",
   "lemma": "もう",
-  "romaji": "mou",
+  "romaji": "mō",
   "meanings": [
    "already",
    "seriously, just (for stress)"
   ],
   "pos": "adverb",
   "band": 1,
-  "gloss": "seriously"
+  "gloss": "seriously",
+  "definitionJa": "すでに。また、気持ちを強めるときの言葉。",
+  "kanji": []
  },
  {
   "id": "umai",
@@ -1171,7 +2197,9 @@
   "example": {
    "jp": "このラーメン、めっちゃうまい!",
    "en": "This ramen is so good!"
-  }
+  },
+  "definitionJa": "味がよい。くだけた言い方。",
+  "kanji": []
  },
  {
   "id": "reshipi",
@@ -1182,7 +2210,9 @@
   ],
   "pos": "noun",
   "band": 3,
-  "gloss": "recipe"
+  "gloss": "recipe",
+  "definitionJa": "料理の作り方を書いたもの。",
+  "kanji": []
  },
  {
   "id": "nanode",
@@ -1193,7 +2223,10 @@
   ],
   "pos": "conjunction",
   "band": 2,
-  "gloss": "so"
+  "gloss": "so",
+  "definitionJa": "理由を示す、少していねいな言い方。",
+  "grammar": "Like から but softer and more polite: because, so.",
+  "kanji": []
  },
  {
   "id": "otsumami",
@@ -1208,7 +2241,9 @@
   "example": {
    "jp": "ビールのおつまみに{枝豆|えだまめ}はどう?",
    "en": "How about edamame as a snack with the beer?"
-  }
+  },
+  "definitionJa": "お酒を飲むときに食べる、軽い料理。",
+  "kanji": []
  },
  {
   "id": "karaage",
@@ -1223,7 +2258,30 @@
   "example": {
    "jp": "{唐揚|からあ}げ{定食|ていしょく}をください。",
    "en": "The fried chicken set meal, please."
-  }
+  },
+  "definitionJa": "鶏肉などに粉をつけて、油で揚げた料理。",
+  "kanji": [
+   {
+    "char": "唐",
+    "meaning": "Tang, China",
+    "on": [
+     "トウ"
+    ],
+    "kun": [
+     "から"
+    ]
+   },
+   {
+    "char": "揚",
+    "meaning": "raise, deep-fry",
+    "on": [
+     "ヨウ"
+    ],
+    "kun": [
+     "あげる"
+    ]
+   }
+  ]
  },
  {
   "id": "yaru",
@@ -1234,7 +2292,9 @@
   ],
   "pos": "verb (godan)",
   "band": 1,
-  "gloss": "make, do"
+  "gloss": "make, do",
+  "definitionJa": "何かをする。くだけた言い方。",
+  "kanji": []
  },
  {
   "id": "kore",
@@ -1245,7 +2305,9 @@
   ],
   "pos": "pronoun",
   "band": 1,
-  "gloss": "this"
+  "gloss": "this",
+  "definitionJa": "話し手の近くにある物を指す言葉。",
+  "kanji": []
  },
  {
   "id": "omachikane",
@@ -1256,7 +2318,20 @@
   ],
   "pos": "noun",
   "band": 4,
-  "gloss": "long-awaited"
+  "gloss": "long-awaited",
+  "definitionJa": "みんなが待っていたもの。",
+  "kanji": [
+   {
+    "char": "待",
+    "meaning": "wait",
+    "on": [
+     "タイ"
+    ],
+    "kun": [
+     "まつ"
+    ]
+   }
+  ]
  },
  {
   "id": "minasan",
@@ -1267,12 +2342,14 @@
   ],
   "pos": "noun",
   "band": 1,
-  "gloss": "everyone"
+  "gloss": "everyone",
+  "definitionJa": "そこにいる人たちみんなを呼ぶ言葉。",
+  "kanji": []
  },
  {
   "id": "kyou",
   "lemma": "{今日|きょう}",
-  "romaji": "kyou",
+  "romaji": "kyō",
   "meanings": [
    "today"
   ],
@@ -1282,29 +2359,80 @@
   "example": {
    "jp": "{今日|きょう}は{暑|あつ}いね。",
    "en": "It's hot today, isn't it?"
-  }
+  },
+  "definitionJa": "今すごしているこの日。",
+  "kanji": [
+   {
+    "char": "今",
+    "meaning": "now",
+    "on": [
+     "コン",
+     "キン"
+    ],
+    "kun": [
+     "いま"
+    ]
+   },
+   {
+    "char": "日",
+    "meaning": "day, sun",
+    "on": [
+     "ニチ",
+     "ジツ"
+    ],
+    "kun": [
+     "ひ",
+     "か"
+    ]
+   }
+  ]
  },
  {
   "id": "shikou",
   "lemma": "{至高|しこう}",
-  "romaji": "shikou",
+  "romaji": "shikō",
   "meanings": [
    "the very best, supreme"
   ],
   "pos": "noun",
   "band": 5,
-  "gloss": "ultimate"
+  "gloss": "ultimate",
+  "definitionJa": "この上なく優れていること。",
+  "kanji": [
+   {
+    "char": "至",
+    "meaning": "reach, utmost",
+    "on": [
+     "シ"
+    ],
+    "kun": [
+     "いたる"
+    ]
+   },
+   {
+    "char": "高",
+    "meaning": "tall, high, expensive",
+    "on": [
+     "コウ"
+    ],
+    "kun": [
+     "たかい"
+    ]
+   }
+  ]
  },
  {
   "id": "hanbaagu",
   "lemma": "ハンバーグ",
-  "romaji": "hanbaagu",
+  "romaji": "hanbāgu",
   "meanings": [
    "hamburg steak (a beef patty served without a bun)"
   ],
   "pos": "noun",
   "band": 3,
-  "gloss": "hamburg steak"
+  "gloss": "hamburg steak",
+  "definitionJa": "ひき肉を丸く平らにして焼いた料理。",
+  "kanji": []
  },
  {
   "id": "hajimete",
@@ -1319,7 +2447,22 @@
   "example": {
    "jp": "{日本|にほん}は{初|はじ}めてです。",
    "en": "It's my first time in Japan."
-  }
+  },
+  "definitionJa": "それまでに一度もなかったことをするようす。",
+  "kanji": [
+   {
+    "char": "初",
+    "meaning": "first",
+    "on": [
+     "ショ"
+    ],
+    "kun": [
+     "はじめ",
+     "はじめて",
+     "はつ"
+    ]
+   }
+  ]
  },
  {
   "id": "kuru",
@@ -1334,7 +2477,20 @@
   "example": {
    "jp": "{明日|あした}も{来|く}る?",
    "en": "Are you coming tomorrow too?"
-  }
+  },
+  "definitionJa": "向こうから、こちらへ近づく。",
+  "kanji": [
+   {
+    "char": "来",
+    "meaning": "come",
+    "on": [
+     "ライ"
+    ],
+    "kun": [
+     "くる"
+    ]
+   }
+  ]
  },
  {
   "id": "hito",
@@ -1345,33 +2501,73 @@
   ],
   "pos": "noun",
   "band": 1,
-  "gloss": "person"
+  "gloss": "person",
+  "definitionJa": "人間。",
+  "kanji": [
+   {
+    "char": "人",
+    "meaning": "person",
+    "on": [
+     "ジン",
+     "ニン"
+    ],
+    "kun": [
+     "ひと"
+    ]
+   }
+  ]
  },
  {
   "id": "konoyouni",
   "lemma": "このように",
-  "romaji": "kono you ni",
+  "romaji": "kono yō ni",
   "meanings": [
    "like this, in this way"
   ],
   "pos": "adverb",
   "band": 2,
-  "gloss": "like this"
+  "gloss": "like this",
+  "definitionJa": "このようなやり方で。",
+  "kanji": []
  },
  {
   "id": "kankou",
   "lemma": "{観光|かんこう}",
-  "romaji": "kankou",
+  "romaji": "kankō",
   "meanings": [
    "sightseeing"
   ],
-  "pos": "noun, suru-verb",
+  "pos": "noun, suru verb",
   "band": 2,
   "gloss": "sightseeing",
   "example": {
    "jp": "{京都|きょうと}を{観光|かんこう}したい。",
    "en": "I want to go sightseeing in Kyoto."
-  }
+  },
+  "definitionJa": "ほかの土地の景色や名所を見て回ること。",
+  "kanji": [
+   {
+    "char": "観",
+    "meaning": "view",
+    "on": [
+     "カン"
+    ],
+    "kun": [
+     "みる"
+    ]
+   },
+   {
+    "char": "光",
+    "meaning": "light",
+    "on": [
+     "コウ"
+    ],
+    "kun": [
+     "ひかり",
+     "ひかる"
+    ]
+   }
+  ]
  },
  {
   "id": "ii",
@@ -1382,7 +2578,9 @@
   ],
   "pos": "i-adjective",
   "band": 1,
-  "gloss": "good"
+  "gloss": "good",
+  "definitionJa": "よい。",
+  "kanji": []
  },
  {
   "id": "mitaina",
@@ -1393,7 +2591,10 @@
   ],
   "pos": "auxiliary",
   "band": 1,
-  "gloss": "like"
+  "gloss": "like",
+  "definitionJa": "似ていることを示す、くだけた言い方。",
+  "grammar": "Casual version of ような. At the end of a sentence it softens it, like kind of.",
+  "kanji": []
  },
  {
   "id": "nande",
@@ -1404,7 +2605,9 @@
   ],
   "pos": "adverb",
   "band": 1,
-  "gloss": "why"
+  "gloss": "why",
+  "definitionJa": "どうして。くだけた言い方。",
+  "kanji": []
  },
  {
   "id": "anko",
@@ -1419,18 +2622,57 @@
   "example": {
    "jp": "たい{焼|や}きのあんこが{好|す}き。",
    "en": "I love the red bean paste in taiyaki."
-  }
+  },
+  "definitionJa": "あずきを甘く煮てつぶしたもの。",
+  "kanji": []
  },
  {
   "id": "ningyouyaki",
   "lemma": "{人形焼|にんぎょうや}き",
-  "romaji": "ningyouyaki",
+  "romaji": "ningyōyaki",
   "meanings": [
    "small doll-shaped cakes filled with bean paste, an Asakusa speciality"
   ],
   "pos": "noun",
   "band": 5,
-  "gloss": "doll cake"
+  "gloss": "doll cake",
+  "definitionJa": "人の形などの型で焼いた、あんこ入りのお菓子。",
+  "kanji": [
+   {
+    "char": "人",
+    "meaning": "person",
+    "on": [
+     "ジン",
+     "ニン"
+    ],
+    "kun": [
+     "ひと"
+    ]
+   },
+   {
+    "char": "形",
+    "meaning": "shape",
+    "on": [
+     "ケイ",
+     "ギョウ"
+    ],
+    "kun": [
+     "かた",
+     "かたち"
+    ]
+   },
+   {
+    "char": "焼",
+    "meaning": "bake, grill",
+    "on": [
+     "ショウ"
+    ],
+    "kun": [
+     "やく",
+     "やける"
+    ]
+   }
+  ]
  },
  {
   "id": "donna",
@@ -1442,7 +2684,9 @@
   ],
   "pos": "pre-noun",
   "band": 1,
-  "gloss": "any, which"
+  "gloss": "any, which",
+  "definitionJa": "どのような。",
+  "kanji": []
  },
  {
   "id": "iku",
@@ -1457,7 +2701,23 @@
   "example": {
    "jp": "{週末|しゅうまつ}、{渋谷|しぶや}に{行|い}く?",
    "en": "Want to go to Shibuya this weekend?"
-  }
+  },
+  "definitionJa": "ある場所に向かって動く。",
+  "kanji": [
+   {
+    "char": "行",
+    "meaning": "go",
+    "on": [
+     "コウ",
+     "ギョウ"
+    ],
+    "kun": [
+     "いく",
+     "ゆく",
+     "おこなう"
+    ]
+   }
+  ]
  },
  {
   "id": "dakara",
@@ -1468,7 +2728,10 @@
   ],
   "pos": "conjunction",
   "band": 1,
-  "gloss": "so"
+  "gloss": "so",
+  "definitionJa": "前のことが理由で後のことになる、と示す言葉。",
+  "grammar": "Starts a sentence: that's why, so.",
+  "kanji": []
  },
  {
   "id": "mukashi",
@@ -1479,7 +2742,21 @@
   ],
   "pos": "noun",
   "band": 2,
-  "gloss": "back then"
+  "gloss": "back then",
+  "definitionJa": "ずっと前の時。",
+  "kanji": [
+   {
+    "char": "昔",
+    "meaning": "long ago",
+    "on": [
+     "セキ",
+     "シャク"
+    ],
+    "kun": [
+     "むかし"
+    ]
+   }
+  ]
  },
  {
   "id": "watashi",
@@ -1490,7 +2767,21 @@
   ],
   "pos": "pronoun",
   "band": 1,
-  "gloss": "I"
+  "gloss": "I",
+  "definitionJa": "自分を指す言葉。",
+  "kanji": [
+   {
+    "char": "私",
+    "meaning": "I, private",
+    "on": [
+     "シ"
+    ],
+    "kun": [
+     "わたし",
+     "わたくし"
+    ]
+   }
+  ]
  },
  {
   "id": "arubaito",
@@ -1499,13 +2790,15 @@
   "meanings": [
    "part-time job (often shortened to バイト)"
   ],
-  "pos": "noun, suru-verb",
+  "pos": "noun, suru verb",
   "band": 2,
   "gloss": "part-time job",
   "example": {
    "jp": "{駅前|えきまえ}のカフェでアルバイトしてる。",
    "en": "I work part-time at a café by the station."
-  }
+  },
+  "definitionJa": "本業のほかに、時間を決めてする仕事。",
+  "kanji": []
  },
  {
   "id": "igaito",
@@ -1516,7 +2809,30 @@
   ],
   "pos": "adverb",
   "band": 2,
-  "gloss": "surprisingly"
+  "gloss": "surprisingly",
+  "definitionJa": "思っていたのとちがって。",
+  "kanji": [
+   {
+    "char": "意",
+    "meaning": "mind, meaning",
+    "on": [
+     "イ"
+    ],
+    "kun": []
+   },
+   {
+    "char": "外",
+    "meaning": "outside",
+    "on": [
+     "ガイ",
+     "ゲ"
+    ],
+    "kun": [
+     "そと",
+     "ほか"
+    ]
+   }
+  ]
  },
  {
   "id": "machi",
@@ -1527,7 +2843,21 @@
   ],
   "pos": "noun",
   "band": 1,
-  "gloss": "streets"
+  "gloss": "streets",
+  "definitionJa": "家や店がたくさん集まっている所。",
+  "kanji": [
+   {
+    "char": "街",
+    "meaning": "town, street",
+    "on": [
+     "ガイ",
+     "カイ"
+    ],
+    "kun": [
+     "まち"
+    ]
+   }
+  ]
  },
  {
   "id": "funiki",
@@ -1542,7 +2872,37 @@
   "example": {
    "jp": "この{店|みせ}、{雰囲気|ふんいき}がいいね。",
    "en": "This place has a nice vibe."
-  }
+  },
+  "definitionJa": "その場所や人が持っている感じ。",
+  "kanji": [
+   {
+    "char": "雰",
+    "meaning": "atmosphere",
+    "on": [
+     "フン"
+    ],
+    "kun": []
+   },
+   {
+    "char": "囲",
+    "meaning": "surround",
+    "on": [
+     "イ"
+    ],
+    "kun": [
+     "かこむ"
+    ]
+   },
+   {
+    "char": "気",
+    "meaning": "spirit, air",
+    "on": [
+     "キ",
+     "ケ"
+    ],
+    "kun": []
+   }
+  ]
  },
  {
   "id": "sono",
@@ -1553,7 +2913,9 @@
   ],
   "pos": "pre-noun",
   "band": 1,
-  "gloss": "that"
+  "gloss": "that",
+  "definitionJa": "相手の近くにある物や、今話した物を指す言葉。",
+  "kanji": []
  },
  {
   "id": "dake",
@@ -1564,7 +2926,10 @@
   ],
   "pos": "particle",
   "band": 1,
-  "gloss": "only"
+  "gloss": "only",
+  "definitionJa": "それに限ることを示す言葉。",
+  "grammar": "After a noun or verb: only that, just that.",
+  "kanji": []
  },
  {
   "id": "kaeru",
@@ -1575,7 +2940,20 @@
   ],
   "pos": "verb (godan)",
   "band": 1,
-  "gloss": "go home"
+  "gloss": "go home",
+  "definitionJa": "もといた所にもどる。",
+  "kanji": [
+   {
+    "char": "帰",
+    "meaning": "return home",
+    "on": [
+     "キ"
+    ],
+    "kun": [
+     "かえる"
+    ]
+   }
+  ]
  },
  {
   "id": "koto",
@@ -1585,7 +2963,10 @@
    "thing, act (turns a verb into a noun: 来ること = coming)"
   ],
   "pos": "noun",
-  "band": 1
+  "band": 1,
+  "definitionJa": "物事。動詞を名詞のように使う言葉。",
+  "grammar": "Turns a verb into a noun: 来ること, coming. ことができる means can.",
+  "kanji": []
  },
  {
   "id": "basho",
@@ -1600,7 +2981,30 @@
   "example": {
    "jp": "{待|ま}ち{合|あ}わせの{場所|ばしょ}はどこ?",
    "en": "Where's the meeting spot?"
-  }
+  },
+  "definitionJa": "物や人がある所。",
+  "kanji": [
+   {
+    "char": "場",
+    "meaning": "place",
+    "on": [
+     "ジョウ"
+    ],
+    "kun": [
+     "ば"
+    ]
+   },
+   {
+    "char": "所",
+    "meaning": "place",
+    "on": [
+     "ショ"
+    ],
+    "kun": [
+     "ところ"
+    ]
+   }
+  ]
  },
  {
   "id": "sakisama",
@@ -1609,8 +3013,10 @@
   "meanings": [
    "Saki-sama, a fan nickname for i☆Ris member Saki Yamakita"
   ],
-  "pos": "noun (name)",
-  "band": 6
+  "pos": "proper noun",
+  "band": 6,
+  "definitionJa": "i☆Risの山北早紀を、ファンが呼ぶ名前。",
+  "kanji": []
  },
  {
   "id": "otaku",
@@ -1621,7 +3027,9 @@
   ],
   "pos": "noun",
   "band": 3,
-  "gloss": "fans"
+  "gloss": "fans",
+  "definitionJa": "ある物事にとても夢中になっている人。",
+  "kanji": []
  },
  {
   "id": "iu",
@@ -1633,7 +3041,22 @@
   ],
   "pos": "verb (godan)",
   "band": 1,
-  "gloss": "say"
+  "gloss": "say",
+  "definitionJa": "言葉を口に出す。",
+  "kanji": [
+   {
+    "char": "言",
+    "meaning": "say, word",
+    "on": [
+     "ゲン",
+     "ゴン"
+    ],
+    "kun": [
+     "いう",
+     "こと"
+    ]
+   }
+  ]
  },
  {
   "id": "ureshii",
@@ -1648,7 +3071,20 @@
   "example": {
    "jp": "{来|き}てくれて{嬉|うれ}しい!",
    "en": "I'm so glad you came!"
-  }
+  },
+  "definitionJa": "よいことがあって、楽しい気持ちである。",
+  "kanji": [
+   {
+    "char": "嬉",
+    "meaning": "glad",
+    "on": [
+     "キ"
+    ],
+    "kun": [
+     "うれしい"
+    ]
+   }
+  ]
  },
  {
   "id": "kotoba",
@@ -1659,7 +3095,32 @@
   ],
   "pos": "noun",
   "band": 1,
-  "gloss": "words"
+  "gloss": "words",
+  "definitionJa": "人が話したり書いたりするもの。",
+  "kanji": [
+   {
+    "char": "言",
+    "meaning": "say, word",
+    "on": [
+     "ゲン",
+     "ゴン"
+    ],
+    "kun": [
+     "いう",
+     "こと"
+    ]
+   },
+   {
+    "char": "葉",
+    "meaning": "leaf",
+    "on": [
+     "ヨウ"
+    ],
+    "kun": [
+     "は"
+    ]
+   }
+  ]
  },
  {
   "id": "nan",
@@ -1670,7 +3131,21 @@
   ],
   "pos": "pronoun",
   "band": 1,
-  "gloss": "what"
+  "gloss": "what",
+  "definitionJa": "わからない物事をたずねる言葉。",
+  "kanji": [
+   {
+    "char": "何",
+    "meaning": "what",
+    "on": [
+     "カ"
+    ],
+    "kun": [
+     "なに",
+     "なん"
+    ]
+   }
+  ]
  },
  {
   "id": "sugiru",
@@ -1685,17 +3160,22 @@
   "example": {
    "jp": "{昨日|きのう}は{食|た}べすぎた。",
    "en": "I ate way too much yesterday."
-  }
+  },
+  "definitionJa": "ちょうどよい程度をこえる。",
+  "grammar": "Joins a verb stem or adjective stem: 食べすぎる, to overeat; 高すぎる, too expensive.",
+  "kanji": []
  },
  {
   "id": "amy",
   "lemma": "エミー",
-  "romaji": "emii",
+  "romaji": "Emī",
   "meanings": [
    "Amy Rose, Sonic's friend"
   ],
-  "pos": "noun (name)",
-  "band": 6
+  "pos": "proper noun",
+  "band": 6,
+  "definitionJa": "ソニックのゲームに出てくる、ピンクのハリネズミの女の子。",
+  "kanji": []
  },
  {
   "id": "mochiron",
@@ -1706,7 +3186,9 @@
   ],
   "pos": "adverb",
   "band": 1,
-  "gloss": "of course"
+  "gloss": "of course",
+  "definitionJa": "言うまでもなく。",
+  "kanji": []
  },
  {
   "id": "daisuki",
@@ -1721,17 +3203,44 @@
   "example": {
    "jp": "{猫|ねこ}が{大好|だいす}き。",
    "en": "I love cats."
-  }
+  },
+  "definitionJa": "とても好きであるようす。",
+  "kanji": [
+   {
+    "char": "大",
+    "meaning": "big",
+    "on": [
+     "ダイ",
+     "タイ"
+    ],
+    "kun": [
+     "おおきい"
+    ]
+   },
+   {
+    "char": "好",
+    "meaning": "like",
+    "on": [
+     "コウ"
+    ],
+    "kun": [
+     "すき",
+     "このむ"
+    ]
+   }
+  ]
  },
  {
   "id": "tails",
   "lemma": "テイルス",
-  "romaji": "teirusu",
+  "romaji": "Teirusu",
   "meanings": [
    "Tails, Sonic's two-tailed fox friend"
   ],
-  "pos": "noun (name)",
-  "band": 6
+  "pos": "proper noun",
+  "band": 6,
+  "definitionJa": "ソニックのゲームに出てくる、二本のしっぽを持つキツネ。",
+  "kanji": []
  },
  {
   "id": "shi",
@@ -1741,7 +3250,10 @@
    "and also (listing reasons)"
   ],
   "pos": "particle",
-  "band": 2
+  "band": 2,
+  "definitionJa": "理由をならべて言うときの助詞。",
+  "grammar": "Lists reasons or points: A し B し, A and also B.",
+  "kanji": []
  },
  {
   "id": "nai",
@@ -1753,7 +3265,10 @@
   ],
   "pos": "i-adjective",
   "band": 1,
-  "gloss": "isn't"
+  "gloss": "isn't",
+  "definitionJa": "存在しない。また、打ち消しを表す。",
+  "grammar": "The plain negative. A verb's ない form says it does not happen: わからない.",
+  "kanji": []
  },
  {
   "id": "kana",
@@ -1763,7 +3278,10 @@
    "I wonder"
   ],
   "pos": "particle",
-  "band": 1
+  "band": 1,
+  "definitionJa": "自分に問いかける気持ちを表す、文の終わりの言葉。",
+  "grammar": "At the end of a sentence: I wonder. Casual.",
+  "kanji": []
  },
  {
   "id": "toki",
@@ -1778,17 +3296,32 @@
   "example": {
    "jp": "{暇|ひま}な{時|とき}、{何|なに}してる?",
    "en": "What do you do when you're free?"
-  }
+  },
+  "definitionJa": "時間のある一点。",
+  "kanji": [
+   {
+    "char": "時",
+    "meaning": "time",
+    "on": [
+     "ジ"
+    ],
+    "kun": [
+     "とき"
+    ]
+   }
+  ]
  },
  {
   "id": "exoprimal",
   "lemma": "エグゾプライマル",
-  "romaji": "eguzopuraimaru",
+  "romaji": "Eguzopuraimaru",
   "meanings": [
    "Exoprimal, a Capcom action game"
   ],
-  "pos": "noun (name)",
-  "band": 6
+  "pos": "proper noun",
+  "band": 6,
+  "definitionJa": "カプコンが作ったアクションゲーム。",
+  "kanji": []
  },
  {
   "id": "hitokari",
@@ -1799,7 +3332,33 @@
   ],
   "pos": "noun",
   "band": 6,
-  "gloss": "one hunt"
+  "gloss": "one hunt",
+  "definitionJa": "一回の狩り。",
+  "kanji": [
+   {
+    "char": "一",
+    "meaning": "one",
+    "on": [
+     "イチ",
+     "イツ"
+    ],
+    "kun": [
+     "ひと",
+     "ひとつ"
+    ]
+   },
+   {
+    "char": "狩",
+    "meaning": "hunt",
+    "on": [
+     "シュ"
+    ],
+    "kun": [
+     "かり",
+     "かる"
+    ]
+   }
+  ]
  },
  {
   "id": "ze",
@@ -1809,6 +3368,9 @@
    "sentence-end particle: rough, upbeat 'let's!'"
   ],
   "pos": "particle",
-  "band": 3
+  "band": 3,
+  "definitionJa": "元気よく呼びかける、くだけた文の終わりの言葉。",
+  "grammar": "Rough, upbeat sentence ending, mostly in men's casual speech or games.",
+  "kanji": []
  }
 ]

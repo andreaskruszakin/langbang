@@ -1,5 +1,20 @@
 # Changelog
 
+## 09-12-2026, the clip data carries what the study flow needs
+
+The study flow in `Docs/langbang/exercise-v1/PLAN.md` needs more from each clip and word than v0
+kept: romaji and a short meaning under every word, the clip's shape, its lines, a Japanese
+definition, kanji and grammar for the dictionary tabs, one spelling per part of speech, and a
+placement test. `scripts/content/build_real.py` now writes `width`, `height` (read off each mp4),
+`lines`, and per token `romaji`, `gloss` and `form` into `clips.json`; `definitionJa`, `kanji` and
+`grammar` into `words.json`; and a new `study.json`. The values live in `content/real.source.json`,
+`content/words.source.json`, the new `content/kanji.source.json` and `content/study.source.json`.
+`scripts/content/check_content.py` checks the bundle against the plan and exits 1 on any problem;
+`scripts/content/sources.py` keeps the source files in their one-item-per-line layout, and
+`scripts/content/kana.py` drafts romaji. Every key is an addition, so the app on `main` still
+decodes both files. `Docs/langbang/exercise-v1/content.md` explains the keys, how to add a clip and
+what a native speaker should check.
+
 ## 09-12-2026, the plan for the study flow from the design exercise
 
 Jannik's design exercise asks for a study flow the feed does not have yet: a new-word card, one clip
