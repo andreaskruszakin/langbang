@@ -66,11 +66,11 @@ sit in the app.
 | Gap | Who | State on 09-12-2026 |
 | --- | --- | --- |
 | 1, 2 | Content child, branch `feat/exercise-word-comes-back` | Running. Each of the first three rounds, for placement results 1 and 2, gets a new word said in the opening clip and in at least 4 of the ten clips after it. Result 1's first round opens on a clip of 5 words or fewer, with followers of 8 or fewer. `check_rounds.py` fails if a round breaks this |
-| 1 | App child | The planner rule in Swift, once the content child has written it down in `content.md` |
+| 1 | App child | Done. `RoundPlanner.opening` follows the rule in `content.md`, and the engine test checks the same counts `check_rounds.py` prints. A learner placed at 3 still gets a round whose word no later clip says |
 | 3 | App child | On arrival the card plays the word from the clip, then says the meaning. The button replays both |
-| 4 | App child | The test plays the clip once with the answers hidden, then the sheet comes up |
-| 5 | Content child, then app child | New keys for pitch accent, kanji details and a grammar breakdown per line, then the three tabs |
-| 6 | App child | "Unique words seen" under the level bar |
+| 4 | App child | Done. The check plays its clip once with nothing over it, the sheet comes up when it ends, and "Play again" on the sheet replays it |
+| 5 | Content child, then app child | The data is in the bundle and credited on Sources. The three tabs were cut from the 09-12-2026 hand-in |
+| 6 | App child | Done. "Unique words seen" sits under the level pill in the feed's top bar |
 | 7 | Nobody yet | Wait for Andreas |
 
 Gaps 1 and 2 are closed in the content (65 clips, the first three rounds teach 美味しい, 食べる and

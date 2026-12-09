@@ -1,5 +1,30 @@
 # Changelog
 
+## 09-12-2026, the study flow closes three gaps: the round's word comes back, a check plays before it asks, and the counter has its name
+
+Gaps 1, 4 and 6 of `Docs/langbang/exercise-v1/STUDY-FLOW-AUDIT.md`, and the dictionary credits.
+
+- Gap 1: `RoundPlanner.opening` in `LangBang/Domain/StudyRound.swift` follows content.md's opening
+  rule. A round opens on the single new word that opens up the most later clips, at least
+  `StudyRules.comesBack` (4); ties go to the commoner word, the shorter clip, then clip order. The
+  old rule stays as the fallback. `Word.isContentWord` (`Core/Models/Content.swift`) says which
+  words may open a round. For placement results 1 and 2 the first three rounds now teach 美味しい,
+  食べる and うまい, where round 1 used to teach おつまみ and never say it again.
+  `testThreeFullRoundsOnTheBundledContent` checks the words, the opening clips and how many of the
+  ten clips after each card say its word (10, 8, 5 for result 2; 10, 7, 4 for result 1), the
+  numbers `check_rounds.py` prints.
+- Gap 4: a check plays its clip once with nothing over it. When the clip ends, `FeedViewModel`
+  sets `Round.asking` and `TestPage` brings up the sheet; the clip rests on its last frame. "Play
+  again" on the sheet (`replayTest`) plays it once more. With Reduce Motion the sheet fades in.
+  `CardGameUITests.testACheckPlaysItsClipThenAsks` checks no answer shows before the clip ends.
+- Gap 6: the words counter in `FeedView`'s top bar reads "Unique words seen" and sits under the
+  level pill. "+10 EXP" pops beside the level pill now, the new-word card flies to the counter's
+  new place (`NewWordCard.counter`), and the right-answer card to the level pill's
+  (`RightAnswerPop.levelPill`). `CoreLoopUITests.testUniqueWordsSeenUnderTheLevel`.
+- Credits: `SourcesView` gains a "Dictionary data" section with the attribution lines for Kanjium,
+  KANJIDIC2, JMdict, KRADFILE and KanjiVG from content.md.
+- Stills: `WalkthroughRecording.testFlowStills` takes the before and after shots on any build.
+
 ## 09-12-2026, word cards play as a card game: status, the turn, foil and four moments
 
 Piece 2 of `Docs/langbang/exercise-v1/CARDS.md`, built from `cards.html` version 4, art direction B.
