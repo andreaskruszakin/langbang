@@ -102,7 +102,7 @@ struct DictionarySheet: View {
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 9) {
                 GridRow {
                     Text("Kind of word").foregroundStyle(LBColor.paperMuted)
-                    Text(word.pos).fontWeight(.medium)
+                    Text(word.isName ? "name" : word.pos).fontWeight(.medium)
                 }
                 GridRow {
                     Text("How common").foregroundStyle(LBColor.paperMuted)

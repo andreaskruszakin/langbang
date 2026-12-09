@@ -152,7 +152,9 @@ struct Word: Codable, Identifiable, Hashable {
     let grammar: String?
 
     /// The kind of word without its detail: "verb (godan)" and "noun, suru verb" give "verb" and "noun".
+    /// A proper noun reads "name", the word a learner uses for Tokyo or Sonic.
     var kind: String {
+        if isName { return "name" }
         let head = pos.split(separator: ",").first.map(String.init) ?? pos
         return (head.split(separator: "(").first.map(String.init) ?? head).trimmingCharacters(in: .whitespaces)
     }

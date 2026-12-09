@@ -34,5 +34,5 @@ enum OnboardingSamples {
     static let learnersLine = "people learning this week"
 
     /// Topics drawn as "soon" on Topics. The bundle has no clips or topic entries for them yet.
-    static let soonTopics: [(glyph: String, name: String)] = [("音", "Music"), ("旅", "Travel"), ("笑", "Comedy")]
+    static let soonTopics: [(glyph: String, name: String)] = [("音", "Music"), ("笑", "Comedy")]
 }

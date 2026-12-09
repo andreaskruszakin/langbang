@@ -141,6 +141,8 @@ struct RoundPlanner {
         var order: [String] = []
         for clip in counted {
             for (index, token) in clip.tokens.enumerated() {
+                // Particles, the copula and auxiliaries hold a sentence together and mean nothing on
+                // their own, so "What does を mean?" has no fair answer; names have one meaning, themselves.
                 guard let id = token.word, let word = words[id], !word.isGrammar, !word.isName,
                       !word.shortMeaning.isEmpty, whereSaid[id] == nil else { continue }
                 whereSaid[id] = (clip, index)
