@@ -12,6 +12,53 @@ results 1 and 3, by the rules in PLAN.md, and fails when a round comes up short 
 `sources.py` writes the source files one entry per line; `build_real.py` decodes from the top when a
 clip starts in the first two seconds, which avoids a broken seek in one transcode. Timings are
 from speech-to-text, not from listening; `content.md` says which.
+## 09-12-2026, the plan for an onboarding that is fun
+
+Andreas found the onboarding bare: no fun, no custom icons, no movement, no vibration, and a voice
+that was too tame. `Docs/langbang/exercise-v1/onboarding-v2.html` is a mock that plays: Bang, the
+real mark, hosts every screen and answers each pick, rows and headlines spring in, the top bar warms
+up, and the last button throws a burst of small bangs. `Docs/langbang/exercise-v1/ONBOARDING.md`
+gets a "Fun pass" section with the copy, eleven new icons
+(`Docs/langbang/exercise-v1/onboarding-icons.js`), every move with its values, seven haptics and the
+awkward cases. It is built together with the craft pass, after the first build merges. No app code
+changed.
+
+## 09-12-2026, the plan after the first run on the phone
+
+Andreas ran the first build on his iPhone and was confused: the tab bar was gone, clips moved on by
+themselves before he could read them, and the onboarding never showed how the app works.
+`Docs/langbang/exercise-v1/PLAN.md` now keeps the tab bar (Watch, Words, Talk) and has a clip repeat
+until the learner swipes on, with hands-free as a switch that starts off.
+`Docs/langbang/exercise-v1/ONBOARDING.md` gains a fourteenth screen, How it works, drawn in
+`Docs/langbang/exercise-v1/onboarding.html`. No app code changed.
+
+## 09-12-2026, the plan for glass and the real Bang in onboarding
+
+Andreas kept the thirteen onboarding screens and their copy as drawn and asked for them at a higher
+level of craft: glass that refracts, and the real Bang icon on the notification.
+`Docs/langbang/exercise-v1/ONBOARDING.md` gets a "Craft pass" section: the real app icon replaces
+the text mark on Reminder, Hello and Ready, `TalkBang` stands over the drifting pills on Hello so the
+words bend through him, `TalkBang.metal` gets a light-ground path, and the tiles and buttons use the
+existing `glassEffect`. No app code changed.
+
+## 09-12-2026, research on component libraries and crafted motion in SwiftUI
+
+Andreas asked for deep research on high quality Swift component libraries and on resources for
+crafted animation, for the collectible word cards, Banger, the level-up pop, countdowns, the round end
+and the redone onboarding. `Docs/langbang/research/swiftui-craft.md` holds the answer: over 30 libraries
+checked against their licence, minimum iOS and last release (the verdict is to add none now), Apple's
+APIs by job with the iOS version each needs, a technique for each LangBang moment with untested Swift
+and Metal sketches and what each does under reduced motion, a reading order, reference apps (CapWords
+and Balatro first), and what could not be verified, X included. No app code changed.
+
+## 09-12-2026, the plan for a longer, cheekier onboarding
+
+Andreas asked for the onboarding to be redone on TunnelVision's structure, with reviews, and in a
+voice that is on the nose ("Ready to bang?", "language learning with benefits").
+`Docs/langbang/exercise-v1/onboarding.html` draws thirteen screens in two voices, and
+`Docs/langbang/exercise-v1/ONBOARDING.md` sets the flow, the copy, what each screen takes from
+TunnelVision, the motion, and the checks. The reviews, rating and learner count are made up for the
+demo and the plan says so. No app code changed.
 
 ## 09-12-2026, eight clips show their whole wide frame
 

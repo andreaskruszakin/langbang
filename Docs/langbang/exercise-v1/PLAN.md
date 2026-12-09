@@ -84,9 +84,20 @@ stalls: fewer than ten clips without an unknown word means the round plays the o
 
 ### Hands-free
 
-Autoplay is on from the first launch. A clip plays once and the next one comes by itself. Cards and
-the round end run on their countdown. A test waits for an answer, then moves on after 1.5 seconds.
-The More sheet has the switch. With autoplay off, a clip loops once and waits, as it does today.
+Changed on 09-12-2026 after Andreas ran the first build on his phone: "the clips are playing way too
+fast. Like, they should repeat until I swipe further, not swipe by themselves."
+
+A clip repeats until the learner swipes on. That is how the app starts. Hands-free is a switch in
+the More sheet, off until the learner turns it on, and the exercise asks for it, so it stays easy to
+find. With hands-free on, a clip plays once and the next one comes by itself, and the round end runs
+on its countdown.
+
+Whatever the switch says: the new-word card always runs its countdown, because the exercise asks for
+a timer on the card, and a touch on the card holds the countdown until the finger lifts. A test
+waits for an answer, then moves on after 1.5 seconds. With hands-free off the round end waits for
+its button.
+
+A clip that repeats counts as watched once, the first time it reaches 80% of its length.
 
 ### Placement test
 
@@ -113,8 +124,13 @@ Sizes and colours come from option F in `proposals.html`. Notes that the page ca
 - **Top bar.** As today: the topic chip on the left, two glass pills on the right. The first pill is
   a ring that fills toward the next level and "Level 3". The second is the `seen` icon and the words
   seen count. "+10 EXP" pops under the level pill and fades. The today ring and the Caught pill go.
-- **Feed.** No tab bar and no right rail. Bottom row: source name and topic on the left, Banger with
-  its count and More on the right. A thin line at the bottom edge shows the clip's progress.
+- **Tab bar.** Back, as it was before this work: Watch, Words, Talk, in the same glass bar with the
+  same icons. Andreas, 09-12-2026: "I miss like this nice navigation we had before with the saved
+  and stuff like that, that sort of made better sense." Words opens Your words. The bar hides on the
+  new-word card, the tests and the round end, and comes back with the next clip.
+- **Feed.** No right rail. Bottom row, sitting above the tab bar: source name and topic on the left,
+  Banger with its count and More on the right. A thin line along the top edge of the tab bar shows
+  the clip's progress.
 - **Portrait clip** fills the screen (`resizeAspectFill`). **Landscape clip** sits in the upper middle
   at 16:9 on black (`resizeAspect`), with the subtitle block centred under it and the bottom row
   where it always is. Which one a clip is comes from `width` and `height`.
@@ -132,8 +148,9 @@ Sizes and colours come from option F in `proposals.html`. Notes that the page ca
 - **Round end.** "Round done", "5 of 5 right", the cards that moved up fanned out, a cheeky line, the
   countdown and "Next word".
 - **Your words.** Replaces Saved. Every word met, as a three-column grid of small cards, with filters
-  All, New, Learning, Top level. Talk and Settings are two buttons in its header. A tap on a card
-  opens the dictionary. Reached by tapping the words seen pill.
+  All, New, Learning, Top level. Settings is the one button in its header, as it was on Saved; Talk
+  is a tab again. A tap on a card opens the dictionary. It is the Words tab, and the words seen pill
+  opens the same tab.
 - **Dictionary.** A paper sheet over the paused clip. On top a strip of the clip's lines that scrolls
   sideways: the current line first, the tapped word tinted, a tap on another word swaps the entry.
   Four tabs: Meaning, 日本語, Kanji, Grammar. "I know this word" at the bottom. "Save word" goes,
@@ -235,10 +252,10 @@ Steps, in order. Each is one commit at least:
    migration from saved words (a saved word becomes level 1, a caught one level 4). `ReturnRule`,
    `FeedOrder` and `WordStatus` are deleted in the same step, with every caller moved over.
 3. **Feed.** Top bar, bottom row, More sheet, the player for both shapes, the subtitle line, autoplay,
-   skipped too fast. The right rail and the tab bar go.
+   skipped too fast. The right rail goes. The tab bar stays (see Screens).
 4. **Cards and tests.** New-word card, test, round end, level-up pop.
 5. **Dictionary.** The four tabs and the line strip, replacing the word card.
-6. **Your words.** Replaces Saved, with Talk and Settings in its header.
+6. **Your words.** Replaces Saved as the middle tab, with Settings in its header.
 7. **Placement test** in onboarding, and Sources updated.
 
 Checks:
