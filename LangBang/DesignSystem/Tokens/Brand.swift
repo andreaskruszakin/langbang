@@ -47,18 +47,6 @@ enum LBColor {
     static let pillOnClip = Color(white: 0.118).opacity(0.55)
     /// A right answer.
     static let right = Color(red: 0.13, green: 0.60, blue: 0.33)
-
-    static func role(_ role: SentenceRole) -> (fill: Color, ink: Color) {
-        switch role {
-        case .topic: (Color(red: 0.16, green: 0.20, blue: 0.30), Color(red: 0.70, green: 0.80, blue: 1.0))
-        case .subject: (Color(red: 0.30, green: 0.17, blue: 0.15), Color(red: 1.0, green: 0.76, blue: 0.68))
-        case .object: (Color(red: 0.17, green: 0.26, blue: 0.15), Color(red: 0.75, green: 0.95, blue: 0.66))
-        case .place: (Color(red: 0.24, green: 0.18, blue: 0.32), Color(red: 0.86, green: 0.76, blue: 1.0))
-        case .time: (Color(red: 0.30, green: 0.25, blue: 0.12), Color(red: 1.0, green: 0.88, blue: 0.55))
-        case .verb: (Color.white, Color.black)
-        case .other: (Color(white: 0.20), textMuted)
-        }
-    }
 }
 
 /// System type throughout, as in TunnelVision: bold titles, regular body, Hiragino for Japanese.
