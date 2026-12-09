@@ -33,7 +33,8 @@ struct RightRail: View {
             RailButton(icon: .replay, label: "Replay", id: "rail-replay") {
                 model.replay(page); tick += 1
             }
-            RailButton(icon: .slow, label: "0.75×", id: "rail-slow", active: isSlow) {
+            RailButton(icon: .slow, label: "0.75×", id: "rail-slow", active: isSlow,
+                       spoken: isSlow ? "Slower, on" : "Slower") {
                 model.slow(page); tick += 1
             }
             RailButton(icon: .subtitles, label: model.subtitleMode.short, id: "rail-subtitles",
@@ -58,6 +59,8 @@ private struct RailButton: View {
     let id: String
     var active = false
     var dimmed = false
+    /// What VoiceOver says, when the label on screen is a value such as "0.75×".
+    var spoken: String?
     let action: () -> Void
     @State private var presses = 0
 
@@ -69,7 +72,8 @@ private struct RailButton: View {
             RailLabel(icon: icon, label: label, tint: active ? LBColor.primary : nil, dimmed: dimmed, presses: presses)
         }
         .buttonStyle(RailPressStyle())
-        .accessibilityLabel(label)
+        .accessibilityLabel(spoken ?? label)
+        .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityIdentifier(id)
     }
 }

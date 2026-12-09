@@ -14,6 +14,9 @@ final class ClipPlayer {
     private(set) var isSlow = false
     /// Paused by a tap on the video, as opposed to by a card or a scroll.
     private(set) var userPaused = false
+    /// A finger is on the progress line. The playhead follows it and the clip holds still.
+    private(set) var isScrubbing = false
+    @ObservationIgnored private var playsAfterScrub = false
     /// The furthest the playhead got since the last restart, in seconds. A full play counts as the
     /// whole duration.
     private(set) var furthest: Double = 0
@@ -37,9 +40,11 @@ final class ClipPlayer {
         player.isMuted = muted
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] time in
             MainActor.assumeIsolated {
-                guard let self else { return }
+                guard let self, !self.isScrubbing else { return }
+                // Only play that runs on from the furthest point counts toward it, so a scrub
+                // ahead never marks a clip watched.
+                if self.time <= self.furthest + 0.5 { self.furthest = max(self.furthest, time.seconds) }
                 self.time = time.seconds
-                self.furthest = max(self.furthest, time.seconds)
                 self.checkMark()
             }
         }
@@ -86,10 +91,37 @@ final class ClipPlayer {
         play()
     }
 
+    /// Plays at 0.75 or back at full speed from where the playhead is, without starting over.
+    func setSlow(_ slow: Bool) {
+        isSlow = slow
+        if isPlaying { player.rate = slow ? 0.75 : 1 }
+    }
+
+    /// Moves the playhead to a share of the clip under the learner's finger. The clip holds still
+    /// while the finger is down and plays on from there when it lifts, if it was playing.
+    func scrub(to share: Double) {
+        guard let duration = player.currentItem?.duration.seconds, duration.isFinite, duration > 0 else { return }
+        if !isScrubbing {
+            isScrubbing = true
+            playsAfterScrub = isPlaying
+            player.pause()
+        }
+        let seconds = min(max(share, 0), 1) * duration
+        time = seconds
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+    }
+
+    func endScrub() {
+        guard isScrubbing else { return }
+        isScrubbing = false
+        if playsAfterScrub { play() }
+    }
+
     /// Seeks and holds a frame, for deterministic stills.
     func freeze(at seconds: Double) {
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         time = seconds
+        furthest = max(furthest, seconds)
         pause()
     }
 
@@ -102,10 +134,11 @@ final class ClipPlayer {
 
     private func handleEnd() {
         isSlow = false
-        furthest = max(furthest, player.currentItem?.duration.seconds ?? furthest)
+        if time <= furthest + 0.5 { furthest = max(furthest, player.currentItem?.duration.seconds ?? furthest) }
         checkMark()
         if repeats {
             player.seek(to: .zero)
+            time = 0
             play()
         } else {
             isPlaying = false

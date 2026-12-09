@@ -1,5 +1,29 @@
 # Changelog
 
+## 09-12-2026, Slower turns off, and the progress line scrubs
+
+Andreas asked: "fix the slowdown button as well so you can unclick it" and "make the progress bar
+of the video have some padding between the navigation menu so its not overlapping and you can also
+scrub it". Slower could only be switched on: a second press started the sentence over at 0.75
+again. The progress line was a 3pt hairline lying on the tab bar's top edge, and it took no touch.
+
+- Slower is a toggle (`FeedViewModel.slow`, `ClipPlayer.setSlow`). The first press starts the
+  sentence over at 0.75 as before. The second press plays on at full speed from where it is. The
+  rail reports it as selected, and in More the Slower tile fills with ink while it is on.
+- The progress line (`ScrubLine` in `ClipPage.swift`) floats 14pt above the tab bar, as wide as the
+  speaker's row, with round ends, so it stops beside the right rail. The speaker's row and the
+  subtitles move up 20pt to make room (`ClipPage.lineRoom`). The rail stays put, so it still starts
+  under a landscape video.
+- A drag along its 28pt strip scrubs: the line thickens to 6pt, the clip holds still under the
+  finger, and it plays on when the finger lifts if it was playing (`ClipPlayer.scrub(to:)`,
+  `endScrub`). VoiceOver reads it as a percentage and moves it in tenths.
+- A scrub ahead doesn't count toward the 80% rule: `furthest` only grows from play that runs on
+  from the furthest point.
+- Test: `testTheLineScrubsAndSlowerTurnsOff` drags the line and checks the playhead lands under
+  the finger, then presses Slower on and off.
+- Stills: `Docs/langbang/exercise-v1/stills/{before,after}-scrub-{1-feed,2-landscape}.jpg`, and
+  `scrub-bottom-before-after.jpg` for the bottom edge close up.
+
 ## 09-12-2026, the feed plays hands-free and calls its clips bangs
 
 Andreas asked to ship the brand brief's format lines the checklist found missing: "Hands-free
