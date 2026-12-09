@@ -202,3 +202,173 @@ meant redrawing the twenty feed icons as glass, that is a different piece of wor
   with a picked and an unpicked tile, on iOS 26 and on an iOS 18.4 simulator if one is installed.
 - Talk before and after, side by side, unchanged.
 - The build, `swift test` and the UI tests pass on the Mac before the merge.
+
+## Fun pass: Bang hosts, and everything answers back
+
+Asked for by Andreas on 09-12-2026 after the first run on his phone, word for word: "could you
+please add some nice, again, more custom icons in the onboarding as well? So it's just more
+interesting and more lively because right now it's super bare bones and there's no fun. This just
+should feel fun, like with fun animations, just like you did the research in non-boring. It
+shouldn't be boring. It should make me excited. Right now it's still very much like a prototype.
+There's no fun transitions, animations, like using vibrations, you know, like telling me, like how
+horny I am, or like how, you know, I'm ready to bang the language, you know. Like, it has to be more
+crazy, a bit."
+
+The mock is `Docs/langbang/exercise-v1/onboarding-v2.html`. It plays: every option, answer and
+button works, and the panel beside the phone names each haptic as it fires. v1 stays beside it as
+`onboarding.html`. The fourteen screens and their order do not change. Where this section and the
+ones above disagree, this one wins.
+
+This pass and the craft pass above are one PR, built after the first build of the study flow has
+merged. Bang is the same glass Bang in both.
+
+**Andreas picked A** on 09-12-2026, word for word: "Lets do A this is fire!!! After that is
+implemented lets redesign rest of the app experience in this new interactive format and animations".
+A is what this section describes. B, in the mock for comparison, keeps the v1 headlines and has Bang
+stay quiet when you pick. The rest of the app gets the same treatment after this is built and he has
+run it on his phone; that is its own plan.
+
+**The voice.** Suggestive, never explicit. "Horny" stays out of the app. Andreas held the icon to
+the same rule, and Jannik's team will read this as a work sample. "Ready to bang", "How long can you
+last?" and "In and out. Respect." go as far as it goes.
+
+### Bang is the host
+
+- One Bang for the whole onboarding, drawn above the screens, so he stays while the screen under him
+  changes. He is `TalkBang` on its light-ground path. One shader view, as the craft pass asks.
+- His places: large and centred over the pills on Hello (about 186 points tall), left under the
+  headline on every question screen (72 points), on the top right corner of the big card on Good
+  news, tilted 14 degrees, and centred at about 120 points on Building. He moves between places on a
+  spring over about 560 ms.
+- At rest he bobs 4 points over 3.4 seconds with a soft shadow that shrinks as he rises.
+- When he talks, the two bangs part and close twice in half a second. When you pick, he squashes,
+  hops 16 points and lands. On a miss, or on a button that is still asleep, he shakes his head. On
+  Building he spins, one turn each 1.15 seconds.
+- Tapping him makes him hop and say one of three lines.
+- On question screens the small line under the headline is gone. Bang says it, in a white bubble to
+  his right, and the bubble pops when the line changes. In A he then answers each pick.
+- The headline's last line always sits on the same line of the screen, so Bang never shifts when a
+  headline is one line or two.
+
+### Copy, voice A
+
+Only what differs from the copy table above. Everything else stays.
+
+| Screen | Headline | Bang says first | Bang answers |
+| --- | --- | --- | --- |
+| Language | Who's your type? | Japanese is ready. The others are still getting dressed. | Japanese: "Good taste." A language that is not ready: "Patience. Still getting dressed." |
+| Level | How far have you two gone? | No judgement. I'll check anyway. | "Fresh. I like fresh." / "So you've flirted." / "Look at you two." / "Should I leave you two alone?" |
+| Check | Prove it | Six words, easiest first. I stop at your first miss. | Right: "Oh, you do know things." Wrong: "Close. We'll fix that." |
+| Why | What's got you so keen? | Pick any. I'll line up clips to match. | "Pack light. Bring verbs." / "A person of culture." / "Ooh. Who?" / "Sure. 'Work.'" / "My kind of trouble." |
+| Good news | (card) You were bored. Here you only watch. | | |
+| How it works | Here's how it goes down | That's one round. Two minutes, tops. | |
+| Topics | What are you into? | Pick one or two. I won't tell. | "Hungry. Same." / "City type. Noted." / "Called it." A topic that is not ready: "Soon. I'm working on it." |
+| Daily | How long can you last? | Little and often beats one long night. | "In and out. Respect." / "Now we're talking." / "Stamina. Noted." |
+| Result | You're 92% ready to bang Japanese | The other 8% is showing up. 3 rounds a day is 90 new words a month. | |
+| Reviews | Everyone's doing it | Don't take my word for it. | |
+| Reminder | Want me to text you? | Once a day, at the time you pick. I'm not clingy. | Not now: "Playing hard to get. Fine." |
+| Ready | Ready to bang? | Your first word is face down. Flip it. | After the flip: "最高. It means the best. So are you." |
+
+- A main button tapped before anything is picked: "Pick one first. I'll wait."
+- Tapping Bang: "Hey. Buy me a drink first." / "Careful. I bite." / "Again."
+- The rounds and the words in the Result line follow the daily pick: 1 round is 30 words, 3 is 90,
+  6 is 180.
+- "92% ready" is a joke and the same for everyone. Nothing measures it. If it reads as a claim
+  when Andreas sees it built, the fallback is the v1 headline.
+- All of it lives in `OnboardingCopy.swift`, as today.
+
+### Icons
+
+Eleven new icons in the bang hand, the same pen as the feed icons. The pen code is
+`Docs/langbang/exercise-v1/onboarding-icons.js`. Fold it into `Docs/langbang/icons/picker.html`
+before the pen's `return`, export the SVGs with the existing script and add them to the asset
+catalog the way the feed icons are.
+
+| Icon | Where | What it is |
+| --- | --- | --- |
+| `lv1` to `lv4` | Level | One to four small bangs. Two of them is the mark itself. |
+| `trip` | Why, A trip | A paper plane with a dot behind it |
+| `anime` | Why, Anime with no subtitles | A four-point sparkle and a dot |
+| `crush` | Why, Someone special | A heart made of two bangs that meet at the tip |
+| `work` | Why, Work | A briefcase with a round clasp |
+| `streak` (exists) | Why, The thrill of it, and the end of the top bar | The flame |
+| `quick` | Daily, A quickie | A bolt |
+| `session` | Daily, A proper session | A clock, open at the top with a dot in the gap |
+| `night` | Daily, All night | A crescent moon and a dot |
+
+Icons sit bare at 28 points in front of the label, in near-black. Topics keep their kanji.
+
+### What moves
+
+Values are the mock's defaults. If Andreas copies a config from the mock's panel, those win.
+
+- **Top bar.** The track is 8 points tall and fills red on a spring as the screens go by. The flame
+  at its end goes from gray to red in step and pops once on each new screen.
+- **Arriving.** The old screen leaves in 160 ms (fade, 10 points up). The headline lands word by
+  word, 30 ms apart, each rising 16 points with a small turn. Rows, chips and the button follow 45 ms
+  apart, rising 18 points from 96%. One spring for all of it: about 380 ms with a 35% overshoot
+  (`cubic-bezier(.3, 1.56, .45, 1)` in the mock; pick the SwiftUI spring that matches by eye).
+- **Picking.** The row presses to 96%, overshoots to 104% and settles. A red tint fills it from the
+  left over 320 ms. Its icon turns red, tips 10 degrees and grows to 118%. The tick spins in from
+  30%. The main button is gray until something is picked, then turns red with one pop.
+- **Check.** A right answer turns green, pops and throws nine small bangs. A wrong one shakes and
+  goes gray while the right one turns green. Either way the screen moves on after 1.5 seconds.
+- **Good news.** The big card drops 70 points from above, slightly oversized, and lands. The two
+  reviews slide in from the left and the right, 160 ms apart.
+- **How it works.** In each row's picture something happens once: the card swings in, the red line
+  under the word draws left to right, the right answer turns green and then the level pip fills.
+- **Building.** Lines roll up every 860 ms and the bar fills in step. Then Result opens by itself.
+- **Result.** The number counts from 0 to 92 in about a second and pops. The red curve draws over
+  1.3 seconds and its dot lands.
+- **Reminder.** The banner, with the real app icon, springs up onto the lock screen after 700 ms.
+- **Hello.** The main button throws 22 small bangs, then the screen changes.
+- **Ready.** The main button fills while it is held, for up to 1.2 seconds, and the screen trembles.
+  On release it throws 16 to 50 small bangs, more the longer the hold. A quick tap works and throws
+  the small burst. The card turns over to the first word and grows to 110%. The button then reads
+  "Start watching" and opens the feed.
+- **The burst.** Small bangs in red, near-black and a light red, thrown 90 to 320 points from one
+  point with a random spin, gone in about a second. Plain SwiftUI views or one `Canvas`. No package.
+
+### Haptics
+
+These replace the three in "Behaviour the mock cannot show". All respect the haptics setting.
+
+| Name | When | What you feel | iOS |
+| --- | --- | --- | --- |
+| Tick | A pick, back, tapping Bang | One light tap | `UISelectionFeedbackGenerator` |
+| Ba-bang | Every main button | Two taps 70 ms apart, soft then firm | `UIImpactFeedbackGenerator`, `.soft` then `.rigid` |
+| Yes | A right answer | Three rising taps | `UINotificationFeedbackGenerator`, `.success` |
+| Nope | A miss, a sleeping button, a language or topic that is not ready | Two dull taps | `UINotificationFeedbackGenerator`, `.warning` |
+| Thud | The big card lands, the banner lands, the number stops, the card flips | One heavy tap | `UIImpactFeedbackGenerator`, `.heavy` |
+| Roll | Each line on Building | One faint tap | `UIImpactFeedbackGenerator`, `.light` at 0.4 |
+| Rise | Holding the last button | A buzz that climbs, then Thud on release | `CHHapticEngine`, continuous, intensity 0.2 to 1 over 1.2 s |
+
+No sound.
+
+### When things are awkward
+
+- Reduced motion: nothing above moves. Picks change colour, screens cross-fade, the number shows 92
+  at once, Bang stands still and his bubble swaps its line. Haptics stay. The last button works on a
+  tap and the card cross-fades.
+- A line of Bang's that runs to three lines (the Result line with 6 rounds does): the bubble grows
+  around his middle and never covers the headline or the first row. Check at Dynamic Type one step up.
+- A headline of three lines at a large text size: it grows upward and the top bar stays clear, or the
+  size steps down. It never pushes Bang.
+- Unpicking the last pick on Why or Topics puts the main button back to sleep.
+- Tapping fast through the screens: each move can be interrupted, and a screen's timers stop when it
+  leaves (Building's lines, the Check delay, the count).
+- VoiceOver reads Bang's line after the headline, and again when it changes. Bang is a button,
+  labelled "Bang". His bubble is plain text.
+- The smallest iPhone: the five rows on Why and Language scroll under the button, as the layout rule
+  above says.
+
+### Checks
+
+- The onboarding UI test still walks all fourteen screens. Add: the main button on Level is disabled
+  until a pick, Bang's line changes after a pick, and a tap on the last button reaches the feed.
+- A screen recording of the whole flow on the simulator, set beside a recording of the mock.
+- Stills of all fourteen screens beside the mock's, and of Level, Why and Daily with a row picked.
+- On Andreas's iPhone, by hand: each of the seven haptics is felt at its moment, and none fires with
+  the haptics setting off.
+- Reduced motion on: one pass through the flow, nothing moves.
+- Talk still matches `Docs/langbang/talk-bang/states.png`.
