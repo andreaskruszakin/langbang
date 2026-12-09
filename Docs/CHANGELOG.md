@@ -56,6 +56,16 @@ in the top bar.
 
 Written on the devbox without Xcode. Nothing here has been compiled for iOS yet; see PR #7.
 
+## 09-12-2026, research on component libraries and crafted motion in SwiftUI
+
+Andreas asked for deep research on high quality Swift component libraries and on resources for
+crafted animation, for the collectible word cards, Banger, the level-up pop, countdowns, the round end
+and the redone onboarding. `Docs/langbang/research/swiftui-craft.md` holds the answer: over 30 libraries
+checked against their licence, minimum iOS and last release (the verdict is to add none now), Apple's
+APIs by job with the iOS version each needs, a technique for each LangBang moment with untested Swift
+and Metal sketches and what each does under reduced motion, a reading order, reference apps (CapWords
+and Balatro first), and what could not be verified, X included. No app code changed.
+
 ## 09-12-2026, the plan for a longer, cheekier onboarding
 
 Andreas asked for the onboarding to be redone on TunnelVision's structure, with reviews, and in a
