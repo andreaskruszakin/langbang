@@ -3372,5 +3372,1037 @@
   "definitionJa": "元気よく呼びかける、くだけた文の終わりの言葉。",
   "grammar": "Rough, upbeat sentence ending, mostly in men's casual speech or games.",
   "kanji": []
+ },
+ {
+  "id": "hai",
+  "lemma": "はい",
+  "romaji": "hai",
+  "meanings": [
+   "yes, okay, right (also to start or move on)"
+  ],
+  "pos": "interjection",
+  "gloss": "okay",
+  "band": 1,
+  "definitionJa": "返事をしたり、話を始めたりするときの言葉。",
+  "kanji": []
+ },
+ {
+  "id": "soredewa",
+  "lemma": "それでは",
+  "romaji": "sore de wa",
+  "meanings": [
+   "well then, now then"
+  ],
+  "pos": "conjunction",
+  "gloss": "well then",
+  "band": 1,
+  "definitionJa": "話を次に進めるときに使う言葉。",
+  "kanji": []
+ },
+ {
+  "id": "node",
+  "lemma": "ので",
+  "romaji": "node",
+  "meanings": [
+   "because, so"
+  ],
+  "pos": "particle",
+  "band": 1,
+  "definitionJa": "理由を示す助詞。",
+  "grammar": "After a clause: because. Softer than から, so it suits polite speech.",
+  "kanji": []
+ },
+ {
+  "id": "itadakimasu",
+  "lemma": "いただきます",
+  "romaji": "itadakimasu",
+  "meanings": [
+   "said before eating: thank you for the food"
+  ],
+  "pos": "interjection",
+  "gloss": "let's eat",
+  "band": 1,
+  "definitionJa": "食事を始めるときのあいさつ。",
+  "grammar": "Said before every meal, alone or to the people at the table.",
+  "kanji": []
+ },
+ {
+  "id": "toiukotode",
+  "lemma": "ということで",
+  "romaji": "to iu koto de",
+  "meanings": [
+   "so, and so (wrapping up and moving on)"
+  ],
+  "pos": "conjunction",
+  "gloss": "so",
+  "band": 2,
+  "definitionJa": "前の話をまとめて、次に進むときの言葉。",
+  "kanji": []
+ },
+ {
+  "id": "sassoku",
+  "lemma": "{早速|さっそく}",
+  "romaji": "sassoku",
+  "meanings": [
+   "right away, straight away"
+  ],
+  "pos": "adverb",
+  "gloss": "right away",
+  "band": 2,
+  "definitionJa": "時間をおかずに、すぐに。",
+  "kanji": [
+   {
+    "char": "早",
+    "meaning": "early, fast",
+    "on": [
+     "ソウ",
+     "サッ"
+    ],
+    "kun": [
+     "はやい"
+    ]
+   },
+   {
+    "char": "速",
+    "meaning": "fast",
+    "on": [
+     "ソク"
+    ],
+    "kun": [
+     "はやい"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nando",
+  "lemma": "{何度|なんど}",
+  "romaji": "nando",
+  "meanings": [
+   "how many times; (with も) any number of times"
+  ],
+  "pos": "noun, adverb",
+  "gloss": "how many times",
+  "band": 2,
+  "definitionJa": "何回。",
+  "kanji": [
+   {
+    "char": "何",
+    "meaning": "what",
+    "on": [
+     "カ"
+    ],
+    "kun": [
+     "なに",
+     "なん"
+    ]
+   },
+   {
+    "char": "度",
+    "meaning": "degree, times",
+    "on": [
+     "ド"
+    ],
+    "kun": [
+     "たび"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "kuu",
+  "lemma": "{食|く}う",
+  "romaji": "kuu",
+  "meanings": [
+   "to eat (casual, rough)"
+  ],
+  "pos": "verb (godan)",
+  "gloss": "eat",
+  "band": 2,
+  "definitionJa": "「食べる」のくだけた言い方。",
+  "kanji": [
+   {
+    "char": "食",
+    "meaning": "eat, food",
+    "on": [
+     "ショク",
+     "ジキ"
+    ],
+    "kun": [
+     "たべる",
+     "くう"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "hora",
+  "lemma": "ほら",
+  "romaji": "hora",
+  "meanings": [
+   "look!, see!"
+  ],
+  "pos": "interjection",
+  "gloss": "look",
+  "band": 2,
+  "definitionJa": "相手の注意をひくときの言葉。",
+  "kanji": []
+ },
+ {
+  "id": "kudasai",
+  "lemma": "ください",
+  "romaji": "kudasai",
+  "meanings": [
+   "please (do)"
+  ],
+  "pos": "auxiliary",
+  "gloss": "please",
+  "band": 1,
+  "definitionJa": "ていねいにたのむときの言葉。",
+  "grammar": "After a verb's te form: 見てください, please look.",
+  "kanji": []
+ },
+ {
+  "id": "konna",
+  "lemma": "こんな",
+  "romaji": "konna",
+  "meanings": [
+   "this kind of, like this"
+  ],
+  "pos": "pre-noun",
+  "gloss": "like this",
+  "band": 1,
+  "definitionJa": "このような。",
+  "kanji": []
+ },
+ {
+  "id": "kanji",
+  "lemma": "{感|かん}じ",
+  "romaji": "kanji",
+  "meanings": [
+   "feel, impression, how something seems"
+  ],
+  "pos": "noun",
+  "gloss": "feel",
+  "band": 1,
+  "definitionJa": "見たり触ったりして受ける印象。",
+  "kanji": [
+   {
+    "char": "感",
+    "meaning": "feeling",
+    "on": [
+     "カン"
+    ],
+    "kun": []
+   }
+  ]
+ },
+ {
+  "id": "kawaii",
+  "lemma": "かわいい",
+  "romaji": "kawaii",
+  "meanings": [
+   "cute"
+  ],
+  "pos": "i-adjective",
+  "gloss": "cute",
+  "band": 1,
+  "definitionJa": "小さくて、愛らしい。",
+  "kanji": []
+ },
+ {
+  "id": "chiisai",
+  "lemma": "{小|ちい}さい",
+  "romaji": "chiisai",
+  "meanings": [
+   "small, little"
+  ],
+  "pos": "i-adjective",
+  "gloss": "small",
+  "band": 1,
+  "definitionJa": "形や量が少ない。",
+  "kanji": [
+   {
+    "char": "小",
+    "meaning": "small",
+    "on": [
+     "ショウ"
+    ],
+    "kun": [
+     "ちいさい",
+     "こ"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "hairu",
+  "lemma": "{入|はい}る",
+  "romaji": "hairu",
+  "meanings": [
+   "to go in, to enter"
+  ],
+  "pos": "verb (godan)",
+  "gloss": "go in",
+  "band": 1,
+  "definitionJa": "外から中へ移る。",
+  "kanji": [
+   {
+    "char": "入",
+    "meaning": "enter",
+    "on": [
+     "ニュウ"
+    ],
+    "kun": [
+     "はいる",
+     "いれる"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chau",
+  "lemma": "ちゃう",
+  "romaji": "chau",
+  "meanings": [
+   "(after a verb) went and did it, by accident or completely"
+  ],
+  "pos": "auxiliary",
+  "gloss": "(did it)",
+  "band": 2,
+  "definitionJa": "「てしまう」のくだけた言い方。",
+  "grammar": "Casual form of てしまう: 入っちゃった, it went right in.",
+  "kanji": []
+ },
+ {
+  "id": "kyoka",
+  "lemma": "{許可|きょか}",
+  "romaji": "kyoka",
+  "meanings": [
+   "permission"
+  ],
+  "pos": "noun, suru verb",
+  "gloss": "permission",
+  "band": 3,
+  "definitionJa": "してもよいと認めること。",
+  "kanji": [
+   {
+    "char": "許",
+    "meaning": "permit",
+    "on": [
+     "キョ"
+    ],
+    "kun": [
+     "ゆるす"
+    ]
+   },
+   {
+    "char": "可",
+    "meaning": "can, possible",
+    "on": [
+     "カ"
+    ],
+    "kun": []
+   }
+  ]
+ },
+ {
+  "id": "morau",
+  "lemma": "もらう",
+  "romaji": "morau",
+  "meanings": [
+   "to get, to receive"
+  ],
+  "pos": "verb (godan)",
+  "gloss": "got",
+  "band": 1,
+  "definitionJa": "人から物などを受けとる。",
+  "kanji": []
+ },
+ {
+  "id": "tomokaku",
+  "lemma": "ともかく",
+  "romaji": "tomokaku",
+  "meanings": [
+   "anyway, at any rate"
+  ],
+  "pos": "adverb",
+  "gloss": "anyway",
+  "band": 3,
+  "definitionJa": "ほかのことはさておき。",
+  "kanji": []
+ },
+ {
+  "id": "nakanaka",
+  "lemma": "なかなか",
+  "romaji": "nakanaka",
+  "meanings": [
+   "quite, pretty (good)"
+  ],
+  "pos": "adverb",
+  "gloss": "pretty",
+  "band": 2,
+  "definitionJa": "思っていたより程度が高いようす。",
+  "kanji": []
+ },
+ {
+  "id": "un",
+  "lemma": "うん",
+  "romaji": "un",
+  "meanings": [
+   "yeah, mm (casual yes)"
+  ],
+  "pos": "interjection",
+  "gloss": "yeah",
+  "band": 1,
+  "definitionJa": "「はい」のくだけた言い方。",
+  "kanji": []
+ },
+ {
+  "id": "wa-end",
+  "lemma": "わ",
+  "romaji": "wa",
+  "meanings": [
+   "sentence-end particle: adds feeling (soft, or Kansai emphasis)"
+  ],
+  "pos": "particle",
+  "band": 2,
+  "definitionJa": "気持ちをこめて言い切るときの言葉。",
+  "grammar": "At the end of a sentence it adds feeling. Mostly soft in Tokyo speech, plain emphasis in Kansai.",
+  "kanji": []
+ },
+ {
+  "id": "sugoi",
+  "lemma": "すごい",
+  "romaji": "sugoi",
+  "meanings": [
+   "amazing, incredible; (as an adverb) really"
+  ],
+  "pos": "i-adjective",
+  "gloss": "amazing",
+  "band": 1,
+  "definitionJa": "程度がふつうよりずっと大きい。",
+  "kanji": []
+ },
+ {
+  "id": "kankouchi",
+  "lemma": "{観光地|かんこうち}",
+  "romaji": "kankōchi",
+  "meanings": [
+   "tourist spot"
+  ],
+  "pos": "noun",
+  "gloss": "tourist spot",
+  "band": 3,
+  "definitionJa": "観光客がたくさん来る場所。",
+  "kanji": [
+   {
+    "char": "観",
+    "meaning": "view",
+    "on": [
+     "カン"
+    ],
+    "kun": [
+     "みる"
+    ]
+   },
+   {
+    "char": "光",
+    "meaning": "light",
+    "on": [
+     "コウ"
+    ],
+    "kun": [
+     "ひかり",
+     "ひかる"
+    ]
+   },
+   {
+    "char": "地",
+    "meaning": "ground, land",
+    "on": [
+     "チ",
+     "ジ"
+    ],
+    "kun": []
+   }
+  ]
+ },
+ {
+  "id": "nishitewa",
+  "lemma": "にしては",
+  "romaji": "ni shite wa",
+  "meanings": [
+   "for (a), considering"
+  ],
+  "pos": "particle",
+  "band": 2,
+  "definitionJa": "それから考えると意外であることを示す言葉。",
+  "grammar": "XにしてはY: Y, which is unexpected for an X.",
+  "kanji": []
+ },
+ {
+  "id": "yasui",
+  "lemma": "{安|やす}い",
+  "romaji": "yasui",
+  "meanings": [
+   "cheap"
+  ],
+  "pos": "i-adjective",
+  "gloss": "cheap",
+  "band": 1,
+  "definitionJa": "値段が低い。",
+  "kanji": [
+   {
+    "char": "安",
+    "meaning": "cheap, calm",
+    "on": [
+     "アン"
+    ],
+    "kun": [
+     "やすい"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "konnichiwa",
+  "lemma": "こんにちは",
+  "romaji": "konnichiwa",
+  "meanings": [
+   "hello, good afternoon"
+  ],
+  "pos": "interjection",
+  "gloss": "hello",
+  "band": 1,
+  "definitionJa": "昼に人に会ったときのあいさつ。",
+  "kanji": []
+ },
+ {
+  "id": "koko",
+  "lemma": "ここ",
+  "romaji": "koko",
+  "meanings": [
+   "here, this place"
+  ],
+  "pos": "pronoun",
+  "gloss": "here",
+  "band": 1,
+  "definitionJa": "話し手のいる場所を指す言葉。",
+  "kanji": []
+ },
+ {
+  "id": "touhoku",
+  "lemma": "{東北|とうほく}",
+  "romaji": "Tōhoku",
+  "meanings": [
+   "Tohoku, the northeast of Japan's main island"
+  ],
+  "pos": "proper noun",
+  "gloss": "Tohoku",
+  "band": 4,
+  "definitionJa": "本州の北東にある地方。",
+  "kanji": [
+   {
+    "char": "東",
+    "meaning": "east",
+    "on": [
+     "トウ"
+    ],
+    "kun": [
+     "ひがし"
+    ]
+   },
+   {
+    "char": "北",
+    "meaning": "north",
+    "on": [
+     "ホク"
+    ],
+    "kun": [
+     "きた"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "shinkansen",
+  "lemma": "{新幹線|しんかんせん}",
+  "romaji": "shinkansen",
+  "meanings": [
+   "bullet train"
+  ],
+  "pos": "noun",
+  "gloss": "bullet train",
+  "band": 2,
+  "definitionJa": "とても速く走る、日本の特急列車。",
+  "kanji": [
+   {
+    "char": "新",
+    "meaning": "new",
+    "on": [
+     "シン"
+    ],
+    "kun": [
+     "あたらしい",
+     "あらた"
+    ]
+   },
+   {
+    "char": "幹",
+    "meaning": "trunk, main",
+    "on": [
+     "カン"
+    ],
+    "kun": [
+     "みき"
+    ]
+   },
+   {
+    "char": "線",
+    "meaning": "line",
+    "on": [
+     "セン"
+    ],
+    "kun": []
+   }
+  ]
+ },
+ {
+  "id": "sendai",
+  "lemma": "{仙台|せんだい}",
+  "romaji": "Sendai",
+  "meanings": [
+   "Sendai, the largest city in Tohoku"
+  ],
+  "pos": "proper noun",
+  "gloss": "Sendai",
+  "band": 4,
+  "definitionJa": "宮城県にある、東北でいちばん大きな市。",
+  "kanji": [
+   {
+    "char": "仙",
+    "meaning": "hermit, wizard",
+    "on": [
+     "セン"
+    ],
+    "kun": []
+   },
+   {
+    "char": "台",
+    "meaning": "stand, platform",
+    "on": [
+     "ダイ",
+     "タイ"
+    ],
+    "kun": []
+   }
+  ]
+ },
+ {
+  "id": "tashikani",
+  "lemma": "{確|たし}かに",
+  "romaji": "tashika ni",
+  "meanings": [
+   "certainly, sure enough"
+  ],
+  "pos": "adverb",
+  "gloss": "sure enough",
+  "band": 2,
+  "definitionJa": "まちがいなく。",
+  "kanji": [
+   {
+    "char": "確",
+    "meaning": "certain",
+    "on": [
+     "カク"
+    ],
+    "kun": [
+     "たしか"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "maa",
+  "lemma": "まあ",
+  "romaji": "maa",
+  "meanings": [
+   "well, I guess"
+  ],
+  "pos": "interjection",
+  "gloss": "well",
+  "band": 1,
+  "definitionJa": "考えながら、やわらかく話すときの言葉。",
+  "kanji": []
+ },
+ {
+  "id": "gurai",
+  "lemma": "ぐらい",
+  "romaji": "gurai",
+  "meanings": [
+   "about, around; this much"
+  ],
+  "pos": "particle",
+  "band": 1,
+  "definitionJa": "だいたいの程度を示す言葉。",
+  "grammar": "After a number or これ/それ: about that much. くらい is the same word.",
+  "kanji": []
+ },
+ {
+  "id": "daijoubu",
+  "lemma": "{大丈夫|だいじょうぶ}",
+  "romaji": "daijōbu",
+  "meanings": [
+   "fine, all right, okay"
+  ],
+  "pos": "na-adjective",
+  "gloss": "fine",
+  "band": 1,
+  "definitionJa": "心配がなく、問題がないようす。",
+  "kanji": [
+   {
+    "char": "大",
+    "meaning": "big",
+    "on": [
+     "ダイ",
+     "タイ"
+    ],
+    "kun": [
+     "おおきい"
+    ]
+   },
+   {
+    "char": "丈",
+    "meaning": "length, sturdy",
+    "on": [
+     "ジョウ"
+    ],
+    "kun": [
+     "たけ"
+    ]
+   },
+   {
+    "char": "夫",
+    "meaning": "husband, man",
+    "on": [
+     "フ",
+     "フウ"
+    ],
+    "kun": [
+     "おっと"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "tonikaku",
+  "lemma": "とにかく",
+  "romaji": "tonikaku",
+  "meanings": [
+   "anyway, at any rate, above all"
+  ],
+  "pos": "adverb",
+  "gloss": "anyway",
+  "band": 2,
+  "definitionJa": "ほかのことはおいておいて。",
+  "kanji": []
+ },
+ {
+  "id": "morioka",
+  "lemma": "{盛岡|もりおか}",
+  "romaji": "Morioka",
+  "meanings": [
+   "Morioka, a city in Iwate"
+  ],
+  "pos": "proper noun",
+  "gloss": "Morioka",
+  "band": 5,
+  "definitionJa": "岩手県の県庁がある市。",
+  "kanji": [
+   {
+    "char": "盛",
+    "meaning": "heap up, prosper",
+    "on": [
+     "セイ"
+    ],
+    "kun": [
+     "もる",
+     "さかん"
+    ]
+   },
+   {
+    "char": "岡",
+    "meaning": "hill",
+    "on": [
+     "コウ"
+    ],
+    "kun": [
+     "おか"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "reimen",
+  "lemma": "{冷麺|れいめん}",
+  "romaji": "reimen",
+  "meanings": [
+   "cold noodles (Korean-style)"
+  ],
+  "pos": "noun",
+  "gloss": "cold noodles",
+  "band": 4,
+  "definitionJa": "冷たいスープで食べる、こしの強いめん料理。",
+  "kanji": [
+   {
+    "char": "冷",
+    "meaning": "cold",
+    "on": [
+     "レイ"
+    ],
+    "kun": [
+     "つめたい",
+     "ひえる"
+    ]
+   },
+   {
+    "char": "麺",
+    "meaning": "noodles",
+    "on": [
+     "メン"
+    ],
+    "kun": []
+   }
+  ]
+ },
+ {
+  "id": "konnani",
+  "lemma": "こんなに",
+  "romaji": "konna ni",
+  "meanings": [
+   "this much, so"
+  ],
+  "pos": "adverb",
+  "gloss": "this",
+  "band": 1,
+  "definitionJa": "これほど。",
+  "kanji": []
+ },
+ {
+  "id": "aa",
+  "lemma": "ああ",
+  "romaji": "ā",
+  "meanings": [
+   "ah!, oh no!"
+  ],
+  "pos": "interjection",
+  "gloss": "ah",
+  "band": 1,
+  "definitionJa": "おどろいたり、がっかりしたりしたときの声。",
+  "kanji": []
+ },
+ {
+  "id": "dame",
+  "lemma": "だめ",
+  "romaji": "dame",
+  "meanings": [
+   "no good, not allowed"
+  ],
+  "pos": "na-adjective",
+  "gloss": "not allowed",
+  "band": 1,
+  "definitionJa": "してはいけないこと。また、役に立たないこと。",
+  "kanji": []
+ },
+ {
+  "id": "zo",
+  "lemma": "ぞ",
+  "romaji": "zo",
+  "meanings": [
+   "sentence-end particle: strong, said to make a point"
+  ],
+  "pos": "particle",
+  "band": 2,
+  "definitionJa": "強く言い聞かせるときの、文の終わりの言葉。",
+  "grammar": "Rough and firm, mostly in men's casual speech: だめだぞ, no way, you hear?",
+  "kanji": []
+ },
+ {
+  "id": "na-dont",
+  "lemma": "な",
+  "romaji": "na",
+  "meanings": [
+   "(after a plain verb) don't!"
+  ],
+  "pos": "particle",
+  "band": 2,
+  "definitionJa": "動作をしてはいけないと強く言う言葉。",
+  "grammar": "After the dictionary form: 食べるな, don't eat it. Rough.",
+  "kanji": []
+ },
+ {
+  "id": "honto",
+  "lemma": "ほんと",
+  "romaji": "honto",
+  "meanings": [
+   "really, truly (casual 本当)"
+  ],
+  "pos": "adverb",
+  "gloss": "really",
+  "band": 1,
+  "definitionJa": "「本当」のくだけた言い方。",
+  "kanji": []
+ },
+ {
+  "id": "sore",
+  "lemma": "それ",
+  "romaji": "sore",
+  "meanings": [
+   "that, that one"
+  ],
+  "pos": "pronoun",
+  "gloss": "that",
+  "band": 1,
+  "definitionJa": "相手の近くにある物や、今話した物を指す言葉。",
+  "kanji": []
+ },
+ {
+  "id": "meccha",
+  "lemma": "めっちゃ",
+  "romaji": "metcha",
+  "meanings": [
+   "super, really (casual)"
+  ],
+  "pos": "adverb",
+  "gloss": "super",
+  "band": 2,
+  "definitionJa": "とても。くだけた言い方。",
+  "kanji": []
+ },
+ {
+  "id": "doumo",
+  "lemma": "どうも",
+  "romaji": "dōmo",
+  "meanings": [
+   "very much; thanks"
+  ],
+  "pos": "adverb",
+  "gloss": "very",
+  "band": 1,
+  "definitionJa": "感謝などの気持ちを強める言葉。",
+  "kanji": []
+ },
+ {
+  "id": "arigatou",
+  "lemma": "ありがとう",
+  "romaji": "arigatō",
+  "meanings": [
+   "thank you"
+  ],
+  "pos": "interjection",
+  "gloss": "thank you",
+  "band": 1,
+  "definitionJa": "相手に感謝を伝える言葉。",
+  "kanji": []
+ },
+ {
+  "id": "waa",
+  "lemma": "わー",
+  "romaji": "wā",
+  "meanings": [
+   "wow!"
+  ],
+  "pos": "interjection",
+  "gloss": "wow",
+  "band": 1,
+  "definitionJa": "おどろいたり、感心したりしたときの声。",
+  "kanji": []
+ },
+ {
+  "id": "iya",
+  "lemma": "いや",
+  "romaji": "iya",
+  "meanings": [
+   "no; well, I mean"
+  ],
+  "pos": "interjection",
+  "gloss": "no",
+  "band": 1,
+  "definitionJa": "打ち消したり、言い直したりするときの言葉。",
+  "kanji": []
+ },
+ {
+  "id": "hou",
+  "lemma": "{方|ほう}",
+  "romaji": "hō",
+  "meanings": [
+   "side, direction; (XのほうがY) X is more Y"
+  ],
+  "pos": "noun",
+  "gloss": "side",
+  "band": 1,
+  "definitionJa": "向き。また、比べたときの一方。",
+  "grammar": "XのほうがY: X is the more Y one. これの方がうまい, this one is tastier.",
+  "kanji": [
+   {
+    "char": "方",
+    "meaning": "direction, side, person",
+    "on": [
+     "ホウ"
+    ],
+    "kun": [
+     "かた"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "na-end",
+  "lemma": "な",
+  "romaji": "na",
+  "meanings": [
+   "sentence-end particle: said to yourself, like ah or huh"
+  ],
+  "pos": "particle",
+  "band": 1,
+  "definitionJa": "ひとりごとのように、感じたことを言うときの言葉。",
+  "grammar": "At the end of a sentence, often stretched to なぁ, it sounds like talking to yourself: かわいいなぁ, so cute.",
+  "kanji": []
+ },
+ {
+  "id": "jissai",
+  "lemma": "{実際|じっさい}",
+  "romaji": "jissai",
+  "meanings": [
+   "actually, in fact"
+  ],
+  "pos": "adverb",
+  "gloss": "actually",
+  "band": 2,
+  "definitionJa": "本当のところ。",
+  "kanji": [
+   {
+    "char": "実",
+    "meaning": "truth, fruit, real",
+    "on": [
+     "ジツ"
+    ],
+    "kun": [
+     "み",
+     "みの"
+    ]
+   },
+   {
+    "char": "際",
+    "meaning": "occasion, edge",
+    "on": [
+     "サイ"
+    ],
+    "kun": [
+     "きわ"
+    ]
+   }
+  ]
  }
 ]

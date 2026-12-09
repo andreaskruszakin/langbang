@@ -24,5 +24,9 @@ def dump_clips(src):
     json.loads(text)
     CLIPS.write_text(text)
 
+def dump_kanji(kanji):
+    """One kanji per line."""
+    KANJI.write_text("{\n" + ",\n".join(f" {json.dumps(c, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for c, v in kanji.items()) + "\n}\n")
+
 def dump_words(words):
     WORDS.write_text("[\n" + ",\n".join("  " + json.dumps(w, ensure_ascii=False) for w in words) + "\n]\n")

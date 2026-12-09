@@ -92,6 +92,7 @@ capitalised (Sonikku, Emī, Teirusu, Biggu za Kyatto, Eguzopuraimaru). These are
 ```sh
 python3 scripts/content/build_real.py      # rebuild clips.json, words.json, study.json
 python3 scripts/content/check_content.py   # the bundle against the plan's data rules
+python3 scripts/content/check_rounds.py    # plays study rounds on the bundle (--verbose lists the clips)
 ```
 
 `check_content.py` prints the clip count and one line per problem, and exits 1 when there is any.
@@ -99,6 +100,13 @@ It checks the keys the app already decodes, romaji and gloss on every word token
 characters at most), every form, `definitionJa` and a kanji entry for every kanji in every lemma,
 `width` and `height` against `ffprobe`, sound in every mp4, durations, line ranges, `pos` against
 the list above, credits and licences, and the placement words.
+
+`check_rounds.py` follows "How the study flow works" in PLAN.md rule for rule, with a learner who
+stays for every clip and answers every test right. From the default placement result it plays three
+rounds and fails unless each is full (an opening clip, ten clips with no unknown word, five tests)
+with no clip used twice, and round one holds two landscape clips or more. Results 1 and 3 must each
+give one full round. It leaves particles, the copula and auxiliaries out of tests, a choice the plan
+does not make; the app's engine should decide it on purpose.
 
 ## Which clips are landscape
 
@@ -123,6 +131,31 @@ Sources.
 | real-14 to real-18 | Suit (travel YouTuber) | Suit Travel | CC BY 3.0 |
 | real-19, real-20 | A member of i☆Ris (voice actor) | i☆Ris 公式チャンネル | CC BY 3.0 |
 | real-23 | Ryozo Tsujimoto (Monster Hunter producer) | Capcom France | CC BY 3.0 |
+| real-24 to real-29, real-41 to real-46 | Ryuji (cooking YouTuber) | 料理研究家リュウジのバズレシピ (Ryuji) | CC BY 4.0 |
+| real-30 to real-40, real-47 to real-50 | Suit (travel YouTuber) | Suit Travel | CC BY 3.0 |
+
+real-24 to real-50 come from nine more Commons videos: Ryuji's 至高のカレー, 至高の生姜焼き,
+至高のオムライス and 至高のフレンチトースト, and Suit Travel's trips to Nara park, Ōkunoshima (the
+rabbit island), Jigokudani's monkey hot spring, and Sendai and Morioka on the Tohoku Shinkansen.
+Each clip's file page is its `sourceURL`.
+
+## How the new clips were timed (real-24 to real-50)
+
+Nobody listened to these clips. The child that cut them is a model and cannot hear. Each one was
+transcribed three times with faster-whisper (small over the whole video, then large-v3 and medium
+on the clip's own window), and the words were kept only where the models agreed or a caption burned
+into the video says the same thing (real-25, real-26, real-43, real-44). Token times come from the
+models' word timestamps, moved to the edges of voiced stretches measured from the audio's loudness.
+Expect them to be off by up to about 0.2 seconds; a person should listen to each clip before the
+timings are called checked. Lines the models disagreed on were dropped, not guessed.
+
+real-45 to real-50 are short lines made only of everyday words (とにかく美味しい, かわいいね,
+実際美味しいですからね). They exist so the third round, and a learner placed at band 1, still find
+ten clips with no new word in them. All six are kept whole at 1280 by 720.
+
+The topic list in `clips.json` gained `travel` (Travel, 旅, たび) for the clips outside Tokyo:
+deer in Nara, rabbits on Ōkunoshima, and Sendai station. `build_real.py` keeps the topics already in
+`clips.json`, so that entry was added there once.
 
 ## What is written by a model, and what nobody has checked
 
@@ -139,5 +172,14 @@ native speaker. Entries a native speaker should look at first:
   憧 (ショウ, ドウ) and 狩 (シュ) are the ones most worth a second look.
 - `form` rules are written as a learner's shorthand (`思う + ます` for 思います, `言う + われる + て`
   for 言われて), not as a linguist's stem analysis.
+- real-39: two models heard 盛岡ラーメン and one heard レーメン. The video is about Morioka's cold
+  noodles, so the clip says 冷麺. A listener should confirm.
+- real-49: the speaker may say ほんとに rather than ほんとうに; the clip writes 本当に and the
+  romaji `hontō ni`.
+- real-45: the cut ends on 大丈夫, before a word the models disagreed on (だと思います or not).
+- real-42: いや before こんなにうまい was heard by two models of three.
+- real-30: ちっちゃい is written `chitchai` (Hepburn for っち), which reads oddly to some learners.
+- Frequency bands for the new words are estimates, made so that everyday words (かわいい, すごい,
+  大丈夫, だめ, いただきます) sit in band 1. A real frequency list should replace them.
 - Glosses for fillers and sentence-end particles (`(you know)`, `(you see)`, `(right?)`) are one
   reading among several.

@@ -55,6 +55,25 @@ in the top bar.
   `CoreLoopUITests.testAWholeRound` plays one round end to end.
 
 Written on the devbox without Xcode. Nothing here has been compiled for iOS yet; see PR #7.
+## 09-12-2026, Travel is a topic you can pick in onboarding
+
+The content grew to 50 clips and gained a fourth topic, travel. The fun onboarding mock
+(`Docs/langbang/exercise-v1/onboarding-v2.html`) and its plan now show Travel as live, with a line
+for Bang, and Music and Comedy as "soon". `Docs/checkpoints/2026-12-09-langbang-fun-onboarding.json`
+records today's decisions and what is still open. No app code changed.
+
+## 09-12-2026, 27 more real clips, and a check that the study rounds fill up
+
+The study flow needs ten clips with no new word in every round, and 23 clips ran out inside the
+first round. real-24 to real-50 are new: Ryuji's curry, ginger pork, omurice, French toast and
+abura soba videos (CC BY 4.0) and Suit Travel's Nara, Ōkunoshima, Jigokudani and Tohoku trips
+(CC BY 3.0), all from Wikimedia Commons with credits in `clips.json`. 50 clips in all, 27 of them
+landscape and 13 with two or three lines. They add 53 words, 26 kanji and a `travel` topic.
+`scripts/content/check_rounds.py` plays three rounds from the default placement, and one round from
+results 1 and 3, by the rules in PLAN.md, and fails when a round comes up short or reuses a clip.
+`sources.py` writes the source files one entry per line; `build_real.py` decodes from the top when a
+clip starts in the first two seconds, which avoids a broken seek in one transcode. Timings are
+from speech-to-text, not from listening; `content.md` says which.
 ## 09-12-2026, the plan for an onboarding that is fun
 
 Andreas found the onboarding bare: no fun, no custom icons, no movement, no vibration, and a voice
