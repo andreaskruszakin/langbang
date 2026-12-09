@@ -7,7 +7,7 @@
     { "what": "The submission goes out on 9 December, so piece 3 shrank to the opening rule, a check that plays before it asks, and the Unique words seen counter", "by": "Andreas, through the Chief of Staff thread", "why": "\"I have to finish the app for Yannick today\"" },
     { "what": "The dictionary's new details (pitch accent, stroke order and kanji details, grammar by segment) are cut from this build; their data ships in the bundle", "by": "planner", "why": "They did not fit before tonight, and the brief said to drop them and say so" },
     { "what": "The first three rounds are tuned for placement results 1 and 2 only", "by": "planner", "why": "content.md's opening rule picks 美味しい, 食べる and うまい for them; result 3 has no word that comes back yet" },
-    { "what": "The hear button moved to the card's right edge before the recording was shown", "by": "planner", "why": "It sat on the drawing and could not be read, and the brief names the audio button" }
+    { "what": "The hear button moved to the card's right edge and the round was recorded again before the submission", "by": "planner", "why": "It sat on the drawing and could not be read, and the brief names the audio button" }
   ],
   "open": [
     "Andreas watches exports/langbang-study-round-141s.mp4 before anything is sent; the email is his to send",
