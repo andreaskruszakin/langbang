@@ -69,7 +69,7 @@ struct StrokeOrder: View {
     private let side: CGFloat = 48
 
     var body: some View {
-        let strokes = paths.map(StrokePath.parse)
+        let strokes = paths.map { StrokePath.parse($0) }
         ScrollView(.horizontal) {
             HStack(spacing: 6) {
                 ForEach(strokes.indices, id: \.self) { index in

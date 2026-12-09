@@ -118,7 +118,7 @@ enum StrokePath {
                     flush()
                     number.append(character)
                 }
-            case "e", "E" where !number.isEmpty:
+            case "e" where !number.isEmpty, "E" where !number.isEmpty:
                 number.append(character)
             default:
                 flush()

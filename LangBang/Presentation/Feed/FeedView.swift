@@ -157,7 +157,9 @@ private struct FeedTopBar: View {
     }
 
     private var wordsSeen: some View {
-        Button(action: onWords) {
+        // Read on the main actor: the keyframe content below runs in a Sendable closure.
+        let still = self.still
+        return Button(action: onWords) {
             HStack(spacing: 6) {
                 Text("Unique words seen")
                     .font(.system(size: 13, weight: .medium))

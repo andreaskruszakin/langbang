@@ -1,5 +1,17 @@
 # Changelog
 
+## 09-12-2026, the app builds with no warnings
+
+The install for Andreas's phone printed three Swift warnings. One was a real parser bug: in
+`StrokePath.tokenize`, `case "e", "E" where !number.isEmpty` put the condition on "E" only, so a
+lowercase "e" started an exponent even with no number before it. KanjiVG paths never hit it.
+
+- `StrokePath.tokenize`: both cases carry the condition.
+- `StrokeOrder` (`DictionaryFigures.swift`) parses inside a closure, so the call stays on the main
+  actor.
+- `FeedTopBar.wordsSeen` (`FeedView.swift`) reads `still` before the keyframe closure, which runs
+  off the main actor.
+
 ## 09-12-2026, Slower turns off, and the progress line scrubs
 
 Andreas asked: "fix the slowdown button as well so you can unclick it" and "make the progress bar
