@@ -38,7 +38,8 @@ final class CoreLoopUITests: XCTestCase {
         let open = app.buttons.matching(NSPredicate(format: "identifier == 'answer-0' AND enabled == true")).firstMatch
         var answered = 0
         while !roundEnd.exists, answered < 5 {
-            XCTAssertTrue(open.waitForExistence(timeout: 5), "No open answer on test \(answered + 1)")
+            // Each test plays its clip, up to 5.2 seconds, before its answers come up.
+            XCTAssertTrue(open.waitForExistence(timeout: 12), "No open answer on test \(answered + 1)")
             open.tap()
             // The word's card pops out of the answer with a pill naming its status.
             XCTAssertTrue(pill.waitForExistence(timeout: 3), "No card after test \(answered + 1)")
