@@ -30,6 +30,25 @@ This builds `ONBOARDING.md`'s "Fun pass" and "Craft pass" in voice A, "Bang talk
   asleep until a pick and that Bang's line changes. `WalkthroughRecording.testPickedStills` takes
   the stills that need taps, and `scripts/langbang-shots.sh` runs it.
 
+## 09-12-2026, research: what makes words feel like a card game
+
+Andreas wants the new-word cards and Your words to feel "really gamified", "fun and rewarding" and
+"not boring": cards that fly in and turn, an icon each, a collection to enjoy, and statuses such as
+common, rare and legendary. `Docs/langbang/research/card-game-feel.md` is the research for that
+design, with a source on every claim.
+
+- Rarity: fixed per word from its frequency band, three tiers (Common, Rare, Legendary), names kept
+  out. Today's 196 non-name words split 159, 29 and 8. A foil finish is earned only by a right test
+  answer that reaches level 4, and is never taken away. The hand-estimated bands have to be replaced
+  by a real frequency list before rarity ships.
+- The reveal: six beats per tier with durations, springs and the onboarding's named haptics, marked
+  as proposals because no source gave timings and no footage was timed.
+- The deal, the collection (a set per clip, silhouettes for the words a set lacks), the evidence on
+  rewards and vocabulary recall, dark patterns, Apple's loot box rule and age rating questions, and
+  the SwiftUI pieces the first research left out (a turn with a correct back face, dealing, a fan,
+  a throw, shader licences).
+- "Could not open" lists the blocked pages, the unwatched talks and the paywalled papers.
+
 ## 09-12-2026, the study flow builds and runs: tab bar, right rail, clips that repeat, How it works
 
 PR #7 had never been compiled. It now builds on the Mac with no warnings, `swift test` passes 18
