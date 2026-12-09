@@ -12,9 +12,13 @@ The guiding note behind it lives in agent-config: `work/job-search/migaku/2026-1
 
 ## What's in it
 
-- **Onboarding.** Welcome, language (Japanese live, nine more marked "Soon"), how much you know,
-  a placement test of up to six words that stops at the first miss, why you're learning, topics,
-  a daily goal, your plan read back, a reminder offer, and a try-it step on a real clip.
+- **Onboarding.** Thirteen steps on paper, in the cheeky voice of `exercise-v1/ONBOARDING.md`:
+  Hello ("Language learning with benefits", real words drifting behind it), language (Japanese
+  live, the rest "Soon"), level, Check (up to six words, stopping at the first miss), why, good
+  news with two reviews, topics, how many rounds a day, a short build-up, the curve of what that
+  adds up to, reviews, a reminder shown on a lock screen before the phone asks, and Ready, which
+  turns your first word's card over and opens the feed on it. The reviews, rating and learner count
+  are made up for the demo, and Sources says so.
 - **Feed.** Paging clips, portrait full screen and landscape at 16:9 in the upper half. The top bar
   has the topic, your level with its EXP ring, and words seen. Each word in the subtitle line is a
   column: romaji, the word, its level mark, its meaning, with the English line under them. Below
@@ -32,7 +36,7 @@ The guiding note behind it lives in agent-config: `work/job-search/migaku/2026-1
 - **More.** Hands-free, subtitles (all rows, Japanese only, off), replay, slower, share, report.
 - **Your words.** Every word met, as cards in a grid with filters New, Learning and Top level.
   Opens from the words seen pill. Talk and Settings are in its header.
-- **Progress.** From the level pill or Settings: days in a row, today against the daily goal,
+- **Progress.** From the level pill or Settings: days in a row, today's rounds against the daily goal,
   words seen, and the sticker shelf.
 - **Settings.** Language, level, topics, daily goal, a reminder, hands-free, subtitles and speed,
   haptics, your progress, Sources, reset progress, version.
@@ -57,7 +61,7 @@ xcodebuild test -project LangBang.xcodeproj -scheme LangBang \
 
 Launch arguments (`LangBang/App/LaunchOptions.swift` lists them all): `-reset`, `-topics food,tokyo`,
 `-seedWords`, `-words`, `-talk`, `-settings`, `-progress`, `-days`, `-jump clip|landscape|tests|end`,
-`-dictionary`, `-seed 7`, `-freezeAt 2.05`, `-muted`, `-onboardingStep 0...9`, `-triedWord`,
+`-dictionary`, `-seed 7`, `-freezeAt 2.05`, `-muted`, `-onboardingStep 0...12`,
 `-seedDays 4`.
 
 The round engine has its own tests that run without Xcode, on any machine with Swift:

@@ -1,5 +1,33 @@
 # Changelog
 
+## 09-12-2026, onboarding v2: thirteen steps on paper, and a daily goal in rounds
+
+Andreas asked for the onboarding to be redone on TunnelVision's structure, with reviews, and more
+on the nose. `Docs/langbang/exercise-v1/ONBOARDING.md` and `onboarding.html` set the screens; this
+builds them in the "On the nose" voice on paper. Written on the devbox without Xcode: nothing here
+has been compiled for iOS yet (PR #7).
+
+- Onboarding (`LangBang/Presentation/Onboarding/`): `OnboardingFlow` holds the answers and the
+  step order; `OnboardingView` draws the top bar, the push between steps and the pinned button.
+  `HelloStep`, `CheckStep` (was `PlacementStep`), `GoodNewsStep`, `BuildingStep`, `ResultStep`,
+  `ReviewsStep`, `ReminderStep` and `ReadyStep` are the screens with their own motion;
+  `OnboardingParts` has the heading, `OptionRow`, `ChoiceChip`, `BangPillStyle`, `ReviewCard` and
+  the 40 ms rise. Every line is in `OnboardingCopy`; the made-up reviews, rating and learner count
+  are in `OnboardingSamples`. `WelcomeStep`, `PlanSteps` (Plan and the old reminder) and
+  `TryItStep` are gone, and so is `-triedWord`.
+- Daily goal: `DailyGoal` is 1, 3 or 6 rounds; a goal saved in clips (10, 25, 50) loads as the
+  nearest (1, 3, 6). `PracticeDay.rounds` counts finished rounds, `AppModel.finishRound` lands the
+  goal sticker on the round that reaches it, and `GoalBar` and Settings say rounds. Engine test:
+  `testAClipGoalFromBeforeLoadsAsTheNearestRoundGoal`.
+- The reminder names the newest word (`Reminders.message(word:)`, `AppModel.newestWord`) and is
+  rescheduled when a word is collected. `AppModel.topicPhrase` is gone.
+- Tokens: `LBOnboard` (sizes), and paper colours, `LBFont.headline` and onboarding motion in
+  `Brand.swift`. `FlowLayout` gains `leading`. `TopicList.toggling` is the one topic pick rule.
+- Sources says the reviews, rating and learner count are made up for the demo.
+- Tests: `OnboardingUITests` walks all thirteen steps twice (Check skipped, Check passed on all six
+  words) and ends on the first new-word card; the other UI tests, `WalkthroughRecording` and
+  `scripts/langbang-shots.sh` follow the new steps.
+
 ## 09-12-2026, the feed plays rounds: a new word, ten clips, five checks
 
 The design exercise asks for a study flow, and `Docs/langbang/exercise-v1/PLAN.md` sets its rules.
