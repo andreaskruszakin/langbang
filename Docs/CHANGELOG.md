@@ -16,6 +16,7 @@ shaders", with drawn icons instead of clip images and a "nice blur overlay" inst
 - Blur: blur the grid behind a dealt-up card, and over video blur the paused frame as an image,
   since a shader can't read the player and a material can't grow its blur. Values, accessibility
   fallbacks, a performance budget and a "Could not open" list.
+
 ## 09-12-2026, the app read against the Study Flow Narrative, and word cards as a card game
 
 Andreas asked to "follow this doc and check how close our app is right now to this experience", and
