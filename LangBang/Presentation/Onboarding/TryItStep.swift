@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The last step before the feed: a real clip and its sentence. The new word carries the red
-/// underline; tapping it plays the word in the clip and opens a small card, the same thing the
-/// feed does, so the first tap happens here.
+/// The last step before the feed: a real clip and its sentence. One word carries the red bar the
+/// feed gives a new word; tapping it plays the word in the clip and opens a small card, as the
+/// feed's tap opens the dictionary, so the first tap happens here.
 struct TryItStep: View {
     @Environment(AppModel.self) private var app
     @Binding var tapped: Bool
@@ -10,11 +10,17 @@ struct TryItStep: View {
 
     private var clip: Clip? { app.library.clip("real-1") ?? app.library.clips.first }
 
+    /// The word the step underlines: the clip's own new word, else its first word that is not grammar.
+    private var newWord: String? {
+        guard let clip else { return nil }
+        return clip.newWord ?? clip.wordIDs.first { app.library.words[$0]?.isGrammar == false }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                StepHeading(title: "One new word per clip",
-                            subtitle: "It's the one underlined in red. Tap it and the clip waits for you.")
+                StepHeading(title: "Tap a word to look it up",
+                            subtitle: "A red bar marks a word that's new to you. Tap it and the clip waits for you.")
                 if let clip {
                     ZStack(alignment: .bottom) {
                         if let player {
@@ -34,9 +40,9 @@ struct TryItStep: View {
                     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(LBColor.hairline))
 
-                    if tapped, let word = app.library.words[clip.newWord],
-                       let token = clip.tokens.first(where: { $0.word == clip.newWord }) {
-                        MiniCard(word: word, meaningHere: token.meaningHere)
+                    if tapped, let newWord, let word = app.library.words[newWord],
+                       let token = clip.tokens.first(where: { $0.word == newWord }) {
+                        MiniCard(word: word, meaningHere: token.meaningHere ?? token.gloss)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
@@ -56,7 +62,7 @@ struct TryItStep: View {
     }
 
     @ViewBuilder private func sampleToken(_ token: Token, in clip: Clip) -> some View {
-        let isNew = token.word == clip.newWord
+        let isNew = token.word != nil && token.word == newWord
         let text = FuriganaText(token.text, size: 26, color: isNew && tapped ? LBColor.accentText : LBColor.text)
             .padding(.horizontal, 2)
             .padding(.bottom, 6)

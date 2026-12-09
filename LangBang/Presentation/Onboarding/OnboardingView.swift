@@ -2,10 +2,11 @@ import SwiftUI
 
 /// First run, in TunnelVision's first-run shape: a welcome, then short steps with a back button
 /// and progress on top and one white pill at the bottom, one decision per screen. Language, how
-/// much you know, why, topics, a daily goal, the plan those add up to, a reminder offer, and a
-/// first tap on a real sentence, so the feed's one gesture is learned before it starts.
+/// much you know, a short placement test, why, topics, a daily goal, the plan those add up to, a
+/// reminder offer, and a first tap on a real sentence, so the feed's one gesture is learned before
+/// it starts.
 struct OnboardingView: View {
-    enum Step: Int, CaseIterable { case welcome, language, level, why, topics, goal, plan, reminder, tryIt }
+    enum Step: Int, CaseIterable { case welcome, language, level, placement, why, topics, goal, plan, reminder, tryIt }
 
     @Environment(AppModel.self) private var app
     @State private var step: Step = .welcome
@@ -95,6 +96,11 @@ struct OnboardingView: View {
                     }
                 }
             }
+        case .placement:
+            PlacementStep { band in
+                app.setPlacement(band: band)
+                go()
+            }
         case .why:
             StepPage(title: "Why \(app.languageName(language))?",
                      subtitle: "Pick any. Your first clips follow from it.") {
@@ -157,6 +163,15 @@ struct OnboardingView: View {
                 .buttonStyle(PrimaryPillStyle())
                 .disabled(level == nil)
                 .accessibilityIdentifier("continue")
+        case .placement:
+            Button("Skip, I'll start from the top") {
+                app.setPlacement(band: app.library.study.placement.defaultResult)
+                go()
+            }
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(LBColor.textMuted)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("skip-placement")
         case .why:
             Button("Continue") {
                 // Reasons pick the first topics; a learner who already chose keeps their choice.

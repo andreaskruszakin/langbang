@@ -28,9 +28,11 @@ struct SourcesView: View {
                 Credit(title: "Meanings", detail: "Written by hand for the sample words. The real app would use JMdict (EDRDG, CC BY-SA 4.0), credited here.")
                 Credit(title: "Examples", detail: "Written by hand. Tatoeba sentences (CC BY 2.0 FR) would replace them, credited per sentence.")
                 Credit(title: "Frequency bands", detail: "Estimated by hand. Not from a corpus yet.")
+                Credit(title: "Japanese definitions, kanji and grammar notes", detail: "Written by an AI model for these sample words, not taken from a licensed dictionary. The 日本語, Kanji and Grammar tabs show them. A real dictionary would replace them, credited here.")
             }
             Section("Learning rules") {
-                Credit(title: "Rounds", detail: "Each round opens on one new word, plays ten clips with words you are learning, then checks five of them. A right answer moves a word up a level, four levels in all. These are the planner's placeholder numbers, not a tested scheduler.")
+                Credit(title: "Rounds", detail: "Each round opens on a clip with a new word, plays ten clips with words you are learning, then checks five of them. A right answer moves a word up a level, four levels in all. These are the planner's placeholder numbers, not a tested scheduler.")
+                Credit(title: "Placement", detail: "Six words, commonest first, stopping at the first miss. Every word as common as the last one you got right starts at the top level, and so do particles. \(skipLine)")
                 Credit(title: "EXP", detail: "10 for a clip you watch most of, 20 for a right answer, 50 for a finished round. Placeholder numbers too.")
             }
             Section("Logged on this phone (\(app.events.recent.count))") {
@@ -52,6 +54,13 @@ struct SourcesView: View {
         .background(LBColor.ink)
         .navigationTitle("Sources")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// What skipping the placement test assumes, read from `study.json`.
+    private var skipLine: String {
+        let band = app.library.study.placement.defaultResult
+        guard let named = FrequencyBand(rawValue: band) else { return "Skipping starts every word as new." }
+        return "Skipping counts every word up to \(named.short.lowercased()) as known."
     }
 }
 
