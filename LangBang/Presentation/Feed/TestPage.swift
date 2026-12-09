@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The five tests at the end of a round, one after another on one page. Each replays a clip that
-/// counted, holds its sentence with the tested word lit, and asks on a paper sheet what that word
-/// means. After a pick the right answer tints green and a wrong pick red, and the word's small card
+/// The five tests at the end of a round, one after another on one page. Each plays a clip that
+/// counted once, with its sentence and the tested word lit, and only when the clip ends does the
+/// paper sheet come up to ask what that word means. The clip rests on its last frame while the
+/// learner chooses; the sheet's replay button plays it again. After a pick the right answer tints green and a wrong pick red, and the word's small card
 /// pops out over the sheet (CARDS.md, "What moves", Right answer); 1.5 seconds later the next test
 /// comes while the card finishes its moment.
 struct TestPage: View {
@@ -10,6 +11,7 @@ struct TestPage: View {
     let model: FeedViewModel
     let page: FeedViewModel.Page
     let isActive: Bool
+    @Environment(\.cardsStill) private var still
     @State private var pop: RightAnswerPop.Moment?
 
     var body: some View {
@@ -21,18 +23,20 @@ struct TestPage: View {
                         PlayerLayerView(player: player.player)
                             .frame(width: proxy.size.width, height: proxy.size.height * 0.56)
                             .clipped()
-                            .opacity(0.7)
+                            .opacity(model.round?.asking == true ? 0.7 : 1)
                             .id(test.id)
                             .accessibilityHidden(true)
                     }
                     SubtitleLine(model: model, page: page, clip: test.clip, time: 0, focus: test.tokenIndex)
                         .padding(.horizontal, 18)
                         .padding(.top, 196)
-                    TestSheet(model: model, test: test)
-                        .frame(height: proxy.size.height * 0.52)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                        .id(test.id)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    if model.round?.asking == true {
+                        TestSheet(model: model, test: test)
+                            .frame(height: proxy.size.height * 0.52)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                            .id(test.id)
+                            .transition(still ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    }
                 }
                 if let pop {
                     RightAnswerPop(moment: pop, page: proxy.size) { if self.pop?.id == pop.id { self.pop = nil } }
@@ -40,6 +44,7 @@ struct TestPage: View {
                 }
             }
             .animation(LBMotion.arrive, value: model.test?.id)
+            .animation(LBMotion.arrive, value: model.round?.asking)
         }
         .onChange(of: model.round?.picked) { _, picked in
             guard picked != nil, let test = model.test, let change = model.round?.change,
@@ -53,11 +58,13 @@ struct TestPage: View {
     }
 }
 
-/// The paper sheet of one test: its number, the question and four answers.
+/// The paper sheet of one test: its number, a button that plays the clip again, the question and
+/// four answers.
 private struct TestSheet: View {
     @Environment(AppModel.self) private var app
     let model: FeedViewModel
     let test: TestQuestion
+    @State private var presses = 0
 
     private var round: FeedViewModel.Round? { model.round }
     private var picked: Int? { round?.picked }
@@ -65,9 +72,29 @@ private struct TestSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            Text("Check \((round?.testIndex ?? 0) + 1) of \(round?.tests.count ?? 0)")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(LBColor.paperMuted)
+            HStack {
+                Text("Check \((round?.testIndex ?? 0) + 1) of \(round?.tests.count ?? 0)")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(LBColor.paperMuted)
+                Spacer(minLength: 8)
+                Button {
+                    presses += 1
+                    model.replayTest()
+                } label: {
+                    HStack(spacing: 5) {
+                        LBIcon.replay.image(15)
+                            .iconPress(.replay, trigger: presses)
+                        Text("Play again")
+                            .font(.system(size: 13, weight: .medium))
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityIdentifier("test-replay")
+            }
             Text("What does \(Text(token.plain).font(LBFont.japanese(22, weight: .bold))) mean?")
                 .font(.system(size: 22, weight: .semibold))
                 .lineSpacing(2)
@@ -167,9 +194,9 @@ struct RightAnswerPop: View {
 
     /// Where the pill and the card stand together, over the top of the sheet.
     private var rest: CGPoint { CGPoint(x: page.width / 2, y: page.height * 0.34) }
-    /// The level pill's centre in the top bar: second from the right, under the status bar.
+    /// The level pill's centre in the top bar: at the right, under the status bar.
     private var levelPill: CGSize {
-        CGSize(width: page.width - DSSpacing.screenPadding - 128 - rest.x, height: 82 - rest.y - 24)
+        CGSize(width: page.width - DSSpacing.screenPadding - 48 - rest.x, height: 82 - rest.y - 24)
     }
 
     var body: some View {

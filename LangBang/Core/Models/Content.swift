@@ -172,6 +172,12 @@ struct Word: Codable, Identifiable, Hashable {
     /// Names are never tested either; "What does Tokyo mean?" asks nothing.
     var isName: Bool { pos.contains("name") || pos.contains("proper") }
 
+    /// A noun, verb or adjective, the kind of word a round opens on. Pronouns and names are not.
+    var isContentWord: Bool {
+        guard !pos.hasPrefix("pronoun"), !pos.hasPrefix("proper noun") else { return false }
+        return ["noun", "verb", "i-adjective", "na-adjective"].contains(where: pos.hasPrefix)
+    }
+
     /// The meaning a test asks for and a card shows: the feed label, else the first sense cut at its
     /// first comma or bracket.
     var shortMeaning: String {

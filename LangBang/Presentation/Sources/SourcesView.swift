@@ -25,13 +25,16 @@ struct SourcesView: View {
                 }
             }
             Section("Dictionary") {
-                Credit(title: "Meanings", detail: "Written by hand for the sample words. The real app would use JMdict (EDRDG, CC BY-SA 4.0), credited here.")
+                Credit(title: "Meanings", detail: "Written by hand for the sample words.")
                 Credit(title: "Examples", detail: "Written by hand. Tatoeba sentences (CC BY 2.0 FR) would replace them, credited per sentence.")
                 Credit(title: "Frequency bands", detail: "Estimated by hand. Not from a corpus yet.")
                 Credit(title: "Japanese definitions, kanji and grammar notes", detail: "Written by an AI model for these sample words, not taken from a licensed dictionary. The 日本語, Kanji and Grammar tabs show them. A real dictionary would replace them, credited here.")
             }
+            Section("Dictionary data") {
+                ForEach(Self.datasets, id: \.title) { Credit(title: $0.title, detail: $0.detail) }
+            }
             Section("Learning rules") {
-                Credit(title: "Rounds", detail: "Each round opens on a clip with a new word, plays ten clips with words you are learning, then checks five of them. A right answer moves a word up a level, four levels in all. These are the planner's placeholder numbers, not a tested scheduler.")
+                Credit(title: "Rounds", detail: "Each round opens on a clip with the new word the most later clips say, plays ten clips with words you are learning, then checks five of them. A right answer moves a word up a level, four levels in all. These are the planner's placeholder numbers, not a tested scheduler.")
                 Credit(title: "Placement", detail: "Six words, commonest first, stopping at the first miss. Every word as common as the last one you got right starts at the top level, and so do particles. \(skipLine)")
                 Credit(title: "EXP", detail: "10 for a clip you watch most of, 20 for a right answer, 50 for a finished round. Placeholder numbers too.")
                 Credit(title: "Reviews", detail: "The reviews, the rating and the learner count in onboarding are made up for this demo.")
@@ -56,6 +59,21 @@ struct SourcesView: View {
         .navigationTitle("Sources")
         .navigationBarTitleDisplayMode(.inline)
     }
+
+    /// The bundled dictionary datasets, each with the attribution line its licence asks for, as
+    /// listed in `Docs/langbang/exercise-v1/content.md`, "Sources and licences".
+    private static let datasets: [(title: String, detail: String)] = [
+        ("Pitch accent: Kanjium, CC BY-SA 4.0",
+         "The pitch accent notation was provided by Uros O. through his free database, Kanjium."),
+        ("Kanji strokes, radicals and frequency: KANJIDIC2, CC BY-SA 4.0",
+         "This app uses the KANJIDIC2 file, the property of the Electronic Dictionary Research and Development Group, used in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html)."),
+        ("Example words: JMdict, CC BY-SA 4.0",
+         "This app uses the JMdict dictionary file, the property of the Electronic Dictionary Research and Development Group, used in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html)."),
+        ("Kanji parts: KRADFILE, CC BY-SA 4.0",
+         "This app uses the KRADFILE files, copyright Michael Raine, James Breen and the Electronic Dictionary Research and Development Group, used in conformance with the Group's licence."),
+        ("Stroke order: KanjiVG, CC BY-SA 3.0",
+         "Stroke order data from KanjiVG (https://kanjivg.tagaini.net), copyright Ulrich Apel, CC BY-SA 3.0."),
+    ]
 
     /// What skipping the placement test assumes, read from `study.json`.
     private var skipLine: String {

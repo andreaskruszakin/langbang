@@ -47,6 +47,8 @@ final class FeedViewModel {
         var requeued: Set<String> = []
         var tests: [TestQuestion] = []
         var testIndex = 0
+        /// The test's clip has played through once, so its question and answers are up.
+        var asking = false
         /// The answer picked for the test on screen, and how its word moved.
         var picked: Int?
         var change: LevelChange?
@@ -197,12 +199,17 @@ final class FeedViewModel {
         if page.kind == .tests { beginTests() }
         reportViewed()
         players = players.filter { isNear($0.key) }
-        guard let player = player(for: page) else { return }
+        guard let player = player(for: page) else {
+            // A test whose clip cannot play asks at once rather than never.
+            if page.kind == .tests { ask() }
+            return
+        }
         if !didApplyLaunchOptions {
             didApplyLaunchOptions = true
             if let freeze = app.options.freezeAt {
                 holdingFrame = true
                 player.freeze(at: freeze)
+                if page.kind == .tests { ask() }
                 return
             }
         }
@@ -247,8 +254,10 @@ final class FeedViewModel {
 
     // MARK: What counts
 
-    /// A clip played to its end with hands-free on: the feed moves on.
+    /// A clip played to its end. On the tests page the question comes up; with hands-free on, a
+    /// clip page moves the feed on.
     private func clipFinished(_ pageID: String) {
+        if pageID == activeID, activePage?.kind == .tests { return ask() }
         guard pageID == activeID, activePage?.clip != nil, app.handsFree, dictionary == nil else { return }
         advance()
     }
@@ -360,12 +369,28 @@ final class FeedViewModel {
         round.testIndex += 1
         round.picked = nil
         round.change = nil
+        round.asking = false
         self.round = round
         guard round.testIndex < round.tests.count else { return finishTests() }
         if let activeID {
             players[activeID] = nil
-            if let page = activePage, let player = player(for: page) { player.restart(repeats: false) }
+            if let page = activePage, let player = player(for: page) { player.restart(repeats: false) } else { ask() }
         }
+    }
+
+    /// The test's clip finished: the sheet comes up with the question, and the clip rests on its
+    /// last frame while the learner chooses.
+    private func ask() {
+        guard var round, !round.asking else { return }
+        round.asking = true
+        self.round = round
+    }
+
+    /// The replay button on the test's sheet: the clip plays once more and rests again.
+    func replayTest() {
+        guard let activeID, activePage?.kind == .tests, let test else { return }
+        app.events.log(.replay(clip: test.clip.id))
+        players[activeID]?.restart(repeats: false)
     }
 
     private func finishTests() {

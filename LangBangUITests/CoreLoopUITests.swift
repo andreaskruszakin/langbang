@@ -38,7 +38,8 @@ final class CoreLoopUITests: XCTestCase {
         let open = app.buttons.matching(NSPredicate(format: "identifier == 'answer-0' AND enabled == true")).firstMatch
         var answered = 0
         while !roundEnd.exists, answered < 5 {
-            XCTAssertTrue(open.waitForExistence(timeout: 5), "No open answer on test \(answered + 1)")
+            // Each test plays its clip, up to 5.2 seconds, before its answers come up.
+            XCTAssertTrue(open.waitForExistence(timeout: 12), "No open answer on test \(answered + 1)")
             open.tap()
             // The word's card pops out of the answer with a pill naming its status.
             XCTAssertTrue(pill.waitForExistence(timeout: 3), "No card after test \(answered + 1)")
@@ -75,6 +76,21 @@ final class CoreLoopUITests: XCTestCase {
         let moved = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == 'active-clip' AND label != %@", first)).firstMatch
         XCTAssertTrue(moved.waitForExistence(timeout: 30), "The clip never moved on by itself")
+    }
+
+    /// The words counter sits under the level pill with its name, and counts the first clip's words.
+    func testUniqueWordsSeenUnderTheLevel() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip"]
+        app.launch()
+        let counted = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'active-clip' AND value == 'counted'")).firstMatch
+        XCTAssertTrue(counted.waitForExistence(timeout: 30), "The first clip never counted")
+        let seen = app.buttons["words-seen"]
+        let level = app.buttons["level-pill"]
+        XCTAssertTrue(seen.label.contains("unique words seen"), seen.label)
+        XCTAssertGreaterThan(Int(seen.label.prefix { $0.isNumber }) ?? 0, 0, seen.label)
+        XCTAssertGreaterThan(seen.frame.minY, level.frame.maxY, "The counter is not under the level")
     }
 
     func testSubtitleModesFromMore() {

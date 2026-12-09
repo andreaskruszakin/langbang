@@ -284,11 +284,12 @@ final class StudyRoundTests: XCTestCase {
 
     // MARK: The real content
 
-    /// Three rounds on the bundled clips.json and words.json from study.json's default placement,
-    /// played the way the app plays them: the card collects the new word, every clip counts, every
-    /// answer is right. Each round opens on a clip with exactly one unknown word, then plays ten clips
-    /// with no unknown word and five tests, with no clip twice in it. A later round may bring back a
-    /// watched clip that holds a word being learned, as PLAN.md's order allows.
+    /// Three rounds on the bundled clips.json and words.json, for placement results 1 and 2 (the
+    /// default), played the way the app plays them: the card collects the new word, every clip counts,
+    /// every answer is right. Each round opens on a clip with exactly one unknown word, then plays ten
+    /// clips with no unknown word and five tests, with no clip twice in it. The opening rule in
+    /// content.md makes the new word come back: 美味しい, 食べる and うまい, each said in the opening clip
+    /// and in at least four of the ten after it. The counts are the ones `check_rounds.py` prints.
     func testThreeFullRoundsOnTheBundledContent() throws {
         let content = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("LangBang/Resources/Content")
@@ -296,38 +297,49 @@ final class StudyRoundTests: XCTestCase {
                                  words: content.appendingPathComponent("words.json"))
         let study = try JSONDecoder().decode(StudyConfig.self,
                                              from: Data(contentsOf: content.appendingPathComponent("study.json")))
-        let band = study.placement.defaultResult
-        var state = LearnerState()
-        var generator = SeededGenerator(seed: 1)
-        for number in 1...3 {
-            let levels: (String) -> Int? = { [state] in state.level(of: $0, in: real.words, defaultBand: band) }
-            let round = RoundPlanner.plan(clips: real.clips, words: real.words, levels: levels, watched: state.watched)
-            let opening = try XCTUnwrap(round.opening, "round \(number) has no opening clip")
-            XCTAssertEqual(RoundPlanner(clips: real.clips, words: real.words, levels: levels)
-                .unknownWords(in: opening).count, 1, "round \(number) opens on \(opening.id)")
-            XCTAssertEqual(round.newWords.count, 1, "round \(number)")
-            XCTAssertEqual(round.clips.count, StudyRules.clipsPerRound, "round \(number)")
+        XCTAssertEqual(study.placement.defaultResult, 2)
+        let expected: [Int: [(word: String, opening: String, comesBack: Int)]] = [
+            2: [("oishii", "real-33", 10), ("taberu", "real-62", 8), ("umai", "real-59", 5)],
+            1: [("oishii", "real-33", 10), ("taberu", "real-62", 7), ("umai", "real-59", 4)],
+        ]
+        for (band, rounds) in expected.sorted(by: { $0.key > $1.key }) {
+            var state = LearnerState()
+            state.placementBand = band
+            var generator = SeededGenerator(seed: 1)
+            for (number, want) in zip(1..., rounds) {
+                let name = "result \(band), round \(number)"
+                let levels: (String) -> Int? = { [state] in state.level(of: $0, in: real.words, defaultBand: band) }
+                let round = RoundPlanner.plan(clips: real.clips, words: real.words, levels: levels, watched: state.watched)
+                let opening = try XCTUnwrap(round.opening, "\(name) has no opening clip")
+                XCTAssertEqual(round.newWords, [want.word], name)
+                XCTAssertEqual(opening.id, want.opening, name)
+                XCTAssertTrue(opening.contains(want.word), name)
+                XCTAssertEqual(round.clips.count, StudyRules.clipsPerRound, name)
+                let holding = round.clips.filter { $0.contains(want.word) }.count
+                XCTAssertGreaterThanOrEqual(holding, StudyRules.comesBack, name)
+                XCTAssertEqual(holding, want.comesBack, name)
 
-            for word in round.newWords { state.collect(word, from: opening.id) }
-            let after: (String) -> Int? = { [state] in state.level(of: $0, in: real.words, defaultBand: band) }
-            let planner = RoundPlanner(clips: real.clips, words: real.words, levels: after)
-            for clip in round.clips {
-                XCTAssertTrue(planner.unknownWords(in: clip).isEmpty, "\(clip.id) holds an unknown word")
-            }
-            let played = [opening] + round.clips
-            XCTAssertEqual(Set(played.map(\.id)).count, played.count, "round \(number) plays a clip twice")
-            played.forEach { state.countClip($0) }
+                for word in round.newWords { state.collect(word, from: opening.id) }
+                let after: (String) -> Int? = { [state] in state.level(of: $0, in: real.words, defaultBand: band) }
+                let planner = RoundPlanner(clips: real.clips, words: real.words, levels: after)
+                for clip in round.clips {
+                    XCTAssertTrue(planner.unknownWords(in: clip).isEmpty, "\(name): \(clip.id) holds an unknown word")
+                }
+                let played = [opening] + round.clips
+                XCTAssertEqual(Set(played.map(\.id)).count, played.count, "\(name) plays a clip twice")
+                played.forEach { state.countClip($0) }
 
-            let tests = planner.tests(newWords: round.newWords, missed: state.missed, counted: played,
-                                      using: &generator)
-            XCTAssertEqual(tests.count, StudyRules.testsPerRound, "round \(number)")
-            XCTAssertEqual(tests.first?.wordID, round.newWords.first, "round \(number) tests its new word first")
-            for test in tests {
-                let word = try XCTUnwrap(real.words[test.wordID])
-                XCTAssertFalse(word.isGrammar || word.isName, "round \(number) tests \(test.wordID)")
-                _ = state.answer(test.wordID, right: true, current: after(test.wordID), in: test.clip.id)
+                let tests = planner.tests(newWords: round.newWords, missed: state.missed, counted: played,
+                                          using: &generator)
+                XCTAssertEqual(tests.count, StudyRules.testsPerRound, name)
+                XCTAssertEqual(tests.first?.wordID, want.word, "\(name) tests its new word first")
+                for test in tests {
+                    let word = try XCTUnwrap(real.words[test.wordID])
+                    XCTAssertFalse(word.isGrammar || word.isName, "\(name) tests \(test.wordID)")
+                    _ = state.answer(test.wordID, right: true, current: after(test.wordID), in: test.clip.id)
+                }
+                state.finishRound(missed: [])
             }
-            state.finishRound(missed: [])
         }
     }
 }

@@ -45,12 +45,20 @@ final class CardGameUITests: XCTestCase {
                        .completed, "The counter read \(count(seen)), not \(before + 1)")
     }
 
-    /// A right answer pops the word's card with its status pill, buzzes yes, and "+20 EXP" shows as the
-    /// card lands in the level pill.
-    func testRightAnswerShowsStatusAndExp() {
+    /// A check plays its clip first with no question on screen; when the clip ends the four answers
+    /// come up. A right answer then pops the word's card with its status pill, buzzes yes, and
+    /// "+20 EXP" shows as the card lands in the level pill.
+    func testACheckPlaysItsClipThenAsks() {
         let app = launch(["-jump", "tests", "-markRight"])
+        XCTAssertTrue(app.descendants(matching: .any)["test-page"].firstMatch.waitForExistence(timeout: 5))
+        let answers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'answer-'"))
+        XCTAssertEqual(answers.count, 0, "The answers showed before the clip played")
+        XCTAssertFalse(app.buttons["test-replay"].exists)
+        // The longest clip runs 5.2 seconds.
         let right = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-right' AND enabled == true")).firstMatch
-        XCTAssertTrue(right.waitForExistence(timeout: 10))
+        XCTAssertTrue(right.waitForExistence(timeout: 10), "No answers after the clip")
+        XCTAssertEqual(answers.count, 4)
+        XCTAssertTrue(app.buttons["test-replay"].exists)
         right.tap()
         let pill = app.descendants(matching: .any)["status-pill"].firstMatch
         XCTAssertTrue(pill.waitForExistence(timeout: 3), "No status pill")
