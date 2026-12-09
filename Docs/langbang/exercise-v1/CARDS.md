@@ -38,6 +38,12 @@ cards"
 09-12-2026, on version 4, picking what a card shows in place of a photo: "I think B is great, lets
 continue"
 
+09-12-2026, on the card in the app: "allow to move the card around with my finger on the screen so I
+can preview it nicely". The card now follows a finger and leans the way it is pulled, then springs
+home.
+
+![The card at rest, carried up and to the right by a finger, and home again](stills/card-carried.jpg)
+
 ## Decided
 
 - **B: you earn the status.** A card starts Common and moves up as its word is answered right.

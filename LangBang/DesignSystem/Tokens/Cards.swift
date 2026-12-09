@@ -37,6 +37,11 @@ enum LBCard {
     static let sway: Double = 8
     /// The card's depth: SwiftUI's perspective for a 432pt card under the mock's 1100px camera.
     static let perspective: CGFloat = 0.4
+    /// A carried card: how much bigger it is off the table, how far a finger pulls it for a full
+    /// lean, and how many degrees that lean turns it.
+    static let heldScale: CGFloat = 1.04
+    static let carryReach: CGFloat = 130
+    static let carryTurn: Double = 10
     /// The mark on the back of a large and a small card.
     static let backMark: CGFloat = 120
 

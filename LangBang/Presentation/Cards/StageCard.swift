@@ -2,8 +2,8 @@ import SwiftUI
 
 /// A large card that has the stage (CARDS.md, "What moves"). It arrives one of two ways: dealt from a
 /// deck off the bottom right, face down and spinning once, then turned over; or risen from below face
-/// up. It sways with the phone, turns over on a tap, can charge up face down before it changes status,
-/// flash, and fly into a counter when it is taken. Its shadow lies on the table under it, outside the
+/// up. It sways with the phone, turns over on a tap, goes where a finger carries it, can charge up
+/// face down before it changes status, flash, and fly into a counter when it is taken. Its shadow lies on the table under it, outside the
 /// card's 3D turn, so a card on its edge never cuts through it.
 ///
 /// The moment that owns it drives it by value: bump `turns` to turn it over, set `charging` while it
@@ -41,6 +41,9 @@ struct StageCard: View {
     @State private var shown = false
     @State private var flashing = false
     @State private var trembling = false
+    /// A finger carries the card: how far from rest, and whether it is off the table.
+    @State private var carried: CGSize = .zero
+    @State private var held = false
 
     private let size = LBCard.Size.large
 
@@ -48,7 +51,7 @@ struct StageCard: View {
         ZStack {
             tableShadow
             TiltReader(active: !taken) { tilt in
-                card(tilt: still ? CardFinish.stillTilt : tilt)
+                card(tilt: still ? CardFinish.stillTilt : leaning(tilt))
             }
             RoundedRectangle(cornerRadius: 40, style: .continuous)
                 .fill(.white)
@@ -57,6 +60,9 @@ struct StageCard: View {
                 .allowsHitTesting(false)
         }
         .frame(width: size.width, height: size.height)
+        .scaleEffect(held ? LBCard.heldScale : 1)
+        .offset(carried)
+        .gesture(carry)
         // Shrink and turn about the card's own centre first, so the flight lands on `takeTo`.
         .scaleEffect(taken ? 0.1 : 1)
         .rotationEffect(.degrees(taken ? 24 : 0))
@@ -69,6 +75,8 @@ struct StageCard: View {
         .onAppear(perform: arrive)
         .onChange(of: turns) { _, _ in turn() }
         .onChange(of: flash) { _, _ in flashOnce() }
+        // A card taken while it is carried leaves from its resting place, so the flight lands.
+        .onChange(of: taken) { _, taken in if taken { (carried, held) = (.zero, false) } }
         .onChange(of: charging) { _, new in
             guard !still else { return }
             withAnimation(new == nil ? LBMotion.press : .linear(duration: 0.09).repeatForever(autoreverses: true)) {
@@ -99,7 +107,8 @@ struct StageCard: View {
         let sign: Double = faceUp ? 1 : -1
         return KeyframeAnimator(initialValue: TurnPose(), trigger: turned) { pose in
             let base: Double = faceUp ? 0 : 180
-            let angle = still ? base : base + pose.angle + (settled ? tilt.x * LBCard.sway * 0.5 : 0)
+            let pull = pulled
+            let angle = still ? base : base + pose.angle + (settled ? tilt.x * LBCard.sway * 0.5 + pull.x * LBCard.carryTurn : 0)
             let showsFront = cos(angle * .pi / 180) >= 0
             ZStack {
                 WordCardBack(size: size, charged: charging)
@@ -116,8 +125,8 @@ struct StageCard: View {
                     .opacity(pose.shade)
                     .allowsHitTesting(false)
             }
-            .rotation3DEffect(.degrees(settled && !still ? -tilt.y * LBCard.sway * 0.3 : 0), axis: (x: 1, y: 0, z: 0),
-                              perspective: LBCard.perspective)
+            .rotation3DEffect(.degrees(settled && !still ? -tilt.y * LBCard.sway * 0.3 - pull.y * LBCard.carryTurn * 0.7 : 0),
+                              axis: (x: 1, y: 0, z: 0), perspective: LBCard.perspective)
             .rotationEffect(.degrees(LBCard.restLean + pose.lean))
             .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: LBCard.perspective)
             .scaleEffect(pose.scale)
@@ -175,11 +184,45 @@ struct StageCard: View {
             .fill(LBColor.cardShadow)
             .frame(width: size.width - 32, height: size.height - 18)
             .blur(radius: 22)
-            .offset(x: flown ? 0 : 250, y: 17 + (lifted ? 12 : 0))
-            .scaleEffect(lifted ? 1.066 : 1)
-            .opacity(!landed && !flown ? 0 : (lifted ? 0.6 : 1))
+            .offset(x: flown ? 0 : 250, y: 17 + (lifted || held ? 12 : 0))
+            .scaleEffect(lifted || held ? 1.066 : 1)
+            .opacity(!landed && !flown ? 0 : (lifted || held ? 0.6 : 1))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+
+    // MARK: Carrying
+
+    /// A finger carries the card: it lifts off the table, follows the finger and leans the way it is
+    /// pulled, so its finish catches the light from every side. Let go and it springs home. Ten points
+    /// of travel start it, so a tap still turns the card and the hear button still works.
+    private var carry: some Gesture {
+        DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .onChanged { value in
+                guard settled, charging == nil, !taken else { return }
+                if !held {
+                    CardHaptic.tick.play()
+                    withAnimation(LBMotion.press) { held = true }
+                }
+                carried = value.translation
+            }
+            .onEnded { _ in
+                guard held else { return }
+                CardHapticTrace.shared.mark("carried\(Int(hypot(carried.width, carried.height)))")
+                CardHapticTrace.shared.mark("dropped")
+                withAnimation(LBMotion.cardDrop) { (carried, held) = (.zero, false) }
+            }
+    }
+
+    /// How hard the card is pulled, from -1 to 1 each way: full at `LBCard.carryReach` from rest.
+    private var pulled: CGPoint {
+        CGPoint(x: max(-1, min(1, carried.width / LBCard.carryReach)),
+                y: max(-1, min(1, carried.height / LBCard.carryReach)))
+    }
+
+    /// The phone's tilt with the pull added, kept inside the range the finish is drawn for.
+    private func leaning(_ tilt: CGPoint) -> CGPoint {
+        CGPoint(x: max(-1, min(1, tilt.x + pulled.x)), y: max(-1, min(1, tilt.y + pulled.y)))
     }
 
     // MARK: What happens
