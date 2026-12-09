@@ -1,5 +1,25 @@
 # Changelog
 
+## 09-12-2026, onboarding's vibrations can be felt
+
+Andreas asked: "add nice vibrations on the onboarding as for now I cannot feel them there". Every
+onboarding moment already fired one, through UIKit's feedback generators. Those are faint, the
+selection tick on a pick most of all, and the iPhone's System Haptics setting silences them. The
+feed and the cards, which he could feel, play Core Haptics patterns.
+
+- `LangBang/Presentation/Onboarding/OnboardingHaptics.swift`: the six moments (tick, ba-bang, yes,
+  nope, thud, roll) are Core Haptics patterns now, stronger than before, played through
+  `Haptics.play`, which keeps the Settings switch and `-muted`. Each one is written to the trace as
+  `ob-<name>`.
+- `HowItWorksStep`: a light tap as each of the three rows lands.
+- `OnboardingView` starts the haptic engine when onboarding appears, so the first tap isn't late.
+- `Haptics.Beat` and `Haptics.play` are no longer private (`Bang.swift`).
+- `OnboardingUITests.testOnboardingBuzzesOnEveryMove`: a pick ticks, Continue ba-bangs, Good news
+  thuds, and How it works taps three times.
+- `ONBOARDING.md`'s haptics table has the new values.
+- Checked: the 5 onboarding tests pass on the iPhone 17 Pro simulator. Not checked: how they feel,
+  which only the phone can tell.
+
 ## 09-12-2026, the card and the dictionary say the word, then its meaning, in Bang's voice
 
 Andreas asked: "the word pronunciation should use elevenlabs model as well for the dictionary cards",

@@ -16,6 +16,8 @@ struct OnboardingView: View {
         }
         .onAppear {
             guard flow == nil else { return }
+            // Started now, so the first tap's buzz isn't late by the engine's start-up time.
+            Haptics.warmUp()
             flow = OnboardingFlow(liveTopics: Set(app.library.topics.map(\.id)), jumpTo: app.options.onboardingStep)
         }
     }

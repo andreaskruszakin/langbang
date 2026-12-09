@@ -2,7 +2,7 @@ import SwiftUI
 
 /// How it works: one round in three rows, the card, the clip and the check, each beside a small
 /// moving picture made from the app's own parts. The rows arrive 300 ms apart and each picture
-/// plays once as its row lands; then all three replay together every six seconds. Under Reduce
+/// plays once as its row lands, with a light tap; then all three replay together every six seconds. Under Reduce
 /// Motion the pictures stand in their end state.
 struct HowItWorksStep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,6 +39,7 @@ struct HowItWorksStep: View {
         }
         for index in 0..<3 {
             withAnimation(LBMotion.onboard) { rowsIn = index + 1 }
+            OnboardHaptic.roll.play()
             try? await Task.sleep(for: .milliseconds(120))
             played[index] = true
             try? await Task.sleep(for: .milliseconds(180))

@@ -31,6 +31,36 @@ final class OnboardingUITests: XCTestCase {
                            goal: "goal-6", smallCard: "You already know the hard part.")
     }
 
+    /// Every tap in onboarding buzzes: a pick ticks, the main button ba-bangs, Good news lands with a
+    /// thud, and each How it works row taps as it arrives. The trace names each haptic as it fires,
+    /// since no test can feel one.
+    func testOnboardingBuzzesOnEveryMove() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-traceHaptics", "-onboardingStep", "4"]
+        app.launch()
+        let reason = app.buttons["reason-anime"]
+        XCTAssertTrue(reason.waitForExistence(timeout: 5))
+        reason.tap()
+        app.buttons["continue"].tap()
+        XCTAssertTrue(app.buttons["continue"].waitForExistence(timeout: 3))
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Good news lands")], timeout: 1.5)
+        app.buttons["continue"].tap()
+        let rows = NSPredicate { _, _ in self.buzzes(app).filter { $0 == "ob-roll" }.count >= 3 }
+        _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: rows, object: nil)], timeout: 4)
+        let fired = buzzes(app)
+        XCTAssertEqual(Array(fired.prefix(2)), ["ob-tick", "ob-baBang"], "\(fired)")
+        XCTAssertTrue(fired.contains("ob-thud"), "Good news landed without a thud: \(fired)")
+        XCTAssertEqual(fired.filter { $0 == "ob-baBang" }.count, 2, "\(fired)")
+        XCTAssertEqual(fired.filter { $0 == "ob-roll" }.count, 3, "How it works rows: \(fired)")
+    }
+
+    /// The onboarding haptics in the hidden trace, in order: "ob-tick", "ob-baBang".
+    private func buzzes(_ app: XCUIApplication) -> [String] {
+        app.staticTexts["haptic-trace"].label.split(separator: " ")
+            .compactMap { $0.split(separator: "@").first.map(String.init) }
+            .filter { $0.hasPrefix("ob-") }
+    }
+
     /// Dropping the only pick on Why puts the main button back to sleep.
     func testUnpickingTheLastReasonPutsContinueToSleep() {
         let app = XCUIApplication()
