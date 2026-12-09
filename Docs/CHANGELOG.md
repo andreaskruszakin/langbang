@@ -1,5 +1,23 @@
 # Changelog
 
+## 09-12-2026, the first card, the day banner and a landscape clip stop overlapping the top bar
+
+The three overlaps PR 28 left under "Known rough".
+
+- The "Day one" banner (`DayStartBanner` in `Presentation/Progress/ProgressViews.swift`) waits
+  while a card, a check or the round end has the stage, and drops in over the next clip. It reads
+  `AppModel.stageTaken`, which is the feed's `hidesTabBar` through `AppModel.feed`, set in
+  `FeedViewModel.init`. No timer.
+- The new-word card sits at `LBCard.newWordTop` (94pt under the safe area, was 70), 18pt under the
+  words counter. `LBLayout.feedTopBar` (76pt) names the top bar's height; `NewWordCard.counter`
+  reads both. The round end and Your words keep `LBCard.stageTop`.
+- A landscape clip's video starts 8pt under the counter (`ClipPage`, via the new `feedTopInset`
+  environment value), and the right rail's gap drops from 10 to 4 on a landscape clip so it still
+  starts under the video.
+- `CardGameUITests.testDayBannerWaitsForTheClipAndTheCardClearsTheCounter`: no banner while the
+  first card is up, the banner once the clip plays, the card's frame at least 12pt under the
+  counter's. Passes on the Flow iPhone and the iPhone 17e.
+
 ## 09-12-2026, the study flow closes three gaps: the round's word comes back, a check plays before it asks, and the counter has its name
 
 Gaps 1, 4 and 6 of `Docs/langbang/exercise-v1/STUDY-FLOW-AUDIT.md`, and the dictionary credits.
