@@ -1,5 +1,24 @@
 # Changelog
 
+## 09-12-2026, the repo holds LangBang and nothing else
+
+Andreas asked: "rename the stuff from Tunnel Vision to LangBang everything ... I think this should be
+just LangBang stuff". LangBang started inside the Tunnel Vision habit tracker's repo, and the whole
+habit app was still here beside it: its Xcode project, app, extensions, tests, Supabase backend, App
+Store metadata, docs, screenshots and first-run recordings. Renaming those files would have turned a
+habit tracker into something called LangBang, so they are removed instead. Git history keeps them.
+
+- Removed: `TunnelVision.xcodeproj`, `TunnelVision*/`, `supabase/`, `metadata/`, `assets/`,
+  `agents.md`, the habit app's docs in `Docs/` (`Architecture.md`, `TunnelVision.md` and ten more),
+  `Docs/screenshots/`, `scripts/showcase.sh`, `scripts/add_notification_service_extension.rb`,
+  `exports/first-run-{A,B,C}.mp4`, and a committed `.claude/` folder (now in `.gitignore`).
+- Code comments that pointed at Tunnel Vision describe the LangBang code on their own terms
+  (`Brand.swift`, `Spacing.swift`, `GlassModifier.swift`, `Flame.swift`, the onboarding steps,
+  Progress, Settings and the topic picker). The README drops its Tunnel Vision paragraph.
+- `AGENTS.md` is new and covers LangBang: where it builds, the traps, how it ships.
+- The changelog drops the habit app's own entries. Dated LangBang records that mention where an
+  idea came from (older entries here, checkpoints, `Docs/langbang/`) stay as written.
+
 ## 09-12-2026, the full walkthrough shows today's build
 
 The one-take recording was made before the dictionary tabs, hands-free bangs, the Slower toggle and
@@ -1122,101 +1141,3 @@ LangBang as an app for many languages.
 - **Content.** 15 clips in three topics, Kyoko voice with word timings from the synthesizer's markers
   (`scripts/content/`), 59 hand-written dictionary entries.
 - **Tests.** `CoreLoopUITests`: onboarding to feed, save then return then caught, subtitle modes.
-
-## 08-12-2026
-
-The README tells the project's story.
-
-- **Where it came from.** `README.md` has a new section with the team of three and who did what,
-  the dates (May 2025 to March 2026), the problem, the two ideas that failed, what set the app
-  apart (a friend decides your screen time), the launch numbers and how it ended. The facts come
-  from David's case study, https://pukha.world/work/tunnelvision; the team and the ending are as
-  Andreas tells them.
-- **How it is built.** Two bullets added: the one-second notification behind Ask a friend
-  (`ShieldActionExtension`), and the on-device model with `UserHabitContextTool`.
-
-The showcase script opens the simulator window on Xcode 27.
-
-Andreas ran `scripts/showcase.sh` on his Mac and saw no window: Xcode 27.2 has no Simulator app,
-so `open -a Simulator` failed while the app ran in a simulator nobody could see.
-
-- **Window.** `scripts/showcase.sh` now opens DeviceHub, the app Xcode 27 shows simulators in,
-  when it exists beside Xcode, and falls back to Simulator on an older Xcode. DeviceHub opens on
-  the device it showed last, so the script writes ours to `lastSelectedDeviceIdentifier` before
-  starting it. When DeviceHub is already open the script says which device to pick in its sidebar.
-- **Do not quit DeviceHub to switch device.** Quitting it shut down every booted simulator on
-  08-12-2026, so the script never quits it.
-
-## 07-12-2026
-
-One first run, and a README that says what the app is.
-
-- **Only the sentence is left.** Andreas picked B, so the wall (A) and the two questions (C) are
-  removed with the A, B, C switch: `FirstRunWallVariant`, `FirstRunQuestionsVariant`,
-  `FirstRunVariant`, `FirstRunHost`, `FirstRunSwitch`, `FirstRunArea`, `StarterHabits.plan` and
-  the Screen Time request in `FirstRunServices`. `FirstRunSentenceVariant` is now `FirstRunView`,
-  and `FirstRunChipFlow` moved to `FirstRunScaffold.swift` without its drift. Both removed
-  variants are in the history at `1422407` and their recordings stay in `exports/`.
-- **Launch.** `-demoOnboarding -firstRun` takes no letter (`DemoMode.showsFirstRun`). The schemes
-  are `TunnelVision First Run` and `TunnelVision Demo`, and `scripts/showcase.sh` takes
-  `first-run` or `demo`.
-- **Large text.** At accessibility sizes the sentence and the reminder text scrolled under the
-  buttons and showed through them. The button bar now has a solid ground at those sizes
-  (`FirstRunScaffold`). Found by the new large-text test.
-- **Tests.** `FirstRunUITests` walks the first run with the reminder, without it and on to the
-  sign-up, and at the largest text size. 122 unit tests, 7 UI tests.
-- **README.** Opens with what TunnelVision is and four screens, then "What it does", "The first
-  run" and "How it is built". Every screenshot is retaken.
-
-A build no longer fails at random on "Readme.md couldn't be removed".
-
-- **Two notes, one name.** `TunnelVision/Core/README.md` and `TunnelVision/Presentation/Readme.md` were both copied into the app, and a Mac's disk treats the two names as one file, so the two copies raced and a build sometimes failed (twice in the four builds of 07-12-2026). They are now `CoreReadme.md` and `PresentationReadme.md`, the way `DataReadme.md` and `DomainReadme.md` are named.
-
-The habit tracker is TunnelVision everywhere a person reads its name.
-
-- **Name.** The home screen read "Tunnelvision" and so did 30 lines of copy, from the paywall to the share message. They now read "TunnelVision" (`INFOPLIST_KEY_CFBundleDisplayName` in `project.pbxproj`, strings across `Presentation/` and `SystemUtils`; the RevenueCat entitlement id keeps its old spelling, because the backend matches on it). The README no longer says the two apps share a bundle id: the blocker became TunnelBeacon with its own.
-
-Three first runs and a motion pass. B, the sentence, is the pick, with an emoji on every part.
-
-- **Three first runs behind `-demoOnboarding -firstRun <A|B|C>`.** The current onboarding stays the default. A is a wall of habit chips, then a time of day per habit (`FirstRunWallVariant`, `FirstRunChipFlow`). B writes one habit as "I will [habit] [when] [how often]", then offers a reminder (`FirstRunSentenceVariant`, `FirstRunCue`, `FirstRunDays`). C asks for areas and the quiet part of the day, then shows a plan to edit (`FirstRunQuestionsVariant`, `FirstRunPlanBuilder`). Shared parts: `FirstRunHost`, `FirstRunScaffold`, `StarterHabits`, `FirstRunHabitFactory`, `DemoFirstRun`. Each writes its habits through the demo backend (`DemoHabitBackend.replaceHabits`) and lands on Today with no account. Solves: the first run asked for sign-up and eight questions before a person had made anything.
-- **Save your habits.** Today shows a quiet row after a first run (`SaveHabitsRow`) that opens the sign-up. Its subtitle now talks about habits (`AuthSignupOptionsView`).
-- **Motion.** `.snappy` for presses and toggles, `.smooth` for layout, `.bouncy` once on the first chip. Counts roll with numeric text (`CompletedTogglePill`, `HabitRowSubtitle`, `HabitUnlockProgressRow`). Today's rows rise once with a short stagger (`TodayRowRise`). The leaderboard animates reorders and metric changes. Haptics: selection on add, success on complete, the press haptic gone (`HabitRowActionButton`).
-- **Avatars without a photo show an initial** on a gray disc (`AvatarView.initial(of:)`), on the leaderboard, the orbit and the profile.
-- **Explainers.** One line under "Unlock a New Card" and one under "Momentum" say what each number means.
-- **Showcase.** `scripts/showcase.sh`, schemes `TunnelVision Demo` and `TunnelVision First Run A/B/C`, recordings in `exports/` through Git LFS, contact sheets in `Docs/screenshots/first-run/`.
-- **Tests.** `FirstRunVariantTests` (five UI tests, one at the largest text size) and `FirstRunTests` (13 unit tests).
-
-Earlier the same day, the polish pass: speed, unit tests, consistent type, VoiceOver names.
-
-- **Hidden screens stop redrawing.** Today's one-second ticker now pauses with `PausablePeriodicSchedule` when the tab, the app or a sheet hides it (`HabitsMainScreen`). The Leaderboard orbit (`OrbitHeaderView`), the referral card gradient (`ReferralHeroCardView`), the aurora (`FluidAuroraBackground`) and the profile flame (`ProfileStatsStrip`) pause when off screen or with Reduce Motion. Rive flames are built once per view with `@StateObject` instead of on every render (`StreakBadge`, `StreakBannerView`, `StreakDetailSheet`, `AuthStreakStartView`, `LeaderboardRowView`). Row frames for the confetti live in a plain box, so measuring rows no longer re-renders Today (`HabitsMainView.RowFrameBox`).
-- **Less repeated work at launch and on fetch.** `TunnelVisionApp.refreshBlockingState()` folds four triple refreshes into one coalesced task, and the splash floor drops from 1.2s to 0.6s. `ImageCache` reads disk and cleans old files on its own queue (`cachedImage(for:)`), and avatars load once per view instead of forcing a refetch. `AvatarStore` hands each avatar its own observable entry, so one upload redraws one avatar. `ProfileViewModel` reloads only when stale (30s) or after a habit change. `HabitDetailViewModel` cancels its tasks when it goes away. `LocalHabitRepository.mapOccurrences` fetches progress in batches of 500 instead of one fetch per occurrence.
-- **Today kept its vision glow.** Removing the duplicate refreshes exposed that rows were only rebuilt after vision colours arrived by accident. `HabitsViewModel.visionColorHexById` now rebuilds the rows itself.
-- **Unit tests build and pass again: 112, none skipped.** `HabitRepositoryTestDefaults.swift` gives every repository test double default answers. Tests for deleted services (`CommentsViewModel`, feed mapping, etag, offline queue, habit cache) are gone. The test host runs in demo mode (`DemoMode.isHostingUnitTests`), so it never reaches the backend. The revived tests caught four real bugs, now fixed: `DayKeyUtils.isValid` accepted `2025-1-1`, a debug invariant in `TimerStateResolver` contradicted the skip rule, autofill drafts in `NewHabitDiscoveryViewModel` kept the placeholder ✅ emoji, and stale onboarding steps in `AuthFlowManagerTests`.
-- **`PerformanceTests`.** A new UI test measures launch over five runs, plus the CPU and clock time of a fixed idle-and-scroll script on Today.
-- **Consistent type.** Labels are sentence case without tracking (Settings sections, "Day streak", "Habits done", weekdays, reward cards, paywall). No more monospaced accents (`CompoundGrowthView`, `ReferralCodeView`). 36 fixed-size `Text` fonts follow Dynamic Type. Colour literals used three or more times are named tokens in `DesignSystem/Tokens/Colors.swift`.
-- **Readable at the largest text sizes.** The profile stat labels shrink instead of colliding, the gift card stops before TUNNELVISION breaks mid-word, the review card on the routine insight no longer covers the headline, and the screen-time sentences wrap instead of cutting off.
-- **VoiceOver and tests.** About 34 icon-only buttons have labels, decorative images are hidden, and the rows' action buttons carry `habit-action-<title>` ids the UI tests use.
-- **Deprecated APIs gone.** `toolbarBackgroundVisibility`, the `presenting:` alert, `ignoresSafeArea`, and the iOS 18 review request. `synchronize()` stays only where a widget or extension reads right after the write, with the reason beside it.
-- **Swift 6 trial.** Switching the app target counted 70 diagnostics, mostly shared static formatters and non-Sendable captures. That is over the limit of 40, so the target stays on Swift 5. The first three are fixed (`OfflineStore`, `DomainDateUtils`, `OfflineMutationManager`).
-- Screenshots in `Docs/screenshots/`, shown in the README.
-
-Split from `Pukhaan/TunnelVision-Jailed` as the habit tracker's own repo, from its `dev` branch.
-
-- **Builds on Xcode 27.2 again.** RevenueCat 5.59.0 no longer compiles with the current Swift
-  (`init(stringRepresentation:)` is declared twice). The package rule in `project.pbxproj` now
-  starts at 5.107.0.
-- **Demo mode.** `-demo` signs in a local user with seeded habits and cuts the network;
-  `-demoOnboarding` does the same with nobody signed in. New in `TunnelVision/App/Demo`:
-  `DemoMode`, `DemoSeed`, `DemoHabitBackend` and the small stand-ins for auth, subscription,
-  leaderboard and limits. Touched to let it in: `SupabaseClientProvider.init(session:)`,
-  `RepositoryRegistry.habitRemote`, `TunnelVisionApp.init`, `AppSetup.bootstrap`. Solves: the app
-  could not be opened past sign-up without an account on someone else's production backend.
-- **Onboarding no longer dead-ends on Screen Time.** `ScreenTimePermissionView` showed an alert
-  with Open Settings and Cancel when access was refused, and no way forward, so a person who said
-  no never reached sign-up. The alert now offers "Continue without blocking".
-- **Onboarding copy.** "TunnelVision help you with this" reads "helps" in
-  `RoutineSatisfactionInsightView`.
-- **UI walkthrough tests.** `DemoWalkthroughTests` replaces Xcode's template in
-  `TunnelVisionUITests`, run by the new `TunnelVisionWalkthrough` scheme.
-- **208 compiler output files** (`.o`, `.d`, `.dia`, `.swiftdeps`) that were committed inside
-  `TunnelVision.xcodeproj` are untracked and ignored.

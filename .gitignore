@@ -45,7 +45,7 @@ GEMINI.md
 .zencoder/
 skills/
 skills-lock.json
-.claude/skills/
+.claude/
 # Compiler output that leaked into the project folder
 *.o
 *.d

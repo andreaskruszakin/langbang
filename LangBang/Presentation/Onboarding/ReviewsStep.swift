@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Reviews: a rating, a head count and two reviews, rising in one after another while Bang says
-/// "Don't take my word for it". TunnelVision's paywall social proof, with no paywall after it.
+/// "Don't take my word for it". Social proof with no paywall after it.
 /// Every number and review here is a sample (`OnboardingSamples`).
 struct ReviewsStep: View {
     var body: some View {

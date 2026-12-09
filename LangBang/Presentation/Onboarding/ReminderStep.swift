@@ -3,7 +3,7 @@ import SwiftUI
 /// Reminder: a lock screen with the reminder on it, shown before the phone asks. The banner, glass
 /// with the real app icon, springs up onto it 700 ms after the step arrives and lands with a thud.
 /// The times under it pick when it comes; the dock's red button asks the phone and schedules it,
-/// and "Not now" asks for nothing. TunnelVision's notification step.
+/// and "Not now" asks for nothing.
 struct ReminderStep: View {
     @Binding var time: ReminderTime
     /// The newest word, which the reminder names. Nil before the first card.

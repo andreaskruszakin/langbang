@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// LangBang's palette: TunnelVision's black ground, gray rounded cards and white primary actions,
+/// LangBang's palette: a black ground, gray rounded cards and white primary actions,
 /// with the icon's red as the one accent. Red marks only what matters (the new word, the spoken word,
 /// a save, a catch), so it still means something when it shows.
 enum LBColor {
-    // Ground and surfaces (TunnelVision's DSColors values)
+    // Ground and surfaces
     static let ink = Color.black
     static let inkRaised = Color(white: 0.10)
     static let card = Color(white: 0.12)
@@ -95,7 +95,7 @@ enum LBColor {
     static let cardUnmet = paperInk.opacity(0.06)
 }
 
-/// System type throughout, as in TunnelVision: bold titles, regular body, Hiragino for Japanese.
+/// System type throughout: bold titles, regular body, Hiragino for Japanese.
 enum LBFont {
     static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .bold) }
 
@@ -158,7 +158,7 @@ enum LBMotion {
     static let backdrop = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.5)
 }
 
-/// TunnelVision's primary button: a white pill with a black label. `bang` makes it red, for the one
+/// The primary button: a white pill with a black label. `bang` makes it red, for the one
 /// action that earns a reward on its screen.
 struct PrimaryPillStyle: ButtonStyle {
     var bang = false

@@ -3,8 +3,8 @@ import SwiftUI
 /// Result: "You're 92% ready to bang Japanese", a joke number the same for everyone, counting up
 /// from 0 in about a second, then a pop, a thud and a hop from Bang. He says the real arithmetic
 /// (one new word a round, thirty days). Under it the red curve of meeting words again draws over
-/// 1.3 seconds beside a flat gray one for cramming, and its dot lands. TunnelVision's compound
-/// growth chart; the curves are a sketch of the method and carry no numbers. Under Reduce Motion
+/// 1.3 seconds beside a flat gray one for cramming, and its dot lands. The curves are a sketch of
+/// the method and carry no numbers. Under Reduce Motion
 /// the number shows 92 at once and the curves stand drawn.
 struct ResultStep: View {
     let flow: OnboardingFlow

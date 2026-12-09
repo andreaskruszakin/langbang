@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Settings, in TunnelVision's shape: gray section names over grouped cards of rows, one bare gray
+/// Settings: gray section names over grouped cards of rows, one bare gray
 /// icon per row. Choices open a page of the same pickable rows onboarding uses; two-way and
 /// three-way choices sit inline as a segmented control, and switches are white, not red.
 struct SettingsView: View {
@@ -224,7 +224,7 @@ private struct ChoicePage<Content: View>: View {
     }
 }
 
-/// A wheel for the reminder's time, as in TunnelVision's first run, with one white pill to keep it.
+/// A wheel for the reminder's time, with one white pill to keep it.
 private struct ReminderTimeSheet: View {
     @State var time: ReminderTime
     let onSave: (ReminderTime) -> Void
