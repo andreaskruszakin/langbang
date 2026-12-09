@@ -58,3 +58,5 @@ skills-lock.json
 .derived/
 shots/
 *.log
+# swift test
+/Package.resolved

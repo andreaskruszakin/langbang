@@ -206,7 +206,7 @@ struct GoalBar: View {
     }
 }
 
-/// Learning, as numbers: words known (caught plus "I know this"), words saved, minutes listened.
+/// Learning, as numbers: words at the top level, words seen in clips, minutes listened.
 struct KnowStats: View {
     @Environment(AppModel.self) private var app
 
@@ -214,7 +214,7 @@ struct KnowStats: View {
         HStack(spacing: 0) {
             Stat(value: app.wordsKnown, label: app.wordsKnown == 1 ? "Word you know" : "Words you know", id: "stat-known")
             Rectangle().fill(LBColor.hairline).frame(width: 1, height: 48)
-            Stat(value: app.saved.count, label: app.saved.count == 1 ? "Word saved" : "Words saved", id: "stat-saved")
+            Stat(value: app.wordsSeen, label: app.wordsSeen == 1 ? "Word seen" : "Words seen", id: "stat-seen")
             Rectangle().fill(LBColor.hairline).frame(width: 1, height: 48)
             Stat(value: app.minutesListened, label: app.minutesListened == 1 ? "Minute listened" : "Minutes listened",
                  id: "stat-minutes")

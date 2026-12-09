@@ -1,38 +1,15 @@
 import Foundation
 
-/// Where a saved word stands. Shown on the Saved list and moved by the return rule.
-enum WordStatus: String, Codable {
-    /// Saved, not seen again yet.
-    case new
-    /// Came back and the learner tapped it again, so it is still being learned.
-    case comingBack
-    /// Came back and the learner let it pass without a tap: recognised.
-    case caught
-
-    var label: String {
-        switch self {
-        case .new: "New"
-        case .comingBack: "Coming back"
-        case .caught: "Caught"
-        }
-    }
-}
-
-/// A saved word keeps the clip and sentence it came from, so the card can always show it in use.
-struct SavedWord: Codable, Identifiable, Hashable {
-    var id: String { wordID }
-    let wordID: String
-    let clipID: String
-    let savedAt: Date
-    var status: WordStatus
-    var timesSeen: Int
-}
-
-/// A whole subtitle line saved from the rail.
-struct SavedSentence: Codable, Identifiable, Hashable {
-    var id: String { clipID }
-    let clipID: String
-    let savedAt: Date
+/// Where one word stands for this learner. A word with no record is unknown, unless the placement
+/// test put its band at the top level (see `LearnerState.level(of:in:)`).
+struct WordRecord: Codable, Hashable {
+    /// 1 to 3 while it is being learned, 4 at the top level.
+    var level: Int
+    /// The order it was collected in, from its new-word card. Nil for a word that started known.
+    var number: Int?
+    /// The clip the learner met it in, for the frame on its card.
+    var clipID: String?
+    var metAt: Date?
 }
 
 /// Everything the learner has done that outlives a session. Stored as one JSON file on the device.
@@ -40,34 +17,73 @@ struct LearnerState: Codable {
     var language: String = "ja"
     var level: Level = .some
     var topics: [String] = []
-    var saved: [SavedWord] = []
-    var savedSentences: [SavedSentence] = []
-    /// Words marked "I know this". They never get the new-word marker again.
-    var known: Set<String> = []
-    var caught: Int = 0
+    /// Every word with a level, keyed by word id.
+    var words: [String: WordRecord] = [:]
+    /// The band the placement test reached: every word at or below it starts at the top level.
+    /// Nil until the test runs or is skipped; the app then uses `study.json`'s default result.
+    var placementBand: Int?
+    /// Clips that counted at least once (the learner stayed for 80% of them).
+    var watched: Set<String> = []
+    /// Different words heard in clips that counted.
+    var seenWords: Set<String> = []
+    /// Words answered wrong last round. They go first in line for the next round's tests.
+    var missed: [String] = []
+    var exp = 0
+    /// Clips the learner pressed Banger on.
+    var bangers: Set<String> = []
     /// Each day the learner watched at least one clip, keyed by `PracticeCalendar.key`.
     var days: [String: PracticeDay] = [:]
     /// Stickers earned, keyed by `Award.rawValue`, with when each was first earned.
     var awards: [String: Date] = [:]
     var preferences = Preferences()
+
+    private enum CodingKeys: String, CodingKey {
+        case language, level, topics, words, placementBand, watched, seenWords, missed, exp, bangers, days, awards,
+             preferences
+    }
+
+    /// v0's keys. Read once on the way in and turned into word records, never written again.
+    private enum LegacyKeys: String, CodingKey { case saved, known }
+    private struct LegacySaved: Decodable {
+        let wordID: String
+        let clipID: String
+        let savedAt: Date
+        let status: String
+    }
 }
 
 extension LearnerState {
     /// Every field is optional on the way in, so a file written before a field existed still loads
-    /// instead of dropping the learner's saved words.
+    /// instead of dropping what the learner has done. A v0 file's saved words become level 1 records
+    /// (level 4 for a caught one), numbered in the order they were saved, and "I know this" words
+    /// become level 4.
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         let fresh = LearnerState()
         language = try values.decodeIfPresent(String.self, forKey: .language) ?? fresh.language
         level = try values.decodeIfPresent(Level.self, forKey: .level) ?? fresh.level
         topics = try values.decodeIfPresent([String].self, forKey: .topics) ?? fresh.topics
-        saved = try values.decodeIfPresent([SavedWord].self, forKey: .saved) ?? fresh.saved
-        savedSentences = try values.decodeIfPresent([SavedSentence].self, forKey: .savedSentences) ?? fresh.savedSentences
-        known = try values.decodeIfPresent(Set<String>.self, forKey: .known) ?? fresh.known
-        caught = try values.decodeIfPresent(Int.self, forKey: .caught) ?? fresh.caught
+        words = try values.decodeIfPresent([String: WordRecord].self, forKey: .words) ?? fresh.words
+        placementBand = try values.decodeIfPresent(Int.self, forKey: .placementBand)
+        watched = try values.decodeIfPresent(Set<String>.self, forKey: .watched) ?? fresh.watched
+        seenWords = try values.decodeIfPresent(Set<String>.self, forKey: .seenWords) ?? fresh.seenWords
+        missed = try values.decodeIfPresent([String].self, forKey: .missed) ?? fresh.missed
+        exp = try values.decodeIfPresent(Int.self, forKey: .exp) ?? fresh.exp
+        bangers = try values.decodeIfPresent(Set<String>.self, forKey: .bangers) ?? fresh.bangers
         days = try values.decodeIfPresent([String: PracticeDay].self, forKey: .days) ?? fresh.days
         awards = try values.decodeIfPresent([String: Date].self, forKey: .awards) ?? fresh.awards
         preferences = try values.decodeIfPresent(Preferences.self, forKey: .preferences) ?? fresh.preferences
+
+        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+        let saved = (try? legacy.decodeIfPresent([LegacySaved].self, forKey: .saved)) ?? []
+        for (offset, word) in saved.sorted(by: { $0.savedAt < $1.savedAt }).enumerated() where words[word.wordID] == nil {
+            words[word.wordID] = WordRecord(level: word.status == "caught" ? 4 : 1, number: offset + 1,
+                                            clipID: word.clipID, metAt: word.savedAt)
+        }
+        let known = (try? legacy.decodeIfPresent(Set<String>.self, forKey: .known)) ?? []
+        for word in known where words[word] == nil {
+            words[word] = WordRecord(level: 4)
+        }
     }
 }
 
@@ -183,10 +199,13 @@ struct Preferences: Codable, Equatable {
     var reasons: [LearningReason] = []
     /// nil means no reminder.
     var reminder: ReminderTime?
-    /// nil follows the level: Japanese and English for brand new learners, Japanese for the rest.
+    /// nil follows the level: every row for brand new learners, Japanese only for the rest.
     var subtitles: SubtitleMode?
     var slowByDefault = false
     var haptics = true
+    /// Hands-free: a clip plays once and the next comes by itself, and cards and the round end run
+    /// on their countdown. On from the first launch.
+    var autoplay = true
 }
 
 extension Preferences {
@@ -199,8 +218,23 @@ extension Preferences {
         subtitles = try values.decodeIfPresent(SubtitleMode.self, forKey: .subtitles)
         slowByDefault = try values.decodeIfPresent(Bool.self, forKey: .slowByDefault) ?? slowByDefault
         haptics = try values.decodeIfPresent(Bool.self, forKey: .haptics) ?? haptics
+        autoplay = try values.decodeIfPresent(Bool.self, forKey: .autoplay) ?? autoplay
     }
 }
 
-/// The feed's subtitle mode, stored as a preference by its raw value.
-extension SubtitleMode: Codable {}
+/// How the subtitle line shows, stored as a preference by its raw value. v0's `japanese` and `both`
+/// keep their raw values, so a stored pick still loads.
+enum SubtitleMode: String, Codable, CaseIterable {
+    /// Reading, word, level mark and meaning per word, and the English line under them.
+    case all = "both"
+    case japanese
+    case off
+
+    var label: String {
+        switch self {
+        case .all: "All rows"
+        case .japanese: "Japanese only"
+        case .off: "Off"
+        }
+    }
+}

@@ -5,25 +5,18 @@ import Observation
 /// feature view models take it through their initialisers.
 @Observable
 final class AppModel {
-    enum Tab: Hashable { case watch, saved, talk }
-
     let library: ContentLibrary
     let events: EventLog
     let options: LaunchOptions
     private let store: LocalStore
 
     private(set) var state: LearnerState { didSet { store.save(state) } }
-    var tab: Tab = .watch {
-        didSet {
-            guard tab == .watch, let clip = offscreenClip else { return }
-            offscreenClip = nil
-            clipStarted(clip)
-        }
+    /// Set when EXP is earned. The top bar pops "+10 EXP" under the level pill and clears it.
+    var expGain: ExpGain?
+    struct ExpGain: Equatable {
+        let id = UUID()
+        let amount: Int
     }
-    /// Set when a save should fly a word into the Saved tab. The root overlay plays it and clears it.
-    var flyingWord: String?
-    /// A short line shown over the feed ("Caught one."), cleared by the view after it shows.
-    var toast: String?
 
     init(library: ContentLibrary = .bundled(), store: LocalStore = .standard, events: EventLog = EventLog(),
          options: LaunchOptions = .current) {
@@ -38,9 +31,7 @@ final class AppModel {
         var state = store.load()
         if let topics = options.topics { state.topics = topics }
         self.state = state
-        if options.startOnSaved { tab = .saved }
-        if options.startOnTalk { tab = .talk }
-        if options.seedSaved { seed() }
+        if options.seedWords { seedWords() }
         if let count = options.seedDays { seedDays(count) }
         if options.seedAwards { seedAwards() }
         Haptics.isEnabled = state.preferences.haptics
@@ -73,16 +64,14 @@ final class AppModel {
     }
 
     @ObservationIgnored private var lastClip: (id: String, at: Date, duration: Double)?
-    /// A clip the feed started while another tab was showing. It counts once the feed is on screen.
-    @ObservationIgnored private var offscreenClip: String?
 
     var practisedDays: Set<String> { Set(state.days.keys) }
     var streak: Int { PracticeCalendar.streak(practisedDays) }
     var longestStreak: Int { PracticeCalendar.longest(practisedDays) }
     var today: PracticeDay { state.days[PracticeCalendar.key(.now)] ?? PracticeDay() }
     var goal: DailyGoal { state.preferences.goal }
-    /// Words caught on a return plus words marked "I know this". Showing up doesn't add to it.
-    var wordsKnown: Int { state.known.count + state.saved.filter { $0.status == .caught }.count }
+    /// Words met that are at the top level.
+    var wordsKnown: Int { state.metWords.filter { levelOf($0) == StudyRules.topLevel }.count }
     var minutesListened: Int {
         Int((state.days.values.reduce(0) { $0 + $1.seconds } / 60).rounded())
     }
@@ -90,10 +79,6 @@ final class AppModel {
     /// A clip started in the feed. Counts the day, credits the clip before it with the time the
     /// learner stayed on it (at most its two plays), and marks a new day once.
     func clipStarted(_ clipID: String, at now: Date = .now) {
-        guard tab == .watch else {
-            offscreenClip = clipID
-            return
-        }
         let key = PracticeCalendar.key(now)
         let isNewDay = state.days[key] == nil
         var day = state.days[key] ?? PracticeDay()
@@ -117,7 +102,7 @@ final class AppModel {
     }
 
     /// Records a sticker and lands it over the feed. A sticker that only lands once does nothing
-    /// the second time. The Talk tab calls `earn(.firstWords)` once the learner has spoken.
+    /// the second time. Talk calls `earn(.firstWords)` once the learner has spoken.
     func earn(_ award: Award, count: Int? = nil, delay: Duration = .zero) {
         let isNew = state.awards[award.rawValue] == nil
         guard isNew || award.repeats else { return }
@@ -136,10 +121,12 @@ final class AppModel {
 
     /// The subtitle mode a clip starts in: the learner's pick, or what suits their level.
     var subtitleDefault: SubtitleMode {
-        state.preferences.subtitles ?? (state.level == .getBy ? .japanese : .both)
+        state.preferences.subtitles ?? (state.level == .getBy ? .japanese : .all)
     }
 
     var slowByDefault: Bool { state.preferences.slowByDefault }
+    var autoplay: Bool { state.preferences.autoplay }
+    func setAutoplay(_ on: Bool) { state.preferences.autoplay = on }
 
     func setLanguage(_ id: String) { state.language = id }
     func setLevel(_ level: Level) { state.level = level }
@@ -174,12 +161,15 @@ final class AppModel {
         return names.count == 1 ? last : names.dropLast().joined(separator: ", ") + " and " + last
     }
 
-    /// Clears what the learner has learned and the days they watched. Settings stay.
+    /// Clears what the learner has learned and the days they watched. Settings and the placement
+    /// result stay.
     func resetProgress() {
-        state.saved = []
-        state.savedSentences = []
-        state.known = []
-        state.caught = 0
+        state.words = [:]
+        state.watched = []
+        state.seenWords = []
+        state.missed = []
+        state.exp = 0
+        state.bangers = []
         state.days = [:]
         state.awards = [:]
         lastClip = nil
@@ -190,10 +180,6 @@ final class AppModel {
     var language: Language { Language.named(state.language) ?? Language.catalogue[0] }
     var level: Level { state.level }
     var topics: [String] { state.topics }
-    var saved: [SavedWord] { state.saved.sorted { $0.savedAt > $1.savedAt } }
-    var savedSentences: [SavedSentence] { state.savedSentences.sorted { $0.savedAt > $1.savedAt } }
-    var caught: Int { state.caught }
-
     /// Languages with clips in the bundle. Everything else in the catalogue shows as coming soon.
     func isLive(_ language: Language) -> Bool { language.id == library.language }
 
@@ -213,69 +199,103 @@ final class AppModel {
         if let reminder = state.preferences.reminder { setReminder(reminder) }
     }
 
-    func savedWord(_ wordID: String) -> SavedWord? { state.saved.first { $0.wordID == wordID } }
-    func isKnown(_ wordID: String) -> Bool { state.known.contains(wordID) }
-    func isSentenceSaved(_ clipID: String) -> Bool { state.savedSentences.contains { $0.clipID == clipID } }
+    // MARK: Study
 
-    func save(_ wordID: String, from clipID: String) {
-        guard savedWord(wordID) == nil else { return }
-        state.saved.append(SavedWord(wordID: wordID, clipID: clipID, savedAt: .now, status: .new, timesSeen: 1))
-        state.known.remove(wordID)
-        events.log(.save(clip: clipID, word: wordID))
-        flyingWord = library.words[wordID].map { RubySegment.parse($0.lemma).map(\.base).joined() }
-        // After the card closes and the word has flown into the Saved tab.
-        earn(.firstSave, delay: .seconds(1.3))
+    /// The band below which words start known: the placement result, else study.json's default.
+    var placementBand: Int { state.placementBand ?? library.study.placement.defaultResult }
+    var hasPlaced: Bool { state.placementBand != nil }
+
+    /// A word's level, 1 to 4, or nil for a word the learner has never met.
+    func levelOf(_ wordID: String) -> Int? {
+        state.level(of: wordID, in: library.words, defaultBand: library.study.placement.defaultResult)
     }
 
+    var exp: Int { state.exp }
+    var expLevel: Int { Exp.level(for: state.exp) }
+    var expProgress: Double { Exp.progress(for: state.exp) }
+    var wordsSeen: Int { state.seenWords.count }
+    var missed: [String] { state.missed }
+    var watched: Set<String> { state.watched }
+
+    /// Every word met, newest first, for Your words.
+    var collection: [CollectedWord] {
+        state.metWords.compactMap { id -> CollectedWord? in
+            guard let word = library.words[id], let level = levelOf(id) else { return nil }
+            let record = state.words[id]
+            let clipID = record?.clipID ?? library.clips.first { $0.contains(id) }?.id
+            return CollectedWord(word: word, level: level, number: record?.number, clipID: clipID,
+                                 metAt: record?.metAt ?? .distantPast)
+        }
+        .sorted { ($0.number ?? 0, $0.metAt) > ($1.number ?? 0, $1.metAt) }
+    }
+
+    func setPlacement(band: Int) {
+        state.placementBand = band
+        events.log(.placement(band: band))
+    }
+
+    /// A new-word card landed.
+    func collect(_ wordID: String, from clipID: String) {
+        state.collect(wordID, from: clipID)
+        events.log(.collect(clip: clipID, word: wordID))
+    }
+
+    /// The learner stayed for 80% of a clip.
+    func countClip(_ clip: Clip) {
+        state.countClip(clip)
+        expGain = ExpGain(amount: Exp.clip)
+        events.log(.clipCounted(clip: clip.id))
+    }
+
+    /// A test answered. Returns how the word moved, for the result row and the level-up pop.
+    func answer(_ test: TestQuestion, choice: Int) -> LevelChange {
+        let right = choice == test.answer
+        let change = state.answer(test.wordID, right: right, current: levelOf(test.wordID), in: test.clip.id)
+        if right { expGain = ExpGain(amount: Exp.rightAnswer) }
+        events.log(.answer(clip: test.clip.id, word: test.wordID, right: right))
+        if change.to == StudyRules.topLevel, change.movedUp { earn(.firstCatch, delay: .seconds(1.6)) }
+        return change
+    }
+
+    func finishRound(missed: [String]) {
+        state.finishRound(missed: missed)
+        expGain = ExpGain(amount: Exp.round)
+        events.log(.roundEnd(missed: missed.count))
+        earn(.firstSave, delay: .seconds(1))
+    }
+
+    /// "I know this word" in the dictionary.
     func markKnown(_ wordID: String, in clipID: String) {
-        state.known.insert(wordID)
-        state.saved.removeAll { $0.wordID == wordID }
+        state.markKnown(wordID)
         events.log(.knowIt(clip: clipID, word: wordID))
     }
 
-    func toggleSentence(_ clipID: String) {
-        if isSentenceSaved(clipID) {
-            state.savedSentences.removeAll { $0.clipID == clipID }
-        } else {
-            state.savedSentences.append(SavedSentence(clipID: clipID, savedAt: .now))
-            events.log(.saveSentence(clip: clipID))
+    func isBanger(_ clipID: String) -> Bool { state.bangers.contains(clipID) }
+
+    /// Banger, the like button. A second press takes it back.
+    func toggleBanger(_ clipID: String) {
+        if state.bangers.remove(clipID) == nil {
+            state.bangers.insert(clipID)
+            events.log(.banger(clip: clipID))
         }
     }
 
-    /// A returning word was tapped again: still learning. Placeholder for Lucas's mechanics.
-    func returnTapped(_ wordID: String, in clipID: String) {
-        guard let index = state.saved.firstIndex(where: { $0.wordID == wordID }) else { return }
-        state.saved[index].status = .comingBack
-        state.saved[index].timesSeen += 1
-        events.log(.returnTapped(clip: clipID, word: wordID))
+    /// Report from the More sheet writes one line to the local event log and nothing else.
+    func report(_ clipID: String, reason: String) {
+        events.log(.report(clip: clipID, reason: reason))
     }
 
-    /// A returning word passed without a tap: caught. Placeholder for Lucas's mechanics.
-    func returnRecognised(_ wordID: String, in clipID: String) {
-        guard let index = state.saved.firstIndex(where: { $0.wordID == wordID }),
-              state.saved[index].status != .caught else { return }
-        state.saved[index].status = .caught
-        state.saved[index].timesSeen += 1
-        state.caught += 1
-        events.log(.returnRecognised(clip: clipID, word: wordID))
-        if hasEarned(.firstCatch) {
-            toast = "Caught. That's \(state.caught)."
-        } else {
-            earn(.firstCatch)
+    /// A few words at every level, so Your words and the cards have something to show.
+    private func seedWords() {
+        let picks: [(String, Int)] = [("saikou", 1), ("shiomusubi", 2), ("gohan", 3), ("oishii", 4),
+                                      ("karaage", 1), ("issho", 2)]
+        for (offset, pick) in picks.enumerated() where library.words[pick.0] != nil {
+            let clipID = library.clips.first { $0.contains(pick.0) }?.id
+            state.words[pick.0] = WordRecord(level: pick.1, number: offset + 1, clipID: clipID,
+                                             metAt: .now.addingTimeInterval(Double(-offset) * 3600))
+            state.seenWords.insert(pick.0)
         }
-    }
-
-    private func seed() {
-        let picks: [(String, String, WordStatus)] = [
-            ("saikou", "real-1", .caught), ("wasureru", "real-3", .comingBack),
-            ("bikkuri", "real-4", .new), ("tamagokakegohan", "real-2", .new),
-        ]
-        state.saved = picks.enumerated().map { offset, pick in
-            SavedWord(wordID: pick.0, clipID: pick.1, savedAt: .now.addingTimeInterval(Double(-offset) * 3600),
-                      status: pick.2, timesSeen: pick.2 == .new ? 1 : 2)
-        }
-        state.savedSentences = [SavedSentence(clipID: "real-5", savedAt: .now)]
-        state.caught = 1
+        state.exp = 640
     }
 
     /// A few stickers already on the shelf, so it has something to show.
@@ -294,4 +314,15 @@ final class AppModel {
             state.days[PracticeCalendar.key(date)] = PracticeDay(clips: 20 + offset % 7 * 3, seconds: 150 + Double(offset % 5) * 30)
         }
     }
+}
+
+/// One card in Your words.
+struct CollectedWord: Identifiable, Hashable {
+    var id: String { word.id }
+    let word: Word
+    let level: Int
+    /// The order it was collected in; nil for a word that started known.
+    let number: Int?
+    let clipID: String?
+    let metAt: Date
 }

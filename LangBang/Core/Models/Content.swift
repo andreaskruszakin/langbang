@@ -36,25 +36,71 @@ struct Token: Codable, Hashable {
     let role: SentenceRole?
     /// What the word means in this sentence, when it differs from the dictionary's first sense.
     let meaningHere: String?
+    /// The token as said, in romaji: "dekimashita". Shown over the word in the subtitle line.
+    let romaji: String?
+    /// The meaning under the word in the subtitle line, 14 characters at most. A particle gets a tag
+    /// in brackets, such as "(who)".
+    let gloss: String?
+    /// How the dictionary form changed here, shown on the new-word card: polite past, できる + ました.
+    let form: WordForm?
 
     var segments: [RubySegment] { RubySegment.parse(text) }
     var plain: String { segments.map(\.base).joined() }
 }
 
-/// One clip in the feed: a single spoken sentence, 3 to 5 seconds, with its own new word.
+/// How a word changed from its dictionary form in one sentence.
+struct WordForm: Codable, Hashable {
+    let label: String
+    let rule: String
+}
+
+/// One subtitle line of a clip: a range into `tokens` (`to` not included) and its English.
+struct ClipLine: Codable, Hashable {
+    let english: String
+    let from: Int
+    let to: Int
+}
+
+/// One clip in the feed: a real person saying one to three lines, a few seconds long.
 struct Clip: Codable, Identifiable, Hashable {
     let id: String
     let topic: String
     let english: String
-    /// The word this clip teaches. The feed marks it so the eye lands there.
-    let newWord: String
+    /// The word v0 taught in this clip. The study flow works out new words from the learner's
+    /// levels instead; onboarding's try-it step still uses it.
+    let newWord: String?
     let duration: Double
     let video: String
     let glyph: String
     let voice: String
     let tokens: [Token]
+    /// The mp4's pixel size. Left out by older content, which was all portrait.
+    let width: Int?
+    let height: Int?
+    /// Left out when the clip is one line.
+    let lines: [ClipLine]?
 
     var plainSentence: String { tokens.map(\.plain).joined() }
+
+    /// Landscape clips sit at 16:9 in the upper middle; portrait ones fill the screen.
+    var isLandscape: Bool { (width ?? 0) > (height ?? 1) }
+
+    /// The clip's lines, with a single line covering every token when the content gives none.
+    var sentenceLines: [ClipLine] {
+        guard let lines, !lines.isEmpty else { return [ClipLine(english: english, from: 0, to: tokens.count)] }
+        return lines
+    }
+
+    /// The line a token belongs to.
+    func line(of tokenIndex: Int) -> ClipLine? {
+        sentenceLines.first { $0.from <= tokenIndex && tokenIndex < $0.to }
+    }
+
+    /// Every distinct word id in the clip, in the order they are said.
+    var wordIDs: [String] {
+        var seen = Set<String>()
+        return tokens.compactMap(\.word).filter { seen.insert($0).inserted }
+    }
 
     func tokenIndex(of wordID: String) -> Int? { tokens.firstIndex { $0.word == wordID } }
     func contains(_ wordID: String) -> Bool { tokens.contains { $0.word == wordID } }
@@ -77,6 +123,9 @@ enum FrequencyBand: Int, Codable {
 
     /// Filled bars out of five on the card, more bars for more common words.
     var bars: Int { max(1, 6 - rawValue) }
+
+    /// The shorter form for the dictionary's fact list: "Top 1,000".
+    var short: String { self == .rare ? "Rare" : String(label.dropLast(5)) }
 }
 
 struct ExampleSentence: Codable, Hashable {
@@ -95,11 +144,59 @@ struct Word: Codable, Identifiable, Hashable {
     let example: ExampleSentence?
     /// A short English label for under the word in the feed: "salt rice ball". Particles have none.
     let gloss: String?
+    /// One plain Japanese sentence, for the dictionary's 日本語 tab.
+    let definitionJa: String?
+    /// One entry per kanji in the lemma; empty for a kana word.
+    let kanji: [KanjiEntry]?
+    /// One or two sentences on how the word behaves, for the Grammar tab.
+    let grammar: String?
+
+    /// The kind of word without its detail: "verb (godan)" and "noun, suru verb" give "verb" and "noun".
+    var kind: String {
+        let head = pos.split(separator: ",").first.map(String.init) ?? pos
+        return (head.split(separator: "(").first.map(String.init) ?? head).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Particles, the copula and auxiliaries are grammar, not vocabulary: they start known and are
+    /// never tested.
+    var isGrammar: Bool { ["particle", "copula", "auxiliary"].contains(where: pos.contains) }
+
+    /// Names are never tested either; "What does Tokyo mean?" asks nothing.
+    var isName: Bool { pos.contains("name") || pos.contains("proper") }
+
+    /// The meaning a test asks for and a card shows: the feed label, else the first sense cut at its
+    /// first comma or bracket.
+    var shortMeaning: String {
+        if let gloss, !gloss.isEmpty { return gloss }
+        let first = meanings.first ?? ""
+        let cut = first.split(separator: "(").first?.split(separator: ",").first ?? ""
+        return cut.trimmingCharacters(in: .whitespaces)
+    }
 
     /// The lemma as it is written, without the furigana markup: 美味しい.
     var written: String { RubySegment.parse(lemma).map(\.base).joined() }
     /// The lemma as it is read, all kana: おいしい.
     var reading: String { RubySegment.parse(lemma).map { $0.ruby ?? $0.base }.joined() }
+}
+
+/// One kanji of a lemma, for the dictionary's Kanji tab.
+struct KanjiEntry: Codable, Hashable {
+    let char: String
+    let meaning: String
+    let on: [String]
+    let kun: [String]
+}
+
+/// `study.json`: what the placement test asks, commonest word first.
+struct StudyConfig: Codable {
+    struct Placement: Codable {
+        let questions: [String]
+        let defaultResult: Int
+    }
+    let placement: Placement
+
+    /// Used when `study.json` is not in the bundle yet, with the same default result the plan gives it.
+    static let fallback = StudyConfig(placement: Placement(questions: [], defaultResult: 2))
 }
 
 /// A piece of text with optional furigana over it.

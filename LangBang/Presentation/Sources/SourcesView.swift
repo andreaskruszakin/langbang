@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Where the sample content comes from, the placeholder rule, and the local event log.
+/// Where the sample content comes from, the learning rules, and the local event log.
 struct SourcesView: View {
     @Environment(AppModel.self) private var app
 
@@ -30,11 +30,12 @@ struct SourcesView: View {
                 Credit(title: "Frequency bands", detail: "Estimated by hand. Not from a corpus yet.")
             }
             Section("Learning rules") {
-                Credit(title: "When a word comes back", detail: ReturnRule.label)
+                Credit(title: "Rounds", detail: "Each round opens on one new word, plays ten clips with words you are learning, then checks five of them. A right answer moves a word up a level, four levels in all. These are the planner's placeholder numbers, not a tested scheduler.")
+                Credit(title: "EXP", detail: "10 for a clip you watch most of, 20 for a right answer, 50 for a finished round. Placeholder numbers too.")
             }
             Section("Logged on this phone (\(app.events.recent.count))") {
                 if app.events.recent.isEmpty {
-                    Text("Nothing yet. Every view, tap, save and mode change writes one line here.")
+                    Text("Nothing yet. Every clip, card, answer and setting change writes one line here.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(app.events.recent.prefix(30)) { line in

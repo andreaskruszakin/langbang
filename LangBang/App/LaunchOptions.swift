@@ -4,7 +4,7 @@ import Foundation
 ///
 ///   -reset                 start from a clean device: no topics, nothing saved
 ///   -topics food,tokyo     skip the picker with these topics
-///   -seedSaved             save a few words up front so the Saved list has content
+///   -seedWords             a few words at every level and some EXP, so Your words has content
 ///   -tab saved             open on the Saved tab (or talk for the Talk tab)
 ///   -openCard              open the word card for the first clip's new word after launch
 ///   -freezeAt 2.2          pause the first clip at this second (deterministic stills)
@@ -24,7 +24,7 @@ import Foundation
 struct LaunchOptions {
     let reset: Bool
     let topics: [String]?
-    let seedSaved: Bool
+    let seedWords: Bool
     let startOnSaved: Bool
     let startOnTalk: Bool
     let openCard: Bool
@@ -49,7 +49,7 @@ struct LaunchOptions {
         }
         reset = arguments.contains("-reset")
         topics = value("-topics")?.split(separator: ",").map(String.init)
-        seedSaved = arguments.contains("-seedSaved")
+        seedWords = arguments.contains("-seedWords")
         startOnSaved = value("-tab") == "saved"
         startOnTalk = value("-tab") == "talk"
         openCard = arguments.contains("-openCard")

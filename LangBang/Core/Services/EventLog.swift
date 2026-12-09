@@ -5,42 +5,55 @@ import OSLog
 /// Lines go to `Documents/events.jsonl` and to the unified log under the `events` category.
 enum LearningEvent {
     case clipView(clip: String)
+    case clipCounted(clip: String)
+    case tooFast(clip: String)
+    case collect(clip: String, word: String)
+    case answer(clip: String, word: String, right: Bool)
+    case roundEnd(missed: Int)
     case tokenTap(clip: String, word: String)
-    case cardOpen(clip: String, word: String)
-    case save(clip: String, word: String)
     case knowIt(clip: String, word: String)
-    case returnRecognised(clip: String, word: String)
-    case returnTapped(clip: String, word: String)
+    case placement(band: Int)
     case subtitleMode(String)
-    case replay(clip: String), slow(clip: String), saveSentence(clip: String), share(clip: String)
+    case autoplay(Bool)
+    case replay(clip: String), slow(clip: String), share(clip: String), banger(clip: String)
+    case report(clip: String, reason: String)
     case topicsChanged([String])
 
     var name: String {
         switch self {
         case .clipView: "clip_view"
+        case .clipCounted: "clip_counted"
+        case .tooFast: "too_fast"
+        case .collect: "collect"
+        case .answer: "answer"
+        case .roundEnd: "round_end"
         case .tokenTap: "token_tap"
-        case .cardOpen: "card_open"
-        case .save: "save"
         case .knowIt: "i_know_this"
-        case .returnRecognised: "return_recognised"
-        case .returnTapped: "return_tapped"
+        case .placement: "placement"
         case .subtitleMode: "subtitle_mode"
+        case .autoplay: "autoplay"
         case .replay: "replay"
         case .slow: "slow"
-        case .saveSentence: "save_sentence"
         case .share: "share"
+        case .banger: "banger"
+        case .report: "report"
         case .topicsChanged: "topics_changed"
         }
     }
 
     var fields: [String: String] {
         switch self {
-        case .clipView(let clip), .replay(let clip), .slow(let clip), .saveSentence(let clip), .share(let clip):
+        case .clipView(let clip), .clipCounted(let clip), .tooFast(let clip), .replay(let clip), .slow(let clip),
+             .share(let clip), .banger(let clip):
             ["clip": clip]
-        case .tokenTap(let clip, let word), .cardOpen(let clip, let word), .save(let clip, let word),
-             .knowIt(let clip, let word), .returnRecognised(let clip, let word), .returnTapped(let clip, let word):
+        case .collect(let clip, let word), .tokenTap(let clip, let word), .knowIt(let clip, let word):
             ["clip": clip, "word": word]
+        case .answer(let clip, let word, let right): ["clip": clip, "word": word, "right": String(right)]
+        case .roundEnd(let missed): ["missed": String(missed)]
+        case .placement(let band): ["band": String(band)]
         case .subtitleMode(let mode): ["mode": mode]
+        case .autoplay(let on): ["on": String(on)]
+        case .report(let clip, let reason): ["clip": clip, "reason": reason]
         case .topicsChanged(let topics): ["topics": topics.joined(separator: ",")]
         }
     }

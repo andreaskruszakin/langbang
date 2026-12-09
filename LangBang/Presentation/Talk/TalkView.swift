@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The third tab: say your saved words out loud to Bang, a voice agent, and hear them back in use.
+/// Talk, opened from Your words: say the words you are learning out loud to Bang, a voice agent, and
+/// hear them back in use.
 /// Bang himself carries the screen, the icon's two glass bangs (`TalkBang`). There is no title: the
-/// tab bar already says where you are, and the character is the heading.
+/// character is the heading.
 struct TalkView: View {
     @Environment(AppModel.self) private var app
     @State private var conversation = Conversation()
@@ -23,7 +24,7 @@ struct TalkView: View {
                 lines
                     .frame(height: 150, alignment: .top)
                 button
-                    .padding(.bottom, 110)
+                    .padding(.bottom, 24)
             }
             .padding(.horizontal, DSSpacing.screenPadding)
         }
@@ -96,7 +97,7 @@ struct TalkView: View {
         }
     }
 
-    /// The saved words Bang will try to use, so the learner knows what is coming.
+    /// The words Bang will try to use, so the learner knows what is coming.
     @ViewBuilder private var words: some View {
         let picked = practiceWords
         VStack(spacing: 10) {
@@ -151,7 +152,7 @@ struct TalkView: View {
 
     private var statusDetail: String {
         switch phase {
-        case .idle: "Bang asks short questions with the words you saved. Answer in Japanese, or in English if you get stuck."
+        case .idle: "Bang asks short questions with the words you are learning. Answer in Japanese, or in English if you get stuck."
         case .connecting: "One moment."
         case .listening: "Answer in Japanese. Talk over Bang any time."
         case .speaking: "Listen for your words."
@@ -160,7 +161,7 @@ struct TalkView: View {
     }
 
     private var practiceWords: [Word] {
-        app.saved.prefix(6).compactMap { app.library.words[$0.wordID] }
+        app.collection.filter { $0.level < StudyRules.topLevel }.prefix(6).map(\.word)
     }
 
     private func begin() async {
