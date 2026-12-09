@@ -1,0 +1,13 @@
+{
+ "placement": {
+  "questions": [
+   "taberu",
+   "oishii",
+   "reshipi",
+   "shuuroku",
+   "shikou",
+   "shiomusubi"
+  ],
+  "defaultResult": 2
+ }
+}

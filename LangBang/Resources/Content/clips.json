@@ -29,6 +29,8 @@
    "video": "real-1.mp4",
    "glyph": "塩",
    "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "{最高|さいこう}に",
@@ -36,7 +38,13 @@
      "end": 1.24,
      "word": "saikou",
      "role": "other",
-     "meaningHere": "supremely, as good as it gets"
+     "meaningHere": "supremely, as good as it gets",
+     "romaji": "saikō ni",
+     "gloss": "supremely",
+     "form": {
+      "label": "adverb form",
+      "rule": "最高 + に"
+     }
     },
     {
      "text": "{美味|おい}しそうな",
@@ -44,21 +52,31 @@
      "end": 2.38,
      "word": "oishii",
      "role": "other",
-     "meaningHere": "delicious-looking (〜そう = looks)"
+     "meaningHere": "delicious-looking (〜そう = looks)",
+     "romaji": "oishisō na",
+     "gloss": "tasty-looking",
+     "form": {
+      "label": "looks like",
+      "rule": "美味しい + そう"
+     }
     },
     {
      "text": "{塩|しお}むすび",
      "start": 2.38,
      "end": 2.9,
      "word": "shiomusubi",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "shio musubi",
+     "gloss": "salt rice ball"
     },
     {
      "text": "が",
      "start": 2.9,
      "end": 2.96,
      "word": "ga",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "ga",
+     "gloss": "(subject)"
     },
     {
      "text": "できました",
@@ -66,14 +84,22 @@
      "end": 3.48,
      "word": "dekiru",
      "role": "verb",
-     "meaningHere": "came out, is ready (polite past)"
+     "meaningHere": "came out, is ready (polite past)",
+     "romaji": "dekimashita",
+     "gloss": "is ready",
+     "form": {
+      "label": "polite past",
+      "rule": "できる + ました"
+     }
     },
     {
      "text": "よ",
      "start": 3.48,
      "end": 3.9,
      "word": "yo",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "yo",
+     "gloss": "(you know)"
     },
     {
      "text": "!",
@@ -91,20 +117,26 @@
    "video": "real-2.mp4",
    "glyph": "卵",
    "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "{卵|たまご}かけご{飯|はん}",
      "start": 0.19,
      "end": 1.11,
      "word": "tamagokakegohan",
-     "role": "topic"
+     "role": "topic",
+     "romaji": "tamago kake gohan",
+     "gloss": "egg on rice"
     },
     {
      "text": "って",
      "start": 1.11,
      "end": 1.53,
      "word": "tte",
-     "role": "topic"
+     "role": "topic",
+     "romaji": "tte",
+     "gloss": "(as for)"
     },
     {
      "text": "{食|た}べます",
@@ -112,14 +144,22 @@
      "end": 2.07,
      "word": "taberu",
      "role": "verb",
-     "meaningHere": "eat (polite)"
+     "meaningHere": "eat (polite)",
+     "romaji": "tabemasu",
+     "gloss": "eat",
+     "form": {
+      "label": "polite",
+      "rule": "食べる + ます"
+     }
     },
     {
      "text": "か",
      "start": 2.07,
      "end": 2.27,
      "word": "ka",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "ka",
+     "gloss": "(question)"
     },
     {
      "text": "?",
@@ -137,13 +177,17 @@
    "video": "real-3.mp4",
    "glyph": "夢",
    "voice": "Aoi Yuki (voice actor), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "{本当|ほんとう}に",
      "start": 0.25,
      "end": 0.62,
      "word": "hontouni",
-     "role": "other"
+     "role": "other",
+     "romaji": "hontō ni",
+     "gloss": "really"
     },
     {
      "text": "あの",
@@ -151,14 +195,18 @@
      "end": 1.32,
      "word": "ano",
      "role": "other",
-     "meaningHere": "um (a filler)"
+     "meaningHere": "um (a filler)",
+     "romaji": "ano",
+     "gloss": "um"
     },
     {
      "text": "{夢|ゆめ}",
      "start": 1.58,
      "end": 2.14,
      "word": "yume",
-     "role": "place"
+     "role": "place",
+     "romaji": "yume",
+     "gloss": "dream"
     },
     {
      "text": "の",
@@ -166,14 +214,18 @@
      "end": 2.42,
      "word": "no",
      "role": "place",
-     "meaningHere": "(夢のような = like a dream)"
+     "meaningHere": "(夢のような = like a dream)",
+     "romaji": "no",
+     "gloss": "(of)"
     },
     {
      "text": "ような",
      "start": 2.42,
      "end": 2.7,
      "word": "youna",
-     "role": "place"
+     "role": "place",
+     "romaji": "yō na",
+     "gloss": "like a"
     },
     {
      "text": "{空間|くうかん}",
@@ -181,14 +233,18 @@
      "end": 3.26,
      "word": "kuukan",
      "role": "place",
-     "meaningHere": "space (the recording booth)"
+     "meaningHere": "space (the recording booth)",
+     "romaji": "kūkan",
+     "gloss": "space"
     },
     {
      "text": "で",
      "start": 3.26,
      "end": 3.6,
      "word": "de",
-     "role": "place"
+     "role": "place",
+     "romaji": "de",
+     "gloss": "(in)"
     },
     {
      "text": "、",
@@ -201,7 +257,9 @@
      "end": 3.96,
      "word": "isshou",
      "role": "time",
-     "meaningHere": "for the rest of my life"
+     "meaningHere": "for the rest of my life",
+     "romaji": "isshō",
+     "gloss": "all my life"
     },
     {
      "text": "{忘|わす}れられない",
@@ -209,14 +267,22 @@
      "end": 4.7,
      "word": "wasureru",
      "role": "verb",
-     "meaningHere": "can't forget"
+     "meaningHere": "can't forget",
+     "romaji": "wasurerarenai",
+     "gloss": "can't forget",
+     "form": {
+      "label": "can't",
+      "rule": "忘れる + られない"
+     }
     },
     {
      "text": "と",
      "start": 4.7,
      "end": 4.85,
      "word": "to-quote",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "to",
+     "gloss": "(that)"
     },
     {
      "text": "{思|おも}います",
@@ -224,7 +290,13 @@
      "end": 5.2,
      "word": "omou",
      "role": "verb",
-     "meaningHere": "I think (polite)"
+     "meaningHere": "I think (polite)",
+     "romaji": "omoimasu",
+     "gloss": "I think",
+     "form": {
+      "label": "polite",
+      "rule": "思う + ます"
+     }
     },
     {
      "text": "。",
@@ -242,6 +314,8 @@
    "video": "real-4.mp4",
    "glyph": "驚",
    "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "あれ",
@@ -249,21 +323,27 @@
      "end": 0.6,
      "word": "are",
      "role": "topic",
-     "meaningHere": "that one (the game he means)"
+     "meaningHere": "that one (the game he means)",
+     "romaji": "are",
+     "gloss": "that one"
     },
     {
      "text": "は",
      "start": 0.6,
      "end": 0.72,
      "word": "wa",
-     "role": "topic"
+     "role": "topic",
+     "romaji": "wa",
+     "gloss": "(topic)"
     },
     {
      "text": "ね",
      "start": 0.72,
      "end": 1.0,
      "word": "ne",
-     "role": "topic"
+     "role": "topic",
+     "romaji": "ne",
+     "gloss": "(you see)"
     },
     {
      "text": "、",
@@ -276,28 +356,40 @@
      "end": 2.36,
      "word": "shuuroku",
      "role": "time",
-     "meaningHere": "while recording (the voice lines)"
+     "meaningHere": "while recording (the voice lines)",
+     "romaji": "shūroku shite ite",
+     "gloss": "recording",
+     "form": {
+      "label": "ongoing",
+      "rule": "収録する + ている"
+     }
     },
     {
      "text": "{僕|ぼく}",
      "start": 2.36,
      "end": 2.54,
      "word": "boku",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "boku",
+     "gloss": "I"
     },
     {
      "text": "も",
      "start": 2.54,
      "end": 2.7,
      "word": "mo",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "mo",
+     "gloss": "(too)"
     },
     {
      "text": "すごく",
      "start": 2.7,
      "end": 3.35,
      "word": "sugoku",
-     "role": "other"
+     "role": "other",
+     "romaji": "sugoku",
+     "gloss": "really"
     },
     {
      "text": "びっくりしました",
@@ -305,7 +397,13 @@
      "end": 4.75,
      "word": "bikkuri",
      "role": "verb",
-     "meaningHere": "was surprised (polite past)"
+     "meaningHere": "was surprised (polite past)",
+     "romaji": "bikkuri shimashita",
+     "gloss": "was surprised",
+     "form": {
+      "label": "polite past",
+      "rule": "びっくりする + ました"
+     }
     },
     {
      "text": "。",
@@ -323,20 +421,26 @@
    "video": "real-5.mp4",
    "glyph": "憧",
    "voice": "Aoi Yuki (voice actor), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "なんか",
      "start": 0.3,
      "end": 0.8,
      "word": "nanka",
-     "role": "other"
+     "role": "other",
+     "romaji": "nanka",
+     "gloss": "kind of"
     },
     {
      "text": "ずっと",
      "start": 1.65,
      "end": 2.18,
      "word": "zutto",
-     "role": "time"
+     "role": "time",
+     "romaji": "zutto",
+     "gloss": "always"
     },
     {
      "text": "{憧|あこが}れ",
@@ -344,21 +448,27 @@
      "end": 2.8,
      "word": "akogare",
      "role": "verb",
-     "meaningHere": "someone you look up to"
+     "meaningHere": "someone you look up to",
+     "romaji": "akogare",
+     "gloss": "looked up to"
     },
     {
      "text": "の",
      "start": 2.8,
      "end": 3.4,
      "word": "no",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "no",
+     "gloss": "(of)"
     },
     {
      "text": "お{兄|にい}ちゃん",
      "start": 3.4,
      "end": 3.92,
      "word": "oniichan",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "onīchan",
+     "gloss": "big brother"
     },
     {
      "text": "なんです",
@@ -366,7 +476,13 @@
      "end": 4.26,
      "word": "desu",
      "role": "verb",
-     "meaningHere": "it's (explaining: なんです)"
+     "meaningHere": "it's (explaining: なんです)",
+     "romaji": "nan desu",
+     "gloss": "it's",
+     "form": {
+      "label": "explaining",
+      "rule": "な + んです"
+     }
     },
     {
      "text": "けど",
@@ -374,7 +490,9 @@
      "end": 4.78,
      "word": "kedo",
      "role": "other",
-     "meaningHere": "…, though (trailing off)"
+     "meaningHere": "…, though (trailing off)",
+     "romaji": "kedo",
+     "gloss": "but"
     }
    ]
   },
@@ -387,20 +505,26 @@
    "video": "real-6.mp4",
    "glyph": "元",
    "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "ソニック",
      "start": 0.09,
      "end": 1.32,
      "word": "sonikku",
-     "role": "object"
+     "role": "object",
+     "romaji": "Sonikku",
+     "gloss": "Sonic"
     },
     {
      "text": "を",
      "start": 1.32,
      "end": 1.55,
      "word": "wo",
-     "role": "object"
+     "role": "object",
+     "romaji": "o",
+     "gloss": "(object)"
     },
     {
      "text": "{見|み}たり",
@@ -408,7 +532,13 @@
      "end": 2.26,
      "word": "miru",
      "role": "verb",
-     "meaningHere": "watching (〜たり〜たり = things like)"
+     "meaningHere": "watching (〜たり〜たり = things like)",
+     "romaji": "mitari",
+     "gloss": "watching",
+     "form": {
+      "label": "things like",
+      "rule": "見る + たり"
+     }
     },
     {
      "text": "{聞|き}いたり",
@@ -416,7 +546,13 @@
      "end": 2.78,
      "word": "kiku",
      "role": "verb",
-     "meaningHere": "listening"
+     "meaningHere": "listening",
+     "romaji": "kiitari",
+     "gloss": "listening",
+     "form": {
+      "label": "things like",
+      "rule": "聞く + たり"
+     }
     },
     {
      "text": "している",
@@ -424,14 +560,22 @@
      "end": 3.16,
      "word": "suru",
      "role": "verb",
-     "meaningHere": "doing"
+     "meaningHere": "doing",
+     "romaji": "shite iru",
+     "gloss": "doing",
+     "form": {
+      "label": "ongoing",
+      "rule": "する + ている"
+     }
     },
     {
      "text": "と",
      "start": 3.16,
      "end": 3.32,
      "word": "to-when",
-     "role": "other"
+     "role": "other",
+     "romaji": "to",
+     "gloss": "(when)"
     },
     {
      "text": "{元気|げんき}",
@@ -439,14 +583,18 @@
      "end": 3.78,
      "word": "genki",
      "role": "verb",
-     "meaningHere": "energy, good spirits"
+     "meaningHere": "energy, good spirits",
+     "romaji": "genki",
+     "gloss": "energy"
     },
     {
      "text": "に",
      "start": 3.78,
      "end": 3.86,
      "word": "ni",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "ni",
+     "gloss": "(into)"
     },
     {
      "text": "なってくる",
@@ -454,7 +602,13 @@
      "end": 4.4,
      "word": "naru",
      "role": "verb",
-     "meaningHere": "start to become"
+     "meaningHere": "start to become",
+     "romaji": "natte kuru",
+     "gloss": "start to feel",
+     "form": {
+      "label": "starting to",
+      "rule": "なる + てくる"
+     }
     }
    ]
   },
@@ -467,13 +621,17 @@
    "video": "real-7.mp4",
    "glyph": "謎",
    "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "まだまだ",
      "start": 0.32,
      "end": 0.96,
      "word": "madamada",
-     "role": "other"
+     "role": "other",
+     "romaji": "madamada",
+     "gloss": "still"
     },
     {
      "text": "わからない",
@@ -481,7 +639,13 @@
      "end": 1.5,
      "word": "wakaru",
      "role": "subject",
-     "meaningHere": "don't know"
+     "meaningHere": "don't know",
+     "romaji": "wakaranai",
+     "gloss": "don't get",
+     "form": {
+      "label": "negative",
+      "rule": "わかる + ない"
+     }
     },
     {
      "text": "ところ",
@@ -489,21 +653,27 @@
      "end": 1.76,
      "word": "tokoro",
      "role": "subject",
-     "meaningHere": "things, parts"
+     "meaningHere": "things, parts",
+     "romaji": "tokoro",
+     "gloss": "things"
     },
     {
      "text": "って",
      "start": 1.78,
      "end": 1.98,
      "word": "tte",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "tte",
+     "gloss": "(as for)"
     },
     {
      "text": "いっぱい",
      "start": 1.98,
      "end": 2.4,
      "word": "ippai",
-     "role": "other"
+     "role": "other",
+     "romaji": "ippai",
+     "gloss": "lots"
     },
     {
      "text": "あります",
@@ -511,7 +681,13 @@
      "end": 2.8,
      "word": "aru",
      "role": "verb",
-     "meaningHere": "there are (polite)"
+     "meaningHere": "there are (polite)",
+     "romaji": "arimasu",
+     "gloss": "there are",
+     "form": {
+      "label": "polite",
+      "rule": "ある + ます"
+     }
     },
     {
      "text": "。",
@@ -529,13 +705,17 @@
    "video": "real-8.mp4",
    "glyph": "猫",
    "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "{好|す}きな",
      "start": 0.3,
      "end": 0.86,
      "word": "suki",
-     "role": "topic"
+     "role": "topic",
+     "romaji": "suki na",
+     "gloss": "liked"
     },
     {
      "text": "の",
@@ -543,28 +723,36 @@
      "end": 0.95,
      "word": "no-thing",
      "role": "topic",
-     "meaningHere": "the one (that I like)"
+     "meaningHere": "the one (that I like)",
+     "romaji": "no",
+     "gloss": "(the one)"
     },
     {
      "text": "は",
      "start": 0.95,
      "end": 1.04,
      "word": "wa",
-     "role": "topic"
+     "role": "topic",
+     "romaji": "wa",
+     "gloss": "(topic)"
     },
     {
      "text": "{僕|ぼく}",
      "start": 1.04,
      "end": 1.3,
      "word": "boku",
-     "role": "other"
+     "role": "other",
+     "romaji": "boku",
+     "gloss": "me"
     },
     {
      "text": "ね",
      "start": 1.26,
      "end": 1.7,
      "word": "ne",
-     "role": "other"
+     "role": "other",
+     "romaji": "ne",
+     "gloss": "(you see)"
     },
     {
      "text": "、",
@@ -576,14 +764,18 @@
      "start": 2.1,
      "end": 2.72,
      "word": "bigthecat",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "Biggu za Kyatto",
+     "gloss": "Big the Cat"
     },
     {
      "text": "です",
      "start": 2.72,
      "end": 3.0,
      "word": "desu",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "desu",
+     "gloss": "is"
     },
     {
      "text": "。",
@@ -601,14 +793,17 @@
    "video": "real-9.mp4",
    "glyph": "飯",
    "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "ご{飯|はん}",
      "start": 0.0,
      "end": 0.4,
      "word": "gohan",
-     "role": "object"
+     "role": "object",
+     "romaji": "gohan",
+     "gloss": "rice"
     },
     {
      "text": "と",
@@ -616,14 +811,18 @@
      "end": 0.54,
      "word": "to",
      "role": "object",
-     "meaningHere": "with"
+     "meaningHere": "with",
+     "romaji": "to",
+     "gloss": "(with)"
     },
     {
      "text": "{一緒|いっしょ}に",
      "start": 0.54,
      "end": 0.76,
      "word": "isshoni",
-     "role": "other"
+     "role": "other",
+     "romaji": "issho ni",
+     "gloss": "together"
     },
     {
      "text": "{食|た}べても",
@@ -631,35 +830,49 @@
      "end": 1.16,
      "word": "taberu",
      "role": "verb",
-     "meaningHere": "even if you eat it (〜ても)"
+     "meaningHere": "even if you eat it (〜ても)",
+     "romaji": "tabete mo",
+     "gloss": "even eating",
+     "form": {
+      "label": "even if",
+      "rule": "食べる + ても"
+     }
     },
     {
      "text": "{本当|ほんとう}に",
      "start": 1.16,
      "end": 1.72,
      "word": "hontouni",
-     "role": "other"
+     "role": "other",
+     "romaji": "hontō ni",
+     "gloss": "really"
     },
     {
      "text": "{美味|おい}しい",
      "start": 1.72,
      "end": 1.88,
      "word": "oishii",
-     "role": "other"
+     "role": "other",
+     "romaji": "oishii",
+     "gloss": "tasty"
     },
     {
      "text": "です",
      "start": 1.88,
      "end": 2.0,
      "word": "desu",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "desu",
+     "gloss": "is"
     },
     {
      "text": "よ",
      "start": 2.0,
      "end": 2.14,
      "word": "yo",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "yo",
+     "gloss": "(you know)"
     }
    ]
   },
@@ -672,14 +885,17 @@
    "video": "real-10.mp4",
    "glyph": "旨",
    "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "{本当|ほんとう}に",
      "start": 0.0,
      "end": 0.86,
      "word": "hontouni",
-     "role": "other"
+     "role": "other",
+     "romaji": "hontō ni",
+     "gloss": "really"
     },
     {
      "text": "もう",
@@ -687,7 +903,9 @@
      "end": 1.04,
      "word": "mou",
      "role": "other",
-     "meaningHere": "just, seriously (stress)"
+     "meaningHere": "just, seriously (stress)",
+     "romaji": "mō",
+     "gloss": "just"
     },
     {
      "text": "{最高|さいこう}に",
@@ -695,28 +913,40 @@
      "end": 1.6,
      "word": "saikou",
      "role": "other",
-     "meaningHere": "supremely"
+     "meaningHere": "supremely",
+     "romaji": "saikō ni",
+     "gloss": "supremely",
+     "form": {
+      "label": "adverb form",
+      "rule": "最高 + に"
+     }
     },
     {
      "text": "うまい",
      "start": 1.6,
      "end": 1.94,
      "word": "umai",
-     "role": "other"
+     "role": "other",
+     "romaji": "umai",
+     "gloss": "tasty"
     },
     {
      "text": "レシピ",
      "start": 1.94,
      "end": 2.16,
      "word": "reshipi",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "reshipi",
+     "gloss": "recipe"
     },
     {
      "text": "なので",
      "start": 2.16,
      "end": 2.45,
      "word": "nanode",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "na node",
+     "gloss": "so"
     }
    ]
   },
@@ -729,21 +959,26 @@
    "video": "real-11.mp4",
    "glyph": "酒",
    "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "{僕|ぼく}",
      "start": 0.0,
      "end": 0.36,
      "word": "boku",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "boku",
+     "gloss": "I"
     },
     {
      "text": "が",
      "start": 0.36,
      "end": 0.82,
      "word": "ga",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "ga",
+     "gloss": "(subject)"
     },
     {
      "text": "{一番|いちばん}",
@@ -751,7 +986,9 @@
      "end": 1.16,
      "word": "ichiban",
      "role": "other",
-     "meaningHere": "most"
+     "meaningHere": "most",
+     "romaji": "ichiban",
+     "gloss": "most"
     },
     {
      "text": "{好|す}きな",
@@ -759,14 +996,18 @@
      "end": 1.76,
      "word": "suki",
      "role": "other",
-     "meaningHere": "favourite (一番好きな)"
+     "meaningHere": "favourite (一番好きな)",
+     "romaji": "suki na",
+     "gloss": "favourite"
     },
     {
      "text": "おつまみ",
      "start": 1.76,
      "end": 2.28,
      "word": "otsumami",
-     "role": "topic"
+     "role": "topic",
+     "romaji": "otsumami",
+     "gloss": "bar snack"
     },
     {
      "text": "、",
@@ -778,14 +1019,18 @@
      "start": 2.48,
      "end": 2.74,
      "word": "karaage",
-     "role": "object"
+     "role": "object",
+     "romaji": "karaage",
+     "gloss": "fried chicken"
     },
     {
      "text": "を",
      "start": 2.74,
      "end": 2.84,
      "word": "wo",
-     "role": "object"
+     "role": "object",
+     "romaji": "o",
+     "gloss": "(object)"
     },
     {
      "text": "やります",
@@ -793,7 +1038,13 @@
      "end": 3.08,
      "word": "yaru",
      "role": "verb",
-     "meaningHere": "am going to make (polite)"
+     "meaningHere": "am going to make (polite)",
+     "romaji": "yarimasu",
+     "gloss": "will make",
+     "form": {
+      "label": "polite",
+      "rule": "やる + ます"
+     }
     }
    ]
   },
@@ -806,28 +1057,47 @@
    "video": "real-12.mp4",
    "glyph": "揚",
    "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
+   "lines": [
+    {
+     "english": "Really tasty fried chicken.",
+     "from": 0,
+     "to": 4
+    },
+    {
+     "english": "This is some really tasty fried chicken.",
+     "from": 4,
+     "to": 10
+    }
+   ],
    "tokens": [
     {
      "text": "{本当|ほんとう}に",
      "start": 0.0,
      "end": 0.78,
      "word": "hontouni",
-     "role": "other"
+     "role": "other",
+     "romaji": "hontō ni",
+     "gloss": "really"
     },
     {
      "text": "{美味|おい}しい",
      "start": 0.78,
      "end": 0.96,
      "word": "oishii",
-     "role": "other"
+     "role": "other",
+     "romaji": "oishii",
+     "gloss": "tasty"
     },
     {
      "text": "{唐揚|からあ}げ",
      "start": 0.96,
      "end": 1.23,
      "word": "karaage",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "karaage",
+     "gloss": "fried chicken"
     },
     {
      "text": "、",
@@ -839,28 +1109,36 @@
      "start": 1.34,
      "end": 2.22,
      "word": "hontouni",
-     "role": "other"
+     "role": "other",
+     "romaji": "hontō ni",
+     "gloss": "really"
     },
     {
      "text": "これ",
      "start": 2.22,
      "end": 2.22,
      "word": "kore",
-     "role": "topic"
+     "role": "topic",
+     "romaji": "kore",
+     "gloss": "this"
     },
     {
      "text": "{美味|おい}しい",
      "start": 2.22,
      "end": 2.68,
      "word": "oishii",
-     "role": "other"
+     "role": "other",
+     "romaji": "oishii",
+     "gloss": "tasty"
     },
     {
      "text": "{唐揚|からあ}げ",
      "start": 2.68,
      "end": 2.98,
      "word": "karaage",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "karaage",
+     "gloss": "fried chicken"
     },
     {
      "text": "なんです",
@@ -868,7 +1146,13 @@
      "end": 3.22,
      "word": "desu",
      "role": "verb",
-     "meaningHere": "it is (explaining: なんです)"
+     "meaningHere": "it is (explaining: なんです)",
+     "romaji": "nan desu",
+     "gloss": "it is",
+     "form": {
+      "label": "explaining",
+      "rule": "な + んです"
+     }
     },
     {
      "text": "けども",
@@ -876,7 +1160,9 @@
      "end": 3.68,
      "word": "kedo",
      "role": "verb",
-     "meaningHere": "but, you know"
+     "meaningHere": "but, you know",
+     "romaji": "kedomo",
+     "gloss": "but"
     }
    ]
   },
@@ -889,7 +1175,20 @@
    "video": "real-13.mp4",
    "glyph": "今",
    "voice": "Ryuji (cooking YouTuber), 料理研究家リュウジのバズレシピ (Ryuji), CC BY 4.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
+   "lines": [
+    {
+     "english": "I bet you've all been waiting for this, everyone.",
+     "from": 0,
+     "to": 6
+    },
+    {
+     "english": "Today it's the ultimate hamburg steak!",
+     "from": 6,
+     "to": 12
+    }
+   ],
    "tokens": [
     {
      "text": "お{待|ま}ちかね",
@@ -897,21 +1196,27 @@
      "end": 0.85,
      "word": "omachikane",
      "role": "other",
-     "meaningHere": "eagerly awaited"
+     "meaningHere": "eagerly awaited",
+     "romaji": "omachikane",
+     "gloss": "long-awaited"
     },
     {
      "text": "だ",
      "start": 0.85,
      "end": 0.95,
      "word": "da",
-     "role": "other"
+     "role": "other",
+     "romaji": "da",
+     "gloss": "is"
     },
     {
      "text": "と",
      "start": 0.95,
      "end": 1.02,
      "word": "to-quote",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "to",
+     "gloss": "(that)"
     },
     {
      "text": "{思|おも}います",
@@ -919,14 +1224,22 @@
      "end": 1.4,
      "word": "omou",
      "role": "verb",
-     "meaningHere": "I think (polite)"
+     "meaningHere": "I think (polite)",
+     "romaji": "omoimasu",
+     "gloss": "I think",
+     "form": {
+      "label": "polite",
+      "rule": "思う + ます"
+     }
     },
     {
      "text": "みなさん",
      "start": 1.4,
      "end": 1.95,
      "word": "minasan",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "minasan",
+     "gloss": "everyone"
     },
     {
      "text": "、",
@@ -938,14 +1251,18 @@
      "start": 2.0,
      "end": 2.2,
      "word": "kyou",
-     "role": "time"
+     "role": "time",
+     "romaji": "kyō",
+     "gloss": "today"
     },
     {
      "text": "は",
      "start": 2.2,
      "end": 2.3,
      "word": "wa",
-     "role": "time"
+     "role": "time",
+     "romaji": "wa",
+     "gloss": "(topic)"
     },
     {
      "text": "{至高|しこう}",
@@ -953,21 +1270,27 @@
      "end": 2.7,
      "word": "shikou",
      "role": "other",
-     "meaningHere": "the ultimate (Ryuji's name for his best recipes)"
+     "meaningHere": "the ultimate (Ryuji's name for his best recipes)",
+     "romaji": "shikō",
+     "gloss": "ultimate"
     },
     {
      "text": "の",
      "start": 2.7,
      "end": 3.0,
      "word": "no",
-     "role": "other"
+     "role": "other",
+     "romaji": "no",
+     "gloss": "(of)"
     },
     {
      "text": "ハンバーグ",
      "start": 3.5,
      "end": 4.45,
      "word": "hanbaagu",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "hanbāgu",
+     "gloss": "hamburg steak"
     },
     {
      "text": "!",
@@ -985,28 +1308,35 @@
    "video": "real-14.mp4",
    "glyph": "観",
    "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "{初|はじ}めて",
      "start": 0.0,
      "end": 0.48,
      "word": "hajimete",
-     "role": "time"
+     "role": "time",
+     "romaji": "hajimete",
+     "gloss": "first time"
     },
     {
      "text": "{東京|とうきょう}",
      "start": 0.48,
      "end": 0.8,
      "word": "toukyou",
-     "role": "place"
+     "role": "place",
+     "romaji": "Tōkyō",
+     "gloss": "Tokyo"
     },
     {
      "text": "に",
      "start": 0.8,
      "end": 0.92,
      "word": "ni",
-     "role": "place"
+     "role": "place",
+     "romaji": "ni",
+     "gloss": "(to)"
     },
     {
      "text": "{来|き}た",
@@ -1014,28 +1344,40 @@
      "end": 1.02,
      "word": "kuru",
      "role": "subject",
-     "meaningHere": "came (past)"
+     "meaningHere": "came (past)",
+     "romaji": "kita",
+     "gloss": "came",
+     "form": {
+      "label": "past",
+      "rule": "来る + た"
+     }
     },
     {
      "text": "{人|ひと}",
      "start": 1.02,
      "end": 1.16,
      "word": "hito",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "hito",
+     "gloss": "person"
     },
     {
      "text": "は",
      "start": 1.16,
      "end": 1.3,
      "word": "wa",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "wa",
+     "gloss": "(topic)"
     },
     {
      "text": "このように",
      "start": 1.3,
      "end": 1.62,
      "word": "konoyouni",
-     "role": "other"
+     "role": "other",
+     "romaji": "kono yō ni",
+     "gloss": "like this"
     },
     {
      "text": "{観光|かんこう}すれば",
@@ -1043,7 +1385,13 @@
      "end": 2.22,
      "word": "kankou",
      "role": "verb",
-     "meaningHere": "if you sightsee (〜すれば)"
+     "meaningHere": "if you sightsee (〜すれば)",
+     "romaji": "kankō sureba",
+     "gloss": "if you tour",
+     "form": {
+      "label": "if",
+      "rule": "観光する + れば"
+     }
     },
     {
      "text": "いいんじゃない",
@@ -1051,14 +1399,22 @@
      "end": 2.64,
      "word": "ii",
      "role": "verb",
-     "meaningHere": "would be good, right?"
+     "meaningHere": "would be good, right?",
+     "romaji": "ii n ja nai",
+     "gloss": "good, right?",
+     "form": {
+      "label": "isn't it?",
+      "rule": "いい + んじゃない"
+     }
     },
     {
      "text": "みたいな",
      "start": 2.64,
      "end": 2.94,
      "word": "mitaina",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "mitai na",
+     "gloss": "kind of"
     }
    ]
   },
@@ -1071,28 +1427,35 @@
    "video": "real-15.mp4",
    "glyph": "餡",
    "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "なんで",
      "start": 0.0,
      "end": 0.18,
      "word": "nande",
-     "role": "other"
+     "role": "other",
+     "romaji": "nande",
+     "gloss": "why"
     },
     {
      "text": "あんこ",
      "start": 0.18,
      "end": 0.48,
      "word": "anko",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "anko",
+     "gloss": "bean paste"
     },
     {
      "text": "が",
      "start": 0.48,
      "end": 0.58,
      "word": "ga",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "ga",
+     "gloss": "(object)"
     },
     {
      "text": "{食|た}べられる",
@@ -1100,7 +1463,13 @@
      "end": 0.92,
      "word": "taberu",
      "role": "verb",
-     "meaningHere": "can eat"
+     "meaningHere": "can eat",
+     "romaji": "taberareru",
+     "gloss": "can eat",
+     "form": {
+      "label": "can",
+      "rule": "食べる + られる"
+     }
     },
     {
      "text": "ようになった",
@@ -1108,7 +1477,13 @@
      "end": 1.28,
      "word": "naru",
      "role": "verb",
-     "meaningHere": "came to (ようになる)"
+     "meaningHere": "came to (ようになる)",
+     "romaji": "yō ni natta",
+     "gloss": "came to",
+     "form": {
+      "label": "came to",
+      "rule": "ように + なる + た"
+     }
     },
     {
      "text": "かって",
@@ -1116,7 +1491,9 @@
      "end": 1.55,
      "word": "tte",
      "role": "verb",
-     "meaningHere": "(as for) whether"
+     "meaningHere": "(as for) whether",
+     "romaji": "katte",
+     "gloss": "(whether)"
     },
     {
      "text": "、",
@@ -1128,35 +1505,45 @@
      "start": 1.75,
      "end": 1.86,
      "word": "kono",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "kono",
+     "gloss": "this"
     },
     {
      "text": "{人形焼|にんぎょうや}き",
      "start": 1.86,
      "end": 2.36,
      "word": "ningyouyaki",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "ningyōyaki",
+     "gloss": "doll cake"
     },
     {
      "text": "の",
      "start": 2.36,
      "end": 2.48,
      "word": "no",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "no",
+     "gloss": "(of)"
     },
     {
      "text": "あんこ",
      "start": 2.48,
      "end": 2.76,
      "word": "anko",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "anko",
+     "gloss": "bean paste"
     },
     {
      "text": "が",
      "start": 2.76,
      "end": 3.0,
      "word": "ga",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "ga",
+     "gloss": "(subject)"
     },
     {
      "text": "おいしかった",
@@ -1164,21 +1551,31 @@
      "end": 3.24,
      "word": "oishii",
      "role": "other",
-     "meaningHere": "was delicious (past)"
+     "meaningHere": "was delicious (past)",
+     "romaji": "oishikatta",
+     "gloss": "was tasty",
+     "form": {
+      "label": "past",
+      "rule": "おいしい + かった"
+     }
     },
     {
      "text": "から",
      "start": 3.24,
      "end": 3.4,
      "word": "kara",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "kara",
+     "gloss": "(because)"
     },
     {
      "text": "です",
      "start": 3.4,
      "end": 3.52,
      "word": "desu",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "desu",
+     "gloss": "is"
     }
    ]
   },
@@ -1191,14 +1588,29 @@
    "video": "real-16.mp4",
    "glyph": "働",
    "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
+   "lines": [
+    {
+     "english": "Wherever you go, it's expensive.",
+     "from": 0,
+     "to": 8
+    },
+    {
+     "english": "So, back then I had a part-time job at Tokyo Station, actually.",
+     "from": 8,
+     "to": 17
+    }
+   ],
    "tokens": [
     {
      "text": "どんな",
      "start": 0.0,
      "end": 0.56,
      "word": "donna",
-     "role": "place"
+     "role": "place",
+     "romaji": "donna",
+     "gloss": "any"
     },
     {
      "text": "ところ",
@@ -1206,14 +1618,18 @@
      "end": 0.78,
      "word": "tokoro",
      "role": "place",
-     "meaningHere": "place"
+     "meaningHere": "place",
+     "romaji": "tokoro",
+     "gloss": "place"
     },
     {
      "text": "に",
      "start": 0.78,
      "end": 0.92,
      "word": "ni",
-     "role": "place"
+     "role": "place",
+     "romaji": "ni",
+     "gloss": "(to)"
     },
     {
      "text": "{行|い}っても",
@@ -1221,14 +1637,22 @@
      "end": 1.22,
      "word": "iku",
      "role": "verb",
-     "meaningHere": "even if you go (〜ても)"
+     "meaningHere": "even if you go (〜ても)",
+     "romaji": "itte mo",
+     "gloss": "even going",
+     "form": {
+      "label": "even if",
+      "rule": "行く + ても"
+     }
     },
     {
      "text": "{高|たか}い",
      "start": 1.22,
      "end": 1.58,
      "word": "takai",
-     "role": "other"
+     "role": "other",
+     "romaji": "takai",
+     "gloss": "pricey"
     },
     {
      "text": "んです",
@@ -1236,14 +1660,22 @@
      "end": 1.78,
      "word": "desu",
      "role": "verb",
-     "meaningHere": "it is (explaining: んです)"
+     "meaningHere": "it is (explaining: んです)",
+     "romaji": "n desu",
+     "gloss": "it is",
+     "form": {
+      "label": "explaining",
+      "rule": "ん + です"
+     }
     },
     {
      "text": "よ",
      "start": 1.78,
      "end": 1.86,
      "word": "yo",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "yo",
+     "gloss": "(you know)"
     },
     {
      "text": "。",
@@ -1255,42 +1687,54 @@
      "start": 2.4,
      "end": 2.8,
      "word": "dakara",
-     "role": "other"
+     "role": "other",
+     "romaji": "dakara",
+     "gloss": "so"
     },
     {
      "text": "{昔|むかし}",
      "start": 2.8,
      "end": 2.98,
      "word": "mukashi",
-     "role": "time"
+     "role": "time",
+     "romaji": "mukashi",
+     "gloss": "back then"
     },
     {
      "text": "{私|わたし}",
      "start": 2.98,
      "end": 3.2,
      "word": "watashi",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "watashi",
+     "gloss": "I"
     },
     {
      "text": "{東京|とうきょう}",
      "start": 3.2,
      "end": 3.48,
      "word": "toukyou",
-     "role": "place"
+     "role": "place",
+     "romaji": "Tōkyō",
+     "gloss": "Tokyo"
     },
     {
      "text": "{駅|えき}",
      "start": 3.48,
      "end": 3.54,
      "word": "eki",
-     "role": "place"
+     "role": "place",
+     "romaji": "eki",
+     "gloss": "station"
     },
     {
      "text": "で",
      "start": 3.54,
      "end": 3.66,
      "word": "de",
-     "role": "place"
+     "role": "place",
+     "romaji": "de",
+     "gloss": "(at)"
     },
     {
      "text": "アルバイトしてた",
@@ -1298,7 +1742,13 @@
      "end": 4.28,
      "word": "arubaito",
      "role": "verb",
-     "meaningHere": "was working part-time"
+     "meaningHere": "was working part-time",
+     "romaji": "arubaito shiteta",
+     "gloss": "had a job",
+     "form": {
+      "label": "was doing",
+      "rule": "アルバイトする + ていた"
+     }
     },
     {
      "text": "んです",
@@ -1306,14 +1756,22 @@
      "end": 4.44,
      "word": "desu",
      "role": "verb",
-     "meaningHere": "(explaining)"
+     "meaningHere": "(explaining)",
+     "romaji": "n desu",
+     "gloss": "you see",
+     "form": {
+      "label": "explaining",
+      "rule": "ん + です"
+     }
     },
     {
      "text": "けど",
      "start": 4.44,
      "end": 4.62,
      "word": "kedo",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "kedo",
+     "gloss": "but"
     }
    ]
   },
@@ -1326,42 +1784,53 @@
    "video": "real-17.mp4",
    "glyph": "雰",
    "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "{意外|いがい}と",
      "start": 0.04,
      "end": 0.36,
      "word": "igaito",
-     "role": "other"
+     "role": "other",
+     "romaji": "igai to",
+     "gloss": "surprisingly"
     },
     {
      "text": "{街|まち}",
      "start": 0.36,
      "end": 0.58,
      "word": "machi",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "machi",
+     "gloss": "streets"
     },
     {
      "text": "の",
      "start": 0.58,
      "end": 0.78,
      "word": "no",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "no",
+     "gloss": "(of)"
     },
     {
      "text": "{雰囲気|ふんいき}",
      "start": 0.78,
      "end": 1.04,
      "word": "funiki",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "fun'iki",
+     "gloss": "vibe"
     },
     {
      "text": "が",
      "start": 1.04,
      "end": 1.16,
      "word": "ga",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "ga",
+     "gloss": "(subject)"
     },
     {
      "text": "{綺麗|きれい}なんで",
@@ -1369,7 +1838,13 @@
      "end": 1.7,
      "word": "kirei",
      "role": "other",
-     "meaningHere": "lovely, so... (なんで = so)"
+     "meaningHere": "lovely, so... (なんで = so)",
+     "romaji": "kirei nan de",
+     "gloss": "pretty, so",
+     "form": {
+      "label": "so",
+      "rule": "綺麗 + なので"
+     }
     },
     {
      "text": "、",
@@ -1381,21 +1856,27 @@
      "start": 1.94,
      "end": 2.04,
      "word": "sono",
-     "role": "object"
+     "role": "object",
+     "romaji": "sono",
+     "gloss": "that"
     },
     {
      "text": "{雰囲気|ふんいき}",
      "start": 2.04,
      "end": 2.34,
      "word": "funiki",
-     "role": "object"
+     "role": "object",
+     "romaji": "fun'iki",
+     "gloss": "vibe"
     },
     {
      "text": "だけ",
      "start": 2.34,
      "end": 2.48,
      "word": "dake",
-     "role": "object"
+     "role": "object",
+     "romaji": "dake",
+     "gloss": "only"
     },
     {
      "text": "{見|み}て",
@@ -1403,7 +1884,13 @@
      "end": 2.68,
      "word": "miru",
      "role": "verb",
-     "meaningHere": "look at, and"
+     "meaningHere": "look at, and",
+     "romaji": "mite",
+     "gloss": "see and",
+     "form": {
+      "label": "and then",
+      "rule": "見る + て"
+     }
     },
     {
      "text": "{帰|かえ}れば",
@@ -1411,14 +1898,22 @@
      "end": 3.06,
      "word": "kaeru",
      "role": "verb",
-     "meaningHere": "if you go home"
+     "meaningHere": "if you go home",
+     "romaji": "kaereba",
+     "gloss": "head home",
+     "form": {
+      "label": "if",
+      "rule": "帰る + れば"
+     }
     },
     {
      "text": "ね",
      "start": 3.06,
      "end": 3.16,
      "word": "ne",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "ne",
+     "gloss": "(right?)"
     }
    ]
   },
@@ -1431,7 +1926,8 @@
    "video": "real-18.mp4",
    "glyph": "場",
    "voice": "Suit (travel YouTuber), Suit Travel, CC BY 3.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "{行|い}こう",
@@ -1439,14 +1935,22 @@
      "end": 0.46,
      "word": "iku",
      "role": "other",
-     "meaningHere": "to go (volitional: 行こう)"
+     "meaningHere": "to go (volitional: 行こう)",
+     "romaji": "ikō",
+     "gloss": "to go",
+     "form": {
+      "label": "let's, will",
+      "rule": "行く + こう"
+     }
     },
     {
      "text": "と",
      "start": 0.46,
      "end": 0.57,
      "word": "to-quote",
-     "role": "other"
+     "role": "other",
+     "romaji": "to",
+     "gloss": "(that)"
     },
     {
      "text": "{思|おも}わなければ",
@@ -1454,28 +1958,40 @@
      "end": 1.84,
      "word": "omou",
      "role": "other",
-     "meaningHere": "unless you think (〜なければ)"
+     "meaningHere": "unless you think (〜なければ)",
+     "romaji": "omowanakereba",
+     "gloss": "unless meant",
+     "form": {
+      "label": "unless",
+      "rule": "思う + わなければ"
+     }
     },
     {
      "text": "{来|く}る",
      "start": 1.84,
      "end": 2.1,
      "word": "kuru",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "kuru",
+     "gloss": "come"
     },
     {
      "text": "こと",
      "start": 2.1,
      "end": 2.22,
      "word": "koto",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "koto",
+     "gloss": "(doing)"
     },
     {
      "text": "は",
      "start": 2.22,
      "end": 2.36,
      "word": "wa",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "wa",
+     "gloss": "(topic)"
     },
     {
      "text": "できない",
@@ -1483,35 +1999,49 @@
      "end": 2.66,
      "word": "dekiru",
      "role": "verb",
-     "meaningHere": "can't"
+     "meaningHere": "can't",
+     "romaji": "dekinai",
+     "gloss": "can't",
+     "form": {
+      "label": "negative",
+      "rule": "できる + ない"
+     }
     },
     {
      "text": "{場所|ばしょ}",
      "start": 2.66,
      "end": 2.92,
      "word": "basho",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "basho",
+     "gloss": "place"
     },
     {
      "text": "です",
      "start": 2.92,
      "end": 3.1,
      "word": "desu",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "desu",
+     "gloss": "is"
     },
     {
      "text": "から",
      "start": 3.1,
      "end": 3.24,
      "word": "kara",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "kara",
+     "gloss": "(because)"
     },
     {
      "text": "ね",
      "start": 3.24,
      "end": 3.42,
      "word": "ne",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "ne",
+     "gloss": "(right?)"
     }
    ]
   },
@@ -1524,28 +2054,35 @@
    "video": "real-19.mp4",
    "glyph": "嬉",
    "voice": "A member of i☆Ris (voice actor), i☆Ris 公式チャンネル, CC BY 3.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "さきさま",
      "start": 0.0,
      "end": 0.98,
      "word": "sakisama",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "Saki-sama",
+     "gloss": "Saki-sama"
     },
     {
      "text": "が",
      "start": 0.98,
      "end": 1.34,
      "word": "ga",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "ga",
+     "gloss": "(subject)"
     },
     {
      "text": "オタク",
      "start": 1.34,
      "end": 1.8,
      "word": "otaku",
-     "role": "subject"
+     "role": "subject",
+     "romaji": "otaku",
+     "gloss": "fans"
     },
     {
      "text": "に",
@@ -1553,7 +2090,9 @@
      "end": 1.96,
      "word": "ni",
      "role": "subject",
-     "meaningHere": "by"
+     "meaningHere": "by",
+     "romaji": "ni",
+     "gloss": "(by)"
     },
     {
      "text": "{言|い}われて",
@@ -1561,7 +2100,13 @@
      "end": 2.44,
      "word": "iu",
      "role": "other",
-     "meaningHere": "being told"
+     "meaningHere": "being told",
+     "romaji": "iwarete",
+     "gloss": "being told",
+     "form": {
+      "label": "passive",
+      "rule": "言う + われる + て"
+     }
     },
     {
      "text": "{一番|いちばん}",
@@ -1569,35 +2114,45 @@
      "end": 3.06,
      "word": "ichiban",
      "role": "other",
-     "meaningHere": "most"
+     "meaningHere": "most",
+     "romaji": "ichiban",
+     "gloss": "most"
     },
     {
      "text": "{嬉|うれ}しい",
      "start": 3.06,
      "end": 3.66,
      "word": "ureshii",
-     "role": "other"
+     "role": "other",
+     "romaji": "ureshii",
+     "gloss": "happy"
     },
     {
      "text": "{言葉|ことば}",
      "start": 3.66,
      "end": 4.06,
      "word": "kotoba",
-     "role": "topic"
+     "role": "topic",
+     "romaji": "kotoba",
+     "gloss": "words"
     },
     {
      "text": "は",
      "start": 4.06,
      "end": 4.24,
      "word": "wa",
-     "role": "topic"
+     "role": "topic",
+     "romaji": "wa",
+     "gloss": "(topic)"
     },
     {
      "text": "{何|なん}",
      "start": 4.24,
      "end": 4.44,
      "word": "nan",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "nan",
+     "gloss": "what"
     },
     {
      "text": "でしょうか",
@@ -1605,7 +2160,13 @@
      "end": 4.91,
      "word": "desu",
      "role": "verb",
-     "meaningHere": "might it be? (polite question)"
+     "meaningHere": "might it be? (polite question)",
+     "romaji": "deshō ka",
+     "gloss": "might it be?",
+     "form": {
+      "label": "polite guess",
+      "rule": "です + でしょう + か"
+     }
     },
     {
      "text": "?",
@@ -1623,14 +2184,17 @@
    "video": "real-20.mp4",
    "glyph": "過",
    "voice": "A member of i☆Ris (voice actor), i☆Ris 公式チャンネル, CC BY 3.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "なんか",
      "start": 0.0,
      "end": 0.48,
      "word": "nanka",
-     "role": "other"
+     "role": "other",
+     "romaji": "nanka",
+     "gloss": "kind of"
     },
     {
      "text": "ちょっと",
@@ -1638,14 +2202,18 @@
      "end": 0.84,
      "word": "chotto",
      "role": "other",
-     "meaningHere": "a bit"
+     "meaningHere": "a bit",
+     "romaji": "chotto",
+     "gloss": "a bit"
     },
     {
      "text": "びっくり",
      "start": 0.84,
      "end": 1.98,
      "word": "bikkuri",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "bikkuri",
+     "gloss": "surprise"
     },
     {
      "text": "しすぎて",
@@ -1653,7 +2221,13 @@
      "end": 2.52,
      "word": "sugiru",
      "role": "verb",
-     "meaningHere": "too much (〜すぎる)"
+     "meaningHere": "too much (〜すぎる)",
+     "romaji": "shisugite",
+     "gloss": "too much",
+     "form": {
+      "label": "too much",
+      "rule": "する + すぎる + て"
+     }
     }
    ]
   },
@@ -1666,42 +2240,53 @@
    "video": "real-21.mp4",
    "glyph": "愛",
    "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "エミー",
      "start": 0.0,
      "end": 0.4,
      "word": "amy",
-     "role": "object"
+     "role": "object",
+     "romaji": "Emī",
+     "gloss": "Amy"
     },
     {
      "text": "も",
      "start": 0.4,
      "end": 0.56,
      "word": "mo",
-     "role": "object"
+     "role": "object",
+     "romaji": "mo",
+     "gloss": "(too)"
     },
     {
      "text": "もちろん",
      "start": 0.56,
      "end": 0.8,
      "word": "mochiron",
-     "role": "other"
+     "role": "other",
+     "romaji": "mochiron",
+     "gloss": "of course"
     },
     {
      "text": "{大好|だいす}き",
      "start": 0.8,
      "end": 1.06,
      "word": "daisuki",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "daisuki",
+     "gloss": "love"
     },
     {
      "text": "よ",
      "start": 1.06,
      "end": 1.3,
      "word": "yo",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "yo",
+     "gloss": "(you know)"
     },
     {
      "text": "、",
@@ -1714,42 +2299,54 @@
      "end": 1.92,
      "word": "ano",
      "role": "other",
-     "meaningHere": "um (a filler)"
+     "meaningHere": "um (a filler)",
+     "romaji": "ano",
+     "gloss": "um"
     },
     {
      "text": "テイルス",
      "start": 1.92,
      "end": 2.22,
      "word": "tails",
-     "role": "object"
+     "role": "object",
+     "romaji": "Teirusu",
+     "gloss": "Tails"
     },
     {
      "text": "も",
      "start": 2.22,
      "end": 2.32,
      "word": "mo",
-     "role": "object"
+     "role": "object",
+     "romaji": "mo",
+     "gloss": "(too)"
     },
     {
      "text": "{好|す}き",
      "start": 2.32,
      "end": 2.5,
      "word": "suki",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "suki",
+     "gloss": "like"
     },
     {
      "text": "です",
      "start": 2.5,
      "end": 2.56,
      "word": "desu",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "desu",
+     "gloss": "is"
     },
     {
      "text": "し",
      "start": 2.56,
      "end": 2.64,
      "word": "shi",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "shi",
+     "gloss": "(and also)"
     }
    ]
   },
@@ -1762,49 +2359,62 @@
    "video": "real-22.mp4",
    "glyph": "時",
    "voice": "Jun'ichi Kanemaru (voice of Sonic), SEGA, CC BY 3.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "{今日|きょう}",
      "start": 0.0,
      "end": 0.37,
      "word": "kyou",
-     "role": "time"
+     "role": "time",
+     "romaji": "kyō",
+     "gloss": "today"
     },
     {
      "text": "は",
      "start": 0.37,
      "end": 0.56,
      "word": "wa",
-     "role": "time"
+     "role": "time",
+     "romaji": "wa",
+     "gloss": "(topic)"
     },
     {
      "text": "{元気|げんき}",
      "start": 0.56,
      "end": 1.06,
      "word": "genki",
-     "role": "time"
+     "role": "time",
+     "romaji": "genki",
+     "gloss": "energy"
     },
     {
      "text": "が",
      "start": 1.06,
      "end": 1.16,
      "word": "ga",
-     "role": "time"
+     "role": "time",
+     "romaji": "ga",
+     "gloss": "(subject)"
     },
     {
      "text": "ない",
      "start": 1.16,
      "end": 1.28,
      "word": "nai",
-     "role": "time"
+     "role": "time",
+     "romaji": "nai",
+     "gloss": "isn't"
     },
     {
      "text": "かな",
      "start": 1.28,
      "end": 1.62,
      "word": "kana",
-     "role": "time"
+     "role": "time",
+     "romaji": "kana",
+     "gloss": "(I wonder)"
     },
     {
      "text": "っていう",
@@ -1812,14 +2422,22 @@
      "end": 1.9,
      "word": "tte",
      "role": "time",
-     "meaningHere": "like, that kind of (っていう)"
+     "meaningHere": "like, that kind of (っていう)",
+     "romaji": "tte iu",
+     "gloss": "(like)",
+     "form": {
+      "label": "quoting",
+      "rule": "って + いう"
+     }
     },
     {
      "text": "{時|とき}",
      "start": 1.9,
      "end": 2.12,
      "word": "toki",
-     "role": "time"
+     "role": "time",
+     "romaji": "toki",
+     "gloss": "times"
     },
     {
      "text": "なんか",
@@ -1827,7 +2445,9 @@
      "end": 2.4,
      "word": "nanka",
      "role": "time",
-     "meaningHere": "things like (なんか = such as)"
+     "meaningHere": "things like (なんか = such as)",
+     "romaji": "nanka",
+     "gloss": "such as"
     }
    ]
   },
@@ -1840,35 +2460,44 @@
    "video": "real-23.mp4",
    "glyph": "狩",
    "voice": "Ryozo Tsujimoto (Monster Hunter producer), Capcom France, CC BY 3.0 (Wikimedia Commons)",
-   "realPerson": true,
+   "width": 720,
+   "height": 1280,
    "tokens": [
     {
      "text": "エグゾプライマル",
      "start": 0.0,
      "end": 1.18,
      "word": "exoprimal",
-     "role": "place"
+     "role": "place",
+     "romaji": "Eguzopuraimaru",
+     "gloss": "Exoprimal"
     },
     {
      "text": "で",
      "start": 1.18,
      "end": 1.28,
      "word": "de",
-     "role": "place"
+     "role": "place",
+     "romaji": "de",
+     "gloss": "(in)"
     },
     {
      "text": "も",
      "start": 1.28,
      "end": 1.38,
      "word": "mo",
-     "role": "place"
+     "role": "place",
+     "romaji": "mo",
+     "gloss": "(too)"
     },
     {
      "text": "{一狩|ひとか}り",
      "start": 1.66,
      "end": 2.08,
      "word": "hitokari",
-     "role": "object"
+     "role": "object",
+     "romaji": "hitokari",
+     "gloss": "one hunt"
     },
     {
      "text": "{行|い}こう",
@@ -1876,14 +2505,22 @@
      "end": 2.26,
      "word": "iku",
      "role": "verb",
-     "meaningHere": "let's go"
+     "meaningHere": "let's go",
+     "romaji": "ikō",
+     "gloss": "let's go",
+     "form": {
+      "label": "let's",
+      "rule": "行く + こう"
+     }
     },
     {
      "text": "ぜ",
      "start": 2.26,
      "end": 2.4,
      "word": "ze",
-     "role": "verb"
+     "role": "verb",
+     "romaji": "ze",
+     "gloss": "(let's!)"
     },
     {
      "text": "!",
