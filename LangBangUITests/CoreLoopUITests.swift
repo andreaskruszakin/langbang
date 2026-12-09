@@ -7,9 +7,9 @@ final class CoreLoopUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// One round from end to end as the app starts, hands-free off: the cards, each clip repeating
-    /// until it has counted and the test swipes on, five tests answered, and the round end waiting
-    /// for its button, which hands over to the next round's card.
+    /// One round from end to end as the app starts, hands-free on: the cards, then each bang plays
+    /// once and the next comes with nobody touching the phone, five tests answered, and the round
+    /// end counting down into the next round's card by itself.
     func testAWholeRound() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seed", "7"]
@@ -17,20 +17,13 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 5))
         playPastCards(app)
 
-        // Each clip repeats until a swipe; swipe once it has counted, until the tests take over.
-        // The tests page loads below the last clip before it is in front, so go by the clip in front.
-        let tests = app.descendants(matching: .any)["test-page"].firstMatch
+        // Eleven bangs of two to five seconds each, untouched. The tests page loads below the last
+        // bang before it is in front, so go by the bang in front.
         let front = app.descendants(matching: .any)["active-clip"].firstMatch
-        let counted = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == 'active-clip' AND value == 'counted'")).firstMatch
-        var swipes = 0
-        while front.exists, swipes < 20 {
-            XCTAssertTrue(counted.waitForExistence(timeout: 30), "Clip \(swipes + 1) never counted")
-            app.swipeUp()
-            swipes += 1
-            _ = counted.waitForNonExistence(timeout: 3)
-        }
-        XCTAssertTrue(tests.waitForExistence(timeout: 5), "No tests after \(swipes) clips")
+        XCTAssertTrue(front.waitForExistence(timeout: 5))
+        XCTAssertTrue(front.waitForNonExistence(timeout: 90), "The bangs never reached the tests by themselves")
+        let tests = app.descendants(matching: .any)["test-page"].firstMatch
+        XCTAssertTrue(tests.waitForExistence(timeout: 5))
 
         let roundEnd = app.descendants(matching: .any)["round-end"].firstMatch
         let pill = app.descendants(matching: .any)["status-pill"].firstMatch
@@ -49,33 +42,39 @@ final class CoreLoopUITests: XCTestCase {
         }
         XCTAssertTrue(roundEnd.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["round-score"].label.hasSuffix("of \(answered) right"), app.staticTexts["round-score"].label)
-        // With hands-free off the round end waits for its button.
-        XCTAssertFalse(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 7))
-        app.buttons["next-word"].tap()
+        // Hands-free: the round end counts down and the next round starts without "Next word".
+        XCTAssertTrue(roundEnd.waitForNonExistence(timeout: 20), "The round end never moved on by itself")
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 5)
-            || app.descendants(matching: .any)["active-clip"].firstMatch.waitForExistence(timeout: 5))
+            || front.waitForExistence(timeout: 5))
     }
 
-    /// Hands-free starts off; turned on in the More sheet, the clip plays once and the next one
-    /// comes by itself.
-    func testHandsFreeFromMoreMovesOnByItself() {
+    /// Hands-free starts on, so the first bang moves on by itself; turned off in the More sheet, the
+    /// bang in front repeats and waits for a swipe.
+    func testHandsFreeStartsOnAndMoreTurnsItOff() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip"]
         app.launch()
         let active = app.descendants(matching: .any)["active-clip"].firstMatch
         XCTAssertTrue(active.waitForExistence(timeout: 5))
         let first = active.label
+        func other(than label: String) -> XCUIElement {
+            app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier == 'active-clip' AND label != %@", label)).firstMatch
+        }
+        XCTAssertTrue(other(than: first).waitForExistence(timeout: 15), "The first bang never moved on by itself")
+
         onScreen(app, "more").tap()
         let handsFree = app.switches["more-hands-free"]
         XCTAssertTrue(handsFree.waitForExistence(timeout: 3))
-        XCTAssertEqual(handsFree.value as? String, "0", "Hands-free should start off")
+        XCTAssertEqual(handsFree.value as? String, "1", "Hands-free should start on")
         // The switch itself sits at the row's right end.
         handsFree.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        XCTAssertEqual(handsFree.value as? String, "1")
+        XCTAssertEqual(handsFree.value as? String, "0")
         app.swipeDown(velocity: .fast)
-        let moved = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == 'active-clip' AND label != %@", first)).firstMatch
-        XCTAssertTrue(moved.waitForExistence(timeout: 30), "The clip never moved on by itself")
+        XCTAssertTrue(handsFree.waitForNonExistence(timeout: 3))
+        let held = active.label
+        // Bangs run five seconds at most, so twelve would have moved on twice.
+        XCTAssertFalse(other(than: held).waitForExistence(timeout: 12), "The bang moved on with hands-free off")
     }
 
     /// The words counter sits under the level pill with its name, and counts the first clip's words.
@@ -95,7 +94,7 @@ final class CoreLoopUITests: XCTestCase {
 
     func testSubtitleModesFromMore() {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-freezeAt", "2.05"]
         app.launch()
         // English is on by default, with a short label under each word.
         XCTAssertTrue(app.staticTexts["english-line"].firstMatch.waitForExistence(timeout: 5))
@@ -112,7 +111,7 @@ final class CoreLoopUITests: XCTestCase {
     /// A tap on a word opens the dictionary; "I know this word" moves it to the top level.
     func testDictionaryMarksAWordKnown() {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-freezeAt", "2.05"]
         app.launch()
         let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'"))
         XCTAssertTrue(tokens.firstMatch.waitForExistence(timeout: 5))
@@ -176,7 +175,7 @@ final class CoreLoopUITests: XCTestCase {
         return XCTWaiter.wait(for: [done], timeout: 3) == .completed
     }
 
-    /// Taps "Play the clip" until every card of the opening clip is done.
+    /// Taps "Play the bang" until every card of the opening clip is done.
     private func playPastCards(_ app: XCUIApplication) {
         let play = app.buttons["play-clip"]
         var taps = 0

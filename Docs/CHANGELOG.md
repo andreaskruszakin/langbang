@@ -1,5 +1,47 @@
 # Changelog
 
+## 09-12-2026, the feed plays hands-free and calls its clips bangs
+
+Andreas asked to ship the brand brief's format lines the checklist found missing: "Hands-free
+autoplay lets you just watch, no tapping required" and "Each clip is called a bang". Hands-free
+started off, so every clip looped until a swipe, and the app said "clip" on every screen.
+
+- `Preferences.handsFree` starts on (`LangBang/Core/Models/LearnerModels.swift`). A learner who
+  turns it off in More or Settings keeps it off. With it on, a bang plays once, the next comes by
+  itself, and the round end counts down into the next round.
+- The words people read say bang: "Play the bang", "Watch a bang", "What's wrong with this bang?",
+  "10 bangs in a row", Sources, Settings, Progress, Your words and onboarding. How it works
+  introduces the word once: "Short clips called bangs, each with your word in it. They play one after
+  another, no tapping." Bang stays the host's name. Code, identifiers and logged events keep "clip".
+- Tests: `testHandsFreeStartsOnAndAnOffSwitchSticks` replaces the test that pinned it off.
+  `testAWholeRound` now plays a round with no swipe at all, and the round end moves on by itself.
+  `testHandsFreeStartsOnAndMoreTurnsItOff` checks both sides of the switch. The recorded round
+  (`WalkthroughRecording.walkRound`) lets the bangs move on by themselves.
+  The dictionary, subtitle and hear tests freeze the first bang with `-freezeAt 2.05`, since a
+  bang that moves on by itself pulled their buttons off screen.
+- Stills: `Docs/langbang/exercise-v1/stills/{before,after}-bangs-{1-how-it-works,2-new-word,3-more,4-your-words}.jpg`.
+
+## 09-12-2026, onboarding's vibrations can be felt
+
+Andreas asked: "add nice vibrations on the onboarding as for now I cannot feel them there". Every
+onboarding moment already fired one, through UIKit's feedback generators. Those are faint, the
+selection tick on a pick most of all, and the iPhone's System Haptics setting silences them. The
+feed and the cards, which he could feel, play Core Haptics patterns.
+
+- `LangBang/Presentation/Onboarding/OnboardingHaptics.swift`: the six moments (tick, ba-bang, yes,
+  nope, thud, roll) are Core Haptics patterns now, stronger than before, played through
+  `Haptics.play`, which keeps the Settings switch and `-muted`. Each one is written to the trace as
+  `ob-<name>`.
+- `HowItWorksStep`: a light tap as each of the three rows lands.
+- `OnboardingView` starts the haptic engine when onboarding appears, so the first tap isn't late.
+- `Haptics.Beat` and `Haptics.play` are no longer private (`Bang.swift`).
+- `OnboardingUITests.testOnboardingBuzzesOnEveryMove`: a pick ticks, Continue ba-bangs, Good news
+  thuds, and How it works taps three times.
+- `ONBOARDING.md`'s haptics table has the new values.
+- Checked: the 5 onboarding tests pass on the iPhone 17 Pro simulator. Not checked: how they feel,
+  which only the phone can tell.
+
+
 ## 09-12-2026, the dictionary shows everything the study flow brief lists
 
 Andreas asked to fix the dictionary gaps the checklist against Jannik's two briefs found: "lets fix

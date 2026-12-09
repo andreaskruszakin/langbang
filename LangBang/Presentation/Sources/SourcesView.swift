@@ -6,8 +6,8 @@ struct SourcesView: View {
 
     var body: some View {
         List {
-            Section("Clips") {
-                Credit(title: "Clips", detail: "Every clip is a real person, cut from a freely licensed video on Wikimedia Commons. Each one is credited below.")
+            Section("Bangs") {
+                Credit(title: "Bangs", detail: "Every bang is a real person, cut from a freely licensed video on Wikimedia Commons. Each one is credited below.")
                 Credit(title: "Sentences and timings", detail: "Transcribed and timed by hand, then checked against a speech-to-text pass.")
                 Credit(title: "Talk", detail: "Bang is an ElevenLabs conversational agent speaking with Fumi's voice. What you say goes to ElevenLabs to be heard and answered, and nothing is kept in the app.")
                 Credit(title: "Word voice", detail: "The new-word card and the dictionary say each word, then what it means, in Fumi's voice from ElevenLabs. Every line was recorded once and ships inside the app, so hearing a word sends nothing anywhere.")
@@ -35,14 +35,14 @@ struct SourcesView: View {
                 ForEach(Self.datasets, id: \.title) { Credit(title: $0.title, detail: $0.detail) }
             }
             Section("Learning rules") {
-                Credit(title: "Rounds", detail: "Each round opens on a clip with the new word the most later clips say, plays ten clips with words you are learning, then checks five of them. A right answer moves a word up a level, four levels in all. These are the planner's placeholder numbers, not a tested scheduler.")
+                Credit(title: "Rounds", detail: "Each round opens on a bang with the new word the most later bangs say, plays ten bangs with words you are learning, then checks five of them. A right answer moves a word up a level, four levels in all. These are the planner's placeholder numbers, not a tested scheduler.")
                 Credit(title: "Placement", detail: "Six words, commonest first, stopping at the first miss. Every word as common as the last one you got right starts at the top level, and so do particles. \(skipLine)")
-                Credit(title: "EXP", detail: "10 for a clip you watch most of, 20 for a right answer, 50 for a finished round. Placeholder numbers too.")
+                Credit(title: "EXP", detail: "10 for a bang you watch most of, 20 for a right answer, 50 for a finished round. Placeholder numbers too.")
                 Credit(title: "Reviews", detail: "The reviews, the rating and the learner count in onboarding are made up for this demo.")
             }
             Section("Logged on this phone (\(app.events.recent.count))") {
                 if app.events.recent.isEmpty {
-                    Text("Nothing yet. Every clip, card, answer and setting change writes one line here.")
+                    Text("Nothing yet. Every bang, card, answer and setting change writes one line here.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(app.events.recent.prefix(30)) { line in

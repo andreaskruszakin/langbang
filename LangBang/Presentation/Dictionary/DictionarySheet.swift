@@ -126,7 +126,7 @@ struct DictionarySheet: View {
             }
             if let form = token.form {
                 GridRow {
-                    Text("In this clip").foregroundStyle(LBColor.paperMuted)
+                    Text("In this bang").foregroundStyle(LBColor.paperMuted)
                     Text("\(form.label), \(form.rule)").fontWeight(.medium)
                 }
             }
@@ -149,7 +149,7 @@ struct DictionarySheet: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(sense)
                             if index == usedSense(in: word) {
-                                Text("How it is used in this clip")
+                                Text("How it is used in this bang")
                                     .font(.system(size: 12.5, weight: .semibold))
                                     .foregroundStyle(LBColor.accentOnPaper)
                             }

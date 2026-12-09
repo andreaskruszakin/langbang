@@ -232,7 +232,7 @@ final class StudyRoundTests: XCTestCase {
         XCTAssertEqual(state.words["sushi"]?.number, 2)
         XCTAssertEqual(state.words["mizu"]?.level, 4)
         XCTAssertNil(state.words["mizu"]?.number)
-        XCTAssertFalse(state.preferences.handsFree)
+        XCTAssertTrue(state.preferences.handsFree, "A learner from before hands-free gets it on")
 
         // Written back, the v0 keys are gone and the records stay.
         let encoder = JSONEncoder()
@@ -272,14 +272,14 @@ final class StudyRoundTests: XCTestCase {
 
     // MARK: Hands-free
 
-    /// The first build saved hands-free as on under `autoplay`. Clips now repeat until a swipe, so
-    /// that stored value is not carried over; a value saved under the new key is.
-    func testHandsFreeStartsOffEvenWhenTheFirstBuildSavedItOn() throws {
-        let old = #"{"topics":["food"],"preferences":{"autoplay":true}}"#
-        XCTAssertFalse(try JSONDecoder().decode(LearnerState.self, from: Data(old.utf8)).preferences.handsFree)
+    /// Hands-free starts on, whatever the first build saved under `autoplay`, and a learner who turned
+    /// it off keeps it off.
+    func testHandsFreeStartsOnAndAnOffSwitchSticks() throws {
+        let old = #"{"topics":["food"],"preferences":{"autoplay":false}}"#
+        XCTAssertTrue(try JSONDecoder().decode(LearnerState.self, from: Data(old.utf8)).preferences.handsFree)
         var state = LearnerState()
-        state.preferences.handsFree = true
-        XCTAssertTrue(try JSONDecoder().decode(LearnerState.self, from: JSONEncoder().encode(state)).preferences.handsFree)
+        state.preferences.handsFree = false
+        XCTAssertFalse(try JSONDecoder().decode(LearnerState.self, from: JSONEncoder().encode(state)).preferences.handsFree)
     }
 
     // MARK: The real content

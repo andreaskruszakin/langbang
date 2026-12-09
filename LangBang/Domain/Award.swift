@@ -39,8 +39,8 @@ enum Award: String, Codable, CaseIterable, Identifiable {
     /// The line under the sticker when it lands, and the hint on the shelf while it is locked.
     func line(count: Int? = nil) -> String {
         switch self {
-        case .fiveInARow: "\(count ?? 5) clips in a row"
-        case .tenInARow: "\(count ?? 10) clips without stopping"
+        case .fiveInARow: "\(count ?? 5) bangs in a row"
+        case .tenInARow: "\(count ?? 10) bangs without stopping"
         case .twentyFiveInARow: "\(count ?? 25) in a row. Your thumb is fine, right?"
         case .dailyGoal: "Goal reached. The rest is extra"
         case .firstSave: "Your first round, start to finish"

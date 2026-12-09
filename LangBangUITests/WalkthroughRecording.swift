@@ -119,10 +119,10 @@ final class WalkthroughRecording: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 6))
     }
 
-    /// One whole round as the app starts: the cards on their countdown, each clip repeating until
-    /// it has counted and the take swipes on, the dictionary and More on the way, five tests answered
-    /// right so each card pops up a status, the round end's hand, then a card dealt up from Words and
-    /// the Talk tab.
+    /// One whole round as the app starts: the cards on their countdown, each bang playing once and
+    /// the next coming by itself, the dictionary and More on the way, five tests answered right so
+    /// each card pops up a status, the round end's hand and its countdown, then a card dealt up from
+    /// Words and the Talk tab.
     func testRound() {
         app.launchArguments = ["-reset", "-muted", "-markRight", "-topics", "food", "-seed", "7"]
         app.launch()
@@ -145,7 +145,6 @@ final class WalkthroughRecording: XCTestCase {
         var clips = 0
         while front.exists, clips < 20 {
             XCTAssertTrue(counted.waitForExistence(timeout: 60))
-            hold(1)
             if clips == 1 {
                 // A word in the dictionary.
                 let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'")).allElementsBoundByIndex
@@ -163,9 +162,9 @@ final class WalkthroughRecording: XCTestCase {
                 app.swipeDown(velocity: .fast)
                 hold(1)
             }
-            app.swipeUp()
+            // Hands-free: the bang moves on when it ends.
             clips += 1
-            _ = counted.waitForNonExistence(timeout: 3)
+            _ = counted.waitForNonExistence(timeout: 8)
         }
         XCTAssertTrue(tests.waitForExistence(timeout: 5))
         let roundEnd = app.descendants(matching: .any)["round-end"].firstMatch
@@ -179,8 +178,8 @@ final class WalkthroughRecording: XCTestCase {
             hold(2.2)
         }
         XCTAssertTrue(roundEnd.waitForExistence(timeout: 5))
-        hold(4)
-        app.buttons["next-word"].tap()
+        // The round end counts down into the next round by itself.
+        XCTAssertTrue(roundEnd.waitForNonExistence(timeout: 20))
         // The next round opens on its new-word card, which hides the tab bar until its countdown runs out.
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
         hold(2)

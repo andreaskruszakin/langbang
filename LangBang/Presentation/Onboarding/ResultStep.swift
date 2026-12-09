@@ -105,7 +105,7 @@ struct ResultStep: View {
         .padding(.bottom, 14)
         .background(LBColor.paperCard, in: RoundedRectangle(cornerRadius: LBOnboard.cardCorner, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("A sketch: words met again in clips keep climbing over 30 days, while cramming flattens out.")
+        .accessibilityLabel("A sketch: words met again in bangs keep climbing over 30 days, while cramming flattens out.")
     }
 
     private func legend(_ text: String, color: Color) -> some View {
