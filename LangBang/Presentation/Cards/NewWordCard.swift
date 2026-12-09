@@ -57,10 +57,11 @@ struct NewWordCard: View {
         .accessibilityIdentifier("new-word-card")
     }
 
-    /// The words counter's centre, from the card's resting centre: the right-hand pill in the top bar.
+    /// The words counter's centre, from the card's resting centre: the "Unique words seen" pill under
+    /// the level pill in the top bar.
     private func counter(in size: CGSize) -> CGSize {
-        CGSize(width: size.width / 2 - DSSpacing.screenPadding - 30,
-               height: 22 - LBCard.stageTop - LBCard.Size.large.height / 2)
+        CGSize(width: size.width / 2 - DSSpacing.screenPadding - 78,
+               height: 61 - LBCard.stageTop - LBCard.Size.large.height / 2)
     }
 
     private func arrived() {

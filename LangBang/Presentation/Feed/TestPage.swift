@@ -194,9 +194,9 @@ struct RightAnswerPop: View {
 
     /// Where the pill and the card stand together, over the top of the sheet.
     private var rest: CGPoint { CGPoint(x: page.width / 2, y: page.height * 0.34) }
-    /// The level pill's centre in the top bar: second from the right, under the status bar.
+    /// The level pill's centre in the top bar: at the right, under the status bar.
     private var levelPill: CGSize {
-        CGSize(width: page.width - DSSpacing.screenPadding - 128 - rest.x, height: 82 - rest.y - 24)
+        CGSize(width: page.width - DSSpacing.screenPadding - 48 - rest.x, height: 82 - rest.y - 24)
     }
 
     var body: some View {

@@ -78,6 +78,21 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(moved.waitForExistence(timeout: 30), "The clip never moved on by itself")
     }
 
+    /// The words counter sits under the level pill with its name, and counts the first clip's words.
+    func testUniqueWordsSeenUnderTheLevel() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip"]
+        app.launch()
+        let counted = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'active-clip' AND value == 'counted'")).firstMatch
+        XCTAssertTrue(counted.waitForExistence(timeout: 30), "The first clip never counted")
+        let seen = app.buttons["words-seen"]
+        let level = app.buttons["level-pill"]
+        XCTAssertTrue(seen.label.contains("unique words seen"), seen.label)
+        XCTAssertGreaterThan(Int(seen.label.prefix { $0.isNumber }) ?? 0, 0, seen.label)
+        XCTAssertGreaterThan(seen.frame.minY, level.frame.maxY, "The counter is not under the level")
+    }
+
     func testSubtitleModesFromMore() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip"]

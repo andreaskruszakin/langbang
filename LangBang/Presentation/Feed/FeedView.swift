@@ -98,9 +98,9 @@ private extension FeedViewModel.Page {
     }
 }
 
-/// The topic chip on the left; the level and the words seen in two glass pills on the right.
-/// "+10 EXP" pops under the level pill and fades. The level pill opens Progress, the words seen
-/// pill opens Your words.
+/// The topic chip on the left; on the right the level pill, its ring filling toward the next level,
+/// and under it the "Unique words seen" counter, as the exercise lays them out. "+10 EXP" pops
+/// beside the level pill and fades. The level pill opens Progress, the counter opens Your words.
 private struct FeedTopBar: View {
     @Environment(AppModel.self) private var app
     @Environment(\.cardsStill) private var still
@@ -109,7 +109,7 @@ private struct FeedTopBar: View {
     let onWords: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .top, spacing: 8) {
             Button(action: onTopics) {
                 HStack(spacing: 6) {
                     Text(topicTitle)
@@ -124,45 +124,62 @@ private struct FeedTopBar: View {
             .accessibilityIdentifier("topic-chip")
 
             Spacer(minLength: 0)
-            Button(action: onProgress) {
-                HStack(spacing: 6) {
-                    LevelRing(progress: app.expProgress)
-                    Text("Level \(app.expLevel)")
-                        .contentTransition(.numericText())
-                }
-                .topBarPill()
+            VStack(alignment: .trailing, spacing: 6) {
+                level
+                wordsSeen
             }
-            .buttonStyle(PressStyle())
-            .fixedSize()
-            .accessibilityLabel("Level \(app.expLevel), \(app.exp) EXP")
-            .accessibilityIdentifier("level-pill")
-            // Outside the button's own element, so VoiceOver and the UI tests can read the pop.
-            .overlay(alignment: .bottom) { ExpPop() }
-
-            Button(action: onWords) {
-                HStack(spacing: 6) {
-                    LBIcon.seen.image(18)
-                    Text("\(app.wordsSeen)")
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                }
-                .topBarPill()
-            }
-            .buttonStyle(PressStyle())
-            .fixedSize()
-            // A new word's card lands here: the pill takes it with a small bump.
-            .keyframeAnimator(initialValue: 1.0, trigger: app.wordsSeen) { pill, scale in
-                pill.scaleEffect(still ? 1 : scale)
-            } keyframes: { _ in
-                CubicKeyframe(1.16, duration: 0.12)
-                SpringKeyframe(1, duration: 0.36, spring: .bouncy)
-            }
-            .accessibilityLabel("\(app.wordsSeen) words seen. Your words")
-            .accessibilityIdentifier("words-seen")
         }
         .animation(LBMotion.arrive, value: app.exp)
         .padding(.horizontal, DSSpacing.screenPadding)
         .padding(.top, 4)
+    }
+
+    private var level: some View {
+        Button(action: onProgress) {
+            HStack(spacing: 6) {
+                LevelRing(progress: app.expProgress)
+                Text("Level \(app.expLevel)")
+                    .contentTransition(.numericText())
+            }
+            .topBarPill()
+        }
+        .buttonStyle(PressStyle())
+        .fixedSize()
+        .accessibilityLabel("Level \(app.expLevel), \(app.exp) EXP")
+        .accessibilityIdentifier("level-pill")
+        // Outside the button's own element, so VoiceOver and the UI tests can read the pop.
+        .overlay(alignment: .leading) {
+            ExpPop().alignmentGuide(.leading) { $0[.trailing] + 8 }
+        }
+    }
+
+    private var wordsSeen: some View {
+        Button(action: onWords) {
+            HStack(spacing: 6) {
+                Text("Unique words seen")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(LBColor.textMuted)
+                Text("\(app.wordsSeen)")
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(LBColor.text)
+            .padding(.horizontal, 12)
+            .frame(height: 30)
+            .background(LBColor.pill, in: Capsule())
+        }
+        .buttonStyle(PressStyle())
+        .fixedSize()
+        // A new word's card lands here: the pill takes it with a small bump.
+        .keyframeAnimator(initialValue: 1.0, trigger: app.wordsSeen) { pill, scale in
+            pill.scaleEffect(still ? 1 : scale)
+        } keyframes: { _ in
+            CubicKeyframe(1.16, duration: 0.12)
+            SpringKeyframe(1, duration: 0.36, spring: .bouncy)
+        }
+        .accessibilityLabel("\(app.wordsSeen) unique words seen. Your words")
+        .accessibilityIdentifier("words-seen")
     }
 
     private var topicTitle: String {
@@ -197,7 +214,7 @@ struct LevelRing: View {
     }
 }
 
-/// "+10 EXP" under the level pill: rises a little and fades over about a second.
+/// "+10 EXP" beside the level pill: rises a little and fades over about a second.
 private struct ExpPop: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -217,7 +234,6 @@ private struct ExpPop: View {
                     .accessibilityIdentifier("exp-pop")
             }
         }
-        .offset(y: 22)
         .allowsHitTesting(false)
         .onChange(of: app.expGain) { _, gain in
             guard let gain else { return }
@@ -251,7 +267,7 @@ private struct NoticeView: View {
                     .accessibilityIdentifier("notice")
             }
         }
-        .padding(.top, 64)
+        .padding(.top, 88)
         .frame(maxWidth: .infinity)
         .allowsHitTesting(false)
         .onChange(of: model.notice) { _, notice in
