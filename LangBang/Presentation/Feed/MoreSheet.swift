@@ -80,7 +80,8 @@ struct MoreSheet: View {
                     if let page = model.activePage { model.replay(page) }
                     dismiss()
                 }
-                MoreButton(icon: .slow, title: "Slower", id: "more-slow") {
+                MoreButton(icon: .slow, title: "Slower", id: "more-slow",
+                           active: model.activePage.flatMap { model.player(for: $0) }?.isSlow ?? false) {
                     if let page = model.activePage { model.slow(page) }
                     dismiss()
                 }
@@ -158,6 +159,7 @@ private struct MoreButton: View {
     let icon: LBIcon
     let title: String
     let id: String
+    var active = false
     let action: () -> Void
     @State private var presses = 0
 
@@ -166,9 +168,10 @@ private struct MoreButton: View {
             presses += 1
             action()
         } label: {
-            MoreButtonLabel(icon: icon, title: title, presses: presses)
+            MoreButtonLabel(icon: icon, title: title, active: active, presses: presses)
         }
         .buttonStyle(PressStyle())
+        .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityIdentifier(id)
     }
 }
@@ -176,6 +179,8 @@ private struct MoreButton: View {
 private struct MoreButtonLabel: View {
     let icon: LBIcon
     let title: String
+    /// A control that is on fills with ink, the way the subtitle picker marks its choice.
+    var active = false
     var presses = 0
 
     var body: some View {
@@ -185,8 +190,8 @@ private struct MoreButtonLabel: View {
             Text(title)
                 .font(.system(size: 13, weight: .medium))
         }
-        .foregroundStyle(LBColor.paperInk)
+        .foregroundStyle(active ? LBColor.paper : LBColor.paperInk)
         .frame(maxWidth: .infinity, minHeight: 72)
-        .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(active ? LBColor.paperInk : LBColor.paperFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }

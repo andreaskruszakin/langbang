@@ -429,10 +429,16 @@ final class FeedViewModel {
         players[page.id]?.restart(repeats: !app.handsFree)
     }
 
+    /// Slower starts the sentence over at 0.75; pressed again, it plays on at full speed from
+    /// where it is.
     func slow(_ page: Page) {
-        guard let clip = page.clip else { return }
-        app.events.log(.slow(clip: clip.id))
-        players[page.id]?.restart(slow: true, repeats: !app.handsFree)
+        guard let clip = page.clip, let player = players[page.id] else { return }
+        if player.isSlow {
+            player.setSlow(false)
+        } else {
+            app.events.log(.slow(clip: clip.id))
+            player.restart(slow: true, repeats: !app.handsFree)
+        }
     }
 
     /// The rail's subtitles button: all rows, Japanese only, off, and round again.

@@ -2,8 +2,8 @@ import SwiftUI
 
 /// One clip page. A portrait clip fills the screen; a landscape clip sits at 16:9 in the upper
 /// middle on black, with the subtitle line centred under it. The right rail stands at the right
-/// edge, the speaker's row sits just above the tab bar, and the progress line runs along the bar's
-/// top edge, either way.
+/// edge, and the progress line floats a little above the tab bar under the speaker's row, as wide
+/// as the row, either way. A finger on the line scrubs the clip.
 struct ClipPage: View {
     @Environment(\.feedBottomInset) private var bottomInset
     @Environment(\.feedTopInset) private var topInset
@@ -58,18 +58,20 @@ struct ClipPage: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity,
                                alignment: clip.isLandscape ? .top : .bottom)
                         .padding(.top, clip.isLandscape ? landscapeTop + landscapeHeight + 30 : 0)
-                        .padding(.bottom, clip.isLandscape ? 0 : bottomInset + 40)
+                        .padding(.bottom, clip.isLandscape ? 0 : bottomInset + Self.lineRoom + 40)
                     BottomRow(clip: clip)
                         .padding(.trailing, Self.railWidth)
                         .frame(maxHeight: .infinity, alignment: .bottom)
-                        .padding(.bottom, bottomInset + 14)
+                        .padding(.bottom, bottomInset + Self.lineRoom + 14)
                     RightRail(model: model, page: page, clip: clip, isSlow: player?.isSlow ?? false,
                               onMore: { onMore(clip) })
                         .padding(.trailing, 10)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                         .padding(.bottom, bottomInset + 12)
                 }
-                ClipProgressLine(progress: clip.duration > 0 ? min(1, time / clip.duration) : 0)
+                ScrubLine(player: isActive ? player : nil, duration: clip.duration, time: time)
+                    .padding(.leading, 20)
+                    .padding(.trailing, Self.railWidth)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .padding(.bottom, bottomInset)
             }
@@ -85,6 +87,9 @@ struct ClipPage: View {
 
     /// The room the right rail takes at the right edge.
     static let railWidth: CGFloat = 72
+    /// The room the progress line takes above the tab bar under the speaker's row and subtitles:
+    /// its 28pt strip, less the 8pt the row already kept clear. The rail stands beside the line.
+    static let lineRoom: CGFloat = 20
 }
 
 /// Darkens the top for the bar and the lower half for the subtitles, so white text reads on any frame.
@@ -111,20 +116,42 @@ struct ClipBackdrop: View {
     }
 }
 
-/// How far the clip has played, as a hairline along the bottom edge.
-private struct ClipProgressLine: View {
-    let progress: Double
+/// How far the clip has played, as a line 14pt above the tab bar, beside the right rail.
+/// The 28pt strip around it takes a drag: the line thickens and the clip follows the finger, then
+/// plays on when it lifts. VoiceOver moves it in tenths.
+private struct ScrubLine: View {
+    let player: ClipPlayer?
+    let duration: Double
+    let time: Double
 
     var body: some View {
+        let scrubbing = player?.isScrubbing ?? false
+        let progress = duration > 0 ? min(1, max(0, time / duration)) : 0
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Rectangle().fill(Color.white.opacity(0.22))
-                Rectangle().fill(LBColor.text).frame(width: proxy.size.width * progress)
+                Capsule().fill(Color.white.opacity(0.22))
+                Capsule().fill(LBColor.text).frame(width: proxy.size.width * progress)
             }
+            .frame(height: scrubbing ? 6 : 3)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { player?.scrub(to: $0.location.x / max(1, proxy.size.width)) }
+                .onEnded { _ in player?.endScrub() })
         }
-        .frame(height: 3)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .frame(height: 28)
+        .animation(LBMotion.press, value: scrubbing)
+        .sensoryFeedback(.selection, trigger: scrubbing) { _, now in now && Haptics.isEnabled }
+        .accessibilityElement()
+        .accessibilityLabel("Playback")
+        .accessibilityValue("\(Int((progress * 100).rounded())) percent")
+        .accessibilityIdentifier("clip-progress")
+        .accessibilityAdjustableAction { direction in
+            guard let player else { return }
+            let step = direction == .increment ? 0.1 : -0.1
+            player.scrub(to: progress + step)
+            player.endScrub()
+        }
     }
 }
 

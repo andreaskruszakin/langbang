@@ -186,6 +186,33 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["new-word-card"].firstMatch.exists)
     }
 
+    /// A drag along the progress line moves the playhead to the finger and holds it there while the
+    /// clip is paused. Slower turns off on a second press.
+    func testTheLineScrubsAndSlowerTurnsOff() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-freezeAt", "0.2"]
+        app.launch()
+        let lines = app.descendants(matching: .any).matching(identifier: "clip-progress")
+        XCTAssertTrue(lines.firstMatch.waitForExistence(timeout: 5))
+        let line = lines.allElementsBoundByIndex.first { $0.isHittable } ?? lines.firstMatch
+        let before = percent(line)
+        line.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: line.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
+        let after = percent(line)
+        XCTAssertGreaterThan(after, before + 30, "The drag didn't move the playhead (\(before)% to \(after)%)")
+        XCTAssert((80...95).contains(after), "The playhead isn't under the finger: \(after)%")
+
+        let slow = onScreen(app, "rail-slow")
+        slow.tap()
+        XCTAssertTrue(slow.isSelected, "Slower didn't turn on")
+        slow.tap()
+        XCTAssertFalse(slow.isSelected, "A second press on Slower didn't turn it off")
+    }
+
+    private func percent(_ element: XCUIElement) -> Int {
+        Int((element.value as? String ?? "").split(separator: " ").first ?? "") ?? -1
+    }
+
     /// The bottom row exists once per page in the feed; this is the copy on the page in view.
     private func onScreen(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         let matches = app.buttons.matching(identifier: identifier).allElementsBoundByIndex
