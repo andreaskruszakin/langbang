@@ -1,5 +1,33 @@
 # Changelog
 
+## 09-12-2026, the feed plays rounds: a new word, ten clips, five checks
+
+The design exercise asks for a study flow, and `Docs/langbang/exercise-v1/PLAN.md` sets its rules.
+The feed used to save a word and bring it back two clips later. Now it plays rounds. A trading card
+introduces each unknown word in the opening clip, ten clips follow without an unknown word, and five
+tests check the words on a paper sheet. Every word has a level from 1 to 4. EXP fills a level ring
+in the top bar.
+
+- Engine: `RoundPlanner`, `StudyRules`, `Exp`, `RoundPlan`, `TestQuestion` and `SeededGenerator` in
+  `LangBang/Domain/StudyRound.swift`; `LevelChange` and the `LearnerState` round methods in
+  `LangBang/Domain/StudyProgress.swift`. `LearnerState` keeps `words: [String: WordRecord]` and
+  migrates the old `saved` and `known` keys. `ReturnRule`, `FeedOrder` and `WordStatus` are gone.
+  `Package.swift` and `LangBangTests/` test the engine with `swift test`.
+- Feed: `FeedViewModel` runs a round as pages (clip, tests, round end); `FeedView`, `ClipPage`,
+  `SubtitleLine`, `MoreSheet`, `NewWordCard`, `MiniWordCard`, `TestPage`, `RoundEndPage` and
+  `ClipFrame` draw it. The right rail, the tab bar, the floating word card, `SentenceShapeStrip`,
+  `ConfirmBadge`, `TodayRing` and `SavedView` are gone.
+- `DictionarySheet` (Meaning, 日本語, Kanji, Grammar) replaces the word card. `YourWordsView`
+  replaces Saved and holds Talk and Settings. `ProgressPage` and `ProgressSheet` open from the level
+  pill and Settings.
+- Onboarding gains `PlacementStep`, which writes `placementBand`. `SourcesView` says what a model
+  wrote. `LBIcon` gains eight glyphs (banger, report, auto, level, seen, test, levelup, more), and
+  `LBColor` gains the paper tokens.
+- UI tests, `scripts/langbang-shots.sh` and `WalkthroughRecording` walk the new flow.
+  `CoreLoopUITests.testAWholeRound` plays one round end to end.
+
+Written on the devbox without Xcode. Nothing here has been compiled for iOS yet; see PR #7.
+
 ## 09-12-2026, the clip data carries what the study flow needs
 
 The study flow in `Docs/langbang/exercise-v1/PLAN.md` needs more from each clip and word than v0
