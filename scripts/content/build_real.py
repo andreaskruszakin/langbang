@@ -14,8 +14,10 @@ optional {romaji, gloss, form}], with times in seconds from the start of the cut
 cut's offset into the Commons video. A clip's optional `lines` split its tokens into spoken lines.
 `width` and `height` are read off the rendered mp4, so they always match the file.
 It keeps the topics already in clips.json and replaces every clip, so re-running never duplicates one.
---video cuts each clip from its Commons transcode (one request at a time), crops 9:16 on the
-speaker's face and keeps the sound. Usage: python3 scripts/content/build_real.py [--video]
+--video cuts each clip from its Commons transcode (one request at a time) and keeps the sound:
+a portrait clip is cropped 9:16 on the speaker's face to 720 by 1280, a clip with
+`"landscape": true` keeps the whole 16:9 frame at 1280 by 720. --only=real-3,real-4 limits the
+cutting to those clips. Usage: python3 scripts/content/build_real.py [--video [--only=ids]]
 """
 import json, re, subprocess, sys, time
 from pathlib import Path
@@ -26,12 +28,13 @@ USER_AGENT = "langbang-demo/0.1"
 
 def render(clip, dest):
     crop = clip["crop"]
+    size = "1280:720" if clip.get("landscape") else "720:1280"
     vf = (f"crop={crop['w']}:{crop['h']}:{crop['x']}:{crop['y']}," if crop else "") + \
-         "scale=720:1280:flags=lanczos,setsar=1,fps=30,format=yuv420p"
+         f"scale={size}:flags=lanczos,setsar=1,fps=30,format=yuv420p"
     fade_out = clip["duration"] - 0.15
     af = f"afade=t=in:d=0.06,afade=t=out:st={fade_out:.2f}:d=0.15,aresample=44100"
     cmd = ["ffmpeg", "-v", "error", "-y", "-user_agent", USER_AGENT,
-           "-ss", str(clip["start"]), "-i", clip["derivativeURL"], "-t", str(clip["duration"]),
+           "-nostdin", "-ss", str(clip["start"]), "-i", clip["derivativeURL"], "-t", str(clip["duration"]),
            "-vf", vf, "-af", af, "-ac", "2",
            "-c:v", "libx264", "-profile:v", "high", "-crf", "26", "-preset", "slow",
            "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(dest)]
@@ -63,6 +66,7 @@ def main():
     kanji = json.loads((ROOT / "content/kanji.source.json").read_text())
     study = json.loads((ROOT / "content/study.source.json").read_text())
     known = {w["id"] for w in words}
+    only = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")), None)
     bundle = json.loads((OUT / "clips.json").read_text())
 
     real = []
@@ -80,7 +84,7 @@ def main():
             token.update(extra)
             tokens.append(token)
         video = OUT / "Clips" / f"{clip['id']}.mp4"
-        if "--video" in sys.argv:
+        if "--video" in sys.argv and (not only or clip["id"] in only):
             render(clip, video)
             time.sleep(3)
         width, height = frame_size(video)
