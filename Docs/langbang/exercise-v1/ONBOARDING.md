@@ -222,8 +222,11 @@ ones above disagree, this one wins.
 This pass and the craft pass above are one PR, built after the first build of the study flow has
 merged. Bang is the same glass Bang in both.
 
-**Waiting on Andreas:** A or B in the mock. A is drawn as the default and is what this section
-describes. B keeps the v1 headlines and has Bang stay quiet when you pick.
+**Andreas picked A** on 09-12-2026, word for word: "Lets do A this is fire!!! After that is
+implemented lets redesign rest of the app experience in this new interactive format and animations".
+A is what this section describes. B, in the mock for comparison, keeps the v1 headlines and has Bang
+stay quiet when you pick. The rest of the app gets the same treatment after this is built and he has
+run it on his phone; that is its own plan.
 
 **The voice.** Suggestive, never explicit. "Horny" stays out of the app. Andreas held the icon to
 the same rule, and Jannik's team will read this as a work sample. "Ready to bang", "How long can you
